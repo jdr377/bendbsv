@@ -1,0 +1,9 @@
+event-ok-lane|event-ok|value|True
+event-bad-lane|event-bad|value|False
+state-field-ok-lane|state-field-ok|value|True
+state-field-bad-lane|state-field-bad|value|False
+covenant-state-ok-lane|covenant-state-ok|value|True
+covenant-state-bad-lane|covenant-state-bad|value|False
+vehicle-action-lane|vehicle-action|value|VehicleActionUnavailable
+wallet-authority-lane|wallet-authority|value|WalletAuthorityUnavailable
+covenant-execution-lane|covenant-execution|value|CovenantExecutionUnavailable

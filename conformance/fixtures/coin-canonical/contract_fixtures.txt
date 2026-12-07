@@ -1,0 +1,11 @@
+cc-permutation-a|cc-permutation-a|value|ok
+cc-permutation-b|cc-permutation-b|value|ok
+cc-duplicate-outpoint|cc-duplicate-outpoint|value|error:duplicate-outpoint
+cc-conflicting-outpoint-sats|cc-conflicting-outpoint-sats|value|error:conflicting-outpoint
+cc-conflicting-outpoint-key|cc-conflicting-outpoint-key|value|error:conflicting-outpoint
+cc-bad-txid-length|cc-bad-txid-length|value|error:bad-txid-length
+cc-overflow|cc-overflow|value|error:overflow
+cc-empty-set|cc-empty-set|value|ok
+cc-brc221-six-spec|cc-brc221-six-spec|value|groups=04;settotal=d052000000000000;{key=4b33;min=020900971f1d8de12cc826be6cddbfc5daa49f5f9f4d7770608008a7b5c916b900000000;n=02;total=9411000000000000},{key=4b31;min=0b4b17ad1c04a695a5fabca7cadf8e1b2d2b980ac7a17d93954f260b50c85ef401000000;n=02;total=9411000000000000},{key=4b34;min=640597bc40cbca9b3014d9e1184070c73979cb50ed776da01a3f0ed12fd3d54c07000000;n=01;total=581b000000000000},{key=4b32;min=8d0b322962f4674f6761faf9a0f7fabe8e76f55792fb0d1848128dd5da3b019400000000;n=01;total=5014000000000000}
+cc-brc221-six-reversed|cc-brc221-six-reversed|value|groups=04;settotal=d052000000000000;{key=4b33;min=020900971f1d8de12cc826be6cddbfc5daa49f5f9f4d7770608008a7b5c916b900000000;n=02;total=9411000000000000},{key=4b31;min=0b4b17ad1c04a695a5fabca7cadf8e1b2d2b980ac7a17d93954f260b50c85ef401000000;n=02;total=9411000000000000},{key=4b34;min=640597bc40cbca9b3014d9e1184070c73979cb50ed776da01a3f0ed12fd3d54c07000000;n=01;total=581b000000000000},{key=4b32;min=8d0b322962f4674f6761faf9a0f7fabe8e76f55792fb0d1848128dd5da3b019400000000;n=01;total=5014000000000000}
+cc-brc221-six-shifted|cc-brc221-six-shifted|value|groups=04;settotal=d052000000000000;{key=4b33;min=020900971f1d8de12cc826be6cddbfc5daa49f5f9f4d7770608008a7b5c916b900000000;n=02;total=9411000000000000},{key=4b31;min=0b4b17ad1c04a695a5fabca7cadf8e1b2d2b980ac7a17d93954f260b50c85ef401000000;n=02;total=9411000000000000},{key=4b34;min=640597bc40cbca9b3014d9e1184070c73979cb50ed776da01a3f0ed12fd3d54c07000000;n=01;total=581b000000000000},{key=4b32;min=8d0b322962f4674f6761faf9a0f7fabe8e76f55792fb0d1848128dd5da3b019400000000;n=01;total=5014000000000000}

@@ -1,0 +1,22 @@
+qb-unauthorized-empty|qb-unauthorized-empty|value|denied:approval-denied
+qb-list-savings|qb-list-savings|value|ok
+qb-empty-filter|qb-empty-filter|value|ok
+qb-first-page|qb-first-page|value|ok
+qb-last-page|qb-last-page|value|ok
+qb-offset-beyond|qb-offset-beyond|value|ok
+qb-time-window|qb-time-window|value|ok
+qb-duplicate-identities|qb-duplicate-identities|value|ok
+qb-balance-sum-32bit-boundary|qb-balance-sum-32bit-boundary|value|balance-ok
+qb-balance-module-reject|qb-balance-module-reject|value|error:module balance unsupported
+qb-tags-tagall|qb-tags-tagall|value|ok
+qb-actions-basic|qb-actions-basic|value|ok
+qb-actions-tagall-empty|qb-actions-tagall-empty|value|ok
+qb-actions-first-page|qb-actions-first-page|value|ok
+qb-actions-last-page|qb-actions-last-page|value|ok
+qb-actions-unauthorized|qb-actions-unauthorized|value|denied:approval-denied
+qb-list-mixed-spendable-only|qb-list-mixed-spendable-only|value|ok:2:2:000000006b49d200:true
+qb-list-all-nonspendable-empty|qb-list-all-nonspendable-empty|value|ok:0:0:0000000000000000:true
+qb-list-unspendable-no-dedup-shadow|qb-list-unspendable-no-dedup-shadow|value|ok:1:1:0000000035a4e900:true
+qb-balance-mixed-32bit-exact|qb-balance-mixed-32bit-exact|value|balance-ok:000000010c388d00
+qb-balance-all-nonspendable-zero|qb-balance-all-nonspendable-zero|value|balance-ok:0000000000000000
+qb-balance-spendable-overflow-reject|qb-balance-spendable-overflow-reject|value|error:balance overflow

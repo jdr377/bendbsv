@@ -1,0 +1,12 @@
+linkage-cp-ok|linkage-cp-ok|value|ok
+linkage-cp-self-linkage|linkage-cp-self-linkage|value|SelfLinkage
+linkage-cp-kind-mismatch|linkage-cp-kind-mismatch|value|KindMismatch
+linkage-cp-encrypted-empty|linkage-cp-encrypted-empty|value|BadProofPayload
+linkage-spc-ok|linkage-spc-ok|value|ok
+linkage-spc-counterparty-mismatch|linkage-spc-counterparty-mismatch|value|CounterpartyContext
+linkage-spc-wrong-security-level|linkage-spc-wrong-security-level|value|SecurityLevelContext
+linkage-spc-wrong-protocol|linkage-spc-wrong-protocol|value|ProtocolContext
+linkage-spc-wrong-key-id|linkage-spc-wrong-key-id|value|KeyIdContext
+linkage-spc-proof-type-unsupported|linkage-spc-proof-type-unsupported|value|UnsupportedProofType
+linkage-spc-proof-payload|linkage-spc-proof-payload|value|BadProofPayload
+schnorr-verify-available|schnorr-verify-available|value|available

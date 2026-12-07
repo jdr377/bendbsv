@@ -1,0 +1,6 @@
+exchange-ok-lane|exchange-ok|value|True
+exchange-bad-lane|exchange-bad|value|False
+accumulating-ok-lane|accumulating-ok|value|True
+accumulating-bad-lane|accumulating-bad|value|False
+royalty-ok-lane|royalty-ok|value|True
+royalty-bad-lane|royalty-bad|value|False

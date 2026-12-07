@@ -1,0 +1,20 @@
+import Base
+import ../pkgs/merkle/spv.bend as Spv
+import ../pkgs/merkle/spv_package.bend as Package
+
+def parse_header(bytes: +List<U32>) -> Result<&2, &2, Spv.SpvError, Spv.BlockHeader>:
+  Spv.parse_header(bytes)
+
+def verify(atomic: Bool, bytes: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy) -> Result<&2, &2, Package.PackageError, Package.PackageResult>:
+  match atomic:
+    case False{}:
+      Package.verify_beef_spv(bytes, view, policy)
+    case True{}:
+      Package.verify_atomic_spv(bytes, view, policy)
+
+def verify_receipt(atomic: Bool, bytes: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy, terms: Package.PaymentTerms) -> Result<&2, &2, Package.PackageError, Package.ReceiptResult>:
+  match atomic:
+    case False{}:
+      Package.verify_beef_receipt(bytes, view, policy, terms)
+    case True{}:
+      Package.verify_atomic_receipt(bytes, view, policy, terms)

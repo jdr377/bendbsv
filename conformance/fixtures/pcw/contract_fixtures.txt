@@ -1,0 +1,20 @@
+pcw-policy-ok|pcw-policy-ok|value|op-dispatch:policy
+pcw-policy-bad-anchor|pcw-policy-bad-anchor|value|error:policy-bad-anchor
+pcw-policy-vmin-zero|pcw-policy-vmin-zero|value|error:policy-bad-bounds
+pcw-policy-vmax-lt-vmin|pcw-policy-vmax-lt-vmin|value|error:policy-bad-bounds
+pcw-policy-bad-feerate|pcw-policy-bad-feerate|value|error:policy-bad-feerate
+pcw-policy-bad-sig|pcw-policy-bad-sig|value|error:policy-bad-sig
+pcw-invoice-ok|pcw-invoice-ok|value|op-dispatch:invoice
+pcw-invoice-zero-total|pcw-invoice-zero-total|value|error:invoice-bad-total
+pcw-invoice-policy-hash-short|pcw-invoice-policy-hash-short|value|error:invoice-bad-policy-hash
+pcw-invoice-bad-sig|pcw-invoice-bad-sig|value|error:invoice-bad-sig
+pcw-note-meta-ok|pcw-note-meta-ok|value|op-dispatch:note-meta
+pcw-note-meta-bad-invoice-hash|pcw-note-meta-bad-invoice-hash|value|error:note-meta-bad-invoice-hash
+pcw-note-meta-bad-amount|pcw-note-meta-bad-amount|value|error:note-meta-bad-amount
+pcw-note-meta-bad-txid|pcw-note-meta-bad-txid|value|error:note-meta-bad-txid
+pcw-receipt-ok|pcw-receipt-ok|value|op-dispatch:receipt
+pcw-receipt-bad-root|pcw-receipt-bad-root|value|error:receipt-bad-merkle-root
+pcw-log-event-ok|pcw-log-event-ok|value|op-dispatch:log-event
+pcw-log-event-bad-prev-hash|pcw-log-event-bad-prev-hash|value|error:log-event-bad-prev-hash
+pcw-unknown-operation|pcw-unknown-operation|value|error:unknown operation
+pcw-missing-policy-record|pcw-missing-policy-record|value|error:policy record required for policy operation

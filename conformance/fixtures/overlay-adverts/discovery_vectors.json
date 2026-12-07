@@ -1,0 +1,59 @@
+{
+  "secret": "0000000000000000000000000000000000000000000000000000000000000007",
+  "shipSelf": {
+    "tag": "SHIP",
+    "identity": "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+    "url": "https://overlay.example/host",
+    "name": "tm_coins",
+    "child": "0333aeccea0cb74333a8b9e3c3c67bf7dea97b915c3aa84f7eacbc4f0d42fa6ff3",
+    "signature": "304502210081be0cdbcfd3a21fb424a3543159d2f42900550cdad6c219e2a187f6fa0d50e602207cbd08dae28fbdb534ce9d27ca1d6076f76b87aeb8723ec18173bf1efbca765a"
+  },
+  "slapSelf": {
+    "tag": "SLAP",
+    "identity": "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+    "url": "https://overlay.example/host",
+    "name": "ls_coins",
+    "child": "023b32b5f74dd231ac0252caa77a47bc143a04137e1df769cc0c88c0acc1c137f4",
+    "signature": "30440220028c520444aa84a53ab477286c58e112cb5a1f77cd2f13d5838a7ff9ad087b01022067ce8c5b6a935b2acb04e2e42a8a2fb7b34d72616f78fe44cf115614f753b6e9"
+  },
+  "shipAnyone": {
+    "tag": "SHIP",
+    "identity": "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+    "url": "https://overlay.example/host",
+    "name": "tm_coins",
+    "child": "03b314168d2289c87ad524d7ecee2b29b8c71daa41081a4f00dde087d24507cb9a",
+    "signature": "3044022034a5c83d37158c07ffaabb623d7171e01763e204374ff756e10a5a8b7db9c8fb0220597e84bf054afaf9cd13ec98c47444afdcfbeb44f4cf072329620e7a3f30be92"
+  },
+  "slapAnyone": {
+    "tag": "SLAP",
+    "identity": "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+    "url": "https://overlay.example/host",
+    "name": "ls_coins",
+    "child": "03284258788f722af70844abf489732e7ce20dce3481950d99a67cb1bf64a6066e",
+    "signature": "3045022100f9ba4416204626fa84c455b21e1333e0984acf9a4665576a6442be50d8cca01902207668e33fbdecd37f41fac63ecb5f11f8842f2d97d2aa1cbb0e703ca701458a9c"
+  },
+  "wrongKeyId": {
+    "tag": "SHIP",
+    "identity": "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+    "url": "https://overlay.example/host",
+    "name": "tm_coins",
+    "child": "03c6e6f22dd2dcf16e571c481da73e98e8449e63c3b77a2068264f906102b8ac6b",
+    "signature": "3045022100b01eca164176405baa0b479b7f080d772f14e42511eb74ed48495bdc48002751022027cf3b831e1152cf31c38c2620eaa50b642498120a94ed38bb7a28599e989338"
+  },
+  "localHttp": {
+    "tag": "SHIP",
+    "identity": "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+    "url": "http://localhost:8080",
+    "name": "tm_coins",
+    "child": "03b314168d2289c87ad524d7ecee2b29b8c71daa41081a4f00dde087d24507cb9a",
+    "signature": "30450221008631f22a04a493e8925a93591e28b4242257b610834c2a3c33fcb73d6399857102207b82df5b5c57a0d4afd9dfd6db78fd3c9ca0f30235e36336e388e586a3a272f7"
+  },
+  "ambiguous": {
+    "tag": "SHIP",
+    "identity": "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+    "url": "https://overlay.example/",
+    "name": "tm_atm_b",
+    "child": "03b314168d2289c87ad524d7ecee2b29b8c71daa41081a4f00dde087d24507cb9a",
+    "signature": "3045022100cf461e17ecfea849a19b6b4be9d26bc1c898f19c9431910f5eecf7826e5ea4c002200c3f198eed14b2734e1b08ba229199d6329c7edaf100be35ce634bad2d9508c9"
+  }
+}

@@ -1,0 +1,15 @@
+event-accept-fresh|event-accept-fresh|value|accept
+event-duplicate-at-frontier|event-duplicate-at-frontier|value|skip-duplicate
+event-behind-cursor|event-behind-cursor|value|reject:behind-cursor
+event-old-generation|event-old-generation|value|reject:old-generation
+event-unknown-generation|event-unknown-generation|value|reject:unknown-generation
+event-source-mismatch|event-source-mismatch|value|reject:source-mismatch
+event-same-generation-advance|event-same-generation-advance|value|accept
+resume-after-crash-replay|resume-after-crash-replay|value|reject:behind-cursor
+resume-frontier-duplicate|resume-frontier-duplicate|value|skip-duplicate
+event-next-index-zero|event-next-index-zero|value|accept
+event-gap-allowed|event-gap-allowed|value|accept
+port-scan-unavailable|port-scan-unavailable|value|unavailable
+port-internalize-unavailable|port-internalize-unavailable|value|unavailable
+port-persistence-unavailable|port-persistence-unavailable|value|unavailable
+port-clock-unavailable|port-clock-unavailable|value|unavailable

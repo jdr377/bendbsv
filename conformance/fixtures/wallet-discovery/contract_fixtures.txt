@@ -1,0 +1,23 @@
+wd-handshake-matched|wd-handshake-matched|value|handshake-matched
+wd-handshake-version-2|wd-handshake-version-2|value|handshake-incompatible:incompatible version
+wd-handshake-instance-not-v4|wd-handshake-instance-not-v4|value|handshake-malformed:instance id not v4
+wd-handshake-instance-bad-variant|wd-handshake-instance-bad-variant|value|handshake-malformed:instance id not v4
+wd-handshake-instance-short|wd-handshake-instance-short|value|handshake-malformed:instance id not v4
+wd-handshake-continuity-key-length|wd-handshake-continuity-key-length|value|handshake-malformed:continuity key length
+wd-handshake-name-empty|wd-handshake-name-empty|value|handshake-malformed:name length
+wd-handshake-vendor-bad-char|wd-handshake-vendor-bad-char|value|handshake-malformed:vendor format
+wd-handshake-endpoints-empty|wd-handshake-endpoints-empty|value|handshake-malformed:endpoint count
+wd-handshake-endpoint-id|wd-handshake-endpoint-id|value|handshake-malformed:endpoint id
+wd-handshake-endpoint-type|wd-handshake-endpoint-type|value|handshake-malformed:endpoint type
+wd-handshake-endpoint-address-long|wd-handshake-endpoint-address-long|value|handshake-malformed:endpoint address length
+wd-browser-granted|wd-browser-granted|value|probe-allowed
+wd-browser-prompt|wd-browser-prompt|value|primer-required
+wd-browser-denied|wd-browser-denied|value|blocked-report
+wd-browser-unknown|wd-browser-unknown|value|unsupported-permission:unrecognized browser permission state
+wd-selection-automatic|wd-selection-automatic|value|selection-ok:automatic
+wd-selection-ask|wd-selection-ask|value|selection-ok:ask
+wd-selection-explicit-ok|wd-selection-explicit-ok|value|selection-ok:explicit
+wd-selection-explicit-missing|wd-selection-explicit-missing|value|selection-malformed:missing provider in explicit mode
+wd-selection-explicit-empty|wd-selection-explicit-empty|value|selection-malformed:missing provider in explicit mode
+wd-selection-empty-originator|wd-selection-empty-originator|value|selection-malformed:empty application context or originator
+wd-selection-empty-context|wd-selection-empty-context|value|selection-malformed:empty application context or originator

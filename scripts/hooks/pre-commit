@@ -1,0 +1,53 @@
+#!/bin/sh
+# bsv-bsv pre-commit guard: never silently delete or gut a law or a proof.
+#
+# Rules (fail-closed unless ALLOW_LAW_UPGRADE=1 for deliberate law retirement/upgrade):
+#   1. Any staged line matching `^-law ` in LAWS.bend        -> BLOCK (unless ALLOW_LAW_UPGRADE=1)
+#   2. Any staged line matching `^-def Laws\.` in PROOF.bend -> BLOCK (unless ALLOW_LAW_UPGRADE=1)
+#   3. Any staged deletion of LAWS.bend / PROOF.bend         -> BLOCK (always)
+#   4. Net shrinkage > 250 lines in a single tracked *.bend  -> BLOCK (unless ALLOW_LAW_UPGRADE=1)
+set -u
+
+fail=0
+allow_upgrade="${ALLOW_LAW_UPGRADE:-0}"
+
+report() { printf '%s\n' "$1"; fail=1; }
+
+n_deleted() { git diff --cached --no-color -- "$1" | grep -c "^$2" || true; }
+
+# --- rules 1-2: line-level guards -------------------------------------------
+if [ "$allow_upgrade" != "1" ]; then
+  n_laws="$(n_deleted LAWS.bend '-law ')"
+  if [ "$n_laws" != "0" ] && [ -n "$n_laws" ]; then
+    report "BLOCK: $n_laws law line(s) changed/retired in LAWS.bend; set ALLOW_LAW_UPGRADE=1 after recording retired/upgraded laws in planning/LEGACY-LAW-SCOPE.md."
+  fi
+  n_proofs="$(n_deleted PROOF.bend '-def Laws.')"
+  if [ "$n_proofs" != "0" ] && [ -n "$n_proofs" ]; then
+    report "BLOCK: $n_proofs proof definition(s) changed/retired in PROOF.bend; set ALLOW_LAW_UPGRADE=1 for deliberate law upgrades."
+  fi
+fi
+
+# --- rule 3: whole-file deletion of the core law files -----------------------
+for f in LAWS.bend PROOF.bend; do
+  if git diff --cached --name-status --diff-filter=D -- "$f" | grep -q .; then
+    report "BLOCK: $f is being deleted; the canonical law files may never be removed."
+  fi
+done
+
+# --- rule 4: net shrinkage guard for tracked .bend files ---------------------
+if [ "$allow_upgrade" != "1" ]; then
+  for f in $(git diff --cached --name-only --diff-filter=M -- '*.bend'); do
+    del="$(git diff --cached --no-color -- "$f" | grep -c '^-' || true)"
+    add="$(git diff --cached --no-color -- "$f" | grep -c '^+' || true)"
+    net=$((del - add))
+    if [ "$net" -gt 250 ]; then
+      report "BLOCK: $f shrinks by $net net lines in one commit; set ALLOW_LAW_UPGRADE=1 if intentional."
+    fi
+  done
+fi
+
+if [ "$fail" -ne 0 ]; then
+  printf '\npre-commit: refusing to commit (see above). Bypass is NOT automatic.\n'
+  exit 1
+fi
+exit 0

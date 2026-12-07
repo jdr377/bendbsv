@@ -1,0 +1,9 @@
+sig-valid-lane|sig-valid|value|SigValid
+sig-invalid-lane|sig-invalid|value|SigInvalid
+trust-trusted-lane|trust-trusted|value|Trusted
+trust-untrusted-lane|trust-untrusted|value|Untrusted
+trust-revoked-lane|trust-revoked|value|Revoked
+reveal-ok-lane|reveal-ok|value|Done:656d61696c:504c41494e
+reveal-unauth-lane|reveal-unauth|value|NotAuthorized
+reveal-decrypt-fail-lane|reveal-decrypt-fail|value|DecryptionFailed
+reveal-missing-lane|reveal-missing|value|FieldNotFound

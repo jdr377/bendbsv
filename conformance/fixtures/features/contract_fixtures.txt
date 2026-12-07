@@ -1,0 +1,17 @@
+ft-capability-valid|ft-capability-valid|value|capability-valid
+ft-capability-interior-dot|ft-capability-interior-dot|value|capability-malformed:id-has-interior-dot
+ft-capability-nonprintable-id|ft-capability-nonprintable-id|value|capability-malformed:id-not-printable-ascii
+ft-capability-empty-component|ft-capability-empty-component|value|capability-malformed:empty-component
+ft-domain-schema-ok|ft-domain-schema-ok|value|schema-ok
+ft-domain-schema-mismatch|ft-domain-schema-mismatch|value|schema-malformed
+ft-version-ok|ft-version-ok|value|version-ok
+ft-version-base-too-long|ft-version-base-too-long|value|version-malformed:base-shape
+ft-version-empty-vendor|ft-version-empty-vendor|value|version-malformed:base-shape
+ft-version-leading-zero|ft-version-leading-zero|value|version-malformed:base-shape
+ft-version-tail-bad-part|ft-version-tail-bad-part|value|version-malformed:base-shape
+ft-flag-set|ft-flag-set|value|flag-set
+ft-flag-clear|ft-flag-clear|value|flag-clear
+ft-flag-invalid|ft-flag-invalid|value|flag-invalid
+ft-registry-valid|ft-registry-valid|value|registry-ok
+ft-registry-empty-identity|ft-registry-empty-identity|value|registry-malformed:empty identity
+ft-registry-empty-publisher|ft-registry-empty-publisher|value|registry-malformed:empty publisher

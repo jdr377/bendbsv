@@ -1,0 +1,10 @@
+ap-view-all-approved|ap-view-all-approved|value|approved:approval-supplied
+ap-view-collection-approved|ap-view-collection-approved|value|approved:approval-supplied
+ap-id-scope-approved|ap-id-scope-approved|value|approved:approval-supplied
+ap-spend-input-id-approved|ap-spend-input-id-approved|value|approved:approval-supplied
+ap-view-unknown-scope|ap-view-unknown-scope|value|denied:unknown-scope
+ap-view-mismatched-selector|ap-view-mismatched-selector|value|denied:mismatched-selector
+ap-view-missing-selector|ap-view-missing-selector|value|denied:missing-selector
+ap-view-approval-mismatch|ap-view-approval-mismatch|value|denied:approval-mismatch
+ap-view-approval-missing|ap-view-approval-missing|value|denied:approval-missing
+ap-scheme-unregistered|ap-scheme-unregistered|value|denied:unregistered-scheme

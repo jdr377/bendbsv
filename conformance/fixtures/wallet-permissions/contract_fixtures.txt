@@ -1,0 +1,31 @@
+wp-level0-open|wp-level0-open|value|authorized:security-level-0
+wp-level1-grant|wp-level1-grant|value|authorized:grant-matched
+wp-level1-no-grant|wp-level1-no-grant|value|prompt-required:no matching grant
+wp-level2-counterparty-match-grant|wp-level2-counterparty-match-grant|value|authorized:grant-matched
+wp-counterparty-mismatch|wp-counterparty-mismatch|value|prompt-required:no matching grant
+wp-origin-mismatch|wp-origin-mismatch|value|prompt-required:no matching grant
+wp-grant-revoked|wp-grant-revoked|value|prompt-required:no matching grant
+wp-cert-subset-grant|wp-cert-subset-grant|value|authorized:grant-matched
+wp-cert-legacy-fieldless|wp-cert-legacy-fieldless|value|prompt-required:no matching grant
+wp-spend-within-grant|wp-spend-within-grant|value|authorized:grant-matched
+wp-spend-over-grant|wp-spend-over-grant|value|prompt-required:no matching grant
+wp-basket-unknown-scheme|wp-basket-unknown-scheme|value|unknown-extension:unknown extension
+wp-protocol-unknown-extension|wp-protocol-unknown-extension|value|unknown-extension:unknown extension
+wp-approval-event-approve|wp-approval-event-approve|value|authorized:approval-event
+wp-approval-event-deny|wp-approval-event-deny|value|denied:approval-denied
+wp-status-no-grant|wp-status-no-grant|value|authorized:status-method
+wp-method-op-mismatch|wp-method-op-mismatch|value|denied:method/op mismatch
+wp-approval-event-origin-mismatch|wp-approval-event-origin-mismatch|value|prompt-required:no matching grant
+wp-approval-event-deny-origin-mismatch|wp-approval-event-deny-origin-mismatch|value|authorized:grant-matched
+wp-originator-prefix-no-impersonation|wp-originator-prefix-no-impersonation|value|prompt-required:no matching grant
+wp-basket-multi-token-registered-grant|wp-basket-multi-token-registered-grant|value|authorized:grant-matched
+wp-basket-multi-token-registered-no-grant|wp-basket-multi-token-registered-no-grant|value|prompt-required:no matching grant
+wp-basket-missing-payload-reject|wp-basket-missing-payload-reject|value|unknown-extension:unknown extension
+wp-basket-reserved-app-reject|wp-basket-reserved-app-reject|value|unknown-extension:unknown extension
+wp-basket-prefix-collision-reject|wp-basket-prefix-collision-reject|value|unknown-extension:unknown extension
+wp-protocol-unregistered-wellformed-reject|wp-protocol-unregistered-wellformed-reject|value|unknown-extension:unknown extension
+wp-protocol-registered-multi-token-grant|wp-protocol-registered-multi-token-grant|value|authorized:grant-matched
+wp-protocol-cross-namespace-reject|wp-protocol-cross-namespace-reject|value|unknown-extension:unknown extension
+wp-dsap-cumulative-sequence|wp-dsap-cumulative-sequence|value|ok,ok,prompt,ok,prompt,spent=4000
+wp-dsap-other-originator-spend-isolated|wp-dsap-other-originator-spend-isolated|value|authorized:grant-matched
+wp-dsap-cumulative-overflow-reject|wp-dsap-cumulative-overflow-reject|value|prompt-required:no matching grant

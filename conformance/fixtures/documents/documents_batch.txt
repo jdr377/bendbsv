@@ -1,0 +1,11 @@
+party-ok-lane|party-ok|value|True
+party-bad-lane|party-bad|value|False
+document-hash-ok-lane|document-hash-ok|value|True
+document-hash-bad-lane|document-hash-bad|value|False
+signing-order-ok-lane|signing-order-ok|value|True
+signing-order-bad-lane|signing-order-bad|value|False
+consent-envelope-ok-lane|consent-envelope-ok|value|True
+consent-envelope-bad-lane|consent-envelope-bad|value|False
+spv-payload-ok-lane|spv-payload-ok|value|True
+spv-payload-bad-lane|spv-payload-bad|value|False
+spv-payload-nonbyte-lane|spv-payload-nonbyte|value|False

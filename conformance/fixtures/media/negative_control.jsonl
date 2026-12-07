@@ -1,0 +1,1 @@
+{"id":"media-range-exact","capability":"range-exact","args":[],"expected":{"kind":"value","value":"unexpected range value"},"source":{"oracle":"LOCAL POLICY tied to BRC-224 Specification §5.2, §6","revision":"99ee33ea5980313a5c2b01a02a1e42569d981fd6","note":"Harness negative control: alter the known good result only."}}

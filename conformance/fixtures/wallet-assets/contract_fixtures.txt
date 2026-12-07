@@ -1,0 +1,10 @@
+wa-profile-1sat-ok|wa-profile-1sat-ok|value|asset-ok:1sat
+wa-profile-bsv-ok|wa-profile-bsv-ok|value|asset-ok:bsv
+wa-profile-coin-ltc-ok|wa-profile-coin-ltc-ok|value|asset-ok:coin:ltc
+wa-profile-unknown|wa-profile-unknown|value|asset-unknown-profile
+wa-capability-bnt-mismatch|wa-capability-bnt-mismatch|value|asset-malformed:bnt flag does not match the registered table
+wa-capability-scope-mismatch|wa-capability-scope-mismatch|value|asset-malformed:scope does not match the registered table
+wa-resource-209-ok|wa-resource-209-ok|value|resource-ok
+wa-resource-209-too-large|wa-resource-209-too-large|value|resource-limit
+wa-resource-params-version-2|wa-resource-params-version-2|value|resource-malformed:unsupported params version
+wa-resource-default-url-missing|wa-resource-default-url-missing|value|resource-malformed:unknown profile url

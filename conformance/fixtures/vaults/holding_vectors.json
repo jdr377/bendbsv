@@ -1,0 +1,29 @@
+{
+  "identity": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+  "other": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+  "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "holder": {
+    "preimage": "account-holder\nv1\n0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798\ndevice-1\nheld\n7\n1730000000",
+    "signature": "36d49a8d36940b78a5436b19e745ed434cd81b3df99d3db428bcb80389482a7ee4910e85b6d7edf583eb3229ad0d1732b2af26f91d4f9730206e9fa5dd7ef4d0"
+  },
+  "holderWide": {
+    "preimage": "account-holder\nv1\n0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798\npocillo \ud83e\udded\nreleased\n9007199254740991\n1764900000123",
+    "signature": "22fd704d5c574f8959997420558f0b652db510fd6850c3889bf27e0e1a2cd5c61051eadabe9fae2965a6d3aa05b405584fb791c4ebae0b3c4791f0d8e3e57421"
+  },
+  "holderOverflow": {
+    "preimage": "account-holder\nv1\n0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798\ndevice-1\nheld\n9007199254740992\n1730000000",
+    "signature": "e88cbcb2061fc1b561842ea9ad41cd9b9fa4dd7a28d0ddbb5c197969f2d93f4098e237a393c2e17f23150969e9ca57f8bd5011718ad55e3e550b63c06dd7e3a2"
+  },
+  "holderWrongSigner": {
+    "preimage": "account-holder\nv1\n0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798\ndevice-1\nheld\n7\n1730000000",
+    "signature": "e21dc697065a6d6391b3fe7b233cf95bb761a596a41db231bed92bcb11a1e57565d72b9a972abd5cdc8df5d406b515d99b1c1010577685d082b4123ab490b024"
+  },
+  "request": {
+    "preimage": "account-release-request\nv1\n0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798\ndevice-1\n3\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n1730000000",
+    "signature": "469e3901ad8613adfbd6139fd2b76f4ccb5f1b080b7d7d3837d774319301549042affecc5f775e14080ca870ffb1c3b943e3bc57a9396fabbac2f2375d0ba0f6"
+  },
+  "accept": {
+    "preimage": "account-release-accept\nv1\n0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798\ndevice-1\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n1730000001",
+    "signature": "23b55753afd037d5c84d0e04792185c12b760993bd30ed9e27b6374c858621ccc1d85f1803a286d792522b2fba56a57952b0e681b64d5a2489775eda7833aab5"
+  }
+}

@@ -1,0 +1,10 @@
+licensed-ok-lane|licensed-ok|value|True
+licensed-bad-lane|licensed-bad|value|False
+room-ok-lane|room-ok|value|True
+room-bad-lane|room-bad|value|False
+acq-ok-lane|acq-ok|value|True
+acq-bad-lane|acq-bad|value|False
+binding-ok-lane|binding-ok|value|True
+binding-bad-lane|binding-bad|value|False
+entitlement-lane|entitlement|value|EntitlementUnavailable
+service-lane|service|value|ServiceEffectUnavailable

@@ -1,0 +1,6 @@
+merkle-ok-lane|merkle-ok|value|True
+merkle-bad-lane|merkle-bad|value|False
+identity-det-ok-lane|identity-det-ok|value|True
+identity-det-bad-lane|identity-det-bad|value|False
+indexing-ok-lane|indexing-ok|value|True
+indexing-bad-lane|indexing-bad|value|False

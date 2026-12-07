@@ -1,0 +1,42 @@
+{
+  "mnemonic": {
+    "words": [
+      "legal",
+      "winner",
+      "thank",
+      "year",
+      "wave",
+      "sausage",
+      "worth",
+      "useful",
+      "legal",
+      "winner",
+      "thank",
+      "yellow"
+    ],
+    "entropy": "7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f",
+    "key": "000000000000000000000000000000007f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f",
+    "tag": "b5613e96"
+  },
+  "publishedShares": {
+    "shares": [
+      "45s4vLL2hFvqmxrarvbRT2vZoQYGZGocsmaEksZ64o5M.A7nZrGux15nEsQGNZ1mbfnMKugNnS6SYYEQwfhfbDZG8.3.2f804d43",
+      "7aPzkiGZgvU4Jira5PN9Qf9o7FEg6uwy1zcxd17NBhh3.CCt7NH1sPFgceb6phTRkfviim2WvmUycJCQd2BxauxP9.3.2f804d43",
+      "9GaS2Tw5sXqqbuigdjwGPwPsQuEFqzqUXo5MAQhdK3es.8MLh2wyE3huyq6hiBXjSkJRucgyKh4jVY6ESq5jNtXRE.3.2f804d43"
+    ],
+    "key": "2589e5f70b70926c94ecc17ba71665e56a2c7c0255bc417867d9da384dca2977",
+    "tag": "2f804d43"
+  },
+  "fallback": [
+    {
+      "zeros": 3,
+      "key": "0000000169696969696969696969696969696969696969696969696969696969",
+      "tag": "b1b06ebd"
+    },
+    {
+      "zeros": 4,
+      "key": "0000000001696969696969696969696969696969696969696969696969696969",
+      "tag": "9f7376b1"
+    }
+  ]
+}

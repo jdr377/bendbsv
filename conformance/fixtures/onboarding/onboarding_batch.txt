@@ -1,0 +1,8 @@
+derived-ok-lane|derived-ok|value|True
+derived-bad-lane|derived-bad|value|False
+voucher-ok-lane|voucher-ok|value|True
+voucher-bad-lane|voucher-bad|value|False
+campaign-ok-lane|campaign-ok|value|True
+campaign-bad-lane|campaign-bad|value|False
+signer-lane|signer|value|SignerAuthUnavailable
+sponsor-lane|sponsor|value|SponsorSettleUnavailable

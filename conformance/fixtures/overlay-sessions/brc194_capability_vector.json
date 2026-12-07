@@ -1,0 +1,198 @@
+{
+  "source": "Pinned BRC-194 wire-vectors.json.gz capability",
+  "packet": {
+    "body": {
+      "version": 1,
+      "identity": "037a9375ad6167ad54aa74c6348cc54d344cc5dc9487d847049d5eabb0fa03c8fb",
+      "baseURL": "https://seller.example/api",
+      "chain": {
+        "network": "brc-fixture-easy-work",
+        "genesisHash": "58ec6ad620a4c7788bc3ce8a434a709f3b668dfc6feb29ef7050d8c5cc99b639"
+      },
+      "issuedAt": "1790611199",
+      "expiresAt": "1790612200",
+      "services": [
+        {
+          "name": "ls_catalogue",
+          "kind": "lookup",
+          "rules": {
+            "id": "urn:brc-fixture:catalogue-rules:1",
+            "parameters": {
+              "order": "outpoint",
+              "visibility": "authorized",
+              "selection": "listing-descendants"
+            }
+          },
+          "rulesDigest": "45944c5d4e4e46d72e4a60da80a946395f11797650f599fdc406214788634b20",
+          "profiles": [
+            {
+              "id": "https://bsv.brc.dev/overlays/0193#lookup-live-v1",
+              "authentication": "brc103",
+              "payment": "none",
+              "maxRequestBytes": 1048576,
+              "maxResponseBytes": 4194304,
+              "parameters": {
+                "replaySeconds": "600",
+                "sessionSeconds": "300",
+                "maxObservations": 1024,
+                "maxWaitMs": 25000
+              }
+            },
+            {
+              "id": "https://bsv.brc.dev/overlays/0195#paid-lookup-v1",
+              "authentication": "brc103",
+              "payment": "brc105",
+              "maxRequestBytes": 1048576,
+              "maxResponseBytes": 4194304,
+              "parameters": {
+                "recoverySeconds": "172800",
+                "acceptancePolicy": {
+                  "kind": "processor-accepted",
+                  "identity": "0277f230936ee88cbbd73df930d64702ef881d811e0e1498e2f1c13eb1fc345d74",
+                  "policy": "https://bsv.brc.dev/overlays/0196#processor-attestation-v1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "tm_listings",
+          "kind": "topic",
+          "rules": {
+            "id": "urn:brc-fixture:catalogue-rules:1",
+            "parameters": {
+              "order": "outpoint",
+              "visibility": "authorized",
+              "selection": "listing-descendants"
+            }
+          },
+          "rulesDigest": "45944c5d4e4e46d72e4a60da80a946395f11797650f599fdc406214788634b20",
+          "profiles": [
+            {
+              "id": "https://bsv.brc.dev/overlays/0194#proposal-v1",
+              "authentication": "brc103",
+              "payment": "none",
+              "maxRequestBytes": 1048576,
+              "maxResponseBytes": 4194304,
+              "parameters": {
+                "policies": [
+                  {
+                    "id": "https://bsv.brc.dev/overlays/0194#author-document-v1",
+                    "parameters": {
+                      "maxTextBytes": 4096
+                    },
+                    "digest": "cc5528c9be36e60311eb49ea019c48360d15d65edefa50f89286cbd14b8ec795"
+                  }
+                ],
+                "maxLifetimeSeconds": "3600",
+                "retentionSeconds": "86400"
+              }
+            },
+            {
+              "id": "https://bsv.brc.dev/overlays/0195#private-publish-v1",
+              "authentication": "brc103",
+              "payment": "none",
+              "maxRequestBytes": 1048576,
+              "maxResponseBytes": 4194304,
+              "parameters": {
+                "maxPrivateBytes": 1048576,
+                "schemas": [
+                  "urn:brc-fixture:key-publication:1"
+                ]
+              }
+            },
+            {
+              "id": "https://bsv.brc.dev/overlays/0196#steak-potatoes-v1",
+              "authentication": "brc103",
+              "payment": "covenant",
+              "maxRequestBytes": 1048576,
+              "maxResponseBytes": 4194304,
+              "parameters": {
+                "recoverySeconds": "172800",
+                "releasePolicies": [
+                  {
+                    "kind": "processor-accepted",
+                    "identity": "0277f230936ee88cbbd73df930d64702ef881d811e0e1498e2f1c13eb1fc345d74",
+                    "policy": "https://bsv.brc.dev/overlays/0196#processor-attestation-v1"
+                  },
+                  {
+                    "kind": "local-admission"
+                  },
+                  {
+                    "kind": "mined",
+                    "confirmations": 1
+                  }
+                ],
+                "domainProfiles": [
+                  "https://bsv.brc.dev/tokens/0197#listing-purchase-v1"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "root-advertisements",
+          "kind": "coordination",
+          "rules": {
+            "id": "urn:brc-fixture:catalogue-rules:1",
+            "parameters": {
+              "order": "outpoint",
+              "visibility": "authorized",
+              "selection": "listing-descendants"
+            }
+          },
+          "rulesDigest": "45944c5d4e4e46d72e4a60da80a946395f11797650f599fdc406214788634b20",
+          "profiles": [
+            {
+              "id": "https://bsv.brc.dev/overlays/0199#root-eviction-v1",
+              "authentication": "brc103",
+              "payment": "none",
+              "maxRequestBytes": 1048576,
+              "maxResponseBytes": 4194304,
+              "parameters": {
+                "maxTargets": 64,
+                "maxLifetimeSeconds": "86400"
+              }
+            }
+          ]
+        }
+      ],
+      "extensions": {
+        "https://bsv.brc.dev/apps/0198#overlay-acquisition-v1": {
+          "version": 1,
+          "bindings": [
+            {
+              "kind": "lookup",
+              "service": "ls_catalogue",
+              "mode": "paid-lookup",
+              "mechanisms": [
+                "https://bsv.brc.dev/apps/0170#a256gcm-segmented-v1",
+                "https://bsv.brc.dev/apps/0170#brc105-single-v1",
+                "https://bsv.brc.dev/apps/0170#brc78-key-v1",
+                "https://bsv.brc.dev/apps/0170#fixed-render-v1",
+                "https://bsv.brc.dev/apps/0198#overlay-acquisition-v1",
+                "https://bsv.brc.dev/apps/0198#paid-lookup-settlement-v1"
+              ]
+            },
+            {
+              "kind": "topic",
+              "service": "tm_listings",
+              "mode": "listing-covenant",
+              "mechanisms": [
+                "https://bsv.brc.dev/apps/0170#a256gcm-segmented-v1",
+                "https://bsv.brc.dev/apps/0170#brc78-key-v1",
+                "https://bsv.brc.dev/apps/0170#fixed-render-v1",
+                "https://bsv.brc.dev/apps/0198#listing-accumulation-v1",
+                "https://bsv.brc.dev/apps/0198#overlay-acquisition-v1",
+                "https://bsv.brc.dev/apps/0198#standing-offer-v1",
+                "https://bsv.brc.dev/tokens/0197#revenue-listing-v1"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "signature": "QkIzAQN6k3WtYWetVKp0xjSMxU00TMXclIfYRwSdXquw+gPI+wAAdrXeqhTeMxvXVicAxnhopJf5nBeogKA+e38IhawZIjBEAiBbTTClZRnpUlsLx5yH6Qikp0ZUU9vec8ebcqpD1AyLcgIgdKHuc1PNi7tsyE2zfXRtAngP+JmfgMQ45pHAETyw0ZY="
+  },
+  "now": 1790611200
+}

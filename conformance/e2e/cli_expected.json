@@ -1,0 +1,261 @@
+{
+  "cli-tx-valid": {
+    "id": "cli-tx-valid",
+    "operation": "tx",
+    "outcome": "parsed",
+    "scope": "syntax",
+    "detail": ""
+  },
+  "cli-tx-truncated": {
+    "id": "cli-tx-truncated",
+    "operation": "tx",
+    "outcome": "invalid",
+    "scope": "syntax",
+    "detail": "tx-parse"
+  },
+  "cli-txid-valid": {
+    "id": "cli-txid-valid",
+    "operation": "txid",
+    "outcome": "valid",
+    "scope": "txid",
+    "detail": "19cd90e2f437de706c8f510c6e70be8bcdc1f98ac6472294e740471c8fa1bbc1"
+  },
+  "cli-bump-valid": {
+    "id": "cli-bump-valid",
+    "operation": "bump",
+    "outcome": "valid",
+    "scope": "spv",
+    "detail": ""
+  },
+  "cli-bump-missing-anchor": {
+    "id": "cli-bump-missing-anchor",
+    "operation": "bump",
+    "outcome": "missing-context",
+    "scope": "spv",
+    "detail": "untrusted-anchor"
+  },
+  "cli-bump-mutated-sibling": {
+    "id": "cli-bump-mutated-sibling",
+    "operation": "bump",
+    "outcome": "invalid",
+    "scope": "spv",
+    "detail": "spv-failure"
+  },
+  "cli-beef-atomic-valid": {
+    "id": "cli-beef-atomic-valid",
+    "operation": "beef",
+    "outcome": "valid",
+    "scope": "atomic-beef",
+    "detail": ""
+  },
+  "cli-beef-graph-valid": {
+    "id": "cli-beef-graph-valid",
+    "operation": "beef",
+    "outcome": "valid",
+    "scope": "beef-graph",
+    "detail": ""
+  },
+  "cli-beef-missing-dependency": {
+    "id": "cli-beef-missing-dependency",
+    "operation": "beef",
+    "outcome": "missing-dependency",
+    "scope": "atomic-beef",
+    "detail": "MissingDependency"
+  },
+  "cli-script-p2pkh-valid": {
+    "id": "cli-script-p2pkh-valid",
+    "operation": "script",
+    "outcome": "valid",
+    "scope": "script",
+    "detail": ""
+  },
+  "cli-script-p2pkh-bad-sig": {
+    "id": "cli-script-p2pkh-bad-sig",
+    "operation": "script",
+    "outcome": "invalid",
+    "scope": "script",
+    "detail": "Signature"
+  },
+  "cli-script-missing-context": {
+    "id": "cli-script-missing-context",
+    "operation": "script",
+    "outcome": "missing-context",
+    "scope": "script",
+    "detail": "missing-sig-context"
+  },
+  "cli-script-unsupported-op-ver": {
+    "id": "cli-script-unsupported-op-ver",
+    "operation": "script",
+    "outcome": "unsupported",
+    "scope": "script",
+    "detail": "opcode:98"
+  },
+  "cli-script-resource-limit": {
+    "id": "cli-script-resource-limit",
+    "operation": "script",
+    "outcome": "resource-limit",
+    "scope": "script",
+    "detail": "work-budget-exhausted"
+  },
+  "cli-spv-spend-atomic-valid": {
+    "id": "cli-spv-spend-atomic-valid",
+    "operation": "spv-spend",
+    "outcome": "valid",
+    "scope": "spv-spend",
+    "detail": "19cd90e2f437de706c8f510c6e70be8bcdc1f98ac6472294e740471c8fa1bbc1"
+  },
+  "cli-spv-spend-beef-valid": {
+    "id": "cli-spv-spend-beef-valid",
+    "operation": "spv-spend",
+    "outcome": "valid",
+    "scope": "spv-spend",
+    "detail": "19cd90e2f437de706c8f510c6e70be8bcdc1f98ac6472294e740471c8fa1bbc1"
+  },
+  "cli-spv-spend-bad-sig": {
+    "id": "cli-spv-spend-bad-sig",
+    "operation": "spv-spend",
+    "outcome": "invalid",
+    "scope": "spv-spend",
+    "detail": "Signature"
+  },
+  "cli-spv-spend-missing-anchor": {
+    "id": "cli-spv-spend-missing-anchor",
+    "operation": "spv-spend",
+    "outcome": "missing-context",
+    "scope": "spv-spend",
+    "detail": "untrusted-anchor"
+  },
+  "cli-msg-signed-valid": {
+    "id": "cli-msg-signed-valid",
+    "operation": "message",
+    "outcome": "valid",
+    "scope": "message",
+    "detail": "brc77-authenticated"
+  },
+  "cli-msg-signed-tampered": {
+    "id": "cli-msg-signed-tampered",
+    "operation": "message",
+    "outcome": "invalid",
+    "scope": "message",
+    "detail": "BadSignature"
+  },
+  "cli-msg-encrypted-valid": {
+    "id": "cli-msg-encrypted-valid",
+    "operation": "message",
+    "outcome": "valid",
+    "scope": "message",
+    "detail": "42656e642d425356204261746368205620776f726b65723a2073656c65637469766520726576656c6174696f6e20696e7465726f7020766563746f72"
+  },
+  "cli-msg-encrypted-missing-key": {
+    "id": "cli-msg-encrypted-missing-key",
+    "operation": "message",
+    "outcome": "missing-context",
+    "scope": "message",
+    "detail": "missing-recipient-key"
+  },
+  "cli-cert-wire-trusted": {
+    "id": "cli-cert-wire-trusted",
+    "operation": "certificate",
+    "outcome": "valid",
+    "scope": "certificate",
+    "detail": "trusted"
+  },
+  "cli-cert-wire-no-policy": {
+    "id": "cli-cert-wire-no-policy",
+    "operation": "certificate",
+    "outcome": "missing-context",
+    "scope": "certificate",
+    "detail": "sig-valid-no-trust-policy"
+  },
+  "cli-cert-wire-bad-sig": {
+    "id": "cli-cert-wire-bad-sig",
+    "operation": "certificate",
+    "outcome": "invalid",
+    "scope": "certificate",
+    "detail": "SigInvalid"
+  },
+  "cli-bsv21-deploy-mint-valid": {
+    "id": "cli-bsv21-deploy-mint-valid",
+    "operation": "bsv21-packet",
+    "outcome": "valid",
+    "scope": "bsv21",
+    "detail": "38d05d80e45c71a08ccae9799c08a5c1064b824ad5d1af43e374aef39b318077_0:10000_0"
+  },
+  "cli-bsv21-diamond-merge-valid": {
+    "id": "cli-bsv21-diamond-merge-valid",
+    "operation": "bsv21-packet",
+    "outcome": "valid",
+    "scope": "bsv21",
+    "detail": "38d05d80e45c71a08ccae9799c08a5c1064b824ad5d1af43e374aef39b318077_0:7000_0"
+  },
+  "cli-bsv21-over-transfer-invalid": {
+    "id": "cli-bsv21-over-transfer-invalid",
+    "operation": "bsv21-packet",
+    "outcome": "invalid",
+    "scope": "bsv21",
+    "detail": "ConservationViolation"
+  },
+  "cli-bsv21-atomic-forbidden": {
+    "id": "cli-bsv21-atomic-forbidden",
+    "operation": "bsv21-packet",
+    "outcome": "invalid",
+    "scope": "bsv21",
+    "detail": "AtomicBeefForbidden"
+  },
+  "cli-bsv21-unanchored-missing-context": {
+    "id": "cli-bsv21-unanchored-missing-context",
+    "operation": "bsv21-packet",
+    "outcome": "missing-context",
+    "scope": "bsv21",
+    "detail": "untrusted-anchor"
+  },
+  "cli-auth-http-valid": {
+    "id": "cli-auth-http-valid",
+    "operation": "auth-transcript",
+    "outcome": "valid",
+    "scope": "auth",
+    "detail": "034f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa"
+  },
+  "cli-auth-http-altered-body": {
+    "id": "cli-auth-http-altered-body",
+    "operation": "auth-transcript",
+    "outcome": "invalid",
+    "scope": "auth",
+    "detail": "InvalidSignature"
+  },
+  "cli-auth-http-wrong-identity": {
+    "id": "cli-auth-http-wrong-identity",
+    "operation": "auth-transcript",
+    "outcome": "invalid",
+    "scope": "auth",
+    "detail": "IdentityMismatch"
+  },
+  "cli-auth-http-replayed-nonce": {
+    "id": "cli-auth-http-replayed-nonce",
+    "operation": "auth-transcript",
+    "outcome": "invalid",
+    "scope": "auth",
+    "detail": "ReplayedNonce"
+  },
+  "cli-auth-http-expired-session": {
+    "id": "cli-auth-http-expired-session",
+    "operation": "auth-transcript",
+    "outcome": "invalid",
+    "scope": "auth",
+    "detail": "SessionExpired"
+  },
+  "cli-auth-http-missing-time": {
+    "id": "cli-auth-http-missing-time",
+    "operation": "auth-transcript",
+    "outcome": "missing-context",
+    "scope": "auth",
+    "detail": "missing-time-policy"
+  },
+  "cli-auth-http-missing-local-key": {
+    "id": "cli-auth-http-missing-local-key",
+    "operation": "auth-transcript",
+    "outcome": "missing-context",
+    "scope": "auth",
+    "detail": "missing-local-key"
+  }
+}

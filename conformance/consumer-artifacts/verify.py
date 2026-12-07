@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""Check installed C and ESM consumer artifacts from a separate directory."""
+
+import argparse
+from copy import deepcopy
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+BOUNDED = ROOT / "scripts/run_bounded.py"
+RECEIPTS = HERE.parent / "fixtures/spv-package/fixtures.jsonl"
+FAULTS = ("absent", "abnormal", "truncated", "bad-abi", "bad-length", "trailing", "false-success", "deadline")
+RECEIPT_IDS = {
+    "spv-one-sat-subject-receipt-ok": 0,
+    "spv-terms-defaults-ok": 0,
+    "spv-terms-nondefault-matching-ok": 0,
+    "spv-zero-fee-subject-receipt-reject": 13,
+    "spv-pos-ancestor-zero-subject-receipt-reject": 13,
+    "spv-subject-below-caller-floor-receipt-reject": 18,
+    "spv-terms-wrong-later-sequence-reject": 14,
+    "spv-mined-subject-receipt-reject": 12,
+    "spv-no-trusted-anchor": 10,
+    "spv-terms-active-locktime-missing-context-reject": 11,
+    "spv-bounded-script-budget": 17,
+    "spv-signed-output-mismatch": 15,
+}
+
+
+def sha256d(data):
+    return hashlib.sha256(hashlib.sha256(data).digest()).digest()
+
+
+class Wire:
+    """Independent reader limited to the fixture wire formats used below."""
+
+    def __init__(self, data):
+        self.data = data
+        self.pos = 0
+
+    def take(self, count):
+        end = self.pos + count
+        if end > len(self.data):
+            raise ValueError("truncated oracle input")
+        data = self.data[self.pos:end]
+        self.pos = end
+        return data
+
+    def number(self, count):
+        return int.from_bytes(self.take(count), "little")
+
+    def compact(self):
+        head = self.number(1)
+        if head < 253:
+            return head
+        width = {253: 2, 254: 4, 255: 8}[head]
+        value = self.number(width)
+        if value < {2: 253, 4: 65536, 8: 4294967296}[width]:
+            raise ValueError("nonminimal oracle input")
+        return value
+
+    def transaction(self):
+        start = self.pos
+        self.take(4)
+        prevouts = []
+        for _ in range(self.compact()):
+            prevouts.append((self.take(32), self.number(4)))
+            self.take(self.compact())
+            self.take(4)
+        outputs = []
+        for _ in range(self.compact()):
+            outputs.append(self.number(8))
+            self.take(self.compact())
+        self.take(4)
+        return sha256d(self.data[start:self.pos]), prevouts, outputs
+
+
+def receipt_oracle(row):
+    wire = Wire(bytes.fromhex(row["bytes"]))
+    subject = None
+    if row["mode"] == "atomic":
+        assert wire.take(4) == b"\x01" * 4
+        subject = wire.take(32)
+    assert wire.take(4) == bytes.fromhex("0200beef")
+    for _ in range(wire.compact()):
+        wire.compact()  # block height
+        for _ in range(wire.number(1)):
+            for _ in range(wire.compact()):
+                wire.compact()  # offset in level
+                if not wire.number(1) & 1:
+                    wire.take(32)
+    outputs_by_id = {}
+    transactions = {}
+    for _ in range(wire.compact()):
+        tag = wire.number(1)
+        assert tag in (0, 1), "oracle uses included raw transactions"
+        if tag == 1:
+            wire.compact()
+        txid, prevouts, outputs = wire.transaction()
+        outputs_by_id[txid] = outputs
+        transactions[txid] = prevouts, outputs
+    assert wire.pos == len(wire.data)
+    txid = subject if subject is not None else next(reversed(transactions))
+    prevouts, outputs = transactions[txid]
+    fee = sum(outputs_by_id[tx][index] for tx, index in prevouts) - sum(outputs)
+    assert (txid.hex(), str(fee)) == (row["expected"]["txid"], row["expected"]["subject_fee"])
+    return txid.hex(), fee.to_bytes(8, "little").hex()
+
+
+def fixtures():
+    def tx(amount):
+        return bytes.fromhex("0100000001" + "00" * 32 + "ffffffff020101ffffffff01") + (
+            amount.to_bytes(8, "little") + bytes.fromhex("015100000000")
+        )
+
+    normal = tx(256)
+    wide = tx(9007199254740993)
+    script_size = 8192 - len(normal) - 1
+    at_cap = normal[:-6] + b"\xfd" + script_size.to_bytes(2, "little") + b"\x61" * script_size + normal[-4:]
+    assert len(at_cap) == 8192
+    raw = [
+        ("raw-256", normal, 0),
+        ("raw-high-word", wide, 0),
+        ("raw-at-byte-cap", at_cap, 0),
+        ("raw-byte-cap", at_cap + b"\0", 17),
+        ("raw-truncated", normal[:-1], 3),
+        ("raw-trailing", normal + b"\0", 4),
+        ("raw-nonminimal", normal[:4] + b"\xfd\x01\0" + normal[5:], 5),
+        ("raw-count-too-wide", bytes.fromhex("01000000ff0000000001000000"), 6),
+    ]
+    rows = []
+    expected = {}
+    for ident, data, code in raw:
+        rows.append({"id": ident, "bytes": data.hex()})
+        if code == 0:
+            oracle = Wire(data)
+            txid, _, outputs = oracle.transaction()
+            assert oracle.pos == len(data) and len(outputs) == 1
+            expected[ident] = (code, txid.hex(), outputs[0].to_bytes(8, "little").hex())
+        else:
+            expected[ident] = (code,)
+
+    all_receipts = [json.loads(line) for line in RECEIPTS.read_text(encoding="utf-8").splitlines()]
+    ids = [row["id"] for row in all_receipts]
+    assert len(set(ids)) == len(ids)
+    lookup = dict(zip(ids, all_receipts))
+    for ident, code in RECEIPT_IDS.items():
+        row = lookup[ident]
+        rows.append(row)
+        expected[ident] = (code, *receipt_oracle(row)) if code == 0 else (code,)
+    cap = deepcopy(lookup["spv-one-sat-subject-receipt-ok"])
+    cap.update(id="receipt-byte-cap", oversize=8193)
+    rows.append(cap)
+    expected[cap["id"]] = (17,)
+    return rows, expected
+
+
+def c_array(data):
+    return "{" + ", ".join(str(value) for value in data) + "}"
+
+
+def c_fixture_source(rows):
+    declarations = []
+    cases = []
+    for i, row in enumerate(rows):
+        stem = f"fixture_{i}"
+        data = bytes.fromhex(row["bytes"])
+        if row.get("oversize"):
+            declarations.append(f"static const uint8_t {stem}[{row['oversize']}] = {{0}};")
+        else:
+            declarations.append(f"static const uint8_t {stem}[] = {c_array(data)};")
+        options = "NULL"
+        if "mode" in row:
+            view, policy = row["view"], row["policy"]
+            anchor = view["anchor"] or {"height": "0", "id": "00" * 32}
+            finality = policy["finality"] or {"height": "0", "median_time_past": "0"}
+            terms = row.get("payment_terms") or {}
+            sequences = terms.get("sequences")
+            seq_count = len(sequences or ())
+            seq_ptr = "NULL"
+            if seq_count:
+                seq_ptr = f"{stem}_seq"
+                declarations.append(f"static const uint32_t {seq_ptr}[] = {c_array(sequences)};")
+            headers = view["headers_hex"]
+            header_ptr = "NULL"
+            if headers:
+                header_ptr = f"{stem}_headers"
+                encoded = ", ".join(c_array(bytes.fromhex(header)) for header in headers)
+                declarations.append(f"static const uint8_t {header_ptr}[][80] = {{{encoded}}};")
+            options = f"&{stem}_options"
+            declarations.extend([
+                f"static const bendbsv_receipt_options {stem}_options = {{",
+                f"  .mode = {int(row['mode'] == 'atomic')}, .script_flags = {25 | (2 * policy['chronicle'])},",
+                f"  .has_anchor = {int(view['anchor'] is not None)}, .has_finality = {int(policy['finality'] is not None)},",
+                f"  .exact_sequences = {int(sequences is not None)}, .script_work = {policy['budget']},",
+                f"  .base_height = UINT64_C({view['base_height']}), .anchor_height = UINT64_C({anchor['height']}),",
+                f"  .anchor_id = {c_array(bytes.fromhex(anchor['id']))}, .minimum_fee = UINT64_C({policy['minimum_tx_fee']}),",
+                f"  .finality_height = UINT64_C({finality['height']}), .finality_mtp = UINT64_C({finality['median_time_past']}),",
+                f"  .locktime = {terms.get('locktime', 0)}, .headers = {header_ptr}, .header_count = {len(headers)},",
+                f"  .sequences = {seq_ptr}, .sequence_count = {seq_count},",
+                "};",
+            ])
+        cases.append(f'    {{"{row["id"]}", {stem}, sizeof {stem}, {options}}},')
+    return "\n".join([*declarations, "static const demo_case cases[] = {", *cases, "};", ""])
+
+
+def check_output(text, expected):
+    seen = set()
+    for line in text.splitlines():
+        ident, code, *data = line.split()
+        if ident in seen or ident not in expected:
+            raise ValueError(f"duplicate or unexpected ID {ident}")
+        seen.add(ident)
+        if (int(code), *data) != expected[ident]:
+            raise ValueError(f"{ident}: got {(int(code), *data)}, expected {expected[ident]}")
+    if seen != set(expected):
+        raise ValueError(f"missing IDs {sorted(set(expected) - seen)}")
+
+
+def run(cwd, label, *args):
+    process = subprocess.run(
+        [sys.executable, BOUNDED, "--label", label, "--cwd", cwd, "--", *args],
+        capture_output=True, check=False, text=True,
+    )
+    report = json.loads(process.stdout)
+    print(json.dumps(report), flush=True)
+    process.check_returncode()
+    if report["stdout"]["truncated"]:
+        raise ValueError(f"truncated output for {label}")
+    return report["stdout"]["head"] + report["stdout"]["tail"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--c-prefix", type=Path, required=True)
+    parser.add_argument("--js-prefix", type=Path, required=True)
+    parser.add_argument("--wsl-node", type=Path, help="Use Windows Node for WSL development evidence.")
+    args = parser.parse_args()
+    rows, expected = fixtures()
+    assert [row["id"] for row in rows] == list(expected)
+    with tempfile.TemporaryDirectory(prefix="bendbsv-consumer-gate-") as temp:
+        outside = Path(temp)
+        native = outside / "native"
+        javascript = outside / "javascript"
+        app = outside / "app"
+        app.mkdir()
+        c_prefix = args.c_prefix.resolve()
+        for subdir, filename in (("include", "bendbsv.h"), ("lib", "libbendbsv.a"), ("libexec", "bendbsv-worker")):
+            (native / subdir).mkdir(parents=True)
+            shutil.copy2(c_prefix / subdir / filename, native / subdir / filename)
+        js_prefix = args.js_prefix.resolve()
+        javascript.mkdir()
+        shutil.copy2(js_prefix / "index.mjs", javascript / "index.mjs")
+        shutil.copytree(js_prefix / "esm", javascript / "esm")
+        for filename in ("external.c", "external.mjs", "fault.c"):
+            shutil.copy2(HERE / filename, app / filename)
+        (app / "cases.h").write_text(c_fixture_source(rows), encoding="utf-8")
+        (app / "cases.json").write_text(json.dumps(rows), encoding="utf-8")
+
+        archive = native / "lib/libbendbsv.a"
+        symbols = run(app, "consumer-archive-symbols", "nm", "-g", "--defined-only", archive)
+        assert set(re.findall(r"\bT (\w+)", symbols)) == {"bendbsv_inspect_raw_tx", "bendbsv_verify_receipt"}
+        run(app, "external-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", native / "include", app / "external.c", archive, "-pthread", "-o", app / "external")
+        worker = native / "libexec/bendbsv-worker"
+        c_output = run(app, "external-c-cases", app / "external", worker)
+        check_output(c_output, expected)
+        run(app, "external-fault-build", "clang", "-std=c99", "-Wall", "-Wextra", "-Werror",
+            app / "fault.c", "-o", app / "fault")
+        for fault in FAULTS[1:]:
+            (app / fault).symlink_to("fault")
+        run(app, "external-c-fault-controls", app / "external", "--faults", worker,
+            *(app / name for name in FAULTS))
+
+        node = args.wsl_node.resolve() if args.wsl_node else "node"
+        version = run(app, "external-node-version", node, "--version").strip()
+        assert re.fullmatch(r"v22\.\d+\.\d+", version), version
+        node_paths = [app / "external.mjs", javascript / "index.mjs", app / "cases.json"]
+        if args.wsl_node:
+            node_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in node_paths]
+        js_output = run(app, "external-js-cases", node, *node_paths)
+        check_output(js_output, expected)
+        assert c_output.splitlines() == js_output.splitlines()
+
+        altered = dict(expected, **{"raw-256": (3,)})
+        duplicate = c_output + c_output.splitlines()[0] + "\n"
+        missing = "\n".join(c_output.splitlines()[1:])
+        extra = c_output + "extra-fixture 3\n"
+        for output, expectation in ((c_output, altered), (duplicate, expected), (missing, expected), (extra, expected)):
+            try:
+                check_output(output, expectation)
+            except ValueError:
+                continue
+            raise AssertionError("accounting negative control was accepted")
+        print(c_output, end="")
+        print(json.dumps({
+            "fixture_ids": list(expected), "wsl_node": bool(args.wsl_node),
+            "fixture_source_sha256": hashlib.sha256(RECEIPTS.read_bytes()).hexdigest(),
+            "parity_sha256": hashlib.sha256(c_output.encode()).hexdigest(),
+        }))
+        print(f"RESULT ok C/JS {len(expected)}/{len(expected)}, 4/4 accounting controls rejected")
+
+
+if __name__ == "__main__":
+    main()

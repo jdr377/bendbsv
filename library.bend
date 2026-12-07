@@ -1,0 +1,243 @@
+import Base
+import ./pkgs/primitives/bytes.bend as Bytes
+import ./pkgs/primitives/cursor.bend as Cursor
+import ./pkgs/primitives/u64.bend as U64
+import ./pkgs/primitives/compactsize.bend as CompactSize
+import ./pkgs/primitives/validated.bend as Validated
+import ./pkgs/primitives/hash.bend as Hash
+import ./pkgs/primitives/hash_extra.bend as HashExtra
+import ./pkgs/crypto/aes_gcm.bend as AesGcm
+import ./pkgs/crypto/hmac.bend as Hmac
+import ./pkgs/crypto/kdf.bend as Kdf
+import ./pkgs/crypto/der.bend as Der
+# Keep fe256.bend after der.bend: Bend 2.0.40 overflows its compiler stack on
+# `-o .mjs`/`.c` if fe256.bend is imported before der.bend (bsv-w2sb).
+import ./pkgs/primitives/fe256.bend as Fe256
+import ./pkgs/crypto/rfc6979.bend as Rfc6979
+import ./pkgs/crypto/public_key.bend as PublicKey
+import ./pkgs/crypto/scalar256.bend as Scalar256
+import ./pkgs/crypto/inverse256.bend as Inverse256
+import ./pkgs/crypto/secp256k1_limb.bend as Secp256k1
+import ./pkgs/crypto/ecdsa_limb.bend as Ecdsa
+import ./pkgs/crypto/brc42_limb.bend as Brc42
+import ./pkgs/crypto/brc43_contract.bend as Brc43
+import ./pkgs/script/opcodes.bend as Op
+import ./pkgs/script/stack.bend as Stack
+import ./pkgs/script/stack_ops.bend as StackOps
+import ./pkgs/script/number.bend as ScriptNum
+import ./pkgs/script/arithmetic.bend as Arithmetic
+import ./pkgs/script/byte_ops.bend as ByteOps
+import ./pkgs/script/binary.bend as ScriptBin
+import ./pkgs/script/control.bend as Control
+import ./pkgs/script/templates.bend as Templates
+import ./pkgs/script/templates_extra.bend as TemplatesExtra
+import ./pkgs/script/interpreter.bend as Interpreter
+import ./pkgs/script/signature_ops.bend as SigOps
+import ./pkgs/script/sighash.bend as Sighash
+import ./pkgs/script/sighash_legacy.bend as SighashLegacy
+import ./pkgs/merkle/bump_wire.bend as BumpWire
+import ./pkgs/merkle/bump_validate.bend as BumpValidate
+import ./pkgs/merkle/bump_ops.bend as BumpOps
+import ./pkgs/merkle/spv.bend as Spv
+import ./pkgs/merkle/spv_package.bend as SpvPackage
+import ./pkgs/merkle/stump_wire.bend as StumpWire
+import ./pkgs/merkle/tsc_wire.bend as TscWire
+import ./pkgs/merkle/tree.bend as MerkleTree
+import ./pkgs/transactions/outpoint.bend as Outpoint
+import ./pkgs/transactions/tx_bytes.bend as TxBytes
+import ./pkgs/transactions/ef_bytes.bend as EfBytes
+import ./pkgs/transactions/validate.bend as TxValidate
+import ./pkgs/transactions/beef_wire.bend as BeefWire
+import ./pkgs/transactions/beef_validate.bend as BeefValidate
+import ./pkgs/transactions/beef_ops.bend as BeefOps
+import ./pkgs/transactions/atomic_beef.bend as AtomicBeef
+import ./pkgs/wallet/amounts.bend as Amounts
+import ./pkgs/wallet/coin_select_v1.bend as CoinSelectV1
+import ./pkgs/wallet/coin_random.bend as CoinRandom
+import ./pkgs/wallet/tx_builder.bend as TxBuilder
+import ./pkgs/wallet/actions100.bend as Actions
+import ./pkgs/wallet/method_types.bend as MethodTypes
+import ./pkgs/wallet/interface100.bend as Interface100
+import ./pkgs/wallet/permissions.bend as Permissions
+import ./pkgs/wallet/queries100.bend as Queries100
+import ./pkgs/protocols/messages_real.bend as Messages
+import ./pkgs/protocols/certificates_real.bend as Certificates
+import ./pkgs/protocols/inscriptions.bend as Inscriptions
+import ./pkgs/protocols/ordinal_validate.bend as OrdinalValidate
+import ./pkgs/protocols/auth.bend as Auth
+import ./pkgs/protocols/auth_real.bend as AuthReal
+import ./pkgs/protocols/onecolor.bend as OneColor
+import ./pkgs/protocols/bsv21.bend as Bsv21
+import ./pkgs/protocols/bsv21_validate.bend as Bsv21Validate
+import ./pkgs/protocols/hd.bend as HdProfile
+import ./pkgs/crypto/hd.bend as Hd
+import ./pkgs/protocols/asm.bend as Asm
+
+
+# ==============================================================================
+# bsv-plan-public-api-v2-cli: the unified checked public surface (library v2)
+#
+# ONE explicit module: the complete checked real-world BSV stack in pure Bend.
+# Every module reachable from this entrypoint uses checked byte/U64/limb
+# arithmetic; no legacy Nat-curve, Nat-Tx, Nat-basket, or toy-sighash module
+# is reachable from this module's import graph (enforced by
+# scripts/audit_library_graph.py).
+#
+# Exposure model: Bend has no selective re-export keyword; callers import
+# this module and reach supported items through the exposed module aliases
+# (e.g. `Library.U64.to_le_bytes`, `Library.SigOps.verify_script`,
+# `Library.SpvPackage.verify_atomic_spv`, `Library.Interface100.execute_engine`).
+# There is nothing here that LAWS.bend/PROOF.bend must supply: this is a
+# surface, not a theorem statement.
+#
+# Codec/validation/proof/kernel are each scoped per feature by
+# `capabilities()`:
+#   codec:      0 none, 1 full-width bytes codec
+#   validation: 0 none, 1 checked, rejects malformed input
+#   proof:      0 none, 1 quantified laws in the tree, 2 executed fixtures only
+#   kernel:     0 none, 1 scoped --verdict-checked release profile on this path
+# Only BRC-12 (code 1001, raw-transaction-payload-decoder) currently carries
+# `kernel = 1`, reflecting its quantified soundness proof and Lean --verdict
+# release profile. `fully_conformant` is not claimed anywhere. Every feature
+# not listed is UNSUPPORTED; `unsupported(why)` is the single public entry to
+# say so. Descriptors are versioned by `library_version()`.
+#
+# External trust boundaries remain explicit caller inputs:
+#   - Chain headers and trusted anchors (`Spv.ChainView`) are required for SPV
+#     and BEEF verification; missing anchors yield UntrustedAnchor, never Verified.
+#   - Entropy (IVs/key IDs), keys, storage, permissions, and certifier trust
+#     policies are supplied inputs, never implicit IO.
+# ==============================================================================
+
+type LibraryDiagnostic is Data:
+  Unsupported{why: String}
+
+type Scope is Data:
+  Scope{codec: U32, validation: U32, proof: U32, kernel: U32}
+
+type Capability is Data:
+  Capability{code: U32, brc: U32, name: String, scope: Scope, delivered: Bool, note: String}
+
+def library_version() -> U32:
+  2
+
+def capabilities() -> +List<Capability>:
+  [
+    Capability{1, 9, "SPV wire and bounded package spend verification (BRC-9, SpvPackage)", Scope{1, 1, 1, 0}, True{}, "Spv, SpvPackage, BumpValidate; bounded BEEF+PoW+Merkle+Script package checks with caller-trusted anchor, conservation floor, and absolute finality (invoice outputs, fee-rate models, difficulty schedule, and BRC-8/mAPI remain host-adapter obligations)"},
+    Capability{2, 10, "TSC wire codec with heights (BRC-10/11, wired)", Scope{1, 1, 2, 0}, True{}, "TscWire; height-tagged path rides BumpWire checked bytes"},
+    Capability{3, 11, "TSC wire codec alias of the same delivered path", Scope{1, 1, 2, 0}, True{}, "same code paths as code 2; kept as a distinct descriptor for the conformance report"},
+    Capability{4, 14, "Script binary, hex, and ASM formats (BRC-14)", Scope{1, 1, 2, 0}, True{}, "ScriptBin checked binary assembly/disassembly, Bytes hex conversion, and Asm BRC-106 text encode/decode (canonical OP_FALSE/OP_TRUE emission, alias acceptance); byte-exact"},
+    Capability{5, 16, "P2PKH locking/unlocking templates (BRC-16/29 path)", Scope{1, 1, 2, 0}, True{}, "Templates; signature verification rides SigOps BIP-143/OTDA"},
+    Capability{6, 29, "Simple Authenticated BSV P2PKH payment protocol (BRC-29)", Scope{1, 1, 2, 0}, True{}, "Templates, Brc43, Actions; forSelf child derivation and internalization"},
+    Capability{7, 17, "Pay to R puzzle hash templates (BRC-17)", Scope{1, 1, 2, 0}, True{}, "Templates/TemplatesExtra; R-puzzle path is fixture-covered"},
+    Capability{8, 18, "False{} Return templates (BRC-18)", Scope{1, 1, 2, 0}, True{}, "Templates"},
+    Capability{9, 19, "True{} Return templates (BRC-19)", Scope{1, 1, 2, 0}, True{}, "Templates"},
+    Capability{10, 42, "BKDS: BRC-42 key derivation, real limb path (bsv-plan-brc42-real)", Scope{1, 1, 1, 0}, True{}, "Brc42; the Nat-curve stand-in is out of the public graph"},
+    Capability{11, 43, "Security levels, protocol/key IDs, real BRC-43 path with forSelf", Scope{1, 1, 1, 0}, True{}, "Brc43; invoices and forSelf derivation pinned to accepted validation profile"},
+    Capability{12, 47, "Bare multisig templates (BRC-47)", Scope{1, 1, 2, 0}, True{}, "Templates"},
+    Capability{13, 48, "Push Drop templates (BRC-48)", Scope{1, 1, 2, 0}, True{}, "TemplatesExtra"},
+    Capability{14, 67, "Bounded SPV receipt verification (BRC-67, SpvPackage)", Scope{1, 1, 1, 0}, True{}, "Spv, SpvPackage; verify_beef_receipt/verify_atomic_receipt enforce strictly positive subject fee, caller/default locktime and ordered sequence terms, absolute finality, and Script spend replay on unmined subjects (mined inclusion-only subjects return MinedSubjectMissingSpendEvidence; chain selection and clocks remain host-adapter obligations)"},
+    Capability{15, 74, "BSV Unified Merkle Path codec (BRC-74)", Scope{1, 1, 2, 0}, True{}, "BumpWire, BumpValidate, BumpOps; structure and root recomputation checked"},
+    Capability{16, 100, "BRC-100 action lifecycle, pure state model (bsv-plan-wallet-brc100-actions)", Scope{1, 1, 1, 0}, True{}, "Actions; reservation conflicts, abort release, Script/SPV sign verification, and Atomic BEEF internalization (default BRC-67 unmined receipt checks enforced before state updates; confirmed mined inclusion path scoped separately)"},
+    Capability{17, 106, "Script ASM and interpreter (BRC-106)", Scope{1, 1, 2, 0}, True{}, "Asm (asm_encode/asm_decode BRC-106 text codec with canonical OP_FALSE/OP_TRUE emission and alias acceptance), Interpreter, SigOps, Templates, TemplatesExtra"},
+    Capability{18, 119, "STUMP wire codec and composition (BRC-119)", Scope{1, 1, 2, 0}, True{}, "StumpWire; composes BumpWire accepted segments"},
+    Capability{19, 2, "Data Encryption and HMAC (BRC-2)", Scope{1, 1, 2, 0}, True{}, "AesGcm, Hmac, Interface100; child ECDH big-endian X-coord AES-256-GCM and HMAC-SHA256"},
+    Capability{20, 3, "Digital Signature Creation and Verification (BRC-3)", Scope{1, 1, 2, 0}, True{}, "Ecdsa, Der, Brc43, Interface100; secp256k1 ECDSA with forSelf and Anyone default semantics"},
+    Capability{21, 52, "Identity Certificates (BRC-52)", Scope{1, 1, 1, 0}, True{}, "Certificates; real binary codec, preimage SHA-256, BRC-42/ECDSA signature verification, and explicit trust/revocation policy"},
+    Capability{22, 53, "Certificate Selective Revelation (BRC-53)", Scope{1, 1, 1, 0}, True{}, "Certificates; real BRC-2 field/keyring AES-256-GCM encryption, verifier keyring creation, and fail-closed reveal"},
+    Capability{23, 73, "Wallet Permissions and Group Policies (BRC-73/98/99/116)", Scope{1, 1, 1, 0}, True{}, "Permissions; originator-bound approval events, cumulative DSAP U64 spend ledger, and extension registry"},
+    Capability{24, 77, "Signed Messages (BRC-77)", Scope{1, 1, 1, 0}, True{}, "Messages; anyone and designated-verifier wire codec, BRC-42 derivation, and real ECDSA/DER authentication"},
+    Capability{25, 78, "Encrypted Messages (BRC-78)", Scope{1, 1, 1, 0}, True{}, "Messages; SDK/BRC version words, BRC-42 ECDH key agreement, and AES-256-GCM authenticated encryption"},
+    Capability{26, 112, "Balance Baskets and Spendable Queries (BRC-112)", Scope{1, 1, 1, 0}, True{}, "Queries100, Interface100; spendable-only listOutputs and checked U64 balance aggregation"},
+    Capability{27, 159, "Ordinal Origin and Provenance Validation (BRC-159)", Scope{1, 1, 2, 0}, True{}, "OrdinalValidate; checked U64 satoshi-offset origin tracking and real inscription/auth binding"},
+    Capability{28, 160, "Inscription Envelopes (BRC-160)", Scope{1, 1, 2, 0}, True{}, "Inscriptions, OrdinalValidate; ord envelope grammar and parent outpoint validation"},
+    Capability{29, 217, "Authenticated 1Sat Inscriptions (BRC-217)", Scope{1, 1, 2, 0}, True{}, "Inscriptions, OrdinalValidate; bare OP_RETURN transcript, recoverable compact ECDSA/BSM verification, and address binding"},
+    Capability{30, 221, "Coin Selection and Canonical Random Stream (BRC-221)", Scope{1, 1, 1, 0}, True{}, "CoinSelectV1, CoinRandom, TxBuilder; checked U64 coin selection and deterministic canonical stream"},
+    Capability{31, 103, "Peer-to-Peer Mutual Authentication (BRC-103)", Scope{1, 1, 1, 0}, True{}, "Auth, AuthReal; real secp256k1/RFC-6979/DER/BRC-43 handshake, explicit replay cache, time policy, and BRC-52/53 certificate exchange"},
+    Capability{32, 104, "HTTP Transport for BRC-103 Mutual Authentication (BRC-104)", Scope{1, 1, 1, 0}, True{}, "Auth, AuthReal; exact BRC-104 HTTP request/response preimage framing, absent-field sentinel (-1), and signature-gated AuthenticatedHttpRequest/Response"},
+    Capability{33, 161, "BSV-21 Fungible Token Semantics (BRC-161/162/163)", Scope{1, 1, 1, 0}, True{}, "Bsv21, OneColor, Bsv21Validate; checked U64 token conservation, deploy+mint/deploy+auth/mint/transfer/burn, and 1Color binary encoding"},
+    Capability{34, 176, "BSV-21 Supplied Validity Proofs (BRC-176)", Scope{1, 1, 1, 0}, True{}, "Bsv21Validate; Subject/Outpoint/Bare BEEF V1/V2 proof evaluation, Atomic BEEF rejection, DAG memoization, and anti-indexer-trust boundary"},
+    Capability{35, 32, "Hierarchical Deterministic Key Derivation (BRC-32 / BIP-32)", Scope{1, 1, 1, 0}, True{}, "HdProfile, Hd; mainnet xprv/xpub master, normal/hardened CKD, Base58Check codec, and hardened-from-public rejection"},
+    Capability{36, 75, "Mnemonic For Master Private Key (BRC-75 / BIP-39)", Scope{1, 1, 1, 0}, True{}, "HdProfile, Hd; chunked 2048-word English wordlist, checksum validation, NFKD PBKDF2-HMAC-SHA512 seed derivation, and BRC-75 SHA-256 key"},
+    Capability{1001, 12, "Raw transaction format (BRC-12)", Scope{1, 1, 1, 1}, True{}, "TxBytes: checked two-word U64 limb codec; quantified soundness proof and Lean --verdict release profile (raw-transaction-payload-decoder)"},
+    Capability{1002, 30, "Extended Format transactions (BRC-30)", Scope{1, 1, 2, 0}, True{}, "EfBytes rides TxBytes checked bytes; exact roundtrip and projection bytes"},
+    Capability{1003, 36, "Outpoint wire format (BRC-36)", Scope{1, 1, 2, 0}, True{}, "Outpoint and TxBytes.TxInBytes use a 32-byte internal-order txid and U32 vout"},
+    Capability{1004, 46, "Output baskets (BRC-46)", Scope{1, 1, 2, 0}, True{}, "Amounts: checked two-word U64 wide balances, dedup, conflicting-outpoint rejection, and BRC-46 name normalization"},
+    Capability{1005, 62, "BEEF (BRC-62/95/96)", Scope{1, 1, 2, 0}, True{}, "BeefWire, BeefValidate, BeefOps, SpvPackage: checked V1/V2 envelopes, graph validation, and SPV/Script spend verification"},
+    Capability{1006, 95, "Atomic BEEF (BRC-95)", Scope{1, 1, 2, 0}, True{}, "AtomicBeef and SpvPackage.verify_atomic_spv; anchored view yields Verified only through caller-trusted anchor"},
+    Capability{1007, 96, "BEEF V2 txid-only extension (BRC-96)", Scope{1, 1, 2, 0}, True{}, "BeefWire and BeefValidate V2 txid-only records ride BEEF V2"},
+    Capability{1008, 100, "BRC-100 wallet interface, validation, and pure engine", Scope{1, 1, 1, 0}, True{}, "Interface100, MethodTypes, Actions, Queries100, Permissions; real BRC-2/3/29/43/46/73/98/99/100/112 execution with explicit adapter boundaries"}
+  ]
+
+def capability_code(h: Capability) -> U32:
+  match h:
+    case Capability{code, brc, name, scope, delivered, note}:
+      code
+
+def capability_decide(eq: Bool, h: Capability, next: Maybe<Capability>) -> Maybe<Capability>:
+  match eq:
+    case True{}:
+      Some{h}
+    case False{}:
+      next
+
+def capability_find(caps: +List<Capability>, +code: U32) -> Maybe<Capability>:
+  match caps:
+    case Nil{}:
+      None{}
+    case +h <> +t:
+      capability_decide(U32.is_eq(capability_code(h), code), h, capability_find(t, code))
+
+def capability(code: U32) -> Maybe<Capability>:
+  capability_find(capabilities(), code)
+
+def unsupported(why: String) -> LibraryDiagnostic:
+  Unsupported{why}
+
+# Positive API examples (type-checked on module check; no fixture run):
+# signature shapes the unified v2 public surface exposes.
+def example_hmac() -> +List<U32>:
+  Hmac.hmac_sha256([104, 101, 108, 108, 111], [11, 22, 33])
+
+def example_sighash_flag() -> U32:
+  Sighash.sighash_forkid()
+
+def example_sighash_legacy() -> Result<&2, &2, SighashLegacy.LegacySighashError, +List<U32>>:
+  SighashLegacy.sighash_legacy_digest(1, 0, [], [], 0, [], Sighash.sighash_all())
+
+def example_unsupported_beef() -> LibraryDiagnostic:
+  unsupported("this path is not exposed: legacy Nat-curve/Nat-Tx stand-ins are out of the public import graph; use TxBytes/BeefWire/AtomicBeef/SpvPackage instead")
+
+def example_tx_txid() -> Result<&2, &2, TxBytes.TxWireError, TxBytes.TransactionBytes>:
+  # the checked entry: truncated bytes take the structured-error lane, never the success lane
+  TxBytes.deserialize_checked([0, 0, 0, 0])
+
+def example_baskets_normalize() -> String:
+  Amounts.normalize_brc46_name("  Savings  ")
+
+def example_interface_method_count() -> Nat:
+  Interface100.method_count()
+
+def example_spv_unanchored() -> Result<&2, &2, SpvPackage.PackageError, SpvPackage.PackageResult>:
+  SpvPackage.verify_beef_spv([], Spv.ChainView{Spv.NoAnchor{}, U64.U64{0, 0}, []}, SpvPackage.PackagePolicy{Interpreter.Policy{False{}, True{}, True{}, True{}}, 100n, SpvPackage.UnspecifiedFinality{}, U64.U64{0, 0}, True{}, False{}})
+
+def example_messages_parse() -> Result<&2, &2, Messages.MsgError, Messages.SignedEnvelope>:
+  Messages.parse_signed([])
+
+def example_certificates_parse() -> Result<&2, &2, Certificates.RevealError, Certificates.Certificate>:
+  Certificates.parse_certificate_binary([])
+
+def example_auth_real_state() -> AuthReal.AuthState:
+  AuthReal.empty_state()
+
+def example_bsv21_indexer_rejected() -> Result<&2, &2, Bsv21Validate.Bsv21ValidError, Bsv21Validate.ProofReport>:
+  Bsv21Validate.evaluate_indexer_claim(Bsv21Validate.IndexerClaim{"indexer", Bsv21Validate.OutpointKey{[], 0}, Bsv21Validate.TokenId{[], 0}, U64.U64{1000, 0}, True{}})
+
+def example_hd_parse_path() -> Result<&2, &2, HdProfile.HdError, HdProfile.DerivationPath>:
+  HdProfile.parse_path("m/0'")
+
+def example_asm_encode() -> Result<&2, &2, Asm.AsmError, String>:
+  Asm.asm_encode([0, 81])
+
+def example_asm_decode() -> Result<&2, &2, Asm.AsmError, +List<U32>>:
+  Asm.asm_decode("OP_0 OP_1")

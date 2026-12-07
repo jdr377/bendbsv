@@ -1,0 +1,10 @@
+actions-create-ok|actions-create-ok|value|create-ok
+actions-create-empty-description|actions-create-empty-description|value|create-error:empty-description
+actions-create-no-outputs|actions-create-no-outputs|value|create-error:no-outputs
+actions-create-zero-satoshis|actions-create-zero-satoshis|value|create-error:zero-satoshis
+actions-redeem-ok|actions-redeem-ok|value|redeem-ok
+actions-redeem-duplicate-binding|actions-redeem-duplicate-binding|value|redeem-error:duplicate-binding
+actions-redeem-binding-txid-length|actions-redeem-binding-txid-length|value|redeem-error:binding-txid-length
+actions-redeem-binding-index-out-of-range|actions-redeem-binding-index-out-of-range|value|redeem-error:binding-index-out-of-range
+actions-internalize-ok|actions-internalize-ok|value|internalize-ok
+actions-internalize-sender-identity-key-length|actions-internalize-sender-identity-key-length|value|internalize-error:sender-identity-key-length

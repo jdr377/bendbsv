@@ -1,0 +1,17 @@
+compute-job-ok-lane|compute-job-ok|value|True
+compute-job-bad-lane|compute-job-bad|value|False
+time-allocation-ok-lane|time-allocation-ok|value|True
+time-allocation-bad-lane|time-allocation-bad|value|False
+execution-evidence-ok-lane|execution-evidence-ok|value|True
+execution-evidence-bad-lane|execution-evidence-bad|value|False
+audit-record-ok-lane|audit-record-ok|value|True
+audit-record-bad-lane|audit-record-bad|value|False
+inference-unavailable-lane|inference-unavailable|value|InferenceUnavailable
+time-proof-unavailable-lane|time-proof-unavailable|value|TimeProofUnavailable
+receipt-output-mismatch|receipt-output-mismatch|value|False
+receipt-elapsed-mismatch|receipt-elapsed-mismatch|value|False
+receipt-word-borrow|receipt-word-borrow|value|True
+receipt-backwards|receipt-backwards|value|False
+receipt-over-budget|receipt-over-budget|value|False
+receipt-nonbyte-id|receipt-nonbyte-id|value|False
+receipt-nonbyte-signature|receipt-nonbyte-signature|value|False

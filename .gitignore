@@ -1,0 +1,23 @@
+# Reference upstream repositories (separate git clones)
+ReferenceRepos/
+
+# Local-only issue tracker
+.beads/
+
+# Bend build and temp artifacts
+*.o
+*.bin
+*.out
+*.bendtt
+tmp.*
+.bend/
+.scratch/
+.worktrees/
+__pycache__/
+*.pyc
+
+# OS and Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

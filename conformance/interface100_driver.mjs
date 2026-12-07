@@ -1,0 +1,463 @@
+#!/usr/bin/env node
+/*
+ * Interface100 fixture driver for the BRC-100 wallet interface contract and
+ * pure wallet engine routing (bsv-plan-wallet-methods, bsv-plan-wallet-brc100-engine).
+ *
+ * Usage: node conformance/interface100_driver.mjs <artifact.mjs> <fixtures.jsonl>
+ *
+ * Host adapter: JSON-to-Bend constructor conversion and result comparison
+ * only. No wallet logic lives here. Validators and engine routing run inside
+ * the freshly compiled artifact (--prepare-artifact from pkgs/wallet/interface100.bend).
+ *
+ * Capabilities:
+ *   validate_request / validate_response -> ok | fail:Invalid | fail:Unsupported
+ *   host_call                            -> unsupported
+ *   capability_state                     -> validation-ready
+ *   method_count                         -> 28
+ *   call_code                            -> <number>
+ *   engine_call                          -> execute_engine(ctx, req) single call
+ *   engine_brc2_roundtrip                -> encrypt (party A) -> decrypt (party B) [+ tamper control]
+ *   engine_brc3_roundtrip                -> createSignature (party A) -> verifySignature (party B + forSelf controls)
+ *   engine_action_lifecycle              -> createAction -> conflict -> abortAction -> re-create -> signAction
+ *
+ * Exit code: 0 iff every fixture id is reported exactly once as PASS,
+ *            1 on any mismatch, 2 on harness failure.
+ */
+import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { resolve } from 'node:path'
+
+const [,, artifact, fixturesPath] = process.argv
+if (!artifact || !fixturesPath) {
+  console.error('usage: node interface100_driver.mjs <artifact.mjs> <fixtures.jsonl>')
+  process.exit(2)
+}
+
+const cons = (xs) => {
+  let l = { $: 'Nil' }
+  for (let i = xs.length - 1; i >= 0; i--) l = { $: 'Con', head: xs[i], tail: l }
+  return l
+}
+
+const uncons = (l) => {
+  const out = []
+  while (l && l.$ === 'Con') {
+    out.push(l.head)
+    l = l.tail
+  }
+  return out
+}
+
+const hexToCons = (hex) => cons(Array.from(Buffer.from(hex, 'hex')))
+const utf8ToCons = (s) => cons(Array.from(Buffer.from(s, 'utf8')))
+const bytesToUtf8 = (l) => Buffer.from(uncons(l)).toString('utf8')
+const bytesToHex = (l) => Buffer.from(uncons(l)).toString('hex')
+const u64 = (n) => {
+  const v = BigInt(n)
+  return { $: 'U64', lo: Number(v & 0xffffffffn), hi: Number(v >> 32n) }
+}
+const u64ToBigInt = (u) => (BigInt(u.hi >>> 0) << 32n) | BigInt(u.lo >>> 0)
+
+// JSON -> Bend value. Arrays become Con lists; $-tagged objects recurse.
+const convert = (v) => {
+  if (v === null || typeof v !== 'object') return v
+  if (Array.isArray(v)) {
+    return cons(v.map(convert))
+  }
+  const out = {}
+  for (const k of Object.keys(v)) {
+    if (k === '$') { out.$ = v.$; continue }
+    const x = v[k]
+    if (x === null || typeof x !== 'object') { out[k] = x; continue }
+    if (Array.isArray(x)) { out[k] = cons(x.map(convert)); continue }
+    out[k] = convert(x)
+  }
+  return out
+}
+
+const lib = (await import(pathToFileURL(resolve(artifact)))).default
+
+const render = (res) => {
+  if (!res || typeof res !== 'object') return 'Threw'
+  if (res.$ === 'Done') return 'ok'
+  if (res.$ === 'Fail') {
+    const e = res.error
+    return `fail:${(e && e.$) || '?'}`
+  }
+  return 'unexpected'
+}
+
+const emptyWalletState = () => ({
+  $: 'WalletState',
+  drafts: { $: 'Nil' },
+  released: { $: 'Nil' },
+  outputs: { $: 'Nil' },
+  no_send_txids: { $: 'Nil' },
+})
+
+const defaultPolicy = () => ({
+  $: 'PackagePolicy',
+  script: {
+    $: 'Policy',
+    chronicle_enabled: false,
+    nullfail: false,
+    require_low_s: true,
+    null_dummy: true,
+  },
+  budget_per_script: 200,
+  finality: { $: 'UnspecifiedFinality' },
+  minimum_tx_fee: u64(1),
+  fork_id_enabled: true,
+  ignore_chronicle: false,
+})
+
+const buildChainView = (spec) => {
+  if (!spec) {
+    return { $: 'ChainView', anchor: { $: 'NoAnchor' }, base_height: u64(1000), headers: { $: 'Nil' } }
+  }
+  const anchor = spec.anchor_hex
+    ? { $: 'Anchor', anchor: { $: 'TrustedAnchor', height: u64(spec.height ?? 1000), header_id: hexToCons(spec.anchor_hex) } }
+    : { $: 'NoAnchor' }
+  const headers = (spec.headers_hex || []).map((h) => {
+    const r = lib['parse_header_bytes'](hexToCons(h))
+    if (r.$ !== 'Done') throw new Error('bad fixture header')
+    return r.value
+  })
+  return { $: 'ChainView', anchor, base_height: u64(spec.height ?? 1000), headers: cons(headers) }
+}
+
+const parseTx = (hex) => {
+  const r = lib['parse_tx_bytes'](hexToCons(hex))
+  if (r.$ !== 'Done') throw new Error('bad fixture tx')
+  return r.value
+}
+
+const buildDraftCtx = (d) => {
+  if (!d) return { $: 'None' }
+  const draftTx = parseTx(d.draft_tx_hex)
+  const sources = (d.source_txs_hex || []).map((s) => {
+    const ptx = parseTx(s.tx_hex)
+    return { $: 'SourceOutput', txid: hexToCons(s.txid_hex), outputs: ptx.outputs }
+  })
+  const reserved = (d.reserved || []).map((op) => ({
+    $: 'Outpoint',
+    txid: hexToCons(op.txid_hex),
+    vout: op.vout,
+  }))
+  const newOutputs = (d.new_outputs || []).map((no) => ({
+    $: 'DraftOutputSpec',
+    output_index: no.index,
+    basket: no.basket ? { $: 'Some', value: utf8ToCons(no.basket) } : { $: 'None' },
+    tags: cons((no.tags || []).map(utf8ToCons)),
+    custom_instructions: { $: 'None' },
+  }))
+  return {
+    $: 'Some',
+    value: {
+      $: 'ActionDraftContext',
+      reference: hexToCons(d.reference_hex),
+      draft_tx: draftTx,
+      sources: cons(sources),
+      reserved: cons(reserved),
+      new_outputs: cons(newOutputs),
+    },
+  }
+}
+
+const buildOutputRows = (rows) => cons((rows || []).map((r) => ({
+  $: 'OutputRow',
+  outpoint_txid: hexToCons(r.txid_hex),
+  out_index: r.vout,
+  basket: utf8ToCons(r.basket),
+  tags: cons((r.tags || []).map(utf8ToCons)),
+  satoshis: u64(r.satoshis),
+  spendable: Boolean(r.spendable),
+  created_at_s: u64(r.created_at_s ?? 1000),
+})))
+
+const buildActionRows = (rows) => cons((rows || []).map((r) => ({
+  $: 'ActionRow',
+  id: hexToCons(r.txid_hex),
+  labels: cons((r.labels || []).map(utf8ToCons)),
+  satoshis: u64(r.satoshis),
+  created_at_s: u64(r.created_at_s ?? 1000),
+  status: { $: r.status || 'ActionCompleted' },
+})))
+
+const buildPerm = (p) => {
+  if (!p || p === 'authorized') return { $: 'PermitAuthorized', reason: 'authorized' }
+  if (p === 'denied') return { $: 'PermitDenied', reason: 'denied by policy' }
+  return { $: 'PermitPromptRequired', reason: 'prompt required' }
+}
+
+const buildEngineCtx = (spec, stateOverride = null) => ({
+  $: 'WalletEngineContext',
+  identity_priv: spec.identity_priv_hex ? hexToCons(spec.identity_priv_hex) : { $: 'Nil' },
+  encrypt_iv: spec.encrypt_iv_hex ? hexToCons(spec.encrypt_iv_hex) : { $: 'Nil' },
+  action_state: stateOverride || emptyWalletState(),
+  chain_view: buildChainView(spec.chain_view),
+  spv_policy: defaultPolicy(),
+  pending_draft: buildDraftCtx(spec.pending_draft),
+  output_rows: buildOutputRows(spec.output_rows),
+  action_rows: buildActionRows(spec.action_rows),
+  perm_decision: buildPerm(spec.perm),
+})
+
+const formatEngineResp = (resp) => {
+  if (!resp || typeof resp !== 'object') return 'invalid-resp'
+  switch (resp.$) {
+    case 'RespError':
+      return `error:${resp.error.code}`
+    case 'RespUnsupported':
+      return 'unsupported'
+    case 'RespGetPublicKey':
+      return `pubkey:${resp.result.publicKey}`
+    case 'RespDecrypt':
+      return `plaintext:${bytesToUtf8(resp.result.plaintext)}`
+    case 'RespEncrypt':
+      return `ciphertext:${bytesToHex(resp.result.ciphertext)}`
+    case 'RespCreateHmac':
+      return `hmac:${bytesToHex(resp.result.hmac)}`
+    case 'RespVerifyHmac':
+      return `valid:${resp.result.valid}`
+    case 'RespCreateSignature':
+      return `sig:${bytesToHex(resp.result.signature)}`
+    case 'RespVerifySignature':
+      return `valid:${resp.result.valid}`
+    case 'RespCreateAction':
+      return 'create-ok'
+    case 'RespSignAction':
+      return `signed:${resp.result.txid.$ === 'Some' ? resp.result.txid.value : 'none'}`
+    case 'RespAbortAction':
+      return `aborted:${resp.result.aborted}`
+    case 'RespInternalizeAction':
+      return `accepted:${resp.result.accepted}`
+    case 'RespListOutputs': {
+      const outs = uncons(resp.result.outputs).map((o) => `${o.outpoint}:${u64ToBigInt(o.satoshis)}:${o.spendable}`)
+      return `outputs:${u64ToBigInt(resp.result.totalOutputs)}:[${outs.join(',')}]`
+    }
+    case 'RespListActions': {
+      const acts = uncons(resp.result.actions).map((a) => `${a.txid}:${u64ToBigInt(a.satoshis)}`)
+      return `actions:${resp.result.totalActions}:[${acts.join(',')}]`
+    }
+    default:
+      return `resp:${resp.$}`
+  }
+}
+
+const handleEngineCall = (fx) => {
+  const ctx = buildEngineCtx(fx.ctx || {})
+  const req = convert(fx.input)
+  const outcome = lib['execute_engine'](ctx, req)
+  if (fx.check_response_valid) {
+    const vr = lib['validate_response'](outcome.response)
+    if (vr.$ !== 'Done') return `invalid-response:${formatEngineResp(outcome.response)}`
+  }
+  return formatEngineResp(outcome.response)
+}
+
+const handleBrc2Roundtrip = (fx) => {
+  const { alice_priv_hex, bob_priv_hex, alice_pub_hex, bob_pub_hex, iv_hex, protocolID, keyID, plaintext, tamper } = fx.input
+  const ctxAlice = buildEngineCtx({ identity_priv_hex: alice_priv_hex, encrypt_iv_hex: iv_hex })
+  const ctxBob = buildEngineCtx({ identity_priv_hex: bob_priv_hex })
+  const encReq = convert({
+    $: 'ReqEncrypt',
+    args: {
+      $: 'WalletEncryptArgs',
+      protocolID,
+      keyID,
+      counterparty: { $: 'Some', value: { $: 'Explicit', sec: Array.from(Buffer.from(bob_pub_hex, 'hex')) } },
+      privileged: { $: 'None' },
+      privilegedReason: { $: 'None' },
+      seekPermission: { $: 'None' },
+      plaintext: Array.from(Buffer.from(plaintext, 'utf8')),
+    },
+  })
+  const encOut = lib['execute_engine'](ctxAlice, encReq)
+  if (encOut.response.$ !== 'RespEncrypt') return `enc-${formatEngineResp(encOut.response)}`
+  if (lib['validate_response'](encOut.response).$ !== 'Done') return 'enc-resp-invalid'
+  const ctBytes = uncons(encOut.response.result.ciphertext)
+  if (tamper) ctBytes[ctBytes.length - 1] ^= 1
+  const decReq = convert({
+    $: 'ReqDecrypt',
+    args: {
+      $: 'WalletDecryptArgs',
+      protocolID,
+      keyID,
+      counterparty: { $: 'Some', value: { $: 'Explicit', sec: Array.from(Buffer.from(alice_pub_hex, 'hex')) } },
+      privileged: { $: 'None' },
+      privilegedReason: { $: 'None' },
+      seekPermission: { $: 'None' },
+      ciphertext: ctBytes,
+    },
+  })
+  const decOut = lib['execute_engine'](ctxBob, decReq)
+  return formatEngineResp(decOut.response)
+}
+
+const handleBrc3Roundtrip = (fx) => {
+  const { alice_priv_hex, bob_priv_hex, alice_pub_hex, bob_pub_hex, protocolID, keyID, data_utf8, direct_hash_hex, mode } = fx.input
+  const ctxAlice = buildEngineCtx({ identity_priv_hex: alice_priv_hex })
+  const ctxBob = buildEngineCtx({ identity_priv_hex: bob_priv_hex })
+  const signReq = convert({
+    $: 'ReqCreateSignature',
+    args: {
+      $: 'CreateSignatureArgs',
+      protocolID,
+      keyID,
+      counterparty: { $: 'Some', value: { $: 'Explicit', sec: Array.from(Buffer.from(bob_pub_hex, 'hex')) } },
+      privileged: { $: 'None' },
+      privilegedReason: { $: 'None' },
+      seekPermission: { $: 'None' },
+      data: data_utf8 != null ? { $: 'Some', value: Array.from(Buffer.from(data_utf8, 'utf8')) } : { $: 'None' },
+      hashToDirectlySign: direct_hash_hex != null ? { $: 'Some', value: Array.from(Buffer.from(direct_hash_hex, 'hex')) } : { $: 'None' },
+    },
+  })
+  const signOut = lib['execute_engine'](ctxAlice, signReq)
+  if (signOut.response.$ !== 'RespCreateSignature') return `sign-${formatEngineResp(signOut.response)}`
+  if (lib['validate_response'](signOut.response).$ !== 'Done') return 'sign-resp-invalid'
+  const sigBytes = uncons(signOut.response.result.signature)
+
+  const verifierCtx = mode === 'bob' || mode === 'bob-tamper' ? ctxBob : ctxAlice
+  const cpPubHex = mode === 'bob' || mode === 'bob-tamper' ? alice_pub_hex : bob_pub_hex
+  const forSelf = mode === 'alice-forself-true'
+  const verifyData = mode === 'bob-tamper' && data_utf8 != null ? `${data_utf8}!` : data_utf8
+
+  const verifyReq = convert({
+    $: 'ReqVerifySignature',
+    args: {
+      $: 'VerifySignatureArgs',
+      protocolID,
+      keyID,
+      counterparty: { $: 'Some', value: { $: 'Explicit', sec: Array.from(Buffer.from(cpPubHex, 'hex')) } },
+      privileged: { $: 'None' },
+      privilegedReason: { $: 'None' },
+      seekPermission: { $: 'None' },
+      data: verifyData != null ? { $: 'Some', value: Array.from(Buffer.from(verifyData, 'utf8')) } : { $: 'None' },
+      hashToDirectlyVerify: direct_hash_hex != null ? { $: 'Some', value: Array.from(Buffer.from(direct_hash_hex, 'hex')) } : { $: 'None' },
+      signature: sigBytes,
+      forSelf: { $: 'Some', value: forSelf },
+    },
+  })
+  const verifyOut = lib['execute_engine'](verifierCtx, verifyReq)
+  return formatEngineResp(verifyOut.response)
+}
+
+const handleActionLifecycle = (fx) => {
+  const { chain_view, draft1, draft2, input_beef_bytes, ref1_b64, ref2_b64, unlock_hex, mode } = fx.input
+  const mkCreateReq = () => convert({
+    $: 'ReqCreateAction',
+    args: {
+      $: 'CreateActionArgs',
+      description: 'interface100 engine lifecycle action',
+      inputBEEF: input_beef_bytes ? { $: 'Some', value: input_beef_bytes } : { $: 'None' },
+      inputs: { $: 'None' },
+      outputs: { $: 'None' },
+      lockTime: { $: 'None' },
+      version: { $: 'Some', value: 2 },
+      labels: { $: 'None' },
+      options: { $: 'None' },
+    },
+  })
+
+  // Step 1: createAction for draft1
+  const out1 = lib['execute_engine'](buildEngineCtx({ chain_view, pending_draft: draft1 }), mkCreateReq())
+  if (out1.response.$ !== 'RespCreateAction') return `step1-${formatEngineResp(out1.response)}`
+
+  if (mode === 'conflict') {
+    // Step 2a: attempt second pending draft reserving the SAME outpoint
+    const out2 = lib['execute_engine'](buildEngineCtx({ chain_view, pending_draft: draft2 }, out1.action_state), mkCreateReq())
+    return formatEngineResp(out2.response)
+  }
+
+  // Step 2b: abort draft1 -> must succeed with aborted=true and release reservation
+  const abortReq = convert({ $: 'ReqAbortAction', args: { $: 'AbortActionArgs', reference: ref1_b64 } })
+  const outAbort = lib['execute_engine'](buildEngineCtx({ chain_view }, out1.action_state), abortReq)
+  if (outAbort.response.$ !== 'RespAbortAction' || lib['validate_response'](outAbort.response).$ !== 'Done') {
+    return `abort-${formatEngineResp(outAbort.response)}`
+  }
+
+  // Step 3: create draft2 over released outpoint -> must succeed
+  const outCreate2 = lib['execute_engine'](buildEngineCtx({ chain_view, pending_draft: draft2 }, outAbort.action_state), mkCreateReq())
+  if (outCreate2.response.$ !== 'RespCreateAction') return `create2-${formatEngineResp(outCreate2.response)}`
+
+  // Step 4: sign draft2 with unlocking script (valid or tampered)
+  const signReq = convert({
+    $: 'ReqSignAction',
+    args: {
+      $: 'SignActionArgs',
+      spends: [{ $: 'SpendsEntry', index: 0, spend: { $: 'SignActionSpend', unlockingScript: unlock_hex, sequenceNumber: { $: 'None' } } }],
+      reference: ref2_b64,
+      options: { $: 'None' },
+    },
+  })
+  const outSign = lib['execute_engine'](buildEngineCtx({ chain_view }, outCreate2.action_state), signReq)
+  return formatEngineResp(outSign.response)
+}
+
+const handleLane = (fx) => {
+  switch (fx.capability) {
+    case 'validate_request':
+      return render(lib['validate_request'](convert(fx.input)))
+    case 'validate_response':
+      return render(lib['validate_response'](convert(fx.input)))
+    case 'host_call':
+      return lib['host_call'](convert(fx.input)).$ === 'RespUnsupported' ? 'unsupported' : 'unexpected'
+    case 'capability_state': {
+      const libState = lib['capability_state']
+      const libTag = lib['capability_tag']
+      const methods = [
+        'CreateAction', 'SignAction', 'AbortAction', 'ListActions', 'InternalizeAction',
+        'ListOutputs', 'RelinquishOutput',
+        'GetPublicKey', 'RevealCounterpartyKeyLinkage', 'RevealSpecificKeyLinkage',
+        'Encrypt', 'Decrypt', 'CreateHmac', 'VerifyHmac', 'CreateSignature', 'VerifySignature',
+        'AcquireCertificate', 'ListCertificates', 'ProveCertificate', 'RelinquishCertificate',
+        'DiscoverByIdentityKey', 'DiscoverByAttributes',
+        'IsAuthenticated', 'WaitForAuthentication', 'GetHeight', 'GetHeaderForHeight',
+        'GetNetwork', 'GetVersion',
+      ]
+      for (const m of methods) {
+        const tag = Number(libTag(libState({ $: m })))
+        if (tag !== 1) return 'mixed'
+      }
+      return 'validation-ready'
+    }
+    case 'method_count':
+      return String(Number(lib['method_count']()))
+    case 'call_code':
+      return String(Number(lib['call_code'](convert(fx.input))))
+    case 'engine_call':
+      return handleEngineCall(fx)
+    case 'engine_brc2_roundtrip':
+      return handleBrc2Roundtrip(fx)
+    case 'engine_brc3_roundtrip':
+      return handleBrc3Roundtrip(fx)
+    case 'engine_action_lifecycle':
+      return handleActionLifecycle(fx)
+    default:
+      return 'unknown-capability'
+  }
+}
+
+const lanes = readFileSync(fixturesPath, 'utf8').split('\n').filter((l) => l.trim().length > 0).map((l) => JSON.parse(l))
+let failures = 0
+const seen = new Set()
+for (const fx of lanes) {
+  const id = fx.id
+  let got = 'Threw'
+  try {
+    got = handleLane(fx)
+  } catch (e) {
+    got = `threw:${String((e && e.message) || e).slice(0, 200)}`
+  }
+  const want = fx.expected.value
+  if (seen.has(id)) { console.log(`FAIL ${id} duplicate-fixture-id`); failures += 1; continue }
+  seen.add(id)
+  if (got === want) console.log(`PASS ${id}`)
+  else { console.log(`FAIL ${id} want=${want} got=${got}`); failures += 1 }
+}
+for (const fx of lanes) {
+  if (!seen.has(fx.id)) { console.log(`FAIL ${fx.id} no-verdict-reported`); failures += 1 }
+}
+console.log(failures === 0 ? 'RESULT ok' : 'RESULT fail')
+process.exit(failures === 0 ? 0 : 1)

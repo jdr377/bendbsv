@@ -1,0 +1,679 @@
+#!/usr/bin/env python3
+"""Append bsv-plan-wallet-brc100-engine validation and real engine fixtures to
+conformance/fixtures/interface100/fixtures.jsonl (idempotent; preserves the
+106 baseline schema fixtures verbatim).
+
+Oracle:
+  - Published BRC-2 decrypt & HMAC vectors (ReferenceRepos/BRCs/wallet/0002.md)
+  - Published BRC-3 verifySignature vector (ReferenceRepos/BRCs/wallet/0003.md)
+  - Independent Python stdlib secp256k1 / RFC 6979 / BIP-143 / BRC-42 / BRC-29 /
+    BEEF / Atomic BEEF / SPV reference arithmetic.
+"""
+
+from pathlib import Path
+import base64
+import hashlib
+import hmac
+import json
+import struct
+
+P = 2**256 - 2**32 - 977
+N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+G = (
+    0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798,
+    0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8,
+)
+
+
+def dsha(b: bytes) -> bytes:
+    return hashlib.sha256(hashlib.sha256(b).digest()).digest()
+
+
+def hash160(b: bytes) -> bytes:
+    return hashlib.new("ripemd160", hashlib.sha256(b).digest()).digest()
+
+
+def pt_add(p, q):
+    if p is None:
+        return q
+    if q is None:
+        return p
+    x1, y1 = p
+    x2, y2 = q
+    if x1 == x2 and (y1 + y2) % P == 0:
+        return None
+    s = (3 * x1 * x1 * pow(2 * y1, -1, P) if x1 == x2 else (y2 - y1) * pow((x2 - x1) % P, -1, P)) % P
+    x3 = (s * s - x1 - x2) % P
+    return x3, (s * (x1 - x3) - y1) % P
+
+
+def pt_mul(k: int, pt):
+    acc = None
+    while k:
+        if k & 1:
+            acc = pt_add(acc, pt)
+        k >>= 1
+        pt = pt_add(pt, pt)
+    return acc
+
+
+def be32(v: int) -> bytes:
+    return v.to_bytes(32, "big")
+
+
+def sec(priv: int) -> bytes:
+    x, y = pt_mul(priv, G)
+    return bytes([2 | (y & 1)]) + be32(x)
+
+
+def enc_pt(pt) -> bytes:
+    x, y = pt
+    return bytes([2 | (y & 1)]) + be32(x)
+
+
+def sign_rfc6979(priv: int, digest: bytes):
+    z = int.from_bytes(digest, "big") % N
+    seed = be32(priv) + be32(z)
+    key, val = bytes(32), b"\x01" * 32
+    for tag in (b"\x00", b"\x01"):
+        key = hmac.digest(key, val + tag + seed, "sha256")
+        val = hmac.digest(key, val, "sha256")
+    while True:
+        val = hmac.digest(key, val, "sha256")
+        k = int.from_bytes(val, "big")
+        if 0 < k < N:
+            r = pt_mul(k, G)[0] % N
+            s = ((z + r * priv) * pow(k, -1, N)) % N
+            if r and s:
+                return r, min(s, N - s)
+        key = hmac.digest(key, val + b"\x00", "sha256")
+        val = hmac.digest(key, val, "sha256")
+
+
+def der_int(v: int) -> bytes:
+    b = v.to_bytes((v.bit_length() + 7) // 8, "big")
+    if b[0] & 0x80:
+        b = b"\x00" + b
+    return b"\x02" + bytes([len(b)]) + b
+
+
+def der_sig(priv: int, digest: bytes) -> bytes:
+    r, s = sign_rfc6979(priv, digest)
+    body = der_int(r) + der_int(s)
+    return b"\x30" + bytes([len(body)]) + body
+
+
+def u32(v: int) -> bytes:
+    return struct.pack("<I", v)
+
+
+def u64(v: int) -> bytes:
+    return struct.pack("<Q", v)
+
+
+def compact(v: int) -> bytes:
+    return bytes([v]) if v < 253 else b"\xfd" + struct.pack("<H", v)
+
+
+def varbytes(b: bytes) -> bytes:
+    return compact(len(b)) + b
+
+
+def push(b: bytes) -> bytes:
+    return bytes([len(b)]) + b
+
+
+def p2pkh_lock(pub: bytes) -> bytes:
+    return bytes.fromhex("76a914") + hash160(pub) + bytes.fromhex("88ac")
+
+
+def raw_out(o) -> bytes:
+    return u64(o[0]) + varbytes(o[1])
+
+
+def raw_tx(inputs, outputs, locktime=0) -> bytes:
+    return (
+        u32(2)
+        + compact(len(inputs))
+        + b"".join(t + u32(v) + varbytes(sc) + u32(sq) for t, v, sc, sq in inputs)
+        + compact(len(outputs))
+        + b"".join(map(raw_out, outputs))
+        + u32(locktime)
+    )
+
+
+def bip143_sighash(inputs, outputs, idx, source, scope=0x41) -> bytes:
+    sats, lock = source
+    txid, vout, _, seq = inputs[idx]
+    return dsha(
+        u32(2)
+        + dsha(b"".join(t + u32(v) for t, v, _, _ in inputs))
+        + dsha(b"".join(u32(s) for _, _, _, s in inputs))
+        + txid
+        + u32(vout)
+        + varbytes(lock)
+        + u64(sats)
+        + u32(seq)
+        + dsha(b"".join(map(raw_out, outputs)))
+        + u32(0)
+        + u32(scope)
+    )
+
+
+def p2pkh_unlock(priv, inputs, outputs, idx, source) -> bytes:
+    sig = der_sig(priv, bip143_sighash(inputs, outputs, idx, source, 0x41)) + b"\x41"
+    return push(sig) + push(sec(priv))
+
+
+def bump_single(mined_tx: bytes, sibling: bytes) -> bytes:
+    return compact(1000) + bytes([1, 2, 0, 2]) + dsha(mined_tx) + bytes([1, 0]) + sibling
+
+
+def mine_header(root: bytes, valid_pow: bool) -> bytes:
+    bits = 0x207FFFFF
+    target = 0x7FFFFF << (8 * (0x20 - 3))
+    prefix = u32(1) + bytes(32) + root + u32(1700000000) + u32(bits)
+    for nonce in range(512):
+        cand = prefix + u32(nonce)
+        if (int.from_bytes(dsha(cand), "little") <= target) == valid_pow:
+            return cand
+    raise AssertionError("header search failed")
+
+
+def beef_v2(mined_tx: bytes, unmined, sibling: bytes) -> bytes:
+    recs = [b"\x01\x00" + mined_tx] + [b"\x00" + tx for tx in unmined]
+    return bytes([2, 0, 190, 239, 1]) + bump_single(mined_tx, sibling) + compact(len(recs)) + b"".join(recs)
+
+
+def atomic_beef(beef_bytes: bytes, subject_tx: bytes) -> bytes:
+    return b"\x01\x01\x01\x01" + dsha(subject_tx) + beef_bytes
+
+
+def brc42_child_pub(priv: int, cp_priv: int, invoice: bytes, for_self: bool) -> bytes:
+    shared = enc_pt(pt_mul(priv, pt_mul(cp_priv, G)))
+    tweak = int.from_bytes(hmac.digest(shared, invoice, "sha256"), "big") % N
+    if for_self:
+        return sec((priv + tweak) % N)
+    cp_pub = pt_mul(cp_priv, G)
+    return enc_pt(pt_add(cp_pub, pt_mul(tweak, G)))
+
+
+def wp(sec_lvl: int, name: str):
+    return {"$": "WalletProtocol", "security": sec_lvl, "name": list(name.encode("utf-8"))}
+
+
+def issuance_req(url: str):
+    return {
+        "$": "ReqAcquireCertificate",
+        "args": {
+            "$": "AcquireCertificateArgs",
+            "certType": "Y2VydHR5cGUzMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
+            "certifier": "029460537fce31add16b4056f8af054c2018df4ae118f00ccf7c519714bf0f5fb7",
+            "acquisitionProtocol": {"$": "Issuance"},
+            "fields": [],
+            "serialNumber": {"$": "None"},
+            "revocationOutpoint": {"$": "None"},
+            "signature": {"$": "None"},
+            "certifierUrl": {"$": "Some", "value": url},
+            "keyringRevealer": {"$": "None"},
+            "keyringForSubject": {"$": "None"},
+            "privileged": {"$": "None"},
+            "privilegedReason": {"$": "None"},
+        },
+    }
+
+
+def list_out_req(basket: str, tags=None):
+    return {
+        "$": "ReqListOutputs",
+        "args": {
+            "$": "ListOutputsArgs",
+            "basket": basket,
+            "tags": {"$": "None"} if tags is None else {"$": "Some", "value": tags},
+            "tagQueryMode": {"$": "None"},
+            "include": {"$": "None"},
+            "includeEntireTransactions": {"$": "None"},
+            "includeCustomInstructions": {"$": "None"},
+            "includeTags": {"$": "None"},
+            "includeLabels": {"$": "None"},
+            "limit": {"$": "None"},
+            "offset": {"$": "None"},
+            "seekPermission": {"$": "None"},
+        },
+    }
+
+
+def main():
+    fx_path = Path(__file__).resolve().parent / "fixtures.jsonl"
+    existing = [json.loads(l) for l in fx_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    base = [o for o in existing if not o["id"].startswith("engine-")]
+
+    added = []
+
+    def add(fid, group, cap, inp, expected_val, **extra):
+        row = {
+            "id": fid,
+            "group": group,
+            "capability": cap,
+            "input": inp,
+            "expected": {"value": expected_val},
+        }
+        row.update(extra)
+        added.append(row)
+
+    # 1. HTTPS authority & host-label validation (catches the old skip=9n off-by-one bug)
+    add("engine-https-short-host-valid", "certificates", "validate_request", issuance_req("https://a.co/cb"), "ok")
+    add("engine-https-leading-hyphen-reject", "certificates", "validate_request", issuance_req("https://-a.com/cb"), "fail:Invalid")
+    add("engine-https-trailing-hyphen-reject", "certificates", "validate_request", issuance_req("https://a-.com/cb"), "fail:Invalid")
+    add("engine-https-double-dot-reject", "certificates", "validate_request", issuance_req("https://a..com/cb"), "fail:Invalid")
+    add("engine-https-port-reject", "certificates", "validate_request", issuance_req("https://a.com:443/cb"), "fail:Invalid")
+    add("engine-https-query-reject", "certificates", "validate_request", issuance_req("https://a.com/cb?x=1"), "fail:Invalid")
+
+    # 2. BRC-43 protocolID validation reuse (including 430-byte specific linkage revelation)
+    spec_415 = "specific linkage revelation " + ("a" * 387)  # 28 + 387 = 415 bytes (<= 430!)
+    ord_401 = "a" * 401
+    mk_enc_val = lambda proto, pt=[1, 2, 3]: {
+        "$": "ReqEncrypt",
+        "args": {
+            "$": "WalletEncryptArgs",
+            "protocolID": proto,
+            "keyID": "key-1",
+            "counterparty": {"$": "None"},
+            "privileged": {"$": "None"},
+            "privilegedReason": {"$": "None"},
+            "seekPermission": {"$": "None"},
+            "plaintext": pt,
+        },
+    }
+    add("engine-brc43-specific-linkage-415-valid", "crypto", "validate_request", mk_enc_val(wp(2, spec_415)), "ok")
+    add("engine-brc43-ordinary-401-reject", "crypto", "validate_request", mk_enc_val(wp(2, ord_401)), "fail:Invalid")
+    add("engine-brc43-p-prefix-reject", "crypto", "validate_request", mk_enc_val(wp(2, "p foo")), "fail:Invalid")
+    add("engine-brc43-admin-prefix-reject", "crypto", "validate_request", mk_enc_val(wp(2, "admin panel")), "fail:Invalid")
+    add("engine-brc43-trailing-protocol-reject", "crypto", "validate_request", mk_enc_val(wp(2, "my protocol")), "fail:Invalid")
+    add("engine-brc43-double-space-reject", "crypto", "validate_request", mk_enc_val(wp(2, "bad  name")), "fail:Invalid")
+
+    # 3. Trimmed multibyte UTF-8 identifiers without control characters
+    add("engine-utf8-multibyte-basket-valid", "outputs", "validate_request", list_out_req("café-日本語", ["タグ-🚀"]), "ok")
+    add("engine-utf8-untrimmed-leading-reject", "outputs", "validate_request", list_out_req(" café"), "fail:Invalid")
+    add("engine-utf8-untrimmed-trailing-reject", "outputs", "validate_request", list_out_req("café "), "fail:Invalid")
+    add("engine-utf8-control-c0-reject", "outputs", "validate_request", list_out_req("bad\nname"), "fail:Invalid")
+    add("engine-utf8-control-c1-reject", "outputs", "validate_request", list_out_req("bad\u0085name"), "fail:Invalid")
+
+    # 4. Abort response & byte payload shape checks
+    add("engine-abort-response-true-valid", "actions", "validate_response", {"$": "RespAbortAction", "result": {"$": "AbortActionResult", "aborted": True}}, "ok")
+    add("engine-abort-response-false-reject", "actions", "validate_response", {"$": "RespAbortAction", "result": {"$": "AbortActionResult", "aborted": False}}, "fail:Invalid")
+    add("engine-encrypt-bad-byte-256-reject", "crypto", "validate_request", mk_enc_val(wp(2, "hello world"), [1, 256, 3]), "fail:Invalid")
+    add("engine-decrypt-short-ct-reject", "crypto", "validate_request", {
+        "$": "ReqDecrypt",
+        "args": {
+            "$": "WalletDecryptArgs",
+            "protocolID": wp(2, "hello world"),
+            "keyID": "key-1",
+            "counterparty": {"$": "None"},
+            "privileged": {"$": "None"},
+            "privilegedReason": {"$": "None"},
+            "seekPermission": {"$": "None"},
+            "ciphertext": [1] * 47,
+        },
+    }, "fail:Invalid")
+    add("engine-encrypt-resp-short-reject", "crypto", "validate_response", {"$": "RespEncrypt", "result": {"$": "WalletEncryptResult", "ciphertext": [1] * 16}}, "fail:Invalid")
+    add("engine-decrypt-resp-bad-byte-reject", "crypto", "validate_response", {"$": "RespDecrypt", "result": {"$": "WalletDecryptResult", "plaintext": [0, 300]}}, "fail:Invalid")
+
+    # 5. Official BRC-2 published test vectors through execute_engine
+    brc2_priv_hex = "6a2991c9de20e38b31d7ea147bf55f5039e4bbc073160f5e0d541d1f17e321b8"
+    brc2_pub_hex = "025ad43a22ac38d0bc1f8bacaabb323b5d634703b7a774c4268f6a09e4ddf79097"
+    brc2_cp_hex = "0294c479f762f6baa97fbcd4393564c1d7bd8336ebd15928135bbcf575cd1a71a1"
+    brc2_ct = [252, 203, 216, 184, 29, 161, 223, 212, 16, 193, 94, 99, 31, 140, 99, 43, 61, 236, 184, 67, 54, 105, 199, 47, 11, 19, 184, 127, 2, 165, 125, 9, 188, 195, 196, 39, 120, 130, 213, 95, 186, 89, 64, 28, 1, 80, 20, 213, 159, 133, 98, 253, 128, 105, 113, 247, 197, 152, 236, 64, 166, 207, 113, 134, 65, 38, 58, 24, 127, 145, 140, 206, 47, 70, 146, 84, 186, 72, 95, 35, 154, 112, 178, 55, 72, 124]
+    brc2_mac = [81, 240, 18, 153, 163, 45, 174, 85, 9, 246, 142, 125, 209, 133, 82, 76, 254, 103, 46, 182, 86, 59, 219, 61, 126, 30, 176, 232, 233, 100, 234, 14]
+
+    add("engine-brc2-official-decrypt-vector", "crypto", "engine_call", {
+        "$": "ReqDecrypt",
+        "args": {
+            "$": "WalletDecryptArgs",
+            "protocolID": wp(2, "BRC2 Test"),
+            "keyID": "42",
+            "counterparty": {"$": "Some", "value": {"$": "Explicit", "sec": list(bytes.fromhex(brc2_cp_hex))}},
+            "privileged": {"$": "None"},
+            "privilegedReason": {"$": "None"},
+            "seekPermission": {"$": "None"},
+            "ciphertext": brc2_ct,
+        },
+    }, "plaintext:BRC-2 Encryption Compliance Validated!", ctx={"identity_priv_hex": brc2_priv_hex}, check_response_valid=True)
+
+    add("engine-brc2-official-verify-hmac-vector", "crypto", "engine_call", {
+        "$": "ReqVerifyHmac",
+        "args": {
+            "$": "VerifyHmacArgs",
+            "protocolID": wp(2, "BRC2 Test"),
+            "keyID": "42",
+            "counterparty": {"$": "Some", "value": {"$": "Explicit", "sec": list(bytes.fromhex(brc2_cp_hex))}},
+            "privileged": {"$": "None"},
+            "privilegedReason": {"$": "None"},
+            "seekPermission": {"$": "None"},
+            "data": list(b"BRC-2 HMAC Compliance Validated!"),
+            "hmac": brc2_mac,
+        },
+    }, "valid:true", ctx={"identity_priv_hex": brc2_priv_hex}, check_response_valid=True)
+
+    bad_mac = list(brc2_mac)
+    bad_mac[0] ^= 1
+    add("engine-brc2-tampered-hmac-reject", "crypto", "engine_call", {
+        "$": "ReqVerifyHmac",
+        "args": {
+            "$": "VerifyHmacArgs",
+            "protocolID": wp(2, "BRC2 Test"),
+            "keyID": "42",
+            "counterparty": {"$": "Some", "value": {"$": "Explicit", "sec": list(bytes.fromhex(brc2_cp_hex))}},
+            "privileged": {"$": "None"},
+            "privilegedReason": {"$": "None"},
+            "seekPermission": {"$": "None"},
+            "data": list(b"BRC-2 HMAC Compliance Validated!"),
+            "hmac": bad_mac,
+        },
+    }, "error:ERR_INVALID_HMAC", ctx={"identity_priv_hex": brc2_priv_hex})
+
+    # 6. Real BRC-2 two-party encrypt -> decrypt roundtrip + tamper rejection
+    alice_priv = 17
+    bob_priv = 29
+    alice_priv_hex = be32(alice_priv).hex()
+    bob_priv_hex = be32(bob_priv).hex()
+    alice_pub_hex = sec(alice_priv).hex()
+    bob_pub_hex = sec(bob_priv).hex()
+    iv_hex = hashlib.sha256(b"engine-brc2-iv").hexdigest()
+
+    add("engine-brc2-encrypt-decrypt-roundtrip", "crypto", "engine_brc2_roundtrip", {
+        "alice_priv_hex": alice_priv_hex,
+        "bob_priv_hex": bob_priv_hex,
+        "alice_pub_hex": alice_pub_hex,
+        "bob_pub_hex": bob_pub_hex,
+        "iv_hex": iv_hex,
+        "protocolID": wp(2, "secure chat"),
+        "keyID": "session-1",
+        "plaintext": "hello brc2 roundtrip!",
+        "tamper": False,
+    }, "plaintext:hello brc2 roundtrip!")
+
+    add("engine-brc2-decrypt-tampered-reject", "crypto", "engine_brc2_roundtrip", {
+        "alice_priv_hex": alice_priv_hex,
+        "bob_priv_hex": bob_priv_hex,
+        "alice_pub_hex": alice_pub_hex,
+        "bob_pub_hex": bob_pub_hex,
+        "iv_hex": iv_hex,
+        "protocolID": wp(2, "secure chat"),
+        "keyID": "session-1",
+        "plaintext": "hello brc2 roundtrip!",
+        "tamper": True,
+    }, "error:ERR_DECRYPTION_FAILED")
+
+    # 7. Official BRC-3 published test vector + real sign/verify roundtrip & forSelf semantics
+    brc3_sig = [48, 68, 2, 32, 43, 34, 58, 156, 219, 32, 50, 70, 29, 240, 155, 137, 88, 60, 200, 95, 243, 198, 201, 21, 56, 82, 141, 112, 69, 196, 170, 73, 156, 6, 44, 48, 2, 32, 118, 125, 254, 201, 44, 87, 177, 170, 93, 11, 193, 134, 18, 70, 9, 31, 234, 27, 170, 177, 54, 96, 181, 140, 166, 196, 144, 14, 230, 118, 106, 105]
+    add("engine-brc3-official-verify-vector", "crypto", "engine_call", {
+        "$": "ReqVerifySignature",
+        "args": {
+            "$": "VerifySignatureArgs",
+            "protocolID": wp(2, "BRC3 Test"),
+            "keyID": "42",
+            "counterparty": {"$": "Some", "value": {"$": "Explicit", "sec": list(bytes.fromhex(brc2_cp_hex))}},
+            "privileged": {"$": "None"},
+            "privilegedReason": {"$": "None"},
+            "seekPermission": {"$": "None"},
+            "data": {"$": "Some", "value": list(b"BRC-3 Compliance Validated!")},
+            "hashToDirectlyVerify": {"$": "None"},
+            "signature": brc3_sig,
+            "forSelf": {"$": "Some", "value": False},
+        },
+    }, "valid:true", ctx={"identity_priv_hex": be32(1).hex()}, check_response_valid=True)
+
+    add("engine-brc3-sign-verify-counterparty-ok", "crypto", "engine_brc3_roundtrip", {
+        "alice_priv_hex": alice_priv_hex,
+        "bob_priv_hex": bob_priv_hex,
+        "alice_pub_hex": alice_pub_hex,
+        "bob_pub_hex": bob_pub_hex,
+        "protocolID": wp(2, "document signing"),
+        "keyID": "doc-7",
+        "data_utf8": "authenticated brc3 payload",
+        "direct_hash_hex": None,
+        "mode": "bob",
+    }, "valid:true")
+
+    add("engine-brc3-verify-forself-true-ok", "crypto", "engine_brc3_roundtrip", {
+        "alice_priv_hex": alice_priv_hex,
+        "bob_priv_hex": bob_priv_hex,
+        "alice_pub_hex": alice_pub_hex,
+        "bob_pub_hex": bob_pub_hex,
+        "protocolID": wp(2, "document signing"),
+        "keyID": "doc-7",
+        "data_utf8": "authenticated brc3 payload",
+        "direct_hash_hex": None,
+        "mode": "alice-forself-true",
+    }, "valid:true")
+
+    add("engine-brc3-verify-forself-false-reject", "crypto", "engine_brc3_roundtrip", {
+        "alice_priv_hex": alice_priv_hex,
+        "bob_priv_hex": bob_priv_hex,
+        "alice_pub_hex": alice_pub_hex,
+        "bob_pub_hex": bob_pub_hex,
+        "protocolID": wp(2, "document signing"),
+        "keyID": "doc-7",
+        "data_utf8": "authenticated brc3 payload",
+        "direct_hash_hex": None,
+        "mode": "alice-forself-false",
+    }, "error:ERR_INVALID_SIGNATURE")
+
+    add("engine-brc3-verify-tampered-msg-reject", "crypto", "engine_brc3_roundtrip", {
+        "alice_priv_hex": alice_priv_hex,
+        "bob_priv_hex": bob_priv_hex,
+        "alice_pub_hex": alice_pub_hex,
+        "bob_pub_hex": bob_pub_hex,
+        "protocolID": wp(2, "document signing"),
+        "keyID": "doc-7",
+        "data_utf8": "authenticated brc3 payload",
+        "direct_hash_hex": None,
+        "mode": "bob-tamper",
+    }, "error:ERR_INVALID_SIGNATURE")
+
+    add("engine-brc3-direct-hash-roundtrip", "crypto", "engine_brc3_roundtrip", {
+        "alice_priv_hex": alice_priv_hex,
+        "bob_priv_hex": bob_priv_hex,
+        "alice_pub_hex": alice_pub_hex,
+        "bob_pub_hex": bob_pub_hex,
+        "protocolID": wp(2, "document signing"),
+        "keyID": "doc-hash-9",
+        "data_utf8": None,
+        "direct_hash_hex": hashlib.sha256(b"direct-hash-input").hexdigest(),
+        "mode": "bob",
+    }, "valid:true")
+
+    # 8. getPublicKey (identityKey, forSelf=false, forSelf=true)
+    add("engine-getpublickey-identity", "crypto", "engine_call", {
+        "$": "ReqGetPublicKey",
+        "args": {
+            "$": "GetPublicKeyArgs",
+            "protocolID": {"$": "None"},
+            "keyID": {"$": "None"},
+            "counterparty": {"$": "None"},
+            "privileged": {"$": "None"},
+            "privilegedReason": {"$": "None"},
+            "seekPermission": {"$": "None"},
+            "identityKey": {"$": "Some", "value": True},
+            "forSelf": {"$": "None"},
+        },
+    }, f"pubkey:{brc2_pub_hex}", ctx={"identity_priv_hex": brc2_priv_hex}, check_response_valid=True)
+
+    inv_gpk = b"2-secure chat-k1"
+    want_cp_pub = brc42_child_pub(alice_priv, bob_priv, inv_gpk, False).hex()
+    want_self_pub = brc42_child_pub(alice_priv, bob_priv, inv_gpk, True).hex()
+    assert want_cp_pub != want_self_pub
+
+    mk_gpk_req = lambda fs: {
+        "$": "ReqGetPublicKey",
+        "args": {
+            "$": "GetPublicKeyArgs",
+            "protocolID": {"$": "Some", "value": wp(2, "secure chat")},
+            "keyID": {"$": "Some", "value": "k1"},
+            "counterparty": {"$": "Some", "value": {"$": "Explicit", "sec": list(bytes.fromhex(bob_pub_hex))}},
+            "privileged": {"$": "None"},
+            "privilegedReason": {"$": "None"},
+            "seekPermission": {"$": "None"},
+            "identityKey": {"$": "None"},
+            "forSelf": {"$": "Some", "value": fs},
+        },
+    }
+    add("engine-getpublickey-forself-false", "crypto", "engine_call", mk_gpk_req(False), f"pubkey:{want_cp_pub}", ctx={"identity_priv_hex": alice_priv_hex}, check_response_valid=True)
+    add("engine-getpublickey-forself-true", "crypto", "engine_call", mk_gpk_req(True), f"pubkey:{want_self_pub}", ctx={"identity_priv_hex": alice_priv_hex}, check_response_valid=True)
+
+    # 9. Real Action Lifecycle & InternalizeAction through interface100 -> actions100
+    k_spend = 7
+    sibling = hashlib.sha256(b"interface100 engine right sibling").digest()
+    fund_out0 = (5000, p2pkh_lock(sec(k_spend)))
+    fund_tx = raw_tx([(bytes(32), 0xFFFFFFFF, bytes.fromhex("0101"), 0xFFFFFFFF)], [fund_out0])
+    fund_txid = dsha(fund_tx)
+    fund_root = dsha(fund_txid + sibling)
+    good_hdr = mine_header(fund_root, True)
+    good_anchor = dsha(good_hdr)
+    fund_beef = beef_v2(fund_tx, [], sibling)
+
+    tx1_in = [(fund_txid, 0, b"", 0xFFFFFFFF)]
+    tx1_out = [(4500, p2pkh_lock(sec(bob_priv)))]
+    draft_tx = raw_tx(tx1_in, tx1_out)
+    unlock_ok = p2pkh_unlock(k_spend, tx1_in, tx1_out, 0, fund_out0)
+    unlock_bad = unlock_ok[:10] + bytes([unlock_ok[10] ^ 1]) + unlock_ok[11:]
+    signed_tx = raw_tx([(fund_txid, 0, unlock_ok, 0xFFFFFFFF)], tx1_out)
+    signed_txid = dsha(signed_tx)
+
+    ref1 = b"eng-ref-1"
+    ref2 = b"eng-ref-2"
+    chain_view = {"height": 1000, "anchor_hex": good_anchor.hex(), "headers_hex": [good_hdr.hex()]}
+    d1 = {
+        "reference_hex": ref1.hex(),
+        "draft_tx_hex": draft_tx.hex(),
+        "source_txs_hex": [{"txid_hex": fund_txid.hex(), "tx_hex": fund_tx.hex()}],
+        "reserved": [{"txid_hex": fund_txid.hex(), "vout": 0}],
+        "new_outputs": [{"index": 0, "basket": "default", "tags": ["ch"]}],
+    }
+    d2 = dict(d1, reference_hex=ref2.hex())
+
+    add("engine-actions-conflict-rejected", "actions", "engine_action_lifecycle", {
+        "chain_view": chain_view,
+        "draft1": d1,
+        "draft2": d2,
+        "input_beef_bytes": list(fund_beef),
+        "ref1_b64": base64.b64encode(ref1).decode("ascii"),
+        "ref2_b64": base64.b64encode(ref2).decode("ascii"),
+        "unlock_hex": unlock_ok.hex(),
+        "mode": "conflict",
+    }, "error:ERR_CREATE_ACTION")
+
+    add("engine-actions-abort-resign-verified", "actions", "engine_action_lifecycle", {
+        "chain_view": chain_view,
+        "draft1": d1,
+        "draft2": d2,
+        "input_beef_bytes": list(fund_beef),
+        "ref1_b64": base64.b64encode(ref1).decode("ascii"),
+        "ref2_b64": base64.b64encode(ref2).decode("ascii"),
+        "unlock_hex": unlock_ok.hex(),
+        "mode": "abort-and-sign",
+    }, f"signed:{signed_txid.hex()}")
+
+    add("engine-actions-sign-tampered-rejected", "actions", "engine_action_lifecycle", {
+        "chain_view": chain_view,
+        "draft1": d1,
+        "draft2": d2,
+        "input_beef_bytes": list(fund_beef),
+        "ref1_b64": base64.b64encode(ref1).decode("ascii"),
+        "ref2_b64": base64.b64encode(ref2).decode("ascii"),
+        "unlock_hex": unlock_bad.hex(),
+        "mode": "abort-and-sign",
+    }, "error:ERR_SIGN_ACTION")
+
+    # InternalizeAction real BRC-95 Atomic BEEF + BRC-29 WalletPayment
+    pref_b64 = base64.b64encode(b"pref01").decode("ascii")
+    suff_b64 = base64.b64encode(b"suff02").decode("ascii")
+    brc29_inv = f"2-3241645161d8-{pref_b64} {suff_b64}".encode("utf-8")
+    brc29_child = brc42_child_pub(alice_priv, bob_priv, brc29_inv, True)
+    pay_outs = [(3200, p2pkh_lock(brc29_child))]
+    pay_unlock = p2pkh_unlock(k_spend, tx1_in, pay_outs, 0, fund_out0)
+    pay_tx = raw_tx([(fund_txid, 0, pay_unlock, 0xFFFFFFFF)], pay_outs)
+    pay_atomic = atomic_beef(beef_v2(fund_tx, [pay_tx], sibling), pay_tx)
+
+    mk_int_req = lambda suff: {
+        "$": "ReqInternalizeAction",
+        "args": {
+            "$": "InternalizeActionArgs",
+            "tx": list(pay_atomic),
+            "outputs": [{
+                "$": "InternalizeOutput",
+                "outputIndex": 0,
+                "protocol": {"$": "WalletPaymentTag"},
+                "paymentRemittance": {
+                    "$": "Some",
+                    "value": {
+                        "$": "WalletPayment",
+                        "derivationPrefix": pref_b64,
+                        "derivationSuffix": suff,
+                        "senderIdentityKey": bob_pub_hex,
+                    },
+                },
+                "insertionRemittance": {"$": "None"},
+            }],
+            "description": "real BRC-29 atomic beef payment",
+            "labels": {"$": "None"},
+            "seekPermission": {"$": "None"},
+        },
+    }
+    add("engine-internalize-brc29-atomic-ok", "actions", "engine_call", mk_int_req(suff_b64), "accepted:true",
+        ctx={"identity_priv_hex": alice_priv_hex, "chain_view": chain_view}, check_response_valid=True)
+    add("engine-internalize-brc29-bad-suffix-reject", "actions", "engine_call", mk_int_req(base64.b64encode(b"wrong").decode("ascii")), "error:ERR_INTERNALIZE",
+        ctx={"identity_priv_hex": alice_priv_hex, "chain_view": chain_view})
+    add("engine-internalize-untrusted-anchor-reject", "actions", "engine_call", mk_int_req(suff_b64), "error:ERR_INTERNALIZE",
+        ctx={"identity_priv_hex": alice_priv_hex, "chain_view": {"height": 1000, "anchor_hex": "", "headers_hex": [good_hdr.hex()]}})
+
+    # 10. Real Queries through interface100 -> queries100 + permissions
+    txa = "aa" * 32
+    txb = "bb" * 32
+    mixed_rows = [
+        {"txid_hex": txa, "vout": 0, "basket": "savings", "tags": ["t1"], "satoshis": 1200, "spendable": True},
+        {"txid_hex": txb, "vout": 1, "basket": "savings", "tags": ["t1"], "satoshis": 9000, "spendable": False},
+    ]
+    add("engine-queries-list-outputs-spendable-only", "outputs", "engine_call", list_out_req("savings"),
+        f"outputs:1:[{txa}.0:1200:true]",
+        ctx={"output_rows": mixed_rows, "perm": "authorized"}, check_response_valid=True)
+    add("engine-queries-brc112-balance-spendable-only", "outputs", "engine_call", list_out_req("balance savings"),
+        "outputs:1200:[]",
+        ctx={"output_rows": mixed_rows, "perm": "authorized"}, check_response_valid=True)
+    add("engine-queries-list-outputs-denied", "outputs", "engine_call", list_out_req("savings"),
+        "error:ERR_PERMISSION_DENIED",
+        ctx={"output_rows": mixed_rows, "perm": "denied"})
+
+    act_rows = [
+        {"txid_hex": txa, "labels": ["pay"], "satoshis": 4500, "status": "ActionCompleted"},
+        {"txid_hex": txb, "labels": ["other"], "satoshis": 800, "status": "ActionUnproven"},
+    ]
+    add("engine-queries-list-actions-filtered", "actions", "engine_call", {
+        "$": "ReqListActions",
+        "args": {
+            "$": "ListActionsArgs",
+            "labels": ["pay"],
+            "labelQueryMode": {"$": "None"},
+            "includeLabels": {"$": "None"},
+            "includeInputs": {"$": "None"},
+            "includeInputSourceLockingScripts": {"$": "None"},
+            "includeInputUnlockingScripts": {"$": "None"},
+            "includeOutputs": {"$": "None"},
+            "includeOutputLockingScripts": {"$": "None"},
+            "limit": {"$": "None"},
+            "offset": {"$": "None"},
+            "seekPermission": {"$": "None"},
+        },
+    }, f"actions:1:[{txa}:4500]", ctx={"action_rows": act_rows, "perm": "authorized"}, check_response_valid=True)
+
+    # 11. Host-only method through execute_engine remains RespUnsupported
+    add("engine-host-only-getheight-unsupported", "status", "engine_call", {"$": "ReqGetHeight"}, "unsupported", ctx={})
+
+    merged = base + added
+    fx_path.write_text("\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in merged) + "\n", encoding="utf-8")
+    print(f"wrote {len(merged)} fixtures ({len(base)} baseline + {len(added)} engine) to {fx_path}")
+
+
+if __name__ == "__main__":
+    main()

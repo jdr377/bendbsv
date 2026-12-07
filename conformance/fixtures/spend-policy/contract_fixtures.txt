@@ -1,0 +1,37 @@
+nosend-seconds-ok|nosend-seconds-ok|value|ok
+nosend-timestamp-ok|nosend-timestamp-ok|value|ok
+nosend-blockheight-ok|nosend-blockheight-ok|value|ok
+nosend-never-ok|nosend-never-ok|value|ok
+nosend-bad-prefix|nosend-bad-prefix|value|NosendMissingPrefix
+nosend-unknown-mode|nosend-unknown-mode|value|NosendUnknownMode
+nosend-zero-duration|nosend-zero-duration|value|NosendZeroDuration
+nosend-leading-zero|nosend-leading-zero|value|NosendLeadingZero
+nosend-empty|nosend-empty|value|NosendEmptyValue
+nosend-bad-digit|nosend-bad-digit|value|NosendBadDigit
+nosend-too-large|nosend-too-large|value|NosendTooLongValue
+nosend-never-with-value|nosend-never-with-value|value|NosendUnknownMode
+expiry-seconds-at-boundary|expiry-seconds-at-boundary|value|expired
+expiry-seconds-one-before|expiry-seconds-one-before|value|active
+expiry-blockheight-boundary|expiry-blockheight-boundary|value|expired
+expiry-blockheight-before|expiry-blockheight-before|value|active
+expiry-never|expiry-never|value|active
+policy-allow-exact-budget|policy-allow-exact-budget|value|allow-auto:policy satisfied
+policy-budget-over-by-one|policy-budget-over-by-one|value|reject:total budget exhausted
+policy-period-cap-exact|policy-period-cap-exact|value|allow-auto:policy satisfied
+policy-period-cap-over|policy-period-cap-over|value|reject:over period cap
+policy-per-tx-cap-reject|policy-per-tx-cap-reject|value|reject:over per-tx cap
+policy-per-tx-cap-escalate|policy-per-tx-cap-escalate|value|escalate:over per-tx cap
+policy-frozen|policy-frozen|value|reject:frozen: manual freeze
+policy-rate-limit|policy-rate-limit|value|reject:rate limit exceeded
+policy-circuit-breaker-burst|policy-circuit-breaker-burst|value|reject:circuit breaker: burst
+policy-off-allowlist-escalate|policy-off-allowlist-escalate|value|escalate:off-allowlist destination(s)
+allowance-exact-limit|allowance-exact-limit|value|allowance funds available
+allowance-insufficient|allowance-insufficient|value|insufficient allowance
+allowance-expired-at|allowance-expired-at|value|allowance expired
+allowance-id-short|allowance-id-short|value|invalid allowance id
+allowance-payee-denied|allowance-payee-denied|value|payee not permitted
+allowance-swept|allowance-swept|value|allowance revoked
+port-payment-broadcast-unavailable|port-payment-broadcast-unavailable|value|unavailable
+policy-zero-period-window|policy-zero-period-window|value|reject:invalid policy: period window is zero
+policy-zero-rate-window|policy-zero-rate-window|value|reject:invalid policy: rate window is zero
+policy-lower-boundary-1s|policy-lower-boundary-1s|value|allow-auto:policy satisfied
