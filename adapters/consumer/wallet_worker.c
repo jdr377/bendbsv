@@ -1,0 +1,168 @@
+/* Bend 2.0.40 emitter interfaces are private to this modular wallet worker. */
+#define main bendbsv_generated_wallet_main
+#include "wallet_bridge.generated.c"
+#undef main
+
+#include "protocol.h"
+
+#if !defined(FID_wallet_eval) || BANGS != 0
+#error Bend emitted an incompatible wallet consumer bridge
+#endif
+
+static bool read_exact(void *out, size_t len) {
+    return fread(out, 1, len, stdin) == len;
+}
+
+static bool valid_count(uint8_t op, size_t count) {
+    if (count > MAX_FIELDS) return false;
+    switch (op) {
+        case OP_BRC43: return count == 5;
+        case OP_BRC77_SIGN: return count == 5;
+        case OP_BRC77_VERIFY: return count == 3;
+        case OP_BRC78_ENC: return count == 5;
+        case OP_BRC78_DEC: return count == 2;
+        case OP_WALLET_CREATE: return count >= WALLET_CREATE_FIELDS && count <= WALLET_CREATE_FIELDS + BENDBSV_MAX_HEADERS;
+        case OP_WALLET_SIGN: return count == 7;
+        case OP_WALLET_ABORT: return count == 2;
+        case OP_WALLET_INTERNALIZE: return count >= WALLET_INTERNALIZE_FIELDS && count <= WALLET_INTERNALIZE_FIELDS + BENDBSV_MAX_HEADERS;
+        case OP_WALLET_LIST_OUTPUTS: return count == 1;
+        default: return false;
+    }
+}
+
+static bool read_request(uint8_t *op, field *fields, size_t *count, uint8_t *body) {
+    uint8_t head[FRAME_SIZE];
+    if (!read_exact(head, sizeof head)) return false;
+    *op = head[4];
+    *count = read_le(head + 6, 2);
+    if (!valid_wallet_op(*op) || !frame_valid(head, *op) || head[5] != 0 || !valid_count(*op, *count))
+        return false;
+
+    size_t used = 0;
+    for (size_t i = 0; i < *count; ++i) {
+        uint8_t size[4];
+        if (!read_exact(size, sizeof size)) return false;
+        size_t len = read_le(size, sizeof size);
+        if (len > MAX_FRAME_BYTES - used || !read_exact(body + used, len)) return false;
+        fields[i] = (field){body + used, len};
+        used += len;
+    }
+    return fgetc(stdin) == EOF && feof(stdin) && !ferror(stdin);
+}
+
+static bool valid_fields(uint8_t op, const field *fields, size_t count) {
+    if (op == OP_BRC43)
+        return fields[0].len == 4 && fields[1].len == 32 &&
+               fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len <= BENDBSV_MAX_DATA_BYTES &&
+               (fields[4].len == 0 || fields[4].len == 33 || fields[4].len == 65);
+    if (op == OP_BRC77_SIGN)
+        return fields[0].len == 1 && fields[0].bytes[0] <= 1 && fields[1].len == 32 &&
+               (fields[2].len == 0 || fields[2].len == 33) && fields[3].len == 32 &&
+               fields[4].len <= BENDBSV_MAX_DATA_BYTES;
+    if (op == OP_BRC77_VERIFY)
+        return fields[0].len <= BENDBSV_MAX_DATA_BYTES && fields[1].len <= BENDBSV_MAX_DATA_BYTES &&
+               (fields[2].len == 0 || fields[2].len == 32);
+    if (op == OP_BRC78_ENC)
+        return fields[0].len == 32 && fields[1].len == 33 && fields[2].len == 32 &&
+               fields[3].len == 32 && fields[4].len <= BENDBSV_MAX_DATA_BYTES;
+    if (op == OP_BRC78_DEC)
+        return fields[0].len <= BENDBSV_MAX_DATA_BYTES && fields[1].len == 32;
+    if (op == OP_WALLET_CREATE) {
+        if (fields[5].len != 6 || fields[6].len != 8 || fields[7].len != 8 ||
+            fields[8].len != 32 || fields[9].len != 8 || fields[10].len != 8 ||
+            fields[11].len != 8) return false;
+        for (size_t i = WALLET_CREATE_FIELDS; i < count; ++i)
+            if (fields[i].len != 80) return false;
+        return true;
+    }
+    if (op == OP_WALLET_SIGN)
+        return fields[3].len == 6 && fields[4].len == 8 && fields[5].len == 8 && fields[6].len == 8;
+    if (op == OP_WALLET_ABORT)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len <= BENDBSV_MAX_DATA_BYTES;
+    if (op == OP_WALLET_INTERNALIZE) {
+        if (fields[2].len != 32 || fields[4].len != 6 || fields[5].len != 8 ||
+            fields[6].len != 8 || fields[7].len != 32 || fields[8].len != 8 ||
+            fields[9].len != 8 || fields[10].len != 8) return false;
+        for (size_t i = WALLET_INTERNALIZE_FIELDS; i < count; ++i)
+            if (fields[i].len != 80) return false;
+        return true;
+    }
+    if (op == OP_WALLET_LIST_OUTPUTS)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES;
+    return false;
+}
+
+static Term cons_term(Env env, Term head, Term tail) {
+    u64 at = heap_alloc(env, cls_fit(2));
+    env.mem[at] = head;
+    env.mem[at + 1] = tail;
+    return rfc_seal(env, term_ctr(CID_Con, at));
+}
+
+static Term bytes_term(Env env, const uint8_t *bytes, size_t len) {
+    Term out = term_pak(CID_Nil, 0);
+    while (len) out = cons_term(env, bytes[--len], out);
+    return out;
+}
+
+static Term input_terms(Env env, uint8_t op, const field *fields, size_t count) {
+    Term input = term_pak(CID_Nil, 0);
+    while (count) {
+        field entry = fields[--count];
+        input = cons_term(env, bytes_term(env, entry.bytes, entry.len), input);
+    }
+    uint8_t tag[4] = {'B', 'S', 'V', op};
+    input = cons_term(env, bytes_term(env, tag, sizeof tag), input);
+    return input;
+}
+
+static bool take_byte(Env env, Term *list, uint8_t *byte) {
+    if (term_tag(*list) != TAG_CTR || term_aux(*list) != CID_Con) return false;
+    u64 at = term_peek(env.mem, *list);
+    Term value = env.mem[at];
+    if (value > UINT8_MAX) return false;
+    *byte = (uint8_t)value;
+    *list = env.mem[at + 1];
+    return true;
+}
+
+static bool is_nil(Term list) {
+    return term_tag(list) == TAG_PAK && term_aux(list) == CID_Nil;
+}
+
+static bool write_reply(Env env, uint8_t op, Term list) {
+    uint8_t reply[FRAME_SIZE + BENDBSV_MAX_REPLY_BYTES];
+    uint8_t status;
+    if (!take_byte(env, &list, &status) || !domain_status(op, status)) return false;
+
+    size_t count = 0;
+    if (status == BENDBSV_OK) {
+        while (!is_nil(list)) {
+            if (count >= BENDBSV_MAX_REPLY_BYTES) return false;
+            if (!take_byte(env, &list, &reply[FRAME_SIZE + count])) return false;
+            ++count;
+        }
+    } else {
+        if (!is_nil(list)) return false;
+    }
+
+    frame(reply, op, status, count);
+    size_t size = FRAME_SIZE + count;
+    return fwrite(reply, 1, size, stdout) == size && fflush(stdout) == 0;
+}
+
+int main(void) {
+    uint8_t body[MAX_FRAME_BYTES];
+    uint8_t op;
+    field fields[MAX_FIELDS];
+    size_t count;
+    if (!read_request(&op, fields, &count, body) || !valid_fields(op, fields, count)) return 1;
+
+    u64 *corpus = corpus_setup(false, 1, 0);
+    io_stk = pool_stack();
+    Env env = {corpus, ALC[0]};
+    u64 call = task_node(env, FID_wallet_eval, TERM_HOLE, 0, 0);
+    env.mem[call] = input_terms(env, op, fields, count);
+    Term result = corpus_eval(env.mem, term_tsk(FID_wallet_eval, call));
+    return write_reply(env, op, result) ? 0 : 1;
+}

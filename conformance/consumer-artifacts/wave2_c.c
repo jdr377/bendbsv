@@ -1,0 +1,425 @@
+#define _POSIX_C_SOURCE 200809L
+#include <bendbsv.h>
+
+#include <stdio.h>
+#include <string.h>
+
+#define REQ(cond) do { \
+    if (!(cond)) { fprintf(stderr, "wave2_c failed at line %d\n", __LINE__); return 1; } \
+} while (0)
+
+static void print_hex(const char *label, const uint8_t *buf, size_t len) {
+    printf("%s ", label);
+    for (size_t i = 0; i < len; ++i) printf("%02x", (unsigned)buf[i]);
+    putchar('\n');
+}
+
+static size_t from_hex(const char *hex, uint8_t *out, size_t cap) {
+    size_t n = strlen(hex);
+    if ((n & 1u) != 0 || n / 2 > cap) return 0;
+    for (size_t i = 0; i < n / 2; ++i) {
+        unsigned hi = (unsigned)hex[2 * i];
+        unsigned lo = (unsigned)hex[2 * i + 1];
+        hi = (hi >= 'a') ? (hi - 'a' + 10u) : (hi >= 'A' ? (hi - 'A' + 10u) : (hi - '0'));
+        lo = (lo >= 'a') ? (lo - 'a' + 10u) : (lo >= 'A' ? (lo - 'A' + 10u) : (lo - '0'));
+        out[i] = (uint8_t)((hi << 4) | lo);
+    }
+    return n / 2;
+}
+
+typedef struct {
+    uint8_t buf[16384];
+    size_t pos;
+} writer;
+
+static void w_u8(writer *w, uint8_t v) { w->buf[w->pos++] = v; }
+static void w_u16(writer *w, uint16_t v) {
+    w->buf[w->pos++] = (uint8_t)(v & 0xffu);
+    w->buf[w->pos++] = (uint8_t)((v >> 8) & 0xffu);
+}
+static void w_u32(writer *w, uint32_t v) {
+    for (unsigned i = 0; i < 4; ++i) w->buf[w->pos++] = (uint8_t)((v >> (8 * i)) & 0xffu);
+}
+static void w_u64(writer *w, uint64_t v) {
+    for (unsigned i = 0; i < 8; ++i) w->buf[w->pos++] = (uint8_t)((v >> (8 * i)) & 0xffu);
+}
+static void w_raw(writer *w, const uint8_t *p, size_t n) {
+    if (n > 0) memcpy(w->buf + w->pos, p, n);
+    w->pos += n;
+}
+static void w_blob(writer *w, const uint8_t *p, size_t n) { w_u16(w, (uint16_t)n); w_raw(w, p, n); }
+static void w_str(writer *w, const char *s) { w_blob(w, (const uint8_t *)s, strlen(s)); }
+static void w_opt_str(writer *w, const char *s) {
+    if (!s) { w_u8(w, 0); } else { w_u8(w, 1); w_str(w, s); }
+}
+
+static uint16_t r_u16(const uint8_t *p) { return (uint16_t)p[0] | ((uint16_t)p[1] << 8); }
+static uint64_t r_u64(const uint8_t *p) {
+    uint64_t v = 0;
+    for (unsigned i = 0; i < 8; ++i) v |= ((uint64_t)p[i]) << (8 * i);
+    return v;
+}
+
+int main(int argc, char **argv) {
+    if (argc != 3) return 2;
+    const char *w1 = argv[1];
+    const char *w2 = argv[2];
+    bendbsv_status st;
+
+    uint8_t priv1[32] = {0}; priv1[31] = 1;
+    uint8_t priv2[32] = {0}; priv2[31] = 2;
+    uint8_t priv42[32] = {0}; priv42[31] = 42;
+    uint8_t pub1[33], pub2[33], pub42[33];
+    REQ(bendbsv_public_key_from_private(w1, priv1, pub1) == BENDBSV_OK);
+    REQ(bendbsv_public_key_from_private(w1, priv2, pub2) == BENDBSV_OK);
+    REQ(bendbsv_public_key_from_private(w1, priv42, pub42) == BENDBSV_OK);
+
+    /* 1. BRC-43 Key Derivation */
+    uint8_t brc43_self[33], brc43_any[33], brc43_priv[32], brc43_pub[33], brc43_pub_check[33];
+    size_t out_len = 0;
+    REQ(bendbsv_brc43_derive(w2, 2, "payments", "inv-1", BENDBSV_CP_SELF, NULL, 0, 0, 0,
+                             priv1, brc43_self, sizeof brc43_self, &out_len) == BENDBSV_OK && out_len == 33);
+    print_hex("brc43_self_pub", brc43_self, 33);
+
+    REQ(bendbsv_brc43_derive(w2, 0, "public", "1", BENDBSV_CP_ANYONE, NULL, 0, 0, 0,
+                             priv1, brc43_any, sizeof brc43_any, &out_len) == BENDBSV_OK && out_len == 33);
+    print_hex("brc43_anyone_pub", brc43_any, 33);
+
+    REQ(bendbsv_brc43_derive(w2, 2, "payments", "inv-42", BENDBSV_CP_EXPLICIT, pub1, 33, 1, 1,
+                             priv42, brc43_priv, sizeof brc43_priv, &out_len) == BENDBSV_OK && out_len == 32);
+    REQ(bendbsv_brc43_derive(w2, 2, "payments", "inv-42", BENDBSV_CP_EXPLICIT, pub42, 33, 0, 0,
+                             priv1, brc43_pub, sizeof brc43_pub, &out_len) == BENDBSV_OK && out_len == 33);
+    REQ(bendbsv_public_key_from_private(w1, brc43_priv, brc43_pub_check) == BENDBSV_OK);
+    REQ(memcmp(brc43_pub, brc43_pub_check, 33) == 0);
+    print_hex("brc43_pair_priv", brc43_priv, 32);
+    print_hex("brc43_pair_pub", brc43_pub, 33);
+
+    /* BRC-44: BRC-29 payment namespace blocks private export, allows symmetric public derivation */
+    REQ(bendbsv_brc43_derive(w2, 2, "3241645161d8", "pref01 suff02", BENDBSV_CP_EXPLICIT, pub1, 33, 1, 1,
+                             priv42, brc43_priv, sizeof brc43_priv, &out_len) == BENDBSV_PERMISSION_DENIED);
+    REQ(bendbsv_brc43_derive(w2, 2, "3241645161d8", "pref01 suff02", BENDBSV_CP_EXPLICIT, pub1, 33, 1, 0,
+                             priv42, brc43_pub_check, sizeof brc43_pub_check, &out_len) == BENDBSV_OK && out_len == 33);
+    REQ(bendbsv_brc43_derive(w2, 2, "3241645161d8", "pref01 suff02", BENDBSV_CP_EXPLICIT, pub42, 33, 0, 0,
+                             priv1, brc43_pub, sizeof brc43_pub, &out_len) == BENDBSV_OK && out_len == 33);
+    REQ(memcmp(brc43_pub, brc43_pub_check, 33) == 0);
+    print_hex("brc43_brc29_pub", brc43_pub, 33);
+
+    /* Negative: invalid / reserved BRC-43 protocol names */
+    st = bendbsv_brc43_derive(w2, 2, "bad!name", "1", BENDBSV_CP_SELF, NULL, 0, 0, 0,
+                              priv1, brc43_self, sizeof brc43_self, &out_len);
+    REQ(st == BENDBSV_INVALID_FORMAT);
+    st = bendbsv_brc43_derive(w2, 2, "admin secret", "1", BENDBSV_CP_SELF, NULL, 0, 0, 0,
+                              priv1, brc43_self, sizeof brc43_self, &out_len);
+    REQ(st == BENDBSV_INVALID_FORMAT);
+
+    /* 2. BRC-77 Signed Messages */
+    uint8_t kid77a[32], kid77d[32];
+    memset(kid77a, 0x11, 32);
+    memset(kid77d, 0x22, 32);
+    const uint8_t msg77a[] = "hello brc77 anyone";
+    const uint8_t msg77d[] = "hello brc77 designated";
+    uint8_t env[512], signer_out[33];
+    size_t env_len = 0;
+
+    REQ(bendbsv_brc77_sign(w2, 0, priv1, NULL, 0, kid77a, msg77a, sizeof(msg77a) - 1,
+                           env, sizeof env, &env_len) == BENDBSV_OK);
+    print_hex("brc77_anyone_env", env, env_len);
+    REQ(bendbsv_brc77_verify(w2, env, env_len, msg77a, sizeof(msg77a) - 1, NULL, 0, signer_out) == BENDBSV_OK);
+    REQ(memcmp(signer_out, pub1, 33) == 0);
+    uint8_t bad_msg[sizeof(msg77a)];
+    memcpy(bad_msg, msg77a, sizeof(msg77a) - 1);
+    bad_msg[0] ^= 0x01;
+    REQ(bendbsv_brc77_verify(w2, env, env_len, bad_msg, sizeof(msg77a) - 1, NULL, 0, signer_out) == BENDBSV_CRYPTO_INVALID);
+
+    REQ(bendbsv_brc77_sign(w2, 1, priv1, pub2, 33, kid77d, msg77d, sizeof(msg77d) - 1,
+                           env, sizeof env, &env_len) == BENDBSV_OK);
+    print_hex("brc77_desig_env", env, env_len);
+    REQ(bendbsv_brc77_verify(w2, env, env_len, msg77d, sizeof(msg77d) - 1, priv2, 32, signer_out) == BENDBSV_OK);
+    REQ(memcmp(signer_out, pub1, 33) == 0);
+    REQ(bendbsv_brc77_verify(w2, env, env_len, msg77d, sizeof(msg77d) - 1, priv42, 32, signer_out) == BENDBSV_WRONG_RECIPIENT);
+
+    /* 3. BRC-78 Encrypted Messages (BRC-78 forbids well-known anyone key 1) */
+    uint8_t priv7[32] = {0}; priv7[31] = 7;
+    uint8_t kid78[32], iv78[32];
+    memset(kid78, 0x33, 32);
+    memset(iv78, 0x44, 32);
+    const uint8_t pt78[] = "secret brc78 payload";
+    uint8_t pt_out[256], sender_out[33];
+    size_t pt_len = 0;
+
+    REQ(bendbsv_brc78_encrypt(w2, priv1, pub2, kid78, iv78, pt78, sizeof(pt78) - 1,
+                              env, sizeof env, &env_len) == BENDBSV_CRYPTO_INVALID);
+    REQ(bendbsv_brc78_encrypt(w2, priv2, pub42, kid78, iv78, pt78, sizeof(pt78) - 1,
+                              env, sizeof env, &env_len) == BENDBSV_OK);
+    print_hex("brc78_env", env, env_len);
+    REQ(bendbsv_brc78_decrypt(w2, env, env_len, priv42, sender_out, pt_out, sizeof pt_out, &pt_len) == BENDBSV_OK);
+    REQ(memcmp(sender_out, pub2, 33) == 0);
+    REQ(pt_len == sizeof(pt78) - 1 && memcmp(pt_out, pt78, pt_len) == 0);
+    print_hex("brc78_pt", pt_out, pt_len);
+
+    /* Negative: wrong recipient + tampered ciphertext */
+    REQ(bendbsv_brc78_decrypt(w2, env, env_len, priv7, sender_out, pt_out, sizeof pt_out, &pt_len) == BENDBSV_WRONG_RECIPIENT);
+    env[env_len - 1] ^= 0x01;
+    REQ(bendbsv_brc78_decrypt(w2, env, env_len, priv42, sender_out, pt_out, sizeof pt_out, &pt_len) == BENDBSV_AUTH_FAILED);
+
+    /* 4. BRC-100 Scoped Working-Set Lifecycle (Real actions100 Vectors) */
+    uint8_t parent_txid[32], draft_tx[256], input_beef[512], header[80], anchor_id[32];
+    uint8_t parent_script[32], unlock_sig[128], atomic_beef[1024], sender_pub[33];
+    size_t draft_len, input_beef_len, parent_script_len, unlock_len, atomic_len;
+
+    REQ(from_hex("e4e6ae12ff75d25c3ce5a18eb5e6ccefaed6e8faf11efc597f01a1494e0c6ffa", parent_txid, 32) == 32);
+    draft_len = from_hex(
+        "0200000001e4e6ae12ff75d25c3ce5a18eb5e6ccefaed6e8faf11efc597f01a1494e0c6ffa0000000000ffffffff"
+        "0194110000000000001976a914362995a6e6922a04e0b832a80bc56c33709a42d288ac00000000",
+        draft_tx, sizeof draft_tx);
+    input_beef_len = from_hex(
+        "0200beef01fde80301020002e4e6ae12ff75d25c3ce5a18eb5e6ccefaed6e8faf11efc597f01a1494e0c6ffa0100"
+        "249a6c5c967b9301d88bb7f67ef6749668571e71eb103c45ee069f46842b4b120101000200000001000000000000"
+        "0000000000000000000000000000000000000000000000000000ffffffff020101ffffffff018813000000000000"
+        "1976a9145dedfbf9ea599dd4e3ca6a80b333c472fd0b3f6988ac00000000",
+        input_beef, sizeof input_beef);
+    REQ(from_hex("3edfb5d9d90f49d109fb4e70b963c9a765238e2c45cc513f4135222e93d7e938", anchor_id, 32) == 32);
+    REQ(from_hex(
+        "010000000000000000000000000000000000000000000000000000000000000000000000"
+        "26b58e0695ee240fb2403043d11531deb79d4fa221d7d545306e862de50aee5b00f15365ffff7f2002000000",
+        header, 80) == 80);
+    parent_script_len = from_hex("76a9145dedfbf9ea599dd4e3ca6a80b333c472fd0b3f6988ac", parent_script, sizeof parent_script);
+    unlock_len = from_hex(
+        "47304402205bfc87225def04ac4813b81b6f9daf9b8baf8aa37f054709204108d1d0b00310022073fe8f971caaaa42"
+        "7782e471ae1e351769bb945afa9f77485163181fce0618204121025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e"
+        "0330e39ce92bddedcac4f9bc",
+        unlock_sig, sizeof unlock_sig);
+    atomic_len = from_hex(
+        "01010101c1c1007680b64313159b61c7bc8947ffb5ff504e1c576d9dd1b1624e6a7052c80200beef01fde8030102"
+        "0002e4e6ae12ff75d25c3ce5a18eb5e6ccefaed6e8faf11efc597f01a1494e0c6ffa0100249a6c5c967b9301d88b"
+        "b7f67ef6749668571e71eb103c45ee069f46842b4b12020100020000000100000000000000000000000000000000"
+        "00000000000000000000000000000000ffffffff020101ffffffff0188130000000000001976a9145dedfbf9ea59"
+        "9dd4e3ca6a80b333c472fd0b3f6988ac00000000000200000001e4e6ae12ff75d25c3ce5a18eb5e6ccefaed6e8fa"
+        "f11efc597f01a1494e0c6ffa000000006a47304402207fb89d235560d61c5c15d2d317468c837c6e370f7665cd01"
+        "36eeeaece1db7bd402207d0aa1f5fa1ff11a3f0fbcb9c1aa5351e2dfd590e22621dd272cbbf7d72024a64121025c"
+        "bdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bcffffffff02b80b0000000000001976"
+        "a91400d906c5dda8e97ca9368f5042d286dcd4fb9e2588acdc05000000000000015100000000",
+        atomic_beef, sizeof atomic_beef);
+    REQ(from_hex("02e22fbe15c0af8ccc5780c0735f84dbe9a790badee8245c06c7ca37331cb36980", sender_pub, 33) == 33);
+
+    uint8_t headers_arr[1][80];
+    memcpy(headers_arr[0], header, 80);
+    bendbsv_spv_options spv_beef = {
+        .mode = 0, .script_flags = 25, .has_anchor = 1, .has_finality = 0,
+        .script_work = 4096, .base_height = 1000, .anchor_height = 1000,
+        .minimum_fee = 0, .finality_height = 0, .finality_mtp = 0,
+        .headers = headers_arr, .header_count = 1,
+    };
+    memcpy(spv_beef.anchor_id, anchor_id, 32);
+
+    bendbsv_spv_options spv_atomic = spv_beef;
+    spv_atomic.mode = 1;
+
+    /* Build initial WST1 state tracking parent_tx:0 (5000 sats, Unspent) */
+    writer w_init = { .pos = 0 };
+    w_raw(&w_init, (const uint8_t *)"WST\x01", 4);
+    w_u16(&w_init, 0); /* 0 drafts */
+    w_u16(&w_init, 0); /* 0 released */
+    w_u16(&w_init, 1); /* 1 tracked output */
+    w_raw(&w_init, parent_txid, 32);
+    w_u32(&w_init, 0);
+    w_u64(&w_init, 5000);
+    w_blob(&w_init, parent_script, parent_script_len);
+    w_opt_str(&w_init, "default");
+    w_u16(&w_init, 0); /* 0 tags */
+    w_opt_str(&w_init, NULL);
+    w_u8(&w_init, 0); /* Unspent */
+    w_u16(&w_init, 0); /* 0 noSendTxids */
+
+    /* Build create payload reserving parent_tx:0 + tracking output 0 in change-basket */
+    writer w_cp = { .pos = 0 };
+    w_u8(&w_cp, 0); /* noSend = false */
+    w_u16(&w_cp, 1); /* 1 source */
+    w_raw(&w_cp, parent_txid, 32);
+    w_u16(&w_cp, 1);
+    w_u64(&w_cp, 5000);
+    w_blob(&w_cp, parent_script, parent_script_len);
+    w_u16(&w_cp, 1); /* 1 reserved outpoint */
+    w_raw(&w_cp, parent_txid, 32);
+    w_u32(&w_cp, 0);
+    w_u16(&w_cp, 1); /* 1 new output spec */
+    w_u32(&w_cp, 0);
+    w_opt_str(&w_cp, "change-basket");
+    w_u16(&w_cp, 1);
+    w_str(&w_cp, "chg");
+    w_opt_str(&w_cp, NULL);
+    w_u16(&w_cp, 0); /* 0 sendWith */
+
+    static uint8_t resp[16384];
+    size_t resp_len = 0;
+
+    /* 4a. createAction(ref-abort-01) -> dup/conflict negatives -> abortAction -> sign rejected */
+    const uint8_t ref_abort[] = "ref-abort-01";
+    const uint8_t ref_conf[] = "ref-conflict-02";
+    REQ(bendbsv_wallet_create_action(w2, w_init.buf, w_init.pos, ref_abort, sizeof(ref_abort) - 1,
+                                     draft_tx, draft_len, w_cp.buf, w_cp.pos,
+                                     input_beef, input_beef_len, &spv_beef,
+                                     resp, sizeof resp, &resp_len) == BENDBSV_OK);
+    uint16_t st_abort_len = r_u16(resp);
+    REQ(2u + st_abort_len <= resp_len);
+    static uint8_t st_after_create_abort[16384];
+    memcpy(st_after_create_abort, resp + 2, st_abort_len);
+    print_hex("create_abort_state", st_after_create_abort, st_abort_len);
+    print_hex("create_abort_events", resp + 2 + st_abort_len, resp_len - 2 - st_abort_len);
+
+    REQ(bendbsv_wallet_create_action(w2, st_after_create_abort, st_abort_len, ref_abort, sizeof(ref_abort) - 1,
+                                     draft_tx, draft_len, w_cp.buf, w_cp.pos,
+                                     input_beef, input_beef_len, &spv_beef,
+                                     resp, sizeof resp, &resp_len) == BENDBSV_DUPLICATE_REFERENCE);
+    REQ(bendbsv_wallet_create_action(w2, st_after_create_abort, st_abort_len, ref_conf, sizeof(ref_conf) - 1,
+                                     draft_tx, draft_len, w_cp.buf, w_cp.pos,
+                                     input_beef, input_beef_len, &spv_beef,
+                                     resp, sizeof resp, &resp_len) == BENDBSV_OUTPOINT_RESERVED);
+
+    static uint8_t st_after_abort[16384];
+    size_t st_after_abort_len = 0;
+    REQ(bendbsv_wallet_abort_action(w2, st_after_create_abort, st_abort_len, ref_abort, sizeof(ref_abort) - 1,
+                                    st_after_abort, sizeof st_after_abort, &st_after_abort_len) == BENDBSV_OK);
+    print_hex("abort_state", st_after_abort, st_after_abort_len);
+
+    /* Sign payload with real unlock_sig */
+    writer w_sp = { .pos = 0 };
+    w_u8(&w_sp, 0); /* noSend = false */
+    w_u16(&w_sp, 1); /* 1 spend */
+    w_u32(&w_sp, 0);
+    w_blob(&w_sp, unlock_sig, unlock_len);
+    w_u8(&w_sp, 0); /* no seq override */
+    w_u16(&w_sp, 0); /* 0 sendWith */
+
+    REQ(bendbsv_wallet_sign_action(w2, st_after_abort, st_after_abort_len, ref_abort, sizeof(ref_abort) - 1,
+                                   w_sp.buf, w_sp.pos, &spv_beef,
+                                   resp, sizeof resp, &resp_len) == BENDBSV_RELEASED_REFERENCE);
+
+    /* 4b. createAction(ref-alpha-01) -> tampered sig rejected -> signAction ok -> re-sign rejected */
+    const uint8_t ref_alpha[] = "ref-alpha-01";
+    REQ(bendbsv_wallet_create_action(w2, st_after_abort, st_after_abort_len, ref_alpha, sizeof(ref_alpha) - 1,
+                                     draft_tx, draft_len, w_cp.buf, w_cp.pos,
+                                     input_beef, input_beef_len, &spv_beef,
+                                     resp, sizeof resp, &resp_len) == BENDBSV_OK);
+    uint16_t st_alpha_len = r_u16(resp);
+    static uint8_t st_after_alpha[16384];
+    memcpy(st_after_alpha, resp + 2, st_alpha_len);
+    print_hex("create_alpha_state", st_after_alpha, st_alpha_len);
+
+    /* Negative: 1-bit tampered unlocking script */
+    writer w_sp_bad = w_sp;
+    w_sp_bad.buf[16] ^= 0x01;
+    REQ(bendbsv_wallet_sign_action(w2, st_after_alpha, st_alpha_len, ref_alpha, sizeof(ref_alpha) - 1,
+                                   w_sp_bad.buf, w_sp_bad.pos, &spv_beef,
+                                   resp, sizeof resp, &resp_len) == BENDBSV_SCRIPT_INVALID);
+
+    REQ(bendbsv_wallet_sign_action(w2, st_after_alpha, st_alpha_len, ref_alpha, sizeof(ref_alpha) - 1,
+                                   w_sp.buf, w_sp.pos, &spv_beef,
+                                   resp, sizeof resp, &resp_len) == BENDBSV_OK);
+    REQ(resp_len > 42);
+    uint64_t fee = r_u64(resp + 32);
+    REQ(fee == 500);
+    uint16_t signed_tx_len = r_u16(resp + 40);
+    const uint8_t *signed_tx_ptr = resp + 42;
+    uint16_t st_signed_len = r_u16(signed_tx_ptr + signed_tx_len);
+    const uint8_t *st_signed_ptr = signed_tx_ptr + signed_tx_len + 2;
+    const uint8_t *sign_evs_ptr = st_signed_ptr + st_signed_len;
+    size_t sign_evs_len = (size_t)(resp + resp_len - sign_evs_ptr);
+    print_hex("sign_txid", resp, 32);
+    printf("sign_fee %llu\n", (unsigned long long)fee);
+    print_hex("sign_tx", signed_tx_ptr, signed_tx_len);
+    print_hex("sign_state", st_signed_ptr, st_signed_len);
+    print_hex("sign_events", sign_evs_ptr, sign_evs_len);
+
+    static uint8_t st_signed_copy[16384];
+    memcpy(st_signed_copy, st_signed_ptr, st_signed_len);
+    REQ(bendbsv_wallet_sign_action(w2, st_signed_copy, st_signed_len, ref_alpha, sizeof(ref_alpha) - 1,
+                                   w_sp.buf, w_sp.pos, &spv_beef,
+                                   resp, sizeof resp, &resp_len) == BENDBSV_INVALID_TRANSITION);
+
+    /* 4c. internalizeAction (BRC-29 wallet-payment + BRC-46 basket insertion) */
+    const uint8_t empty_wst1[12] = {'W','S','T',1, 0,0, 0,0, 0,0, 0,0};
+    writer w_specs = { .pos = 0 };
+    w_u16(&w_specs, 2);
+    /* Output 0: BRC-29 wallet payment */
+    w_u32(&w_specs, 0);
+    w_u8(&w_specs, 0);
+    w_str(&w_specs, "pref01");
+    w_str(&w_specs, "suff02");
+    w_blob(&w_specs, sender_pub, 33);
+    /* Output 1: BRC-46 basket insertion */
+    w_u32(&w_specs, 1);
+    w_u8(&w_specs, 1);
+    w_str(&w_specs, "tokens-basket");
+    w_opt_str(&w_specs, "{\"memo\":\"verified\"}");
+    w_u16(&w_specs, 1);
+    w_str(&w_specs, "asset-tag");
+
+    REQ(bendbsv_wallet_internalize_action(w2, empty_wst1, sizeof empty_wst1,
+                                          atomic_beef, atomic_len, priv42,
+                                          w_specs.buf, w_specs.pos, &spv_atomic,
+                                          resp, sizeof resp, &resp_len) == BENDBSV_OK);
+    uint16_t st_int_len = r_u16(resp + 32);
+    uint8_t intern_txid[32];
+    memcpy(intern_txid, resp, 32);
+    print_hex("intern_txid", intern_txid, 32);
+    print_hex("intern_state", resp + 34, st_int_len);
+    print_hex("intern_events", resp + 34 + st_int_len, resp_len - 34 - st_int_len);
+
+    /* Negative: untrusted anchor */
+    bendbsv_spv_options spv_no_anchor = spv_atomic;
+    spv_no_anchor.has_anchor = 0;
+    REQ(bendbsv_wallet_internalize_action(w2, empty_wst1, sizeof empty_wst1,
+                                          atomic_beef, atomic_len, priv42,
+                                          w_specs.buf, w_specs.pos, &spv_no_anchor,
+                                          resp, sizeof resp, &resp_len) == BENDBSV_UNTRUSTED_ANCHOR);
+
+    /* Negative: wrong BRC-29 suffix */
+    writer w_specs_bad = { .pos = 0 };
+    w_u16(&w_specs_bad, 1);
+    w_u32(&w_specs_bad, 0);
+    w_u8(&w_specs_bad, 0);
+    w_str(&w_specs_bad, "pref01");
+    w_str(&w_specs_bad, "wrong-suffix");
+    w_blob(&w_specs_bad, sender_pub, 33);
+    REQ(bendbsv_wallet_internalize_action(w2, empty_wst1, sizeof empty_wst1,
+                                          atomic_beef, atomic_len, priv42,
+                                          w_specs_bad.buf, w_specs_bad.pos, &spv_atomic,
+                                          resp, sizeof resp, &resp_len) == BENDBSV_BRC29_MISMATCH);
+
+    /* 4d. listOutputs (authorized + permission-denied) */
+    writer w_q = { .pos = 0 };
+    w_u8(&w_q, 0); /* authorized */
+    w_u8(&w_q, 0); /* tagMode = any */
+    w_u32(&w_q, 100); /* limit */
+    w_u32(&w_q, 0); /* offset */
+    w_opt_str(&w_q, "default");
+    w_u16(&w_q, 0); /* 0 tag filters */
+    w_u16(&w_q, 2); /* 2 rows */
+    /* row 0 */
+    w_raw(&w_q, intern_txid, 32);
+    w_u32(&w_q, 0);
+    w_str(&w_q, "default");
+    w_u16(&w_q, 0);
+    w_u64(&w_q, 3000);
+    w_u8(&w_q, 1);
+    w_u64(&w_q, 100);
+    /* row 1 */
+    w_raw(&w_q, intern_txid, 32);
+    w_u32(&w_q, 1);
+    w_str(&w_q, "tokens-basket");
+    w_u16(&w_q, 1);
+    w_str(&w_q, "asset-tag");
+    w_u64(&w_q, 1500);
+    w_u8(&w_q, 1);
+    w_u64(&w_q, 101);
+
+    REQ(bendbsv_wallet_list_outputs(w2, w_q.buf, w_q.pos, resp, sizeof resp, &resp_len) == BENDBSV_OK);
+    print_hex("list_out", resp, resp_len);
+
+    writer w_q_denied = w_q;
+    w_q_denied.buf[0] = 2; /* denied */
+    REQ(bendbsv_wallet_list_outputs(w2, w_q_denied.buf, w_q_denied.pos, resp, sizeof resp, &resp_len) == BENDBSV_PERMISSION_DENIED);
+
+    return 0;
+}

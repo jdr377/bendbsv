@@ -1,0 +1,582 @@
+import core from './wallet_core.mjs';
+
+export const ABI_VERSION = 1;
+export const STATE_VERSION = 1;
+
+const MAX_REPLY_BYTES = 16384;
+const MAX_DATA_BYTES = 8192;
+const MAX_HEADERS = 128;
+const MAX_SCRIPT_WORK = 4096;
+
+const OP_BRC43 = 32;
+const OP_BRC77_SIGN = 33;
+const OP_BRC77_VERIFY = 34;
+const OP_BRC78_ENC = 35;
+const OP_BRC78_DEC = 36;
+const OP_WALLET_CREATE = 37;
+const OP_WALLET_SIGN = 38;
+const OP_WALLET_ABORT = 39;
+const OP_WALLET_INTERNALIZE = 40;
+const OP_WALLET_LIST_OUTPUTS = 41;
+
+const statuses = [
+  'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
+  'unsupported', 'no-output', 'invalid-receipt', 'untrusted-anchor', 'missing-finality-context',
+  'missing-spend-evidence', 'subject-fee-not-positive', 'payment-terms-mismatch',
+  'script-invalid', 'missing-dependency', 'resource-limit', 'fee-below-policy',
+  'worker-start-failed', 'worker-failed', 'worker-protocol', 'worker-deadline', 'runtime-failed',
+  'crypto-invalid', 'auth-failed', 'low-s-required', 'buffer-too-small',
+  'insufficient-funds', 'invalid-format',
+  'duplicate-reference', 'unknown-reference', 'released-reference',
+  'outpoint-reserved', 'outpoint-not-spendable', 'invalid-transition',
+  'brc29-mismatch', 'permission-denied', 'wrong-recipient',
+];
+
+const utf8Enc = new TextEncoder();
+const failed = (code) => ({ status: statuses[code] ?? 'runtime-failed' });
+const runtimeFailed = () => ({ status: 'runtime-failed' });
+const isBytes = (v, width) => v instanceof Uint8Array
+  && !(v.buffer instanceof SharedArrayBuffer)
+  && (width === undefined || v.length === width);
+const isU32 = (v) => Number.isInteger(v) && v >= 0 && v <= 0xffffffff;
+const isU64 = (v) => typeof v === 'bigint' && v >= 0n && v <= 0xffffffffffffffffn;
+const toBytes = (v) => (typeof v === 'string' ? utf8Enc.encode(v) : v);
+
+function list(items, map) {
+  let tail = { $: 'Nil' };
+  for (let i = items.length - 1; i >= 0; --i) {
+    tail = { $: 'Con', head: map ? map(items[i]) : items[i], tail };
+  }
+  return tail;
+}
+
+function u64Bytes(word) {
+  const out = new Uint8Array(8);
+  new DataView(out.buffer).setBigUint64(0, word, true);
+  return out;
+}
+
+function concatBytes(chunks) {
+  let total = 0;
+  for (const c of chunks) total += c.length;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) {
+    out.set(c, off);
+    off += c.length;
+  }
+  return out;
+}
+
+class Writer {
+  constructor() { this.chunks = []; }
+  u8(v) { this.chunks.push(new Uint8Array([v & 0xff])); }
+  u16(v) { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, true); this.chunks.push(b); }
+  u32(v) { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v, true); this.chunks.push(b); }
+  u64(v) { this.chunks.push(u64Bytes(v)); }
+  raw(b) { this.chunks.push(b); }
+  blob(b) { this.u16(b.length); this.raw(b); }
+  optBlob(b) { if (b == null) { this.u8(0); } else { this.u8(1); this.blob(b); } }
+  blobs(arr) { this.u16(arr.length); for (const b of arr) this.blob(b); }
+  txids(arr) { this.u16(arr.length); for (const t of arr) this.raw(t); }
+  finish() { return concatBytes(this.chunks); }
+}
+
+class Reader {
+  constructor(bytes) { this.b = bytes; this.pos = 0; this.dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); }
+  need(n) { if (this.pos + n > this.b.length) throw new Error('eof'); }
+  u8() { this.need(1); return this.b[this.pos++]; }
+  u16() { this.need(2); const v = this.dv.getUint16(this.pos, true); this.pos += 2; return v; }
+  u32() { this.need(4); const v = this.dv.getUint32(this.pos, true); this.pos += 4; return v; }
+  u64() { this.need(8); const v = this.dv.getBigUint64(this.pos, true); this.pos += 8; return v; }
+  exact(n) { this.need(n); const out = this.b.slice(this.pos, this.pos + n); this.pos += n; return out; }
+  blob() { return this.exact(this.u16()); }
+  optBlob() { const t = this.u8(); return t === 0 ? null : this.blob(); }
+  blobs() { const n = this.u16(); const out = []; for (let i = 0; i < n; ++i) out.push(this.blob()); return out; }
+  txids() { const n = this.u16(); const out = []; for (let i = 0; i < n; ++i) out.push(this.exact(32)); return out; }
+  done() { return this.pos === this.b.length; }
+}
+
+function writeSources(w, sources) {
+  w.u16(sources.length);
+  for (const s of sources) {
+    w.raw(s.txid);
+    w.u16(s.outputs.length);
+    for (const o of s.outputs) {
+      w.u64(o.satoshis);
+      w.blob(o.lockingScript);
+    }
+  }
+}
+
+function readSources(r) {
+  const n = r.u16();
+  const out = [];
+  for (let i = 0; i < n; ++i) {
+    const txid = r.exact(32);
+    const m = r.u16();
+    const outputs = [];
+    for (let j = 0; j < m; ++j) {
+      outputs.push({ satoshis: r.u64(), lockingScript: r.blob() });
+    }
+    out.push({ txid, outputs });
+  }
+  return out;
+}
+
+function writeOutpoints(w, ops) {
+  w.u16(ops.length);
+  for (const op of ops) {
+    w.raw(op.txid);
+    w.u32(op.vout);
+  }
+}
+
+function readOutpoints(r) {
+  const n = r.u16();
+  const out = [];
+  for (let i = 0; i < n; ++i) out.push({ txid: r.exact(32), vout: r.u32() });
+  return out;
+}
+
+function writeDraftOuts(w, outs) {
+  w.u16(outs.length);
+  for (const o of outs) {
+    w.u32(o.outputIndex);
+    w.optBlob(o.basket == null ? null : toBytes(o.basket));
+    w.blobs((o.tags ?? []).map(toBytes));
+    w.optBlob(o.customInstructions == null ? null : toBytes(o.customInstructions));
+  }
+}
+
+function readDraftOuts(r) {
+  const n = r.u16();
+  const out = [];
+  for (let i = 0; i < n; ++i) {
+    out.push({
+      outputIndex: r.u32(),
+      basket: r.optBlob(),
+      tags: r.blobs(),
+      customInstructions: r.optBlob(),
+    });
+  }
+  return out;
+}
+
+/* --- Canonical WST1 Scoped Working-Set & EVS1 Outbox Codecs --- */
+
+export function emptyWalletState() {
+  return { version: STATE_VERSION, drafts: [], released: [], outputs: [], noSendTxids: [] };
+}
+
+export function encodeWalletState(state) {
+  const w = new Writer();
+  w.raw(new Uint8Array([87, 83, 84, STATE_VERSION]));
+  const drafts = state.drafts ?? [];
+  w.u16(drafts.length);
+  for (const d of drafts) {
+    w.blob(toBytes(d.reference));
+    w.u8(d.state === 'signed' ? 1 : d.state === 'aborted' ? 2 : 0);
+    w.blob(d.rawTx);
+    writeSources(w, d.sources ?? []);
+    writeOutpoints(w, d.reserved ?? []);
+    writeDraftOuts(w, d.newOutputs ?? []);
+  }
+  w.blobs((state.released ?? []).map(toBytes));
+  const outputs = state.outputs ?? [];
+  w.u16(outputs.length);
+  for (const o of outputs) {
+    w.raw(o.txid);
+    w.u32(o.vout);
+    w.u64(o.satoshis);
+    w.blob(o.lockingScript);
+    w.optBlob(o.basket == null ? null : toBytes(o.basket));
+    w.blobs((o.tags ?? []).map(toBytes));
+    w.optBlob(o.customInstructions == null ? null : toBytes(o.customInstructions));
+    if (o.status === 'spent') {
+      w.u8(2);
+    } else if (o.status === 'reserved') {
+      w.u8(1);
+      w.blob(toBytes(o.reservedBy));
+    } else {
+      w.u8(0);
+    }
+  }
+  w.txids(state.noSendTxids ?? []);
+  return w.finish();
+}
+
+export function decodeWalletState(bytes) {
+  const r = new Reader(bytes);
+  const magic = r.exact(4);
+  if (magic[0] !== 87 || magic[1] !== 83 || magic[2] !== 84 || magic[3] !== STATE_VERSION) {
+    throw new Error('invalid WST1 header');
+  }
+  const nd = r.u16();
+  const drafts = [];
+  for (let i = 0; i < nd; ++i) {
+    const reference = r.blob();
+    const stTag = r.u8();
+    const state = stTag === 1 ? 'signed' : stTag === 2 ? 'aborted' : 'pending';
+    const rawTx = r.blob();
+    const sources = readSources(r);
+    const reserved = readOutpoints(r);
+    const newOutputs = readDraftOuts(r);
+    drafts.push({ reference, state, rawTx, sources, reserved, newOutputs });
+  }
+  const released = r.blobs();
+  const no = r.u16();
+  const outputs = [];
+  for (let i = 0; i < no; ++i) {
+    const txid = r.exact(32);
+    const vout = r.u32();
+    const satoshis = r.u64();
+    const lockingScript = r.blob();
+    const basket = r.optBlob();
+    const tags = r.blobs();
+    const customInstructions = r.optBlob();
+    const sTag = r.u8();
+    const status = sTag === 2 ? 'spent' : sTag === 1 ? 'reserved' : 'unspent';
+    const reservedBy = sTag === 1 ? r.blob() : null;
+    outputs.push({ txid, vout, satoshis, lockingScript, basket, tags, customInstructions, status, reservedBy });
+  }
+  const noSendTxids = r.txids();
+  if (!r.done()) throw new Error('trailing WST1 bytes');
+  return { version: STATE_VERSION, drafts, released, outputs, noSendTxids };
+}
+
+export function decodeAdapterEvents(bytes) {
+  const r = new Reader(bytes);
+  const n = r.u16();
+  const events = [];
+  for (let i = 0; i < n; ++i) {
+    const kind = r.u8();
+    if (kind === 0) events.push({ kind: 'broadcast', txid: r.exact(32) });
+    else if (kind === 1) events.push({ kind: 'store-internalized', txid: r.exact(32) });
+    else if (kind === 2) events.push({ kind: 'no-send', txid: r.exact(32) });
+    else if (kind === 3) events.push({ kind: 'send-with', txids: r.txids() });
+    else throw new Error('unknown event kind');
+  }
+  if (!r.done()) throw new Error('trailing EVS1 bytes');
+  return events;
+}
+
+function drainBytes(node, exactLen) {
+  const out = [];
+  let cur = node;
+  while (cur.$ === 'Con') {
+    if (!isU32(cur.head) || cur.head > 255 || out.length >= MAX_REPLY_BYTES) return null;
+    out.push(cur.head);
+    cur = cur.tail;
+  }
+  if (cur.$ !== 'Nil') return null;
+  if (exactLen !== null && out.length !== exactLen) return null;
+  return Uint8Array.from(out);
+}
+
+function callWallet(op, fields, exactLen = null) {
+  try {
+    const wire = [new Uint8Array([66, 83, 86, op]), ...fields];
+    let value = core.wallet_eval(list(wire, (f) => list(f)));
+    if (!value || value.$ !== 'Con') return { ok: false, res: runtimeFailed() };
+    const code = value.head;
+    value = value.tail;
+    if (code !== 0) {
+      return { ok: false, res: value.$ === 'Nil' && statuses[code] ? failed(code) : runtimeFailed() };
+    }
+    const payload = drainBytes(value, exactLen);
+    if (payload === null) return { ok: false, res: runtimeFailed() };
+    return { ok: true, payload };
+  } catch {
+    return { ok: false, res: runtimeFailed() };
+  }
+}
+
+function encodeSpvFields(spv) {
+  const {
+    mode = 'atomic', baseHeight = 0n, anchor = null, headers = [],
+    flags = 25, scriptWork = 4096, minimumFee = 0n, finality = null,
+  } = spv ?? {};
+  if ((mode !== 'beef' && mode !== 'atomic') || !isU64(baseHeight)
+      || (anchor !== null && (!isU64(anchor.height) || !isBytes(anchor.id, 32)))
+      || !Array.isArray(headers) || headers.length > MAX_HEADERS
+      || !isU32(flags) || flags > 63 || !isU32(scriptWork) || scriptWork > MAX_SCRIPT_WORK
+      || !isU64(minimumFee)
+      || (finality !== null && (!isU64(finality.height) || !isU64(finality.medianTimePast)))) {
+    return null;
+  }
+  for (const h of headers) if (!isBytes(h, 80)) return null;
+  const meta = new Uint8Array(6);
+  meta.set([Number(mode === 'atomic'), Number(anchor !== null), Number(finality !== null), flags]);
+  new DataView(meta.buffer).setUint16(4, scriptWork, true);
+  return {
+    meta,
+    base: u64Bytes(baseHeight),
+    anchorH: u64Bytes(anchor?.height ?? 0n),
+    anchorId: anchor?.id ?? new Uint8Array(32),
+    minFee: u64Bytes(minimumFee),
+    finH: u64Bytes(finality?.height ?? 0n),
+    finMtp: u64Bytes(finality?.medianTimePast ?? 0n),
+    headers,
+  };
+}
+
+/* --- BRC-43 Key Derivation --- */
+
+export function brc43Derive(options) {
+  if (!options || typeof options !== 'object') return failed(1);
+  const {
+    securityLevel, protocolName, keyId, counterparty = 'self',
+    forSelf = false, wantPrivate = false, privateKey,
+  } = options;
+  if (!Number.isInteger(securityLevel) || securityLevel < 0 || securityLevel > 2
+      || typeof protocolName !== 'string' || typeof keyId !== 'string'
+      || typeof forSelf !== 'boolean' || typeof wantPrivate !== 'boolean'
+      || !isBytes(privateKey, 32)) return failed(1);
+  let cpMode = 0;
+  let cpPub = new Uint8Array(0);
+  if (counterparty === 'self') cpMode = 0;
+  else if (counterparty === 'anyone') cpMode = 1;
+  else if (isBytes(counterparty, 33) || isBytes(counterparty, 65)) { cpMode = 2; cpPub = counterparty; }
+  else return failed(1);
+
+  const meta = new Uint8Array([securityLevel, cpMode, Number(forSelf), Number(wantPrivate)]);
+  const r = callWallet(
+    OP_BRC43,
+    [meta, privateKey, utf8Enc.encode(protocolName), utf8Enc.encode(keyId), cpPub],
+    wantPrivate ? 32 : 33,
+  );
+  if (!r.ok) return r.res;
+  return wantPrivate
+    ? { status: 'ok', privateKey: r.payload }
+    : { status: 'ok', publicKey: r.payload };
+}
+
+/* --- BRC-77 Signed Messages & BRC-78 Encrypted Messages --- */
+
+export function brc77Sign(options) {
+  if (!options || typeof options !== 'object') return failed(1);
+  const { signerPriv, verifierPub = null, keyId, message } = options;
+  const msg = toBytes(message);
+  if (!isBytes(signerPriv, 32) || !isBytes(keyId, 32) || !isBytes(msg)
+      || (verifierPub !== null && !isBytes(verifierPub, 33))) return failed(1);
+  if (msg.length > MAX_DATA_BYTES) return failed(17);
+  const designated = verifierPub !== null ? 1 : 0;
+  const r = callWallet(OP_BRC77_SIGN, [
+    new Uint8Array([designated]), signerPriv, verifierPub ?? new Uint8Array(0), keyId, msg,
+  ]);
+  return r.ok ? { status: 'ok', envelope: r.payload } : r.res;
+}
+
+export function brc77Verify(envelope, message, recipientPriv = null) {
+  const msg = toBytes(message);
+  if (!isBytes(envelope) || !isBytes(msg)
+      || (recipientPriv !== null && !isBytes(recipientPriv, 32))) return failed(1);
+  if (envelope.length > MAX_DATA_BYTES || msg.length > MAX_DATA_BYTES) return failed(17);
+  const r = callWallet(OP_BRC77_VERIFY, [envelope, msg, recipientPriv ?? new Uint8Array(0)], 33);
+  return r.ok ? { status: 'ok', signerPub: r.payload } : r.res;
+}
+
+export function brc78Encrypt(options) {
+  if (!options || typeof options !== 'object') return failed(1);
+  const { senderPriv, recipientPub, keyId, iv, plaintext } = options;
+  const pt = toBytes(plaintext);
+  if (!isBytes(senderPriv, 32) || !isBytes(recipientPub, 33)
+      || !isBytes(keyId, 32) || !isBytes(iv, 32) || !isBytes(pt)) return failed(1);
+  if (pt.length > MAX_DATA_BYTES) return failed(17);
+  const r = callWallet(OP_BRC78_ENC, [senderPriv, recipientPub, keyId, iv, pt]);
+  return r.ok ? { status: 'ok', envelope: r.payload } : r.res;
+}
+
+export function brc78Decrypt(envelope, recipientPriv) {
+  if (!isBytes(envelope) || !isBytes(recipientPriv, 32)) return failed(1);
+  if (envelope.length > MAX_DATA_BYTES) return failed(17);
+  const r = callWallet(OP_BRC78_DEC, [envelope, recipientPriv]);
+  if (!r.ok) return r.res;
+  if (r.payload.length < 33) return runtimeFailed();
+  return { status: 'ok', senderPub: r.payload.slice(0, 33), plaintext: r.payload.slice(33) };
+}
+
+/* --- Scoped Working-Set BRC-100 Wallet Actions --- */
+
+export function encodeCreatePayload({ noSend = false, sources = [], reserved = [], newOutputs = [], sendWith = [] }) {
+  const w = new Writer();
+  w.u8(Number(noSend));
+  writeSources(w, sources);
+  writeOutpoints(w, reserved);
+  writeDraftOuts(w, newOutputs);
+  w.txids(sendWith);
+  return w.finish();
+}
+
+export function encodeSignPayload({ noSend = false, spends = [], sendWith = [] }) {
+  const w = new Writer();
+  w.u8(Number(noSend));
+  w.u16(spends.length);
+  for (const sp of spends) {
+    w.u32(sp.inputIndex);
+    w.blob(sp.unlockingScript);
+    if (sp.sequenceNumber == null) { w.u8(0); } else { w.u8(1); w.u32(sp.sequenceNumber); }
+  }
+  w.txids(sendWith);
+  return w.finish();
+}
+
+export function encodeInternalizeSpecs(specs) {
+  const w = new Writer();
+  w.u16(specs.length);
+  for (const sp of specs) {
+    w.u32(sp.outputIndex);
+    if (sp.protocol === 'wallet-payment') {
+      w.u8(0);
+      w.blob(utf8Enc.encode(sp.derivationPrefix));
+      w.blob(utf8Enc.encode(sp.derivationSuffix));
+      w.blob(sp.senderIdentityKey);
+    } else {
+      w.u8(1);
+      w.blob(toBytes(sp.basket));
+      w.optBlob(sp.customInstructions == null ? null : toBytes(sp.customInstructions));
+      w.blobs((sp.tags ?? []).map(toBytes));
+    }
+  }
+  return w.finish();
+}
+
+export function encodeListOutputsQuery({
+  permission = 'authorized', tagMode = 'any', limit = 100, offset = 0,
+  basket = null, tags = [], rows = [],
+}) {
+  const w = new Writer();
+  w.u8(permission === 'authorized' ? 0 : permission === 'prompt-required' ? 1 : 2);
+  w.u8(tagMode === 'all' ? 1 : 0);
+  w.u32(limit);
+  w.u32(offset);
+  w.optBlob(basket == null ? null : toBytes(basket));
+  w.blobs(tags.map(toBytes));
+  w.u16(rows.length);
+  for (const row of rows) {
+    w.raw(row.txid);
+    w.u32(row.vout);
+    w.blob(toBytes(row.basket));
+    w.blobs((row.tags ?? []).map(toBytes));
+    w.u64(row.satoshis);
+    w.u8(Number(row.spendable ?? true));
+    w.u64(row.createdAt ?? 0n);
+  }
+  return w.finish();
+}
+
+export function createAction(request) {
+  if (!request || typeof request !== 'object') return failed(1);
+  const stateBytes = isBytes(request.state) ? request.state : encodeWalletState(request.state);
+  const ref = toBytes(request.reference);
+  const spv = encodeSpvFields(request.spv);
+  if (!isBytes(ref) || !isBytes(request.draftTx) || !spv) return failed(1);
+  const cp = encodeCreatePayload(request);
+  const beef = request.inputBeef ?? new Uint8Array(0);
+  const r = callWallet(OP_WALLET_CREATE, [
+    stateBytes, ref, request.draftTx, cp, beef,
+    spv.meta, spv.base, spv.anchorH, spv.anchorId, spv.minFee, spv.finH, spv.finMtp,
+    ...spv.headers,
+  ]);
+  if (!r.ok) return r.res;
+  try {
+    const rd = new Reader(r.payload);
+    const nextStateBytes = rd.blob();
+    const events = decodeAdapterEvents(r.payload.slice(rd.pos));
+    return { status: 'ok', nextStateBytes, nextState: decodeWalletState(nextStateBytes), events };
+  } catch {
+    return runtimeFailed();
+  }
+}
+
+export function signAction(request) {
+  if (!request || typeof request !== 'object') return failed(1);
+  const stateBytes = isBytes(request.state) ? request.state : encodeWalletState(request.state);
+  const ref = toBytes(request.reference);
+  const spv = encodeSpvFields(request.spv);
+  if (!isBytes(ref) || !spv) return failed(1);
+  const sp = encodeSignPayload(request);
+  const r = callWallet(OP_WALLET_SIGN, [
+    stateBytes, ref, sp, spv.meta, spv.minFee, spv.finH, spv.finMtp,
+  ]);
+  if (!r.ok) return r.res;
+  try {
+    const rd = new Reader(r.payload);
+    const txid = rd.exact(32);
+    const fee = rd.u64();
+    const signedTx = rd.blob();
+    const nextStateBytes = rd.blob();
+    const events = decodeAdapterEvents(r.payload.slice(rd.pos));
+    return { status: 'ok', txid, fee, signedTx, nextStateBytes, nextState: decodeWalletState(nextStateBytes), events };
+  } catch {
+    return runtimeFailed();
+  }
+}
+
+export function abortAction(state, reference) {
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  const ref = toBytes(reference);
+  if (!isBytes(ref)) return failed(1);
+  const r = callWallet(OP_WALLET_ABORT, [stateBytes, ref]);
+  if (!r.ok) return r.res;
+  try {
+    return { status: 'ok', nextStateBytes: r.payload, nextState: decodeWalletState(r.payload) };
+  } catch {
+    return runtimeFailed();
+  }
+}
+
+export function internalizeAction(request) {
+  if (!request || typeof request !== 'object') return failed(1);
+  const stateBytes = isBytes(request.state) ? request.state : encodeWalletState(request.state);
+  const spv = encodeSpvFields(request.spv);
+  if (!isBytes(request.atomicBeef) || !isBytes(request.walletPriv, 32) || !spv || !Array.isArray(request.outputs)) {
+    return failed(1);
+  }
+  const specs = encodeInternalizeSpecs(request.outputs);
+  const r = callWallet(OP_WALLET_INTERNALIZE, [
+    stateBytes, request.atomicBeef, request.walletPriv, specs,
+    spv.meta, spv.base, spv.anchorH, spv.anchorId, spv.minFee, spv.finH, spv.finMtp,
+    ...spv.headers,
+  ]);
+  if (!r.ok) return r.res;
+  try {
+    const rd = new Reader(r.payload);
+    const txid = rd.exact(32);
+    const nextStateBytes = rd.blob();
+    const events = decodeAdapterEvents(r.payload.slice(rd.pos));
+    return { status: 'ok', txid, nextStateBytes, nextState: decodeWalletState(nextStateBytes), events };
+  } catch {
+    return runtimeFailed();
+  }
+}
+
+export function listOutputs(request) {
+  if (!request || typeof request !== 'object') return failed(1);
+  const q = encodeListOutputsQuery(request);
+  const r = callWallet(OP_WALLET_LIST_OUTPUTS, [q]);
+  if (!r.ok) return r.res;
+  try {
+    const rd = new Reader(r.payload);
+    const total = rd.u32();
+    const satoshis = rd.u64();
+    const n = rd.u16();
+    const rows = [];
+    for (let i = 0; i < n; ++i) {
+      rows.push({
+        txid: rd.exact(32),
+        vout: rd.u32(),
+        basket: rd.blob(),
+        tags: rd.blobs(),
+        satoshis: rd.u64(),
+        spendable: rd.u8() === 1,
+        createdAt: rd.u64(),
+      });
+    }
+    if (!rd.done()) return runtimeFailed();
+    return { status: 'ok', total, satoshis, rows };
+  } catch {
+    return runtimeFailed();
+  }
+}

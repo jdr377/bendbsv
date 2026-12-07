@@ -21,12 +21,24 @@ enum {
     OP_SCRIPT = 12,
     OP_SIGHASH = 13,
     OP_BUILD_TX = 14,
-    OP_SPV = 15
+    OP_SPV = 15,
+    OP_BRC43 = 32,
+    OP_BRC77_SIGN = 33,
+    OP_BRC77_VERIFY = 34,
+    OP_BRC78_ENC = 35,
+    OP_BRC78_DEC = 36,
+    OP_WALLET_CREATE = 37,
+    OP_WALLET_SIGN = 38,
+    OP_WALLET_ABORT = 39,
+    OP_WALLET_INTERNALIZE = 40,
+    OP_WALLET_LIST_OUTPUTS = 41
 };
 
 enum {
     RECEIPT_FIELDS = 9,
     SPV_FIELDS = 8,
+    WALLET_CREATE_FIELDS = 12,
+    WALLET_INTERNALIZE_FIELDS = 11,
     BUILD_BASE_FIELDS = 4,
     MAX_FIELDS = 384,
     MAX_FRAME_BYTES = 65536
@@ -76,6 +88,10 @@ static inline int valid_op(uint8_t op) {
     return op >= RAW && op <= OP_SPV;
 }
 
+static inline int valid_wallet_op(uint8_t op) {
+    return op >= OP_BRC43 && op <= OP_WALLET_LIST_OUTPUTS;
+}
+
 static inline int domain_status(uint8_t op, uint8_t code) {
     if (code == BENDBSV_OK || code == BENDBSV_BAD_ARGUMENT
         || code == BENDBSV_UNSUPPORTED || code == BENDBSV_RESOURCE_LIMIT)
@@ -98,6 +114,18 @@ static inline int domain_status(uint8_t op, uint8_t code) {
         return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_UNSUPPORTED;
     if (op == OP_BUILD_TX)
         return code == BENDBSV_INSUFFICIENT_FUNDS;
+    if (op == OP_BRC43)
+        return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_PERMISSION_DENIED;
+    if (op >= OP_BRC77_SIGN && op <= OP_BRC78_DEC)
+        return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_AUTH_FAILED
+            || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_WRONG_RECIPIENT
+            || code == BENDBSV_MISSING_DEPENDENCY;
+    if (op >= OP_WALLET_CREATE && op <= OP_WALLET_INTERNALIZE)
+        return (code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY)
+            || code == BENDBSV_INVALID_FORMAT
+            || (code >= BENDBSV_DUPLICATE_REFERENCE && code <= BENDBSV_BRC29_MISMATCH);
+    if (op == OP_WALLET_LIST_OUTPUTS)
+        return code == BENDBSV_PERMISSION_DENIED;
     return 0;
 }
 

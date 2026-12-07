@@ -1,0 +1,247 @@
+import type { ConsumerErrorStatus, ConsumerResult, SpvOptions } from './consumer.js';
+
+export declare const ABI_VERSION: 1;
+export declare const STATE_VERSION: 1;
+
+export type WalletErrorStatus =
+  | ConsumerErrorStatus
+  | 'duplicate-reference'
+  | 'unknown-reference'
+  | 'released-reference'
+  | 'outpoint-reserved'
+  | 'outpoint-not-spendable'
+  | 'invalid-transition'
+  | 'brc29-mismatch'
+  | 'permission-denied'
+  | 'wrong-recipient';
+
+export type WalletResult<T extends Record<string, unknown>> =
+  | ({ status: 'ok' } & T)
+  | { status: WalletErrorStatus };
+
+export interface Outpoint {
+  txid: Uint8Array;
+  vout: number;
+}
+
+export interface SourceOutput {
+  txid: Uint8Array;
+  outputs: Array<{ satoshis: bigint; lockingScript: Uint8Array }>;
+}
+
+export interface DraftOutputSpec {
+  outputIndex: number;
+  basket?: Uint8Array | string | null;
+  tags?: Array<Uint8Array | string>;
+  customInstructions?: Uint8Array | string | null;
+}
+
+export interface TrackedOutput {
+  txid: Uint8Array;
+  vout: number;
+  satoshis: bigint;
+  lockingScript: Uint8Array;
+  basket: Uint8Array | null;
+  tags: Uint8Array[];
+  customInstructions: Uint8Array | null;
+  status: 'unspent' | 'reserved' | 'spent';
+  reservedBy: Uint8Array | null;
+}
+
+export interface WalletDraft {
+  reference: Uint8Array;
+  state: 'pending' | 'signed' | 'aborted';
+  rawTx: Uint8Array;
+  sources: SourceOutput[];
+  reserved: Outpoint[];
+  newOutputs: DraftOutputSpec[];
+}
+
+export interface WalletWorkingSet {
+  version: 1;
+  drafts: WalletDraft[];
+  released: Uint8Array[];
+  outputs: TrackedOutput[];
+  noSendTxids: Uint8Array[];
+}
+
+export type AdapterEvent =
+  | { kind: 'broadcast'; txid: Uint8Array }
+  | { kind: 'store-internalized'; txid: Uint8Array }
+  | { kind: 'no-send'; txid: Uint8Array }
+  | { kind: 'send-with'; txids: Uint8Array[] };
+
+export declare function emptyWalletState(): WalletWorkingSet;
+export declare function encodeWalletState(state: Partial<WalletWorkingSet>): Uint8Array;
+export declare function decodeWalletState(bytes: Uint8Array): WalletWorkingSet;
+export declare function decodeAdapterEvents(bytes: Uint8Array): AdapterEvent[];
+
+export declare function brc43Derive(options: {
+  securityLevel: 0 | 1 | 2;
+  protocolName: string;
+  keyId: string;
+  counterparty?: 'self' | 'anyone' | Uint8Array;
+  forSelf?: boolean;
+  wantPrivate?: boolean;
+  privateKey: Uint8Array;
+}): WalletResult<{ publicKey?: Uint8Array; privateKey?: Uint8Array }>;
+
+export declare function brc77Sign(options: {
+  signerPriv: Uint8Array;
+  verifierPub?: Uint8Array | null;
+  keyId: Uint8Array;
+  message: Uint8Array | string;
+}): WalletResult<{ envelope: Uint8Array }>;
+
+export declare function brc77Verify(
+  envelope: Uint8Array,
+  message: Uint8Array | string,
+  recipientPriv?: Uint8Array | null,
+): WalletResult<{ signerPub: Uint8Array }>;
+
+export declare function brc78Encrypt(options: {
+  senderPriv: Uint8Array;
+  recipientPub: Uint8Array;
+  keyId: Uint8Array;
+  iv: Uint8Array;
+  plaintext: Uint8Array | string;
+}): WalletResult<{ envelope: Uint8Array }>;
+
+export declare function brc78Decrypt(
+  envelope: Uint8Array,
+  recipientPriv: Uint8Array,
+): WalletResult<{ senderPub: Uint8Array; plaintext: Uint8Array }>;
+
+export interface InputSpend {
+  inputIndex: number;
+  unlockingScript: Uint8Array;
+  sequenceNumber?: number | null;
+}
+
+export type InternalizeSpec =
+  | {
+      outputIndex: number;
+      protocol: 'wallet-payment';
+      derivationPrefix: string;
+      derivationSuffix: string;
+      senderIdentityKey: Uint8Array;
+    }
+  | {
+      outputIndex: number;
+      protocol: 'basket-insertion';
+      basket: Uint8Array | string;
+      customInstructions?: Uint8Array | string | null;
+      tags?: Array<Uint8Array | string>;
+    };
+
+export interface OutputQueryRow {
+  txid: Uint8Array;
+  vout: number;
+  basket: Uint8Array | string;
+  tags?: Array<Uint8Array | string>;
+  satoshis: bigint;
+  spendable?: boolean;
+  createdAt?: bigint;
+}
+
+export declare function encodeCreatePayload(args: {
+  noSend?: boolean;
+  sources?: SourceOutput[];
+  reserved?: Outpoint[];
+  newOutputs?: DraftOutputSpec[];
+  sendWith?: Uint8Array[];
+}): Uint8Array;
+
+export declare function encodeSignPayload(args: {
+  noSend?: boolean;
+  spends?: InputSpend[];
+  sendWith?: Uint8Array[];
+}): Uint8Array;
+
+export declare function encodeInternalizeSpecs(specs: InternalizeSpec[]): Uint8Array;
+
+export declare function encodeListOutputsQuery(args: {
+  permission?: 'authorized' | 'prompt-required' | 'denied';
+  tagMode?: 'any' | 'all';
+  limit?: number;
+  offset?: number;
+  basket?: Uint8Array | string | null;
+  tags?: Array<Uint8Array | string>;
+  rows?: OutputQueryRow[];
+}): Uint8Array;
+
+export declare function createAction(request: {
+  state: Uint8Array | Partial<WalletWorkingSet>;
+  reference: Uint8Array | string;
+  draftTx: Uint8Array;
+  sources?: SourceOutput[];
+  reserved?: Outpoint[];
+  newOutputs?: DraftOutputSpec[];
+  inputBeef?: Uint8Array | null;
+  spv?: Partial<SpvOptions>;
+  noSend?: boolean;
+  sendWith?: Uint8Array[];
+}): WalletResult<{
+  nextStateBytes: Uint8Array;
+  nextState: WalletWorkingSet;
+  events: AdapterEvent[];
+}>;
+
+export declare function signAction(request: {
+  state: Uint8Array | Partial<WalletWorkingSet>;
+  reference: Uint8Array | string;
+  spends: InputSpend[];
+  spv?: Partial<SpvOptions>;
+  noSend?: boolean;
+  sendWith?: Uint8Array[];
+}): WalletResult<{
+  txid: Uint8Array;
+  fee: bigint;
+  signedTx: Uint8Array;
+  nextStateBytes: Uint8Array;
+  nextState: WalletWorkingSet;
+  events: AdapterEvent[];
+}>;
+
+export declare function abortAction(
+  state: Uint8Array | Partial<WalletWorkingSet>,
+  reference: Uint8Array | string,
+): WalletResult<{
+  nextStateBytes: Uint8Array;
+  nextState: WalletWorkingSet;
+}>;
+
+export declare function internalizeAction(request: {
+  state: Uint8Array | Partial<WalletWorkingSet>;
+  atomicBeef: Uint8Array;
+  walletPriv: Uint8Array;
+  outputs: InternalizeSpec[];
+  spv: SpvOptions;
+}): WalletResult<{
+  txid: Uint8Array;
+  nextStateBytes: Uint8Array;
+  nextState: WalletWorkingSet;
+  events: AdapterEvent[];
+}>;
+
+export declare function listOutputs(request: {
+  permission?: 'authorized' | 'prompt-required' | 'denied';
+  tagMode?: 'any' | 'all';
+  limit?: number;
+  offset?: number;
+  basket?: Uint8Array | string | null;
+  tags?: Array<Uint8Array | string>;
+  rows: OutputQueryRow[];
+}): WalletResult<{
+  total: number;
+  satoshis: bigint;
+  rows: Array<{
+    txid: Uint8Array;
+    vout: number;
+    basket: Uint8Array;
+    tags: Uint8Array[];
+    satoshis: bigint;
+    spendable: boolean;
+    createdAt: bigint;
+  }>;
+}>;

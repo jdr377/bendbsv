@@ -252,14 +252,23 @@ def main():
         app = outside / "app"
         app.mkdir()
         c_prefix = args.c_prefix.resolve()
-        for subdir, filename in (("include", "bendbsv.h"), ("lib", "libbendbsv.a"), ("libexec", "bendbsv-worker")):
-            (native / subdir).mkdir(parents=True)
+        for subdir, filename in (
+            ("include", "bendbsv.h"),
+            ("lib", "libbendbsv.a"),
+            ("libexec", "bendbsv-worker"),
+            ("libexec", "bendbsv-wallet-worker"),
+        ):
+            (native / subdir).mkdir(parents=True, exist_ok=True)
             shutil.copy2(c_prefix / subdir / filename, native / subdir / filename)
         js_prefix = args.js_prefix.resolve()
         javascript.mkdir()
         shutil.copy2(js_prefix / "index.mjs", javascript / "index.mjs")
         shutil.copytree(js_prefix / "esm", javascript / "esm")
-        for filename in ("external.c", "external.mjs", "fault.c", "wave1_c.c", "wave1_js.mjs"):
+        for filename in (
+            "external.c", "external.mjs", "fault.c",
+            "wave1_c.c", "wave1_js.mjs",
+            "wave2_c.c", "wave2_js.mjs", "wave2_wallet_e2e.mjs",
+        ):
             shutil.copy2(HERE / filename, app / filename)
         (app / "cases.h").write_text(c_fixture_source(rows), encoding="utf-8")
         (app / "cases.json").write_text(json.dumps(rows), encoding="utf-8")
@@ -278,6 +287,11 @@ def main():
             "bendbsv_p2pkh_lock_script", "bendbsv_p2pkh_unlock_script",
             "bendbsv_asm_encode", "bendbsv_asm_decode",
             "bendbsv_sighash_digest", "bendbsv_build_tx",
+            "bendbsv_brc43_derive", "bendbsv_brc77_sign", "bendbsv_brc77_verify",
+            "bendbsv_brc78_encrypt", "bendbsv_brc78_decrypt",
+            "bendbsv_wallet_create_action", "bendbsv_wallet_sign_action",
+            "bendbsv_wallet_abort_action", "bendbsv_wallet_internalize_action",
+            "bendbsv_wallet_list_outputs",
         }
         assert set(re.findall(r"\bT (\w+)", symbols)) == expected_symbols
         run(app, "external-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
@@ -313,6 +327,25 @@ def main():
             f"Wave 1 C/JS mismatch:\nC:\n{wave1_c_out}\nJS:\n{wave1_js_out}"
         )
         assert len(wave1_c_out.splitlines()) >= 22, wave1_c_out
+
+        wallet_worker = native / "libexec/bendbsv-wallet-worker"
+        run(app, "wave2-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", native / "include", app / "wave2_c.c", archive, "-pthread", "-o", app / "wave2_c")
+        wave2_c_out = run(app, "wave2-c-cases", app / "wave2_c", worker, wallet_worker)
+        wave2_js_paths = [app / "wave2_js.mjs", javascript / "index.mjs"]
+        if args.wsl_node:
+            wave2_js_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in wave2_js_paths]
+        wave2_js_out = run(app, "wave2-js-cases", node, *wave2_js_paths)
+        assert wave2_c_out.splitlines() == wave2_js_out.splitlines(), (
+            f"Wave 2 C/JS mismatch:\nC:\n{wave2_c_out}\nJS:\n{wave2_js_out}"
+        )
+        assert len(wave2_c_out.splitlines()) >= 18, wave2_c_out
+
+        wave2_e2e_paths = [app / "wave2_wallet_e2e.mjs", javascript / "index.mjs"]
+        if args.wsl_node:
+            wave2_e2e_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in wave2_e2e_paths]
+        wave2_e2e_out = run(app, "wave2-wallet-e2e", node, *wave2_e2e_paths).strip()
+        assert wave2_e2e_out == "E2E_OK local=ok delegated=ok crash_retry=ok negative_controls=6/6", wave2_e2e_out
 
         altered = dict(expected, **{"raw-256": (3,)})
         duplicate = c_output + c_output.splitlines()[0] + "\n"

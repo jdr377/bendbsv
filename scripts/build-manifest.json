@@ -5,10 +5,15 @@
   "consumer_artifacts": {
     "abi_version": 1,
     "bridge": "adapters/consumer/bridge.bend",
+    "wallet_bridge": "adapters/consumer/wallet_bridge.bend",
     "esm_adapter": "adapters/consumer/consumer.mjs",
     "esm_core": "consumer_core.mjs",
     "esm_export": "consumer",
+    "wallet_esm_adapter": "adapters/consumer/wallet.mjs",
+    "wallet_esm_core": "wallet_core.mjs",
+    "wallet_esm_export": "wallet",
     "native_worker": "bendbsv-worker",
+    "wallet_native_worker": "bendbsv-wallet-worker",
     "native_archive": "libbendbsv.a",
     "native_header": "bendbsv.h"
   },

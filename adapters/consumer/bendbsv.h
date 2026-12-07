@@ -50,7 +50,16 @@ enum {
     BENDBSV_LOW_S_REQUIRED = 26,
     BENDBSV_BUFFER_TOO_SMALL = 27,
     BENDBSV_INSUFFICIENT_FUNDS = 28,
-    BENDBSV_INVALID_FORMAT = 29
+    BENDBSV_INVALID_FORMAT = 29,
+    BENDBSV_DUPLICATE_REFERENCE = 30,
+    BENDBSV_UNKNOWN_REFERENCE = 31,
+    BENDBSV_RELEASED_REFERENCE = 32,
+    BENDBSV_OUTPOINT_RESERVED = 33,
+    BENDBSV_OUTPOINT_NOT_SPENDABLE = 34,
+    BENDBSV_INVALID_TRANSITION = 35,
+    BENDBSV_BRC29_MISMATCH = 36,
+    BENDBSV_PERMISSION_DENIED = 37,
+    BENDBSV_WRONG_RECIPIENT = 38
 };
 
 enum { BENDBSV_BEEF = 0, BENDBSV_ATOMIC_BEEF = 1 };
@@ -289,6 +298,88 @@ bendbsv_status bendbsv_build_tx(const char *worker,
                                 bendbsv_build_tx_result *meta_out,
                                 uint8_t *raw_tx_out, size_t raw_tx_cap,
                                 size_t *raw_tx_len);
+
+/* --- Wave 2 (modular wallet worker: libexec/bendbsv-wallet-worker) --- */
+enum {
+    BENDBSV_CP_SELF = 0,
+    BENDBSV_CP_ANYONE = 1,
+    BENDBSV_CP_EXPLICIT = 2
+};
+
+bendbsv_status bendbsv_brc43_derive(const char *wallet_worker,
+                                    uint8_t security_level,
+                                    const char *protocol_name,
+                                    const char *key_id,
+                                    uint8_t counterparty_mode,
+                                    const uint8_t *counterparty_pub,
+                                    size_t counterparty_pub_len,
+                                    uint8_t for_self,
+                                    uint8_t want_private,
+                                    const uint8_t priv[32],
+                                    uint8_t *out, size_t out_cap,
+                                    size_t *out_len);
+
+bendbsv_status bendbsv_brc77_sign(const char *wallet_worker,
+                                  uint8_t designated,
+                                  const uint8_t signer_priv[32],
+                                  const uint8_t *verifier_pub,
+                                  size_t verifier_pub_len,
+                                  const uint8_t key_id[32],
+                                  const uint8_t *message, size_t message_len,
+                                  uint8_t *env_out, size_t env_cap,
+                                  size_t *env_len);
+bendbsv_status bendbsv_brc77_verify(const char *wallet_worker,
+                                    const uint8_t *envelope, size_t env_len,
+                                    const uint8_t *message, size_t message_len,
+                                    const uint8_t *recipient_priv,
+                                    size_t recipient_priv_len,
+                                    uint8_t signer_pub_out[33]);
+
+bendbsv_status bendbsv_brc78_encrypt(const char *wallet_worker,
+                                     const uint8_t sender_priv[32],
+                                     const uint8_t recipient_pub[33],
+                                     const uint8_t key_id[32],
+                                     const uint8_t iv[32],
+                                     const uint8_t *plaintext, size_t pt_len,
+                                     uint8_t *env_out, size_t env_cap,
+                                     size_t *env_len);
+bendbsv_status bendbsv_brc78_decrypt(const char *wallet_worker,
+                                     const uint8_t *envelope, size_t env_len,
+                                     const uint8_t recipient_priv[32],
+                                     uint8_t sender_pub_out[33],
+                                     uint8_t *pt_out, size_t pt_cap,
+                                     size_t *pt_len);
+
+/* Scoped BRC-100 working-set transitions (WST1 binary state + EVS1 outbox) */
+bendbsv_status bendbsv_wallet_create_action(const char *wallet_worker,
+                                            const uint8_t *state_wst1, size_t state_len,
+                                            const uint8_t *ref, size_t ref_len,
+                                            const uint8_t *draft_tx, size_t draft_tx_len,
+                                            const uint8_t *create_payload, size_t payload_len,
+                                            const uint8_t *input_beef, size_t input_beef_len,
+                                            const bendbsv_spv_options *spv,
+                                            uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_sign_action(const char *wallet_worker,
+                                          const uint8_t *state_wst1, size_t state_len,
+                                          const uint8_t *ref, size_t ref_len,
+                                          const uint8_t *sign_payload, size_t payload_len,
+                                          const bendbsv_spv_options *spv,
+                                          uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_abort_action(const char *wallet_worker,
+                                           const uint8_t *state_wst1, size_t state_len,
+                                           const uint8_t *ref, size_t ref_len,
+                                           uint8_t *next_state_out, size_t out_cap,
+                                           size_t *out_len);
+bendbsv_status bendbsv_wallet_internalize_action(const char *wallet_worker,
+                                                 const uint8_t *state_wst1, size_t state_len,
+                                                 const uint8_t *atomic_beef, size_t atomic_len,
+                                                 const uint8_t wallet_priv[32],
+                                                 const uint8_t *specs_payload, size_t specs_len,
+                                                 const bendbsv_spv_options *spv,
+                                                 uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_list_outputs(const char *wallet_worker,
+                                           const uint8_t *query_payload, size_t query_len,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
 
 #ifdef __cplusplus
 }

@@ -1,10 +1,15 @@
-# C99 and JavaScript/TypeScript Consumer Bridge (ABI v1 — Wave 1)
+# C99 and JavaScript/TypeScript Consumer Bridge (ABI v1 — Waves 1 & 2)
 
-A **zero-dependency** JS/TS ESM (`@bendbsv/core` + `consumer.d.ts`) and pure C99 (`bendbsv.h` + `libbendbsv.a` + `bendbsv-worker`) consumer surface backed by a single checked Bend core ([bridge.bend](bridge.bend)).
+A **zero-dependency** JS/TS ESM (`@bendbsv/core` with `consumer.d.ts` + `wallet.d.ts`) and pure C99 (`bendbsv.h` + `libbendbsv.a` + modular worker binaries) consumer surface backed by two checked Bend cores:
 
-Both foreign consumers execute the exact same Bend implementations and pass byte-for-byte C/JS parity and negative-control gates.
+- **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..15`).
+- **BRC-100 wallet engine & protocols ([wallet_bridge.bend](wallet_bridge.bend)):** `esm/wallet.mjs` (`wallet_core.mjs`) and `libexec/bendbsv-wallet-worker` (opcodes `32..41`).
 
-## Included Capabilities (Wave 1, ABI v1 Additive)
+Both foreign consumers execute the exact same Bend implementations and pass byte-for-byte C/JS parity, fault-injection, and headless two-wallet acceptance gates.
+
+## Included Capabilities (ABI v1 Additive)
+
+### Wave 1 — Cryptographic Primitives, Scripts, Tx Builder, and SPV (`consumer.*`)
 
 | Domain | JS/TS (`consumer.*`) | C99 (`bendbsv_*`) | Standards |
 |---|---|---|---|
@@ -17,46 +22,84 @@ Both foreign consumers execute the exact same Bend implementations and pass byte
 | **Scripts & ASM** | `p2pkhLockScript`, `p2pkhUnlockScript`, `asmEncode`, `asmDecode` | `bendbsv_p2pkh_lock_script`, `bendbsv_p2pkh_unlock_script`, `bendbsv_asm_encode`, `bendbsv_asm_decode` | BRC-16, BRC-106 |
 | **Sighash & Tx Builder** | `sighashDigest`, `buildTx` | `bendbsv_sighash_digest`, `bendbsv_build_tx` | BIP-143 / FORKID, BRC-221 |
 
+### Wave 2 — BRC-43, BRC-77/78 Messaging, and Scoped BRC-100 Wallet Transitions (`wallet.*`)
+
+| Domain | JS/TS (`wallet.*`) | C99 (`bendbsv_*`) | Standards |
+|---|---|---|---|
+| **BRC-43 Key Derivation** | `brc43Derive` | `bendbsv_brc43_derive` | BRC-43 (security levels 0/1/2, `self` / `anyone` / explicit counterparty, `forSelf` symmetry) |
+| **BRC-77 Signed Messages** | `brc77Sign`, `brc77Verify` | `bendbsv_brc77_sign`, `bendbsv_brc77_verify` | BRC-77 (anyone + designated verifier) |
+| **BRC-78 Encrypted Messages** | `brc78Encrypt`, `brc78Decrypt` | `bendbsv_brc78_encrypt`, `bendbsv_brc78_decrypt` | BRC-78 (authenticated counterparty encryption) |
+| **BRC-100 Scoped Actions** | `createAction`, `signAction`, `abortAction`, `internalizeAction` | `bendbsv_wallet_create_action`, `bendbsv_wallet_sign_action`, `bendbsv_wallet_abort_action`, `bendbsv_wallet_internalize_action` | BRC-100, BRC-29, BRC-46, BRC-95, BRC-67 |
+| **BRC-100 Queries** | `listOutputs` | `bendbsv_wallet_list_outputs` | BRC-100, BRC-73 (permission-gated basket/tag queries) |
+| **State & Outbox Codecs** | `emptyWalletState`, `encodeWalletState`, `decodeWalletState`, `decodeAdapterEvents` | Canonical `WST1` / `EVS1` binary wire format | Scoped working-set CAS + durable outbox |
+
+## Scoped Working-Set Durability (`WST1` + `EVS1`)
+
+Wave 2 separates deterministic protocol transitions from host persistence and key custody (see [planning/WALLET-ARCHITECTURE.md](../../planning/WALLET-ARCHITECTURE.md)):
+
+- Callers project only the **scoped working set** (drafts, released references, relevant tracked UTXOs, `noSend` txids) into canonical `WST1` bytes.
+- BendBSV returns `(nextState_WST1, response, events_EVS1)` (`Broadcast`, `StoreInternalized`, `NoSend`, `SendWith`) without touching I/O.
+- `createAction`, `signAction`, and `abortAction` take **zero private keys**, supporting both local custody and isolated/delegated hardware signers.
+- The host wallet runtime persists `nextState_WST1` and outbox entries atomically via compare-and-swap (CAS), then drains outbox side effects idempotently across crashes and retries.
+
 ## Build and Verify
 
 From the repository root in an x86-64 Ubuntu 24.04 shell (or WSL2) with Bend 2.0.40, Clang 18, and Node 22:
 
 ```sh
-python3 adapters/consumer/build.py --out .scratch/consumer-wave1
+python3 adapters/consumer/build.py --out .scratch/consumer-wave2
 python3 conformance/consumer-artifacts/verify.py \
-  --c-prefix .scratch/consumer-wave1/c \
-  --js-prefix .scratch/consumer-wave1/js
+  --c-prefix .scratch/consumer-wave2/c \
+  --js-prefix .scratch/consumer-wave2/js
 ```
 
 For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe`.
 
-On Windows, `pwsh -NoProfile -File scripts/build.ps1 -Out .scratch/dist -ConsumerArtifacts` stages the modular v2 ESM surface with the `consumer` export and the C99 package under `native/`, runs the external gate (21 ABI v1 cases, 8 C fault controls, 4 accounting controls, plus the Wave 1 dual C/JS parity suite), and records artifact hashes in `build-report.json`. Both build and gate honor `BSV_WSL_DISTRO` when set (defaulting to the system default WSL distribution).
+The external gate checks:
+- Exact C archive export table (`34/34` `bendbsv_*` symbols, zero leaked internal symbols).
+- `21/21` ABI v1 raw/SPV receipt cases (C == JS parity) + `8/8` C fault controls + `4/4` accounting controls.
+- Wave 1 dual C/JS parity suite (`wave1_c.c` == `wave1_js.mjs`).
+- Wave 2 dual C/JS parity suite (`wave2_c.c` == `wave2_js.mjs`) covering BRC-43, BRC-77, BRC-78, and full BRC-100 `createAction`/`abortAction`/`signAction`/`internalizeAction`/`listOutputs`.
+- Headless two-wallet end-to-end acceptance harness (`wave2_wallet_e2e.mjs`) verifying local custody, an isolated/delegated signer double, atomic CAS commit, simulated crash/restart with transient broadcast retry, recipient BRC-29 `internalizeAction` + `listOutputs`, and 6 negative controls.
+
+On Windows, `pwsh -NoProfile -File scripts/build.ps1 -Out .scratch/dist -ConsumerArtifacts` stages the modular v2 ESM surface with both `consumer` and `wallet` exports and the C99 package under `native/`, runs the full external gate, and records artifact hashes in `build-report.json`.
 
 ## Using the JavaScript / TypeScript Package (0 npm dependencies)
 
-The staged `js/` directory is a self-contained ESM package (`package.json`, `index.mjs`, `index.d.ts`, `esm/consumer.mjs`, `esm/consumer.d.ts`, `esm/consumer_core.mjs`) with `"dependencies": {}`:
+The staged `js/` directory is a self-contained ESM package (`package.json`, `index.mjs`, `index.d.ts`, `esm/consumer.{mjs,d.ts}`, `esm/consumer_core.mjs`, `esm/wallet.{mjs,d.ts}`, `esm/wallet_core.mjs`) with `"dependencies": {}`:
 
 ```ts
-import { consumer } from './js/index.mjs';
+import { consumer, wallet } from './js/index.mjs';
 
-const pub = consumer.publicKeyFromPrivate(privKey32);
+const pub = wallet.brc43Derive({
+  securityLevel: 2,
+  protocolName: '3241645161d8',
+  keyId: 'pref01 suff02',
+  counterparty: recipientPub33,
+  forSelf: false,
+  wantPrivate: false,
+  privateKey: senderIdPriv32,
+});
 if (pub.status !== 'ok') throw new Error(pub.status);
 
-const child = consumer.brc42DerivePublic(privKey32, counterpartyPub33, '2-test-1');
 const lock = consumer.p2pkhLockScript(consumer.hash160(pub.publicKey).digest);
 ```
 
-Every call returns a discriminated union (`{ status: 'ok', ... } | { status: ConsumerErrorStatus }`).
+Every call returns a discriminated union (`{ status: 'ok', ... } | { status: ErrorStatus }`).
 
 ## Using the C99 Package (0 external libraries)
 
-The staged `c/` install contains `include/bendbsv.h`, `lib/libbendbsv.a`, and `libexec/bendbsv-worker`. Link `libbendbsv.a` with `-pthread` into any C99/C++ application and pass the trusted absolute path to `bendbsv-worker`:
+The staged `c/` install contains `include/bendbsv.h`, `lib/libbendbsv.a`, `libexec/bendbsv-worker`, and `libexec/bendbsv-wallet-worker`. Link `libbendbsv.a` with `-pthread` into any C99/C++ application:
 
 ```c
 #include <bendbsv.h>
 
-uint8_t pub[33];
-bendbsv_status st = bendbsv_public_key_from_private(worker_path, priv32, pub);
+uint8_t child_pub[33];
+size_t out_len = 0;
+bendbsv_status st = bendbsv_brc43_derive(
+    wallet_worker_path, 2, "payments", "inv-1",
+    BENDBSV_CP_SELF, NULL, 0, 0, 0, priv32,
+    child_pub, sizeof child_pub, &out_len);
 if (st != BENDBSV_OK) { /* handle typed error */ }
 ```
 
@@ -67,4 +110,4 @@ if (st != BENDBSV_OK) { /* handle typed error */ }
 ## Resource Limits & Trust Boundaries
 
 - **Limits:** `rawBytes` / `receiptBytes` / `dataBytes`: `8,192`; `replyBytes`: `16,384`; `headers`: `128`; `sequences`: `1,024`; `scriptWork`: `4,096`; `buildSources` / `buildRecipients`: `64`.
-- **Host responsibilities:** Networking, persistent state storage, OS/WebCrypto CSPRNG entropy, authenticated chain anchors/headers, clocks, and key custody remain caller inputs. See [planning/CONSUMER-ARTIFACTS.md](../../planning/CONSUMER-ARTIFACTS.md) for the delivery architecture.
+- **Host responsibilities:** Networking, persistent state storage (CAS + outbox), OS/WebCrypto CSPRNG entropy, authenticated chain anchors/headers, clocks, and key custody remain caller inputs. See [planning/CONSUMER-ARTIFACTS.md](../../planning/CONSUMER-ARTIFACTS.md) and [planning/WALLET-ARCHITECTURE.md](../../planning/WALLET-ARCHITECTURE.md) for the delivery architecture.

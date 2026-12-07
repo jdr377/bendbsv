@@ -1,0 +1,1888 @@
+import Base
+import ../../pkgs/primitives/validated.bend as Validated
+import ../../pkgs/primitives/u64.bend as U64
+import ../../pkgs/crypto/der.bend as Der
+# Keep der.bend before fe256/ecdsa/spv_package to avoid Bend 2.0.40 emitter stack overflow.
+import ../../pkgs/crypto/brc43_contract.bend as Brc43
+import ../../pkgs/protocols/common.bend as Common
+import ../../pkgs/protocols/messages_real.bend as Msg
+import ../../pkgs/script/interpreter.bend as Engine
+import ../../pkgs/transactions/outpoint.bend as Outpoint
+import ../../pkgs/transactions/tx_bytes.bend as Tx
+import ../../pkgs/transactions/validate.bend as Value
+import ../../pkgs/transactions/beef_validate.bend as Graph
+import ../../pkgs/merkle/spv.bend as Spv
+import ../../pkgs/merkle/spv_package.bend as Package
+import ../../pkgs/wallet/permissions.bend as WP
+import ../../pkgs/wallet/queries100.bend as WQ
+import ../../pkgs/wallet/actions100.bend as Actions
+import ../../cli/verify_core.bend as Verify
+
+# Modular Wave 2 Consumer Bridge: BRC-43, BRC-77/78, and scoped working-set
+# BRC-100 wallet actions & queries (ABI v1 strictly additive, opcodes 32..41).
+
+def ok_bytes(payload: +List<U32>) -> +List<U32>:
+  0 <> payload
+
+def app(a: +List<U32>, b: +List<U32>) -> +List<U32>:
+  List.append(&2, U32, a, b)
+
+def u16_le(+v: U32) -> +List<U32>:
+  [U32.and(v, 255), U32.and(U32.shrn(v, 8n), 255)]
+
+def u32_le(+v: U32) -> +List<U32>:
+  [U32.and(v, 255), U32.and(U32.shrn(v, 8n), 255), U32.and(U32.shrn(v, 16n), 255), U32.and(U32.shrn(v, 24n), 255)]
+
+def list_len_u32.go(xs: +List<U32>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      list_len_u32.go(t, U32.add(acc, 1))
+
+def list_len_u32(xs: +List<U32>) -> U32:
+  list_len_u32.go(xs, 0)
+
+def enc_blob(+bs: +List<U32>) -> +List<U32>:
+  app(u16_le(list_len_u32(bs)), bs)
+
+def bytes_to_string(bs: +List<U32>) -> String:
+  match bs:
+    case Nil{}:
+      SNil{}
+    case h <> t:
+      SCon{Chr{h}, bytes_to_string(t)}
+
+# ==============================================================================
+# Simple binary reader over +List<U32> (strictly non-mutual recursion)
+# ==============================================================================
+
+type ReadBytes is Data:
+  ReadBytes{val: +List<U32>, rest: +List<U32>}
+
+type ReadU32 is Data:
+  ReadU32{val: U32, rest: +List<U32>}
+
+type ReadU64 is Data:
+  ReadU64{val: U64.U64, rest: +List<U32>}
+
+def rev_u32.go(xs: +List<U32>, acc: +List<U32>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_u32.go(t, h <> acc)
+
+def read_exact.step(m: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadBytes>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadBytes{rev, xs}}:
+      match xs:
+        case Nil{}:
+          None{}
+        case h <> t:
+          Some{ReadBytes{h <> rev, t}}
+
+def read_exact.finish(m: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadBytes>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadBytes{rev, rest}}:
+      Some{ReadBytes{rev_u32.go(rev, []), rest}}
+
+def read_exact.loop(n: Nat, acc: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadBytes>:
+  match n:
+    case 0n:
+      read_exact.finish(acc)
+    case 1n+k:
+      read_exact.loop(k, read_exact.step(acc))
+
+def read_exact(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadBytes>:
+  read_exact.loop(n, Some{ReadBytes{[], xs}})
+
+def read_u8(xs: +List<U32>) -> Maybe<&2, ReadU32>:
+  match xs:
+    case h <> t:
+      Some{ReadU32{h, t}}
+    case Nil{}:
+      None{}
+
+def read_u16(xs: +List<U32>) -> Maybe<&2, ReadU32>:
+  match xs:
+    case a <> b <> t:
+      Some{ReadU32{U64.reasm_word(a, b, 0, 0), t}}
+    case _:
+      None{}
+
+def read_u32(xs: +List<U32>) -> Maybe<&2, ReadU32>:
+  match xs:
+    case a <> b <> c <> d <> t:
+      Some{ReadU32{U64.reasm_word(a, b, c, d), t}}
+    case _:
+      None{}
+
+def read_u64(xs: +List<U32>) -> Maybe<&2, ReadU64>:
+  match xs:
+    case a <> b <> c <> d <> e <> f <> g <> h <> t:
+      Some{ReadU64{U64.U64{U64.reasm_word(a, b, c, d), U64.reasm_word(e, f, g, h)}, t}}
+    case _:
+      None{}
+
+def read_blob.len(r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadBytes>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{len, rest}}:
+      read_exact(U32.to_nat(len), rest)
+
+def read_blob(xs: +List<U32>) -> Maybe<&2, ReadBytes>:
+  read_blob.len(read_u16(xs))
+
+type ReadBlobs is Data:
+  ReadBlobs{items: +List<+List<U32>>, rest: +List<U32>}
+
+def rev_blobs.go(xs: +List<+List<U32>>, acc: +List<+List<U32>>) -> +List<+List<U32>>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_blobs.go(t, h <> acc)
+
+def read_blobs.push(rev: +List<+List<U32>>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadBlobs>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{v, rest}}:
+      Some{ReadBlobs{v <> rev, rest}}
+
+def read_blobs.step(m: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadBlobs>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadBlobs{rev, xs}}:
+      read_blobs.push(rev, read_blob(xs))
+
+def read_blobs.finish(m: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadBlobs>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadBlobs{rev, rest}}:
+      Some{ReadBlobs{rev_blobs.go(rev, []), rest}}
+
+def read_blobs.loop(n: Nat, acc: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadBlobs>:
+  match n:
+    case 0n:
+      read_blobs.finish(acc)
+    case 1n+k:
+      read_blobs.loop(k, read_blobs.step(acc))
+
+def read_blobs(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadBlobs>:
+  read_blobs.loop(n, Some{ReadBlobs{[], xs}})
+
+def read_txids.step(m: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadBlobs>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadBlobs{rev, xs}}:
+      read_blobs.push(rev, read_exact(32n, xs))
+
+def read_txids.loop(n: Nat, acc: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadBlobs>:
+  match n:
+    case 0n:
+      read_blobs.finish(acc)
+    case 1n+k:
+      read_txids.loop(k, read_txids.step(acc))
+
+def read_txids(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadBlobs>:
+  read_txids.loop(n, Some{ReadBlobs{[], xs}})
+
+type ReadOptBlob is Data:
+  ReadOptBlob{val: Maybe<&2, +List<U32>>, rest: +List<U32>}
+
+def read_opt_blob.some(r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadOptBlob>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{v, rest}}:
+      Some{ReadOptBlob{Some{v}, rest}}
+
+def read_opt_blob.tag(is0: Bool, is1: Bool, rest: +List<U32>) -> Maybe<&2, ReadOptBlob>:
+  match is0 is1:
+    case True{} _:
+      Some{ReadOptBlob{None{}, rest}}
+    case _ True{}:
+      read_opt_blob.some(read_blob(rest))
+    case _ _:
+      None{}
+
+def read_opt_blob(xs: +List<U32>) -> Maybe<&2, ReadOptBlob>:
+  match xs:
+    case +tag <> rest:
+      read_opt_blob.tag(U32.is_eq(tag, 0), U32.is_eq(tag, 1), rest)
+    case Nil{}:
+      None{}
+
+def enc_opt_blob(m: Maybe<&2, +List<U32>>) -> +List<U32>:
+  match m:
+    case None{}:
+      [0]
+    case Some{bs}:
+      1 <> enc_blob(bs)
+
+def count_blobs.go(xs: +List<+List<U32>>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      count_blobs.go(t, U32.add(acc, 1))
+
+def enc_blobs.body(xs: +List<+List<U32>>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case h <> t:
+      app(enc_blob(h), enc_blobs.body(t))
+
+def enc_blobs(+xs: +List<+List<U32>>) -> +List<U32>:
+  app(u16_le(count_blobs.go(xs, 0)), enc_blobs.body(xs))
+
+def enc_txids.body(xs: +List<+List<U32>>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case h <> t:
+      app(h, enc_txids.body(t))
+
+def enc_txids(+xs: +List<+List<U32>>) -> +List<U32>:
+  app(u16_le(count_blobs.go(xs, 0)), enc_txids.body(xs))
+
+# ==============================================================================
+# WST1 Encoder + EVS1 Encoder
+# ==============================================================================
+
+def count_txouts(xs: +List<Tx.TxOutBytes>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      count_txouts(t, U32.add(acc, 1))
+
+def enc_txouts(xs: +List<Tx.TxOutBytes>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case Tx.TxOutBytes{sat, sc} <> t:
+      app(app(sat, enc_blob(sc)), enc_txouts(t))
+
+def count_sources(xs: +List<Value.SourceOutput>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      count_sources(t, U32.add(acc, 1))
+
+def enc_sources.body(xs: +List<Value.SourceOutput>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case Value.SourceOutput{txid, +outs} <> t:
+      app(app(txid, app(u16_le(count_txouts(outs, 0)), enc_txouts(outs))), enc_sources.body(t))
+
+def enc_sources(+xs: +List<Value.SourceOutput>) -> +List<U32>:
+  app(u16_le(count_sources(xs, 0)), enc_sources.body(xs))
+
+def count_outpoints(xs: +List<Outpoint.Outpoint>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      count_outpoints(t, U32.add(acc, 1))
+
+def enc_outpoints.body(xs: +List<Outpoint.Outpoint>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case Outpoint.Outpoint{txid, vout} <> t:
+      app(app(txid, u32_le(vout)), enc_outpoints.body(t))
+
+def enc_outpoints(+xs: +List<Outpoint.Outpoint>) -> +List<U32>:
+  app(u16_le(count_outpoints(xs, 0)), enc_outpoints.body(xs))
+
+def count_draft_outs(xs: +List<Actions.DraftOutputSpec>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      count_draft_outs(t, U32.add(acc, 1))
+
+def enc_draft_outs.body(xs: +List<Actions.DraftOutputSpec>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case Actions.DraftOutputSpec{idx, basket, tags, ci} <> t:
+      item = app(u32_le(idx), app(enc_opt_blob(basket), app(enc_blobs(tags), enc_opt_blob(ci))))
+      app(item, enc_draft_outs.body(t))
+
+def enc_draft_outs(+xs: +List<Actions.DraftOutputSpec>) -> +List<U32>:
+  app(u16_le(count_draft_outs(xs, 0)), enc_draft_outs.body(xs))
+
+def enc_draft_state(st: Actions.DraftState) -> U32:
+  match st:
+    case Actions.Pending{}:
+      0
+    case Actions.Signed{}:
+      1
+    case Actions.Aborted{}:
+      2
+
+def count_drafts(xs: +List<Actions.Draft>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      count_drafts(t, U32.add(acc, 1))
+
+def enc_drafts.body(xs: +List<Actions.Draft>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case Actions.Draft{ref, tx, srcs, resv, nouts, dst} <> t:
+      p1 = app(enc_blob(ref), enc_draft_state(dst) <> enc_blob(Tx.serialize(tx)))
+      p2 = app(enc_sources(srcs), app(enc_outpoints(resv), enc_draft_outs(nouts)))
+      app(app(p1, p2), enc_drafts.body(t))
+
+def enc_drafts(+xs: +List<Actions.Draft>) -> +List<U32>:
+  app(u16_le(count_drafts(xs, 0)), enc_drafts.body(xs))
+
+def enc_out_status(st: Actions.OutputStatus) -> +List<U32>:
+  match st:
+    case Actions.Unspent{}:
+      [0]
+    case Actions.Reserved{ref}:
+      1 <> enc_blob(ref)
+    case Actions.Spent{}:
+      [2]
+
+def count_tracked(xs: +List<Actions.TrackedOutput>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      count_tracked(t, U32.add(acc, 1))
+
+def enc_tracked.body(xs: +List<Actions.TrackedOutput>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case Actions.TrackedOutput{Outpoint.Outpoint{txid, vout}, sat, sc, basket, tags, ci, st} <> t:
+      p1 = app(txid, app(u32_le(vout), app(U64.to_le_bytes(sat), enc_blob(sc))))
+      p2 = app(enc_opt_blob(basket), app(enc_blobs(tags), app(enc_opt_blob(ci), enc_out_status(st))))
+      app(app(p1, p2), enc_tracked.body(t))
+
+def enc_tracked(+xs: +List<Actions.TrackedOutput>) -> +List<U32>:
+  app(u16_le(count_tracked(xs, 0)), enc_tracked.body(xs))
+
+def encode_wallet_state(st: Actions.WalletState) -> +List<U32>:
+  match st:
+    case Actions.WalletState{drafts, released, outputs, no_send}:
+      b1 = app([87, 83, 84, 1], enc_drafts(drafts))
+      b2 = app(enc_blobs(released), app(enc_tracked(outputs), enc_txids(no_send)))
+      app(b1, b2)
+
+def count_events(xs: +List<Actions.AdapterEvent>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      count_events(t, U32.add(acc, 1))
+
+def enc_events.body(xs: +List<Actions.AdapterEvent>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case Actions.Broadcast{txid} <> t:
+      app(0 <> txid, enc_events.body(t))
+    case Actions.StoreInternalized{txid} <> t:
+      app(1 <> txid, enc_events.body(t))
+    case Actions.NoSend{txid} <> t:
+      app(2 <> txid, enc_events.body(t))
+    case Actions.SendWith{txids} <> t:
+      app(3 <> enc_txids(txids), enc_events.body(t))
+
+def encode_events(+xs: +List<Actions.AdapterEvent>) -> +List<U32>:
+  app(u16_le(count_events(xs, 0)), enc_events.body(xs))
+
+# ==============================================================================
+# WST1 Decoders (tail-loop pattern, zero mutual recursion)
+# ==============================================================================
+
+type ReadTxOuts is Data:
+  ReadTxOuts{items: +List<Tx.TxOutBytes>, rest: +List<U32>}
+
+def rev_txouts.go(xs: +List<Tx.TxOutBytes>, acc: +List<Tx.TxOutBytes>) -> +List<Tx.TxOutBytes>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_txouts.go(t, h <> acc)
+
+def read_txouts.sc(rev: +List<Tx.TxOutBytes>, sat: +List<U32>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadTxOuts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{sc, rest}}:
+      Some{ReadTxOuts{Tx.TxOutBytes{sat, sc} <> rev, rest}}
+
+def read_txouts.sat(rev: +List<Tx.TxOutBytes>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadTxOuts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{sat, rest}}:
+      read_txouts.sc(rev, sat, read_blob(rest))
+
+def read_txouts.step(m: Maybe<&2, ReadTxOuts>) -> Maybe<&2, ReadTxOuts>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadTxOuts{rev, xs}}:
+      read_txouts.sat(rev, read_exact(8n, xs))
+
+def read_txouts.finish(m: Maybe<&2, ReadTxOuts>) -> Maybe<&2, ReadTxOuts>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadTxOuts{rev, rest}}:
+      Some{ReadTxOuts{rev_txouts.go(rev, []), rest}}
+
+def read_txouts.loop(n: Nat, acc: Maybe<&2, ReadTxOuts>) -> Maybe<&2, ReadTxOuts>:
+  match n:
+    case 0n:
+      read_txouts.finish(acc)
+    case 1n+k:
+      read_txouts.loop(k, read_txouts.step(acc))
+
+def read_txouts(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadTxOuts>:
+  read_txouts.loop(n, Some{ReadTxOuts{[], xs}})
+
+type ReadSources is Data:
+  ReadSources{items: +List<Value.SourceOutput>, rest: +List<U32>}
+
+def rev_sources.go(xs: +List<Value.SourceOutput>, acc: +List<Value.SourceOutput>) -> +List<Value.SourceOutput>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_sources.go(t, h <> acc)
+
+def read_sources.outs(rev: +List<Value.SourceOutput>, txid: +List<U32>, r: Maybe<&2, ReadTxOuts>) -> Maybe<&2, ReadSources>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadTxOuts{outs, rest}}:
+      Some{ReadSources{Value.SourceOutput{txid, outs} <> rev, rest}}
+
+def read_sources.cnt(rev: +List<Value.SourceOutput>, txid: +List<U32>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadSources>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      read_sources.outs(rev, txid, read_txouts(U32.to_nat(n), rest))
+
+def read_sources.txid(rev: +List<Value.SourceOutput>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadSources>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{txid, rest}}:
+      read_sources.cnt(rev, txid, read_u16(rest))
+
+def read_sources.step(m: Maybe<&2, ReadSources>) -> Maybe<&2, ReadSources>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadSources{rev, xs}}:
+      read_sources.txid(rev, read_exact(32n, xs))
+
+def read_sources.finish(m: Maybe<&2, ReadSources>) -> Maybe<&2, ReadSources>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadSources{rev, rest}}:
+      Some{ReadSources{rev_sources.go(rev, []), rest}}
+
+def read_sources.loop(n: Nat, acc: Maybe<&2, ReadSources>) -> Maybe<&2, ReadSources>:
+  match n:
+    case 0n:
+      read_sources.finish(acc)
+    case 1n+k:
+      read_sources.loop(k, read_sources.step(acc))
+
+def read_sources(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadSources>:
+  read_sources.loop(n, Some{ReadSources{[], xs}})
+
+type ReadOutpoints is Data:
+  ReadOutpoints{items: +List<Outpoint.Outpoint>, rest: +List<U32>}
+
+def rev_outpoints.go(xs: +List<Outpoint.Outpoint>, acc: +List<Outpoint.Outpoint>) -> +List<Outpoint.Outpoint>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_outpoints.go(t, h <> acc)
+
+def read_outpoints.vout(rev: +List<Outpoint.Outpoint>, txid: +List<U32>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadOutpoints>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{vout, rest}}:
+      Some{ReadOutpoints{Outpoint.Outpoint{txid, vout} <> rev, rest}}
+
+def read_outpoints.txid(rev: +List<Outpoint.Outpoint>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadOutpoints>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{txid, rest}}:
+      read_outpoints.vout(rev, txid, read_u32(rest))
+
+def read_outpoints.step(m: Maybe<&2, ReadOutpoints>) -> Maybe<&2, ReadOutpoints>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadOutpoints{rev, xs}}:
+      read_outpoints.txid(rev, read_exact(32n, xs))
+
+def read_outpoints.finish(m: Maybe<&2, ReadOutpoints>) -> Maybe<&2, ReadOutpoints>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadOutpoints{rev, rest}}:
+      Some{ReadOutpoints{rev_outpoints.go(rev, []), rest}}
+
+def read_outpoints.loop(n: Nat, acc: Maybe<&2, ReadOutpoints>) -> Maybe<&2, ReadOutpoints>:
+  match n:
+    case 0n:
+      read_outpoints.finish(acc)
+    case 1n+k:
+      read_outpoints.loop(k, read_outpoints.step(acc))
+
+def read_outpoints(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadOutpoints>:
+  read_outpoints.loop(n, Some{ReadOutpoints{[], xs}})
+
+type ReadDraftOuts is Data:
+  ReadDraftOuts{items: +List<Actions.DraftOutputSpec>, rest: +List<U32>}
+
+def rev_draft_outs.go(xs: +List<Actions.DraftOutputSpec>, acc: +List<Actions.DraftOutputSpec>) -> +List<Actions.DraftOutputSpec>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_draft_outs.go(t, h <> acc)
+
+def read_draft_outs.ci(rev: +List<Actions.DraftOutputSpec>, idx: U32, basket: Maybe<&2, +List<U32>>, tags: +List<+List<U32>>, r: Maybe<&2, ReadOptBlob>) -> Maybe<&2, ReadDraftOuts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadOptBlob{ci, rest}}:
+      Some{ReadDraftOuts{Actions.DraftOutputSpec{idx, basket, tags, ci} <> rev, rest}}
+
+def read_draft_outs.tags(rev: +List<Actions.DraftOutputSpec>, idx: U32, basket: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadDraftOuts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBlobs{tags, rest}}:
+      read_draft_outs.ci(rev, idx, basket, tags, read_opt_blob(rest))
+
+def read_draft_outs.tcnt(rev: +List<Actions.DraftOutputSpec>, idx: U32, basket: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadDraftOuts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{nt, rest}}:
+      read_draft_outs.tags(rev, idx, basket, read_blobs(U32.to_nat(nt), rest))
+
+def read_draft_outs.bask(rev: +List<Actions.DraftOutputSpec>, idx: U32, r: Maybe<&2, ReadOptBlob>) -> Maybe<&2, ReadDraftOuts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadOptBlob{basket, rest}}:
+      read_draft_outs.tcnt(rev, idx, basket, read_u16(rest))
+
+def read_draft_outs.idx(rev: +List<Actions.DraftOutputSpec>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadDraftOuts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{idx, rest}}:
+      read_draft_outs.bask(rev, idx, read_opt_blob(rest))
+
+def read_draft_outs.step(m: Maybe<&2, ReadDraftOuts>) -> Maybe<&2, ReadDraftOuts>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadDraftOuts{rev, xs}}:
+      read_draft_outs.idx(rev, read_u32(xs))
+
+def read_draft_outs.finish(m: Maybe<&2, ReadDraftOuts>) -> Maybe<&2, ReadDraftOuts>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadDraftOuts{rev, rest}}:
+      Some{ReadDraftOuts{rev_draft_outs.go(rev, []), rest}}
+
+def read_draft_outs.loop(n: Nat, acc: Maybe<&2, ReadDraftOuts>) -> Maybe<&2, ReadDraftOuts>:
+  match n:
+    case 0n:
+      read_draft_outs.finish(acc)
+    case 1n+k:
+      read_draft_outs.loop(k, read_draft_outs.step(acc))
+
+def read_draft_outs(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadDraftOuts>:
+  read_draft_outs.loop(n, Some{ReadDraftOuts{[], xs}})
+
+def decode_draft_state.sel(b0: Bool, b1: Bool, b2: Bool) -> Maybe<Actions.DraftState>:
+  match b0 b1 b2:
+    case True{} _ _:
+      Some{Actions.Pending{}}
+    case _ True{} _:
+      Some{Actions.Signed{}}
+    case _ _ True{}:
+      Some{Actions.Aborted{}}
+    case _ _ _:
+      None{}
+
+type ReadDrafts is Data:
+  ReadDrafts{items: +List<Actions.Draft>, rest: +List<U32>}
+
+def rev_drafts.go(xs: +List<Actions.Draft>, acc: +List<Actions.Draft>) -> +List<Actions.Draft>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_drafts.go(t, h <> acc)
+
+def read_drafts.nouts(rev: +List<Actions.Draft>, ref: +List<U32>, tx: Tx.TransactionBytes, srcs: +List<Value.SourceOutput>, resv: +List<Outpoint.Outpoint>, dst: Actions.DraftState, r: Maybe<&2, ReadDraftOuts>) -> Maybe<&2, ReadDrafts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadDraftOuts{nouts, rest}}:
+      Some{ReadDrafts{Actions.Draft{ref, tx, srcs, resv, nouts, dst} <> rev, rest}}
+
+def read_drafts.ncnt(rev: +List<Actions.Draft>, ref: +List<U32>, tx: Tx.TransactionBytes, srcs: +List<Value.SourceOutput>, resv: +List<Outpoint.Outpoint>, dst: Actions.DraftState, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadDrafts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{nn, rest}}:
+      read_drafts.nouts(rev, ref, tx, srcs, resv, dst, read_draft_outs(U32.to_nat(nn), rest))
+
+def read_drafts.resv(rev: +List<Actions.Draft>, ref: +List<U32>, tx: Tx.TransactionBytes, srcs: +List<Value.SourceOutput>, dst: Actions.DraftState, r: Maybe<&2, ReadOutpoints>) -> Maybe<&2, ReadDrafts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadOutpoints{resv, rest}}:
+      read_drafts.ncnt(rev, ref, tx, srcs, resv, dst, read_u16(rest))
+
+def read_drafts.rcnt(rev: +List<Actions.Draft>, ref: +List<U32>, tx: Tx.TransactionBytes, srcs: +List<Value.SourceOutput>, dst: Actions.DraftState, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadDrafts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{nr, rest}}:
+      read_drafts.resv(rev, ref, tx, srcs, dst, read_outpoints(U32.to_nat(nr), rest))
+
+def read_drafts.srcs(rev: +List<Actions.Draft>, ref: +List<U32>, tx: Tx.TransactionBytes, dst: Actions.DraftState, r: Maybe<&2, ReadSources>) -> Maybe<&2, ReadDrafts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadSources{srcs, rest}}:
+      read_drafts.rcnt(rev, ref, tx, srcs, dst, read_u16(rest))
+
+def read_drafts.scnt(rev: +List<Actions.Draft>, ref: +List<U32>, tx: Tx.TransactionBytes, dst: Actions.DraftState, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadDrafts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{ns, rest}}:
+      read_drafts.srcs(rev, ref, tx, dst, read_sources(U32.to_nat(ns), rest))
+
+def read_drafts.tx_parsed(rev: +List<Actions.Draft>, ref: +List<U32>, dst: Actions.DraftState, rest: +List<U32>, p: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>) -> Maybe<&2, ReadDrafts>:
+  match p:
+    case Fail{_}:
+      None{}
+    case Done{tx}:
+      read_drafts.scnt(rev, ref, tx, dst, read_u16(rest))
+
+def read_drafts.tx(rev: +List<Actions.Draft>, ref: +List<U32>, dst: Actions.DraftState, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadDrafts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{tx_bs, rest}}:
+      read_drafts.tx_parsed(rev, ref, dst, rest, Tx.deserialize_checked(tx_bs))
+
+def read_drafts.st_sel(rev: +List<Actions.Draft>, ref: +List<U32>, rest: +List<U32>, md: Maybe<Actions.DraftState>) -> Maybe<&2, ReadDrafts>:
+  match md:
+    case None{}:
+      None{}
+    case Some{dst}:
+      read_drafts.tx(rev, ref, dst, read_blob(rest))
+
+def read_drafts.st(rev: +List<Actions.Draft>, ref: +List<U32>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadDrafts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{+tag, rest}}:
+      read_drafts.st_sel(rev, ref, rest, decode_draft_state.sel(U32.is_eq(tag, 0), U32.is_eq(tag, 1), U32.is_eq(tag, 2)))
+
+def read_drafts.ref(rev: +List<Actions.Draft>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadDrafts>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{ref, rest}}:
+      read_drafts.st(rev, ref, read_u8(rest))
+
+def read_drafts.step(m: Maybe<&2, ReadDrafts>) -> Maybe<&2, ReadDrafts>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadDrafts{rev, xs}}:
+      read_drafts.ref(rev, read_blob(xs))
+
+def read_drafts.finish(m: Maybe<&2, ReadDrafts>) -> Maybe<&2, ReadDrafts>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadDrafts{rev, rest}}:
+      Some{ReadDrafts{rev_drafts.go(rev, []), rest}}
+
+def read_drafts.loop(n: Nat, acc: Maybe<&2, ReadDrafts>) -> Maybe<&2, ReadDrafts>:
+  match n:
+    case 0n:
+      read_drafts.finish(acc)
+    case 1n+k:
+      read_drafts.loop(k, read_drafts.step(acc))
+
+def read_drafts(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadDrafts>:
+  read_drafts.loop(n, Some{ReadDrafts{[], xs}})
+
+type ReadOutStatus is Data:
+  ReadOutStatus{val: Actions.OutputStatus, rest: +List<U32>}
+
+def read_out_status.resv(r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadOutStatus>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{ref, rest}}:
+      Some{ReadOutStatus{Actions.Reserved{ref}, rest}}
+
+def read_out_status.tag(b0: Bool, b1: Bool, b2: Bool, rest: +List<U32>) -> Maybe<&2, ReadOutStatus>:
+  match b0 b1 b2:
+    case True{} _ _:
+      Some{ReadOutStatus{Actions.Unspent{}, rest}}
+    case _ True{} _:
+      read_out_status.resv(read_blob(rest))
+    case _ _ True{}:
+      Some{ReadOutStatus{Actions.Spent{}, rest}}
+    case _ _ _:
+      None{}
+
+def read_out_status(xs: +List<U32>) -> Maybe<&2, ReadOutStatus>:
+  match xs:
+    case +tag <> rest:
+      read_out_status.tag(U32.is_eq(tag, 0), U32.is_eq(tag, 1), U32.is_eq(tag, 2), rest)
+    case Nil{}:
+      None{}
+
+type ReadTracked is Data:
+  ReadTracked{items: +List<Actions.TrackedOutput>, rest: +List<U32>}
+
+def rev_tracked.go(xs: +List<Actions.TrackedOutput>, acc: +List<Actions.TrackedOutput>) -> +List<Actions.TrackedOutput>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_tracked.go(t, h <> acc)
+
+def read_tracked.st(rev: +List<Actions.TrackedOutput>, txid: +List<U32>, vout: U32, sat: U64.U64, sc: +List<U32>, basket: Maybe<&2, +List<U32>>, tags: +List<+List<U32>>, ci: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadOutStatus>) -> Maybe<&2, ReadTracked>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadOutStatus{st, rest}}:
+      Some{ReadTracked{Actions.TrackedOutput{Outpoint.Outpoint{txid, vout}, sat, sc, basket, tags, ci, st} <> rev, rest}}
+
+def read_tracked.ci(rev: +List<Actions.TrackedOutput>, txid: +List<U32>, vout: U32, sat: U64.U64, sc: +List<U32>, basket: Maybe<&2, +List<U32>>, tags: +List<+List<U32>>, r: Maybe<&2, ReadOptBlob>) -> Maybe<&2, ReadTracked>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadOptBlob{ci, rest}}:
+      read_tracked.st(rev, txid, vout, sat, sc, basket, tags, ci, read_out_status(rest))
+
+def read_tracked.tags(rev: +List<Actions.TrackedOutput>, txid: +List<U32>, vout: U32, sat: U64.U64, sc: +List<U32>, basket: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadTracked>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBlobs{tags, rest}}:
+      read_tracked.ci(rev, txid, vout, sat, sc, basket, tags, read_opt_blob(rest))
+
+def read_tracked.tcnt(rev: +List<Actions.TrackedOutput>, txid: +List<U32>, vout: U32, sat: U64.U64, sc: +List<U32>, basket: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadTracked>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{nt, rest}}:
+      read_tracked.tags(rev, txid, vout, sat, sc, basket, read_blobs(U32.to_nat(nt), rest))
+
+def read_tracked.bask(rev: +List<Actions.TrackedOutput>, txid: +List<U32>, vout: U32, sat: U64.U64, sc: +List<U32>, r: Maybe<&2, ReadOptBlob>) -> Maybe<&2, ReadTracked>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadOptBlob{basket, rest}}:
+      read_tracked.tcnt(rev, txid, vout, sat, sc, basket, read_u16(rest))
+
+def read_tracked.sc(rev: +List<Actions.TrackedOutput>, txid: +List<U32>, vout: U32, sat: U64.U64, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadTracked>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{sc, rest}}:
+      read_tracked.bask(rev, txid, vout, sat, sc, read_opt_blob(rest))
+
+def read_tracked.sat(rev: +List<Actions.TrackedOutput>, txid: +List<U32>, vout: U32, r: Maybe<&2, ReadU64>) -> Maybe<&2, ReadTracked>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{sat, rest}}:
+      read_tracked.sc(rev, txid, vout, sat, read_blob(rest))
+
+def read_tracked.vout(rev: +List<Actions.TrackedOutput>, txid: +List<U32>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadTracked>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{vout, rest}}:
+      read_tracked.sat(rev, txid, vout, read_u64(rest))
+
+def read_tracked.txid(rev: +List<Actions.TrackedOutput>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadTracked>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{txid, rest}}:
+      read_tracked.vout(rev, txid, read_u32(rest))
+
+def read_tracked.step(m: Maybe<&2, ReadTracked>) -> Maybe<&2, ReadTracked>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadTracked{rev, xs}}:
+      read_tracked.txid(rev, read_exact(32n, xs))
+
+def read_tracked.finish(m: Maybe<&2, ReadTracked>) -> Maybe<&2, ReadTracked>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadTracked{rev, rest}}:
+      Some{ReadTracked{rev_tracked.go(rev, []), rest}}
+
+def read_tracked.loop(n: Nat, acc: Maybe<&2, ReadTracked>) -> Maybe<&2, ReadTracked>:
+  match n:
+    case 0n:
+      read_tracked.finish(acc)
+    case 1n+k:
+      read_tracked.loop(k, read_tracked.step(acc))
+
+def read_tracked(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadTracked>:
+  read_tracked.loop(n, Some{ReadTracked{[], xs}})
+
+def decode_ws.done(drafts: +List<Actions.Draft>, rel: +List<+List<U32>>, outs: +List<Actions.TrackedOutput>, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, Actions.WalletState>:
+  match r:
+    case Some{ReadBlobs{nosend, Nil{}}}:
+      Some{Actions.WalletState{drafts, rel, outs, nosend}}
+    case _:
+      None{}
+
+def decode_ws.ncnt(drafts: +List<Actions.Draft>, rel: +List<+List<U32>>, outs: +List<Actions.TrackedOutput>, r: Maybe<&2, ReadU32>) -> Maybe<&2, Actions.WalletState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      decode_ws.done(drafts, rel, outs, read_txids(U32.to_nat(n), rest))
+
+def decode_ws.outs(drafts: +List<Actions.Draft>, rel: +List<+List<U32>>, r: Maybe<&2, ReadTracked>) -> Maybe<&2, Actions.WalletState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadTracked{outs, rest}}:
+      decode_ws.ncnt(drafts, rel, outs, read_u16(rest))
+
+def decode_ws.ocnt(drafts: +List<Actions.Draft>, rel: +List<+List<U32>>, r: Maybe<&2, ReadU32>) -> Maybe<&2, Actions.WalletState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      decode_ws.outs(drafts, rel, read_tracked(U32.to_nat(n), rest))
+
+def decode_ws.rel(drafts: +List<Actions.Draft>, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, Actions.WalletState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBlobs{rel, rest}}:
+      decode_ws.ocnt(drafts, rel, read_u16(rest))
+
+def decode_ws.rcnt(drafts: +List<Actions.Draft>, r: Maybe<&2, ReadU32>) -> Maybe<&2, Actions.WalletState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      decode_ws.rel(drafts, read_blobs(U32.to_nat(n), rest))
+
+def decode_ws.drafts(r: Maybe<&2, ReadDrafts>) -> Maybe<&2, Actions.WalletState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadDrafts{drafts, rest}}:
+      decode_ws.rcnt(drafts, read_u16(rest))
+
+def decode_ws.dcnt(r: Maybe<&2, ReadU32>) -> Maybe<&2, Actions.WalletState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      decode_ws.drafts(read_drafts(U32.to_nat(n), rest))
+
+def decode_ws.magic(ok: Bool, rest: +List<U32>) -> Maybe<&2, Actions.WalletState>:
+  match ok:
+    case False{}:
+      None{}
+    case True{}:
+      decode_ws.dcnt(read_u16(rest))
+
+def decode_wallet_state(bs: +List<U32>) -> Maybe<&2, Actions.WalletState>:
+  match bs:
+    case w <> s <> t <> v <> rest:
+      decode_ws.magic(U32.is_eq(w, 87) && U32.is_eq(s, 83) && U32.is_eq(t, 84) && U32.is_eq(v, 1), rest)
+    case _:
+      None{}
+
+# ==============================================================================
+# Error Mappers
+# ==============================================================================
+
+def spv_err_code(e: Package.PackageError) -> +List<U32>:
+  match e:
+    case Package.UntrustedAnchor{}:
+      [10]
+    case Package.MissingFinalityContext{}:
+      [11]
+    case Package.MinedSubjectMissingSpendEvidence{}:
+      [12]
+    case Package.SubjectFeeNotPositive{}:
+      [13]
+    case Package.PaymentTermsLocktimeMismatch{}:
+      [14]
+    case Package.PaymentTermsSequenceMismatch{_}:
+      [14]
+    case Package.PaymentTermsSequenceCountMismatch{}:
+      [14]
+    case Package.ScriptMalformed{_, _}:
+      [15]
+    case Package.ScriptInvalid{_, _}:
+      [15]
+    case Package.ScriptUnsupported{_, Engine.MissingContext{}}:
+      [16]
+    case Package.ScriptUnsupported{_, _}:
+      [7]
+    case Package.MissingParentOutput{}:
+      [16]
+    case Package.GraphFailure{Graph.MissingDependency{}}:
+      [16]
+    case Package.ScriptBudgetExceeded{_}:
+      [17]
+    case Package.FeeBelowPolicy{}:
+      [18]
+    case _:
+      [9]
+
+def action_err_code(e: Actions.ActionError) -> +List<U32>:
+  match e:
+    case Actions.DuplicateReference{}:
+      [30]
+    case Actions.UnknownReference{}:
+      [31]
+    case Actions.ReleasedReference{}:
+      [32]
+    case Actions.OutpointAlreadyReserved{}:
+      [33]
+    case Actions.OutpointNotSpendable{}:
+      [34]
+    case Actions.DuplicateReservedInput{}:
+      [1]
+    case Actions.InvalidBeef{pe}:
+      spv_err_code(pe)
+    case Actions.InvalidDraftTransaction{}:
+      [29]
+    case Actions.ScriptVerificationFailed{pe}:
+      spv_err_code(pe)
+    case Actions.InvalidSendWith{}:
+      [1]
+    case Actions.InvalidTransition{}:
+      [35]
+    case Actions.InvalidRemittance{_}:
+      [29]
+    case Actions.OutputIndexOutOfRange{}:
+      [1]
+    case Actions.Brc29Mismatch{}:
+      [36]
+
+def msg_err_code(e: Msg.MsgError) -> +List<U32>:
+  match e:
+    case Msg.WrongRecipient{}:
+      [38]
+    case Msg.BadCiphertext{}:
+      [25]
+    case Msg.BadSignature{}:
+      [24]
+    case Msg.BadIdentityKey{}:
+      [24]
+    case Msg.CryptoBackend{}:
+      [24]
+    case Msg.MissingDependency{}:
+      [16]
+    case _:
+      [29]
+
+# ==============================================================================
+# OP 32: BRC-43 DERIVATION
+# ==============================================================================
+
+def brc43_level(b0: Bool, b1: Bool, b2: Bool) -> Maybe<Brc43.SecurityLevel>:
+  match b0 b1 b2:
+    case True{} _ _:
+      Some{Brc43.Level0{}}
+    case _ True{} _:
+      Some{Brc43.Level1{}}
+    case _ _ True{}:
+      Some{Brc43.Level2{}}
+    case _ _ _:
+      None{}
+
+def brc43_cp(b0: Bool, b1: Bool, b2: Bool, pub: +List<U32>) -> Maybe<&2, Brc43.Counterparty>:
+  match b0 b1 b2:
+    case True{} _ _:
+      Some{Brc43.Self{}}
+    case _ True{} _:
+      Some{Brc43.Anyone{}}
+    case _ _ True{}:
+      Some{Brc43.Explicit{pub}}
+    case _ _ _:
+      None{}
+
+def op_brc43.res(r: Result<&2, &2, Common.Diagnostic, Brc43.DerivationResult>) -> +List<U32>:
+  match r:
+    case Done{Brc43.ChildPublic{sec}}:
+      ok_bytes(sec)
+    case Done{Brc43.ChildPrivate{sk}}:
+      ok_bytes(sk)
+    case Done{Brc43.NotPermitted{_}}:
+      [37]
+    case Fail{_}:
+      [24]
+
+def op_brc43.pub(r: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{sec}:
+      ok_bytes(sec)
+    case Fail{_}:
+      [24]
+
+def op_brc43.run(want_priv: Bool, for_self: Bool, priv: +List<U32>, inv: Brc43.Invoice43, cp: Brc43.Counterparty) -> +List<U32>:
+  match want_priv:
+    case True{}:
+      op_brc43.res(Brc43.derive_child(priv, inv, cp, Brc43.Private{}))
+    case False{}:
+      op_brc43.pub(Brc43.derive_public_key_with_target(priv, inv, cp, for_self))
+
+def op_brc43.inv(ml: Maybe<Brc43.SecurityLevel>, mcp: Maybe<&2, Brc43.Counterparty>, rp: Result<&2, &2, Common.Diagnostic, Brc43.ProtocolName>, rk: Result<&2, &2, Common.Diagnostic, Common.KeyId>, for_self: Bool, want_priv: Bool, priv: +List<U32>) -> +List<U32>:
+  match ml mcp rp rk:
+    case Some{lvl} Some{cp} Done{pn} Done{ki}:
+      op_brc43.run(want_priv, for_self, priv, Brc43.Invoice43{lvl, pn, ki}, cp)
+    case _ _ _ _:
+      [29]
+
+def op_brc43(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[+lvl, +cpm, +fs, +wp], priv, proto, kid, cp_pub]:
+      op_brc43.inv(
+        brc43_level(U32.is_eq(lvl, 0), U32.is_eq(lvl, 1), U32.is_eq(lvl, 2)),
+        brc43_cp(U32.is_eq(cpm, 0), U32.is_eq(cpm, 1), U32.is_eq(cpm, 2), cp_pub),
+        Brc43.make_protocol_name(bytes_to_string(proto)),
+        Brc43.make_key_id(bytes_to_string(kid)),
+        U32.is_eq(fs, 1),
+        U32.is_eq(wp, 1),
+        priv
+      )
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 33..36: BRC-77 SIGNED MESSAGES & BRC-78 ENCRYPTED MESSAGES
+# ==============================================================================
+
+def op_brc77_sign.res(r: Result<&2, &2, Msg.MsgError, Msg.SignedEnvelope>) -> +List<U32>:
+  match r:
+    case Done{env}:
+      ok_bytes(Msg.serialize_signed(env))
+    case Fail{e}:
+      msg_err_code(e)
+
+def op_brc77_sign.sel(is_desig: Bool, priv: +List<U32>, verifier: +List<U32>, key_id: +List<U32>, msg: +List<U32>) -> +List<U32>:
+  match is_desig:
+    case True{}:
+      op_brc77_sign.res(Msg.sign_message_designated(msg, priv, verifier, key_id))
+    case False{}:
+      op_brc77_sign.res(Msg.sign_message_anyone(msg, priv, key_id))
+
+def op_brc77_sign(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[+desig], priv, verifier, key_id, msg]:
+      op_brc77_sign.sel(U32.is_eq(desig, 1), priv, verifier, key_id, msg)
+    case _:
+      [1]
+
+def op_brc77_verify.res(r: Result<&2, &2, Msg.MsgError, Msg.AuthenticatedSigned>) -> +List<U32>:
+  match r:
+    case Done{Msg.AuthenticatedSigned{Msg.SignedEnvelope{signer, _, _, _}, _}}:
+      ok_bytes(signer)
+    case Fail{e}:
+      msg_err_code(e)
+
+def op_brc77_verify.parsed(msg: +List<U32>, rpriv: +List<U32>, p: Result<&2, &2, Msg.MsgError, Msg.SignedEnvelope>) -> +List<U32>:
+  match p:
+    case Fail{e}:
+      msg_err_code(e)
+    case Done{env}:
+      op_brc77_verify.res(Msg.verify_signed(msg, env, rpriv))
+
+def op_brc77_verify(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [env_bs, msg, rpriv]:
+      op_brc77_verify.parsed(msg, rpriv, Msg.parse_signed(env_bs))
+    case _:
+      [1]
+
+def op_brc78_enc.res(r: Result<&2, &2, Msg.MsgError, Msg.EncryptedEnvelope>) -> +List<U32>:
+  match r:
+    case Done{env}:
+      ok_bytes(Msg.serialize_encrypted(env))
+    case Fail{e}:
+      msg_err_code(e)
+
+def op_brc78_enc(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [spriv, rpub, key_id, iv, pt]:
+      op_brc78_enc.res(Msg.encrypt_encrypted(pt, spriv, rpub, key_id, iv))
+    case _:
+      [1]
+
+def op_brc78_dec.res(r: Result<&2, &2, Msg.MsgError, Msg.DecryptedEnvelope>) -> +List<U32>:
+  match r:
+    case Done{Msg.DecryptedEnvelope{Msg.EncryptedEnvelope{_, sender, _, _, _}, pt}}:
+      ok_bytes(app(sender, pt))
+    case Fail{e}:
+      msg_err_code(e)
+
+def op_brc78_dec.parsed(rpriv: +List<U32>, p: Result<&2, &2, Msg.MsgError, Msg.EncryptedEnvelope>) -> +List<U32>:
+  match p:
+    case Fail{e}:
+      msg_err_code(e)
+    case Done{env}:
+      op_brc78_dec.res(Msg.decrypt_encrypted(env, rpriv))
+
+def op_brc78_dec(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [env_bs, rpriv]:
+      op_brc78_dec.parsed(rpriv, Msg.parse_encrypted(env_bs))
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 37: WALLET CREATE ACTION (BRC-100)
+# ==============================================================================
+
+type CreatePayload is Data:
+  CreatePayload{no_send: Bool, sources: +List<Value.SourceOutput>, reserved: +List<Outpoint.Outpoint>, new_outputs: +List<Actions.DraftOutputSpec>, send_with: +List<+List<U32>>}
+
+def parse_cp.done(ns: Bool, srcs: +List<Value.SourceOutput>, resv: +List<Outpoint.Outpoint>, nouts: +List<Actions.DraftOutputSpec>, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, CreatePayload>:
+  match r:
+    case Some{ReadBlobs{sw, Nil{}}}:
+      Some{CreatePayload{ns, srcs, resv, nouts, sw}}
+    case _:
+      None{}
+
+def parse_cp.swcnt(ns: Bool, srcs: +List<Value.SourceOutput>, resv: +List<Outpoint.Outpoint>, nouts: +List<Actions.DraftOutputSpec>, r: Maybe<&2, ReadU32>) -> Maybe<&2, CreatePayload>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      parse_cp.done(ns, srcs, resv, nouts, read_txids(U32.to_nat(n), rest))
+
+def parse_cp.nouts(ns: Bool, srcs: +List<Value.SourceOutput>, resv: +List<Outpoint.Outpoint>, r: Maybe<&2, ReadDraftOuts>) -> Maybe<&2, CreatePayload>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadDraftOuts{nouts, rest}}:
+      parse_cp.swcnt(ns, srcs, resv, nouts, read_u16(rest))
+
+def parse_cp.ncnt(ns: Bool, srcs: +List<Value.SourceOutput>, resv: +List<Outpoint.Outpoint>, r: Maybe<&2, ReadU32>) -> Maybe<&2, CreatePayload>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      parse_cp.nouts(ns, srcs, resv, read_draft_outs(U32.to_nat(n), rest))
+
+def parse_cp.resv(ns: Bool, srcs: +List<Value.SourceOutput>, r: Maybe<&2, ReadOutpoints>) -> Maybe<&2, CreatePayload>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadOutpoints{resv, rest}}:
+      parse_cp.ncnt(ns, srcs, resv, read_u16(rest))
+
+def parse_cp.rcnt(ns: Bool, srcs: +List<Value.SourceOutput>, r: Maybe<&2, ReadU32>) -> Maybe<&2, CreatePayload>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      parse_cp.resv(ns, srcs, read_outpoints(U32.to_nat(n), rest))
+
+def parse_cp.srcs(ns: Bool, r: Maybe<&2, ReadSources>) -> Maybe<&2, CreatePayload>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadSources{srcs, rest}}:
+      parse_cp.rcnt(ns, srcs, read_u16(rest))
+
+def parse_cp.scnt(ns: Bool, r: Maybe<&2, ReadU32>) -> Maybe<&2, CreatePayload>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      parse_cp.srcs(ns, read_sources(U32.to_nat(n), rest))
+
+def parse_create_payload(bs: +List<U32>) -> Maybe<&2, CreatePayload>:
+  match bs:
+    case +ns <> rest:
+      parse_cp.scnt(U32.is_eq(ns, 1), read_u16(rest))
+    case Nil{}:
+      None{}
+
+def opt_beef(bs: +List<U32>) -> Maybe<&2, +List<U32>>:
+  match bs:
+    case Nil{}:
+      None{}
+    case _:
+      Some{bs}
+
+def op_create.res(r: Result<&2, &2, Actions.ActionError, Actions.CreateOutcome>) -> +List<U32>:
+  match r:
+    case Fail{e}:
+      action_err_code(e)
+    case Done{Actions.CreateOutcome{st2, Actions.CreateResult{_, evs}}}:
+      ok_bytes(app(enc_blob(encode_wallet_state(st2)), encode_events(evs)))
+
+def op_create.run(mst: Maybe<&2, Actions.WalletState>, mtx: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, mcp: Maybe<&2, CreatePayload>, mview: Maybe<Spv.ChainView>, ref: +List<U32>, beef: Maybe<&2, +List<U32>>, pol: Package.PackagePolicy) -> +List<U32>:
+  match mst mtx mcp mview:
+    case Some{st} Done{dtx} Some{CreatePayload{ns, srcs, resv, nouts, sw}} Some{view}:
+      op_create.res(Actions.create_action(st, ref, dtx, srcs, resv, nouts, beef, view, pol, ns, sw))
+    case _ Fail{_} _ _:
+      [29]
+    case _ _ _ _:
+      [1]
+
+def op_create.fields(st_bs: +List<U32>, ref: +List<U32>, tx_bs: +List<U32>, cp_bs: +List<U32>, beef_bs: +List<U32>, meta: +List<U32>, base: Maybe<U64.U64>, anchor: Maybe<U64.U64>, anchor_id: +List<U32>, fee: Maybe<U64.U64>, fh: Maybe<U64.U64>, fmtp: Maybe<U64.U64>, headers: +List<+List<U32>>) -> +List<U32>:
+  match meta base anchor fee fh fmtp:
+    case [_, has_anchor, has_fin, flags, blo, bhi] Some{bv} Some{av} Some{mf} Some{fhv} Some{mv}:
+      view = Verify.wrap_view(U32.is_eq(has_anchor, 1), bv, av, anchor_id, headers)
+      bud = U32.to_nat(U64.reasm_word(blo, bhi, 0, 0))
+      pol = Verify.spv_spend_policy(flags, bud, mf, U32.is_eq(has_fin, 1), fhv, mv)
+      op_create.run(decode_wallet_state(st_bs), Tx.deserialize_checked(tx_bs), parse_create_payload(cp_bs), view, ref, opt_beef(beef_bs), pol)
+    case _ _ _ _ _ _:
+      [1]
+
+def op_create(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case st_bs <> ref <> tx_bs <> cp_bs <> beef_bs <> meta <> base <> anchor <> anchor_id <> fee <> fh <> fmtp <> headers:
+      op_create.fields(st_bs, ref, tx_bs, cp_bs, beef_bs, meta, U64.from_le_bytes(base), U64.from_le_bytes(anchor), anchor_id, U64.from_le_bytes(fee), U64.from_le_bytes(fh), U64.from_le_bytes(fmtp), headers)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 38: WALLET SIGN ACTION (BRC-100)
+# ==============================================================================
+
+type ReadSpends is Data:
+  ReadSpends{items: +List<Actions.InputSpend>, rest: +List<U32>}
+
+def rev_spends.go(xs: +List<Actions.InputSpend>, acc: +List<Actions.InputSpend>) -> +List<Actions.InputSpend>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_spends.go(t, h <> acc)
+
+def read_spends.seq_val(rev: +List<Actions.InputSpend>, idx: U32, sc: +List<U32>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadSpends>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{seq, rest}}:
+      Some{ReadSpends{Actions.InputSpend{idx, sc, Some{seq}} <> rev, rest}}
+
+def read_spends.seq_tag(b0: Bool, b1: Bool, rev: +List<Actions.InputSpend>, idx: U32, sc: +List<U32>, rest: +List<U32>) -> Maybe<&2, ReadSpends>:
+  match b0 b1:
+    case True{} _:
+      Some{ReadSpends{Actions.InputSpend{idx, sc, None{}} <> rev, rest}}
+    case _ True{}:
+      read_spends.seq_val(rev, idx, sc, read_u32(rest))
+    case _ _:
+      None{}
+
+def read_spends.sc(rev: +List<Actions.InputSpend>, idx: U32, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadSpends>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{sc, rest}}:
+      match rest:
+        case +tag <> tail:
+          read_spends.seq_tag(U32.is_eq(tag, 0), U32.is_eq(tag, 1), rev, idx, sc, tail)
+        case Nil{}:
+          None{}
+
+def read_spends.idx(rev: +List<Actions.InputSpend>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadSpends>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{idx, rest}}:
+      read_spends.sc(rev, idx, read_blob(rest))
+
+def read_spends.step(m: Maybe<&2, ReadSpends>) -> Maybe<&2, ReadSpends>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadSpends{rev, xs}}:
+      read_spends.idx(rev, read_u32(xs))
+
+def read_spends.finish(m: Maybe<&2, ReadSpends>) -> Maybe<&2, ReadSpends>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadSpends{rev, rest}}:
+      Some{ReadSpends{rev_spends.go(rev, []), rest}}
+
+def read_spends.loop(n: Nat, acc: Maybe<&2, ReadSpends>) -> Maybe<&2, ReadSpends>:
+  match n:
+    case 0n:
+      read_spends.finish(acc)
+    case 1n+k:
+      read_spends.loop(k, read_spends.step(acc))
+
+def read_spends(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadSpends>:
+  read_spends.loop(n, Some{ReadSpends{[], xs}})
+
+type SignPayload is Data:
+  SignPayload{no_send: Bool, spends: +List<Actions.InputSpend>, send_with: +List<+List<U32>>}
+
+def parse_sp.done(ns: Bool, spends: +List<Actions.InputSpend>, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, SignPayload>:
+  match r:
+    case Some{ReadBlobs{sw, Nil{}}}:
+      Some{SignPayload{ns, spends, sw}}
+    case _:
+      None{}
+
+def parse_sp.swcnt(ns: Bool, spends: +List<Actions.InputSpend>, r: Maybe<&2, ReadU32>) -> Maybe<&2, SignPayload>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      parse_sp.done(ns, spends, read_txids(U32.to_nat(n), rest))
+
+def parse_sp.spends(ns: Bool, r: Maybe<&2, ReadSpends>) -> Maybe<&2, SignPayload>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadSpends{spends, rest}}:
+      parse_sp.swcnt(ns, spends, read_u16(rest))
+
+def parse_sp.scnt(ns: Bool, r: Maybe<&2, ReadU32>) -> Maybe<&2, SignPayload>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      parse_sp.spends(ns, read_spends(U32.to_nat(n), rest))
+
+def parse_sign_payload(bs: +List<U32>) -> Maybe<&2, SignPayload>:
+  match bs:
+    case +ns <> rest:
+      parse_sp.scnt(U32.is_eq(ns, 1), read_u16(rest))
+    case Nil{}:
+      None{}
+
+def op_sign.res(r: Result<&2, &2, Actions.ActionError, Actions.SignOutcome>) -> +List<U32>:
+  match r:
+    case Fail{e}:
+      action_err_code(e)
+    case Done{Actions.SignOutcome{st2, Actions.SignResult{_, txid, tx, fee, evs}}}:
+      p1 = app(txid, app(U64.to_le_bytes(fee), enc_blob(Tx.serialize(tx))))
+      p2 = app(enc_blob(encode_wallet_state(st2)), encode_events(evs))
+      ok_bytes(app(p1, p2))
+
+def op_sign.run(mst: Maybe<&2, Actions.WalletState>, msp: Maybe<&2, SignPayload>, ref: +List<U32>, pol: Package.PackagePolicy) -> +List<U32>:
+  match mst msp:
+    case Some{st} Some{SignPayload{ns, spends, sw}}:
+      op_sign.res(Actions.sign_action(st, ref, spends, pol, ns, sw))
+    case _ _:
+      [1]
+
+def op_sign.fields(st_bs: +List<U32>, ref: +List<U32>, sp_bs: +List<U32>, meta: +List<U32>, fee: Maybe<U64.U64>, fh: Maybe<U64.U64>, fmtp: Maybe<U64.U64>) -> +List<U32>:
+  match meta fee fh fmtp:
+    case [_, _, has_fin, flags, blo, bhi] Some{mf} Some{fhv} Some{mv}:
+      bud = U32.to_nat(U64.reasm_word(blo, bhi, 0, 0))
+      pol = Verify.spv_spend_policy(flags, bud, mf, U32.is_eq(has_fin, 1), fhv, mv)
+      op_sign.run(decode_wallet_state(st_bs), parse_sign_payload(sp_bs), ref, pol)
+    case _ _ _ _:
+      [1]
+
+def op_sign(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [st_bs, ref, sp_bs, meta, fee, fh, fmtp]:
+      op_sign.fields(st_bs, ref, sp_bs, meta, U64.from_le_bytes(fee), U64.from_le_bytes(fh), U64.from_le_bytes(fmtp))
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 39: WALLET ABORT ACTION (BRC-100)
+# ==============================================================================
+
+def op_abort.res(r: Result<&2, &2, Actions.ActionError, Actions.WalletState>) -> +List<U32>:
+  match r:
+    case Fail{e}:
+      action_err_code(e)
+    case Done{st2}:
+      ok_bytes(encode_wallet_state(st2))
+
+def op_abort.run(mst: Maybe<&2, Actions.WalletState>, ref: +List<U32>) -> +List<U32>:
+  match mst:
+    case None{}:
+      [1]
+    case Some{st}:
+      op_abort.res(Actions.abort_action(st, ref))
+
+def op_abort(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [st_bs, ref]:
+      op_abort.run(decode_wallet_state(st_bs), ref)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 40: WALLET INTERNALIZE ACTION (BRC-100 / BRC-29 / BRC-46)
+# ==============================================================================
+
+type ReadIntSpecs is Data:
+  ReadIntSpecs{items: +List<Actions.InternalizeOutputSpec>, rest: +List<U32>}
+
+def rev_int_specs.go(xs: +List<Actions.InternalizeOutputSpec>, acc: +List<Actions.InternalizeOutputSpec>) -> +List<Actions.InternalizeOutputSpec>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_int_specs.go(t, h <> acc)
+
+def read_int_specs.wp_sender(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, pref: String, suff: String, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadIntSpecs>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{sender, rest}}:
+      Some{ReadIntSpecs{Actions.InternalizeOutputSpec{idx, Actions.WalletPayment{pref, suff, sender}} <> rev, rest}}
+
+def read_int_specs.wp_suff(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, pref: String, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadIntSpecs>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{suff, rest}}:
+      read_int_specs.wp_sender(rev, idx, pref, bytes_to_string(suff), read_blob(rest))
+
+def read_int_specs.wp_pref(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadIntSpecs>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{pref, rest}}:
+      read_int_specs.wp_suff(rev, idx, bytes_to_string(pref), read_blob(rest))
+
+def read_int_specs.bi_tags(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, basket: +List<U32>, ci: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadIntSpecs>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBlobs{tags, rest}}:
+      Some{ReadIntSpecs{Actions.InternalizeOutputSpec{idx, Actions.BasketInsertion{basket, ci, tags}} <> rev, rest}}
+
+def read_int_specs.bi_tcnt(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, basket: +List<U32>, ci: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadIntSpecs>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{nt, rest}}:
+      read_int_specs.bi_tags(rev, idx, basket, ci, read_blobs(U32.to_nat(nt), rest))
+
+def read_int_specs.bi_ci(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, basket: +List<U32>, r: Maybe<&2, ReadOptBlob>) -> Maybe<&2, ReadIntSpecs>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadOptBlob{ci, rest}}:
+      read_int_specs.bi_tcnt(rev, idx, basket, ci, read_u16(rest))
+
+def read_int_specs.bi_bask(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadIntSpecs>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{basket, rest}}:
+      read_int_specs.bi_ci(rev, idx, basket, read_opt_blob(rest))
+
+def read_int_specs.kind(b0: Bool, b1: Bool, rev: +List<Actions.InternalizeOutputSpec>, idx: U32, rest: +List<U32>) -> Maybe<&2, ReadIntSpecs>:
+  match b0 b1:
+    case True{} _:
+      read_int_specs.wp_pref(rev, idx, read_blob(rest))
+    case _ True{}:
+      read_int_specs.bi_bask(rev, idx, read_blob(rest))
+    case _ _:
+      None{}
+
+def read_int_specs.idx(rev: +List<Actions.InternalizeOutputSpec>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadIntSpecs>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{idx, rest}}:
+      match rest:
+        case +tag <> tail:
+          read_int_specs.kind(U32.is_eq(tag, 0), U32.is_eq(tag, 1), rev, idx, tail)
+        case Nil{}:
+          None{}
+
+def read_int_specs.step(m: Maybe<&2, ReadIntSpecs>) -> Maybe<&2, ReadIntSpecs>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadIntSpecs{rev, xs}}:
+      read_int_specs.idx(rev, read_u32(xs))
+
+def read_int_specs.finish(m: Maybe<&2, ReadIntSpecs>) -> Maybe<&2, ReadIntSpecs>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadIntSpecs{rev, rest}}:
+      Some{ReadIntSpecs{rev_int_specs.go(rev, []), rest}}
+
+def read_int_specs.loop(n: Nat, acc: Maybe<&2, ReadIntSpecs>) -> Maybe<&2, ReadIntSpecs>:
+  match n:
+    case 0n:
+      read_int_specs.finish(acc)
+    case 1n+k:
+      read_int_specs.loop(k, read_int_specs.step(acc))
+
+def read_int_specs(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadIntSpecs>:
+  read_int_specs.loop(n, Some{ReadIntSpecs{[], xs}})
+
+def parse_int_specs.done(r: Maybe<&2, ReadIntSpecs>) -> Maybe<&2, +List<Actions.InternalizeOutputSpec>>:
+  match r:
+    case Some{ReadIntSpecs{items, Nil{}}}:
+      Some{items}
+    case _:
+      None{}
+
+def parse_int_specs.cnt(r: Maybe<&2, ReadU32>) -> Maybe<&2, +List<Actions.InternalizeOutputSpec>>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{n, rest}}:
+      parse_int_specs.done(read_int_specs(U32.to_nat(n), rest))
+
+def parse_int_specs(bs: +List<U32>) -> Maybe<&2, +List<Actions.InternalizeOutputSpec>>:
+  parse_int_specs.cnt(read_u16(bs))
+
+def op_internalize.res(r: Result<&2, &2, Actions.ActionError, Actions.InternalizeOutcome>) -> +List<U32>:
+  match r:
+    case Fail{e}:
+      action_err_code(e)
+    case Done{Actions.InternalizeOutcome{st2, txid, evs}}:
+      ok_bytes(app(txid, app(enc_blob(encode_wallet_state(st2)), encode_events(evs))))
+
+def op_internalize.run(mst: Maybe<&2, Actions.WalletState>, mspecs: Maybe<&2, +List<Actions.InternalizeOutputSpec>>, mview: Maybe<Spv.ChainView>, atomic: +List<U32>, wpriv: +List<U32>, pol: Package.PackagePolicy) -> +List<U32>:
+  match mst mspecs mview:
+    case Some{st} Some{specs} Some{view}:
+      op_internalize.res(Actions.internalize_action(st, atomic, view, pol, wpriv, specs))
+    case _ _ _:
+      [1]
+
+def op_internalize.fields(st_bs: +List<U32>, atomic: +List<U32>, wpriv: +List<U32>, sp_bs: +List<U32>, meta: +List<U32>, base: Maybe<U64.U64>, anchor: Maybe<U64.U64>, anchor_id: +List<U32>, fee: Maybe<U64.U64>, fh: Maybe<U64.U64>, fmtp: Maybe<U64.U64>, headers: +List<+List<U32>>) -> +List<U32>:
+  match meta base anchor fee fh fmtp:
+    case [_, has_anchor, has_fin, flags, blo, bhi] Some{bv} Some{av} Some{mf} Some{fhv} Some{mv}:
+      view = Verify.wrap_view(U32.is_eq(has_anchor, 1), bv, av, anchor_id, headers)
+      bud = U32.to_nat(U64.reasm_word(blo, bhi, 0, 0))
+      pol = Verify.spv_spend_policy(flags, bud, mf, U32.is_eq(has_fin, 1), fhv, mv)
+      op_internalize.run(decode_wallet_state(st_bs), parse_int_specs(sp_bs), view, atomic, wpriv, pol)
+    case _ _ _ _ _ _:
+      [1]
+
+def op_internalize(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case st_bs <> atomic <> wpriv <> sp_bs <> meta <> base <> anchor <> anchor_id <> fee <> fh <> fmtp <> headers:
+      op_internalize.fields(st_bs, atomic, wpriv, sp_bs, meta, U64.from_le_bytes(base), U64.from_le_bytes(anchor), anchor_id, U64.from_le_bytes(fee), U64.from_le_bytes(fh), U64.from_le_bytes(fmtp), headers)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 41: WALLET LIST OUTPUTS / BRC-112 BALANCE (BRC-100 + BRC-73 permission gate)
+# ==============================================================================
+
+type ReadOutRows is Data:
+  ReadOutRows{items: +List<WQ.OutputRow>, rest: +List<U32>}
+
+def rev_out_rows.go(xs: +List<WQ.OutputRow>, acc: +List<WQ.OutputRow>) -> +List<WQ.OutputRow>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_out_rows.go(t, h <> acc)
+
+def read_out_rows.ts(rev: +List<WQ.OutputRow>, txid: +List<U32>, idx: U32, basket: +List<U32>, tags: +List<+List<U32>>, sat: U64.U64, spendable: Bool, r: Maybe<&2, ReadU64>) -> Maybe<&2, ReadOutRows>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{ts, rest}}:
+      Some{ReadOutRows{WQ.OutputRow{txid, idx, basket, tags, sat, spendable, ts} <> rev, rest}}
+
+def read_out_rows.sp(rev: +List<WQ.OutputRow>, txid: +List<U32>, idx: U32, basket: +List<U32>, tags: +List<+List<U32>>, sat: U64.U64, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadOutRows>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{sp, rest}}:
+      read_out_rows.ts(rev, txid, idx, basket, tags, sat, U32.is_eq(sp, 1), read_u64(rest))
+
+def read_out_rows.sat(rev: +List<WQ.OutputRow>, txid: +List<U32>, idx: U32, basket: +List<U32>, tags: +List<+List<U32>>, r: Maybe<&2, ReadU64>) -> Maybe<&2, ReadOutRows>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{sat, rest}}:
+      read_out_rows.sp(rev, txid, idx, basket, tags, sat, read_u8(rest))
+
+def read_out_rows.tags(rev: +List<WQ.OutputRow>, txid: +List<U32>, idx: U32, basket: +List<U32>, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadOutRows>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBlobs{tags, rest}}:
+      read_out_rows.sat(rev, txid, idx, basket, tags, read_u64(rest))
+
+def read_out_rows.tcnt(rev: +List<WQ.OutputRow>, txid: +List<U32>, idx: U32, basket: +List<U32>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadOutRows>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{nt, rest}}:
+      read_out_rows.tags(rev, txid, idx, basket, read_blobs(U32.to_nat(nt), rest))
+
+def read_out_rows.bask(rev: +List<WQ.OutputRow>, txid: +List<U32>, idx: U32, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadOutRows>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{basket, rest}}:
+      read_out_rows.tcnt(rev, txid, idx, basket, read_u16(rest))
+
+def read_out_rows.idx(rev: +List<WQ.OutputRow>, txid: +List<U32>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadOutRows>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{idx, rest}}:
+      read_out_rows.bask(rev, txid, idx, read_blob(rest))
+
+def read_out_rows.txid(rev: +List<WQ.OutputRow>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadOutRows>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{txid, rest}}:
+      read_out_rows.idx(rev, txid, read_u32(rest))
+
+def read_out_rows.step(m: Maybe<&2, ReadOutRows>) -> Maybe<&2, ReadOutRows>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadOutRows{rev, xs}}:
+      read_out_rows.txid(rev, read_exact(32n, xs))
+
+def read_out_rows.finish(m: Maybe<&2, ReadOutRows>) -> Maybe<&2, ReadOutRows>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadOutRows{rev, rest}}:
+      Some{ReadOutRows{rev_out_rows.go(rev, []), rest}}
+
+def read_out_rows.loop(n: Nat, acc: Maybe<&2, ReadOutRows>) -> Maybe<&2, ReadOutRows>:
+  match n:
+    case 0n:
+      read_out_rows.finish(acc)
+    case 1n+k:
+      read_out_rows.loop(k, read_out_rows.step(acc))
+
+def read_out_rows(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadOutRows>:
+  read_out_rows.loop(n, Some{ReadOutRows{[], xs}})
+
+def count_out_rows(xs: +List<WQ.OutputRow>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      count_out_rows(t, U32.add(acc, 1))
+
+def bool_byte(b: Bool) -> U32:
+  match b:
+    case True{}:
+      1
+    case False{}:
+      0
+
+def enc_out_rows.body(xs: +List<WQ.OutputRow>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case WQ.OutputRow{txid, idx, basket, tags, sat, sp, ts} <> t:
+      p1 = app(txid, app(u32_le(idx), app(enc_blob(basket), enc_blobs(tags))))
+      p2 = app(U64.to_le_bytes(sat), bool_byte(sp) <> U64.to_le_bytes(ts))
+      app(app(p1, p2), enc_out_rows.body(t))
+
+def enc_out_rows(+xs: +List<WQ.OutputRow>) -> +List<U32>:
+  app(u16_le(count_out_rows(xs, 0)), enc_out_rows.body(xs))
+
+def nat_to_u32(n: Nat, acc: U32) -> U32:
+  match n:
+    case 0n:
+      acc
+    case 1n+k:
+      nat_to_u32(k, U32.add(acc, 1))
+
+def decode_perm(b0: Bool, b1: Bool) -> WP.WalletDecision:
+  match b0 b1:
+    case True{} _:
+      WP.PermitAuthorized{"authorized"}
+    case _ True{}:
+      WP.PermitPromptRequired{"prompt required"}
+    case _ _:
+      WP.PermitDenied{"denied"}
+
+def decode_tag_mode(is_all: Bool) -> WQ.TagMode:
+  match is_all:
+    case True{}:
+      WQ.TagAll{}
+    case False{}:
+      WQ.TagAny{}
+
+def opt_tags(xs: +List<+List<U32>>) -> Maybe<&2, +List<+List<U32>>>:
+  match xs:
+    case Nil{}:
+      None{}
+    case _:
+      Some{xs}
+
+def op_list_outputs.res(o: WQ.QueryOutcome) -> +List<U32>:
+  match o:
+    case WQ.OutcomeOk{rows, total, sat}:
+      ok_bytes(app(u32_le(nat_to_u32(total, 0)), app(U64.to_le_bytes(sat), enc_out_rows(rows))))
+    case WQ.BalanceOk{sat}:
+      ok_bytes(app(u32_le(0), app(U64.to_le_bytes(sat), [0, 0])))
+    case WQ.QueryDenied{_}:
+      [37]
+    case WQ.QueryError{_}:
+      [1]
+
+def op_list_outputs.run(perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, tags: Maybe<&2, +List<+List<U32>>>, r: Maybe<&2, ReadOutRows>) -> +List<U32>:
+  match r:
+    case Some{ReadOutRows{rows, Nil{}}}:
+      op_list_outputs.res(WQ.query_100_outputs(WQ.Query100{WQ.OutFilter{basket, tags, mode, None{}, None{}}, limit, offset, perm}, rows))
+    case _:
+      [1]
+
+def op_list_outputs.rcnt(perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, tags: Maybe<&2, +List<+List<U32>>>, r: Maybe<&2, ReadU32>) -> +List<U32>:
+  match r:
+    case None{}:
+      [1]
+    case Some{ReadU32{nr, rest}}:
+      op_list_outputs.run(perm, mode, limit, offset, basket, tags, read_out_rows(U32.to_nat(nr), rest))
+
+def op_list_outputs.tags(perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadBlobs>) -> +List<U32>:
+  match r:
+    case None{}:
+      [1]
+    case Some{ReadBlobs{tags, rest}}:
+      op_list_outputs.rcnt(perm, mode, limit, offset, basket, opt_tags(tags), read_u16(rest))
+
+def op_list_outputs.tcnt(perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadU32>) -> +List<U32>:
+  match r:
+    case None{}:
+      [1]
+    case Some{ReadU32{nt, rest}}:
+      op_list_outputs.tags(perm, mode, limit, offset, basket, read_blobs(U32.to_nat(nt), rest))
+
+def op_list_outputs.bask(perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, r: Maybe<&2, ReadOptBlob>) -> +List<U32>:
+  match r:
+    case None{}:
+      [1]
+    case Some{ReadOptBlob{basket, rest}}:
+      op_list_outputs.tcnt(perm, mode, limit, offset, basket, read_u16(rest))
+
+def op_list_outputs(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [+perm_tag <> +tmode <> l0 <> l1 <> l2 <> l3 <> o0 <> o1 <> o2 <> o3 <> rest]:
+      perm = decode_perm(U32.is_eq(perm_tag, 0), U32.is_eq(perm_tag, 1))
+      mode = decode_tag_mode(U32.is_eq(tmode, 1))
+      lim = U64.reasm_word(l0, l1, l2, l3)
+      off = U64.reasm_word(o0, o1, o2, o3)
+      op_list_outputs.bask(perm, mode, lim, off, read_opt_blob(rest))
+    case _:
+      [1]
+
+# ==============================================================================
+# Wave 2 Dispatcher (op = 32..41)
+# ==============================================================================
+
+def dispatch_wallet.hi(b37: Bool, b38: Bool, b39: Bool, b40: Bool, b41: Bool, args: +List<+List<U32>>) -> +List<U32>:
+  match b37 b38 b39 b40 b41:
+    case True{} _ _ _ _:
+      op_create(args)
+    case _ True{} _ _ _:
+      op_sign(args)
+    case _ _ True{} _ _:
+      op_abort(args)
+    case _ _ _ True{} _:
+      op_internalize(args)
+    case _ _ _ _ True{}:
+      op_list_outputs(args)
+    case _ _ _ _ _:
+      [7]
+
+def dispatch_wallet.lo(b32: Bool, b33: Bool, b34: Bool, b35: Bool, b36: Bool, +op: U32, args: +List<+List<U32>>) -> +List<U32>:
+  match b32 b33 b34 b35 b36:
+    case True{} _ _ _ _:
+      op_brc43(args)
+    case _ True{} _ _ _:
+      op_brc77_sign(args)
+    case _ _ True{} _ _:
+      op_brc77_verify(args)
+    case _ _ _ True{} _:
+      op_brc78_enc(args)
+    case _ _ _ _ True{}:
+      op_brc78_dec(args)
+    case _ _ _ _ _:
+      dispatch_wallet.hi(U32.is_eq(op, 37), U32.is_eq(op, 38), U32.is_eq(op, 39), U32.is_eq(op, 40), U32.is_eq(op, 41), args)
+
+def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case [66, 83, 86, +op] <> args:
+      dispatch_wallet.lo(U32.is_eq(op, 32), U32.is_eq(op, 33), U32.is_eq(op, 34), U32.is_eq(op, 35), U32.is_eq(op, 36), op, args)
+    case _:
+      [1]
+
+def bridge_status(result: +List<U32>) -> String:
+  match result:
+    case status <> _:
+      U32.show(status)
+    case Nil{}:
+      "invalid bridge result"
+
+def main() -> IO(Unit):
+  do IO<Unit>:
+    IO.print(bridge_status(wallet_eval([[66, 83, 86, 39], [], []])))
+    return Unit{}

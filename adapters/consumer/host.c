@@ -643,3 +643,243 @@ bendbsv_status bendbsv_build_tx(const char *worker,
     if (tx_len > 0) memcpy(raw_tx_out, tmp + 36, tx_len);
     return BENDBSV_OK;
 }
+
+/* --- Wave 2 (modular wallet worker: libexec/bendbsv-wallet-worker) --- */
+
+bendbsv_status bendbsv_brc43_derive(const char *wallet_worker,
+                                    uint8_t security_level,
+                                    const char *protocol_name,
+                                    const char *key_id,
+                                    uint8_t counterparty_mode,
+                                    const uint8_t *counterparty_pub,
+                                    size_t counterparty_pub_len,
+                                    uint8_t for_self,
+                                    uint8_t want_private,
+                                    const uint8_t priv[32],
+                                    uint8_t *out, size_t out_cap,
+                                    size_t *out_len) {
+    if (!valid_worker(wallet_worker) || security_level > 2 || !protocol_name || !key_id ||
+        counterparty_mode > 2 || !valid_buf(counterparty_pub, counterparty_pub_len) ||
+        for_self > 1 || want_private > 1 || !priv || (!out && out_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    size_t plen = strlen(protocol_name), klen = strlen(key_id);
+    if (plen > BENDBSV_MAX_DATA_BYTES || klen > BENDBSV_MAX_DATA_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+    uint8_t meta[4] = {security_level, counterparty_mode, for_self, want_private};
+    field fields[5] = {
+        {meta, 4}, {priv, 32}, {(const uint8_t *)protocol_name, plen},
+        {(const uint8_t *)key_id, klen}, {counterparty_pub, counterparty_pub_len}
+    };
+    size_t expected = want_private ? 32 : 33;
+    return execute_raw(wallet_worker, OP_BRC43, fields, 5, expected, out, out_cap, out_len);
+}
+
+bendbsv_status bendbsv_brc77_sign(const char *wallet_worker,
+                                  uint8_t designated,
+                                  const uint8_t signer_priv[32],
+                                  const uint8_t *verifier_pub,
+                                  size_t verifier_pub_len,
+                                  const uint8_t key_id[32],
+                                  const uint8_t *message, size_t message_len,
+                                  uint8_t *env_out, size_t env_cap,
+                                  size_t *env_len) {
+    if (!valid_worker(wallet_worker) || designated > 1 || !signer_priv ||
+        !valid_buf(verifier_pub, verifier_pub_len) ||
+        (designated && verifier_pub_len != 33) || (!designated && verifier_pub_len != 0) ||
+        !key_id || !valid_buf(message, message_len) || (!env_out && env_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (message_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    field fields[5] = {
+        {&designated, 1}, {signer_priv, 32}, {verifier_pub, verifier_pub_len},
+        {key_id, 32}, {message, message_len}
+    };
+    return execute_raw(wallet_worker, OP_BRC77_SIGN, fields, 5, (size_t)-1, env_out, env_cap, env_len);
+}
+
+bendbsv_status bendbsv_brc77_verify(const char *wallet_worker,
+                                    const uint8_t *envelope, size_t env_len,
+                                    const uint8_t *message, size_t message_len,
+                                    const uint8_t *recipient_priv,
+                                    size_t recipient_priv_len,
+                                    uint8_t signer_pub_out[33]) {
+    if (!valid_worker(wallet_worker) || !valid_buf(envelope, env_len) ||
+        !valid_buf(message, message_len) || !valid_buf(recipient_priv, recipient_priv_len) ||
+        (recipient_priv_len != 0 && recipient_priv_len != 32) || !signer_pub_out)
+        return BENDBSV_BAD_ARGUMENT;
+    if (env_len > BENDBSV_MAX_DATA_BYTES || message_len > BENDBSV_MAX_DATA_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+    field fields[3] = {{envelope, env_len}, {message, message_len}, {recipient_priv, recipient_priv_len}};
+    return execute_raw(wallet_worker, OP_BRC77_VERIFY, fields, 3, 33, signer_pub_out, 33, NULL);
+}
+
+bendbsv_status bendbsv_brc78_encrypt(const char *wallet_worker,
+                                     const uint8_t sender_priv[32],
+                                     const uint8_t recipient_pub[33],
+                                     const uint8_t key_id[32],
+                                     const uint8_t iv[32],
+                                     const uint8_t *plaintext, size_t pt_len,
+                                     uint8_t *env_out, size_t env_cap,
+                                     size_t *env_len) {
+    if (!valid_worker(wallet_worker) || !sender_priv || !recipient_pub || !key_id || !iv ||
+        !valid_buf(plaintext, pt_len) || (!env_out && env_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (pt_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    field fields[5] = {
+        {sender_priv, 32}, {recipient_pub, 33}, {key_id, 32}, {iv, 32}, {plaintext, pt_len}
+    };
+    return execute_raw(wallet_worker, OP_BRC78_ENC, fields, 5, (size_t)-1, env_out, env_cap, env_len);
+}
+
+bendbsv_status bendbsv_brc78_decrypt(const char *wallet_worker,
+                                     const uint8_t *envelope, size_t env_len,
+                                     const uint8_t recipient_priv[32],
+                                     uint8_t sender_pub_out[33],
+                                     uint8_t *pt_out, size_t pt_cap,
+                                     size_t *pt_len) {
+    if (!valid_worker(wallet_worker) || !valid_buf(envelope, env_len) || !recipient_priv ||
+        !sender_pub_out || (!pt_out && pt_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (env_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    uint8_t tmp[BENDBSV_MAX_REPLY_BYTES];
+    size_t got = 0;
+    field fields[2] = {{envelope, env_len}, {recipient_priv, 32}};
+    bendbsv_status st = execute_raw(wallet_worker, OP_BRC78_DEC, fields, 2, (size_t)-1, tmp, sizeof tmp, &got);
+    if (st != BENDBSV_OK) return st;
+    if (got < 33) return BENDBSV_WORKER_PROTOCOL;
+    size_t plen = got - 33;
+    if (pt_len) *pt_len = plen;
+    if (plen > pt_cap) return BENDBSV_BUFFER_TOO_SMALL;
+    memcpy(sender_pub_out, tmp, 33);
+    if (plen > 0) memcpy(pt_out, tmp + 33, plen);
+    return BENDBSV_OK;
+}
+
+static int valid_spv_opts(const bendbsv_spv_options *o) {
+    return o && o->mode <= BENDBSV_ATOMIC_BEEF && o->script_flags <= 63 &&
+           o->has_anchor <= 1 && o->has_finality <= 1 &&
+           (o->headers || o->header_count == 0);
+}
+
+bendbsv_status bendbsv_wallet_create_action(const char *wallet_worker,
+                                            const uint8_t *state_wst1, size_t state_len,
+                                            const uint8_t *ref, size_t ref_len,
+                                            const uint8_t *draft_tx, size_t draft_tx_len,
+                                            const uint8_t *create_payload, size_t payload_len,
+                                            const uint8_t *input_beef, size_t input_beef_len,
+                                            const bendbsv_spv_options *o,
+                                            uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_worker(wallet_worker) || !valid_buf(state_wst1, state_len) ||
+        !valid_buf(ref, ref_len) || !valid_buf(draft_tx, draft_tx_len) ||
+        !valid_buf(create_payload, payload_len) || !valid_buf(input_beef, input_beef_len) ||
+        !valid_spv_opts(o) || (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (o->header_count > BENDBSV_MAX_HEADERS || o->script_work > BENDBSV_MAX_SCRIPT_WORK ||
+        state_len > BENDBSV_MAX_REPLY_BYTES || draft_tx_len > BENDBSV_MAX_RAW_BYTES ||
+        input_beef_len > BENDBSV_MAX_RECEIPT_BYTES) return BENDBSV_RESOURCE_LIMIT;
+
+    uint8_t meta[6] = {o->mode, o->has_anchor, o->has_finality, o->script_flags};
+    le(meta + 4, 2, o->script_work);
+    uint8_t hf[5][8];
+    le(hf[0], 8, o->base_height);
+    le(hf[1], 8, o->anchor_height);
+    le(hf[2], 8, o->minimum_fee);
+    le(hf[3], 8, o->finality_height);
+    le(hf[4], 8, o->finality_mtp);
+    field fields[WALLET_CREATE_FIELDS + BENDBSV_MAX_HEADERS] = {
+        {state_wst1, state_len}, {ref, ref_len}, {draft_tx, draft_tx_len},
+        {create_payload, payload_len}, {input_beef, input_beef_len},
+        {meta, 6}, {hf[0], 8}, {hf[1], 8}, {o->anchor_id, 32},
+        {hf[2], 8}, {hf[3], 8}, {hf[4], 8}
+    };
+    for (size_t i = 0; i < o->header_count; ++i)
+        fields[WALLET_CREATE_FIELDS + i] = (field){o->headers[i], 80};
+    return execute_raw(wallet_worker, OP_WALLET_CREATE, fields,
+                       WALLET_CREATE_FIELDS + o->header_count, (size_t)-1,
+                       out, out_cap, out_len);
+}
+
+bendbsv_status bendbsv_wallet_sign_action(const char *wallet_worker,
+                                          const uint8_t *state_wst1, size_t state_len,
+                                          const uint8_t *ref, size_t ref_len,
+                                          const uint8_t *sign_payload, size_t payload_len,
+                                          const bendbsv_spv_options *o,
+                                          uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_worker(wallet_worker) || !valid_buf(state_wst1, state_len) ||
+        !valid_buf(ref, ref_len) || !valid_buf(sign_payload, payload_len) ||
+        !valid_spv_opts(o) || (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (o->script_work > BENDBSV_MAX_SCRIPT_WORK || state_len > BENDBSV_MAX_REPLY_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+
+    uint8_t meta[6] = {o->mode, o->has_anchor, o->has_finality, o->script_flags};
+    le(meta + 4, 2, o->script_work);
+    uint8_t hf[3][8];
+    le(hf[0], 8, o->minimum_fee);
+    le(hf[1], 8, o->finality_height);
+    le(hf[2], 8, o->finality_mtp);
+    field fields[7] = {
+        {state_wst1, state_len}, {ref, ref_len}, {sign_payload, payload_len},
+        {meta, 6}, {hf[0], 8}, {hf[1], 8}, {hf[2], 8}
+    };
+    return execute_raw(wallet_worker, OP_WALLET_SIGN, fields, 7, (size_t)-1,
+                       out, out_cap, out_len);
+}
+
+bendbsv_status bendbsv_wallet_abort_action(const char *wallet_worker,
+                                           const uint8_t *state_wst1, size_t state_len,
+                                           const uint8_t *ref, size_t ref_len,
+                                           uint8_t *next_state_out, size_t out_cap,
+                                           size_t *out_len) {
+    if (!valid_worker(wallet_worker) || !valid_buf(state_wst1, state_len) ||
+        !valid_buf(ref, ref_len) || (!next_state_out && out_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (state_len > BENDBSV_MAX_REPLY_BYTES || ref_len > BENDBSV_MAX_DATA_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+    field fields[2] = {{state_wst1, state_len}, {ref, ref_len}};
+    return execute_raw(wallet_worker, OP_WALLET_ABORT, fields, 2, (size_t)-1,
+                       next_state_out, out_cap, out_len);
+}
+
+bendbsv_status bendbsv_wallet_internalize_action(const char *wallet_worker,
+                                                 const uint8_t *state_wst1, size_t state_len,
+                                                 const uint8_t *atomic_beef, size_t atomic_len,
+                                                 const uint8_t wallet_priv[32],
+                                                 const uint8_t *specs_payload, size_t specs_len,
+                                                 const bendbsv_spv_options *o,
+                                                 uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_worker(wallet_worker) || !valid_buf(state_wst1, state_len) ||
+        !valid_buf(atomic_beef, atomic_len) || !wallet_priv ||
+        !valid_buf(specs_payload, specs_len) || !valid_spv_opts(o) ||
+        (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (o->header_count > BENDBSV_MAX_HEADERS || o->script_work > BENDBSV_MAX_SCRIPT_WORK ||
+        state_len > BENDBSV_MAX_REPLY_BYTES || atomic_len > BENDBSV_MAX_RECEIPT_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+
+    uint8_t meta[6] = {o->mode, o->has_anchor, o->has_finality, o->script_flags};
+    le(meta + 4, 2, o->script_work);
+    uint8_t hf[5][8];
+    le(hf[0], 8, o->base_height);
+    le(hf[1], 8, o->anchor_height);
+    le(hf[2], 8, o->minimum_fee);
+    le(hf[3], 8, o->finality_height);
+    le(hf[4], 8, o->finality_mtp);
+    field fields[WALLET_INTERNALIZE_FIELDS + BENDBSV_MAX_HEADERS] = {
+        {state_wst1, state_len}, {atomic_beef, atomic_len}, {wallet_priv, 32},
+        {specs_payload, specs_len}, {meta, 6}, {hf[0], 8}, {hf[1], 8},
+        {o->anchor_id, 32}, {hf[2], 8}, {hf[3], 8}, {hf[4], 8}
+    };
+    for (size_t i = 0; i < o->header_count; ++i)
+        fields[WALLET_INTERNALIZE_FIELDS + i] = (field){o->headers[i], 80};
+    return execute_raw(wallet_worker, OP_WALLET_INTERNALIZE, fields,
+                       WALLET_INTERNALIZE_FIELDS + o->header_count, (size_t)-1,
+                       out, out_cap, out_len);
+}
+
+bendbsv_status bendbsv_wallet_list_outputs(const char *wallet_worker,
+                                           const uint8_t *query_payload, size_t query_len,
+                                           uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_worker(wallet_worker) || !valid_buf(query_payload, query_len) ||
+        (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (query_len > BENDBSV_MAX_REPLY_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    field fields[1] = {{query_payload, query_len}};
+    return execute_raw(wallet_worker, OP_WALLET_LIST_OUTPUTS, fields, 1, (size_t)-1,
+                       out, out_cap, out_len);
+}

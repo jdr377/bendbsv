@@ -139,7 +139,12 @@ $srcEntries = @()
 foreach ($m in $manifest.entrypoints) { $srcEntries += $m.src }
 foreach ($d in $manifest.native_drivers) { $srcEntries += $d }
 foreach ($d in $manifest.excluded_native) { $srcEntries += $d.src }
-if ($ConsumerArtifacts) { $srcEntries += $manifest.consumer_artifacts.bridge }
+if ($ConsumerArtifacts) {
+  $srcEntries += $manifest.consumer_artifacts.bridge
+  if ($manifest.consumer_artifacts.wallet_bridge) {
+    $srcEntries += $manifest.consumer_artifacts.wallet_bridge
+  }
+}
 $srcEntries = $srcEntries | Sort-Object -Unique
 $fingerprintJson = (& python $Fingerprint @srcEntries 2>&1 | Out-String)
 try { $fpMap = $fingerprintJson | ConvertFrom-Json } catch {
@@ -238,6 +243,11 @@ if ($null -ne $report.consumer) {
   $consumerName = $manifest.consumer_artifacts.esm_export
   $indexLines.Add("import * as $consumerName from './esm/consumer.mjs';")
   $allIndexNames += $consumerName
+  if ($manifest.consumer_artifacts.wallet_esm_export) {
+    $walletName = $manifest.consumer_artifacts.wallet_esm_export
+    $indexLines.Add("import * as $walletName from './esm/wallet.mjs';")
+    $allIndexNames += $walletName
+  }
 }
 $indexLines.Add("export { " + ($allIndexNames -join ', ') + " };")
 $indexLines.Add("export default { " + ($allIndexNames -join ', ') + " };")

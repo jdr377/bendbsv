@@ -51,19 +51,27 @@ def build(native, esm):
         work = Path(build_dir)
         run("consumer-emit-js", bend, spec["bridge"], "-o", work / spec["esm_core"])
         run("consumer-emit-c", bend, spec["bridge"], "-o", work / "bridge.generated.c")
+        run("wallet-emit-js", bend, "adapters/consumer/wallet_bridge.bend", "-o", work / "wallet_core.mjs")
+        run("wallet-emit-c", bend, "adapters/consumer/wallet_bridge.bend", "-o", work / "wallet_bridge.generated.c")
         run("consumer-build-host", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
             "-c", SOURCE / "host.c", "-o", work / "host.o")
         run("consumer-archive", "ar", "rcs", work / spec["native_archive"], work / "host.o")
         run("consumer-build-worker", "clang", "-std=c99", "-O2", "-pthread", "-I", work,
             SOURCE / "worker.c", "-lm", "-ldl", "-o", work / spec["native_worker"])
+        run("wallet-build-worker", "clang", "-std=c99", "-O2", "-pthread", "-I", work,
+            SOURCE / "wallet_worker.c", "-lm", "-ldl", "-o", work / "bendbsv-wallet-worker")
 
         files = {
             native / "include" / spec["native_header"]: SOURCE / spec["native_header"],
             native / "lib" / spec["native_archive"]: work / spec["native_archive"],
             native / "libexec" / spec["native_worker"]: work / spec["native_worker"],
+            native / "libexec" / "bendbsv-wallet-worker": work / "bendbsv-wallet-worker",
             esm / "consumer.mjs": ROOT / spec["esm_adapter"],
             esm / "consumer.d.ts": SOURCE / "consumer.d.ts",
             esm / spec["esm_core"]: work / spec["esm_core"],
+            esm / "wallet.mjs": SOURCE / "wallet.mjs",
+            esm / "wallet.d.ts": SOURCE / "wallet.d.ts",
+            esm / "wallet_core.mjs": work / "wallet_core.mjs",
         }
         for destination, source in files.items():
             if destination.exists():
@@ -87,20 +95,22 @@ def main():
         index = root / "js/index.mjs"
         index.write_text(
             "import * as consumer from './esm/consumer.mjs';\n"
-            "export { consumer };\nexport default { consumer };\n",
+            "import * as wallet from './esm/wallet.mjs';\n"
+            "export { consumer, wallet };\nexport default { consumer, wallet };\n",
             encoding="utf-8", newline="\n",
         )
         index_dts = root / "js/index.d.ts"
         index_dts.write_text(
             "import * as consumer from './esm/consumer.js';\n"
-            "export { consumer };\nexport default { consumer };\n",
+            "import * as wallet from './esm/wallet.js';\n"
+            "export { consumer, wallet };\nexport default { consumer, wallet };\n",
             encoding="utf-8", newline="\n",
         )
         pkg_json = root / "js/package.json"
         pkg_json.write_text(
             json.dumps({
                 "name": "@bendbsv/core",
-                "version": "2.0.0-wave1",
+                "version": "2.0.0-wave2",
                 "type": "module",
                 "main": "./index.mjs",
                 "types": "./index.d.ts",
@@ -112,6 +122,10 @@ def main():
                     "./consumer": {
                         "types": "./esm/consumer.d.ts",
                         "import": "./esm/consumer.mjs",
+                    },
+                    "./wallet": {
+                        "types": "./esm/wallet.d.ts",
+                        "import": "./esm/wallet.mjs",
                     },
                 },
                 "sideEffects": False,
