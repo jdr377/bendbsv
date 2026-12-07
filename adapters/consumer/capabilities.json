@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "package": "@bendbsv/core",
+  "c_library": "libbendbsv",
+  "abi_version": 1,
+  "state_wire_format": "WST1",
+  "event_wire_format": "EVS1",
+  "runtime_dependencies": {
+    "js": [],
+    "c": ["libc (glibc >= 2.39 baseline)", "pthread"]
+  },
+  "exports": {
+    "js": [".", "./consumer", "./wallet", "./capabilities.json"],
+    "c_symbol_count": 34,
+    "c_workers": ["libexec/bendbsv-worker", "libexec/bendbsv-wallet-worker"]
+  },
+  "limits": {
+    "rawBytes": 8192,
+    "receiptBytes": 8192,
+    "dataBytes": 8192,
+    "replyBytes": 16384,
+    "headers": 128,
+    "sequences": 1024,
+    "scriptWork": 4096,
+    "buildSources": 64,
+    "buildRecipients": 64,
+    "cWorkerDeadlineMs": 5000
+  },
+  "targets": {
+    "js_node": {
+      "supported": true,
+      "qualified_baseline": "Node.js 22.x (>=20.0.0)",
+      "notes": "Zero npm runtime dependencies; pure ESM + .d.ts; does not require C workers."
+    },
+    "js_browser_extension": {
+      "supported": true,
+      "qualified_baseline": "ES2022+ (BigInt, Uint8Array, DataView, TextEncoder)",
+      "notes": "Modular sub-exports allow loading consumer or wallet independently; host supplies storage, CSPRNG, networking, and approval UI."
+    },
+    "c_linux_x86_64": {
+      "supported": true,
+      "qualified_baseline": "x86_64 GNU/Linux (glibc 2.39, Clang 18; WSL2 qualified as dev host)",
+      "notes": "Isolated POSIX child worker per call (posix_spawn + AF_UNIX); ~8 GiB virtual address space reservation; CPU only (no GPU backend)."
+    },
+    "constrained_hardware_direct_link": {
+      "supported": false,
+      "recommended_pattern": "companion-signer",
+      "notes": "Direct-link Bend execution is not qualified on constrained or no-MMU hardware; pair hardware signer with host running BendBSV."
+    }
+  },
+  "host_assumptions": [
+    "Caller supplies CSPRNG entropy for keys, keyIds, IVs, coin-selection secrets, and derivation suffixes.",
+    "Caller persists scoped WST1 state and EVS1 outbox atomically via compare-and-swap (CAS) and retries outbox events idempotently across restarts.",
+    "Caller supplies authenticated chain anchors, block headers, and finality context; missing anchors fail closed with untrusted-anchor.",
+    "Caller owns networking, broadcast transport, wall clocks, key custody, and permission/approval policy."
+  ],
+  "modules": {
+    "consumer": {
+      "subpath": "./consumer",
+      "worker": "libexec/bendbsv-worker",
+      "opcodes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "brcs": ["BRC-2", "BRC-3", "BRC-9", "BRC-12", "BRC-16", "BRC-32", "BRC-42", "BRC-62", "BRC-67", "BRC-75", "BRC-106", "BRC-221"],
+      "c_symbols": [
+        "bendbsv_inspect_raw_tx", "bendbsv_verify_receipt", "bendbsv_verify_spv",
+        "bendbsv_hash", "bendbsv_public_key_from_private",
+        "bendbsv_ecdsa_sign", "bendbsv_ecdsa_verify",
+        "bendbsv_brc42_derive_private", "bendbsv_brc42_derive_public",
+        "bendbsv_hmac_sha256", "bendbsv_aes_gcm_encrypt", "bendbsv_aes_gcm_decrypt",
+        "bendbsv_hd_master", "bendbsv_hd_derive_child", "bendbsv_hd_neuter",
+        "bendbsv_mnemonic_from_entropy", "bendbsv_seed_from_mnemonic", "bendbsv_brc75_key_from_mnemonic",
+        "bendbsv_p2pkh_lock_script", "bendbsv_p2pkh_unlock_script",
+        "bendbsv_asm_encode", "bendbsv_asm_decode",
+        "bendbsv_sighash_digest", "bendbsv_build_tx"
+      ]
+    },
+    "wallet": {
+      "subpath": "./wallet",
+      "worker": "libexec/bendbsv-wallet-worker",
+      "opcodes": [32, 33, 34, 35, 36, 37, 38, 39, 40, 41],
+      "brcs": ["BRC-29", "BRC-43", "BRC-44", "BRC-46", "BRC-67", "BRC-73", "BRC-77", "BRC-78", "BRC-95", "BRC-100"],
+      "c_symbols": [
+        "bendbsv_brc43_derive",
+        "bendbsv_brc77_sign", "bendbsv_brc77_verify",
+        "bendbsv_brc78_encrypt", "bendbsv_brc78_decrypt",
+        "bendbsv_wallet_create_action", "bendbsv_wallet_sign_action",
+        "bendbsv_wallet_abort_action", "bendbsv_wallet_internalize_action",
+        "bendbsv_wallet_list_outputs"
+      ]
+    }
+  },
+  "assurance_references": {
+    "release_review": "planning/RELEASE-REVIEW.md",
+    "kernel_results": "planning/KERNEL-RESULTS.md",
+    "wallet_architecture": "planning/WALLET-ARCHITECTURE.md",
+    "consumer_artifacts": "planning/CONSUMER-ARTIFACTS.md"
+  }
+}

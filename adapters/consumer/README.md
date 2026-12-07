@@ -107,7 +107,49 @@ if (st != BENDBSV_OK) { /* handle typed error */ }
 - Variable-length C entry points report the required size via `*out_len` and return `BENDBSV_BUFFER_TOO_SMALL` when a caller buffer is too small.
 - Each C call runs inside an isolated child worker with a 5-second monotonic deadline and clean resource reclamation (`waitpid`, zero leaked FDs).
 
+## Release Packaging (npm `.tgz` + C99 `.tar.gz`)
+
+Build deterministic, reproducible release archives (`bendbsv-core-<version>.tgz`, `libbendbsv-<version>-x86_64-linux-gnu.tar.gz`, `SHA256SUMS`, and `release-manifest.json`) and verify them from a clean extracted temp directory outside the repository:
+
+```sh
+python3 adapters/consumer/package_release.py \
+  --out .scratch/release-v2.0.0 \
+  --version 2.0.0 \
+  --check-reproducible
+
+python3 conformance/consumer-artifacts/verify_release.py \
+  --release-dir .scratch/release-v2.0.0
+```
+
+For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe` to `verify_release.py`.
+
+### Modular JS/TS Sub-Exports (`@bendbsv/core`)
+
+- `@bendbsv/core` — combined `{ consumer, wallet }` surface.
+- `@bendbsv/core/consumer` — core crypto, scripts, tx builder, and SPV only (`0` wallet core bytes loaded).
+- `@bendbsv/core/wallet` — BRC-43/44, BRC-77/78, and scoped BRC-100 wallet engine only.
+- `@bendbsv/core/capabilities.json` — machine-readable capability, target-limit, and host-assumption manifest.
+
+### C99 `pkg-config` and CMake Integration (`libbendbsv`)
+
+The C99 release archive ships relocatable build metadata under `lib/pkgconfig/bendbsv.pc` and `lib/cmake/BendBSV/BendBSVConfig.cmake`:
+
+```sh
+# pkg-config (relocatable to any extracted prefix)
+PKG_CONFIG_PATH=/opt/bendbsv/lib/pkgconfig \
+  clang -std=c99 -O2 app.c $(PKG_CONFIG_PATH=/opt/bendbsv/lib/pkgconfig pkg-config --cflags --libs bendbsv) -o app
+```
+
+```cmake
+# CMake (pass -DCMAKE_PREFIX_PATH=/opt/bendbsv)
+find_package(BendBSV 2.0 REQUIRED)
+target_link_libraries(app PRIVATE BendBSV::bendbsv)
+# Worker paths: ${BENDBSV_WORKER_PATH} and ${BENDBSV_WALLET_WORKER_PATH}
+```
+
 ## Resource Limits & Trust Boundaries
+
+See [CAPABILITIES.md](CAPABILITIES.md) and [capabilities.json](capabilities.json) for the complete capability matrix, target/hardware support limits (including why constrained/no-MMU hardware uses the companion-signer pattern rather than direct-link Bend), and host-adapter obligations.
 
 - **Limits:** `rawBytes` / `receiptBytes` / `dataBytes`: `8,192`; `replyBytes`: `16,384`; `headers`: `128`; `sequences`: `1,024`; `scriptWork`: `4,096`; `buildSources` / `buildRecipients`: `64`.
 - **Host responsibilities:** Networking, persistent state storage (CAS + outbox), OS/WebCrypto CSPRNG entropy, authenticated chain anchors/headers, clocks, and key custody remain caller inputs. See [planning/CONSUMER-ARTIFACTS.md](../../planning/CONSUMER-ARTIFACTS.md) and [planning/WALLET-ARCHITECTURE.md](../../planning/WALLET-ARCHITECTURE.md) for the delivery architecture.

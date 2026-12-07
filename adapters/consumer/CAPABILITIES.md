@@ -1,0 +1,92 @@
+# BendBSV Consumer Bridge — Capabilities, Support Limits, and Host Assumptions
+
+This document specifies the exact capabilities, target/hardware support limits,
+resource bounds, and host-adapter obligations for the BendBSV ABI v1 consumer
+packages:
+
+- **JavaScript / TypeScript (`@bendbsv/core`):** zero npm runtime dependencies,
+  pure ESM + `.d.ts` with modular sub-exports (`@bendbsv/core`,
+  `@bendbsv/core/consumer`, `@bendbsv/core/wallet`,
+  `@bendbsv/core/capabilities.json`).
+- **Native C99 (`libbendbsv`):** pure C99 + POSIX libc (`-pthread`), shipping
+  `include/bendbsv.h`, `lib/libbendbsv.a`, `libexec/bendbsv-worker`,
+  `libexec/bendbsv-wallet-worker`, `lib/pkgconfig/bendbsv.pc`, and
+  `lib/cmake/BendBSV/BendBSVConfig.cmake`.
+
+Both packages execute the exact same pure-Bend implementations checked against
+the pinned BRC specifications. For repository-wide formal proof, Lean 4 kernel,
+and per-clause assurance ledgers, see
+[planning/RELEASE-REVIEW.md](../../planning/RELEASE-REVIEW.md),
+[planning/KERNEL-RESULTS.md](../../planning/KERNEL-RESULTS.md), and
+[planning/WALLET-ARCHITECTURE.md](../../planning/WALLET-ARCHITECTURE.md).
+
+---
+
+## 1. Capability Matrix (ABI v1 — 34 C99 Symbols, 2 Modular ESM Sub-Exports)
+
+### 1.1 Core Primitives, Scripts, Tx Builder, and SPV (`@bendbsv/core/consumer` / `bendbsv-worker`)
+
+| Capability | Op | JS/TS (`@bendbsv/core/consumer`) | C99 (`bendbsv.h`) | Pinned BRCs / Specs | Gate Verification |
+|---|---:|---|---|---|---|
+| Raw tx decode & txid | 1 | `inspectRawTx` | `bendbsv_inspect_raw_tx` | BRC-12 | Oracle vectors, C==JS parity, fault & cap controls |
+| Strict SPV receipt check | 2 | `verifyReceipt` | `bendbsv_verify_receipt` | BRC-9, BRC-62, BRC-67 | Positive/negative receipts, C==JS parity, accounting controls |
+| General SPV / BEEF check | 15 | `verifySpv` | `bendbsv_verify_spv` | BRC-9, BRC-62, BRC-67 | Mined + unmined SPV vectors, C==JS parity |
+| Cryptographic hashes | 3 | `hash`, `sha256`, `hash256`, `hash160`, `ripemd160` | `bendbsv_hash` | Bitcoin / BRC | Known test vectors, C==JS parity, buffer-size controls |
+| secp256k1 public key | 4 | `publicKeyFromPrivate` | `bendbsv_public_key_from_private` | secp256k1, BRC-3 | Generator & invalid-scalar controls, C==JS parity |
+| RFC 6979 low-S ECDSA | 5, 6 | `ecdsaSign`, `ecdsaVerify` | `bendbsv_ecdsa_sign`, `bendbsv_ecdsa_verify` | RFC 6979, BIP-62, BRC-3 | Roundtrip, wrong-key/tampered-digest controls, C==JS parity |
+| BRC-42 key derivation | 7, 8 | `brc42DerivePrivate`, `brc42DerivePublic` | `bendbsv_brc42_derive_private`, `bendbsv_brc42_derive_public` | BRC-42 | ECDH symmetry & invalid-key controls, C==JS parity |
+| HMAC-SHA256 & AES-256-GCM | 9, 10, 11 | `hmacSha256`, `aesGcmEncrypt`, `aesGcmDecrypt` | `bendbsv_hmac_sha256`, `bendbsv_aes_gcm_encrypt`, `bendbsv_aes_gcm_decrypt` | RFC 4231, BRC-2 | RFC 4231 vectors, tampered-tag rejection, C==JS parity |
+| HD keys & mnemonics | 12 | `hdMaster`, `hdDeriveChild`, `hdNeuter`, `mnemonicFromEntropy`, `seedFromMnemonic`, `brc75KeyFromMnemonic` | `bendbsv_hd_master`, `bendbsv_hd_derive_child`, `bendbsv_hd_neuter`, `bendbsv_mnemonic_from_entropy`, `bendbsv_seed_from_mnemonic`, `bendbsv_brc75_key_from_mnemonic` | BRC-32 / BIP-32, BRC-75 / BIP-39 | BIP-32/39 vectors, hardened/neuter controls, C==JS parity |
+| P2PKH scripts & ASM | 13 | `p2pkhLockScript`, `p2pkhUnlockScript`, `asmEncode`, `asmDecode` | `bendbsv_p2pkh_lock_script`, `bendbsv_p2pkh_unlock_script`, `bendbsv_asm_encode`, `bendbsv_asm_decode` | BRC-16, BRC-106 | Roundtrip & script vectors, C==JS parity |
+| BIP-143 sighash & tx builder | 14 | `sighashDigest`, `buildTx` | `bendbsv_sighash_digest`, `bendbsv_build_tx` | BIP-143 / FORKID, BRC-221 | Real P2PKH spend signing, insufficient-funds control, C==JS parity |
+
+### 1.2 Wallet Engine, BRC-43/44, and BRC-77/78 Messaging (`@bendbsv/core/wallet` / `bendbsv-wallet-worker`)
+
+| Capability | Op | JS/TS (`@bendbsv/core/wallet`) | C99 (`bendbsv.h`) | Pinned BRCs / Specs | Gate Verification |
+|---|---:|---|---|---|---|
+| BRC-43/44 key derivation | 32 | `brc43Derive` | `bendbsv_brc43_derive` | BRC-43, BRC-44, BRC-29 | Levels 0/1/2, `self`/`anyone`/explicit, BRC-44 private-export block, C==JS parity |
+| BRC-77 signed messages | 33, 34 | `brc77Sign`, `brc77Verify` | `bendbsv_brc77_sign`, `bendbsv_brc77_verify` | BRC-77 | Anyone & designated verifier, tamper & wrong-recipient controls, C==JS parity |
+| BRC-78 encrypted messages | 35, 36 | `brc78Encrypt`, `brc78Decrypt` | `bendbsv_brc78_encrypt`, `bendbsv_brc78_decrypt` | BRC-78 | Counterparty roundtrip, `anyone`-key/wrong-recipient/tamper controls, C==JS parity |
+| Scoped BRC-100 send lifecycle | 37, 38, 39 | `createAction`, `signAction`, `abortAction` | `bendbsv_wallet_create_action`, `bendbsv_wallet_sign_action`, `bendbsv_wallet_abort_action` | BRC-100, BRC-62, BRC-67 | Real Script + SPV verification, reservation/abort/CAS controls, C==JS parity, headless E2E |
+| Scoped BRC-100 receive | 40 | `internalizeAction` | `bendbsv_wallet_internalize_action` | BRC-100, BRC-29, BRC-46, BRC-95 | Real Atomic BEEF SPV + BRC-29 `forSelf` + BRC-46 basket, C==JS parity, headless E2E |
+| Permission-gated output query | 41 | `listOutputs` | `bendbsv_wallet_list_outputs` | BRC-100, BRC-73 | Basket/tag filter, permission-denied rejection, C==JS parity, headless E2E |
+| Working-set & outbox codecs | — | `emptyWalletState`, `encodeWalletState`, `decodeWalletState`, `decodeAdapterEvents` | Canonical `WST1` / `EVS1` binary wire format | Local durability contract | Byte-for-byte C==JS state/event parity, crash/restart E2E |
+
+---
+
+## 2. Target and Hardware Support Limits
+
+| Target Profile | Supported Package | Qualified Baseline | Explicit Limits & Notes |
+|---|---|---|---|
+| **Node.js (Linux / macOS / Windows)** | `@bendbsv/core` (`.tgz`) | Node.js 22.x (`>=20.0.0`) | Pure ESM, `0` npm dependencies, does **not** use C worker binaries. Uses standard JS `BigInt`, `Uint8Array`, `DataView`, `TextEncoder`. |
+| **Browser / Web Worker / Extension** | `@bendbsv/core` (`.tgz`) | ES2022+ (`BigInt`, `Uint8Array`, `TextEncoder`) | Pure deterministic computation only. Host supplies IndexedDB/storage, `crypto.getRandomValues`, networking, and UI/approval prompts. Import `@bendbsv/core/consumer` or `@bendbsv/core/wallet` individually to avoid loading unused modules. |
+| **Linux Desktop / Server / Appliance (C99)** | `libbendbsv-x86_64-linux-gnu` (`.tar.gz`) | x86-64 GNU/Linux, glibc 2.39, Clang 18 (WSL2 qualified as dev host) | Pure C99 + `-pthread`. Each call launches a fresh isolated POSIX worker (`posix_spawn` + `AF_UNIX`, 5 s monotonic deadline). Generated Bend worker reserves ~8 GiB virtual address space (CPU only; **no GPU backend**). |
+| **Constrained / Bare-Metal Hardware (MCU / No-MMU)** | Companion signer architecture only | Not qualified for direct-link Bend | Direct-link Bend execution is **not supported** on boards without x86-64 Linux POSIX process isolation and multi-GiB virtual address space. Hardware wallets pair as isolated signers with a host running BendBSV (see `wave2_wallet_e2e.mjs` delegated-signer pattern). |
+
+---
+
+## 3. Resource Caps (ABI v1 Local Policy)
+
+| Limit | Value | Purpose |
+|---|---:|---|
+| `rawBytes` / `receiptBytes` / `dataBytes` | `8,192` bytes | Upper bound on single wire transaction, receipt, or message payload |
+| `replyBytes` | `16,384` bytes | Upper bound on framed worker reply (`WST1` state + response + `EVS1`) |
+| `headers` | `128` headers | Maximum 80-byte block headers per SPV call |
+| `sequences` | `1,024` entries | Maximum explicit sequence terms per receipt check |
+| `scriptWork` | `4,096` steps | Bounded BSV Script interpreter work budget |
+| `buildSources` / `buildRecipients` | `64` each | Maximum funding sources and recipient outputs per `buildTx` call |
+| C worker deadline | `5,000` ms | Monotonic per-call worker timeout in `libbendbsv.a` |
+
+---
+
+## 4. Host Adapter Assumptions (What Callers Must Supply)
+
+BendBSV never performs I/O. Every wallet or application built on `@bendbsv/core`
+or `libbendbsv` owns the following host boundaries:
+
+1. **Cryptographic Entropy (CSPRNG):** Callers generate all private keys, BRC-77/78 `keyId`s, AES-GCM/BRC-78 IVs, coin-selection `secret`s, and BRC-29 derivation suffixes using OS/WebCrypto CSPRNG (`crypto.getRandomValues` / `getrandom(2)`).
+2. **Scoped Persistence & Atomic CAS:** Callers persist wallet outputs, drafts, and outbox entries in their chosen database (IndexedDB, SQLite, Postgres), project only the bounded working set into `WST1`, and commit `(nextState_WST1, outboxEvents)` atomically with compare-and-swap (CAS).
+3. **Outbox & Network Transport:** Callers execute emitted `EVS1` events (`Broadcast`, `SendWith`, `StoreInternalized`) idempotently across crashes and network retries.
+4. **Authenticated Chain Anchors & Finality Context:** Callers supply trusted block headers, chain anchors, and finality height/MTP from their chosen header service or node. Supplying no anchor causes SPV and `internalizeAction` to fail closed with `untrusted-anchor`.
+5. **Key Custody & Approval UI:** Callers own key storage (local encrypted keystore, enclave, or external hardware signer) and user/originator permission decisions passed into `listOutputs` and action creation. `createAction`, `signAction`, and `abortAction` never require private keys.
+6. **Wall Clocks:** Any timestamps or locktime finality checks come from explicit caller inputs.
