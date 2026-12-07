@@ -381,6 +381,220 @@ bendbsv_status bendbsv_wallet_list_outputs(const char *wallet_worker,
                                            const uint8_t *query_payload, size_t query_len,
                                            uint8_t *out, size_t out_cap, size_t *out_len);
 
+/* --- Wave 4: Persistent C99 Worker Session Handle (Linux x86-64) ---
+ * Optional reusable handle that amortizes POSIX worker spawn overhead across
+ * repeated Wave 1 + Wave 2 calls while keeping the host store authoritative,
+ * preserving per-call monotonic deadlines, thread safety, and fault recovery.
+ */
+enum {
+    BENDBSV_DEFAULT_DEADLINE_MS = 5000,
+    BENDBSV_MAX_DEADLINE_MS = 600000
+};
+
+typedef struct bendbsv_session bendbsv_session;
+
+typedef struct {
+    uint64_t core_calls;
+    uint64_t wallet_calls;
+    uint64_t core_spawns;
+    uint64_t wallet_spawns;
+    uint32_t deadline_ms;
+    uint8_t core_alive;
+    uint8_t wallet_alive;
+} bendbsv_session_stats_info;
+
+bendbsv_status bendbsv_session_open(const char *worker_path,
+                                    const char *wallet_worker_path,
+                                    uint32_t deadline_ms,
+                                    bendbsv_session **out);
+void bendbsv_session_close(bendbsv_session *session);
+bendbsv_status bendbsv_session_reset(bendbsv_session *session);
+bendbsv_status bendbsv_session_stats(const bendbsv_session *session,
+                                     bendbsv_session_stats_info *out);
+
+/* Session-backed variants of all Wave 1 & Wave 2 operations */
+bendbsv_status bendbsv_session_inspect_raw_tx(bendbsv_session *session,
+                                              const uint8_t *raw, size_t raw_len,
+                                              bendbsv_result *result);
+bendbsv_status bendbsv_session_verify_receipt(bendbsv_session *session,
+                                              const uint8_t *receipt, size_t receipt_len,
+                                              const bendbsv_receipt_options *options,
+                                              bendbsv_result *result);
+bendbsv_status bendbsv_session_verify_spv(bendbsv_session *session,
+                                          const uint8_t *pkg, size_t pkg_len,
+                                          const bendbsv_spv_options *options,
+                                          bendbsv_result *result);
+bendbsv_status bendbsv_session_hash(bendbsv_session *session, uint8_t alg,
+                                    const uint8_t *data, size_t data_len,
+                                    uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_public_key_from_private(bendbsv_session *session,
+                                                       const uint8_t priv[32],
+                                                       uint8_t pub_out[33]);
+bendbsv_status bendbsv_session_ecdsa_sign(bendbsv_session *session,
+                                          const uint8_t digest[32],
+                                          const uint8_t priv[32], uint8_t low_s,
+                                          uint8_t *der_out, size_t der_cap,
+                                          size_t *der_len);
+bendbsv_status bendbsv_session_ecdsa_verify(bendbsv_session *session,
+                                            const uint8_t digest[32],
+                                            const uint8_t *der_sig, size_t der_len,
+                                            const uint8_t *pub_sec, size_t pub_len,
+                                            uint8_t low_s);
+bendbsv_status bendbsv_session_brc42_derive_private(bendbsv_session *session,
+                                                    const uint8_t priv[32],
+                                                    const uint8_t *pub_sec, size_t pub_len,
+                                                    const uint8_t *invoice, size_t invoice_len,
+                                                    uint8_t child_priv_out[32]);
+bendbsv_status bendbsv_session_brc42_derive_public(bendbsv_session *session,
+                                                   const uint8_t priv[32],
+                                                   const uint8_t *pub_sec, size_t pub_len,
+                                                   const uint8_t *invoice, size_t invoice_len,
+                                                   uint8_t child_pub_out[33]);
+bendbsv_status bendbsv_session_hmac_sha256(bendbsv_session *session,
+                                           const uint8_t *key, size_t key_len,
+                                           const uint8_t *data, size_t data_len,
+                                           uint8_t mac_out[32]);
+bendbsv_status bendbsv_session_aes_gcm_encrypt(bendbsv_session *session,
+                                               const uint8_t *key, size_t key_len,
+                                               const uint8_t *iv, size_t iv_len,
+                                               const uint8_t *aad, size_t aad_len,
+                                               const uint8_t *pt, size_t pt_len,
+                                               uint8_t tag_out[16],
+                                               uint8_t *ct_out, size_t ct_cap);
+bendbsv_status bendbsv_session_aes_gcm_decrypt(bendbsv_session *session,
+                                               const uint8_t *key, size_t key_len,
+                                               const uint8_t *iv, size_t iv_len,
+                                               const uint8_t *aad, size_t aad_len,
+                                               const uint8_t tag[16],
+                                               const uint8_t *ct, size_t ct_len,
+                                               uint8_t *pt_out, size_t pt_cap);
+bendbsv_status bendbsv_session_hd_master(bendbsv_session *session,
+                                         const uint8_t *seed, size_t seed_len,
+                                         char *xprv_out, size_t xprv_cap,
+                                         size_t *xprv_len);
+bendbsv_status bendbsv_session_hd_derive_child(bendbsv_session *session,
+                                               const char *key_b58, uint32_t index,
+                                               char *child_out, size_t child_cap,
+                                               size_t *child_len);
+bendbsv_status bendbsv_session_hd_neuter(bendbsv_session *session, const char *xprv_b58,
+                                         char *xpub_out, size_t xpub_cap,
+                                         size_t *xpub_len);
+bendbsv_status bendbsv_session_mnemonic_from_entropy(bendbsv_session *session,
+                                                     const uint8_t *entropy,
+                                                     size_t entropy_len,
+                                                     char *mnemonic_out,
+                                                     size_t mnemonic_cap,
+                                                     size_t *mnemonic_len);
+bendbsv_status bendbsv_session_seed_from_mnemonic(bendbsv_session *session,
+                                                  const char *mnemonic,
+                                                  const uint8_t *passphrase,
+                                                  size_t passphrase_len,
+                                                  uint8_t seed_out[64]);
+bendbsv_status bendbsv_session_brc75_key_from_mnemonic(bendbsv_session *session,
+                                                       const char *mnemonic,
+                                                       const uint8_t *passphrase,
+                                                       size_t passphrase_len,
+                                                       uint8_t key_out[32]);
+bendbsv_status bendbsv_session_p2pkh_lock_script(bendbsv_session *session,
+                                                 const uint8_t hash160[20],
+                                                 uint8_t script_out[25]);
+bendbsv_status bendbsv_session_p2pkh_unlock_script(bendbsv_session *session,
+                                                   const uint8_t *der_sig, size_t der_len,
+                                                   uint8_t sighash_type,
+                                                   const uint8_t *pub_sec, size_t pub_len,
+                                                   uint8_t *script_out, size_t script_cap,
+                                                   size_t *script_len);
+bendbsv_status bendbsv_session_asm_encode(bendbsv_session *session,
+                                          const uint8_t *script, size_t script_len,
+                                          char *asm_out, size_t asm_cap,
+                                          size_t *asm_len);
+bendbsv_status bendbsv_session_asm_decode(bendbsv_session *session, const char *asm_text,
+                                          uint8_t *script_out, size_t script_cap,
+                                          size_t *script_len);
+bendbsv_status bendbsv_session_sighash_digest(bendbsv_session *session,
+                                              const uint8_t *raw_tx, size_t raw_len,
+                                              uint32_t input_index,
+                                              uint64_t source_satoshis,
+                                              const uint8_t *subscript,
+                                              size_t subscript_len,
+                                              uint32_t sighash_scope,
+                                              uint8_t digest_out[32]);
+bendbsv_status bendbsv_session_build_tx(bendbsv_session *session,
+                                        const bendbsv_build_tx_request *req,
+                                        bendbsv_build_tx_result *meta_out,
+                                        uint8_t *raw_tx_out, size_t raw_tx_cap,
+                                        size_t *raw_tx_len);
+bendbsv_status bendbsv_session_brc43_derive(bendbsv_session *session,
+                                            uint8_t security_level,
+                                            const char *protocol_name,
+                                            const char *key_id,
+                                            uint8_t counterparty_mode,
+                                            const uint8_t *counterparty_pub,
+                                            size_t counterparty_pub_len,
+                                            uint8_t for_self,
+                                            uint8_t want_private,
+                                            const uint8_t priv[32],
+                                            uint8_t *out, size_t out_cap,
+                                            size_t *out_len);
+bendbsv_status bendbsv_session_brc77_sign(bendbsv_session *session,
+                                          uint8_t designated,
+                                          const uint8_t signer_priv[32],
+                                          const uint8_t *verifier_pub,
+                                          size_t verifier_pub_len,
+                                          const uint8_t key_id[32],
+                                          const uint8_t *message, size_t message_len,
+                                          uint8_t *env_out, size_t env_cap,
+                                          size_t *env_len);
+bendbsv_status bendbsv_session_brc77_verify(bendbsv_session *session,
+                                            const uint8_t *envelope, size_t env_len,
+                                            const uint8_t *message, size_t message_len,
+                                            const uint8_t *recipient_priv,
+                                            size_t recipient_priv_len,
+                                            uint8_t signer_pub_out[33]);
+bendbsv_status bendbsv_session_brc78_encrypt(bendbsv_session *session,
+                                             const uint8_t sender_priv[32],
+                                             const uint8_t recipient_pub[33],
+                                             const uint8_t key_id[32],
+                                             const uint8_t iv[32],
+                                             const uint8_t *plaintext, size_t pt_len,
+                                             uint8_t *env_out, size_t env_cap,
+                                             size_t *env_len);
+bendbsv_status bendbsv_session_brc78_decrypt(bendbsv_session *session,
+                                             const uint8_t *envelope, size_t env_len,
+                                             const uint8_t recipient_priv[32],
+                                             uint8_t sender_pub_out[33],
+                                             uint8_t *pt_out, size_t pt_cap,
+                                             size_t *pt_len);
+bendbsv_status bendbsv_session_wallet_create_action(bendbsv_session *session,
+                                                    const uint8_t *state_wst1, size_t state_len,
+                                                    const uint8_t *ref, size_t ref_len,
+                                                    const uint8_t *draft_tx, size_t draft_tx_len,
+                                                    const uint8_t *create_payload, size_t payload_len,
+                                                    const uint8_t *input_beef, size_t input_beef_len,
+                                                    const bendbsv_spv_options *spv,
+                                                    uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_sign_action(bendbsv_session *session,
+                                                  const uint8_t *state_wst1, size_t state_len,
+                                                  const uint8_t *ref, size_t ref_len,
+                                                  const uint8_t *sign_payload, size_t payload_len,
+                                                  const bendbsv_spv_options *spv,
+                                                  uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_abort_action(bendbsv_session *session,
+                                                   const uint8_t *state_wst1, size_t state_len,
+                                                   const uint8_t *ref, size_t ref_len,
+                                                   uint8_t *next_state_out, size_t out_cap,
+                                                   size_t *out_len);
+bendbsv_status bendbsv_session_wallet_internalize_action(bendbsv_session *session,
+                                                         const uint8_t *state_wst1, size_t state_len,
+                                                         const uint8_t *atomic_beef, size_t atomic_len,
+                                                         const uint8_t wallet_priv[32],
+                                                         const uint8_t *specs_payload, size_t specs_len,
+                                                         const bendbsv_spv_options *spv,
+                                                         uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_list_outputs(bendbsv_session *session,
+                                                   const uint8_t *query_payload, size_t query_len,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+
 #ifdef __cplusplus
 }
 #endif

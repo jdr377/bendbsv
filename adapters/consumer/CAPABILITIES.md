@@ -22,7 +22,7 @@ and per-clause assurance ledgers, see
 
 ---
 
-## 1. Capability Matrix (ABI v1 — 34 C99 Symbols, 2 Modular ESM Sub-Exports)
+## 1. Capability Matrix (ABI v1 — 72 C99 Symbols: 34 One-Shot + 34 Session + 4 Session Lifecycle)
 
 ### 1.1 Core Primitives, Scripts, Tx Builder, and SPV (`@bendbsv/core/consumer` / `bendbsv-worker`)
 
@@ -60,7 +60,7 @@ and per-clause assurance ledgers, see
 |---|---|---|---|
 | **Node.js (Linux / macOS / Windows)** | `@bendbsv/core` (`.tgz`) | Node.js 22.x (`>=20.0.0`) | Pure ESM, `0` npm dependencies, does **not** use C worker binaries. Uses standard JS `BigInt`, `Uint8Array`, `DataView`, `TextEncoder`. |
 | **Browser / Web Worker / Extension** | `@bendbsv/core` (`.tgz`) | ES2022+ (`BigInt`, `Uint8Array`, `TextEncoder`) | Pure deterministic computation only. Host supplies IndexedDB/storage, `crypto.getRandomValues`, networking, and UI/approval prompts. Import `@bendbsv/core/consumer` or `@bendbsv/core/wallet` individually to avoid loading unused modules. |
-| **Linux Desktop / Server / Appliance (C99)** | `libbendbsv-x86_64-linux-gnu` (`.tar.gz`) | x86-64 GNU/Linux, glibc 2.39, Clang 18 (WSL2 qualified as dev host) | Pure C99 + `-pthread`. Each call launches a fresh isolated POSIX worker (`posix_spawn` + `AF_UNIX`, 5 s monotonic deadline). Generated Bend worker reserves ~8 GiB virtual address space (CPU only; **no GPU backend**). |
+| **Linux Desktop / Server / Appliance (C99)** | `libbendbsv-x86_64-linux-gnu` (`.tar.gz`) | x86-64 GNU/Linux, glibc 2.39, Clang 18 (WSL2 qualified as dev host) | Pure C99 + `-pthread`. Supports both stateless one-shot worker calls and reusable thread-safe `bendbsv_session` handles (`bendbsv_session_open`/`close`/`reset`/`stats` + `bendbsv_session_*` across all 34 ops) with per-call monotonic deadlines, fault teardown, and automatic recovery. Generated Bend worker reserves ~8 GiB virtual address space (CPU only; **no GPU backend**). |
 | **Constrained / Bare-Metal Hardware (MCU / No-MMU)** | Companion signer architecture only | Not qualified for direct-link Bend | Direct-link Bend execution is **not supported** on boards without x86-64 Linux POSIX process isolation and multi-GiB virtual address space. Hardware wallets pair as isolated signers with a host running BendBSV (see `wave2_wallet_e2e.mjs` delegated-signer pattern). |
 
 ---

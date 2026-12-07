@@ -18,6 +18,7 @@ ROOT = HERE.parents[1]
 BOUNDED = ROOT / "scripts/run_bounded.py"
 RECEIPTS = HERE.parent / "fixtures/spv-package/fixtures.jsonl"
 FAULTS = ("absent", "abnormal", "truncated", "bad-abi", "bad-length", "trailing", "false-success", "deadline")
+SESSION_FAULTS = ("session-abnormal", "session-truncated", "session-bad-abi", "session-bad-length", "session-oversize-len", "session-deadline")
 RECEIPT_IDS = {
     "spv-one-sat-subject-receipt-ok": 0,
     "spv-terms-defaults-ok": 0,
@@ -268,6 +269,7 @@ def main():
             "external.c", "external.mjs", "fault.c",
             "wave1_c.c", "wave1_js.mjs",
             "wave2_c.c", "wave2_js.mjs", "wave2_wallet_e2e.mjs",
+            "session_fault.c", "wave4_session_c.c",
         ):
             shutil.copy2(HERE / filename, app / filename)
         (app / "cases.h").write_text(c_fixture_source(rows), encoding="utf-8")
@@ -275,24 +277,29 @@ def main():
 
         archive = native / "lib/libbendbsv.a"
         symbols = run(app, "consumer-archive-symbols", "nm", "-g", "--defined-only", archive)
-        expected_symbols = {
-            "bendbsv_inspect_raw_tx", "bendbsv_verify_receipt", "bendbsv_verify_spv",
-            "bendbsv_hash", "bendbsv_public_key_from_private",
-            "bendbsv_ecdsa_sign", "bendbsv_ecdsa_verify",
-            "bendbsv_brc42_derive_private", "bendbsv_brc42_derive_public",
-            "bendbsv_hmac_sha256", "bendbsv_aes_gcm_encrypt", "bendbsv_aes_gcm_decrypt",
-            "bendbsv_hd_master", "bendbsv_hd_derive_child", "bendbsv_hd_neuter",
-            "bendbsv_mnemonic_from_entropy", "bendbsv_seed_from_mnemonic",
-            "bendbsv_brc75_key_from_mnemonic",
-            "bendbsv_p2pkh_lock_script", "bendbsv_p2pkh_unlock_script",
-            "bendbsv_asm_encode", "bendbsv_asm_decode",
-            "bendbsv_sighash_digest", "bendbsv_build_tx",
-            "bendbsv_brc43_derive", "bendbsv_brc77_sign", "bendbsv_brc77_verify",
-            "bendbsv_brc78_encrypt", "bendbsv_brc78_decrypt",
-            "bendbsv_wallet_create_action", "bendbsv_wallet_sign_action",
-            "bendbsv_wallet_abort_action", "bendbsv_wallet_internalize_action",
-            "bendbsv_wallet_list_outputs",
-        }
+        base_ops = (
+            "inspect_raw_tx", "verify_receipt", "verify_spv",
+            "hash", "public_key_from_private",
+            "ecdsa_sign", "ecdsa_verify",
+            "brc42_derive_private", "brc42_derive_public",
+            "hmac_sha256", "aes_gcm_encrypt", "aes_gcm_decrypt",
+            "hd_master", "hd_derive_child", "hd_neuter",
+            "mnemonic_from_entropy", "seed_from_mnemonic",
+            "brc75_key_from_mnemonic",
+            "p2pkh_lock_script", "p2pkh_unlock_script",
+            "asm_encode", "asm_decode",
+            "sighash_digest", "build_tx",
+            "brc43_derive", "brc77_sign", "brc77_verify",
+            "brc78_encrypt", "brc78_decrypt",
+            "wallet_create_action", "wallet_sign_action",
+            "wallet_abort_action", "wallet_internalize_action",
+            "wallet_list_outputs",
+        )
+        expected_symbols = (
+            {f"bendbsv_{op}" for op in base_ops}
+            | {f"bendbsv_session_{op}" for op in base_ops}
+            | {"bendbsv_session_open", "bendbsv_session_close", "bendbsv_session_reset", "bendbsv_session_stats"}
+        )
         assert set(re.findall(r"\bT (\w+)", symbols)) == expected_symbols
         run(app, "external-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", native / "include", app / "external.c", archive, "-pthread", "-o", app / "external")
@@ -346,6 +353,20 @@ def main():
             wave2_e2e_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in wave2_e2e_paths]
         wave2_e2e_out = run(app, "wave2-wallet-e2e", node, *wave2_e2e_paths).strip()
         assert wave2_e2e_out == "E2E_OK local=ok delegated=ok crash_retry=ok negative_controls=6/6", wave2_e2e_out
+
+        run(app, "wave4-session-fault-build", "clang", "-std=c99", "-Wall", "-Wextra", "-Werror",
+            app / "session_fault.c", "-o", app / "session_fault")
+        for sf in SESSION_FAULTS:
+            (app / sf).symlink_to("session_fault")
+        run(app, "wave4-session-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", native / "include", app / "wave4_session_c.c", archive, "-pthread", "-o", app / "wave4_session_c")
+        wave4_out = run(
+            app, "wave4-session-c-cases", app / "wave4_session_c",
+            worker, wallet_worker, app / "absent", *(app / sf for sf in SESSION_FAULTS),
+        ).strip()
+        assert wave4_out.startswith(
+            "WAVE4_SESSION_OK calls=300+161 spawns=1+1 faults=6/6 threads=4 fds_leaked=0 "
+        ), wave4_out
 
         altered = dict(expected, **{"raw-256": (3,)})
         duplicate = c_output + c_output.splitlines()[0] + "\n"

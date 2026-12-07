@@ -30,24 +30,31 @@ static bool valid_count(uint8_t op, size_t count) {
     }
 }
 
-static bool read_request(uint8_t *op, field *fields, size_t *count, uint8_t *body) {
+enum { REQ_OK = 0, REQ_EOF = 1, REQ_BAD = 2 };
+
+static int read_request(uint8_t *op, field *fields, size_t *count, uint8_t *body, bool session_mode) {
     uint8_t head[FRAME_SIZE];
-    if (!read_exact(head, sizeof head)) return false;
+    size_t got = fread(head, 1, sizeof head, stdin);
+    if (got == 0 && feof(stdin) && !ferror(stdin)) return REQ_EOF;
+    if (got != sizeof head) return REQ_BAD;
     *op = head[4];
     *count = read_le(head + 6, 2);
     if (!valid_wallet_op(*op) || !frame_valid(head, *op) || head[5] != 0 || !valid_count(*op, *count))
-        return false;
+        return REQ_BAD;
 
     size_t used = 0;
     for (size_t i = 0; i < *count; ++i) {
         uint8_t size[4];
-        if (!read_exact(size, sizeof size)) return false;
+        if (!read_exact(size, sizeof size)) return REQ_BAD;
         size_t len = read_le(size, sizeof size);
-        if (len > MAX_FRAME_BYTES - used || !read_exact(body + used, len)) return false;
+        if (len > MAX_FRAME_BYTES - used || !read_exact(body + used, len)) return REQ_BAD;
         fields[i] = (field){body + used, len};
         used += len;
     }
-    return fgetc(stdin) == EOF && feof(stdin) && !ferror(stdin);
+    if (!session_mode) {
+        if (fgetc(stdin) != EOF || !feof(stdin) || ferror(stdin)) return REQ_BAD;
+    }
+    return REQ_OK;
 }
 
 static bool valid_fields(uint8_t op, const field *fields, size_t count) {
@@ -151,18 +158,40 @@ static bool write_reply(Env env, uint8_t op, Term list) {
     return fwrite(reply, 1, size, stdout) == size && fflush(stdout) == 0;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    bool session_mode = (argc == 2 && strcmp(argv[1], "--session") == 0);
+    if (argc != 1 && !session_mode) return 1;
+
     uint8_t body[MAX_FRAME_BYTES];
     uint8_t op;
     field fields[MAX_FIELDS];
     size_t count;
-    if (!read_request(&op, fields, &count, body) || !valid_fields(op, fields, count)) return 1;
 
+    if (!session_mode) {
+        if (read_request(&op, fields, &count, body, false) != REQ_OK || !valid_fields(op, fields, count))
+            return 1;
+        u64 *corpus = corpus_setup(false, 1, 0);
+        io_stk = pool_stack();
+        Env env = {corpus, ALC[0]};
+        u64 call = task_node(env, FID_wallet_eval, TERM_HOLE, 0, 0);
+        env.mem[call] = input_terms(env, op, fields, count);
+        Term result = corpus_eval(env.mem, term_tsk(FID_wallet_eval, call));
+        return write_reply(env, op, result) ? 0 : 1;
+    }
+
+    signal(SIGPIPE, SIG_IGN);
     u64 *corpus = corpus_setup(false, 1, 0);
     io_stk = pool_stack();
     Env env = {corpus, ALC[0]};
-    u64 call = task_node(env, FID_wallet_eval, TERM_HOLE, 0, 0);
-    env.mem[call] = input_terms(env, op, fields, count);
-    Term result = corpus_eval(env.mem, term_tsk(FID_wallet_eval, call));
-    return write_reply(env, op, result) ? 0 : 1;
+    for (;;) {
+        int st = read_request(&op, fields, &count, body, true);
+        if (st == REQ_EOF) return 0;
+        if (st != REQ_OK || !valid_fields(op, fields, count)) return 1;
+        u64 call = task_node(env, FID_wallet_eval, TERM_HOLE, 0, 0);
+        env.mem[call] = input_terms(env, op, fields, count);
+        Term result = corpus_eval(env.mem, term_tsk(FID_wallet_eval, call));
+        bool ok = write_reply(env, op, result);
+        term_drop(env, result);
+        if (!ok || a32_load(a32_at(env.mem, H_ERROR_CODE)) != 0) return 1;
+    }
 }

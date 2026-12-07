@@ -178,7 +178,7 @@ def main():
             "assert.equal(rootW.ABI_VERSION, 1);\n"
             "assert.equal(subW.ABI_VERSION, 1);\n"
             "assert.equal(caps.abi_version, 1);\n"
-            "assert.equal(caps.exports.c_symbol_count, 34);\n"
+            "assert.equal(caps.exports.c_symbol_count, 72);\n"
             "assert.deepEqual(caps.runtime_dependencies.js, []);\n"
             "const priv = new Uint8Array(32); priv[31] = 1;\n"
             "const pub = subC.publicKeyFromPrivate(priv);\n"

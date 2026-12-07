@@ -56,11 +56,12 @@ python3 conformance/consumer-artifacts/verify.py \
 For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe`.
 
 The external gate checks:
-- Exact C archive export table (`34/34` `bendbsv_*` symbols, zero leaked internal symbols).
+- Exact C archive export table (`72/72` `bendbsv_*` symbols: 34 one-shot, 34 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
 - `21/21` ABI v1 raw/SPV receipt cases (C == JS parity) + `8/8` C fault controls + `4/4` accounting controls.
 - Wave 1 dual C/JS parity suite (`wave1_c.c` == `wave1_js.mjs`).
 - Wave 2 dual C/JS parity suite (`wave2_c.c` == `wave2_js.mjs`) covering BRC-43, BRC-77, BRC-78, and full BRC-100 `createAction`/`abortAction`/`signAction`/`internalizeAction`/`listOutputs`.
 - Headless two-wallet end-to-end acceptance harness (`wave2_wallet_e2e.mjs`) verifying local custody, an isolated/delegated signer double, atomic CAS commit, simulated crash/restart with transient broadcast retry, recipient BRC-29 `internalizeAction` + `listOutputs`, and 6 negative controls.
+- Wave 4 C99 persistent session suite (`wave4_session_c.c`) verifying persistent worker reuse (`spawns=1`), explicit reset, 6 session fault/deadline controls with buffer preservation, 4-thread concurrent stress (300 calls), and zero leaked file descriptors.
 
 On Windows, `pwsh -NoProfile -File scripts/build.ps1 -Out .scratch/dist -ConsumerArtifacts` stages the modular v2 ESM surface with both `consumer` and `wallet` exports and the C99 package under `native/`, runs the full external gate, and records artifact hashes in `build-report.json`.
 
@@ -103,9 +104,10 @@ bendbsv_status st = bendbsv_brc43_derive(
 if (st != BENDBSV_OK) { /* handle typed error */ }
 ```
 
-- All inputs are borrowed; callers own output buffers (no heap allocations required).
+- All inputs are borrowed; callers own output buffers (no heap allocations required for one-shot calls).
 - Variable-length C entry points report the required size via `*out_len` and return `BENDBSV_BUFFER_TOO_SMALL` when a caller buffer is too small.
-- Each C call runs inside an isolated child worker with a 5-second monotonic deadline and clean resource reclamation (`waitpid`, zero leaked FDs).
+- **One-shot calls** (`bendbsv_*`) spawn a fresh isolated child worker with a 5-second monotonic deadline and clean resource reclamation (`waitpid`, zero leaked FDs).
+- **Persistent sessions** (`bendbsv_session_open` / `bendbsv_session_*` / `bendbsv_session_reset` / `bendbsv_session_close`) keep one reusable `bendbsv-worker` and/or `bendbsv-wallet-worker` alive across calls to amortize spawn cost on Linux desktop/server wallets while remaining thread-safe, keeping the host store authoritative, enforcing per-call monotonic deadlines, and tearing down poisoned workers cleanly on any fault.
 
 ## Release Packaging (npm `.tgz` + C99 `.tar.gz`)
 

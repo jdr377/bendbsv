@@ -11,7 +11,8 @@
   },
   "exports": {
     "js": [".", "./consumer", "./wallet", "./capabilities.json"],
-    "c_symbol_count": 34,
+    "c_symbol_count": 72,
+    "c_session_api": true,
     "c_workers": ["libexec/bendbsv-worker", "libexec/bendbsv-wallet-worker"]
   },
   "limits": {
@@ -40,7 +41,7 @@
     "c_linux_x86_64": {
       "supported": true,
       "qualified_baseline": "x86_64 GNU/Linux (glibc 2.39, Clang 18; WSL2 qualified as dev host)",
-      "notes": "Isolated POSIX child worker per call (posix_spawn + AF_UNIX); ~8 GiB virtual address space reservation; CPU only (no GPU backend)."
+      "notes": "Supports both stateless one-shot calls and reusable thread-safe bendbsv_session persistent workers (posix_spawn + AF_UNIX); ~8 GiB virtual address space reservation; CPU only (no GPU backend)."
     },
     "constrained_hardware_direct_link": {
       "supported": false,
