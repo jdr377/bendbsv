@@ -10,7 +10,7 @@
 |---|---|
 | v2 release review, baseline hashes & addendum | [RELEASE-REVIEW.md](RELEASE-REVIEW.md) |
 | Lean 4 / BendTT kernel qualification results | [KERNEL-RESULTS.md](KERNEL-RESULTS.md) |
-| C and JavaScript consumer ABI & delivery design | [CONSUMER-ARTIFACTS.md](CONSUMER-ARTIFACTS.md) |
+| C and JavaScript consumer ABI & delivery design | [CONSUMER-ARTIFACTS.md](CONSUMER-ARTIFACTS.md), [WALLET-ARCHITECTURE.md](WALLET-ARCHITECTURE.md) |
 | BRC catalog breadth review & coverage | [BREADTH-REVIEW.md](BREADTH-REVIEW.md), [BRC-COVERAGE.md](BRC-COVERAGE.md), [brc-coverage.json](brc-coverage.json) |
 | Machine-readable capability & evidence matrices | [capabilities.json](capabilities.json), [capability-evidence.json](capability-evidence.json), [law-evidence.json](law-evidence.json), [backlog.json](backlog.json) |
 | Law-change procedure and ledger | [LEGACY-LAW-SCOPE.md](LEGACY-LAW-SCOPE.md) |
