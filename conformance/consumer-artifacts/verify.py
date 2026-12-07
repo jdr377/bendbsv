@@ -259,14 +259,27 @@ def main():
         javascript.mkdir()
         shutil.copy2(js_prefix / "index.mjs", javascript / "index.mjs")
         shutil.copytree(js_prefix / "esm", javascript / "esm")
-        for filename in ("external.c", "external.mjs", "fault.c"):
+        for filename in ("external.c", "external.mjs", "fault.c", "wave1_c.c", "wave1_js.mjs"):
             shutil.copy2(HERE / filename, app / filename)
         (app / "cases.h").write_text(c_fixture_source(rows), encoding="utf-8")
         (app / "cases.json").write_text(json.dumps(rows), encoding="utf-8")
 
         archive = native / "lib/libbendbsv.a"
         symbols = run(app, "consumer-archive-symbols", "nm", "-g", "--defined-only", archive)
-        assert set(re.findall(r"\bT (\w+)", symbols)) == {"bendbsv_inspect_raw_tx", "bendbsv_verify_receipt"}
+        expected_symbols = {
+            "bendbsv_inspect_raw_tx", "bendbsv_verify_receipt", "bendbsv_verify_spv",
+            "bendbsv_hash", "bendbsv_public_key_from_private",
+            "bendbsv_ecdsa_sign", "bendbsv_ecdsa_verify",
+            "bendbsv_brc42_derive_private", "bendbsv_brc42_derive_public",
+            "bendbsv_hmac_sha256", "bendbsv_aes_gcm_encrypt", "bendbsv_aes_gcm_decrypt",
+            "bendbsv_hd_master", "bendbsv_hd_derive_child", "bendbsv_hd_neuter",
+            "bendbsv_mnemonic_from_entropy", "bendbsv_seed_from_mnemonic",
+            "bendbsv_brc75_key_from_mnemonic",
+            "bendbsv_p2pkh_lock_script", "bendbsv_p2pkh_unlock_script",
+            "bendbsv_asm_encode", "bendbsv_asm_decode",
+            "bendbsv_sighash_digest", "bendbsv_build_tx",
+        }
+        assert set(re.findall(r"\bT (\w+)", symbols)) == expected_symbols
         run(app, "external-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", native / "include", app / "external.c", archive, "-pthread", "-o", app / "external")
         worker = native / "libexec/bendbsv-worker"
@@ -288,6 +301,18 @@ def main():
         js_output = run(app, "external-js-cases", node, *node_paths)
         check_output(js_output, expected)
         assert c_output.splitlines() == js_output.splitlines()
+
+        run(app, "wave1-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", native / "include", app / "wave1_c.c", archive, "-pthread", "-o", app / "wave1_c")
+        wave1_c_out = run(app, "wave1-c-cases", app / "wave1_c", worker)
+        wave1_js_paths = [app / "wave1_js.mjs", javascript / "index.mjs"]
+        if args.wsl_node:
+            wave1_js_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in wave1_js_paths]
+        wave1_js_out = run(app, "wave1-js-cases", node, *wave1_js_paths)
+        assert wave1_c_out.splitlines() == wave1_js_out.splitlines(), (
+            f"Wave 1 C/JS mismatch:\nC:\n{wave1_c_out}\nJS:\n{wave1_js_out}"
+        )
+        assert len(wave1_c_out.splitlines()) >= 22, wave1_c_out
 
         altered = dict(expected, **{"raw-256": (3,)})
         duplicate = c_output + c_output.splitlines()[0] + "\n"

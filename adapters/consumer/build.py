@@ -62,6 +62,7 @@ def build(native, esm):
             native / "lib" / spec["native_archive"]: work / spec["native_archive"],
             native / "libexec" / spec["native_worker"]: work / spec["native_worker"],
             esm / "consumer.mjs": ROOT / spec["esm_adapter"],
+            esm / "consumer.d.ts": SOURCE / "consumer.d.ts",
             esm / spec["esm_core"]: work / spec["esm_core"],
         }
         for destination, source in files.items():
@@ -89,7 +90,38 @@ def main():
             "export { consumer };\nexport default { consumer };\n",
             encoding="utf-8", newline="\n",
         )
+        index_dts = root / "js/index.d.ts"
+        index_dts.write_text(
+            "import * as consumer from './esm/consumer.js';\n"
+            "export { consumer };\nexport default { consumer };\n",
+            encoding="utf-8", newline="\n",
+        )
+        pkg_json = root / "js/package.json"
+        pkg_json.write_text(
+            json.dumps({
+                "name": "@bendbsv/core",
+                "version": "2.0.0-wave1",
+                "type": "module",
+                "main": "./index.mjs",
+                "types": "./index.d.ts",
+                "exports": {
+                    ".": {
+                        "types": "./index.d.ts",
+                        "import": "./index.mjs",
+                    },
+                    "./consumer": {
+                        "types": "./esm/consumer.d.ts",
+                        "import": "./esm/consumer.mjs",
+                    },
+                },
+                "sideEffects": False,
+                "dependencies": {},
+            }, indent=2) + "\n",
+            encoding="utf-8", newline="\n",
+        )
         files[index] = None
+        files[index_dts] = None
+        files[pkg_json] = None
         anchor = root
     elif not args.out and args.native_to and args.esm_to:
         native, esm = args.native_to.resolve(), args.esm_to.resolve()

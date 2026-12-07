@@ -11,9 +11,13 @@ extern "C" {
 #define BENDBSV_ABI_VERSION 1u
 #define BENDBSV_MAX_RAW_BYTES 8192u
 #define BENDBSV_MAX_RECEIPT_BYTES 8192u
+#define BENDBSV_MAX_DATA_BYTES 8192u
+#define BENDBSV_MAX_REPLY_BYTES 16384u
 #define BENDBSV_MAX_HEADERS 128u
 #define BENDBSV_MAX_SEQUENCES 1024u
 #define BENDBSV_MAX_SCRIPT_WORK 4096u
+#define BENDBSV_MAX_BUILD_SOURCES 64u
+#define BENDBSV_MAX_BUILD_RECIPIENTS 64u
 
 typedef int32_t bendbsv_status;
 enum {
@@ -40,7 +44,13 @@ enum {
     BENDBSV_WORKER_FAILED = 20,
     BENDBSV_WORKER_PROTOCOL = 21,
     BENDBSV_WORKER_DEADLINE = 22,
-    BENDBSV_RUNTIME_FAILED = 23
+    BENDBSV_RUNTIME_FAILED = 23,
+    BENDBSV_CRYPTO_INVALID = 24,
+    BENDBSV_AUTH_FAILED = 25,
+    BENDBSV_LOW_S_REQUIRED = 26,
+    BENDBSV_BUFFER_TOO_SMALL = 27,
+    BENDBSV_INSUFFICIENT_FUNDS = 28,
+    BENDBSV_INVALID_FORMAT = 29
 };
 
 enum { BENDBSV_BEEF = 0, BENDBSV_ATOMIC_BEEF = 1 };
@@ -48,10 +58,24 @@ enum {
     BENDBSV_FORK_ID = 1, BENDBSV_CHRONICLE = 2, BENDBSV_NULLFAIL = 4,
     BENDBSV_LOW_S = 8, BENDBSV_NULL_DUMMY = 16, BENDBSV_IGNORE_CHRONICLE = 32
 };
+enum {
+    BENDBSV_HASH_SHA256 = 0,
+    BENDBSV_HASH_HASH256 = 1,
+    BENDBSV_HASH_HASH160 = 2,
+    BENDBSV_HASH_RIPEMD160 = 3
+};
+enum {
+    BENDBSV_SIGHASH_ALL = 0x01u,
+    BENDBSV_SIGHASH_NONE = 0x02u,
+    BENDBSV_SIGHASH_SINGLE = 0x03u,
+    BENDBSV_SIGHASH_CHRONICLE = 0x20u,
+    BENDBSV_SIGHASH_FORKID = 0x40u,
+    BENDBSV_SIGHASH_ANYONECANPAY = 0x80u
+};
 
 typedef struct {
     uint8_t txid[32];  /* Internal byte order. */
-    uint8_t amount_le[8];  /* First output amount or checked subject fee. */
+    uint8_t amount_le[8];  /* First output amount, checked subject fee, or total SPV fee. */
 } bendbsv_result;
 
 typedef struct {
@@ -74,22 +98,197 @@ typedef struct {
     size_t sequence_count;
 } bendbsv_receipt_options;
 
+typedef struct {
+    uint8_t mode;
+    uint8_t script_flags;
+    uint8_t has_anchor;
+    uint8_t has_finality;
+    uint32_t script_work;
+    uint64_t base_height;
+    uint64_t anchor_height;
+    uint8_t anchor_id[32];
+    uint64_t minimum_fee;
+    uint64_t finality_height;
+    uint64_t finality_mtp;
+    const uint8_t (*headers)[80];
+    size_t header_count;
+} bendbsv_spv_options;
+
+typedef struct {
+    uint8_t txid[32];  /* Wire-order prevout txid. */
+    uint32_t vout;
+    uint64_t satoshis;
+    uint32_t unlocking_size;
+    uint32_t sequence;
+    const uint8_t *locking_script;
+    size_t locking_script_len;
+    const uint8_t *group_key;
+    size_t group_key_len;
+} bendbsv_funding_input;
+
+typedef struct {
+    uint64_t satoshis;
+    const uint8_t *locking_script;
+    size_t locking_script_len;
+} bendbsv_recipient;
+
+typedef struct {
+    uint32_t version;
+    uint32_t locktime;
+    uint32_t sat_per_kb;
+    uint64_t dust_floor;
+    uint8_t max_attempts;
+    uint8_t has_change;
+    const uint8_t *change_script;
+    size_t change_script_len;
+    const uint8_t *secret;
+    size_t secret_len;
+    const bendbsv_funding_input *sources;
+    size_t source_count;
+    const bendbsv_recipient *recipients;
+    size_t recipient_count;
+} bendbsv_build_tx_request;
+
+typedef struct {
+    uint64_t fee;
+    uint64_t change;
+    uint64_t input_total;
+    uint64_t output_total;
+    uint32_t signed_size;
+} bendbsv_build_tx_result;
+
 /*
  * worker must be the trusted absolute path of the installed bendbsv-worker.
  * All inputs are borrowed and must remain readable and stable for the call.
- * A pointer to a zero-length byte or array input may be null. Options and
- * result must be non-null. The writable result must not overlap any input.
- * Result is written only on BENDBSV_OK. Calls may run on separate threads.
- * The caller must leave the adapter's child processes available for waitpid.
- * Each call has a 5 second monotonic deadline. Raw inspection checks wire
- * structure. Receipt callers authenticate the anchor, finality and terms.
+ * A pointer to a zero-length byte or array input may be null. Outputs must
+ * be non-null and must not overlap any input. Outputs are written only on
+ * BENDBSV_OK (except *out_len on BENDBSV_BUFFER_TOO_SMALL where provided).
+ * Calls may run on separate threads. The caller must leave the adapter's
+ * child processes available for waitpid. Each call has a 5 second monotonic
+ * deadline.
  */
+
+/* --- BRC-12 & BRC-67 (ABI v1 baseline) --- */
 bendbsv_status bendbsv_inspect_raw_tx(const char *worker, const uint8_t *raw,
-                                    size_t raw_len, bendbsv_result *result);
+                                      size_t raw_len, bendbsv_result *result);
 bendbsv_status bendbsv_verify_receipt(const char *worker, const uint8_t *receipt,
-                                     size_t receipt_len,
-                                     const bendbsv_receipt_options *options,
-                                     bendbsv_result *result);
+                                      size_t receipt_len,
+                                      const bendbsv_receipt_options *options,
+                                      bendbsv_result *result);
+
+/* --- BRC-9 / BRC-62 general SPV package verification --- */
+bendbsv_status bendbsv_verify_spv(const char *worker, const uint8_t *pkg,
+                                  size_t pkg_len,
+                                  const bendbsv_spv_options *options,
+                                  bendbsv_result *result);
+
+/* --- Hashing, secp256k1 keys, RFC 6979 ECDSA, BRC-42, HMAC & BRC-2 AES-GCM --- */
+bendbsv_status bendbsv_hash(const char *worker, uint8_t alg,
+                            const uint8_t *data, size_t data_len,
+                            uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_public_key_from_private(const char *worker,
+                                               const uint8_t priv[32],
+                                               uint8_t pub_out[33]);
+bendbsv_status bendbsv_ecdsa_sign(const char *worker,
+                                  const uint8_t digest[32],
+                                  const uint8_t priv[32], uint8_t low_s,
+                                  uint8_t *der_out, size_t der_cap,
+                                  size_t *der_len);
+bendbsv_status bendbsv_ecdsa_verify(const char *worker,
+                                    const uint8_t digest[32],
+                                    const uint8_t *der_sig, size_t der_len,
+                                    const uint8_t *pub_sec, size_t pub_len,
+                                    uint8_t low_s);
+bendbsv_status bendbsv_brc42_derive_private(const char *worker,
+                                            const uint8_t priv[32],
+                                            const uint8_t *pub_sec, size_t pub_len,
+                                            const uint8_t *invoice, size_t invoice_len,
+                                            uint8_t child_priv_out[32]);
+bendbsv_status bendbsv_brc42_derive_public(const char *worker,
+                                           const uint8_t priv[32],
+                                           const uint8_t *pub_sec, size_t pub_len,
+                                           const uint8_t *invoice, size_t invoice_len,
+                                           uint8_t child_pub_out[33]);
+bendbsv_status bendbsv_hmac_sha256(const char *worker,
+                                   const uint8_t *key, size_t key_len,
+                                   const uint8_t *data, size_t data_len,
+                                   uint8_t mac_out[32]);
+bendbsv_status bendbsv_aes_gcm_encrypt(const char *worker,
+                                       const uint8_t *key, size_t key_len,
+                                       const uint8_t *iv, size_t iv_len,
+                                       const uint8_t *aad, size_t aad_len,
+                                       const uint8_t *pt, size_t pt_len,
+                                       uint8_t tag_out[16],
+                                       uint8_t *ct_out, size_t ct_cap);
+bendbsv_status bendbsv_aes_gcm_decrypt(const char *worker,
+                                       const uint8_t *key, size_t key_len,
+                                       const uint8_t *iv, size_t iv_len,
+                                       const uint8_t *aad, size_t aad_len,
+                                       const uint8_t tag[16],
+                                       const uint8_t *ct, size_t ct_len,
+                                       uint8_t *pt_out, size_t pt_cap);
+
+/* --- BRC-32 HD keys & BRC-75 / BIP-39 mnemonics (NUL-terminated strings on C side) --- */
+bendbsv_status bendbsv_hd_master(const char *worker,
+                                 const uint8_t *seed, size_t seed_len,
+                                 char *xprv_out, size_t xprv_cap,
+                                 size_t *xprv_len);
+bendbsv_status bendbsv_hd_derive_child(const char *worker,
+                                       const char *key_b58, uint32_t index,
+                                       char *child_out, size_t child_cap,
+                                       size_t *child_len);
+bendbsv_status bendbsv_hd_neuter(const char *worker, const char *xprv_b58,
+                                 char *xpub_out, size_t xpub_cap,
+                                 size_t *xpub_len);
+bendbsv_status bendbsv_mnemonic_from_entropy(const char *worker,
+                                             const uint8_t *entropy,
+                                             size_t entropy_len,
+                                             char *mnemonic_out,
+                                             size_t mnemonic_cap,
+                                             size_t *mnemonic_len);
+bendbsv_status bendbsv_seed_from_mnemonic(const char *worker,
+                                          const char *mnemonic,
+                                          const uint8_t *passphrase,
+                                          size_t passphrase_len,
+                                          uint8_t seed_out[64]);
+bendbsv_status bendbsv_brc75_key_from_mnemonic(const char *worker,
+                                               const char *mnemonic,
+                                               const uint8_t *passphrase,
+                                               size_t passphrase_len,
+                                               uint8_t key_out[32]);
+
+/* --- BRC-16 P2PKH scripts & BRC-106 ASM --- */
+bendbsv_status bendbsv_p2pkh_lock_script(const char *worker,
+                                         const uint8_t hash160[20],
+                                         uint8_t script_out[25]);
+bendbsv_status bendbsv_p2pkh_unlock_script(const char *worker,
+                                           const uint8_t *der_sig, size_t der_len,
+                                           uint8_t sighash_type,
+                                           const uint8_t *pub_sec, size_t pub_len,
+                                           uint8_t *script_out, size_t script_cap,
+                                           size_t *script_len);
+bendbsv_status bendbsv_asm_encode(const char *worker,
+                                  const uint8_t *script, size_t script_len,
+                                  char *asm_out, size_t asm_cap,
+                                  size_t *asm_len);
+bendbsv_status bendbsv_asm_decode(const char *worker, const char *asm_text,
+                                  uint8_t *script_out, size_t script_cap,
+                                  size_t *script_len);
+
+/* --- BIP-143/FORKID sighash & BRC-221 transaction builder --- */
+bendbsv_status bendbsv_sighash_digest(const char *worker,
+                                      const uint8_t *raw_tx, size_t raw_len,
+                                      uint32_t input_index,
+                                      uint64_t source_satoshis,
+                                      const uint8_t *subscript,
+                                      size_t subscript_len,
+                                      uint32_t sighash_scope,
+                                      uint8_t digest_out[32]);
+bendbsv_status bendbsv_build_tx(const char *worker,
+                                const bendbsv_build_tx_request *req,
+                                bendbsv_build_tx_result *meta_out,
+                                uint8_t *raw_tx_out, size_t raw_tx_cap,
+                                size_t *raw_tx_len);
 
 #ifdef __cplusplus
 }

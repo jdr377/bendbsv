@@ -4,10 +4,34 @@
 #include "bendbsv.h"
 
 /* BSV, ABI, operation, status (zero on requests), u16 field count or length. */
-enum { FRAME_SIZE = 8, RESULT_SIZE = 40, RAW = 1, RECEIPT = 2 };
-enum { RECEIPT_FIELDS = 9, MAX_FIELDS = RECEIPT_FIELDS + BENDBSV_MAX_HEADERS };
-enum { MAX_FRAME_BYTES = BENDBSV_MAX_RECEIPT_BYTES + BENDBSV_MAX_SEQUENCES * 4
-                         + BENDBSV_MAX_HEADERS * 80 + 128 };
+enum {
+    FRAME_SIZE = 8,
+    RESULT_SIZE = 40,
+    RAW = 1,
+    RECEIPT = 2,
+    OP_HASH = 3,
+    OP_PUBKEY = 4,
+    OP_ECDSA_SIGN = 5,
+    OP_ECDSA_VERIFY = 6,
+    OP_BRC42 = 7,
+    OP_HMAC = 8,
+    OP_GCM_ENC = 9,
+    OP_GCM_DEC = 10,
+    OP_HD = 11,
+    OP_SCRIPT = 12,
+    OP_SIGHASH = 13,
+    OP_BUILD_TX = 14,
+    OP_SPV = 15
+};
+
+enum {
+    RECEIPT_FIELDS = 9,
+    SPV_FIELDS = 8,
+    BUILD_BASE_FIELDS = 4,
+    MAX_FIELDS = 384,
+    MAX_FRAME_BYTES = 65536
+};
+
 typedef struct { const uint8_t *bytes; size_t len; } field;
 
 static inline void le(uint8_t *out, size_t size, uint64_t value) {
@@ -21,6 +45,14 @@ static inline uint32_t read_le(const uint8_t *bytes, size_t size) {
     uint32_t value = 0;
     while (size) {
         value = (value << 8) | bytes[--size];
+    }
+    return value;
+}
+
+static inline uint64_t read_le64(const uint8_t *bytes) {
+    uint64_t value = 0;
+    for (size_t i = 8; i > 0; --i) {
+        value = (value << 8) | bytes[i - 1];
     }
     return value;
 }
@@ -40,11 +72,33 @@ static inline int frame_valid(const uint8_t *in, uint8_t op) {
         && in[3] == BENDBSV_ABI_VERSION && in[4] == op;
 }
 
+static inline int valid_op(uint8_t op) {
+    return op >= RAW && op <= OP_SPV;
+}
+
 static inline int domain_status(uint8_t op, uint8_t code) {
-    return code == BENDBSV_OK || code == BENDBSV_BAD_ARGUMENT
-        || code == BENDBSV_UNSUPPORTED || code == BENDBSV_RESOURCE_LIMIT
-        || (op == RAW && code >= BENDBSV_BAD_BYTE && code <= BENDBSV_NO_OUTPUT)
-        || (op == RECEIPT && code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY);
+    if (code == BENDBSV_OK || code == BENDBSV_BAD_ARGUMENT
+        || code == BENDBSV_UNSUPPORTED || code == BENDBSV_RESOURCE_LIMIT)
+        return 1;
+    if (op == RAW)
+        return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_NO_OUTPUT;
+    if (op == RECEIPT || op == OP_SPV)
+        return code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY;
+    if (op == OP_HASH || op == OP_HMAC)
+        return code == BENDBSV_BAD_BYTE;
+    if (op == OP_PUBKEY || op == OP_ECDSA_SIGN || op == OP_BRC42)
+        return code == BENDBSV_CRYPTO_INVALID;
+    if (op == OP_ECDSA_VERIFY)
+        return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_LOW_S_REQUIRED;
+    if (op == OP_GCM_ENC || op == OP_GCM_DEC)
+        return code == BENDBSV_BAD_BYTE || code == BENDBSV_AUTH_FAILED;
+    if (op == OP_HD || op == OP_SCRIPT)
+        return code == BENDBSV_INVALID_FORMAT;
+    if (op == OP_SIGHASH)
+        return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_UNSUPPORTED;
+    if (op == OP_BUILD_TX)
+        return code == BENDBSV_INSUFFICIENT_FUNDS;
+    return 0;
 }
 
 #endif

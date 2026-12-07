@@ -1,17 +1,144 @@
 import Base
-import ../../cli/verify_core.bend as Verify
-import ../../pkgs/merkle/spv.bend as Spv
-import ../../pkgs/merkle/spv_package.bend as Package
+import ../../pkgs/primitives/validated.bend as Validated
 import ../../pkgs/primitives/hash.bend as Hash
 import ../../pkgs/primitives/u64.bend as U64
-import ../../pkgs/transactions/beef_validate.bend as Graph
-import ../../pkgs/transactions/tx_bytes.bend as Tx
+import ../../pkgs/crypto/aes_gcm.bend as AesGcm
+import ../../pkgs/crypto/hmac.bend as Hmac
+import ../../pkgs/crypto/der.bend as Der
+# Keep der.bend before fe256/ecdsa/spv_package to avoid Bend 2.0.40 emitter stack overflow.
+import ../../pkgs/crypto/scalar256.bend as Scalar
+import ../../pkgs/crypto/ecdsa_limb.bend as Ecdsa
+import ../../pkgs/crypto/brc42_limb.bend as Brc42
+import ../../pkgs/protocols/hd.bend as HdProfile
+import ../../pkgs/crypto/hd.bend as Hd
+import ../../pkgs/protocols/common.bend as Common
+import ../../pkgs/protocols/asm.bend as Asm
+import ../../pkgs/script/templates.bend as Templates
+import ../../pkgs/script/sighash.bend as Sighash
 import ../../pkgs/script/interpreter.bend as Engine
+import ../../pkgs/transactions/outpoint.bend as Outpoint
+import ../../pkgs/transactions/tx_bytes.bend as Tx
+import ../../pkgs/transactions/beef_validate.bend as Graph
+import ../../pkgs/merkle/spv.bend as Spv
+import ../../pkgs/merkle/spv_package.bend as Package
+import ../../pkgs/wallet/coin_select_v1.bend as Candidates
+import ../../pkgs/wallet/tx_builder.bend as TxBuilder
+import ../../cli/verify_core.bend as Verify
 
-# Both foreign adapters call the same checked entry points. Status and result
-# bytes are the private bridge ABI, shared with the native worker.
+# Both foreign adapters (JS/ESM and C99 worker) call the same checked entry
+# points. Status byte + payload bytes form the private bridge ABI.
+#
+# Additive status codes (0..18 unchanged from ABI v1 preview):
+#   0  = OK
+#   1  = BAD_ARGUMENT
+#   2  = BAD_BYTE
+#   3  = TRUNCATED
+#   4  = TRAILING
+#   5  = NON_MINIMAL
+#   6  = TOO_LONG
+#   7  = UNSUPPORTED
+#   8  = NO_OUTPUT
+#   9  = INVALID_RECEIPT
+#   10 = UNTRUSTED_ANCHOR
+#   11 = MISSING_FINALITY_CONTEXT
+#   12 = MISSING_SPEND_EVIDENCE
+#   13 = SUBJECT_FEE_NOT_POSITIVE
+#   14 = PAYMENT_TERMS_MISMATCH
+#   15 = SCRIPT_INVALID
+#   16 = MISSING_DEPENDENCY
+#   17 = RESOURCE_LIMIT
+#   18 = FEE_BELOW_POLICY
+#   24 = CRYPTO_INVALID
+#   25 = AUTH_FAILED
+#   26 = LOW_S_REQUIRED
+#   28 = INSUFFICIENT_FUNDS
+#   29 = INVALID_FORMAT
+
+def ok_bytes(payload: +List<U32>) -> +List<U32>:
+  0 <> payload
+
 def success(id: +List<U32>, amount: +List<U32>) -> +List<U32>:
   0 <> List.append(&2, U32, id, amount)
+
+def u32_le(+v: U32) -> +List<U32>:
+  [U32.and(v, 255), U32.and(U32.shrn(v, 8n), 255), U32.and(U32.shrn(v, 16n), 255), U32.and(U32.shrn(v, 24n), 255)]
+
+def take_n(n: Nat, xs: +List<U32>) -> +List<U32>:
+  match n:
+    case 0n:
+      []
+    case 1n+k:
+      match xs:
+        case h <> t:
+          h <> take_n(k, t)
+        case Nil{}:
+          []
+
+def drop_n(n: Nat, xs: +List<U32>) -> +List<U32>:
+  match n:
+    case 0n:
+      xs
+    case 1n+k:
+      match xs:
+        case _ <> t:
+          drop_n(k, t)
+        case Nil{}:
+          []
+
+def bytes_to_string(bs: +List<U32>) -> String:
+  match bs:
+    case Nil{}:
+      SNil{}
+    case h <> t:
+      SCon{Chr{h}, bytes_to_string(t)}
+
+def rev_bytes.go(xs: +List<U32>, acc: +List<U32>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_bytes.go(t, h <> acc)
+
+def rev_bytes(xs: +List<U32>) -> +List<U32>:
+  rev_bytes.go(xs, [])
+
+def rev_strings.go(xs: +List<String>, acc: +List<String>) -> +List<String>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_strings.go(t, h <> acc)
+
+type SplitState is Data:
+  SplitState{cur: +List<U32>, acc: +List<String>}
+
+def split_spaces.flush(cur: +List<U32>, acc: +List<String>) -> +List<String>:
+  match cur:
+    case Nil{}:
+      acc
+    case _:
+      bytes_to_string(rev_bytes(cur)) <> acc
+
+def split_spaces.step(is_sp: Bool, h: U32, cur: +List<U32>, acc: +List<String>) -> SplitState:
+  match is_sp:
+    case True{}:
+      SplitState{[], split_spaces.flush(cur, acc)}
+    case False{}:
+      SplitState{h <> cur, acc}
+
+def split_spaces.go(bs: +List<U32>, st: SplitState) -> +List<String>:
+  match bs st:
+    case Nil{} SplitState{cur, acc}:
+      rev_strings.go(split_spaces.flush(cur, acc), [])
+    case +h <> t SplitState{cur, acc}:
+      split_spaces.go(t, split_spaces.step(U32.is_eq(h, 32), h, cur, acc))
+
+def split_spaces(bs: +List<U32>) -> +List<String>:
+  split_spaces.go(bs, SplitState{[], []})
+
+# ==============================================================================
+# OP 1: RAW (BRC-12 raw transaction inspection — unchanged ABI v1)
+# ==============================================================================
 
 def raw_outputs(outputs: +List<Tx.TxOutBytes>, id: +List<U32>) -> +List<U32>:
   match outputs:
@@ -20,27 +147,33 @@ def raw_outputs(outputs: +List<Tx.TxOutBytes>, id: +List<U32>) -> +List<U32>:
     case Nil{}:
       [8]
 
+def tx_wire_err(e: Tx.TxWireError) -> +List<U32>:
+  match e:
+    case Tx.BadByte{}:
+      [2]
+    case Tx.Truncated{}:
+      [3]
+    case Tx.Trailing{}:
+      [4]
+    case Tx.NonMinimal{}:
+      [5]
+    case Tx.TooLong{}:
+      [6]
+    case Tx.Unsupported{}:
+      [7]
+
 def raw_result(r: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, raw: +List<U32>) -> +List<U32>:
   match r:
     case Done{tx}:
       match tx:
         case Tx.TransactionBytes{_, _, outputs, _}:
-          # The strict decoder has accepted the exact bytes used for the ID.
           raw_outputs(outputs, Hash.hash256(raw))
     case Fail{e}:
-      match e:
-        case Tx.BadByte{}:
-          [2]
-        case Tx.Truncated{}:
-          [3]
-        case Tx.Trailing{}:
-          [4]
-        case Tx.NonMinimal{}:
-          [5]
-        case Tx.TooLong{}:
-          [6]
-        case Tx.Unsupported{}:
-          [7]
+      tx_wire_err(e)
+
+# ==============================================================================
+# OP 2 & OP 15: RECEIPT (BRC-67) and VERIFY_SPV (BRC-9/62)
+# ==============================================================================
 
 def receipt_error(e: Package.PackageError) -> +List<U32>:
   match e:
@@ -86,6 +219,13 @@ def receipt_result(r: Result<&2, &2, Package.PackageError, Package.ReceiptResult
     case Fail{e}:
       receipt_error(e)
 
+def spv_result(r: Result<&2, &2, Package.PackageError, Package.PackageResult>) -> +List<U32>:
+  match r:
+    case Done{Package.FullSpvVerified{id, total_fee}}:
+      success(id, U64.to_le_bytes(total_fee))
+    case Fail{e}:
+      receipt_error(e)
+
 def receipt_view(atomic: Bool, bytes: +List<U32>, view: Maybe<Spv.ChainView>, policy: Package.PackagePolicy, terms: Package.PaymentTerms) -> +List<U32>:
   match atomic view:
     case _ None{}:
@@ -94,6 +234,15 @@ def receipt_view(atomic: Bool, bytes: +List<U32>, view: Maybe<Spv.ChainView>, po
       receipt_result(Package.verify_atomic_receipt(bytes, chain, policy, terms))
     case False{} Some{chain}:
       receipt_result(Package.verify_beef_receipt(bytes, chain, policy, terms))
+
+def spv_view(atomic: Bool, bytes: +List<U32>, view: Maybe<Spv.ChainView>, policy: Package.PackagePolicy) -> +List<U32>:
+  match atomic view:
+    case _ None{}:
+      [9]
+    case True{} Some{chain}:
+      spv_result(Package.verify_atomic_spv(bytes, chain, policy))
+    case False{} Some{chain}:
+      spv_result(Package.verify_beef_spv(bytes, chain, policy))
 
 def unpack_sequences(bytes: +List<U32>) -> +List<U32>:
   match bytes:
@@ -113,10 +262,612 @@ def receipt_fields(bytes: +List<U32>, meta: +List<U32>, base: Maybe<U64.U64>, an
     case _ _ _ _ _ _:
       [1]
 
+def spv_fields(bytes: +List<U32>, meta: +List<U32>, base: Maybe<U64.U64>, anchor: Maybe<U64.U64>, anchor_id: +List<U32>, fee: Maybe<U64.U64>, height: Maybe<U64.U64>, mtp: Maybe<U64.U64>, headers: +List<+List<U32>>) -> +List<U32>:
+  match meta base anchor fee height mtp:
+    case [mode, has_anchor, has_finality, flags, budget_lo, budget_hi] Some{base_value} Some{anchor_value} Some{min_fee} Some{final_height} Some{final_mtp}:
+      view = Verify.wrap_view(U32.is_eq(has_anchor, 1), base_value, anchor_value, anchor_id, headers)
+      budget = U32.to_nat(U64.reasm_word(budget_lo, budget_hi, 0, 0))
+      policy = Verify.spv_spend_policy(flags, budget, min_fee, U32.is_eq(has_finality, 1), final_height, final_mtp)
+      spv_view(U32.is_eq(mode, 1), bytes, view, policy)
+    case _ _ _ _ _ _:
+      [1]
+
+# ==============================================================================
+# OP 3: HASH (0=sha256, 1=hash256, 2=hash160, 3=ripemd160)
+# ==============================================================================
+
+def op_hash.sel(a0: Bool, a1: Bool, a2: Bool, a3: Bool, data: +List<U32>) -> +List<U32>:
+  match a0 a1 a2 a3:
+    case True{} _ _ _:
+      ok_bytes(Hash.sha256(data))
+    case _ True{} _ _:
+      ok_bytes(Hash.hash256(data))
+    case _ _ True{} _:
+      ok_bytes(Hash.hash160(data))
+    case _ _ _ True{}:
+      ok_bytes(Hash.ripemd160(data))
+    case _ _ _ _:
+      [1]
+
+def op_hash.checked(ok: Bool, +alg: U32, data: +List<U32>) -> +List<U32>:
+  match ok:
+    case False{}:
+      [2]
+    case True{}:
+      op_hash.sel(U32.is_eq(alg, 0), U32.is_eq(alg, 1), U32.is_eq(alg, 2), U32.is_eq(alg, 3), data)
+
+def op_hash(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[+alg], +data]:
+      op_hash.checked(Validated.bytes_ok(data), alg, data)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 4: PUBKEY (32-byte priv -> 33-byte compressed SEC pubkey)
+# ==============================================================================
+
+def op_pubkey.res(r: Result<&2, &2, Hd.HdError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{pub}:
+      ok_bytes(pub)
+    case Fail{_}:
+      [24]
+
+def op_pubkey(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [priv]:
+      op_pubkey.res(Hd.public_data.secret(Scalar.secret_from_bytes(priv)))
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 5: ECDSA SIGN (RFC 6979 low-S DER)
+# ==============================================================================
+
+def op_ecdsa_sign.der(r: Result<&2, &2, Der.DerError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{der_bytes}:
+      ok_bytes(der_bytes)
+    case Fail{_}:
+      [24]
+
+def op_ecdsa_sign.scalars(mr: Maybe<Scalar.Scalar256>, ms: Maybe<Scalar.Scalar256>) -> +List<U32>:
+  match mr ms:
+    case Some{rs} Some{ss}:
+      op_ecdsa_sign.der(Der.der_encode(Der.DerSig{rs, ss}))
+    case _ _:
+      [24]
+
+def op_ecdsa_sign.res(r: Result<&2, &2, Ecdsa.EcdsaSignError, Ecdsa.EcdsaSignature>) -> +List<U32>:
+  match r:
+    case Done{Ecdsa.EcdsaSignature{rb, sb}}:
+      op_ecdsa_sign.scalars(Scalar.secret_from_bytes(rb), Scalar.secret_from_bytes(sb))
+    case Fail{Ecdsa.ResourceLimit{}}:
+      [17]
+    case Fail{_}:
+      [24]
+
+def op_ecdsa_sign.flag(ok: Bool, low_s: Bool, digest: +List<U32>, priv: +List<U32>) -> +List<U32>:
+  match ok:
+    case True{}:
+      op_ecdsa_sign.res(Ecdsa.ecdsa_sign(digest, priv, low_s))
+    case False{}:
+      [1]
+
+def op_ecdsa_sign(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[+low_s], digest, priv]:
+      op_ecdsa_sign.flag(U32.is_eq(low_s, 0) || U32.is_eq(low_s, 1), U32.is_eq(low_s, 1), digest, priv)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 6: ECDSA VERIFY (strict DER + optional low-S policy)
+# ==============================================================================
+
+def op_ecdsa_verify.res(r: Result<&2, &2, Ecdsa.EcdsaLimbError, Bool>) -> +List<U32>:
+  match r:
+    case Done{True{}}:
+      [0, 1]
+    case Done{False{}}:
+      [24]
+    case Fail{Ecdsa.LowSPolicy{}}:
+      [26]
+    case Fail{_}:
+      [24]
+
+def op_ecdsa_verify.parsed(low_s: Bool, digest: +List<U32>, pub_sec: +List<U32>, parsed: Result<&2, &2, Der.DerError, Der.DerSignature>) -> +List<U32>:
+  match parsed:
+    case Fail{_}:
+      [24]
+    case Done{Der.DerSig{r, s}}:
+      op_ecdsa_verify.res(Ecdsa.ecdsa_verify(digest, Scalar.scalar_to_be_bytes(r), Scalar.scalar_to_be_bytes(s), pub_sec, low_s))
+
+def op_ecdsa_verify.flag(ok: Bool, low_s: Bool, digest: +List<U32>, der_sig: +List<U32>, pub_sec: +List<U32>) -> +List<U32>:
+  match ok:
+    case True{}:
+      op_ecdsa_verify.parsed(low_s, digest, pub_sec, Der.der_parse(der_sig))
+    case False{}:
+      [1]
+
+def op_ecdsa_verify(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[+low_s], digest, der_sig, pub_sec]:
+      op_ecdsa_verify.flag(U32.is_eq(low_s, 0) || U32.is_eq(low_s, 1), U32.is_eq(low_s, 1), digest, der_sig, pub_sec)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 7: BRC-42 KEY DERIVATION (0=private, 1=public)
+# ==============================================================================
+
+def op_brc42.res(r: Result<&2, &2, Brc42.Brc42Error, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{out}:
+      ok_bytes(out)
+    case Fail{_}:
+      [24]
+
+def op_brc42.sel(m0: Bool, m1: Bool, priv: +List<U32>, pub_sec: +List<U32>, invoice: +List<U32>) -> +List<U32>:
+  match m0 m1:
+    case True{} _:
+      op_brc42.res(Brc42.brc42_child_private(priv, pub_sec, invoice))
+    case _ True{}:
+      op_brc42.res(Brc42.brc42_child_public(priv, pub_sec, invoice))
+    case _ _:
+      [1]
+
+def op_brc42(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[+mode], priv, pub_sec, invoice]:
+      op_brc42.sel(U32.is_eq(mode, 0), U32.is_eq(mode, 1), priv, pub_sec, invoice)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 8: HMAC-SHA256
+# ==============================================================================
+
+def op_hmac.checked(ok: Bool, key: +List<U32>, data: +List<U32>) -> +List<U32>:
+  match ok:
+    case False{}:
+      [2]
+    case True{}:
+      ok_bytes(Hmac.hmac_sha256(key, data))
+
+def op_hmac(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [+key, +data]:
+      op_hmac.checked(Validated.bytes_ok(key) && Validated.bytes_ok(data), key, data)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 9 & OP 10: AES-GCM ENCRYPT / DECRYPT (BRC-2)
+# ==============================================================================
+
+def op_gcm_err(e: AesGcm.GcmError) -> +List<U32>:
+  match e:
+    case AesGcm.BadByte{}:
+      [2]
+    case AesGcm.AuthenticationFailed{}:
+      [25]
+    case _:
+      [1]
+
+def op_gcm_enc.res(r: Result<&2, &2, AesGcm.GcmError, AesGcm.GcmBundle>) -> +List<U32>:
+  match r:
+    case Done{AesGcm.GcmBundle{ct, tag}}:
+      ok_bytes(List.append(&2, U32, tag, ct))
+    case Fail{e}:
+      op_gcm_err(e)
+
+def op_gcm_enc(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [key, iv, aad, pt]:
+      op_gcm_enc.res(AesGcm.aes_gcm_encrypt(pt, iv, key, aad))
+    case _:
+      [1]
+
+def op_gcm_dec.res(r: Result<&2, &2, AesGcm.GcmError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{pt}:
+      ok_bytes(pt)
+    case Fail{e}:
+      op_gcm_err(e)
+
+def op_gcm_dec(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [key, iv, aad, tag, ct]:
+      op_gcm_dec.res(AesGcm.aes_gcm_decrypt(ct, tag, iv, key, aad))
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 11: HD & MNEMONIC (BRC-32 / BRC-75)
+# ==============================================================================
+
+def op_hd.str(r: Result<&2, &2, Hd.HdError, String>) -> +List<U32>:
+  match r:
+    case Done{s}:
+      ok_bytes(HdProfile.codepoints(s))
+    case Fail{_}:
+      [29]
+
+def op_hd.key(r: Result<&2, &2, Hd.HdError, HdProfile.ExtendedKey>) -> +List<U32>:
+  match r:
+    case Done{k}:
+      op_hd.str(Hd.encode_base58check(k))
+    case Fail{_}:
+      [29]
+
+def op_hd.derive(index: U32, r: Result<&2, &2, Hd.HdError, HdProfile.ExtendedKey>) -> +List<U32>:
+  match r:
+    case Done{k}:
+      op_hd.key(Hd.derive_child(k, index))
+    case Fail{_}:
+      [29]
+
+def op_hd.neuter(r: Result<&2, &2, Hd.HdError, HdProfile.ExtendedKey>) -> +List<U32>:
+  match r:
+    case Done{k}:
+      op_hd.key(Hd.neuter(k))
+    case Fail{_}:
+      [29]
+
+def op_hd.words(r: Result<&2, &2, Hd.HdError, +List<String>>) -> +List<U32>:
+  match r:
+    case Done{ws}:
+      ok_bytes(HdProfile.codepoints(Hd.mnemonic_sentence(ws)))
+    case Fail{_}:
+      [29]
+
+def op_hd.bytes(r: Result<&2, &2, Hd.HdError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{bs}:
+      ok_bytes(bs)
+    case Fail{_}:
+      [29]
+
+def op_hd.one(s0: Bool, s2: Bool, s3: Bool, a: +List<U32>) -> +List<U32>:
+  match s0 s2 s3:
+    case True{} _ _:
+      op_hd.key(Hd.master(a))
+    case _ True{} _:
+      op_hd.neuter(Hd.decode_base58check(bytes_to_string(a)))
+    case _ _ True{}:
+      op_hd.words(Hd.mnemonic_from_entropy(a))
+    case _ _ _:
+      [1]
+
+def op_hd.two(s1: Bool, s4: Bool, s5: Bool, a: +List<U32>, b: +List<U32>) -> +List<U32>:
+  match s1 s4 s5:
+    case True{} _ _:
+      match b:
+        case [i0, i1, i2, i3]:
+          op_hd.derive(U64.reasm_word(i0, i1, i2, i3), Hd.decode_base58check(bytes_to_string(a)))
+        case _:
+          [1]
+    case _ True{} _:
+      op_hd.bytes(Hd.seed_from_mnemonic_nfkd(split_spaces(a), b))
+    case _ _ True{}:
+      op_hd.bytes(Hd.brc75_key_from_mnemonic_nfkd(split_spaces(a), b))
+    case _ _ _:
+      [1]
+
+def op_hd(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[+subop], a]:
+      op_hd.one(U32.is_eq(subop, 0), U32.is_eq(subop, 2), U32.is_eq(subop, 3), a)
+    case [[+subop], a, b]:
+      op_hd.two(U32.is_eq(subop, 1), U32.is_eq(subop, 4), U32.is_eq(subop, 5), a, b)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 12: SCRIPT TOOL (BRC-16 / BRC-106)
+# ==============================================================================
+
+def op_script.lock(r: Result<&2, &2, Common.Diagnostic, Templates.Hash160>) -> +List<U32>:
+  match r:
+    case Done{h}:
+      ok_bytes(Templates.p2pkh_lock_bytes(Templates.P2pkhLock{h}))
+    case Fail{_}:
+      [29]
+
+def op_script.unlock_bytes(r: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{bs}:
+      ok_bytes(bs)
+    case Fail{_}:
+      [29]
+
+def op_script.unlock(sighash_type: U32, rsig: Result<&2, &2, Der.DerError, Der.DerSignature>, rpub: Result<&2, &2, Common.Diagnostic, Templates.SecPubKey>) -> +List<U32>:
+  match rsig rpub:
+    case Done{sig} Done{pub}:
+      op_script.unlock_bytes(Templates.p2pkh_unlock_bytes(Templates.P2pkhUnlock{sig, sighash_type, pub}))
+    case _ _:
+      [29]
+
+def op_script.asm_enc(r: Result<&2, &2, Asm.AsmError, String>) -> +List<U32>:
+  match r:
+    case Done{s}:
+      ok_bytes(HdProfile.codepoints(s))
+    case Fail{_}:
+      [29]
+
+def op_script.asm_dec(r: Result<&2, &2, Asm.AsmError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{bs}:
+      ok_bytes(bs)
+    case Fail{_}:
+      [29]
+
+def op_script.one(s0: Bool, s2: Bool, s3: Bool, a: +List<U32>) -> +List<U32>:
+  match s0 s2 s3:
+    case True{} _ _:
+      op_script.lock(Templates.make_hash160(a))
+    case _ True{} _:
+      op_script.asm_enc(Asm.asm_encode(a))
+    case _ _ True{}:
+      op_script.asm_dec(Asm.asm_decode(bytes_to_string(a)))
+    case _ _ _:
+      [1]
+
+def op_script.unlock_sel(is1: Bool, sh_type: U32, der_sig: +List<U32>, pub_sec: +List<U32>) -> +List<U32>:
+  match is1:
+    case True{}:
+      op_script.unlock(sh_type, Der.der_parse(der_sig), Templates.make_sec_pubkey(pub_sec))
+    case False{}:
+      [1]
+
+def op_script(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[+subop], a]:
+      op_script.one(U32.is_eq(subop, 0), U32.is_eq(subop, 2), U32.is_eq(subop, 3), a)
+    case [[+subop], [sh_type], der_sig, pub_sec]:
+      op_script.unlock_sel(U32.is_eq(subop, 1), sh_type, der_sig, pub_sec)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 13: SIGHASH DIGEST (BIP-143 / FORKID)
+# ==============================================================================
+
+def map_sh_inputs(xs: +List<Tx.TxInBytes>) -> +List<Sighash.Input>:
+  match xs:
+    case Nil{}:
+      []
+    case Tx.TxInBytes{Outpoint.Outpoint{txid, vout}, _, seq} <> rest:
+      Sighash.Input{txid, vout, seq} <> map_sh_inputs(rest)
+
+def map_sh_outputs.join(msat: Maybe<U64.U64>, script: +List<U32>, mrest: Maybe<&2, +List<Sighash.Output>>) -> Maybe<&2, +List<Sighash.Output>>:
+  match msat mrest:
+    case Some{sat} Some{tail}:
+      Some{Sighash.Output{sat, script} <> tail}
+    case _ _:
+      None{}
+
+def map_sh_outputs(xs: +List<Tx.TxOutBytes>) -> Maybe<&2, +List<Sighash.Output>>:
+  match xs:
+    case Nil{}:
+      Some{[]}
+    case Tx.TxOutBytes{sat_bs, script} <> rest:
+      map_sh_outputs.join(U64.from_le_bytes(sat_bs), script, map_sh_outputs(rest))
+
+def op_sighash.res(r: Result<&2, &2, Sighash.SighashError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{digest}:
+      ok_bytes(digest)
+    case Fail{_}:
+      [1]
+
+def op_sighash.outs(ver: U32, lock: U32, ins: +List<Tx.TxInBytes>, idx: U32, scope: U32, sat: U64.U64, subscript: +List<U32>, mouts: Maybe<&2, +List<Sighash.Output>>) -> +List<U32>:
+  match mouts:
+    case None{}:
+      [1]
+    case Some{sh_outs}:
+      op_sighash.res(Sighash.sighash_digest(ver, lock, map_sh_inputs(ins), sh_outs, idx, subscript, sat, scope))
+
+def op_sighash.tx(idx: U32, scope: U32, sat: U64.U64, subscript: +List<U32>, parsed: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>) -> +List<U32>:
+  match parsed:
+    case Fail{e}:
+      tx_wire_err(e)
+    case Done{Tx.TransactionBytes{ver, ins, outs, lock}}:
+      op_sighash.outs(ver, lock, ins, idx, scope, sat, subscript, map_sh_outputs(outs))
+
+def op_sighash.checked(msat: Maybe<U64.U64>, sub_ok: Bool, idx: U32, scope: U32, subscript: +List<U32>, raw_tx: +List<U32>) -> +List<U32>:
+  match msat sub_ok:
+    case Some{sat} True{}:
+      op_sighash.tx(idx, scope, sat, subscript, Tx.deserialize_checked(raw_tx))
+    case _ _:
+      [1]
+
+def op_sighash(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[i0, i1, i2, i3, s0, s1, s2, s3], sat_bs, +subscript, raw_tx]:
+      op_sighash.checked(U64.from_le_bytes(sat_bs), Validated.bytes_ok(subscript), U64.reasm_word(i0, i1, i2, i3), U64.reasm_word(s0, s1, s2, s3), subscript, raw_tx)
+    case _:
+      [1]
+
+# ==============================================================================
+# OP 14: BUILD TX (BRC-221 deterministic coin selection + unsigned draft)
+# ==============================================================================
+
+type ParsedSources is Data:
+  ParsedSources{sources: +List<TxBuilder.FundingInput>, rest: +List<+List<U32>>}
+
+def parse_one_source.tail(txid: +List<U32>, after32: +List<U32>, lock: +List<U32>, grp: +List<U32>) -> Maybe<&2, TxBuilder.FundingInput>:
+  match after32:
+    case v0 <> v1 <> v2 <> v3 <> s0 <> s1 <> s2 <> s3 <> s4 <> s5 <> s6 <> s7 <> u0 <> u1 <> u2 <> u3 <> q0 <> q1 <> q2 <> q3 <> Nil{}:
+      vout = U64.reasm_word(v0, v1, v2, v3)
+      slo = U64.reasm_word(s0, s1, s2, s3)
+      shi = U64.reasm_word(s4, s5, s6, s7)
+      ulen = U64.reasm_word(u0, u1, u2, u3)
+      seq = U64.reasm_word(q0, q1, q2, q3)
+      Some{TxBuilder.FundingInput{Candidates.Cand{txid, vout, U64.U64{slo, shi}, grp}, lock, ulen, seq}}
+    case _:
+      None{}
+
+def parse_one_source.go(ok: Bool, +meta: +List<U32>, lock: +List<U32>, grp: +List<U32>) -> Maybe<&2, TxBuilder.FundingInput>:
+  match ok:
+    case False{}:
+      None{}
+    case True{}:
+      parse_one_source.tail(take_n(32n, meta), drop_n(32n, meta), lock, grp)
+
+def parse_one_source(+meta: +List<U32>, lock: +List<U32>, grp: +List<U32>) -> Maybe<&2, TxBuilder.FundingInput>:
+  parse_one_source.go(Validated.count_at_least(52n, meta) && Validated.rest_is_nil(Validated.drop_n(52n, meta)), meta, lock, grp)
+
+def parse_sources.join(msrc: Maybe<&2, TxBuilder.FundingInput>, mrest: Maybe<&2, ParsedSources>) -> Maybe<&2, ParsedSources>:
+  match msrc mrest:
+    case Some{src} Some{ParsedSources{srcs, rest}}:
+      Some{ParsedSources{src <> srcs, rest}}
+    case _ _:
+      None{}
+
+def parse_sources(n: Nat, fields: +List<+List<U32>>) -> Maybe<&2, ParsedSources>:
+  match n:
+    case 0n:
+      Some{ParsedSources{[], fields}}
+    case 1n+k:
+      match fields:
+        case meta <> lock <> grp <> tail:
+          parse_sources.join(parse_one_source(meta, lock, grp), parse_sources(k, tail))
+        case _:
+          None{}
+
+def parse_recipients.join(msat: Maybe<U64.U64>, lock: +List<U32>, mrest: Maybe<&2, +List<TxBuilder.Recipient>>) -> Maybe<&2, +List<TxBuilder.Recipient>>:
+  match msat mrest:
+    case Some{sat} Some{rcps}:
+      Some{TxBuilder.Recipient{sat, lock} <> rcps}
+    case _ _:
+      None{}
+
+def parse_recipients(n: Nat, fields: +List<+List<U32>>) -> Maybe<&2, +List<TxBuilder.Recipient>>:
+  match n:
+    case 0n:
+      match fields:
+        case Nil{}:
+          Some{[]}
+        case _:
+          None{}
+    case 1n+k:
+      match fields:
+        case sat_bs <> lock <> tail:
+          parse_recipients.join(U64.from_le_bytes(sat_bs), lock, parse_recipients(k, tail))
+        case _:
+          None{}
+
+def op_build_tx.res(r: Result<&2, &2, TxBuilder.BuildError, TxBuilder.Draft>) -> +List<U32>:
+  match r:
+    case Done{TxBuilder.Draft{raw, _, in_tot, out_tot, fee, signed_size, change}}:
+      h1 = List.append(&2, U32, U64.to_le_bytes(fee), U64.to_le_bytes(change))
+      h2 = List.append(&2, U32, U64.to_le_bytes(in_tot), U64.to_le_bytes(out_tot))
+      hdr = List.append(&2, U32, List.append(&2, U32, h1, h2), u32_le(signed_size))
+      ok_bytes(List.append(&2, U32, hdr, Tx.serialize(raw)))
+    case Fail{TxBuilder.SelectionFailed{_}}:
+      [28]
+    case Fail{TxBuilder.FundingLimit{}}:
+      [28]
+    case Fail{TxBuilder.SizeLimit{}}:
+      [17]
+    case Fail{_}:
+      [1]
+
+def op_build_tx.change(has_change: Bool, script: +List<U32>) -> Maybe<&2, +List<U32>>:
+  match has_change:
+    case True{}:
+      Some{script}
+    case False{}:
+      None{}
+
+def op_build_tx.rcps(policy: TxBuilder.BuildPolicy, secret: +List<U32>, srcs: +List<TxBuilder.FundingInput>, mrcps: Maybe<&2, +List<TxBuilder.Recipient>>) -> +List<U32>:
+  match mrcps:
+    case None{}:
+      [1]
+    case Some{rcps}:
+      op_build_tx.res(TxBuilder.build(secret, srcs, rcps, policy))
+
+def op_build_tx.srcs(policy: TxBuilder.BuildPolicy, secret: +List<U32>, n_rcp: Nat, msrcs: Maybe<&2, ParsedSources>) -> +List<U32>:
+  match msrcs:
+    case None{}:
+      [1]
+    case Some{ParsedSources{srcs, rest}}:
+      op_build_tx.rcps(policy, secret, srcs, parse_recipients(n_rcp, rest))
+
+def op_build_tx(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [v0, v1, v2, v3, l0, l1, l2, l3, r0, r1, r2, r3, d0, d1, d2, d3, d4, d5, d6, d7, max_att, has_chg] <> secret <> change_script <> [ns0, ns1, nr0, nr1] <> tail:
+      ver = U64.reasm_word(v0, v1, v2, v3)
+      lock = U64.reasm_word(l0, l1, l2, l3)
+      rate = U64.reasm_word(r0, r1, r2, r3)
+      dlo = U64.reasm_word(d0, d1, d2, d3)
+      dhi = U64.reasm_word(d4, d5, d6, d7)
+      chg = op_build_tx.change(U32.is_eq(has_chg, 1), change_script)
+      n_src = U32.to_nat(U64.reasm_word(ns0, ns1, 0, 0))
+      n_rcp = U32.to_nat(U64.reasm_word(nr0, nr1, 0, 0))
+      op_build_tx.srcs(TxBuilder.BuildPolicy{ver, lock, rate, U64.U64{dlo, dhi}, chg, U32.to_nat(max_att)}, secret, n_rcp, parse_sources(n_src, tail))
+    case _:
+      [1]
+
+# ==============================================================================
+# Tagged Wave 1 dispatcher (op = 3..15)
+# ==============================================================================
+
+def op_verify_spv(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case bytes <> meta <> base <> anchor <> anchor_id <> fee <> height <> mtp <> headers:
+      spv_fields(bytes, meta, U64.from_le_bytes(base), U64.from_le_bytes(anchor), anchor_id, U64.from_le_bytes(fee), U64.from_le_bytes(height), U64.from_le_bytes(mtp), headers)
+    case _:
+      [1]
+
+def dispatch_op.hi(b9: Bool, b10: Bool, b11: Bool, b12: Bool, b13: Bool, b14: Bool, b15: Bool, args: +List<+List<U32>>) -> +List<U32>:
+  match b9 b10 b11 b12 b13 b14 b15:
+    case True{} _ _ _ _ _ _:
+      op_gcm_enc(args)
+    case _ True{} _ _ _ _ _:
+      op_gcm_dec(args)
+    case _ _ True{} _ _ _ _:
+      op_hd(args)
+    case _ _ _ True{} _ _ _:
+      op_script(args)
+    case _ _ _ _ True{} _ _:
+      op_sighash(args)
+    case _ _ _ _ _ True{} _:
+      op_build_tx(args)
+    case _ _ _ _ _ _ True{}:
+      op_verify_spv(args)
+    case _ _ _ _ _ _ _:
+      [7]
+
+def dispatch_op.lo(b3: Bool, b4: Bool, b5: Bool, b6: Bool, b7: Bool, b8: Bool, +op: U32, args: +List<+List<U32>>) -> +List<U32>:
+  match b3 b4 b5 b6 b7 b8:
+    case True{} _ _ _ _ _:
+      op_hash(args)
+    case _ True{} _ _ _ _:
+      op_pubkey(args)
+    case _ _ True{} _ _ _:
+      op_ecdsa_sign(args)
+    case _ _ _ True{} _ _:
+      op_ecdsa_verify(args)
+    case _ _ _ _ True{} _:
+      op_brc42(args)
+    case _ _ _ _ _ True{}:
+      op_hmac(args)
+    case _ _ _ _ _ _:
+      dispatch_op.hi(U32.is_eq(op, 9), U32.is_eq(op, 10), U32.is_eq(op, 11), U32.is_eq(op, 12), U32.is_eq(op, 13), U32.is_eq(op, 14), U32.is_eq(op, 15), args)
+
+def dispatch_op(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
+  dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
+
 def consumer_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case [+raw]:
       raw_result(Tx.deserialize_checked(raw), raw)
+    case [66, 83, 86, +op] <> args:
+      dispatch_op(op, args)
     case bytes <> meta <> base <> anchor <> anchor_id <> fee <> height <> mtp <> sequences <> headers:
       receipt_fields(bytes, meta, U64.from_le_bytes(base), U64.from_le_bytes(anchor), anchor_id, U64.from_le_bytes(fee), U64.from_le_bytes(height), U64.from_le_bytes(mtp), sequences, headers)
     case _:

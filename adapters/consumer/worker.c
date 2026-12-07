@@ -13,15 +13,35 @@ static bool read_exact(void *out, size_t len) {
     return fread(out, 1, len, stdin) == len;
 }
 
+static bool valid_count(uint8_t op, size_t count) {
+    if (count > MAX_FIELDS) return false;
+    switch (op) {
+        case RAW: return count == 1;
+        case RECEIPT: return count >= RECEIPT_FIELDS && count <= RECEIPT_FIELDS + BENDBSV_MAX_HEADERS;
+        case OP_HASH: return count == 2;
+        case OP_PUBKEY: return count == 1;
+        case OP_ECDSA_SIGN: return count == 3;
+        case OP_ECDSA_VERIFY: return count == 4;
+        case OP_BRC42: return count == 4;
+        case OP_HMAC: return count == 2;
+        case OP_GCM_ENC: return count == 4;
+        case OP_GCM_DEC: return count == 5;
+        case OP_HD: return count == 2 || count == 3;
+        case OP_SCRIPT: return count == 2 || count == 4;
+        case OP_SIGHASH: return count == 4;
+        case OP_BUILD_TX: return count >= BUILD_BASE_FIELDS;
+        case OP_SPV: return count >= SPV_FIELDS && count <= SPV_FIELDS + BENDBSV_MAX_HEADERS;
+        default: return false;
+    }
+}
+
 static bool read_request(uint8_t *op, field *fields, size_t *count, uint8_t *body) {
     uint8_t head[FRAME_SIZE];
     if (!read_exact(head, sizeof head)) return false;
     *op = head[4];
     *count = read_le(head + 6, 2);
-    if (!frame_valid(head, *op) || head[5] != 0 ||
-        (*op != RAW && *op != RECEIPT) ||
-        (*op == RAW && *count != 1) ||
-        (*op == RECEIPT && (*count < RECEIPT_FIELDS || *count > MAX_FIELDS))) return false;
+    if (!valid_op(*op) || !frame_valid(head, *op) || head[5] != 0 || !valid_count(*op, *count))
+        return false;
 
     size_t used = 0;
     for (size_t i = 0; i < *count; ++i) {
@@ -37,17 +57,71 @@ static bool read_request(uint8_t *op, field *fields, size_t *count, uint8_t *bod
 
 static bool valid_fields(uint8_t op, const field *fields, size_t count) {
     if (op == RAW) return fields[0].len <= BENDBSV_MAX_RAW_BYTES;
-    if (fields[0].len > BENDBSV_MAX_RECEIPT_BYTES || fields[1].len != 11 ||
-        fields[2].len != 8 || fields[3].len != 8 || fields[4].len != 32 ||
-        fields[5].len != 8 || fields[6].len != 8 || fields[7].len != 8 ||
-        fields[8].len > BENDBSV_MAX_SEQUENCES * 4 || fields[8].len % 4 != 0) return false;
-    const uint8_t *meta = fields[1].bytes;
-    if (meta[0] > 1 || meta[1] > 1 || meta[2] > 1 || meta[3] > 1 || meta[4] > 63 ||
-        read_le(meta + 5, 2) > BENDBSV_MAX_SCRIPT_WORK ||
-        (!meta[3] && fields[8].len != 0)) return false;
-    for (size_t i = RECEIPT_FIELDS; i < count; ++i)
-        if (fields[i].len != 80) return false;
-    return true;
+    if (op == RECEIPT) {
+        if (fields[0].len > BENDBSV_MAX_RECEIPT_BYTES || fields[1].len != 11 ||
+            fields[2].len != 8 || fields[3].len != 8 || fields[4].len != 32 ||
+            fields[5].len != 8 || fields[6].len != 8 || fields[7].len != 8 ||
+            fields[8].len > BENDBSV_MAX_SEQUENCES * 4 || fields[8].len % 4 != 0) return false;
+        const uint8_t *meta = fields[1].bytes;
+        if (meta[0] > 1 || meta[1] > 1 || meta[2] > 1 || meta[3] > 1 || meta[4] > 63 ||
+            read_le(meta + 5, 2) > BENDBSV_MAX_SCRIPT_WORK ||
+            (!meta[3] && fields[8].len != 0)) return false;
+        for (size_t i = RECEIPT_FIELDS; i < count; ++i)
+            if (fields[i].len != 80) return false;
+        return true;
+    }
+    if (op == OP_SPV) {
+        if (fields[0].len > BENDBSV_MAX_RECEIPT_BYTES || fields[1].len != 6 ||
+            fields[2].len != 8 || fields[3].len != 8 || fields[4].len != 32 ||
+            fields[5].len != 8 || fields[6].len != 8 || fields[7].len != 8) return false;
+        const uint8_t *meta = fields[1].bytes;
+        if (meta[0] > 1 || meta[1] > 1 || meta[2] > 1 || meta[3] > 63 ||
+            read_le(meta + 4, 2) > BENDBSV_MAX_SCRIPT_WORK) return false;
+        for (size_t i = SPV_FIELDS; i < count; ++i)
+            if (fields[i].len != 80) return false;
+        return true;
+    }
+    if (op == OP_HASH) return fields[0].len == 1 && fields[0].bytes[0] <= 3 && fields[1].len <= BENDBSV_MAX_DATA_BYTES;
+    if (op == OP_PUBKEY) return fields[0].len == 32;
+    if (op == OP_ECDSA_SIGN) return fields[0].len == 1 && fields[0].bytes[0] <= 1 && fields[1].len == 32 && fields[2].len == 32;
+    if (op == OP_ECDSA_VERIFY)
+        return fields[0].len == 1 && fields[0].bytes[0] <= 1 && fields[1].len == 32 &&
+               fields[2].len <= 80 && (fields[3].len == 33 || fields[3].len == 65);
+    if (op == OP_BRC42)
+        return fields[0].len == 1 && fields[0].bytes[0] <= 1 && fields[1].len == 32 &&
+               (fields[2].len == 33 || fields[2].len == 65) && fields[3].len <= BENDBSV_MAX_DATA_BYTES;
+    if (op == OP_HMAC) return fields[0].len <= BENDBSV_MAX_DATA_BYTES && fields[1].len <= BENDBSV_MAX_DATA_BYTES;
+    if (op == OP_GCM_ENC)
+        return fields[0].len <= 32 && fields[1].len <= BENDBSV_MAX_DATA_BYTES &&
+               fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len <= BENDBSV_MAX_DATA_BYTES;
+    if (op == OP_GCM_DEC)
+        return fields[0].len <= 32 && fields[1].len <= BENDBSV_MAX_DATA_BYTES &&
+               fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len == 16 &&
+               fields[4].len <= BENDBSV_MAX_DATA_BYTES;
+    if (op == OP_HD) {
+        if (fields[0].len != 1 || fields[0].bytes[0] > 5) return false;
+        for (size_t i = 1; i < count; ++i)
+            if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
+        return true;
+    }
+    if (op == OP_SCRIPT) {
+        if (fields[0].len != 1 || fields[0].bytes[0] > 3) return false;
+        for (size_t i = 1; i < count; ++i)
+            if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
+        return true;
+    }
+    if (op == OP_SIGHASH)
+        return fields[0].len == 8 && fields[1].len == 8 &&
+               fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len <= BENDBSV_MAX_RAW_BYTES;
+    if (op == OP_BUILD_TX) {
+        if (fields[0].len != 22 || fields[1].len > BENDBSV_MAX_DATA_BYTES ||
+            fields[2].len > BENDBSV_MAX_DATA_BYTES || fields[3].len != 4) return false;
+        size_t n_src = read_le(fields[3].bytes, 2);
+        size_t n_rcp = read_le(fields[3].bytes + 2, 2);
+        if (n_src > BENDBSV_MAX_BUILD_SOURCES || n_rcp > BENDBSV_MAX_BUILD_RECIPIENTS) return false;
+        return count == BUILD_BASE_FIELDS + n_src * 3 + n_rcp * 2;
+    }
+    return false;
 }
 
 static Term cons_term(Env env, Term head, Term tail) {
@@ -57,13 +131,21 @@ static Term cons_term(Env env, Term head, Term tail) {
     return rfc_seal(env, term_ctr(CID_Con, at));
 }
 
-static Term input_terms(Env env, const field *fields, size_t count) {
+static Term bytes_term(Env env, const uint8_t *bytes, size_t len) {
+    Term out = term_pak(CID_Nil, 0);
+    while (len) out = cons_term(env, bytes[--len], out);
+    return out;
+}
+
+static Term input_terms(Env env, uint8_t op, const field *fields, size_t count) {
     Term input = term_pak(CID_Nil, 0);
     while (count) {
         field entry = fields[--count];
-        Term bytes = term_pak(CID_Nil, 0);
-        while (entry.len) bytes = cons_term(env, entry.bytes[--entry.len], bytes);
-        input = cons_term(env, bytes, input);
+        input = cons_term(env, bytes_term(env, entry.bytes, entry.len), input);
+    }
+    if (op >= OP_HASH) {
+        uint8_t tag[4] = {'B', 'S', 'V', op};
+        input = cons_term(env, bytes_term(env, tag, sizeof tag), input);
     }
     return input;
 }
@@ -78,14 +160,33 @@ static bool take_byte(Env env, Term *list, uint8_t *byte) {
     return true;
 }
 
+static bool is_nil(Term list) {
+    return term_tag(list) == TAG_PAK && term_aux(list) == CID_Nil;
+}
+
 static bool write_reply(Env env, uint8_t op, Term list) {
-    uint8_t reply[FRAME_SIZE + RESULT_SIZE];
+    uint8_t reply[FRAME_SIZE + BENDBSV_MAX_REPLY_BYTES];
     uint8_t status;
     if (!take_byte(env, &list, &status) || !domain_status(op, status)) return false;
-    size_t count = status == BENDBSV_OK ? RESULT_SIZE : 0;
-    for (size_t i = 0; i < count; ++i)
-        if (!take_byte(env, &list, &reply[FRAME_SIZE + i])) return false;
-    if (term_tag(list) != TAG_PAK || term_aux(list) != CID_Nil) return false;
+
+    size_t count = 0;
+    if (status == BENDBSV_OK) {
+        if (op == RAW || op == RECEIPT || op == OP_SPV) {
+            count = RESULT_SIZE;
+            for (size_t i = 0; i < count; ++i)
+                if (!take_byte(env, &list, &reply[FRAME_SIZE + i])) return false;
+            if (!is_nil(list)) return false;
+        } else {
+            while (!is_nil(list)) {
+                if (count >= BENDBSV_MAX_REPLY_BYTES) return false;
+                if (!take_byte(env, &list, &reply[FRAME_SIZE + count])) return false;
+                ++count;
+            }
+        }
+    } else {
+        if (!is_nil(list)) return false;
+    }
+
     frame(reply, op, status, count);
     size_t size = FRAME_SIZE + count;
     return fwrite(reply, 1, size, stdout) == size && fflush(stdout) == 0;
@@ -102,7 +203,7 @@ int main(void) {
     io_stk = pool_stack();
     Env env = {corpus, ALC[0]};
     u64 call = task_node(env, FID_consumer_eval, TERM_HOLE, 0, 0);
-    env.mem[call] = input_terms(env, fields, count);
+    env.mem[call] = input_terms(env, op, fields, count);
     Term result = corpus_eval(env.mem, term_tsk(FID_consumer_eval, call));
     return write_reply(env, op, result) ? 0 : 1;
 }

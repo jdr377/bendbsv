@@ -2,10 +2,32 @@ import core from './consumer_core.mjs';
 
 export const ABI_VERSION = 1;
 export const limits = Object.freeze({
-  rawBytes: 8192, receiptBytes: 8192, headers: 128, sequences: 1024, scriptWork: 4096,
+  rawBytes: 8192,
+  receiptBytes: 8192,
+  dataBytes: 8192,
+  replyBytes: 16384,
+  headers: 128,
+  sequences: 1024,
+  scriptWork: 4096,
+  buildSources: 64,
+  buildRecipients: 64,
 });
 export const scriptFlags = Object.freeze({
   forkId: 1, chronicle: 2, nullfail: 4, lowS: 8, nullDummy: 16, ignoreChronicle: 32,
+});
+export const sighashFlags = Object.freeze({
+  all: 0x01,
+  none: 0x02,
+  single: 0x03,
+  chronicle: 0x20,
+  forkId: 0x40,
+  anyoneCanPay: 0x80,
+});
+export const hashAlgorithms = Object.freeze({
+  sha256: 0,
+  hash256: 1,
+  hash160: 2,
+  ripemd160: 3,
 });
 
 const statuses = [
@@ -13,14 +35,37 @@ const statuses = [
   'unsupported', 'no-output', 'invalid-receipt', 'untrusted-anchor', 'missing-finality-context',
   'missing-spend-evidence', 'subject-fee-not-positive', 'payment-terms-mismatch',
   'script-invalid', 'missing-dependency', 'resource-limit', 'fee-below-policy',
+  'worker-start-failed', 'worker-failed', 'worker-protocol', 'worker-deadline', 'runtime-failed',
+  'crypto-invalid', 'auth-failed', 'low-s-required', 'buffer-too-small',
+  'insufficient-funds', 'invalid-format',
 ];
+
+const OP_HASH = 3;
+const OP_PUBKEY = 4;
+const OP_ECDSA_SIGN = 5;
+const OP_ECDSA_VERIFY = 6;
+const OP_BRC42 = 7;
+const OP_HMAC = 8;
+const OP_GCM_ENC = 9;
+const OP_GCM_DEC = 10;
+const OP_HD = 11;
+const OP_SCRIPT = 12;
+const OP_SIGHASH = 13;
+const OP_BUILD_TX = 14;
+const OP_SPV = 15;
+
+const utf8Enc = new TextEncoder();
+const utf8Dec = new TextDecoder('utf-8', { fatal: true });
+
 const failed = (code) => ({ status: statuses[code] });
 const runtimeFailed = () => ({ status: 'runtime-failed' });
 const isBytes = (value, width) => value instanceof Uint8Array
   && !(value.buffer instanceof SharedArrayBuffer)
   && (width === undefined || value.length === width);
+const isU8 = (value) => Number.isInteger(value) && value >= 0 && value <= 0xff;
 const isU32 = (value) => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
 const isU64 = (value) => typeof value === 'bigint' && value >= 0n && value <= 0xffffffffffffffffn;
+const isPubSec = (value) => isBytes(value, 33) || isBytes(value, 65);
 
 function list(items, map) {
   let tail = { $: 'Nil' };
@@ -30,41 +75,90 @@ function list(items, map) {
   return tail;
 }
 
-function run(fields, amountField) {
-  try {
-    let value = core.consumer_eval(list(fields, (field) => list(field)));
-    if (value.$ !== 'Con') return runtimeFailed();
-    const code = value.head;
-    value = value.tail;
-    if (code !== 0) {
-      const receipt = amountField === 'subjectFeeLE';
-      const allowed = code === 1 || code === 7 || code === 17
-        || (receipt ? code >= 9 && code <= 18 : code >= 2 && code <= 8);
-      return allowed && value.$ === 'Nil' ? failed(code) : runtimeFailed();
-    }
-    const bytes = new Uint8Array(40);
-    for (let i = 0; i < bytes.length; ++i) {
-      if (value.$ !== 'Con' || !isU32(value.head) || value.head > 255) return runtimeFailed();
-      bytes[i] = value.head;
-      value = value.tail;
-    }
-    if (value.$ !== 'Nil') return runtimeFailed();
-    return { status: 'ok', txid: bytes.slice(0, 32), [amountField]: bytes.slice(32) };
-  } catch {
-    return runtimeFailed();
-  }
-}
-
-export function inspectRawTx(raw) {
-  if (!isBytes(raw)) return failed(1);
-  if (raw.length > limits.rawBytes) return failed(17);
-  return run([raw], 'amountLE');
+function u32Bytes(word) {
+  const out = new Uint8Array(4);
+  new DataView(out.buffer).setUint32(0, word, true);
+  return out;
 }
 
 function u64Bytes(word) {
   const out = new Uint8Array(8);
   new DataView(out.buffer).setBigUint64(0, word, true);
   return out;
+}
+
+function readU64LE(bytes, offset) {
+  return new DataView(bytes.buffer, bytes.byteOffset + offset, 8).getBigUint64(0, true);
+}
+
+function readU32LE(bytes, offset) {
+  return new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, true);
+}
+
+function domainStatusAllowed(op, code) {
+  if (code === 1 || code === 7 || code === 17) return true;
+  if (op === 1) return code >= 2 && code <= 8;
+  if (op === 2 || op === OP_SPV) return code >= 9 && code <= 18;
+  if (op === OP_HASH || op === OP_HMAC) return code === 2;
+  if (op === OP_PUBKEY || op === OP_ECDSA_SIGN || op === OP_BRC42) return code === 24;
+  if (op === OP_ECDSA_VERIFY) return code === 24 || code === 26;
+  if (op === OP_GCM_ENC || op === OP_GCM_DEC) return code === 2 || code === 25;
+  if (op === OP_HD || op === OP_SCRIPT) return code === 29;
+  if (op === OP_SIGHASH) return code >= 2 && code <= 7;
+  if (op === OP_BUILD_TX) return code === 28;
+  return false;
+}
+
+function drainBytes(node, exactLen) {
+  const out = [];
+  let cur = node;
+  while (cur.$ === 'Con') {
+    if (!isU32(cur.head) || cur.head > 255 || out.length >= limits.replyBytes) return null;
+    out.push(cur.head);
+    cur = cur.tail;
+  }
+  if (cur.$ !== 'Nil') return null;
+  if (exactLen !== null && out.length !== exactLen) return null;
+  return Uint8Array.from(out);
+}
+
+function callBridge(op, fields, exactLen = null) {
+  try {
+    const wire = op >= OP_HASH ? [new Uint8Array([66, 83, 86, op]), ...fields] : fields;
+    let value = core.consumer_eval(list(wire, (field) => list(field)));
+    if (!value || value.$ !== 'Con') return { ok: false, res: runtimeFailed() };
+    const code = value.head;
+    value = value.tail;
+    if (code !== 0) {
+      return {
+        ok: false,
+        res: domainStatusAllowed(op, code) && value.$ === 'Nil' ? failed(code) : runtimeFailed(),
+      };
+    }
+    const payload = drainBytes(value, exactLen);
+    if (payload === null) return { ok: false, res: runtimeFailed() };
+    return { ok: true, payload };
+  } catch {
+    return { ok: false, res: runtimeFailed() };
+  }
+}
+
+function decodeUtf8(bytes) {
+  try {
+    return utf8Dec.decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/* --- BRC-12 & BRC-67 (ABI v1 baseline) --- */
+
+export function inspectRawTx(raw) {
+  if (!isBytes(raw)) return failed(1);
+  if (raw.length > limits.rawBytes) return failed(17);
+  const r = callBridge(1, [raw], 40);
+  if (!r.ok) return r.res;
+  return { status: 'ok', txid: r.payload.slice(0, 32), amountLE: r.payload.slice(32) };
 }
 
 export function verifyReceipt(bytes, options) {
@@ -84,7 +178,6 @@ export function verifyReceipt(bytes, options) {
       || (sequences !== null && sequences.length > limits.sequences)
       || scriptWork > limits.scriptWork) return failed(17);
 
-  // Iteration also checks sparse arrays. Bend lists copy all wire inputs.
   for (const header of headers) if (!isBytes(header, 80)) return failed(1);
   if (sequences !== null) {
     for (const sequence of sequences) if (!isU32(sequence)) return failed(1);
@@ -98,9 +191,302 @@ export function verifyReceipt(bytes, options) {
   const sequenceBytes = new Uint8Array((sequences?.length ?? 0) * 4);
   const sequenceView = new DataView(sequenceBytes.buffer);
   sequences?.forEach((sequence, i) => sequenceView.setUint32(i * 4, sequence, true));
-  return run([
+  const r = callBridge(2, [
     bytes, meta, u64Bytes(baseHeight), u64Bytes(anchor?.height ?? 0n),
     anchor?.id ?? new Uint8Array(32), u64Bytes(minimumFee), u64Bytes(finality?.height ?? 0n),
     u64Bytes(finality?.medianTimePast ?? 0n), sequenceBytes, ...headers,
-  ], 'subjectFeeLE');
+  ], 40);
+  if (!r.ok) return r.res;
+  return { status: 'ok', txid: r.payload.slice(0, 32), subjectFeeLE: r.payload.slice(32) };
+}
+
+/* --- BRC-9 / BRC-62 general SPV --- */
+
+export function verifySpv(bytes, options) {
+  if (!isBytes(bytes) || !options || typeof options !== 'object') return failed(1);
+  const { mode, baseHeight, anchor = null, headers, flags, scriptWork, minimumFee,
+    finality = null } = options;
+  if ((mode !== 'beef' && mode !== 'atomic') || !isU64(baseHeight)
+      || (anchor !== null && (!isU64(anchor.height) || !isBytes(anchor.id, 32)))
+      || !Array.isArray(headers) || !isU32(flags) || flags > 63
+      || !isU32(scriptWork) || !isU64(minimumFee)
+      || (finality !== null && (!isU64(finality.height) || !isU64(finality.medianTimePast)))) return failed(1);
+  if (bytes.length > limits.receiptBytes || headers.length > limits.headers
+      || scriptWork > limits.scriptWork) return failed(17);
+  for (const header of headers) if (!isBytes(header, 80)) return failed(1);
+
+  const meta = new Uint8Array(6);
+  meta.set([Number(mode === 'atomic'), Number(anchor !== null), Number(finality !== null), flags]);
+  new DataView(meta.buffer).setUint16(4, scriptWork, true);
+  const r = callBridge(OP_SPV, [
+    bytes, meta, u64Bytes(baseHeight), u64Bytes(anchor?.height ?? 0n),
+    anchor?.id ?? new Uint8Array(32), u64Bytes(minimumFee), u64Bytes(finality?.height ?? 0n),
+    u64Bytes(finality?.medianTimePast ?? 0n), ...headers,
+  ], 40);
+  if (!r.ok) return r.res;
+  return { status: 'ok', txid: r.payload.slice(0, 32), totalFeeLE: r.payload.slice(32) };
+}
+
+/* --- Hashing --- */
+
+export function hash(algorithm, data) {
+  const alg = typeof algorithm === 'string' ? hashAlgorithms[algorithm] : algorithm;
+  if (!Number.isInteger(alg) || alg < 0 || alg > 3 || !isBytes(data)) return failed(1);
+  if (data.length > limits.dataBytes) return failed(17);
+  const expected = alg <= 1 ? 32 : 20;
+  const r = callBridge(OP_HASH, [new Uint8Array([alg]), data], expected);
+  return r.ok ? { status: 'ok', digest: r.payload } : r.res;
+}
+
+export const sha256 = (data) => hash(0, data);
+export const hash256 = (data) => hash(1, data);
+export const hash160 = (data) => hash(2, data);
+export const ripemd160 = (data) => hash(3, data);
+
+/* --- Keys, ECDSA (RFC 6979) & BRC-42 --- */
+
+export function publicKeyFromPrivate(priv) {
+  if (!isBytes(priv, 32)) return failed(1);
+  const r = callBridge(OP_PUBKEY, [priv], 33);
+  return r.ok ? { status: 'ok', publicKey: r.payload } : r.res;
+}
+
+export function ecdsaSign(digest, priv, options = {}) {
+  if (!isBytes(digest, 32) || !isBytes(priv, 32) || !options || typeof options !== 'object') return failed(1);
+  const lowS = options.lowS ?? true;
+  if (typeof lowS !== 'boolean') return failed(1);
+  const r = callBridge(OP_ECDSA_SIGN, [new Uint8Array([Number(lowS)]), digest, priv]);
+  return r.ok ? { status: 'ok', signature: r.payload } : r.res;
+}
+
+export function ecdsaVerify(digest, derSig, pubSec, options = {}) {
+  if (!isBytes(digest, 32) || !isBytes(derSig) || derSig.length === 0
+      || !isPubSec(pubSec) || !options || typeof options !== 'object') return failed(1);
+  const lowS = options.lowS ?? true;
+  if (typeof lowS !== 'boolean') return failed(1);
+  if (derSig.length > 80) return failed(24);
+  const r = callBridge(OP_ECDSA_VERIFY, [new Uint8Array([Number(lowS)]), digest, derSig, pubSec], 1);
+  if (!r.ok) return r.res;
+  return r.payload[0] === 1 ? { status: 'ok', valid: true } : runtimeFailed();
+}
+
+export function brc42DerivePrivate(priv, counterpartyPubSec, invoice) {
+  const inv = typeof invoice === 'string' ? utf8Enc.encode(invoice) : invoice;
+  if (!isBytes(priv, 32) || !isPubSec(counterpartyPubSec) || !isBytes(inv)) return failed(1);
+  if (inv.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_BRC42, [new Uint8Array([0]), priv, counterpartyPubSec, inv], 32);
+  return r.ok ? { status: 'ok', privateKey: r.payload } : r.res;
+}
+
+export function brc42DerivePublic(priv, counterpartyPubSec, invoice) {
+  const inv = typeof invoice === 'string' ? utf8Enc.encode(invoice) : invoice;
+  if (!isBytes(priv, 32) || !isPubSec(counterpartyPubSec) || !isBytes(inv)) return failed(1);
+  if (inv.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_BRC42, [new Uint8Array([1]), priv, counterpartyPubSec, inv], 33);
+  return r.ok ? { status: 'ok', publicKey: r.payload } : r.res;
+}
+
+/* --- HMAC-SHA256 & BRC-2 AES-GCM --- */
+
+export function hmacSha256(key, data) {
+  if (!isBytes(key) || !isBytes(data)) return failed(1);
+  if (key.length > limits.dataBytes || data.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_HMAC, [key, data], 32);
+  return r.ok ? { status: 'ok', mac: r.payload } : r.res;
+}
+
+export function aesGcmEncrypt(key, iv, aad, plaintext) {
+  if (!isBytes(key) || (key.length !== 16 && key.length !== 24 && key.length !== 32)
+      || !isBytes(iv) || iv.length === 0 || !isBytes(aad) || !isBytes(plaintext)) return failed(1);
+  if (iv.length > limits.dataBytes || aad.length > limits.dataBytes
+      || plaintext.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_GCM_ENC, [key, iv, aad, plaintext], 16 + plaintext.length);
+  if (!r.ok) return r.res;
+  return { status: 'ok', tag: r.payload.slice(0, 16), ciphertext: r.payload.slice(16) };
+}
+
+export function aesGcmDecrypt(key, iv, aad, tag, ciphertext) {
+  if (!isBytes(key) || (key.length !== 16 && key.length !== 24 && key.length !== 32)
+      || !isBytes(iv) || iv.length === 0 || !isBytes(aad) || !isBytes(tag, 16)
+      || !isBytes(ciphertext)) return failed(1);
+  if (iv.length > limits.dataBytes || aad.length > limits.dataBytes
+      || ciphertext.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_GCM_DEC, [key, iv, aad, tag, ciphertext], ciphertext.length);
+  return r.ok ? { status: 'ok', plaintext: r.payload } : r.res;
+}
+
+/* --- BRC-32 HD Keys & BRC-75 / BIP-39 Mnemonics --- */
+
+export function hdMaster(seed) {
+  if (!isBytes(seed)) return failed(1);
+  if (seed.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_HD, [new Uint8Array([0]), seed]);
+  if (!r.ok) return r.res;
+  const xprv = decodeUtf8(r.payload);
+  return xprv !== null ? { status: 'ok', xprv } : runtimeFailed();
+}
+
+export function hdDeriveChild(keyB58, index) {
+  if (typeof keyB58 !== 'string' || !isU32(index)) return failed(1);
+  const keyBytes = utf8Enc.encode(keyB58);
+  if (keyBytes.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_HD, [new Uint8Array([1]), keyBytes, u32Bytes(index)]);
+  if (!r.ok) return r.res;
+  const key = decodeUtf8(r.payload);
+  return key !== null ? { status: 'ok', key } : runtimeFailed();
+}
+
+export function hdNeuter(xprvB58) {
+  if (typeof xprvB58 !== 'string') return failed(1);
+  const keyBytes = utf8Enc.encode(xprvB58);
+  if (keyBytes.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_HD, [new Uint8Array([2]), keyBytes]);
+  if (!r.ok) return r.res;
+  const xpub = decodeUtf8(r.payload);
+  return xpub !== null ? { status: 'ok', xpub } : runtimeFailed();
+}
+
+export function mnemonicFromEntropy(entropy) {
+  if (!isBytes(entropy)) return failed(1);
+  if (entropy.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_HD, [new Uint8Array([3]), entropy]);
+  if (!r.ok) return r.res;
+  const mnemonic = decodeUtf8(r.payload);
+  return mnemonic !== null ? { status: 'ok', mnemonic } : runtimeFailed();
+}
+
+export function seedFromMnemonic(mnemonic, passphrase = new Uint8Array(0)) {
+  const pass = typeof passphrase === 'string' ? utf8Enc.encode(passphrase.normalize('NFKD')) : passphrase;
+  if (typeof mnemonic !== 'string' || !isBytes(pass)) return failed(1);
+  const mnBytes = utf8Enc.encode(mnemonic);
+  if (mnBytes.length > limits.dataBytes || pass.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_HD, [new Uint8Array([4]), mnBytes, pass], 64);
+  return r.ok ? { status: 'ok', seed: r.payload } : r.res;
+}
+
+export function brc75KeyFromMnemonic(mnemonic, passphrase = new Uint8Array(0)) {
+  const pass = typeof passphrase === 'string' ? utf8Enc.encode(passphrase.normalize('NFKD')) : passphrase;
+  if (typeof mnemonic !== 'string' || !isBytes(pass)) return failed(1);
+  const mnBytes = utf8Enc.encode(mnemonic);
+  if (mnBytes.length > limits.dataBytes || pass.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_HD, [new Uint8Array([5]), mnBytes, pass], 32);
+  return r.ok ? { status: 'ok', privateKey: r.payload } : r.res;
+}
+
+/* --- BRC-16 P2PKH Scripts & BRC-106 ASM --- */
+
+export function p2pkhLockScript(pubKeyHash) {
+  if (!isBytes(pubKeyHash, 20)) return failed(1);
+  const r = callBridge(OP_SCRIPT, [new Uint8Array([0]), pubKeyHash], 25);
+  return r.ok ? { status: 'ok', script: r.payload } : r.res;
+}
+
+export function p2pkhUnlockScript(derSig, sighashType, pubSec) {
+  if (!isBytes(derSig) || derSig.length === 0 || !isU8(sighashType) || !isPubSec(pubSec)) return failed(1);
+  if (derSig.length > 80) return failed(29);
+  const r = callBridge(OP_SCRIPT, [new Uint8Array([1]), new Uint8Array([sighashType]), derSig, pubSec]);
+  return r.ok ? { status: 'ok', script: r.payload } : r.res;
+}
+
+export function asmEncode(script) {
+  if (!isBytes(script)) return failed(1);
+  if (script.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_SCRIPT, [new Uint8Array([2]), script]);
+  if (!r.ok) return r.res;
+  const asm = decodeUtf8(r.payload);
+  return asm !== null ? { status: 'ok', asm } : runtimeFailed();
+}
+
+export function asmDecode(asmText) {
+  if (typeof asmText !== 'string') return failed(1);
+  const bytes = utf8Enc.encode(asmText);
+  if (bytes.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_SCRIPT, [new Uint8Array([3]), bytes]);
+  return r.ok ? { status: 'ok', script: r.payload } : r.res;
+}
+
+/* --- BIP-143/FORKID Sighash & BRC-221 Transaction Builder --- */
+
+export function sighashDigest(rawTx, options) {
+  if (!isBytes(rawTx) || !options || typeof options !== 'object') return failed(1);
+  const { inputIndex, sourceSatoshis, subscript, sighashScope = 0x41 } = options;
+  if (!isU32(inputIndex) || !isU64(sourceSatoshis) || !isBytes(subscript) || !isU32(sighashScope)) return failed(1);
+  if (rawTx.length > limits.rawBytes || subscript.length > limits.dataBytes) return failed(17);
+  const meta = new Uint8Array(8);
+  const view = new DataView(meta.buffer);
+  view.setUint32(0, inputIndex, true);
+  view.setUint32(4, sighashScope, true);
+  const r = callBridge(OP_SIGHASH, [meta, u64Bytes(sourceSatoshis), subscript, rawTx], 32);
+  return r.ok ? { status: 'ok', digest: r.payload } : r.res;
+}
+
+export function buildTx(request) {
+  if (!request || typeof request !== 'object') return failed(1);
+  const {
+    version = 1,
+    locktime = 0,
+    satPerKb,
+    dustFloor,
+    maxAttempts = 8,
+    changeScript = null,
+    secret,
+    sources,
+    recipients,
+  } = request;
+  if (!isU32(version) || !isU32(locktime) || !isU32(satPerKb) || !isU64(dustFloor)
+      || !isU8(maxAttempts) || (changeScript !== null && !isBytes(changeScript))
+      || !isBytes(secret) || !Array.isArray(sources) || !Array.isArray(recipients)) return failed(1);
+  if (sources.length > limits.buildSources || recipients.length > limits.buildRecipients
+      || secret.length > limits.dataBytes
+      || (changeScript !== null && changeScript.length > limits.dataBytes)) return failed(17);
+
+  const meta = new Uint8Array(22);
+  const mv = new DataView(meta.buffer);
+  mv.setUint32(0, version, true);
+  mv.setUint32(4, locktime, true);
+  mv.setUint32(8, satPerKb, true);
+  mv.setBigUint64(12, dustFloor, true);
+  meta[20] = maxAttempts;
+  meta[21] = Number(changeScript !== null);
+
+  const counts = new Uint8Array(4);
+  const cv = new DataView(counts.buffer);
+  cv.setUint16(0, sources.length, true);
+  cv.setUint16(2, recipients.length, true);
+
+  const fields = [meta, secret, changeScript ?? new Uint8Array(0), counts];
+  for (const s of sources) {
+    if (!s || typeof s !== 'object' || !isBytes(s.txid, 32) || !isU32(s.vout)
+        || !isU64(s.satoshis) || !isU32(s.unlockingSize)
+        || !isU32(s.sequence ?? 0xffffffff) || !isBytes(s.lockingScript)
+        || !isBytes(s.groupKey ?? new Uint8Array(0))) return failed(1);
+    const groupKey = s.groupKey ?? new Uint8Array(0);
+    if (s.lockingScript.length > limits.dataBytes || groupKey.length > limits.dataBytes) return failed(17);
+    const sm = new Uint8Array(52);
+    sm.set(s.txid, 0);
+    const sv = new DataView(sm.buffer);
+    sv.setUint32(32, s.vout, true);
+    sv.setBigUint64(36, s.satoshis, true);
+    sv.setUint32(44, s.unlockingSize, true);
+    sv.setUint32(48, s.sequence ?? 0xffffffff, true);
+    fields.push(sm, s.lockingScript, groupKey);
+  }
+  for (const rcp of recipients) {
+    if (!rcp || typeof rcp !== 'object' || !isU64(rcp.satoshis) || !isBytes(rcp.lockingScript)) return failed(1);
+    if (rcp.lockingScript.length > limits.dataBytes) return failed(17);
+    fields.push(u64Bytes(rcp.satoshis), rcp.lockingScript);
+  }
+
+  const r = callBridge(OP_BUILD_TX, fields);
+  if (!r.ok) return r.res;
+  if (r.payload.length < 36) return runtimeFailed();
+  return {
+    status: 'ok',
+    fee: readU64LE(r.payload, 0),
+    change: readU64LE(r.payload, 8),
+    inputTotal: readU64LE(r.payload, 16),
+    outputTotal: readU64LE(r.payload, 24),
+    signedSize: readU32LE(r.payload, 32),
+    rawTx: r.payload.slice(36),
+  };
 }

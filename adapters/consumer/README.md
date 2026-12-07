@@ -1,60 +1,70 @@
-# C and JavaScript consumer preview
+# C99 and JavaScript/TypeScript Consumer Bridge (ABI v1 — Wave 1)
 
-The preview exposes raw transaction inspection (BRC-12) and strict receipt verification (BRC-67). Both consumers call the same Bend checks. The receipt operation accepts BEEF or Atomic BEEF with caller-supplied chain trust, Script policy, finality context and payment terms. It returns the checked subject ID and fee.
+A **zero-dependency** JS/TS ESM (`@bendbsv/core` + `consumer.d.ts`) and pure C99 (`bendbsv.h` + `libbendbsv.a` + `bendbsv-worker`) consumer surface backed by a single checked Bend core ([bridge.bend](bridge.bend)).
 
-## Build and exercise it
+Both foreign consumers execute the exact same Bend implementations and pass byte-for-byte C/JS parity and negative-control gates.
 
-From the repository root in an x86-64 Ubuntu 24.04 shell with Bend 2.0.40, Clang 18 and Node 22:
+## Included Capabilities (Wave 1, ABI v1 Additive)
+
+| Domain | JS/TS (`consumer.*`) | C99 (`bendbsv_*`) | Standards |
+|---|---|---|---|
+| **Raw Tx & SPV** | `inspectRawTx`, `verifyReceipt`, `verifySpv` | `bendbsv_inspect_raw_tx`, `bendbsv_verify_receipt`, `bendbsv_verify_spv` | BRC-9, BRC-12, BRC-62, BRC-67 |
+| **Hashing** | `hash`, `sha256`, `hash256`, `hash160`, `ripemd160` | `bendbsv_hash` (`SHA256`, `HASH256`, `HASH160`, `RIPEMD160`) | Bitcoin / BRC |
+| **Keys & ECDSA** | `publicKeyFromPrivate`, `ecdsaSign`, `ecdsaVerify` | `bendbsv_public_key_from_private`, `bendbsv_ecdsa_sign`, `bendbsv_ecdsa_verify` | secp256k1, RFC 6979, low-S DER, BRC-3 |
+| **BRC-42 Derivation** | `brc42DerivePrivate`, `brc42DerivePublic` | `bendbsv_brc42_derive_private`, `bendbsv_brc42_derive_public` | BRC-42 |
+| **MAC & Encryption** | `hmacSha256`, `aesGcmEncrypt`, `aesGcmDecrypt` | `bendbsv_hmac_sha256`, `bendbsv_aes_gcm_encrypt`, `bendbsv_aes_gcm_decrypt` | RFC 4231, BRC-2 |
+| **HD & Mnemonics** | `hdMaster`, `hdDeriveChild`, `hdNeuter`, `mnemonicFromEntropy`, `seedFromMnemonic`, `brc75KeyFromMnemonic` | `bendbsv_hd_master`, `bendbsv_hd_derive_child`, `bendbsv_hd_neuter`, `bendbsv_mnemonic_from_entropy`, `bendbsv_seed_from_mnemonic`, `bendbsv_brc75_key_from_mnemonic` | BRC-32 / BIP-32, BRC-75 / BIP-39 |
+| **Scripts & ASM** | `p2pkhLockScript`, `p2pkhUnlockScript`, `asmEncode`, `asmDecode` | `bendbsv_p2pkh_lock_script`, `bendbsv_p2pkh_unlock_script`, `bendbsv_asm_encode`, `bendbsv_asm_decode` | BRC-16, BRC-106 |
+| **Sighash & Tx Builder** | `sighashDigest`, `buildTx` | `bendbsv_sighash_digest`, `bendbsv_build_tx` | BIP-143 / FORKID, BRC-221 |
+
+## Build and Verify
+
+From the repository root in an x86-64 Ubuntu 24.04 shell (or WSL2) with Bend 2.0.40, Clang 18, and Node 22:
 
 ```sh
-python3 adapters/consumer/build.py --out .scratch/consumer-preview
+python3 adapters/consumer/build.py --out .scratch/consumer-wave1
 python3 conformance/consumer-artifacts/verify.py \
-  --c-prefix .scratch/consumer-preview/c \
-  --js-prefix .scratch/consumer-preview/js
+  --c-prefix .scratch/consumer-wave1/c \
+  --js-prefix .scratch/consumer-wave1/js
 ```
 
-The output directory must be fresh or empty. The gate copies both packages and independent applications into a temporary directory outside the checkout, compiles the C caller against the installed header and archive, imports the package index through Node, and prints the exact outcomes. For a WSL development run with Windows Node, pass `--wsl-node` with the absolute WSL path to `node.exe`, for example `/mnt/f/nvm4w/nodejs/node.exe`. The standalone JavaScript preview contains the `consumer` export.
+For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe`.
 
-On Windows, `scripts/build.ps1 -Out <fresh-directory> -ConsumerArtifacts` builds the modular v2 index with the additive `consumer` export and installs the C package under `native/`. It runs the external gate against that index and records the result, fixture evidence and index hash in `build-report.json`. The complete trace is in `consumer-gate.log`. Both adapter build and gate honor `BSV_WSL_DISTRO` when set (defaulting to the system default WSL distribution).
+On Windows, `pwsh -NoProfile -File scripts/build.ps1 -Out .scratch/dist -ConsumerArtifacts` stages the modular v2 ESM surface with the `consumer` export and the C99 package under `native/`, runs the external gate (21 ABI v1 cases, 8 C fault controls, 4 accounting controls, plus the Wave 1 dual C/JS parity suite), and records artifact hashes in `build-report.json`. Both build and gate honor `BSV_WSL_DISTRO` when set (defaulting to the system default WSL distribution).
 
-## Call the packages
+## Using the JavaScript / TypeScript Package (0 npm dependencies)
 
-The C install contains `include/bendbsv.h`, `lib/libbendbsv.a`, and `libexec/bendbsv-worker`. Link the archive into your C99 application and pass the trusted absolute path to the matching worker. The C entry points return a typed status and write the result on success. Keep borrowed input stable and separate from result storage. The caller must permit the adapter to wait for its own children. With a process-wide child handler, leave those children for the thread that spawned them.
+The staged `js/` directory is a self-contained ESM package (`package.json`, `index.mjs`, `index.d.ts`, `esm/consumer.mjs`, `esm/consumer.d.ts`, `esm/consumer_core.mjs`) with `"dependencies": {}`:
+
+```ts
+import { consumer } from './js/index.mjs';
+
+const pub = consumer.publicKeyFromPrivate(privKey32);
+if (pub.status !== 'ok') throw new Error(pub.status);
+
+const child = consumer.brc42DerivePublic(privKey32, counterpartyPub33, '2-test-1');
+const lock = consumer.p2pkhLockScript(consumer.hash160(pub.publicKey).digest);
+```
+
+Every call returns a discriminated union (`{ status: 'ok', ... } | { status: ConsumerErrorStatus }`).
+
+## Using the C99 Package (0 external libraries)
+
+The staged `c/` install contains `include/bendbsv.h`, `lib/libbendbsv.a`, and `libexec/bendbsv-worker`. Link `libbendbsv.a` with `-pthread` into any C99/C++ application and pass the trusted absolute path to `bendbsv-worker`:
 
 ```c
 #include <bendbsv.h>
 
-bendbsv_status inspect(const char *worker, const uint8_t *wire, size_t size,
-                       bendbsv_result *result) {
-    return bendbsv_inspect_raw_tx(worker, wire, size, result);
-}
+uint8_t pub[33];
+bendbsv_status st = bendbsv_public_key_from_private(worker_path, priv32, pub);
+if (st != BENDBSV_OK) { /* handle typed error */ }
 ```
 
-Import `consumer` from the installed JavaScript `index.mjs`. The result contains a status, and on success a `Uint8Array` transaction ID in internal byte order and an eight-byte little-endian amount. The receipt result uses the field `subjectFeeLE`.
+- All inputs are borrowed; callers own output buffers (no heap allocations required).
+- Variable-length C entry points report the required size via `*out_len` and return `BENDBSV_BUFFER_TOO_SMALL` when a caller buffer is too small.
+- Each C call runs inside an isolated child worker with a 5-second monotonic deadline and clean resource reclamation (`waitpid`, zero leaked FDs).
 
-```js
-import { consumer } from './index.mjs';
+## Resource Limits & Trust Boundaries
 
-export function inspect(wire) {
-  const result = consumer.inspectRawTx(wire);
-  if (result.status !== 'ok') return result;
-  const amount = new DataView(result.amountLE.buffer).getBigUint64(0, true);
-  return { txid: result.txid, amount };
-}
-```
-
-`verifyReceipt(wire, options)` takes:
-
-| Field | Value |
-| --- | --- |
-| `mode` | `'beef'` or `'atomic'` |
-| `baseHeight`, `minimumFee` | Unsigned 64-bit `bigint` |
-| `anchor` | `{ height, id }` with a `bigint` height and a 32-byte internal-order ID, or `null` |
-| `headers` | Array of 80-byte `Uint8Array` headers |
-| `flags`, `scriptWork` | Script flags from `consumer.scriptFlags` combined with bitwise OR, and a nonnegative integer work budget per Script |
-| `finality` | `{ height, medianTimePast }` as unsigned 64-bit `bigint` values, or `null` |
-| `terms` | Optional `{ locktime, sequences }`. Locktime and sequences are unsigned 32-bit numbers. Omission uses locktime zero and all-final sequences. |
-
-The preview caps raw inputs and receipts at 8,192 bytes each, headers at 128, exact sequences at 1,024, and Script work per program at 4,096. Each C call uses a fresh child and a five-second monotonic deadline. The child reserves 8 GiB of virtual address space for the Bend CPU corpus. JavaScript runs synchronously with checked byte and Script work limits. The gate checks a raw transaction of exactly 8,192 bytes. The initial JS probe returned a runtime failure on a 16,064-byte raw transaction under the default Node stack.
-
-Raw inspection establishes wire structure. The receipt caller supplies its authenticated anchor, header view, finality context, and payment terms. The verifier checks the exact unmined subject and its fee within that context. The adapter exposes two read-only operations. [Delivery design and acceptance](../../planning/CONSUMER-ARTIFACTS.md)
+- **Limits:** `rawBytes` / `receiptBytes` / `dataBytes`: `8,192`; `replyBytes`: `16,384`; `headers`: `128`; `sequences`: `1,024`; `scriptWork`: `4,096`; `buildSources` / `buildRecipients`: `64`.
+- **Host responsibilities:** Networking, persistent state storage, OS/WebCrypto CSPRNG entropy, authenticated chain anchors/headers, clocks, and key custody remain caller inputs. See [planning/CONSUMER-ARTIFACTS.md](../../planning/CONSUMER-ARTIFACTS.md) for the delivery architecture.

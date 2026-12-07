@@ -1,0 +1,187 @@
+export declare const ABI_VERSION: 1;
+
+export declare const limits: Readonly<{
+  rawBytes: number;
+  receiptBytes: number;
+  dataBytes: number;
+  replyBytes: number;
+  headers: number;
+  sequences: number;
+  scriptWork: number;
+  buildSources: number;
+  buildRecipients: number;
+}>;
+
+export declare const scriptFlags: Readonly<{
+  forkId: 1;
+  chronicle: 2;
+  nullfail: 4;
+  lowS: 8;
+  nullDummy: 16;
+  ignoreChronicle: 32;
+}>;
+
+export declare const sighashFlags: Readonly<{
+  all: 0x01;
+  none: 0x02;
+  single: 0x03;
+  chronicle: 0x20;
+  forkId: 0x40;
+  anyoneCanPay: 0x80;
+}>;
+
+export declare const hashAlgorithms: Readonly<{
+  sha256: 0;
+  hash256: 1;
+  hash160: 2;
+  ripemd160: 3;
+}>;
+
+export type ConsumerErrorStatus =
+  | 'bad-argument'
+  | 'bad-byte'
+  | 'truncated'
+  | 'trailing'
+  | 'non-minimal'
+  | 'too-long'
+  | 'unsupported'
+  | 'no-output'
+  | 'invalid-receipt'
+  | 'untrusted-anchor'
+  | 'missing-finality-context'
+  | 'missing-spend-evidence'
+  | 'subject-fee-not-positive'
+  | 'payment-terms-mismatch'
+  | 'script-invalid'
+  | 'missing-dependency'
+  | 'resource-limit'
+  | 'fee-below-policy'
+  | 'worker-start-failed'
+  | 'worker-failed'
+  | 'worker-protocol'
+  | 'worker-deadline'
+  | 'runtime-failed'
+  | 'crypto-invalid'
+  | 'auth-failed'
+  | 'low-s-required'
+  | 'buffer-too-small'
+  | 'insufficient-funds'
+  | 'invalid-format';
+
+export type ConsumerFailure = { status: ConsumerErrorStatus };
+
+export type ConsumerResult<T extends Record<string, unknown>> =
+  | ({ status: 'ok' } & T)
+  | ConsumerFailure;
+
+export interface ChainAnchor {
+  height: bigint;
+  id: Uint8Array;
+}
+
+export interface FinalityContext {
+  height: bigint;
+  medianTimePast: bigint;
+}
+
+export interface PaymentTerms {
+  locktime?: number;
+  sequences?: number[] | null;
+}
+
+export interface SpvOptions {
+  mode: 'beef' | 'atomic';
+  baseHeight: bigint;
+  anchor?: ChainAnchor | null;
+  headers: Uint8Array[];
+  flags: number;
+  scriptWork: number;
+  minimumFee: bigint;
+  finality?: FinalityContext | null;
+}
+
+export interface ReceiptOptions extends SpvOptions {
+  terms?: PaymentTerms | null;
+}
+
+export type HashAlgorithm = 'sha256' | 'hash256' | 'hash160' | 'ripemd160' | 0 | 1 | 2 | 3;
+
+export interface EcdsaOptions {
+  lowS?: boolean;
+}
+
+export interface SighashOptions {
+  inputIndex: number;
+  sourceSatoshis: bigint;
+  subscript: Uint8Array;
+  sighashScope?: number;
+}
+
+export interface FundingInput {
+  txid: Uint8Array;
+  vout: number;
+  satoshis: bigint;
+  unlockingSize: number;
+  sequence?: number;
+  lockingScript: Uint8Array;
+  groupKey?: Uint8Array;
+}
+
+export interface Recipient {
+  satoshis: bigint;
+  lockingScript: Uint8Array;
+}
+
+export interface BuildTxRequest {
+  version?: number;
+  locktime?: number;
+  satPerKb: number;
+  dustFloor: bigint;
+  maxAttempts?: number;
+  changeScript?: Uint8Array | null;
+  secret: Uint8Array;
+  sources: FundingInput[];
+  recipients: Recipient[];
+}
+
+export declare function inspectRawTx(raw: Uint8Array): ConsumerResult<{ txid: Uint8Array; amountLE: Uint8Array }>;
+export declare function verifyReceipt(bytes: Uint8Array, options: ReceiptOptions): ConsumerResult<{ txid: Uint8Array; subjectFeeLE: Uint8Array }>;
+export declare function verifySpv(bytes: Uint8Array, options: SpvOptions): ConsumerResult<{ txid: Uint8Array; totalFeeLE: Uint8Array }>;
+
+export declare function hash(algorithm: HashAlgorithm, data: Uint8Array): ConsumerResult<{ digest: Uint8Array }>;
+export declare function sha256(data: Uint8Array): ConsumerResult<{ digest: Uint8Array }>;
+export declare function hash256(data: Uint8Array): ConsumerResult<{ digest: Uint8Array }>;
+export declare function hash160(data: Uint8Array): ConsumerResult<{ digest: Uint8Array }>;
+export declare function ripemd160(data: Uint8Array): ConsumerResult<{ digest: Uint8Array }>;
+
+export declare function publicKeyFromPrivate(priv: Uint8Array): ConsumerResult<{ publicKey: Uint8Array }>;
+export declare function ecdsaSign(digest: Uint8Array, priv: Uint8Array, options?: EcdsaOptions): ConsumerResult<{ signature: Uint8Array }>;
+export declare function ecdsaVerify(digest: Uint8Array, derSig: Uint8Array, pubSec: Uint8Array, options?: EcdsaOptions): ConsumerResult<{ valid: true }>;
+export declare function brc42DerivePrivate(priv: Uint8Array, counterpartyPubSec: Uint8Array, invoice: Uint8Array | string): ConsumerResult<{ privateKey: Uint8Array }>;
+export declare function brc42DerivePublic(priv: Uint8Array, counterpartyPubSec: Uint8Array, invoice: Uint8Array | string): ConsumerResult<{ publicKey: Uint8Array }>;
+
+export declare function hmacSha256(key: Uint8Array, data: Uint8Array): ConsumerResult<{ mac: Uint8Array }>;
+export declare function aesGcmEncrypt(key: Uint8Array, iv: Uint8Array, aad: Uint8Array, plaintext: Uint8Array): ConsumerResult<{ tag: Uint8Array; ciphertext: Uint8Array }>;
+export declare function aesGcmDecrypt(key: Uint8Array, iv: Uint8Array, aad: Uint8Array, tag: Uint8Array, ciphertext: Uint8Array): ConsumerResult<{ plaintext: Uint8Array }>;
+
+export declare function hdMaster(seed: Uint8Array): ConsumerResult<{ xprv: string }>;
+export declare function hdDeriveChild(keyB58: string, index: number): ConsumerResult<{ key: string }>;
+export declare function hdNeuter(xprvB58: string): ConsumerResult<{ xpub: string }>;
+export declare function mnemonicFromEntropy(entropy: Uint8Array): ConsumerResult<{ mnemonic: string }>;
+export declare function seedFromMnemonic(mnemonic: string, passphrase?: Uint8Array | string): ConsumerResult<{ seed: Uint8Array }>;
+export declare function brc75KeyFromMnemonic(mnemonic: string, passphrase?: Uint8Array | string): ConsumerResult<{ privateKey: Uint8Array }>;
+
+export declare function p2pkhLockScript(pubKeyHash: Uint8Array): ConsumerResult<{ script: Uint8Array }>;
+export declare function p2pkhUnlockScript(derSig: Uint8Array, sighashType: number, pubSec: Uint8Array): ConsumerResult<{ script: Uint8Array }>;
+export declare function asmEncode(script: Uint8Array): ConsumerResult<{ asm: string }>;
+export declare function asmDecode(asmText: string): ConsumerResult<{ script: Uint8Array }>;
+
+export declare function sighashDigest(rawTx: Uint8Array, options: SighashOptions): ConsumerResult<{ digest: Uint8Array }>;
+export declare function buildTx(request: BuildTxRequest): ConsumerResult<{
+  fee: bigint;
+  change: bigint;
+  inputTotal: bigint;
+  outputTotal: bigint;
+  signedSize: number;
+  rawTx: Uint8Array;
+}>;
