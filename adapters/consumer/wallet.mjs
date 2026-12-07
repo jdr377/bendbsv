@@ -35,8 +35,9 @@ const statuses = [
 const utf8Enc = new TextEncoder();
 const failed = (code) => ({ status: statuses[code] ?? 'runtime-failed' });
 const runtimeFailed = () => ({ status: 'runtime-failed' });
+const HAS_SAB = typeof SharedArrayBuffer === 'function';
 const isBytes = (v, width) => v instanceof Uint8Array
-  && !(v.buffer instanceof SharedArrayBuffer)
+  && !(HAS_SAB && v.buffer instanceof SharedArrayBuffer)
   && (width === undefined || v.length === width);
 const isU32 = (v) => Number.isInteger(v) && v >= 0 && v <= 0xffffffff;
 const isU64 = (v) => typeof v === 'bigint' && v >= 0n && v <= 0xffffffffffffffffn;

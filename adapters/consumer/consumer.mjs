@@ -59,8 +59,9 @@ const utf8Dec = new TextDecoder('utf-8', { fatal: true });
 
 const failed = (code) => ({ status: statuses[code] });
 const runtimeFailed = () => ({ status: 'runtime-failed' });
+const HAS_SAB = typeof SharedArrayBuffer === 'function';
 const isBytes = (value, width) => value instanceof Uint8Array
-  && !(value.buffer instanceof SharedArrayBuffer)
+  && !(HAS_SAB && value.buffer instanceof SharedArrayBuffer)
   && (width === undefined || value.length === width);
 const isU8 = (value) => Number.isInteger(value) && value >= 0 && value <= 0xff;
 const isU32 = (value) => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
