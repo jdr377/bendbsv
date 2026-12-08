@@ -29,6 +29,8 @@ import ./pkgs/crypto/der.bend as Der
 import ./pkgs/transactions/outpoint.bend as Prevout
 import ./pkgs/merkle/spv.bend as Spv
 import ./pkgs/merkle/spv_package.bend as SpvPackage
+import ./pkgs/merkle/header_chain.bend as HeaderChain
+import ./pkgs/merkle/header_chain_proofs.bend as HeaderChainProofs
 import ./pkgs/wallet/tx_builder.bend as TxBuilder
 import ./pkgs/script/covenants.bend as Covenants
 import ./pkgs/transactions/beef_validate.bend as GraphValidate
@@ -15593,3 +15595,150 @@ law bsv_plan_cat_commands_parse_utf8_rejects_nonbyte:
 law bsv_plan_cat_media_component_bytes_rejects_nonbyte:
   for x: U32
   {Media.verify_component_bytes_range(Media.MediaRange{Media.Reference{None{}, Some{"a"}}, U64.U64{0, 0}, U64.U64{2, 0}}, Media.Component{Media.Reference{None{}, Some{"a"}}, Media.MP3{}, U64.U64{2, 0}}, [256, x]) == Fail{Common.Invalid{"media component byte out of 0..255 domain"}} : Result<&2, &2, Common.Diagnostic, +List<U32>>}
+
+# ==============================================================================
+# Pure PoW Header-Chain, Cumulative Work & Competing-Fork Reorg Laws
+# (bsv-net-header-chain)
+# ==============================================================================
+
+# Bitcoin consensus chainwork math (supporting mathematics for BRC-9 step 3):
+# 256-bit cumulative work comparison is reflexive for every U256.
+law bsv_net_header_chain_u256_cmp_refl:
+  for x: HeaderChain.U256
+  {HeaderChain.cmp_u256(x, x) == EQ{} : Cmp}
+
+# Bitcoin consensus chainwork math (supporting mathematics for BRC-9 step 3):
+# adding zero work on the right preserves every U256 without overflow.
+law bsv_net_header_chain_u256_zero_add_right:
+  for x: HeaderChain.U256
+  {HeaderChain.add_u256(x, HeaderChain.u256_zero()) == Done{x} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.U256>}
+
+# Bitcoin consensus chainwork math (supporting mathematics for BRC-9 step 3):
+# adding zero work on the left preserves every U256 without overflow.
+law bsv_net_header_chain_u256_zero_add_left:
+  for x: HeaderChain.U256
+  {HeaderChain.add_u256(HeaderChain.u256_zero(), x) == Done{x} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.U256>}
+
+# Bitcoin consensus chainwork math (supporting mathematics for BRC-9 step 3):
+# adding any nonzero U256 without overflow strictly increases work (`cmp_u256(s, a) == GT{}`).
+law bsv_net_header_chain_u256_add_strict_monotonic:
+  for a: HeaderChain.U256
+  for d: HeaderChain.U256
+  for s: HeaderChain.U256
+  for nz: {HeaderChain.is_nonzero_u256(d) == True{} : Bool}
+  for ok: {HeaderChain.add_u256(a, d) == Done{s} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.U256>}
+  {HeaderChain.cmp_u256(s, a) == GT{} : Cmp}
+
+# Supporting mathematics: 32-byte little-endian U256 codec always emits valid octets.
+law bsv_net_header_chain_u256_le32_bytes_valid:
+  for x: HeaderChain.U256
+  {Validated.bytes_ok(HeaderChain.u256_to_le_bytes(x)) == True{} : Bool}
+
+# Supporting mathematics: 32-byte little-endian U256 serialization roundtrips for every U256.
+law bsv_net_header_chain_u256_le32_roundtrip:
+  for x: HeaderChain.U256
+  {HeaderChain.u256_from_le_bytes(HeaderChain.u256_to_le_bytes(x)) == Some{x} : Maybe<HeaderChain.U256>}
+
+# Supporting mathematics: 32-byte big-endian U256 chainwork serialization roundtrips for every U256.
+law bsv_net_header_chain_u256_be32_roundtrip:
+  for x: HeaderChain.U256
+  {HeaderChain.u256_from_be_bytes(HeaderChain.u256_to_be_bytes(x)) == Some{x} : Maybe<HeaderChain.U256>}
+
+# BRC-9 step 3 / Bitcoin consensus GetBlockProof: every invalid compact nBits target is rejected fail-closed.
+law bsv_net_header_chain_block_work_invalid_bits_rejected:
+  for bits: U32
+  for h: {Spv.compact_target(bits) == None{} : Maybe<+List<U32>>}
+  {HeaderChain.block_work(bits) == Fail{HeaderChain.SpvError{Spv.InsufficientWork{}}} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.U256>}
+
+# BRC-9 step 3 / Bitcoin consensus GetBlockProof: every accepted compact nBits yields strictly positive work (>= 1).
+law bsv_net_header_chain_block_work_strictly_positive:
+  for bits: U32
+  for w: HeaderChain.U256
+  for ok: {HeaderChain.block_work(bits) == Done{w} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.U256>}
+  {HeaderChain.is_nonzero_u256(w) == True{} : Bool}
+
+# Local API boundary (BRC-9 step 2 header batch extension): a valid tip rejects an empty header batch with EmptyHeaders.
+law bsv_net_header_chain_extend_tip_rejects_empty:
+  for tip: HeaderChain.ChainTip
+  for ok: {HeaderChain.valid_tip(tip) == True{} : Bool}
+  {HeaderChain.extend_tip(tip, Nil{}) == Fail{HeaderChain.EmptyHeaders{}} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.BatchResult>}
+
+# Local safety boundary (BRC-9 step 2): any malformed/non-32-byte starting tip fails closed with InvalidTip.
+law bsv_net_header_chain_extend_tip_rejects_invalid_tip:
+  for tip: HeaderChain.ChainTip
+  for hs: +List<Spv.BlockHeader>
+  for bad: {HeaderChain.valid_tip(tip) == False{} : Bool}
+  {HeaderChain.extend_tip(tip, hs) == Fail{HeaderChain.InvalidTip{}} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.BatchResult>}
+
+# Local safety boundary (BRC-9 step 3): compare_fork fails closed with InvalidTip on any malformed common ancestor.
+law bsv_net_header_chain_compare_fork_rejects_invalid_ancestor:
+  for anc: HeaderChain.ChainTip
+  for cur: +List<Spv.BlockHeader>
+  for cand: +List<Spv.BlockHeader>
+  for bad: {HeaderChain.valid_tip(anc) == False{} : Bool}
+  {HeaderChain.compare_fork(anc, cur, cand) == Fail{HeaderChain.InvalidTip{}} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.ForkDecision>}
+
+# BRC-9 step 2 / Bitcoin consensus linkage: any header whose prev_block differs from tip.header_id fails with BrokenLink.
+law bsv_net_header_chain_extend_step_broken_link_rejected:
+  for ch: U64.U64
+  for cid: +List<U32>
+  for cw: HeaderChain.U256
+  for v: U32
+  for prev: +List<U32>
+  for root: +List<U32>
+  for ts: U32
+  for bits: U32
+  for nonce: U32
+  for neq: {Spv.hash_eq(prev, cid, True{}) == False{} : Bool}
+  {HeaderChain.extend_step_trusted(HeaderChain.ChainTip{ch, cid, cw}, Spv.BlockHeader{v, prev, root, ts, bits, nonce}) == Fail{HeaderChain.SpvError{Spv.BrokenLink{}}} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.StepOk>}
+
+# Local safety boundary: batch header validation propagates any prior failure across arbitrary remaining headers.
+law bsv_net_header_chain_extend_many_fail_propagates:
+  for hs: +List<Spv.BlockHeader>
+  for e: HeaderChain.HeaderChainError
+  {HeaderChain.extend_many.go(hs, Fail{e}) == Fail{e} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.BatchResult>}
+
+# BRC-9 step 3 / Bitcoin consensus most-work tie-breaking: equal cumulative work never triggers a reorg.
+law bsv_net_header_chain_decide_fork_equal_keeps_current:
+  for ah: U64.U64
+  for det: U64.U64
+  for cur: HeaderChain.ChainTip
+  for cand: HeaderChain.ChainTip
+  for eq: {HeaderChain.cmp_u256(HeaderChain.tip_work(cand), HeaderChain.tip_work(cur)) == EQ{} : Cmp}
+  {HeaderChain.decide_fork(ah, det, cur, cand) == HeaderChain.KeepCurrent{cur, cand} : HeaderChain.ForkDecision}
+
+# BRC-9 step 3 / Bitcoin consensus most-work rule: lesser cumulative work never triggers a reorg.
+law bsv_net_header_chain_decide_fork_less_keeps_current:
+  for ah: U64.U64
+  for det: U64.U64
+  for cur: HeaderChain.ChainTip
+  for cand: HeaderChain.ChainTip
+  for lt: {HeaderChain.cmp_u256(HeaderChain.tip_work(cand), HeaderChain.tip_work(cur)) == LT{} : Cmp}
+  {HeaderChain.decide_fork(ah, det, cur, cand) == HeaderChain.KeepCurrent{cur, cand} : HeaderChain.ForkDecision}
+
+# BRC-9 step 3 / Bitcoin consensus most-work rule: strictly greater cumulative work switches to ReorgTo at the common ancestor.
+law bsv_net_header_chain_decide_fork_greater_reorgs:
+  for ah: U64.U64
+  for det: U64.U64
+  for cur: HeaderChain.ChainTip
+  for cand: HeaderChain.ChainTip
+  for gt: {HeaderChain.cmp_u256(HeaderChain.tip_work(cand), HeaderChain.tip_work(cur)) == GT{} : Cmp}
+  {HeaderChain.decide_fork(ah, det, cur, cand) == HeaderChain.ReorgTo{ah, det, cand} : HeaderChain.ForkDecision}
+
+# BRC-9 steps 2–3 / Bitcoin consensus cumulative PoW: every accepted non-empty header batch strictly increases cumulative work.
+law bsv_net_header_chain_extend_tip_strict_work_increase:
+  for tip: HeaderChain.ChainTip
+  for hs: +List<Spv.BlockHeader>
+  for ftip: HeaderChain.ChainTip
+  for fcnt: U64.U64
+  for fw: HeaderChain.U256
+  for ok: {HeaderChain.extend_tip(tip, hs) == Done{HeaderChain.BatchExtended{ftip, fcnt, fw}} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.BatchResult>}
+  {HeaderChain.cmp_u256(HeaderChain.tip_work(ftip), HeaderChain.tip_work(tip)) == GT{} : Cmp}
+
+# BRC-9 step 3 / Bitcoin consensus most-work rule: an empty candidate branch can never trigger a reorg over any valid current branch.
+law bsv_net_header_chain_compare_fork_empty_cand_keeps_current:
+  for anc: HeaderChain.ChainTip
+  for cur_hs: +List<Spv.BlockHeader>
+  for dec: HeaderChain.ForkDecision
+  for ok: {HeaderChain.compare_fork(anc, cur_hs, Nil{}) == Done{dec} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.ForkDecision>}
+  {HeaderChainProofs.is_keep_current(dec) == True{} : Bool}

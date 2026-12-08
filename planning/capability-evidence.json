@@ -928,7 +928,8 @@
       "title": "Simplified Payment Verification",
       "delivered_by": [
         "bsv-plan-spv",
-        "bsv-plan-spv-package-engine"
+        "bsv-plan-spv-package-engine",
+        "bsv-net-header-chain"
       ],
       "clauses": [
         {
@@ -1450,6 +1451,156 @@
           ],
           "assumptions": [
             "bsv_plan_spv_package_script_verified_terminal is a helper-scope quantified equation proving ONLY local result translation (SpvPackage.script_terminal(Interpreter.Verified{stack}, idx) == Done{Unit{}}). It does not establish Script execution, parent-output binding, fee checks, finality/payment terms, Merkle root verification, or header-link checks."
+          ],
+          "status": "delivered-bounded"
+        },
+        {
+          "id": "spv-header-chain-work-reorg",
+          "clause": "BRC-9 steps 2-3 & Bitcoin consensus PoW header-chain extension, exact 256-bit GetBlockProof cumulative work, and strict most-work competing-fork reorg resolution",
+          "kind": "validation",
+          "required_scope": [
+            "validation"
+          ],
+          "evidence": [
+            {
+              "type": "law",
+              "id": "bsv_net_header_chain_u256_add_strict_monotonic",
+              "scope": "arithmetic",
+              "statement_sha256": "39694f5ae5b6e3fad4086b3cc4a6fc9729a74f0d5db2c8c5d3a35f7ebf1b9c4d",
+              "statement_bytes": 437,
+              "proof_ref": "PROOF.bend:Laws.bsv_net_header_chain_u256_add_strict_monotonic"
+            },
+            {
+              "type": "law",
+              "id": "bsv_net_header_chain_block_work_invalid_bits_rejected",
+              "scope": "validation",
+              "statement_sha256": "4729bb4998aac61f0e34b0f652c3c4165a28e3a953f78a075177338cc48577e0",
+              "statement_bytes": 411,
+              "proof_ref": "PROOF.bend:Laws.bsv_net_header_chain_block_work_invalid_bits_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_net_header_chain_block_work_strictly_positive",
+              "scope": "arithmetic",
+              "statement_sha256": "30da7c1b62d0a097e9b1da8066d9402d5517c2a73fb62179f46d7462ca82fabd",
+              "statement_bytes": 388,
+              "proof_ref": "PROOF.bend:Laws.bsv_net_header_chain_block_work_strictly_positive"
+            },
+            {
+              "type": "law",
+              "id": "bsv_net_header_chain_extend_step_broken_link_rejected",
+              "scope": "validation",
+              "statement_sha256": "279e472fc52bffc9a27fd39c5c9dae08c5cff8e42ea7c6a23dc320ee2af78700",
+              "statement_bytes": 644,
+              "proof_ref": "PROOF.bend:Laws.bsv_net_header_chain_extend_step_broken_link_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_net_header_chain_decide_fork_equal_keeps_current",
+              "scope": "validation",
+              "statement_sha256": "ea21dacb1181f99c95158efff219f5406e859332358a8d9385c770453b6d2272",
+              "statement_bytes": 474,
+              "proof_ref": "PROOF.bend:Laws.bsv_net_header_chain_decide_fork_equal_keeps_current"
+            },
+            {
+              "type": "law",
+              "id": "bsv_net_header_chain_decide_fork_less_keeps_current",
+              "scope": "validation",
+              "statement_sha256": "23542096895166608b1eb184987eb6789e4087a91efb25d2d5b203efa4a991b9",
+              "statement_bytes": 503,
+              "proof_ref": "PROOF.bend:Laws.bsv_net_header_chain_decide_fork_less_keeps_current"
+            },
+            {
+              "type": "law",
+              "id": "bsv_net_header_chain_decide_fork_greater_reorgs",
+              "scope": "validation",
+              "statement_sha256": "8dbfcf676aef5603892094665477269630460653cf61cf8048041377075a17b8",
+              "statement_bytes": 501,
+              "proof_ref": "PROOF.bend:Laws.bsv_net_header_chain_decide_fork_greater_reorgs"
+            },
+            {
+              "type": "law",
+              "id": "bsv_net_header_chain_extend_tip_strict_work_increase",
+              "scope": "validation",
+              "statement_sha256": "2c08c6a20bdb85c398ac930f0eb7b7d857c74785bf8a0848ab564f8574acb109",
+              "statement_bytes": 599,
+              "proof_ref": "PROOF.bend:Laws.bsv_net_header_chain_extend_tip_strict_work_increase"
+            },
+            {
+              "type": "law",
+              "id": "bsv_net_header_chain_compare_fork_empty_cand_keeps_current",
+              "scope": "validation",
+              "statement_sha256": "d4ff4e2da3c76eddb2eb7568d1de7d687e3f07cf5ca60dce52fc4a8d41859ca7",
+              "statement_bytes": 372,
+              "proof_ref": "PROOF.bend:Laws.bsv_net_header_chain_compare_fork_empty_cand_keeps_current"
+            },
+            {
+              "type": "fixture",
+              "id": "hc-work-mainnet-genesis",
+              "file": "conformance/fixtures/header-chain/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "cc5c04149e9dabde052d30c79558c8eda2484bd62d070c52d091fe1cbd137507"
+            },
+            {
+              "type": "fixture",
+              "id": "hc-work-mainnet-diff-2024",
+              "file": "conformance/fixtures/header-chain/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "cc5c04149e9dabde052d30c79558c8eda2484bd62d070c52d091fe1cbd137507"
+            },
+            {
+              "type": "fixture",
+              "id": "hc-mainnet-extend-1-to-3",
+              "file": "conformance/fixtures/header-chain/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "cc5c04149e9dabde052d30c79558c8eda2484bd62d070c52d091fe1cbd137507"
+            },
+            {
+              "type": "fixture",
+              "id": "hc-mainnet-broken-link",
+              "file": "conformance/fixtures/header-chain/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "cc5c04149e9dabde052d30c79558c8eda2484bd62d070c52d091fe1cbd137507"
+            },
+            {
+              "type": "fixture",
+              "id": "hc-mainnet-bad-pow",
+              "file": "conformance/fixtures/header-chain/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "cc5c04149e9dabde052d30c79558c8eda2484bd62d070c52d091fe1cbd137507"
+            },
+            {
+              "type": "fixture",
+              "id": "hc-reorg-higher-difficulty-1-vs-2",
+              "file": "conformance/fixtures/header-chain/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "cc5c04149e9dabde052d30c79558c8eda2484bd62d070c52d091fe1cbd137507"
+            },
+            {
+              "type": "fixture",
+              "id": "hc-fork-equal-work-keeps-current",
+              "file": "conformance/fixtures/header-chain/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "cc5c04149e9dabde052d30c79558c8eda2484bd62d070c52d091fe1cbd137507"
+            },
+            {
+              "type": "fixture",
+              "id": "hc-fork-bad-pow-candidate-rejected",
+              "file": "conformance/fixtures/header-chain/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "cc5c04149e9dabde052d30c79558c8eda2484bd62d070c52d091fe1cbd137507"
+            }
+          ],
+          "assumptions": [
+            "Pure header-chain extension and fork evaluation verify prev_block linkage, compact nBits PoW target (Spv.pow_header_id), exact 256-bit GetBlockProof cumulative work, and strict most-work fork choice from a caller-supplied genesis or trusted checkpoint anchor; network header acquisition, difficulty retarget schedule policy, and clocks remain host-adapter obligations."
           ],
           "status": "delivered-bounded"
         }
@@ -15598,8 +15749,8 @@
               "type": "law",
               "id": "bsv_plan_cat_media_component_bytes_rejects_nonbyte",
               "scope": "validation",
-              "statement_sha256": "dc570669ba8d48bfa22ff79bcf731bbe48b11204bec7f0c12d8e37d70df3d698",
-              "statement_bytes": 400,
+              "statement_sha256": "d6fcb178c7a61ac44fcc97f48b859a68e9f8cec21cb31081bc53d37e21eb3868",
+              "statement_bytes": 802,
               "proof_ref": "PROOF.bend"
             }
           ],

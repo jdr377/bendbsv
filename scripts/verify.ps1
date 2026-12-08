@@ -3614,6 +3614,53 @@ if (-not $spvPackageControlValid) {
 Write-Host ("SPV package fixtures: {0} pass; altered expectation rejected ({1})" -f $spvPackagePassIds.Count, $spvPackageControlId) -ForegroundColor Green
 
 
+Start-GateStage "BRC-9/67 PoW header-chain & reorg fixtures (ESM)"
+$headerChainEntry = "conformance/header_chain_runner.bend"
+$headerChainDriver = "conformance/header_chain_driver.mjs"
+$headerChainFixtures = "conformance/fixtures/header-chain/fixtures.jsonl"
+$headerChainPrepText = (python $ConformanceScript --prepare-artifact $headerChainEntry 2>&1 | Out-String).Trim()
+$headerChainPrepExit = $LASTEXITCODE
+if ($headerChainPrepExit -ne 0) {
+    throw "Header-chain ESM compiler exited with code $headerChainPrepExit`n$headerChainPrepText"
+}
+$headerChainPrep = $headerChainPrepText | ConvertFrom-Json
+if (-not (Test-Path -LiteralPath $headerChainPrep.artifact -PathType Leaf) -or
+    $headerChainPrep.source_sha256 -notmatch '^[0-9a-f]{64}$') {
+    throw "Missing header-chain ESM artifact or source fingerprint"
+}
+$headerChainRows = @(Get-Content -LiteralPath $headerChainFixtures | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
+$headerChainIds = @($headerChainRows | ForEach-Object { $_.id })
+Write-GateProgress "child_start" @{ label = "Header-chain ESM" }
+$headerChainOutput = (node $headerChainDriver $headerChainPrep.artifact $headerChainFixtures 2>&1 | Out-String).Trim()
+$headerChainExit = $LASTEXITCODE
+if (-not (Test-GateChild "Header-chain ESM" $headerChainExit $headerChainOutput '(?m)^RESULT ok\r?$')) {
+    exit 1
+}
+$headerChainPassIds = @([regex]::Matches($headerChainOutput, '(?m)^PASS (\S+)\r?$') | ForEach-Object { $_.Groups[1].Value })
+if (($headerChainPassIds -join "|") -cne ($headerChainIds -join "|")) {
+    throw "Header-chain ESM passed fixture IDs differ from the retained set"
+}
+$headerChainControlId = "hc-reorg-higher-difficulty-1-vs-2"
+$headerChainControl = @($headerChainRows | Where-Object id -eq $headerChainControlId)
+if ($headerChainControl.Count -ne 1 -or $headerChainControl[0].expected.decision -cne "ReorgTo") {
+    throw "Header-chain negative control requires the shorter-higher-work ReorgTo fixture"
+}
+$headerChainControl[0].expected.decision = "KeepCurrent"
+$headerChainControlPath = Join-Path $gateScratch "header-chain-altered-expectation.jsonl"
+[IO.File]::WriteAllText($headerChainControlPath, ($headerChainControl[0] | ConvertTo-Json -Depth 10 -Compress) + [Environment]::NewLine)
+Write-GateProgress "child_start" @{ label = "Header-chain altered expectation" }
+$headerChainControlOutput = (node $headerChainDriver $headerChainPrep.artifact $headerChainControlPath 2>&1 | Out-String).Trim()
+$headerChainControlExit = $LASTEXITCODE
+$headerChainFailIds = @([regex]::Matches($headerChainControlOutput, '(?m)^FAIL (\S+) ') | ForEach-Object { $_.Groups[1].Value })
+$headerChainControlValid = $headerChainControlExit -eq 1 -and $headerChainControlOutput -match '(?m)^RESULT fail\r?$' -and
+    $headerChainFailIds.Count -eq 1 -and $headerChainFailIds[0] -ceq $headerChainControlId
+Write-GateProgress "child_exit" @{ label = "Header-chain altered expectation"; exit_code = $headerChainControlExit; marker_ok = $headerChainControlValid }
+if (-not $headerChainControlValid) {
+    throw "Header-chain altered expectation failed outside its pinned case: $headerChainControlOutput"
+}
+Write-Host ("Header-chain fixtures: {0} pass; altered expectation rejected ({1})" -f $headerChainPassIds.Count, $headerChainControlId) -ForegroundColor Green
+
+
 Start-GateStage "BRC-21/215 covenants fixtures (ESM)"
 $covenantsEntry = "conformance/covenants_runner.bend"
 $covenantsDriver = "conformance/covenants_driver.mjs"

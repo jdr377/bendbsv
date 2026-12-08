@@ -11,6 +11,8 @@ import ./pkgs/merkle/bump_ops_proofs.bend as BumpOpsProofs
 import ./pkgs/crypto/der.bend as Der
 import ./pkgs/transactions/outpoint.bend as Prevout
 import ./pkgs/merkle/spv_package.bend as SpvPackage
+import ./pkgs/merkle/header_chain.bend as HeaderChain
+import ./pkgs/merkle/header_chain_proofs.bend as HeaderChainProofs
 import ./pkgs/wallet/interface100.bend as Interface100
 import ./pkgs/wallet/queries100.bend as WQ
 import ./pkgs/wallet/actions100.bend as Actions100
@@ -11132,3 +11134,81 @@ def Laws.bsv_plan_cat_commands_parse_utf8_rejects_nonbyte(x):
 
 def Laws.bsv_plan_cat_media_component_bytes_rejects_nonbyte(x):
   {==}
+
+# ==============================================================================
+# Pure PoW Header-Chain, Cumulative Work & Competing-Fork Reorg Proofs
+# (bsv-net-header-chain)
+# ==============================================================================
+
+def Laws.bsv_net_header_chain_u256_cmp_refl(x):
+  HeaderChainProofs.u256_cmp_refl(x)
+
+def Laws.bsv_net_header_chain_u256_zero_add_right(x):
+  HeaderChainProofs.u256_zero_add_right(x)
+
+def Laws.bsv_net_header_chain_u256_zero_add_left(x):
+  HeaderChainProofs.u256_zero_add_left(x)
+
+def Laws.bsv_net_header_chain_u256_add_strict_monotonic(a, d, s, nz, ok):
+  HeaderChainProofs.u256_add_strict_monotonic(a, d, s, nz, ok)
+
+def Laws.bsv_net_header_chain_u256_le32_bytes_valid(x):
+  HeaderChainProofs.u256_to_le_bytes_valid(x)
+
+def Laws.bsv_net_header_chain_u256_le32_roundtrip(x):
+  HeaderChainProofs.u256_le32_roundtrip(x)
+
+def Laws.bsv_net_header_chain_u256_be32_roundtrip(x):
+  HeaderChainProofs.u256_be32_roundtrip(x)
+
+def Laws.bsv_net_header_chain_block_work_invalid_bits_rejected(bits, h):
+  HeaderChainProofs.block_work_invalid_bits(bits, h)
+
+def Laws.bsv_net_header_chain_block_work_strictly_positive(bits, w, ok):
+  HeaderChainProofs.block_work_strictly_positive(bits, w, ok)
+
+def Laws.bsv_net_header_chain_extend_tip_rejects_empty(tip, ok):
+  %Equal.sym(Bool, HeaderChain.valid_tip(tip), True{}, ok) :
+    {HeaderChain.extend_tip.check(tip, Nil{}, _) == Fail{HeaderChain.EmptyHeaders{}} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.BatchResult>}
+  {==}
+
+def Laws.bsv_net_header_chain_extend_tip_rejects_invalid_tip(tip, hs, bad):
+  %Equal.sym(Bool, HeaderChain.valid_tip(tip), False{}, bad) :
+    {HeaderChain.extend_tip.check(tip, hs, _) == Fail{HeaderChain.InvalidTip{}} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.BatchResult>}
+  {==}
+
+def Laws.bsv_net_header_chain_compare_fork_rejects_invalid_ancestor(anc, cur, cand, bad):
+  %Equal.sym(Bool, HeaderChain.valid_tip(anc), False{}, bad) :
+    {HeaderChain.compare_fork.check(anc, cur, cand, _) == Fail{HeaderChain.InvalidTip{}} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.ForkDecision>}
+  {==}
+
+def Laws.bsv_net_header_chain_extend_step_broken_link_rejected(ch, cid, cw, v, prev, root, ts, bits, nonce, neq):
+  %Equal.sym(Bool, Spv.hash_eq(prev, cid, True{}), False{}, neq) :
+    {HeaderChain.extend_step.linked(ch, cw, Spv.BlockHeader{v, prev, root, ts, bits, nonce}, bits, _) == Fail{HeaderChain.SpvError{Spv.BrokenLink{}}} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.StepOk>}
+  {==}
+
+def Laws.bsv_net_header_chain_extend_many_fail_propagates(hs, e):
+  match hs:
+    case Nil{}: {==}
+    case Con{_, _}: {==}
+
+def Laws.bsv_net_header_chain_decide_fork_equal_keeps_current(ah, det, cur, cand, eq):
+  %Equal.sym(Cmp, HeaderChain.cmp_u256(HeaderChain.tip_work(cand), HeaderChain.tip_work(cur)), EQ{}, eq) :
+    {HeaderChain.decide_fork.cmp(ah, det, cur, cand, _) == HeaderChain.KeepCurrent{cur, cand} : HeaderChain.ForkDecision}
+  {==}
+
+def Laws.bsv_net_header_chain_decide_fork_less_keeps_current(ah, det, cur, cand, lt):
+  %Equal.sym(Cmp, HeaderChain.cmp_u256(HeaderChain.tip_work(cand), HeaderChain.tip_work(cur)), LT{}, lt) :
+    {HeaderChain.decide_fork.cmp(ah, det, cur, cand, _) == HeaderChain.KeepCurrent{cur, cand} : HeaderChain.ForkDecision}
+  {==}
+
+def Laws.bsv_net_header_chain_decide_fork_greater_reorgs(ah, det, cur, cand, gt):
+  %Equal.sym(Cmp, HeaderChain.cmp_u256(HeaderChain.tip_work(cand), HeaderChain.tip_work(cur)), GT{}, gt) :
+    {HeaderChain.decide_fork.cmp(ah, det, cur, cand, _) == HeaderChain.ReorgTo{ah, det, cand} : HeaderChain.ForkDecision}
+  {==}
+
+def Laws.bsv_net_header_chain_extend_tip_strict_work_increase(tip, hs, ftip, fcnt, fw, ok):
+  HeaderChainProofs.extend_tip_strict_work_increase(tip, hs, ftip, fcnt, fw, ok)
+
+def Laws.bsv_net_header_chain_compare_fork_empty_cand_keeps_current(anc, cur_hs, dec, ok):
+  HeaderChainProofs.compare_fork_empty_cand_keeps(anc, cur_hs, dec, ok)
