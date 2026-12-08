@@ -22,7 +22,7 @@ and per-clause assurance ledgers, see
 
 ---
 
-## 1. Capability Matrix (ABI v1 — 72 C99 Symbols: 34 One-Shot + 34 Session + 4 Session Lifecycle)
+## 1. Capability Matrix (ABI v1 — 76 C99 Symbols: 36 One-Shot + 36 Session + 4 Session Lifecycle)
 
 ### 1.1 Core Primitives, Scripts, Tx Builder, and SPV (`@bendbsv/core/consumer` / `bendbsv-worker`)
 
@@ -31,6 +31,7 @@ and per-clause assurance ledgers, see
 | Raw tx decode & txid | 1 | `inspectRawTx` | `bendbsv_inspect_raw_tx` | BRC-12 | Oracle vectors, C==JS parity, fault & cap controls |
 | Strict SPV receipt check | 2 | `verifyReceipt` | `bendbsv_verify_receipt` | BRC-9, BRC-62, BRC-67 | Positive/negative receipts, C==JS parity, accounting controls |
 | General SPV / BEEF check | 15 | `verifySpv` | `bendbsv_verify_spv` | BRC-9, BRC-62, BRC-67 | Mined + unmined SPV vectors, C==JS parity |
+| PoW header-chain & fork choice | 16, 17 | `headerChainVerifyBatch`, `headerChainCompareFork` | `bendbsv_header_chain_verify_batch`, `bendbsv_header_chain_compare_fork` | BRC-9, Bitcoin PoW | Mainnet blocks 0–3, competing-fork reorg & tie-break, C==JS parity |
 | Cryptographic hashes | 3 | `hash`, `sha256`, `hash256`, `hash160`, `ripemd160` | `bendbsv_hash` | Bitcoin / BRC | Known test vectors, C==JS parity, buffer-size controls |
 | secp256k1 public key | 4 | `publicKeyFromPrivate` | `bendbsv_public_key_from_private` | secp256k1, BRC-3 | Generator & invalid-scalar controls, C==JS parity |
 | RFC 6979 low-S ECDSA | 5, 6 | `ecdsaSign`, `ecdsaVerify` | `bendbsv_ecdsa_sign`, `bendbsv_ecdsa_verify` | RFC 6979, BIP-62, BRC-3 | Roundtrip, wrong-key/tampered-digest controls, C==JS parity |
@@ -60,7 +61,7 @@ and per-clause assurance ledgers, see
 |---|---|---|---|
 | **Node.js (Linux / macOS / Windows)** | `@bendbsv/core` (`.tgz`) | Node.js 22.x (`>=20.0.0`) | Pure ESM, `0` npm dependencies, does **not** use C worker binaries. Uses standard JS `BigInt`, `Uint8Array`, `DataView`, `TextEncoder`. |
 | **Browser / Web Worker / Extension** | `@bendbsv/core` (`.tgz`) | ES2022+ (`BigInt`, `Uint8Array`, `TextEncoder`) | Pure deterministic computation only. Host supplies IndexedDB/storage, `crypto.getRandomValues`, networking, and UI/approval prompts. Import `@bendbsv/core/consumer` or `@bendbsv/core/wallet` individually to avoid loading unused modules. |
-| **Linux Desktop / Server / Appliance (C99)** | `libbendbsv-x86_64-linux-gnu` (`.tar.gz`) | x86-64 GNU/Linux, glibc 2.39, Clang 18 (WSL2 qualified as dev host) | Pure C99 + `-pthread`. Supports both stateless one-shot worker calls and reusable thread-safe `bendbsv_session` handles (`bendbsv_session_open`/`close`/`reset`/`stats` + `bendbsv_session_*` across all 34 ops) with per-call monotonic deadlines, fault teardown, and automatic recovery. Generated Bend worker reserves ~8 GiB virtual address space (CPU only; **no GPU backend**). |
+| **Linux Desktop / Server / Appliance (C99)** | `libbendbsv-x86_64-linux-gnu` (`.tar.gz`) | x86-64 GNU/Linux, glibc 2.39, Clang 18 (WSL2 qualified as dev host) | Pure C99 + `-pthread`. Supports both stateless one-shot worker calls and reusable thread-safe `bendbsv_session` handles (`bendbsv_session_open`/`close`/`reset`/`stats` + `bendbsv_session_*` across all 36 ops) with per-call monotonic deadlines, fault teardown, and automatic recovery. Generated Bend worker reserves ~8 GiB virtual address space (CPU only; **no GPU backend**). |
 | **Constrained / Bare-Metal Hardware (MCU / No-MMU)** | Companion signer architecture only | Not qualified for direct-link Bend | Direct-link Bend execution is **not supported** on boards without x86-64 Linux POSIX process isolation and multi-GiB virtual address space. Hardware wallets pair as isolated signers with a host running BendBSV (see `wave2_wallet_e2e.mjs` delegated-signer pattern). |
 
 ---
@@ -69,9 +70,11 @@ and per-clause assurance ledgers, see
 
 | Limit | Value | Purpose |
 |---|---:|---|
-| `rawBytes` / `receiptBytes` / `dataBytes` | `8,192` bytes | Upper bound on single wire transaction, receipt, or message payload |
-| `replyBytes` | `16,384` bytes | Upper bound on framed worker reply (`WST1` state + response + `EVS1`) |
-| `headers` | `128` headers | Maximum 80-byte block headers per SPV call |
+| `rawBytes` | `65,536` bytes | Upper bound on a single wire transaction (`inspectRawTx`, `sighashDigest`, `draftTx`) |
+| `receiptBytes` | `131,072` bytes | Upper bound on multi-input Atomic BEEF / SPV package (`verifyReceipt`, `verifySpv`, `internalizeAction`) |
+| `dataBytes` | `64,512` bytes | Upper bound on single message, hash, script, or BRC-77/78/AES-GCM payload |
+| `replyBytes` | `65,024` bytes | Upper bound on framed worker reply (`WST1` state + response + `EVS1`, within `u16` wire frame) |
+| `headers` | `256` headers | Maximum 80-byte block headers per SPV or header-chain branch |
 | `sequences` | `1,024` entries | Maximum explicit sequence terms per receipt check |
 | `scriptWork` | `4,096` steps | Bounded BSV Script interpreter work budget |
 | `buildSources` / `buildRecipients` | `64` each | Maximum funding sources and recipient outputs per `buildTx` call |

@@ -123,12 +123,16 @@ def fixtures():
 
     normal = tx(256)
     wide = tx(9007199254740993)
-    script_size = 8192 - len(normal) - 1
+    script_16k = 16384 - len(normal) - 1
+    mainnet_16k = normal[:-6] + b"\xfd" + script_16k.to_bytes(2, "little") + b"\x61" * script_16k + normal[-4:]
+    assert len(mainnet_16k) == 16384
+    script_size = 65536 - len(normal) - 1
     at_cap = normal[:-6] + b"\xfd" + script_size.to_bytes(2, "little") + b"\x61" * script_size + normal[-4:]
-    assert len(at_cap) == 8192
+    assert len(at_cap) == 65536
     raw = [
         ("raw-256", normal, 0),
         ("raw-high-word", wide, 0),
+        ("raw-mainnet-16k", mainnet_16k, 0),
         ("raw-at-byte-cap", at_cap, 0),
         ("raw-byte-cap", at_cap + b"\0", 17),
         ("raw-truncated", normal[:-1], 3),
@@ -157,7 +161,7 @@ def fixtures():
         rows.append(row)
         expected[ident] = (code, *receipt_oracle(row)) if code == 0 else (code,)
     cap = deepcopy(lookup["spv-one-sat-subject-receipt-ok"])
-    cap.update(id="receipt-byte-cap", oversize=8193)
+    cap.update(id="receipt-byte-cap", oversize=131073)
     rows.append(cap)
     expected[cap["id"]] = (17,)
     return rows, expected
@@ -279,6 +283,7 @@ def main():
         symbols = run(app, "consumer-archive-symbols", "nm", "-g", "--defined-only", archive)
         base_ops = (
             "inspect_raw_tx", "verify_receipt", "verify_spv",
+            "header_chain_verify_batch", "header_chain_compare_fork",
             "hash", "public_key_from_private",
             "ecdsa_sign", "ecdsa_verify",
             "brc42_derive_private", "brc42_derive_public",
@@ -365,7 +370,7 @@ def main():
             worker, wallet_worker, app / "absent", *(app / sf for sf in SESSION_FAULTS),
         ).strip()
         assert wave4_out.startswith(
-            "WAVE4_SESSION_OK calls=300+161 spawns=1+1 faults=6/6 threads=4 fds_leaked=0 "
+            "WAVE4_SESSION_OK calls=300+163 spawns=1+1 faults=6/6 threads=4 fds_leaked=0 "
         ), wave4_out
 
         altered = dict(expected, **{"raw-256": (3,)})

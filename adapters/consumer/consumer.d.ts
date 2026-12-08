@@ -79,6 +79,28 @@ export interface ChainAnchor {
   id: Uint8Array;
 }
 
+export interface ChainTip {
+  height: bigint;
+  headerId: Uint8Array;
+  cumulativeWork: Uint8Array;
+}
+
+export type ForkDecisionResult =
+  | {
+      status: 'ok';
+      decision: 'keep-current';
+      currentTip: ChainTip;
+      candidateTip: ChainTip;
+    }
+  | {
+      status: 'ok';
+      decision: 'reorg';
+      commonAncestorHeight: bigint;
+      detachedCount: bigint;
+      newTip: ChainTip;
+    }
+  | ConsumerFailure;
+
 export interface FinalityContext {
   height: bigint;
   medianTimePast: bigint;
@@ -147,6 +169,16 @@ export interface BuildTxRequest {
 export declare function inspectRawTx(raw: Uint8Array): ConsumerResult<{ txid: Uint8Array; amountLE: Uint8Array }>;
 export declare function verifyReceipt(bytes: Uint8Array, options: ReceiptOptions): ConsumerResult<{ txid: Uint8Array; subjectFeeLE: Uint8Array }>;
 export declare function verifySpv(bytes: Uint8Array, options: SpvOptions): ConsumerResult<{ txid: Uint8Array; totalFeeLE: Uint8Array }>;
+export declare function headerChainVerifyBatch(tip: ChainTip, headers: Uint8Array[]): ConsumerResult<{
+  tip: ChainTip;
+  addedCount: bigint;
+  batchWork: Uint8Array;
+}>;
+export declare function headerChainCompareFork(
+  ancestor: ChainTip,
+  currentHeaders: Uint8Array[],
+  candidateHeaders: Uint8Array[],
+): ForkDecisionResult;
 
 export declare function hash(algorithm: HashAlgorithm, data: Uint8Array): ConsumerResult<{ digest: Uint8Array }>;
 export declare function sha256(data: Uint8Array): ConsumerResult<{ digest: Uint8Array }>;

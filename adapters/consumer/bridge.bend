@@ -21,6 +21,7 @@ import ../../pkgs/transactions/tx_bytes.bend as Tx
 import ../../pkgs/transactions/beef_validate.bend as Graph
 import ../../pkgs/merkle/spv.bend as Spv
 import ../../pkgs/merkle/spv_package.bend as Package
+import ../../pkgs/merkle/header_chain.bend as HeaderChain
 import ../../pkgs/wallet/coin_select_v1.bend as Candidates
 import ../../pkgs/wallet/tx_builder.bend as TxBuilder
 import ../../cli/verify_core.bend as Verify
@@ -813,7 +814,130 @@ def op_build_tx(args: +List<+List<U32>>) -> +List<U32>:
       [1]
 
 # ==============================================================================
-# Tagged Wave 1 dispatcher (op = 3..15)
+# OP 16 & OP 17: Pure PoW Header-Chain Batch Verify & Fork Comparison (BRC-9)
+# ==============================================================================
+
+def header_chain_spv_err(e: Spv.SpvError) -> +List<U32>:
+  match e:
+    case Spv.Truncated{}:
+      [3]
+    case Spv.Trailing{}:
+      [4]
+    case Spv.MalformedHeader{}:
+      [29]
+    case Spv.InsufficientWork{}:
+      [24]
+    case _:
+      [9]
+
+def header_chain_err(e: HeaderChain.HeaderChainError) -> +List<U32>:
+  match e:
+    case HeaderChain.InvalidTip{}:
+      [1]
+    case HeaderChain.EmptyHeaders{}:
+      [1]
+    case HeaderChain.InvalidHeight{}:
+      [17]
+    case HeaderChain.WorkOverflow{}:
+      [17]
+    case HeaderChain.WorkUnderflow{}:
+      [17]
+    case HeaderChain.SpvError{se}:
+      header_chain_spv_err(se)
+
+def encode_chain_tip(tip: HeaderChain.ChainTip) -> +List<U32>:
+  match tip:
+    case HeaderChain.ChainTip{height, id, work}:
+      List.append(&2, U32, U64.to_le_bytes(height), List.append(&2, U32, id, HeaderChain.u256_to_be_bytes(work)))
+
+def op_hc_batch.res(r: Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.BatchResult>) -> +List<U32>:
+  match r:
+    case Fail{e}:
+      header_chain_err(e)
+    case Done{HeaderChain.BatchExtended{tip, added, batch_work}}:
+      tail = List.append(&2, U32, U64.to_le_bytes(added), HeaderChain.u256_to_be_bytes(batch_work))
+      ok_bytes(List.append(&2, U32, encode_chain_tip(tip), tail))
+
+def op_hc_batch.go(mh: Maybe<U64.U64>, id: +List<U32>, mw: Maybe<HeaderChain.U256>, headers: +List<+List<U32>>) -> +List<U32>:
+  match mh mw:
+    case Some{h} Some{w}:
+      op_hc_batch.res(HeaderChain.extend_tip_raw(HeaderChain.ChainTip{h, id, w}, headers))
+    case _ _:
+      [1]
+
+def op_header_chain_verify_batch(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case height_bs <> id_bs <> work_bs <> headers:
+      op_hc_batch.go(U64.from_le_bytes(height_bs), id_bs, HeaderChain.u256_from_be_bytes(work_bs), headers)
+    case _:
+      [1]
+
+type SplitHeaders is Data:
+  SplitHeaders{taken: +List<+List<U32>>, rest: +List<+List<U32>>}
+
+def rev_header_list.go(xs: +List<+List<U32>>, acc: +List<+List<U32>>) -> +List<+List<U32>>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_header_list.go(t, h <> acc)
+
+def split_headers.go(n: Nat, xs: +List<+List<U32>>, acc: +List<+List<U32>>) -> Maybe<&2, SplitHeaders>:
+  match n:
+    case 0n:
+      Some{SplitHeaders{rev_header_list.go(acc, []), xs}}
+    case 1n+k:
+      match xs:
+        case Nil{}:
+          None{}
+        case h <> t:
+          split_headers.go(k, t, h <> acc)
+
+def split_headers(n: Nat, xs: +List<+List<U32>>) -> Maybe<&2, SplitHeaders>:
+  split_headers.go(n, xs, [])
+
+def op_hc_fork.res(r: Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.ForkDecision>) -> +List<U32>:
+  match r:
+    case Fail{e}:
+      header_chain_err(e)
+    case Done{HeaderChain.KeepCurrent{cur_tip, cand_tip}}:
+      ok_bytes(0 <> List.append(&2, U32, encode_chain_tip(cur_tip), encode_chain_tip(cand_tip)))
+    case Done{HeaderChain.ReorgTo{anc_h, detached, new_tip}}:
+      meta = List.append(&2, U32, U64.to_le_bytes(anc_h), U64.to_le_bytes(detached))
+      ok_bytes(1 <> List.append(&2, U32, meta, encode_chain_tip(new_tip)))
+
+def op_hc_fork.cand(anc: HeaderChain.ChainTip, cur_hs: +List<+List<U32>>, mcand: Maybe<&2, SplitHeaders>) -> +List<U32>:
+  match mcand:
+    case Some{SplitHeaders{cand_hs, Nil{}}}:
+      op_hc_fork.res(HeaderChain.compare_fork_raw(anc, cur_hs, cand_hs))
+    case _:
+      [1]
+
+def op_hc_fork.cur(anc: HeaderChain.ChainTip, n_cand: Nat, mcur: Maybe<&2, SplitHeaders>) -> +List<U32>:
+  match mcur:
+    case Some{SplitHeaders{cur_hs, rest}}:
+      op_hc_fork.cand(anc, cur_hs, split_headers(n_cand, rest))
+    case None{}:
+      [1]
+
+def op_hc_fork.go(mh: Maybe<U64.U64>, id: +List<U32>, mw: Maybe<HeaderChain.U256>, n_cur: Nat, n_cand: Nat, tail: +List<+List<U32>>) -> +List<U32>:
+  match mh mw:
+    case Some{h} Some{w}:
+      op_hc_fork.cur(HeaderChain.ChainTip{h, id, w}, n_cand, split_headers(n_cur, tail))
+    case _ _:
+      [1]
+
+def op_header_chain_compare_fork(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case height_bs <> id_bs <> work_bs <> [c0, c1, k0, k1] <> tail:
+      n_cur = U32.to_nat(U64.reasm_word(c0, c1, 0, 0))
+      n_cand = U32.to_nat(U64.reasm_word(k0, k1, 0, 0))
+      op_hc_fork.go(U64.from_le_bytes(height_bs), id_bs, HeaderChain.u256_from_be_bytes(work_bs), n_cur, n_cand, tail)
+    case _:
+      [1]
+
+# ==============================================================================
+# Tagged dispatcher (op = 3..17)
 # ==============================================================================
 
 def op_verify_spv(args: +List<+List<U32>>) -> +List<U32>:
@@ -823,7 +947,16 @@ def op_verify_spv(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
-def dispatch_op.hi(b9: Bool, b10: Bool, b11: Bool, b12: Bool, b13: Bool, b14: Bool, b15: Bool, args: +List<+List<U32>>) -> +List<U32>:
+def dispatch_op.ext(b16: Bool, b17: Bool, args: +List<+List<U32>>) -> +List<U32>:
+  match b16 b17:
+    case True{} _:
+      op_header_chain_verify_batch(args)
+    case _ True{}:
+      op_header_chain_compare_fork(args)
+    case _ _:
+      [7]
+
+def dispatch_op.hi(b9: Bool, b10: Bool, b11: Bool, b12: Bool, b13: Bool, b14: Bool, b15: Bool, +op: U32, args: +List<+List<U32>>) -> +List<U32>:
   match b9 b10 b11 b12 b13 b14 b15:
     case True{} _ _ _ _ _ _:
       op_gcm_enc(args)
@@ -840,7 +973,7 @@ def dispatch_op.hi(b9: Bool, b10: Bool, b11: Bool, b12: Bool, b13: Bool, b14: Bo
     case _ _ _ _ _ _ True{}:
       op_verify_spv(args)
     case _ _ _ _ _ _ _:
-      [7]
+      dispatch_op.ext(U32.is_eq(op, 16), U32.is_eq(op, 17), args)
 
 def dispatch_op.lo(b3: Bool, b4: Bool, b5: Bool, b6: Bool, b7: Bool, b8: Bool, +op: U32, args: +List<+List<U32>>) -> +List<U32>:
   match b3 b4 b5 b6 b7 b8:
@@ -857,7 +990,7 @@ def dispatch_op.lo(b3: Bool, b4: Bool, b5: Bool, b6: Bool, b7: Bool, b8: Bool, +
     case _ _ _ _ _ True{}:
       op_hmac(args)
     case _ _ _ _ _ _:
-      dispatch_op.hi(U32.is_eq(op, 9), U32.is_eq(op, 10), U32.is_eq(op, 11), U32.is_eq(op, 12), U32.is_eq(op, 13), U32.is_eq(op, 14), U32.is_eq(op, 15), args)
+      dispatch_op.hi(U32.is_eq(op, 9), U32.is_eq(op, 10), U32.is_eq(op, 11), U32.is_eq(op, 12), U32.is_eq(op, 13), U32.is_eq(op, 14), U32.is_eq(op, 15), op, args)
 
 def dispatch_op(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
   dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)

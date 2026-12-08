@@ -14,6 +14,24 @@ static void print_hex(const char *label, const uint8_t *buf, size_t len) {
     putchar('\n');
 }
 
+static int hex_nibble(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+static int parse_hex(const char *hex, uint8_t *out, size_t out_len) {
+    if (strlen(hex) != out_len * 2) return 0;
+    for (size_t i = 0; i < out_len; ++i) {
+        int hi = hex_nibble(hex[2 * i]);
+        int lo = hex_nibble(hex[2 * i + 1]);
+        if (hi < 0 || lo < 0) return 0;
+        out[i] = (uint8_t)((hi << 4) | lo);
+    }
+    return 1;
+}
+
 int main(int argc, char **argv) {
     if (argc != 2) return 2;
     const char *w = argv[1];
@@ -202,6 +220,76 @@ int main(int argc, char **argv) {
     spvo.script_work = 1024;
     REQ(bendbsv_verify_spv(w, empty, 1, &spvo, &insp) == BENDBSV_INVALID_RECEIPT);
     printf("spv_invalid %d\n", (int)BENDBSV_INVALID_RECEIPT);
+
+    /* 11. BRC-9 Pure PoW Header-Chain Batch Verify & Competing-Fork Reorg */
+    bendbsv_chain_tip genesis = { .height = 0 };
+    REQ(parse_hex("6fe28c0ab6f1b372c1a6a246ae63f74f931e8365e15a089c68d6190000000000", genesis.header_id, 32));
+    REQ(parse_hex("0000000000000000000000000000000000000000000000000000000100010001", genesis.cumulative_work, 32));
+    uint8_t mainnet_1_3[3][80];
+    REQ(parse_hex("010000006fe28c0ab6f1b372c1a6a246ae63f74f931e8365e15a089c68d6190000000000982051fd1e4ba744bbbe680e1fee14677ba1a3c3540bf7b1cdb606e857233e0e61bc6649ffff001d01e36299", mainnet_1_3[0], 80));
+    REQ(parse_hex("010000004860eb18bf1b1620e37e9490fc8a427514416fd75159ab86688e9a8300000000d5fdcc541e25de1c7a5addedf24858b8bb665c9f36ef744ee42c316022c90f9bb0bc6649ffff001d08d2bd61", mainnet_1_3[1], 80));
+    REQ(parse_hex("01000000bddd99ccfda39da1b108ce1a5d70038d0a967bacb68b6b63065f626a0000000044f672226090d85db9a9f2fbfe5f0f9609b387af7be5b7fbb7a1767c831c9e995dbe6649ffff001d05e0ed6d", mainnet_1_3[2], 80));
+
+    bendbsv_header_batch_result hres;
+    REQ(bendbsv_header_chain_verify_batch(w, &genesis, mainnet_1_3, 3, &hres) == BENDBSV_OK);
+    REQ(hres.tip.height == 3 && hres.added_count == 3);
+    printf("hc_batch_h %llu %llu\n", (unsigned long long)hres.tip.height, (unsigned long long)hres.added_count);
+    print_hex("hc_batch_id", hres.tip.header_id, 32);
+    print_hex("hc_batch_work", hres.tip.cumulative_work, 32);
+    print_hex("hc_batch_delta", hres.batch_work, 32);
+
+    /* Negative: empty batch, oversize batch, broken link, bad PoW */
+    REQ(bendbsv_header_chain_verify_batch(w, &genesis, mainnet_1_3, 0, &hres) == BENDBSV_BAD_ARGUMENT);
+    REQ(bendbsv_header_chain_verify_batch(w, &genesis, mainnet_1_3, BENDBSV_MAX_HEADERS + 1, &hres) == BENDBSV_RESOURCE_LIMIT);
+    uint8_t broken_pair[2][80];
+    memcpy(broken_pair[0], mainnet_1_3[0], 80);
+    memcpy(broken_pair[1], mainnet_1_3[2], 80);
+    REQ(bendbsv_header_chain_verify_batch(w, &genesis, broken_pair, 2, &hres) == BENDBSV_INVALID_RECEIPT);
+    uint8_t bad_pow_hdr[1][80];
+    memcpy(bad_pow_hdr[0], mainnet_1_3[0], 80);
+    bad_pow_hdr[0][76] ^= 0x03;
+    REQ(bendbsv_header_chain_verify_batch(w, &genesis, bad_pow_hdr, 1, &hres) == BENDBSV_CRYPTO_INVALID);
+
+    /* Competing fork: shorter higher-difficulty candidate wins (Reorg) vs equal-work tie (KeepCurrent) */
+    bendbsv_chain_tip fork_anc = { .height = 1000 };
+    REQ(parse_hex("870e3b2a01be00478d12dbb2ecdbde1767bba98cf7164528d88dfee90df42142", fork_anc.header_id, 32));
+    REQ(parse_hex("00000000000000000000000000000000000000000000000000000000000003e8", fork_anc.cumulative_work, 32));
+    uint8_t fork_cur[2][80];
+    REQ(parse_hex("01000000870e3b2a01be00478d12dbb2ecdbde1767bba98cf7164528d88dfee90df4214288c496e08947f81e90c57f2156bbc84c6ead360f74e80b672e129c62e55d3aa8fc3e1569ffff7f2001000000", fork_cur[0], 80));
+    REQ(parse_hex("0100000032b187f63374d3c54cdd267d0c800c91712d44bc399e29ece1b999ae56a84e7086176d85607210948268314f93d4ec49563fad714c2b918fe3db2a261b433997383f1569ffff7f2000000000", fork_cur[1], 80));
+    uint8_t fork_cand_hard[1][80];
+    REQ(parse_hex("01000000870e3b2a01be00478d12dbb2ecdbde1767bba98cf7164528d88dfee90df421427c25c354488dbf29c5c69e6d5981c9a845a0dae9a22888826cc2cff8a456cdf6fe3e1569ffff1f2004000000", fork_cand_hard[0], 80));
+    uint8_t fork_cand_tie[1][80];
+    REQ(parse_hex("01000000870e3b2a01be00478d12dbb2ecdbde1767bba98cf7164528d88dfee90df42142ab9ea35360e9c9d7de69416a6ac54d8cd46f7d336dfce4a8fbd729cb3018b739fd3e1569ffff7f2000000000", fork_cand_tie[0], 80));
+
+    bendbsv_fork_decision fdec;
+    REQ(bendbsv_header_chain_compare_fork(w, &fork_anc, fork_cur, 2, fork_cand_hard, 1, &fdec) == BENDBSV_OK);
+    REQ(fdec.decision == BENDBSV_FORK_REORG && fdec.common_ancestor_height == 1000 && fdec.detached_count == 2 && fdec.new_tip.height == 1001);
+    printf("hc_fork_reorg %llu %llu %llu\n", (unsigned long long)fdec.common_ancestor_height,
+           (unsigned long long)fdec.detached_count, (unsigned long long)fdec.new_tip.height);
+    print_hex("hc_fork_reorg_id", fdec.new_tip.header_id, 32);
+    print_hex("hc_fork_reorg_work", fdec.new_tip.cumulative_work, 32);
+
+    REQ(bendbsv_header_chain_compare_fork(w, &fork_anc, fork_cur, 1, fork_cand_tie, 1, &fdec) == BENDBSV_OK);
+    REQ(fdec.decision == BENDBSV_FORK_KEEP_CURRENT && fdec.current_tip.height == 1001 && fdec.candidate_tip.height == 1001);
+    print_hex("hc_fork_keep_cur", fdec.current_tip.header_id, 32);
+    print_hex("hc_fork_keep_cand", fdec.candidate_tip.header_id, 32);
+
+    /* Fork negative controls: bad PoW candidate and broken candidate link */
+    uint8_t fork_bad_pow[1][80];
+    REQ(parse_hex("01000000870e3b2a01be00478d12dbb2ecdbde1767bba98cf7164528d88dfee90df421426d749f0f11c58cd07eb02189156b190f79a2925af60fb808e34787f099c54e50233f1569ffff001d01000000", fork_bad_pow[0], 80));
+    REQ(bendbsv_header_chain_compare_fork(w, &fork_anc, fork_cur, 1, fork_bad_pow, 1, &fdec) == BENDBSV_CRYPTO_INVALID);
+    uint8_t fork_broken[1][80];
+    REQ(parse_hex("01000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaf7442fb4e66b15f15e2cfeb43e656bbb1ed4deef9f79997a83af7b3b43930f6d243f1569ffff7f2000000000", fork_broken[0], 80));
+    REQ(bendbsv_header_chain_compare_fork(w, &fork_anc, fork_cur, 1, fork_broken, 1, &fdec) == BENDBSV_INVALID_RECEIPT);
+
+    /* 12. Mainnet-sized payload (>8 KiB succeeds) & strict data cap rejection */
+    static uint8_t big16k[16384];
+    for (size_t i = 0; i < sizeof big16k; ++i) big16k[i] = (uint8_t)((i * 37u + 11u) & 0xffu);
+    REQ(bendbsv_hash(w, BENDBSV_HASH_SHA256, big16k, sizeof big16k, h, sizeof h, &hlen) == BENDBSV_OK && hlen == 32);
+    print_hex("sha256_16k", h, 32);
+    static uint8_t over_data[BENDBSV_MAX_DATA_BYTES + 1];
+    REQ(bendbsv_hash(w, BENDBSV_HASH_SHA256, over_data, sizeof over_data, h, sizeof h, &hlen) == BENDBSV_RESOURCE_LIMIT);
 
     return 0;
 }

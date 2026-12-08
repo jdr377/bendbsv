@@ -22,6 +22,8 @@ enum {
     OP_SIGHASH = 13,
     OP_BUILD_TX = 14,
     OP_SPV = 15,
+    OP_HEADER_CHAIN_VERIFY_BATCH = 16,
+    OP_HEADER_CHAIN_COMPARE_FORK = 17,
     OP_BRC43 = 32,
     OP_BRC77_SIGN = 33,
     OP_BRC77_VERIFY = 34,
@@ -37,11 +39,13 @@ enum {
 enum {
     RECEIPT_FIELDS = 9,
     SPV_FIELDS = 8,
+    HC_BATCH_BASE_FIELDS = 3,
+    HC_FORK_BASE_FIELDS = 4,
     WALLET_CREATE_FIELDS = 12,
     WALLET_INTERNALIZE_FIELDS = 11,
     BUILD_BASE_FIELDS = 4,
-    MAX_FIELDS = 384,
-    MAX_FRAME_BYTES = 65536
+    MAX_FIELDS = 1024,
+    MAX_FRAME_BYTES = 524288
 };
 
 typedef struct { const uint8_t *bytes; size_t len; } field;
@@ -85,7 +89,7 @@ static inline int frame_valid(const uint8_t *in, uint8_t op) {
 }
 
 static inline int valid_op(uint8_t op) {
-    return op >= RAW && op <= OP_SPV;
+    return op >= RAW && op <= OP_HEADER_CHAIN_COMPARE_FORK;
 }
 
 static inline int valid_wallet_op(uint8_t op) {
@@ -114,6 +118,10 @@ static inline int domain_status(uint8_t op, uint8_t code) {
         return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_UNSUPPORTED;
     if (op == OP_BUILD_TX)
         return code == BENDBSV_INSUFFICIENT_FUNDS;
+    if (op == OP_HEADER_CHAIN_VERIFY_BATCH || op == OP_HEADER_CHAIN_COMPARE_FORK)
+        return code == BENDBSV_TRUNCATED || code == BENDBSV_TRAILING
+            || code == BENDBSV_INVALID_RECEIPT || code == BENDBSV_CRYPTO_INVALID
+            || code == BENDBSV_INVALID_FORMAT;
     if (op == OP_BRC43)
         return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_PERMISSION_DENIED;
     if (op >= OP_BRC77_SIGN && op <= OP_BRC78_DEC)

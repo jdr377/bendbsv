@@ -9,11 +9,11 @@ extern "C" {
 #endif
 
 #define BENDBSV_ABI_VERSION 1u
-#define BENDBSV_MAX_RAW_BYTES 8192u
-#define BENDBSV_MAX_RECEIPT_BYTES 8192u
-#define BENDBSV_MAX_DATA_BYTES 8192u
-#define BENDBSV_MAX_REPLY_BYTES 16384u
-#define BENDBSV_MAX_HEADERS 128u
+#define BENDBSV_MAX_RAW_BYTES 65536u
+#define BENDBSV_MAX_RECEIPT_BYTES 131072u
+#define BENDBSV_MAX_DATA_BYTES 64512u
+#define BENDBSV_MAX_REPLY_BYTES 65024u
+#define BENDBSV_MAX_HEADERS 256u
 #define BENDBSV_MAX_SEQUENCES 1024u
 #define BENDBSV_MAX_SCRIPT_WORK 4096u
 #define BENDBSV_MAX_BUILD_SOURCES 64u
@@ -166,6 +166,33 @@ typedef struct {
     uint32_t signed_size;
 } bendbsv_build_tx_result;
 
+/* --- Pure PoW Header-Chain & Competing-Fork Reorg Types (BRC-9) --- */
+enum {
+    BENDBSV_FORK_KEEP_CURRENT = 0,
+    BENDBSV_FORK_REORG = 1
+};
+
+typedef struct {
+    uint64_t height;
+    uint8_t header_id[32];        /* Internal byte order. */
+    uint8_t cumulative_work[32];  /* 256-bit unsigned big-endian chainwork. */
+} bendbsv_chain_tip;
+
+typedef struct {
+    bendbsv_chain_tip tip;
+    uint64_t added_count;
+    uint8_t batch_work[32];       /* 256-bit unsigned big-endian work added by this batch. */
+} bendbsv_header_batch_result;
+
+typedef struct {
+    uint8_t decision;                /* BENDBSV_FORK_KEEP_CURRENT or BENDBSV_FORK_REORG. */
+    uint64_t common_ancestor_height; /* Set on BENDBSV_FORK_REORG; 0 otherwise. */
+    uint64_t detached_count;         /* Set on BENDBSV_FORK_REORG; 0 otherwise. */
+    bendbsv_chain_tip current_tip;   /* Set on BENDBSV_FORK_KEEP_CURRENT; zeroed otherwise. */
+    bendbsv_chain_tip candidate_tip; /* Set on BENDBSV_FORK_KEEP_CURRENT; zeroed otherwise. */
+    bendbsv_chain_tip new_tip;       /* Set on BENDBSV_FORK_REORG; zeroed otherwise. */
+} bendbsv_fork_decision;
+
 /*
  * worker must be the trusted absolute path of the installed bendbsv-worker.
  * All inputs are borrowed and must remain readable and stable for the call.
@@ -185,11 +212,23 @@ bendbsv_status bendbsv_verify_receipt(const char *worker, const uint8_t *receipt
                                       const bendbsv_receipt_options *options,
                                       bendbsv_result *result);
 
-/* --- BRC-9 / BRC-62 general SPV package verification --- */
+/* --- BRC-9 / BRC-62 general SPV package & header-chain verification --- */
 bendbsv_status bendbsv_verify_spv(const char *worker, const uint8_t *pkg,
                                   size_t pkg_len,
                                   const bendbsv_spv_options *options,
                                   bendbsv_result *result);
+bendbsv_status bendbsv_header_chain_verify_batch(const char *worker,
+                                                 const bendbsv_chain_tip *tip,
+                                                 const uint8_t (*headers)[80],
+                                                 size_t header_count,
+                                                 bendbsv_header_batch_result *result);
+bendbsv_status bendbsv_header_chain_compare_fork(const char *worker,
+                                                 const bendbsv_chain_tip *ancestor,
+                                                 const uint8_t (*current_headers)[80],
+                                                 size_t current_count,
+                                                 const uint8_t (*candidate_headers)[80],
+                                                 size_t candidate_count,
+                                                 bendbsv_fork_decision *result);
 
 /* --- Hashing, secp256k1 keys, RFC 6979 ECDSA, BRC-42, HMAC & BRC-2 AES-GCM --- */
 bendbsv_status bendbsv_hash(const char *worker, uint8_t alg,
@@ -424,6 +463,18 @@ bendbsv_status bendbsv_session_verify_spv(bendbsv_session *session,
                                           const uint8_t *pkg, size_t pkg_len,
                                           const bendbsv_spv_options *options,
                                           bendbsv_result *result);
+bendbsv_status bendbsv_session_header_chain_verify_batch(bendbsv_session *session,
+                                                         const bendbsv_chain_tip *tip,
+                                                         const uint8_t (*headers)[80],
+                                                         size_t header_count,
+                                                         bendbsv_header_batch_result *result);
+bendbsv_status bendbsv_session_header_chain_compare_fork(bendbsv_session *session,
+                                                         const bendbsv_chain_tip *ancestor,
+                                                         const uint8_t (*current_headers)[80],
+                                                         size_t current_count,
+                                                         const uint8_t (*candidate_headers)[80],
+                                                         size_t candidate_count,
+                                                         bendbsv_fork_decision *result);
 bendbsv_status bendbsv_session_hash(bendbsv_session *session, uint8_t alg,
                                     const uint8_t *data, size_t data_len,
                                     uint8_t *out, size_t out_cap, size_t *out_len);

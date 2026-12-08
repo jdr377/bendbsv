@@ -137,8 +137,12 @@ static bool is_nil(Term list) {
     return term_tag(list) == TAG_PAK && term_aux(list) == CID_Nil;
 }
 
+static uint8_t g_reply_buf[FRAME_SIZE + BENDBSV_MAX_REPLY_BYTES];
+static uint8_t g_body_buf[MAX_FRAME_BYTES];
+static field g_fields_buf[MAX_FIELDS];
+
 static bool write_reply(Env env, uint8_t op, Term list) {
-    uint8_t reply[FRAME_SIZE + BENDBSV_MAX_REPLY_BYTES];
+    uint8_t *reply = g_reply_buf;
     uint8_t status;
     if (!take_byte(env, &list, &status) || !domain_status(op, status)) return false;
 
@@ -162,9 +166,9 @@ int main(int argc, char **argv) {
     bool session_mode = (argc == 2 && strcmp(argv[1], "--session") == 0);
     if (argc != 1 && !session_mode) return 1;
 
-    uint8_t body[MAX_FRAME_BYTES];
+    uint8_t *body = g_body_buf;
     uint8_t op;
-    field fields[MAX_FIELDS];
+    field *fields = g_fields_buf;
     size_t count;
 
     if (!session_mode) {

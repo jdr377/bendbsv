@@ -2,11 +2,11 @@ import core from './consumer_core.mjs';
 
 export const ABI_VERSION = 1;
 export const limits = Object.freeze({
-  rawBytes: 8192,
-  receiptBytes: 8192,
-  dataBytes: 8192,
-  replyBytes: 16384,
-  headers: 128,
+  rawBytes: 65536,
+  receiptBytes: 131072,
+  dataBytes: 64512,
+  replyBytes: 65024,
+  headers: 256,
   sequences: 1024,
   scriptWork: 4096,
   buildSources: 64,
@@ -53,6 +53,8 @@ const OP_SCRIPT = 12;
 const OP_SIGHASH = 13;
 const OP_BUILD_TX = 14;
 const OP_SPV = 15;
+const OP_HEADER_CHAIN_VERIFY_BATCH = 16;
+const OP_HEADER_CHAIN_COMPARE_FORK = 17;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -67,6 +69,8 @@ const isU8 = (value) => Number.isInteger(value) && value >= 0 && value <= 0xff;
 const isU32 = (value) => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
 const isU64 = (value) => typeof value === 'bigint' && value >= 0n && value <= 0xffffffffffffffffn;
 const isPubSec = (value) => isBytes(value, 33) || isBytes(value, 65);
+const isChainTip = (value) => value !== null && typeof value === 'object'
+  && isU64(value.height) && isBytes(value.headerId, 32) && isBytes(value.cumulativeWork, 32);
 
 function list(items, map) {
   let tail = { $: 'Nil' };
@@ -107,6 +111,9 @@ function domainStatusAllowed(op, code) {
   if (op === OP_HD || op === OP_SCRIPT) return code === 29;
   if (op === OP_SIGHASH) return code >= 2 && code <= 7;
   if (op === OP_BUILD_TX) return code === 28;
+  if (op === OP_HEADER_CHAIN_VERIFY_BATCH || op === OP_HEADER_CHAIN_COMPARE_FORK) {
+    return code === 3 || code === 4 || code === 9 || code === 24 || code === 29;
+  }
   return false;
 }
 
@@ -226,6 +233,72 @@ export function verifySpv(bytes, options) {
   ], 40);
   if (!r.ok) return r.res;
   return { status: 'ok', txid: r.payload.slice(0, 32), totalFeeLE: r.payload.slice(32) };
+}
+
+/* --- BRC-9 Pure PoW Header-Chain & Competing-Fork Reorg --- */
+
+function decodeChainTip(payload, offset) {
+  return {
+    height: readU64LE(payload, offset),
+    headerId: payload.slice(offset + 8, offset + 40),
+    cumulativeWork: payload.slice(offset + 40, offset + 72),
+  };
+}
+
+export function headerChainVerifyBatch(tip, headers) {
+  if (!isChainTip(tip) || !Array.isArray(headers) || headers.length === 0) return failed(1);
+  if (headers.length > limits.headers) return failed(17);
+  for (const header of headers) if (!isBytes(header, 80)) return failed(1);
+  const r = callBridge(
+    OP_HEADER_CHAIN_VERIFY_BATCH,
+    [u64Bytes(tip.height), tip.headerId, tip.cumulativeWork, ...headers],
+    112,
+  );
+  if (!r.ok) return r.res;
+  return {
+    status: 'ok',
+    tip: decodeChainTip(r.payload, 0),
+    addedCount: readU64LE(r.payload, 72),
+    batchWork: r.payload.slice(80, 112),
+  };
+}
+
+export function headerChainCompareFork(ancestor, currentHeaders, candidateHeaders) {
+  if (!isChainTip(ancestor) || !Array.isArray(currentHeaders) || !Array.isArray(candidateHeaders)) {
+    return failed(1);
+  }
+  if (currentHeaders.length > limits.headers || candidateHeaders.length > limits.headers) {
+    return failed(17);
+  }
+  for (const header of currentHeaders) if (!isBytes(header, 80)) return failed(1);
+  for (const header of candidateHeaders) if (!isBytes(header, 80)) return failed(1);
+  const counts = new Uint8Array(4);
+  const cv = new DataView(counts.buffer);
+  cv.setUint16(0, currentHeaders.length, true);
+  cv.setUint16(2, candidateHeaders.length, true);
+  const r = callBridge(
+    OP_HEADER_CHAIN_COMPARE_FORK,
+    [u64Bytes(ancestor.height), ancestor.headerId, ancestor.cumulativeWork, counts, ...currentHeaders, ...candidateHeaders],
+  );
+  if (!r.ok) return r.res;
+  if (r.payload.length === 145 && r.payload[0] === 0) {
+    return {
+      status: 'ok',
+      decision: 'keep-current',
+      currentTip: decodeChainTip(r.payload, 1),
+      candidateTip: decodeChainTip(r.payload, 73),
+    };
+  }
+  if (r.payload.length === 89 && r.payload[0] === 1) {
+    return {
+      status: 'ok',
+      decision: 'reorg',
+      commonAncestorHeight: readU64LE(r.payload, 1),
+      detachedCount: readU64LE(r.payload, 9),
+      newTip: decodeChainTip(r.payload, 17),
+    };
+  }
+  return runtimeFailed();
 }
 
 /* --- Hashing --- */

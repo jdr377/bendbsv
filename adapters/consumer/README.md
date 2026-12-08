@@ -2,7 +2,7 @@
 
 A **zero-dependency** JS/TS ESM (`@bendbsv/core` with `consumer.d.ts` + `wallet.d.ts`) and pure C99 (`bendbsv.h` + `libbendbsv.a` + modular worker binaries) consumer surface backed by two checked Bend cores:
 
-- **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..15`).
+- **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..17`).
 - **BRC-100 wallet engine & protocols ([wallet_bridge.bend](wallet_bridge.bend)):** `esm/wallet.mjs` (`wallet_core.mjs`) and `libexec/bendbsv-wallet-worker` (opcodes `32..41`).
 
 Both foreign consumers execute the exact same Bend implementations and pass byte-for-byte C/JS parity, fault-injection, and headless two-wallet acceptance gates.
@@ -13,7 +13,7 @@ Both foreign consumers execute the exact same Bend implementations and pass byte
 
 | Domain | JS/TS (`consumer.*`) | C99 (`bendbsv_*`) | Standards |
 |---|---|---|---|
-| **Raw Tx & SPV** | `inspectRawTx`, `verifyReceipt`, `verifySpv` | `bendbsv_inspect_raw_tx`, `bendbsv_verify_receipt`, `bendbsv_verify_spv` | BRC-9, BRC-12, BRC-62, BRC-67 |
+| **Raw Tx & SPV** | `inspectRawTx`, `verifyReceipt`, `verifySpv`, `headerChainVerifyBatch`, `headerChainCompareFork` | `bendbsv_inspect_raw_tx`, `bendbsv_verify_receipt`, `bendbsv_verify_spv`, `bendbsv_header_chain_verify_batch`, `bendbsv_header_chain_compare_fork` | BRC-9, BRC-12, BRC-62, BRC-67 |
 | **Hashing** | `hash`, `sha256`, `hash256`, `hash160`, `ripemd160` | `bendbsv_hash` (`SHA256`, `HASH256`, `HASH160`, `RIPEMD160`) | Bitcoin / BRC |
 | **Keys & ECDSA** | `publicKeyFromPrivate`, `ecdsaSign`, `ecdsaVerify` | `bendbsv_public_key_from_private`, `bendbsv_ecdsa_sign`, `bendbsv_ecdsa_verify` | secp256k1, RFC 6979, low-S DER, BRC-3 |
 | **BRC-42 Derivation** | `brc42DerivePrivate`, `brc42DerivePublic` | `bendbsv_brc42_derive_private`, `bendbsv_brc42_derive_public` | BRC-42 |
@@ -56,7 +56,7 @@ python3 conformance/consumer-artifacts/verify.py \
 For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe`.
 
 The external gate checks:
-- Exact C archive export table (`72/72` `bendbsv_*` symbols: 34 one-shot, 34 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
+- Exact C archive export table (`76/76` `bendbsv_*` symbols: 36 one-shot, 36 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
 - `21/21` ABI v1 raw/SPV receipt cases (C == JS parity) + `8/8` C fault controls + `4/4` accounting controls.
 - Wave 1 dual C/JS parity suite (`wave1_c.c` == `wave1_js.mjs`).
 - Wave 2 dual C/JS parity suite (`wave2_c.c` == `wave2_js.mjs`) covering BRC-43, BRC-77, BRC-78, and full BRC-100 `createAction`/`abortAction`/`signAction`/`internalizeAction`/`listOutputs`.
@@ -153,5 +153,5 @@ target_link_libraries(app PRIVATE BendBSV::bendbsv)
 
 See [CAPABILITIES.md](CAPABILITIES.md) and [capabilities.json](capabilities.json) for the complete capability matrix, target/hardware support limits (including why constrained/no-MMU hardware uses the companion-signer pattern rather than direct-link Bend), and host-adapter obligations.
 
-- **Limits:** `rawBytes` / `receiptBytes` / `dataBytes`: `8,192`; `replyBytes`: `16,384`; `headers`: `128`; `sequences`: `1,024`; `scriptWork`: `4,096`; `buildSources` / `buildRecipients`: `64`.
+- **Limits:** `rawBytes`: `65,536`; `receiptBytes`: `131,072`; `dataBytes`: `64,512`; `replyBytes`: `65,024`; `headers`: `256`; `sequences`: `1,024`; `scriptWork`: `4,096`; `buildSources` / `buildRecipients`: `64`.
 - **Host responsibilities:** Networking, persistent state storage (CAS + outbox), OS/WebCrypto CSPRNG entropy, authenticated chain anchors/headers, clocks, and key custody remain caller inputs. See [planning/CONSUMER-ARTIFACTS.md](../../planning/CONSUMER-ARTIFACTS.md) and [planning/WALLET-ARCHITECTURE.md](../../planning/WALLET-ARCHITECTURE.md) for the delivery architecture.

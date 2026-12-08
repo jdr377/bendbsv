@@ -31,6 +31,10 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_SIGHASH: return count == 4;
         case OP_BUILD_TX: return count >= BUILD_BASE_FIELDS;
         case OP_SPV: return count >= SPV_FIELDS && count <= SPV_FIELDS + BENDBSV_MAX_HEADERS;
+        case OP_HEADER_CHAIN_VERIFY_BATCH:
+            return count >= HC_BATCH_BASE_FIELDS && count <= HC_BATCH_BASE_FIELDS + BENDBSV_MAX_HEADERS;
+        case OP_HEADER_CHAIN_COMPARE_FORK:
+            return count >= HC_FORK_BASE_FIELDS && count <= HC_FORK_BASE_FIELDS + 2 * BENDBSV_MAX_HEADERS;
         default: return false;
     }
 }
@@ -128,6 +132,23 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         if (n_src > BENDBSV_MAX_BUILD_SOURCES || n_rcp > BENDBSV_MAX_BUILD_RECIPIENTS) return false;
         return count == BUILD_BASE_FIELDS + n_src * 3 + n_rcp * 2;
     }
+    if (op == OP_HEADER_CHAIN_VERIFY_BATCH) {
+        if (fields[0].len != 8 || fields[1].len != 32 || fields[2].len != 32) return false;
+        for (size_t i = HC_BATCH_BASE_FIELDS; i < count; ++i)
+            if (fields[i].len != 80) return false;
+        return true;
+    }
+    if (op == OP_HEADER_CHAIN_COMPARE_FORK) {
+        if (fields[0].len != 8 || fields[1].len != 32 || fields[2].len != 32 || fields[3].len != 4)
+            return false;
+        size_t n_cur = read_le(fields[3].bytes, 2);
+        size_t n_cand = read_le(fields[3].bytes + 2, 2);
+        if (n_cur > BENDBSV_MAX_HEADERS || n_cand > BENDBSV_MAX_HEADERS) return false;
+        if (count != HC_FORK_BASE_FIELDS + n_cur + n_cand) return false;
+        for (size_t i = HC_FORK_BASE_FIELDS; i < count; ++i)
+            if (fields[i].len != 80) return false;
+        return true;
+    }
     return false;
 }
 
@@ -171,8 +192,12 @@ static bool is_nil(Term list) {
     return term_tag(list) == TAG_PAK && term_aux(list) == CID_Nil;
 }
 
+static uint8_t g_reply_buf[FRAME_SIZE + BENDBSV_MAX_REPLY_BYTES];
+static uint8_t g_body_buf[MAX_FRAME_BYTES];
+static field g_fields_buf[MAX_FIELDS];
+
 static bool write_reply(Env env, uint8_t op, Term list) {
-    uint8_t reply[FRAME_SIZE + BENDBSV_MAX_REPLY_BYTES];
+    uint8_t *reply = g_reply_buf;
     uint8_t status;
     if (!take_byte(env, &list, &status) || !domain_status(op, status)) return false;
 
@@ -203,9 +228,9 @@ int main(int argc, char **argv) {
     bool session_mode = (argc == 2 && strcmp(argv[1], "--session") == 0);
     if (argc != 1 && !session_mode) return 1;
 
-    uint8_t body[MAX_FRAME_BYTES];
+    uint8_t *body = g_body_buf;
     uint8_t op;
-    field fields[MAX_FIELDS];
+    field *fields = g_fields_buf;
     size_t count;
 
     if (!session_mode) {

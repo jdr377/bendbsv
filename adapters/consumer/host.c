@@ -215,9 +215,14 @@ static bendbsv_status execute_raw_oneshot(const char *path, uint8_t op, const fi
     int64_t start = now_ms();
     if (start < 0) return BENDBSV_WORKER_START_FAILED;
     int64_t deadline = start + DEADLINE_MS;
+    const size_t reply_cap = FRAME_SIZE + BENDBSV_MAX_REPLY_BYTES + 1;
+    uint8_t *reply = (uint8_t *)malloc(reply_cap);
+    if (!reply) return BENDBSV_WORKER_START_FAILED;
     int channel[2];
-    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, channel) != 0)
+    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, channel) != 0) {
+        free(reply);
         return BENDBSV_WORKER_START_FAILED;
+    }
     pid_t child;
     int rc = lift_descriptor(&channel[0]);
     if (rc == 0) rc = lift_descriptor(&channel[1]);
@@ -225,20 +230,23 @@ static bendbsv_status execute_raw_oneshot(const char *path, uint8_t op, const fi
     close(channel[1]);
     if (rc != 0) {
         close(channel[0]);
+        free(reply);
         return BENDBSV_WORKER_START_FAILED;
     }
-    uint8_t reply[FRAME_SIZE + BENDBSV_MAX_REPLY_BYTES + 1];
     ssize_t len = -1;
     if (send_request_frame(channel[0], op, fields, count, deadline, 1) == 0)
-        len = receive_reply(channel[0], reply, sizeof reply, deadline);
+        len = receive_reply(channel[0], reply, reply_cap, deadline);
     close(channel[0]);
     int timed_out = len < 0 && !remaining_ms(deadline);
     bendbsv_status finished = collect(child, deadline);
-    if (timed_out) return BENDBSV_WORKER_DEADLINE;
-    if (finished != BENDBSV_OK) return finished;
-    if (len < 0) return BENDBSV_WORKER_PROTOCOL;
-    return decode_reply_payload(op, reply, (size_t)len, fixed_payload,
-                                payload_out, payload_cap, payload_len);
+    bendbsv_status out_st;
+    if (timed_out) out_st = BENDBSV_WORKER_DEADLINE;
+    else if (finished != BENDBSV_OK) out_st = finished;
+    else if (len < 0) out_st = BENDBSV_WORKER_PROTOCOL;
+    else out_st = decode_reply_payload(op, reply, (size_t)len, fixed_payload,
+                                       payload_out, payload_cap, payload_len);
+    free(reply);
+    return out_st;
 }
 
 /* --- Persistent session worker lifecycle & execution --- */
@@ -311,6 +319,8 @@ static bendbsv_status execute_raw_session(bendbsv_session *s, uint8_t op,
     int64_t start = now_ms();
     if (start < 0) return BENDBSV_WORKER_START_FAILED;
     int64_t deadline = start + (int64_t)s->deadline_ms;
+    uint8_t *reply = (uint8_t *)malloc(FRAME_SIZE + BENDBSV_MAX_REPLY_BYTES);
+    if (!reply) return BENDBSV_WORKER_START_FAILED;
 
     pthread_mutex_lock(&slot->mu);
 
@@ -322,16 +332,17 @@ static bendbsv_status execute_raw_session(bendbsv_session *s, uint8_t op,
         bendbsv_status sp = slot_spawn_locked(slot);
         if (sp != BENDBSV_OK) {
             pthread_mutex_unlock(&slot->mu);
+            free(reply);
             return sp;
         }
     }
 
-    uint8_t reply[FRAME_SIZE + BENDBSV_MAX_REPLY_BYTES];
     bendbsv_status st = BENDBSV_OK;
     if (send_request_frame(slot->fd, op, fields, count, deadline, 0) != 0) {
         st = !remaining_ms(deadline) ? BENDBSV_WORKER_DEADLINE : BENDBSV_WORKER_FAILED;
         slot_teardown_locked(slot, 0);
         pthread_mutex_unlock(&slot->mu);
+        free(reply);
         return st;
     }
 
@@ -340,12 +351,14 @@ static bendbsv_status execute_raw_session(bendbsv_session *s, uint8_t op,
         st = (hrc == -2) ? BENDBSV_WORKER_DEADLINE : BENDBSV_WORKER_FAILED;
         slot_teardown_locked(slot, 0);
         pthread_mutex_unlock(&slot->mu);
+        free(reply);
         return st;
     }
 
     if (!frame_valid(reply, op) || !domain_status(op, reply[5])) {
         slot_teardown_locked(slot, 0);
         pthread_mutex_unlock(&slot->mu);
+        free(reply);
         return BENDBSV_WORKER_PROTOCOL;
     }
 
@@ -354,6 +367,7 @@ static bendbsv_status execute_raw_session(bendbsv_session *s, uint8_t op,
         (reply[5] == BENDBSV_OK && fixed_payload != (size_t)-1 && declared != fixed_payload)) {
         slot_teardown_locked(slot, 0);
         pthread_mutex_unlock(&slot->mu);
+        free(reply);
         return BENDBSV_WORKER_PROTOCOL;
     }
 
@@ -363,14 +377,17 @@ static bendbsv_status execute_raw_session(bendbsv_session *s, uint8_t op,
             st = (brc == -2) ? BENDBSV_WORKER_DEADLINE : BENDBSV_WORKER_FAILED;
             slot_teardown_locked(slot, 0);
             pthread_mutex_unlock(&slot->mu);
+            free(reply);
             return st;
         }
     }
 
     slot->calls += 1;
     pthread_mutex_unlock(&slot->mu);
-    return decode_reply_payload(op, reply, FRAME_SIZE + declared, fixed_payload,
-                                payload_out, payload_cap, payload_len);
+    st = decode_reply_payload(op, reply, FRAME_SIZE + declared, fixed_payload,
+                              payload_out, payload_cap, payload_len);
+    free(reply);
+    return st;
 }
 
 static bendbsv_status execute_raw(exec_target t, uint8_t op, const field *fields,
@@ -398,14 +415,22 @@ static bendbsv_status execute_result(exec_target t, uint8_t op, const field *fie
 
 static bendbsv_status execute_cstr(exec_target t, uint8_t op, const field *fields,
                                    size_t count, char *out, size_t out_cap, size_t *out_len) {
-    uint8_t tmp[BENDBSV_MAX_REPLY_BYTES];
+    uint8_t *tmp = (uint8_t *)malloc(BENDBSV_MAX_REPLY_BYTES);
+    if (!tmp) return BENDBSV_WORKER_START_FAILED;
     size_t got = 0;
-    bendbsv_status st = execute_raw(t, op, fields, count, (size_t)-1, tmp, sizeof tmp, &got);
-    if (st != BENDBSV_OK) return st;
+    bendbsv_status st = execute_raw(t, op, fields, count, (size_t)-1, tmp, BENDBSV_MAX_REPLY_BYTES, &got);
+    if (st != BENDBSV_OK) {
+        free(tmp);
+        return st;
+    }
     if (out_len) *out_len = got;
-    if (got + 1 > out_cap) return BENDBSV_BUFFER_TOO_SMALL;
+    if (got + 1 > out_cap) {
+        free(tmp);
+        return BENDBSV_BUFFER_TOO_SMALL;
+    }
     if (got > 0) memcpy(out, tmp, got);
     out[got] = '\0';
+    free(tmp);
     return BENDBSV_OK;
 }
 
@@ -606,6 +631,100 @@ static bendbsv_status impl_verify_spv(exec_target t, const uint8_t *pkg,
     return execute_result(t, OP_SPV, fields, SPV_FIELDS + o->header_count, result);
 }
 
+static void decode_chain_tip(const uint8_t *src, bendbsv_chain_tip *dst) {
+    dst->height = read_le64(src);
+    memcpy(dst->header_id, src + 8, 32);
+    memcpy(dst->cumulative_work, src + 40, 32);
+}
+
+static bendbsv_status impl_header_chain_verify_batch(exec_target t,
+                                                     const bendbsv_chain_tip *tip,
+                                                     const uint8_t (*headers)[80],
+                                                     size_t header_count,
+                                                     bendbsv_header_batch_result *result) {
+    if (!valid_target(t) || !tip || (!headers && header_count) || header_count == 0 || !result)
+        return BENDBSV_BAD_ARGUMENT;
+    if (header_count > BENDBSV_MAX_HEADERS) return BENDBSV_RESOURCE_LIMIT;
+
+    uint8_t height_le[8];
+    le(height_le, 8, tip->height);
+    field fields[HC_BATCH_BASE_FIELDS + BENDBSV_MAX_HEADERS];
+    fields[0] = (field){height_le, 8};
+    fields[1] = (field){tip->header_id, 32};
+    fields[2] = (field){tip->cumulative_work, 32};
+    for (size_t i = 0; i < header_count; ++i)
+        fields[HC_BATCH_BASE_FIELDS + i] = (field){headers[i], 80};
+
+    uint8_t out[112];
+    size_t got = 0;
+    bendbsv_status st = execute_raw(t, OP_HEADER_CHAIN_VERIFY_BATCH, fields,
+                                    HC_BATCH_BASE_FIELDS + header_count, sizeof out,
+                                    out, sizeof out, &got);
+    if (st == BENDBSV_OK) {
+        decode_chain_tip(out, &result->tip);
+        result->added_count = read_le64(out + 72);
+        memcpy(result->batch_work, out + 80, 32);
+    }
+    return st;
+}
+
+static bendbsv_status impl_header_chain_compare_fork(exec_target t,
+                                                     const bendbsv_chain_tip *ancestor,
+                                                     const uint8_t (*current_headers)[80],
+                                                     size_t current_count,
+                                                     const uint8_t (*candidate_headers)[80],
+                                                     size_t candidate_count,
+                                                     bendbsv_fork_decision *result) {
+    if (!valid_target(t) || !ancestor ||
+        (!current_headers && current_count) || (!candidate_headers && candidate_count) ||
+        !result)
+        return BENDBSV_BAD_ARGUMENT;
+    if (current_count > BENDBSV_MAX_HEADERS || candidate_count > BENDBSV_MAX_HEADERS)
+        return BENDBSV_RESOURCE_LIMIT;
+
+    size_t total = HC_FORK_BASE_FIELDS + current_count + candidate_count;
+    field *fields = (field *)malloc(sizeof(field) * total);
+    if (!fields) return BENDBSV_WORKER_START_FAILED;
+
+    uint8_t height_le[8];
+    le(height_le, 8, ancestor->height);
+    uint8_t counts[4];
+    le(counts, 2, current_count);
+    le(counts + 2, 2, candidate_count);
+    size_t idx = 0;
+    fields[idx++] = (field){height_le, 8};
+    fields[idx++] = (field){ancestor->header_id, 32};
+    fields[idx++] = (field){ancestor->cumulative_work, 32};
+    fields[idx++] = (field){counts, 4};
+    for (size_t i = 0; i < current_count; ++i)
+        fields[idx++] = (field){current_headers[i], 80};
+    for (size_t i = 0; i < candidate_count; ++i)
+        fields[idx++] = (field){candidate_headers[i], 80};
+
+    uint8_t out[145];
+    size_t got = 0;
+    bendbsv_status st = execute_raw(t, OP_HEADER_CHAIN_COMPARE_FORK, fields, idx,
+                                    (size_t)-1, out, sizeof out, &got);
+    free(fields);
+    if (st != BENDBSV_OK) return st;
+    if (got == 145 && out[0] == BENDBSV_FORK_KEEP_CURRENT) {
+        memset(result, 0, sizeof *result);
+        result->decision = BENDBSV_FORK_KEEP_CURRENT;
+        decode_chain_tip(out + 1, &result->current_tip);
+        decode_chain_tip(out + 73, &result->candidate_tip);
+        return BENDBSV_OK;
+    }
+    if (got == 89 && out[0] == BENDBSV_FORK_REORG) {
+        memset(result, 0, sizeof *result);
+        result->decision = BENDBSV_FORK_REORG;
+        result->common_ancestor_height = read_le64(out + 1);
+        result->detached_count = read_le64(out + 9);
+        decode_chain_tip(out + 17, &result->new_tip);
+        return BENDBSV_OK;
+    }
+    return BENDBSV_WORKER_PROTOCOL;
+}
+
 static bendbsv_status impl_hash(exec_target t, uint8_t alg,
                                 const uint8_t *data, size_t data_len,
                                 uint8_t *out, size_t out_cap, size_t *out_len) {
@@ -702,13 +821,15 @@ static bendbsv_status impl_aes_gcm_encrypt(exec_target t,
     if (iv_len > BENDBSV_MAX_DATA_BYTES || aad_len > BENDBSV_MAX_DATA_BYTES ||
         pt_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
     if (ct_cap < pt_len) return BENDBSV_BUFFER_TOO_SMALL;
-    uint8_t tmp[16 + BENDBSV_MAX_DATA_BYTES];
+    uint8_t *tmp = (uint8_t *)malloc(16 + pt_len);
+    if (!tmp) return BENDBSV_WORKER_START_FAILED;
     field fields[4] = {{key, key_len}, {iv, iv_len}, {aad, aad_len}, {pt, pt_len}};
-    bendbsv_status st = execute_raw(t, OP_GCM_ENC, fields, 4, 16 + pt_len, tmp, sizeof tmp, NULL);
+    bendbsv_status st = execute_raw(t, OP_GCM_ENC, fields, 4, 16 + pt_len, tmp, 16 + pt_len, NULL);
     if (st == BENDBSV_OK) {
         memcpy(tag_out, tmp, 16);
         if (pt_len > 0) memcpy(ct_out, tmp + 16, pt_len);
     }
+    free(tmp);
     return st;
 }
 
@@ -910,7 +1031,9 @@ static bendbsv_status impl_build_tx(exec_target t,
 
     uint8_t src_metas[BENDBSV_MAX_BUILD_SOURCES][52];
     uint8_t rcp_sats[BENDBSV_MAX_BUILD_RECIPIENTS][8];
-    field fields[MAX_FIELDS];
+    size_t max_build_fields = BUILD_BASE_FIELDS + req->source_count * 3 + req->recipient_count * 2;
+    field *fields = (field *)malloc(sizeof(field) * max_build_fields);
+    if (!fields) return BENDBSV_WORKER_START_FAILED;
     size_t idx = 0;
     fields[idx++] = (field){meta, sizeof meta};
     fields[idx++] = (field){req->secret, req->secret_len};
@@ -920,9 +1043,15 @@ static bendbsv_status impl_build_tx(exec_target t,
     for (size_t i = 0; i < req->source_count; ++i) {
         const bendbsv_funding_input *s = &req->sources[i];
         if (!valid_buf(s->locking_script, s->locking_script_len) ||
-            !valid_buf(s->group_key, s->group_key_len)) return BENDBSV_BAD_ARGUMENT;
+            !valid_buf(s->group_key, s->group_key_len)) {
+            free(fields);
+            return BENDBSV_BAD_ARGUMENT;
+        }
         if (s->locking_script_len > BENDBSV_MAX_DATA_BYTES ||
-            s->group_key_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+            s->group_key_len > BENDBSV_MAX_DATA_BYTES) {
+            free(fields);
+            return BENDBSV_RESOURCE_LIMIT;
+        }
         memcpy(src_metas[i], s->txid, 32);
         le(src_metas[i] + 32, 4, s->vout);
         le(src_metas[i] + 36, 8, s->satoshis);
@@ -935,21 +1064,42 @@ static bendbsv_status impl_build_tx(exec_target t,
 
     for (size_t i = 0; i < req->recipient_count; ++i) {
         const bendbsv_recipient *r = &req->recipients[i];
-        if (!valid_buf(r->locking_script, r->locking_script_len)) return BENDBSV_BAD_ARGUMENT;
-        if (r->locking_script_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+        if (!valid_buf(r->locking_script, r->locking_script_len)) {
+            free(fields);
+            return BENDBSV_BAD_ARGUMENT;
+        }
+        if (r->locking_script_len > BENDBSV_MAX_DATA_BYTES) {
+            free(fields);
+            return BENDBSV_RESOURCE_LIMIT;
+        }
         le(rcp_sats[i], 8, r->satoshis);
         fields[idx++] = (field){rcp_sats[i], 8};
         fields[idx++] = (field){r->locking_script, r->locking_script_len};
     }
 
-    uint8_t tmp[BENDBSV_MAX_REPLY_BYTES];
+    uint8_t *tmp = (uint8_t *)malloc(BENDBSV_MAX_REPLY_BYTES);
+    if (!tmp) {
+        free(fields);
+        return BENDBSV_WORKER_START_FAILED;
+    }
     size_t got = 0;
-    bendbsv_status st = execute_raw(t, OP_BUILD_TX, fields, idx, (size_t)-1, tmp, sizeof tmp, &got);
-    if (st != BENDBSV_OK) return st;
-    if (got < 36) return BENDBSV_WORKER_PROTOCOL;
+    bendbsv_status st = execute_raw(t, OP_BUILD_TX, fields, idx, (size_t)-1,
+                                    tmp, BENDBSV_MAX_REPLY_BYTES, &got);
+    free(fields);
+    if (st != BENDBSV_OK) {
+        free(tmp);
+        return st;
+    }
+    if (got < 36) {
+        free(tmp);
+        return BENDBSV_WORKER_PROTOCOL;
+    }
     size_t tx_len = got - 36;
     if (raw_tx_len) *raw_tx_len = tx_len;
-    if (tx_len > raw_tx_cap) return BENDBSV_BUFFER_TOO_SMALL;
+    if (tx_len > raw_tx_cap) {
+        free(tmp);
+        return BENDBSV_BUFFER_TOO_SMALL;
+    }
 
     meta_out->fee = read_le64(tmp + 0);
     meta_out->change = read_le64(tmp + 8);
@@ -957,6 +1107,7 @@ static bendbsv_status impl_build_tx(exec_target t,
     meta_out->output_total = read_le64(tmp + 24);
     meta_out->signed_size = read_le(tmp + 32, 4);
     if (tx_len > 0) memcpy(raw_tx_out, tmp + 36, tx_len);
+    free(tmp);
     return BENDBSV_OK;
 }
 
@@ -1054,17 +1205,29 @@ static bendbsv_status impl_brc78_decrypt(exec_target t,
         !sender_pub_out || (!pt_out && pt_cap > 0))
         return BENDBSV_BAD_ARGUMENT;
     if (env_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
-    uint8_t tmp[BENDBSV_MAX_REPLY_BYTES];
+    uint8_t *tmp = (uint8_t *)malloc(BENDBSV_MAX_REPLY_BYTES);
+    if (!tmp) return BENDBSV_WORKER_START_FAILED;
     size_t got = 0;
     field fields[2] = {{envelope, env_len}, {recipient_priv, 32}};
-    bendbsv_status st = execute_raw(t, OP_BRC78_DEC, fields, 2, (size_t)-1, tmp, sizeof tmp, &got);
-    if (st != BENDBSV_OK) return st;
-    if (got < 33) return BENDBSV_WORKER_PROTOCOL;
+    bendbsv_status st = execute_raw(t, OP_BRC78_DEC, fields, 2, (size_t)-1,
+                                    tmp, BENDBSV_MAX_REPLY_BYTES, &got);
+    if (st != BENDBSV_OK) {
+        free(tmp);
+        return st;
+    }
+    if (got < 33) {
+        free(tmp);
+        return BENDBSV_WORKER_PROTOCOL;
+    }
     size_t plen = got - 33;
     if (pt_len) *pt_len = plen;
-    if (plen > pt_cap) return BENDBSV_BUFFER_TOO_SMALL;
+    if (plen > pt_cap) {
+        free(tmp);
+        return BENDBSV_BUFFER_TOO_SMALL;
+    }
     memcpy(sender_pub_out, tmp, 33);
     if (plen > 0) memcpy(pt_out, tmp + 33, plen);
+    free(tmp);
     return BENDBSV_OK;
 }
 
@@ -1197,7 +1360,7 @@ static bendbsv_status impl_wallet_list_outputs(exec_target t,
                        out, out_cap, out_len);
 }
 
-/* --- Public One-Shot Entrypoints (34 symbols) --- */
+/* --- Public One-Shot Entrypoints (36 symbols) --- */
 
 static exec_target oneshot(const char *w) { return (exec_target){NULL, w}; }
 static exec_target sess_t(bendbsv_session *s) { return (exec_target){s, NULL}; }
@@ -1208,6 +1371,10 @@ bendbsv_status bendbsv_verify_receipt(const char *w, const uint8_t *rcpt, size_t
 { return impl_verify_receipt(oneshot(w), rcpt, len, o, r); }
 bendbsv_status bendbsv_verify_spv(const char *w, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv(oneshot(w), pkg, len, o, r); }
+bendbsv_status bendbsv_header_chain_verify_batch(const char *w, const bendbsv_chain_tip *tip, const uint8_t (*headers)[80], size_t header_count, bendbsv_header_batch_result *r)
+{ return impl_header_chain_verify_batch(oneshot(w), tip, headers, header_count, r); }
+bendbsv_status bendbsv_header_chain_compare_fork(const char *w, const bendbsv_chain_tip *anc, const uint8_t (*cur)[80], size_t cur_n, const uint8_t (*cand)[80], size_t cand_n, bendbsv_fork_decision *r)
+{ return impl_header_chain_compare_fork(oneshot(w), anc, cur, cur_n, cand, cand_n, r); }
 bendbsv_status bendbsv_hash(const char *w, uint8_t alg, const uint8_t *d, size_t n, uint8_t *out, size_t cap, size_t *olen)
 { return impl_hash(oneshot(w), alg, d, n, out, cap, olen); }
 bendbsv_status bendbsv_public_key_from_private(const char *w, const uint8_t priv[32], uint8_t pub[33])
@@ -1271,7 +1438,7 @@ bendbsv_status bendbsv_wallet_internalize_action(const char *w, const uint8_t *s
 bendbsv_status bendbsv_wallet_list_outputs(const char *w, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_wallet_list_outputs(oneshot(w), q, qlen, out, cap, olen); }
 
-/* --- Public Persistent-Session Entrypoints (34 symbols) --- */
+/* --- Public Persistent-Session Entrypoints (36 symbols) --- */
 
 bendbsv_status bendbsv_session_inspect_raw_tx(bendbsv_session *s, const uint8_t *raw, size_t raw_len, bendbsv_result *r)
 { return impl_inspect_raw_tx(sess_t(s), raw, raw_len, r); }
@@ -1279,6 +1446,10 @@ bendbsv_status bendbsv_session_verify_receipt(bendbsv_session *s, const uint8_t 
 { return impl_verify_receipt(sess_t(s), rcpt, len, o, r); }
 bendbsv_status bendbsv_session_verify_spv(bendbsv_session *s, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv(sess_t(s), pkg, len, o, r); }
+bendbsv_status bendbsv_session_header_chain_verify_batch(bendbsv_session *s, const bendbsv_chain_tip *tip, const uint8_t (*headers)[80], size_t header_count, bendbsv_header_batch_result *r)
+{ return impl_header_chain_verify_batch(sess_t(s), tip, headers, header_count, r); }
+bendbsv_status bendbsv_session_header_chain_compare_fork(bendbsv_session *s, const bendbsv_chain_tip *anc, const uint8_t (*cur)[80], size_t cur_n, const uint8_t (*cand)[80], size_t cand_n, bendbsv_fork_decision *r)
+{ return impl_header_chain_compare_fork(sess_t(s), anc, cur, cur_n, cand, cand_n, r); }
 bendbsv_status bendbsv_session_hash(bendbsv_session *s, uint8_t alg, const uint8_t *d, size_t n, uint8_t *out, size_t cap, size_t *olen)
 { return impl_hash(sess_t(s), alg, d, n, out, cap, olen); }
 bendbsv_status bendbsv_session_public_key_from_private(bendbsv_session *s, const uint8_t priv[32], uint8_t pub[33])

@@ -11,16 +11,16 @@
   },
   "exports": {
     "js": [".", "./consumer", "./wallet", "./capabilities.json"],
-    "c_symbol_count": 72,
+    "c_symbol_count": 76,
     "c_session_api": true,
     "c_workers": ["libexec/bendbsv-worker", "libexec/bendbsv-wallet-worker"]
   },
   "limits": {
-    "rawBytes": 8192,
-    "receiptBytes": 8192,
-    "dataBytes": 8192,
-    "replyBytes": 16384,
-    "headers": 128,
+    "rawBytes": 65536,
+    "receiptBytes": 131072,
+    "dataBytes": 64512,
+    "replyBytes": 65024,
+    "headers": 256,
     "sequences": 1024,
     "scriptWork": 4096,
     "buildSources": 64,
@@ -59,10 +59,11 @@
     "consumer": {
       "subpath": "./consumer",
       "worker": "libexec/bendbsv-worker",
-      "opcodes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "opcodes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
       "brcs": ["BRC-2", "BRC-3", "BRC-9", "BRC-12", "BRC-16", "BRC-32", "BRC-42", "BRC-62", "BRC-67", "BRC-75", "BRC-106", "BRC-221"],
       "c_symbols": [
         "bendbsv_inspect_raw_tx", "bendbsv_verify_receipt", "bendbsv_verify_spv",
+        "bendbsv_header_chain_verify_batch", "bendbsv_header_chain_compare_fork",
         "bendbsv_hash", "bendbsv_public_key_from_private",
         "bendbsv_ecdsa_sign", "bendbsv_ecdsa_verify",
         "bendbsv_brc42_derive_private", "bendbsv_brc42_derive_public",

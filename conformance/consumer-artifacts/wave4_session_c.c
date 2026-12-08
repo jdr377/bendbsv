@@ -127,9 +127,37 @@ int main(int argc, char **argv) {
                                             ref_missing, sizeof(ref_missing) - 1,
                                             tmp_out, sizeof tmp_out, &out_len) == BENDBSV_UNKNOWN_REFERENCE);
 
+    /* Header-chain verify_batch & compare_fork through persistent session */
+    bendbsv_chain_tip gen_tip = {
+        .height = 0,
+        .header_id = {
+            0x6f,0xe2,0x8c,0x0a,0xb6,0xf1,0xb3,0x72,0xc1,0xa6,0xa2,0x46,0xae,0x63,0xf7,0x4f,
+            0x93,0x1e,0x83,0x65,0xe1,0x5a,0x08,0x9c,0x68,0xd6,0x19,0x00,0x00,0x00,0x00,0x00
+        },
+        .cumulative_work = {
+            0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1
+        }
+    };
+    const uint8_t blk1[1][80] = {{
+        0x01,0x00,0x00,0x00,
+        0x6f,0xe2,0x8c,0x0a,0xb6,0xf1,0xb3,0x72,0xc1,0xa6,0xa2,0x46,0xae,0x63,0xf7,0x4f,
+        0x93,0x1e,0x83,0x65,0xe1,0x5a,0x08,0x9c,0x68,0xd6,0x19,0x00,0x00,0x00,0x00,0x00,
+        0x98,0x20,0x51,0xfd,0x1e,0x4b,0xa7,0x44,0xbb,0xbe,0x68,0x0e,0x1f,0xee,0x14,0x67,
+        0x7b,0xa1,0xa3,0xc3,0x54,0x0b,0xf7,0xb1,0xcd,0xb6,0x06,0xe8,0x57,0x23,0x3e,0x0e,
+        0x61,0xbc,0x66,0x49, 0xff,0xff,0x00,0x1d, 0x01,0xe3,0x62,0x99
+    }};
+    bendbsv_header_batch_result h_one_res, h_sess_res;
+    REQ(bendbsv_header_chain_verify_batch(w1, &gen_tip, blk1, 1, &h_one_res) == BENDBSV_OK);
+    REQ(bendbsv_session_header_chain_verify_batch(s, &gen_tip, blk1, 1, &h_sess_res) == BENDBSV_OK);
+    REQ(memcmp(&h_one_res, &h_sess_res, sizeof h_one_res) == 0 && h_sess_res.tip.height == 1);
+    bendbsv_fork_decision f_one_dec, f_sess_dec;
+    REQ(bendbsv_header_chain_compare_fork(w1, &gen_tip, blk1, 1, blk1, 1, &f_one_dec) == BENDBSV_OK);
+    REQ(bendbsv_session_header_chain_compare_fork(s, &gen_tip, blk1, 1, blk1, 1, &f_sess_dec) == BENDBSV_OK);
+    REQ(f_sess_dec.decision == BENDBSV_FORK_KEEP_CURRENT && memcmp(&f_one_dec, &f_sess_dec, sizeof f_one_dec) == 0);
+
     bendbsv_session_stats_info stats;
     REQ(bendbsv_session_stats(s, &stats) == BENDBSV_OK);
-    REQ(stats.core_calls == 90 && stats.wallet_calls == 31);
+    REQ(stats.core_calls == 92 && stats.wallet_calls == 31);
     REQ(stats.core_spawns == 1 && stats.wallet_spawns == 1);
     REQ(stats.core_alive == 1 && stats.wallet_alive == 1);
     REQ(stats.deadline_ms == 5000);
@@ -216,7 +244,7 @@ int main(int argc, char **argv) {
     int fds_after = count_open_fds();
     REQ(fds_after == fds_before);
 
-    printf("WAVE4_SESSION_OK calls=300+161 spawns=1+1 faults=6/6 threads=4 fds_leaked=0 oneshot_us=%lld session_us=%lld\n",
+    printf("WAVE4_SESSION_OK calls=300+163 spawns=1+1 faults=6/6 threads=4 fds_leaked=0 oneshot_us=%lld session_us=%lld\n",
            (long long)oneshot_us, (long long)session_us);
     return 0;
 }

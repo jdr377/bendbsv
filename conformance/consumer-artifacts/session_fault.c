@@ -46,7 +46,7 @@ int main(int argc, char **argv) {
     if (!strcmp(name, "session-truncated")) size = 5;
     if (!strcmp(name, "session-bad-abi")) reply[3] = 2;
     if (!strcmp(name, "session-bad-length")) { reply[6] = 39; size = 47; }
-    if (!strcmp(name, "session-oversize-len")) { reply[6] = 0x20; reply[7] = 0x4e; size = 8; } /* 20000 */
+    if (!strcmp(name, "session-oversize-len")) { reply[6] = 0xff; reply[7] = 0xff; size = 8; } /* 65535 > BENDBSV_MAX_REPLY_BYTES */
     if (fwrite(reply, 1, size, stdout) != size || fflush(stdout) != 0) return 1;
     return 0;
 }

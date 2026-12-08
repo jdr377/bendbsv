@@ -3,9 +3,11 @@ import core from './wallet_core.mjs';
 export const ABI_VERSION = 1;
 export const STATE_VERSION = 1;
 
-const MAX_REPLY_BYTES = 16384;
-const MAX_DATA_BYTES = 8192;
-const MAX_HEADERS = 128;
+const MAX_RAW_BYTES = 65536;
+const MAX_RECEIPT_BYTES = 131072;
+const MAX_REPLY_BYTES = 65024;
+const MAX_DATA_BYTES = 64512;
+const MAX_HEADERS = 256;
 const MAX_SCRIPT_WORK = 4096;
 
 const OP_BRC43 = 32;
@@ -475,6 +477,8 @@ export function createAction(request) {
   if (!isBytes(ref) || !isBytes(request.draftTx) || !spv) return failed(1);
   const cp = encodeCreatePayload(request);
   const beef = request.inputBeef ?? new Uint8Array(0);
+  if (stateBytes.length > MAX_REPLY_BYTES || request.draftTx.length > MAX_RAW_BYTES
+      || beef.length > MAX_RECEIPT_BYTES) return failed(17);
   const r = callWallet(OP_WALLET_CREATE, [
     stateBytes, ref, request.draftTx, cp, beef,
     spv.meta, spv.base, spv.anchorH, spv.anchorId, spv.minFee, spv.finH, spv.finMtp,
@@ -497,6 +501,7 @@ export function signAction(request) {
   const ref = toBytes(request.reference);
   const spv = encodeSpvFields(request.spv);
   if (!isBytes(ref) || !spv) return failed(1);
+  if (stateBytes.length > MAX_REPLY_BYTES) return failed(17);
   const sp = encodeSignPayload(request);
   const r = callWallet(OP_WALLET_SIGN, [
     stateBytes, ref, sp, spv.meta, spv.minFee, spv.finH, spv.finMtp,
@@ -519,6 +524,7 @@ export function abortAction(state, reference) {
   const stateBytes = isBytes(state) ? state : encodeWalletState(state);
   const ref = toBytes(reference);
   if (!isBytes(ref)) return failed(1);
+  if (stateBytes.length > MAX_REPLY_BYTES || ref.length > MAX_DATA_BYTES) return failed(17);
   const r = callWallet(OP_WALLET_ABORT, [stateBytes, ref]);
   if (!r.ok) return r.res;
   try {
@@ -535,6 +541,7 @@ export function internalizeAction(request) {
   if (!isBytes(request.atomicBeef) || !isBytes(request.walletPriv, 32) || !spv || !Array.isArray(request.outputs)) {
     return failed(1);
   }
+  if (stateBytes.length > MAX_REPLY_BYTES || request.atomicBeef.length > MAX_RECEIPT_BYTES) return failed(17);
   const specs = encodeInternalizeSpecs(request.outputs);
   const r = callWallet(OP_WALLET_INTERNALIZE, [
     stateBytes, request.atomicBeef, request.walletPriv, specs,
@@ -556,6 +563,7 @@ export function internalizeAction(request) {
 export function listOutputs(request) {
   if (!request || typeof request !== 'object') return failed(1);
   const q = encodeListOutputsQuery(request);
+  if (q.length > MAX_REPLY_BYTES) return failed(17);
   const r = callWallet(OP_WALLET_LIST_OUTPUTS, [q]);
   if (!r.ok) return r.res;
   try {
