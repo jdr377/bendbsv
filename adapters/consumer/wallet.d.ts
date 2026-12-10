@@ -280,3 +280,48 @@ export type WalletChainStateResult =
 export declare function balanceBreakdown(state: WalletWorkingSet | Uint8Array, basket?: Uint8Array | string | null):
   | { status: 'ok'; confirmed: bigint; pending: bigint }
   | { status: Exclude<WalletErrorStatus, 'ok'> };
+
+export interface ProtectedPaymentTerms {
+  label: string;
+  now: bigint;
+  height: bigint;
+  amount: bigint;
+  satPerKb: number;
+  dustFloor: bigint;
+  recipientScript: Uint8Array;
+  reclaimScript: Uint8Array;
+}
+export type ProtectedPaymentDirective = 'hold' | 'submit-reclaim' | 'root-won' | 'reclaim-won' | 'other-won';
+export type ProtectedPaymentTransition = WalletResult<{
+  directive: ProtectedPaymentDirective;
+  nextStateBytes: Uint8Array;
+  recordBytes: Uint8Array;
+}>;
+export declare function quoteProtectedPayment(request: ProtectedPaymentTerms):
+  WalletResult<{ anchorSatoshis: bigint; reclaimSatoshis: bigint }>;
+export declare function sealProtectedPayment(request: ProtectedPaymentTerms & {
+  state: WalletWorkingSet | Uint8Array;
+  accepted: boolean;
+  anchor: Outpoint;
+  anchorScript: Uint8Array;
+  rootTx: Uint8Array;
+  reclaimTx: Uint8Array;
+  beef: Uint8Array;
+  spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
+}): ProtectedPaymentTransition;
+export declare function advanceProtectedPayment(request: {
+  state: WalletWorkingSet | Uint8Array;
+  recordBytes: Uint8Array;
+  now: bigint;
+  height: bigint;
+  observation?: 'unknown' | 'anchor-unspent' | 'root-accepted';
+  revoke?: boolean;
+}): ProtectedPaymentTransition;
+export declare function decodeProtectedPayment(recordBytes: Uint8Array): {
+  phase: 'active' | 'revoking' | 'root-observed';
+  mode: 'timestamp' | 'blockheight';
+  deadline: bigint;
+  anchor: Outpoint;
+  rootTx: Uint8Array;
+  reclaimTx: Uint8Array;
+};

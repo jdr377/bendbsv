@@ -450,6 +450,18 @@ bendbsv_status bendbsv_brc78_decrypt(const char *wallet_worker,
 bendbsv_status bendbsv_tx_input_outpoints(const char *worker,
     const uint8_t *raw, size_t raw_len, uint8_t *out, size_t out_cap, size_t *out_len);
 
+/* Finite BRC-177 root adapter. See README for the ordered fields and
+ * atomic persistence requirements for the state and protected record. */
+enum {
+    BENDBSV_NOSEND_QUOTE = 0,
+    BENDBSV_NOSEND_SEAL = 1,
+    BENDBSV_NOSEND_ADVANCE = 2
+};
+typedef struct { const uint8_t *bytes; size_t len; } bendbsv_nosend_field;
+
+bendbsv_status bendbsv_wallet_nosend(const char *worker, uint8_t action,
+    const bendbsv_nosend_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len);
+
 bendbsv_status bendbsv_wallet_observe_mined(const char *w,
     const uint8_t *state, size_t state_len, const uint8_t *atomic, size_t atomic_len,
     const bendbsv_sparse_spv_options *options, uint8_t *out, size_t out_cap, size_t *out_len);
@@ -718,6 +730,9 @@ bendbsv_status bendbsv_session_brc78_decrypt(bendbsv_session *session,
                                              size_t *pt_len);
 bendbsv_status bendbsv_session_tx_input_outpoints(bendbsv_session *session,
     const uint8_t *raw, size_t raw_len, uint8_t *out, size_t out_cap, size_t *out_len);
+
+bendbsv_status bendbsv_session_wallet_nosend(bendbsv_session *session, uint8_t action,
+    const bendbsv_nosend_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len);
 
 bendbsv_status bendbsv_session_wallet_observe_mined(bendbsv_session *s,
     const uint8_t *state, size_t state_len, const uint8_t *atomic, size_t atomic_len,

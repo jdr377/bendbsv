@@ -42,7 +42,22 @@ assigned to exactly one of:
 | Expiry label modes are parsed only for existing roots | ADAPTER | The module never inspects a transaction graph; caller supplies the parsed label. |
 | BEEF / BRC-62 evidence for the dedicated output | IMPLEMENTED / ADAPTER | `verify_prefunding_evidence` checks the package, outpoint, script and amount using a wallet-supplied chain view and policy. The wallet provides live acceptance and exclusive reservation. |
 | Protected batch rules (`p nosend batch`, DAG, resized anchor) | GAP | Downstream of funding tx validation; out of scope. |
-| Broadcast kickoff & immediate reclaim at deadline | ADAPTER | `payment_broadcast_availability()` = `SpendPolicyUnavailable{}`; no transaction is constructed here. |
+| Broadcast kickoff & immediate reclaim at deadline | IMPLEMENTED / ADAPTER | The finite-root wallet in `pkgs/wallet/nosend177.bend` validates the prefund and presigned spend pair, decides expiry and authorizes retries. The authoritative host supplies processor acceptance, clock, canonical proofs, persistence and immediate submission. |
+
+### Finite single-root wallet lifecycle
+
+`pkgs/wallet/nosend177.bend` seals a fully signed P2PKH root and its presigned
+reclaim against an accepted, wallet-owned anchor. The sealed state excludes the
+anchor from ordinary actions. The wallet stores the computed deadline and exact
+transactions atomically with the anchor lock. An observed root acceptance
+cancels reclaim retries, including after a reorg. Reclaim outputs require a
+canonical proof for credit and subsequent spending. The installed C and JS
+consumer gate exercises the same funding, expiry, competing outcome, and
+rollback fixtures.
+
+This adapter supports finite single roots. The optional indefinite and
+protected graph modes, portable statements, and wallet-side root publication
+have separate requirements.
 
 ## BRC-177 prefunding evidence
 

@@ -1417,6 +1417,24 @@ static bendbsv_status impl_wallet_internalize_action_at_heights(exec_target t,
     return sparse_wallet_action(t, OP_WALLET_INTERNALIZE_SPARSE, prefix, 4, options, out, out_cap, out_len);
 }
 
+static bendbsv_status impl_wallet_nosend(exec_target t, uint8_t action, const bendbsv_nosend_field *args,
+    size_t arg_count, uint8_t *out, size_t cap, size_t *len) {
+    if (!valid_target(t) || !args || !valid_buf(out, cap) || !len ||
+        action > BENDBSV_NOSEND_ADVANCE) return BENDBSV_BAD_ARGUMENT;
+    if (arg_count >= MAX_FIELDS) return BENDBSV_RESOURCE_LIMIT;
+    if ((action == BENDBSV_NOSEND_QUOTE && arg_count != 8) ||
+        (action == BENDBSV_NOSEND_ADVANCE && arg_count != 5) ||
+        (action == BENDBSV_NOSEND_SEAL && (arg_count < 19 || (arg_count - 19) % 3 != 0)))
+        return BENDBSV_BAD_ARGUMENT;
+    if (action == BENDBSV_NOSEND_SEAL && arg_count > 19 + 3 * BENDBSV_MAX_HEADERS) return BENDBSV_RESOURCE_LIMIT;
+    field fields[MAX_FIELDS] = {{&action, 1}};
+    for (size_t i = 0; i < arg_count; ++i) {
+        if (!valid_buf(args[i].bytes, args[i].len)) return BENDBSV_BAD_ARGUMENT;
+        fields[i + 1] = (field){args[i].bytes, args[i].len};
+    }
+    return execute_raw(t, OP_WALLET_NOSEND, fields, arg_count + 1, (size_t)-1, out, cap, len);
+}
+
 static bendbsv_status impl_wallet_observe_mined(exec_target t,
     const uint8_t *state, size_t state_len, const uint8_t *atomic, size_t atomic_len,
     const bendbsv_sparse_spv_options *options, uint8_t *out, size_t out_cap, size_t *out_len) {
@@ -1694,6 +1712,10 @@ bendbsv_status bendbsv_tx_input_outpoints(const char *w,
     const uint8_t *raw, size_t raw_len, uint8_t *out, size_t out_cap, size_t *out_len)
 { return impl_tx_input_outpoints(oneshot(w), raw, raw_len, out, out_cap, out_len); }
 
+bendbsv_status bendbsv_wallet_nosend(const char *worker, uint8_t action,
+    const bendbsv_nosend_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_nosend(oneshot(worker), action, fields, count, out, cap, len); }
+
 bendbsv_status bendbsv_wallet_observe_mined(const char *w,
     const uint8_t *state, size_t state_len, const uint8_t *atomic, size_t atomic_len,
     const bendbsv_sparse_spv_options *options, uint8_t *out, size_t out_cap, size_t *out_len)
@@ -1828,6 +1850,10 @@ bendbsv_status bendbsv_session_brc78_decrypt(bendbsv_session *s, const uint8_t *
 bendbsv_status bendbsv_session_tx_input_outpoints(bendbsv_session *s,
     const uint8_t *raw, size_t raw_len, uint8_t *out, size_t out_cap, size_t *out_len)
 { return impl_tx_input_outpoints(sess_t(s), raw, raw_len, out, out_cap, out_len); }
+
+bendbsv_status bendbsv_session_wallet_nosend(bendbsv_session *session, uint8_t action,
+    const bendbsv_nosend_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_nosend(sess_t(session), action, fields, count, out, cap, len); }
 
 bendbsv_status bendbsv_session_wallet_observe_mined(bendbsv_session *s,
     const uint8_t *state, size_t state_len, const uint8_t *atomic, size_t atomic_len,

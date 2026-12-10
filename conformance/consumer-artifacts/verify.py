@@ -312,7 +312,7 @@ def main():
             "wallet_create_action", "wallet_sign_action",
             "wallet_abort_action", "wallet_internalize_action",
             "wallet_list_outputs", "wallet_create_action_at_heights", "wallet_internalize_action_at_heights",
-            "wallet_observe_mined", "wallet_reconcile_chain", "wallet_balance_breakdown",
+            "wallet_observe_mined", "wallet_reconcile_chain", "wallet_balance_breakdown", "wallet_nosend",
         )
         expected_symbols = (
             {f"bendbsv_{op}" for op in base_ops}

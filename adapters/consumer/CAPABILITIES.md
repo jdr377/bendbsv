@@ -22,7 +22,7 @@ and per-clause assurance ledgers, see
 
 ---
 
-## 1. Capability Matrix (ABI v1 — 102 C99 Symbols: 49 One-Shot + 49 Session + 4 Session Lifecycle)
+## 1. Capability Matrix (ABI v1 — 104 C99 Symbols: 50 One-Shot + 50 Session + 4 Session Lifecycle)
 
 ### 1.1 Core Primitives, Scripts, Tx Builder, and SPV (`@bendbsv/core/consumer` / `bendbsv-worker`)
 
@@ -55,6 +55,7 @@ and per-clause assurance ledgers, see
 | Scoped BRC-100 send lifecycle | 37, 38, 39 | `createAction`, `signAction`, `abortAction` | `bendbsv_wallet_create_action`, `bendbsv_wallet_sign_action`, `bendbsv_wallet_abort_action` | BRC-100, BRC-62, BRC-67 | Real Script + SPV verification, reservation/abort/CAS controls, C==JS parity, headless E2E |
 | Scoped BRC-100 receive | 40 | `internalizeAction` | `bendbsv_wallet_internalize_action` | BRC-100, BRC-29, BRC-46, BRC-95 | Real Atomic BEEF SPV + BRC-29 `forSelf` + BRC-46 basket, C==JS parity, headless E2E |
 | Permission-gated output query | 41 | `listOutputs` | `bendbsv_wallet_list_outputs` | BRC-100, BRC-73 | Basket/tag filter, permission-denied rejection, C==JS parity, headless E2E |
+| BRC-177 finite single-root prefund and reclaim | `bendbsv_wallet_nosend` | `quoteProtectedPayment`, `sealProtectedPayment`, `advanceProtectedPayment` | Protected P2PKH anchor, signed reclaim and deadline in Bend | Trusted host supplies processor acceptance, clock and proofs | Shared native and JS lifecycle vectors |
 | Sweep, split and consolidation drafts | `bendbsv_build_distribution` | `buildDistribution` | Wallet input selection and fees in Bend | Deterministic fee and output calculation | Shared C and JS distribution vectors |
 | Canonical spend observations, reorg reconciliation and balances | `bendbsv_wallet_observe_mined`, `bendbsv_wallet_reconcile_chain`, `bendbsv_wallet_balance_breakdown` | `observeMined`, `reconcileChain`, `balanceBreakdown` | BRC-74/95 inclusion evidence and local wallet policy | Both exports use Bend transitions | M4 shared funding, spend, reorg and persisted state fixtures |
 | Working-set & outbox codecs | — | `emptyWalletState`, `encodeWalletState`, `decodeWalletState`, `decodeAdapterEvents` | Canonical `WST1` / `WST2` and `EVS1` wire formats | Local durability contract | Byte-for-byte C==JS state/event parity, crash/restart E2E |

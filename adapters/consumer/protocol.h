@@ -45,7 +45,8 @@ enum {
     OP_WALLET_INTERNALIZE_SPARSE = 43,
     OP_WALLET_OBSERVE_MINED = 44,
     OP_WALLET_RECONCILE_CHAIN = 45,
-    OP_WALLET_BALANCE_BREAKDOWN = 46
+    OP_WALLET_BALANCE_BREAKDOWN = 46,
+    OP_WALLET_NOSEND = 47
 };
 
 enum {
@@ -111,7 +112,7 @@ static inline int valid_op(uint8_t op) {
 }
 
 static inline int valid_wallet_op(uint8_t op) {
-    return op >= OP_BRC43 && op <= OP_WALLET_BALANCE_BREAKDOWN;
+    return op >= OP_BRC43 && op <= OP_WALLET_NOSEND;
 }
 
 static inline int domain_status(uint8_t op, uint8_t code) {
@@ -152,7 +153,7 @@ static inline int domain_status(uint8_t op, uint8_t code) {
             || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_WRONG_RECIPIENT
             || code == BENDBSV_MISSING_DEPENDENCY;
     if ((op >= OP_WALLET_CREATE && op <= OP_WALLET_INTERNALIZE) ||
-        (op >= OP_WALLET_CREATE_SPARSE && op <= OP_WALLET_BALANCE_BREAKDOWN))
+        (op >= OP_WALLET_CREATE_SPARSE && op <= OP_WALLET_NOSEND))
         return (code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY)
             || code == BENDBSV_INVALID_FORMAT
             || (code >= BENDBSV_DUPLICATE_REFERENCE && code <= BENDBSV_BRC29_MISMATCH);

@@ -3,7 +3,7 @@
 A **zero-dependency** JS/TS ESM (`@bendbsv/core` with `consumer.d.ts` + `wallet.d.ts`) and pure C99 (`bendbsv.h` + `libbendbsv.a` + modular worker binaries) consumer surface backed by two checked Bend cores:
 
 - **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..24`).
-- **BRC-100 wallet engine & protocols ([wallet_bridge.bend](wallet_bridge.bend)):** `esm/wallet.mjs` (`wallet_core.mjs`) and `libexec/bendbsv-wallet-worker` (opcodes `32..46`).
+- **BRC-100 wallet engine & protocols ([wallet_bridge.bend](wallet_bridge.bend)):** `esm/wallet.mjs` (`wallet_core.mjs`) and `libexec/bendbsv-wallet-worker` (opcodes `32..47`).
 
 Both foreign consumers execute the exact same Bend implementations and pass byte-for-byte C/JS parity, fault-injection, and headless two-wallet acceptance gates.
 
@@ -48,6 +48,20 @@ Persist the returned state with its branch tip in authenticated local storage. F
 
 JS `consumer.buildDistribution` and C `bendbsv_build_distribution` create an unsigned draft over the supplied inputs. Sweep takes one destination. Split takes one input and two or more destinations. Consolidation takes at least two inputs and one destination. Bend rejects duplicate outpoints and outputs below the configured floor, deducts the estimated signed fee, and distributes the remainder in destination order. Use the existing BEEF and wallet action operations to verify funding, reserve inputs, and sign.
 
+## BRC-177 Finite Protected Roots
+
+The single-root adapter supports finite seconds, timestamp, and block-height labels, a single compressed-key P2PKH anchor, and a single P2PKH payment. The wallet monitors the root and anchor and immediately submits the exact presigned reclaim when a deadline or authorized early revoke is applicable and the status services report the anchor unspent. A proved winning reclaim credits a fresh wallet output. That output requires canonical inclusion for subsequent selection.
+
+JS exposes `quoteProtectedPayment`, `sealProtectedPayment`, and `advanceProtectedPayment`. Native callers use `bendbsv_wallet_nosend` or its session equivalent with the following ordered fields. Integers are little-endian, and outpoints use a wire-order transaction ID followed by a four-byte output index.
+
+| Command | Fields | Result |
+| --- | --- | --- |
+| Quote | payment amount (8), sat/kB (4), output floor (8), recipient script, reclaim script, expiry label, time (8), best height (8) | Anchor value (8) and reclaim output value (8) |
+| Seal | WST state, expiry label, time (8), best height (8), processor accepted (1), anchor (36), anchor script, signed root, signed reclaim, amount (8), sat/kB (4), floor (8), recipient script, reclaim script, funding BEEF, sparse SPV policy (5), policy fee (8), finality height (8), finality MTP (8), followed by canonical header triples | Directive (1), WST blob, protected record blob |
+| Advance | WST state, protected record, time (8), best height (8), revoke and observation bytes | Directive (1), WST blob, protected record blob |
+
+For advance observations, use 0 for unknown, 1 for a checked unspent anchor with no observed root acceptance, and 2 for root acceptance. Directives 0 through 4 mean hold, submit reclaim, root won, reclaim won, and another spend won. Blobs use a two-byte length. Commit WST and the opaque record together before releasing root bytes or submitting any reclaim. The record contains the presigned reclaim and belongs in authoritative wallet storage. Feed canonical mined proofs through `observeMined` and reconcile saved chain evidence before advancing. The host owns the trusted clock, processor observations, approvals, and submission retries.
+
 ## Canonical Spend Observations
 
 - C `bendbsv_wallet_observe_mined` and JS `wallet.observeMined` verify subject-bound Atomic BEEF against the caller's verified canonical headers. Bend records funding inclusion for matching outputs and the mined spender for matching input outpoints.
@@ -78,7 +92,7 @@ python3 conformance/consumer-artifacts/verify.py \
 For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe`.
 
 The external gate checks:
-- Exact C archive export table (`102/102` `bendbsv_*` symbols: 49 one-shot, 49 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
+- Exact C archive export table (`104/104` `bendbsv_*` symbols: 50 one-shot, 50 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
 - `21/21` ABI v1 raw/SPV receipt cases (C == JS parity) + `8/8` C fault controls + `4/4` accounting controls.
 - Shared C/JS mainnet difficulty fixtures covering historical retargets, EDA, CW-144, exact chainwork, and rejection of a linked header with an invalid target.
 - Wave 1 dual C/JS parity suite (`wave1_c.c` == `wave1_js.mjs`).

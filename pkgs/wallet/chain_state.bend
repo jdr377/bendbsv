@@ -288,8 +288,8 @@ def sum_outputs(outputs: +List<Actions.TrackedOutput>, +filter: Maybe<&2, +List<
       acc
     case _ Fail{e}:
       Fail{e}
-    case Actions.TrackedOutput{Outpoint.Outpoint{txid, _}, sats, _, basket, _, _, status} <> rest Done{total}:
-      eligible = basket_matches(filter, basket) && not_sent(Actions.mem_ref(no_send, txid))
+    case Actions.TrackedOutput{Outpoint.Outpoint{txid, _}, sats, _, basket, tags, _, +status} <> rest Done{total}:
+      eligible = basket_matches(filter, basket) && not_sent(Actions.mem_ref(no_send, txid)) && not_sent(Actions.reclaim_needs_confirmation(tags, status))
       sum_outputs(rest, filter, no_send, add_balance_if(eligible, status, sats, total))
 
 def balances(state: Actions.WalletState, basket: Maybe<&2, +List<U32>>) -> Result<&2, &2, ChainError, Balances>:

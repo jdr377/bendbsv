@@ -143,3 +143,60 @@ assert.equal(consumer.buildDistribution({ ...distribution, mode: 'consolidate', 
 assert.equal(consumer.buildDistribution({ ...distribution, mode: 'split', sources: [sources[0]], dustFloor: 2000n,
   outputScripts: f.distribution.split.scripts.map(bytes) }).status, 'insufficient-funds');
 console.log('distribution-invalid-cases rejected');
+
+const protectedFixture = f.protected;
+const terms = {
+  label: protectedFixture.label, amount: BigInt(protectedFixture.amount), satPerKb: 1000, dustFloor: 1n,
+  now: 100n, height: headers[1].height, recipientScript: bytes(protectedFixture.recipientScript),
+  reclaimScript: bytes(protectedFixture.reclaimScript),
+};
+assert.deepEqual(wallet.quoteProtectedPayment(terms),
+  { status: 'ok', anchorSatoshis: 6000n, reclaimSatoshis: terms.amount });
+assert.equal(wallet.quoteProtectedPayment({ ...terms, label: 'p nosend expiry never' }).status, 'unsupported');
+const sealRequest = {
+  ...terms, state: bytes(f.state), accepted: true,
+  anchor: { txid: bytes(protectedFixture.anchor).slice(0, 32), vout: 0 },
+  anchorScript: bytes(protectedFixture.anchorScript), rootTx: bytes(protectedFixture.root),
+  reclaimTx: bytes(protectedFixture.reclaim), beef: bytes(f.recentBeef), spv: { mode: 'beef', canonicalHeaders: headers.slice(1) },
+};
+assert.equal(wallet.sealProtectedPayment({ ...sealRequest, accepted: false }).status, 'missing-dependency');
+assert.equal(wallet.sealProtectedPayment({ ...sealRequest, reclaimTx: sealRequest.rootTx }).status, 'invalid-format');
+const sealed = wallet.sealProtectedPayment(sealRequest);
+assert.equal(sealed.status, 'ok');
+assert.equal(wallet.decodeProtectedPayment(sealed.recordBytes).deadline, 110n);
+assert.equal(wallet.decodeWalletState(sealed.nextStateBytes).outputs[1].status, 'spent');
+assert.equal(wallet.createAction({ state: sealed.nextStateBytes, reference: 'legacy-bypass',
+  draftTx: sealRequest.rootTx }).status, 'outpoint-not-spendable');
+console.log('protected-sealed', hex(sealed.recordBytes));
+console.log('protected-state', hex(sealed.nextStateBytes));
+
+const tick = (state, recordBytes, now, observation) =>
+  wallet.advanceProtectedPayment({ state, recordBytes, now, height: terms.height, observation });
+const waiting = tick(sealed.nextStateBytes, sealed.recordBytes, 109n, 'anchor-unspent');
+assert.equal(waiting.directive, 'hold');
+const noStatus = tick(sealed.nextStateBytes, sealed.recordBytes, 110n, 'unknown');
+assert.equal(noStatus.directive, 'hold');
+const revoking = tick(noStatus.nextStateBytes, noStatus.recordBytes, 109n, 'anchor-unspent');
+assert.equal(revoking.directive, 'submit-reclaim');
+console.log('protected-revoking', hex(revoking.recordBytes));
+const observedRoot = tick(sealed.nextStateBytes, sealed.recordBytes, 105n, 'root-accepted');
+assert.equal(tick(observedRoot.nextStateBytes, observedRoot.recordBytes, 110n, 'anchor-unspent').directive, 'hold');
+
+const reclaimHeader = proof(protectedFixture.reclaimHeader);
+const proofResult = wallet.observeMined({ state: revoking.nextStateBytes, atomicBeef: bytes(protectedFixture.reclaimAtomic),
+  spv: { mode: 'atomic', canonicalHeaders: [reclaimHeader] } });
+assert.equal(proofResult.status, 'ok');
+const won = tick(proofResult.nextStateBytes, revoking.recordBytes, 111n, 'unknown');
+assert.equal(won.directive, 'reclaim-won');
+assert.deepEqual(wallet.balanceBreakdown(won.nextStateBytes), { status: 'ok', confirmed: terms.amount, pending: 4900n });
+console.log('protected-reclaimed', hex(won.nextStateBytes));
+const detachedReclaim = reconcile(won.nextStateBytes, reclaimHeader.height, [proof(protectedFixture.reclaimReplacement)]);
+assert.equal(detachedReclaim.status, 'ok');
+assert.deepEqual(wallet.balanceBreakdown(detachedReclaim.nextStateBytes), { status: 'ok', confirmed: 0n, pending: 4900n });
+assert.equal(tick(detachedReclaim.nextStateBytes, won.recordBytes, 112n, 'anchor-unspent').directive, 'submit-reclaim');
+console.log('protected-reclaim-detached', hex(detachedReclaim.nextStateBytes));
+
+const wonAfterAcceptance = tick(proofResult.nextStateBytes, observedRoot.recordBytes, 111n, 'unknown');
+assert.equal(wonAfterAcceptance.directive, 'reclaim-won');
+assert.equal(tick(detachedReclaim.nextStateBytes, wonAfterAcceptance.recordBytes, 112n, 'anchor-unspent').directive, 'hold');
+console.log('protected-acceptance-sticky');

@@ -53,7 +53,8 @@ outpoints = b"".join(txid + u32(index) for txid, index, _, _ in pay_inputs)
 outputs = [(dsha(pending), pending_output), (dsha(recent), recent_output)]
 initial = b"WST\x01" + u16(0) + u16(0) + u16(len(outputs))
 for txid, (sats, lock) in outputs:
-    initial += txid + u32(0) + u64(sats) + blob(lock) + b"\x00" + u16(0) + b"\x00\x00"
+    basket = b"\x01" + blob(b"default") if txid == dsha(recent) else b"\x00"
+    initial += txid + u32(0) + u64(sats) + blob(lock) + basket + u16(0) + b"\x00\x00"
 initial += u16(0)
 sign_payload = b"\x00" + u16(len(signed_inputs))
 for i, (_, _, unlocking, _) in enumerate(signed_inputs):
@@ -83,8 +84,29 @@ distribution = {
                                [p2pkh(sec(key)) for key in (4, 5, 6)], 1001),
     "consolidate": distribution_case(funding_inputs, [p2pkh(sec(4))], 1001),
 }
+protected_amount = recent_output[0] - 192
+protected_recipient = p2pkh(sec(3))
+protected_return = p2pkh(sec(4))
+def protected_spend(script):
+    ins = [(dsha(recent), 0, b"", 0xffffffff)]
+    outs = [(protected_amount, script)]
+    return raw_tx(sign_spend(ins, outs, [recent_output], [("p2pkh", 2)], [0x41]), outs)
+
+protected_root = protected_spend(protected_recipient)
+protected_reclaim = protected_spend(protected_return)
+reclaim_height = recent_height + 2
+reclaim_bump = bump(protected_reclaim, bytes(32), reclaim_height)
+reclaim_atomic = atomic(prefix + reclaim_bump + b"\x01\x01\x00" + protected_reclaim, protected_reclaim)
 result = {
     "source": "Independently encoded funding and spend fixtures with mined ancestors at 1000 and 950000, a canonical external spender at 950001, and replacement blocks.",
+    "protected": {
+        "amount": protected_amount, "anchor": (dsha(recent) + u32(0)).hex(), "anchorScript": recent_output[1].hex(),
+        "recipientScript": protected_recipient.hex(), "reclaimScript": protected_return.hex(),
+        "root": protected_root.hex(), "reclaim": protected_reclaim.hex(), "reclaimAtomic": reclaim_atomic.hex(),
+        "reclaimHeader": canonical_record(reclaim_height, header(dsha(dsha(protected_reclaim) + bytes(32)), True)),
+        "reclaimReplacement": canonical_record(reclaim_height, header(dsha(b"reclaim fork"), True)),
+        "label": "p nosend expiry seconds 10",
+    },
     "distribution": distribution,
     "wideAmount": wide_amount,
     "recentAtomic": atomic(recent_beef, recent).hex(),

@@ -25,6 +25,7 @@ const OP_WALLET_INTERNALIZE_SPARSE = 43;
 const OP_WALLET_OBSERVE_MINED = 44;
 const OP_WALLET_RECONCILE_CHAIN = 45;
 const OP_WALLET_BALANCE_BREAKDOWN = 46;
+const OP_WALLET_NOSEND = 47;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -708,4 +709,86 @@ export function balanceBreakdown(state, basket = null) {
   if (!result.ok) return result.res;
   const r = new Reader(result.payload);
   return { status: 'ok', confirmed: r.u64(), pending: r.u64() };
+}
+
+function protectedTerms({ amount, satPerKb, dustFloor, recipientScript, reclaimScript }) {
+  if (!isU64(amount) || !isU32(satPerKb) || !isU64(dustFloor) ||
+      !isBytes(recipientScript, 25) || !isBytes(reclaimScript, 25)) return null;
+  const rate = new Writer();
+  rate.u32(satPerKb);
+  return [u64Bytes(amount), rate.finish(), u64Bytes(dustFloor), recipientScript, reclaimScript];
+}
+
+function protectedClock({ now, height }) {
+  return isU64(now) && isU64(height) ? [u64Bytes(now), u64Bytes(height)] : null;
+}
+
+export function quoteProtectedPayment(request) {
+  const terms = protectedTerms(request);
+  const clock = protectedClock(request);
+  if (!terms || !clock || typeof request.label !== 'string') return failed(1);
+  const result = callWallet(OP_WALLET_NOSEND, [Uint8Array.of(0), ...terms, toBytes(request.label), ...clock], 16);
+  if (!result.ok) return result.res;
+  const reader = new Reader(result.payload);
+  return { status: 'ok', anchorSatoshis: reader.u64(), reclaimSatoshis: reader.u64() };
+}
+
+export function decodeProtectedPayment(bytes) {
+  const reader = new Reader(bytes);
+  if (reader.u8() !== 78 || reader.u8() !== 82 || reader.u8() !== 1) throw new Error('invalid protected record version');
+  const phase = ['active', 'revoking', 'root-observed'][reader.u8()];
+  const mode = ['timestamp', 'blockheight'][reader.u8()];
+  const deadline = reader.u64();
+  const anchor = { txid: reader.exact(32), vout: reader.u32() };
+  const rootTx = reader.blob();
+  const reclaimTx = reader.blob();
+  if (!phase || !mode || !reader.done()) throw new Error('invalid protected record');
+  return { phase, mode, deadline, anchor, rootTx, reclaimTx };
+}
+
+function protectedTransition(result) {
+  if (!result.ok) return result.res;
+  try {
+    const reader = new Reader(result.payload);
+    const directive = ['hold', 'submit-reclaim', 'root-won', 'reclaim-won', 'other-won'][reader.u8()];
+    const nextStateBytes = reader.blob();
+    const recordBytes = reader.blob();
+    if (!directive || !reader.done()) return runtimeFailed();
+    return { status: 'ok', directive, nextStateBytes, recordBytes };
+  } catch {
+    return runtimeFailed();
+  }
+}
+
+export function sealProtectedPayment(request) {
+  const { state, accepted, anchor, anchorScript, rootTx, reclaimTx, beef, spv, label } = request;
+  const terms = protectedTerms(request);
+  const clock = protectedClock(request);
+  if (!terms || !clock || !spv || typeof label !== 'string' || typeof accepted !== 'boolean' ||
+      !isBytes(anchor?.txid, 32) || !isU32(anchor?.vout) || !isBytes(anchorScript, 25) ||
+      !isBytes(rootTx) || !isBytes(reclaimTx) || !isBytes(beef)) return failed(1);
+  const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
+  if (!fields || fields[0][0] !== 0) return failed(1);
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  if (stateBytes.length > MAX_REPLY_BYTES || rootTx.length > MAX_RAW_BYTES ||
+      reclaimTx.length > MAX_RAW_BYTES || beef.length > MAX_RECEIPT_BYTES) return failed(17);
+  const point = new Writer();
+  point.raw(anchor.txid);
+  point.u32(anchor.vout);
+  return protectedTransition(callWallet(OP_WALLET_NOSEND, [
+    Uint8Array.of(1), stateBytes, toBytes(label), ...clock, Uint8Array.of(Number(accepted)), point.finish(),
+    anchorScript, rootTx, reclaimTx, ...terms, beef, ...fields,
+  ]));
+}
+
+export function advanceProtectedPayment(request) {
+  const { state, recordBytes, revoke = false, observation = 'unknown' } = request;
+  const clock = protectedClock(request);
+  const observed = ['unknown', 'anchor-unspent', 'root-accepted'].indexOf(observation);
+  if (!clock || !isBytes(recordBytes) || observed < 0 || typeof revoke !== 'boolean') return failed(1);
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  if (stateBytes.length > MAX_REPLY_BYTES || recordBytes.length > MAX_DATA_BYTES) return failed(17);
+  return protectedTransition(callWallet(OP_WALLET_NOSEND, [
+    Uint8Array.of(2), stateBytes, recordBytes, ...clock, Uint8Array.of(Number(revoke), observed),
+  ]));
 }

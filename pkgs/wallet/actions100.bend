@@ -386,17 +386,33 @@ def observed_spend(status: OutputStatus) -> Bool:
     case _:
       False{}
 
-def any_observed_spend(outputs: +List<TrackedOutput>, +inputs: +List<Prevout.Outpoint>) -> Bool:
+# Reclaim outputs can be selected only with current canonical inclusion.
+def protected_anchor_tag() -> +List<U32>:
+  [112, 32, 110, 111, 115, 101, 110, 100, 32, 97, 110, 99, 104, 111, 114]
+
+def reclaim_confirmation_tag() -> +List<U32>:
+  [112, 32, 110, 111, 115, 101, 110, 100, 32, 114, 101, 99, 108, 97, 105, 109]
+
+def inclusion_missing(status: OutputStatus) -> Bool:
+  match status:
+    case ChainObserved{_, Some{_}, _}: False{}
+    case _: True{}
+
+def reclaim_needs_confirmation(tags: +List<+List<U32>>, status: OutputStatus) -> Bool:
+  mem_ref(tags, reclaim_confirmation_tag()) && inclusion_missing(status)
+
+def any_chain_conflict(outputs: +List<TrackedOutput>, +inputs: +List<Prevout.Outpoint>) -> Bool:
   match outputs:
     case Nil{}:
       False{}
-    case TrackedOutput{op, _, _, _, _, _, status} <> rest:
-      or_bool(observed_spend(status) && mem_outpoint(inputs, op), any_observed_spend(rest, inputs))
+    case TrackedOutput{op, _, _, _, +tags, _, +status} <> rest:
+      or_bool((observed_spend(status) || reclaim_needs_confirmation(tags, status) || mem_ref(tags, protected_anchor_tag())) && mem_outpoint(inputs, op),
+        any_chain_conflict(rest, inputs))
 
 def draft_conflicts_with_chain(state: WalletState, tx: Tx.TransactionBytes) -> Bool:
   match state tx:
     case WalletState{_, _, outputs, _} Tx.TransactionBytes{_, inputs, _, _}:
-      any_observed_spend(outputs, tx_input_outpoints(inputs))
+      any_chain_conflict(outputs, tx_input_outpoints(inputs))
 
 def reserve_one_output(hit: Bool, +o: TrackedOutput, +ref: +List<U32>) -> TrackedOutput:
   match hit:
