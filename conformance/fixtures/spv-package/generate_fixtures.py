@@ -536,7 +536,8 @@ sparse_case("spv-sparse-unordered-header-heights", "beef", multi_beef,
             [recent_record, old_record], {"error": "InvalidCanonicalView"},
             "The height-addressed view requires a deterministic increasing order.")
 
-target = Path(__file__).with_name("fixtures.jsonl")
-target.parent.mkdir(parents=True, exist_ok=True)
-target.write_text("".join(json.dumps(row, separators=(",", ":")) + "\n" for row in cases), encoding="utf-8", newline="\n")
-print(f"wrote {len(cases)} fixture rows")
+if __name__ == "__main__":
+    target = Path(__file__).with_name("fixtures.jsonl")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("".join(json.dumps(row, separators=(",", ":")) + "\n" for row in cases), encoding="utf-8", newline="\n")
+    print(f"wrote {len(cases)} fixture rows")

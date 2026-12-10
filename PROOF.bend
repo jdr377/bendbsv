@@ -9119,17 +9119,23 @@ def Laws.bsv_plan_wallet_brc100_actions_release_reserved_pick_aux(b, dref, ref, 
     case False{}:
       eq
 
+def Laws.bsv_plan_wallet_brc100_actions_release_status_clears_ref(status, ref):
+  match status:
+    case Actions100.Unspent{}:
+      {==}
+    case Actions100.Spent{}:
+      {==}
+    case Actions100.Reserved{+dref}:
+      Laws.bsv_plan_wallet_brc100_actions_release_reserved_pick_aux(
+        Actions100.bytes_eq(dref, ref), dref, ref, Prevout.Outpoint{[], 0},
+        U64.U64{0, 0}, [], None{}, [], None{}, {==})
+    case Actions100.ChainObserved{local, _, _}:
+      Laws.bsv_plan_wallet_brc100_actions_release_status_clears_ref(local, ref)
+
 def Laws.bsv_plan_wallet_brc100_actions_release_one_output_clears_ref(o, ref):
   match o:
-    case Actions100.TrackedOutput{+op, +sats, +sc, +bsk, +tags, +ci, status}:
-      match status:
-        case Actions100.Unspent{}:
-          {==}
-        case Actions100.Spent{}:
-          {==}
-        case Actions100.Reserved{+dref}:
-          Laws.bsv_plan_wallet_brc100_actions_release_reserved_pick_aux(
-            Actions100.bytes_eq(dref, ref), dref, ref, op, sats, sc, bsk, tags, ci, {==})
+    case Actions100.TrackedOutput{_, _, _, _, _, _, status}:
+      Laws.bsv_plan_wallet_brc100_actions_release_status_clears_ref(status, ref)
 
 def Laws.bsv_plan_wallet_brc100_actions_release_tracked_outputs_clears_ref(outputs, ref):
   match outputs:

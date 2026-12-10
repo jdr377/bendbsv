@@ -60,10 +60,17 @@ type ActionError is Data:
   OutputIndexOutOfRange{}
   Brc29Mismatch{}
 
+type ChainInclusion is Data:
+  ChainInclusion{height: U64.U64, block_id: +List<U32>}
+
+type ChainSpend is Data:
+  ChainSpend{txid: +List<U32>, inclusion: ChainInclusion}
+
 type OutputStatus is Data:
   Unspent{}
   Reserved{draft_ref: +List<U32>}
   Spent{}
+  ChainObserved{local: OutputStatus, funding: Maybe<&2, ChainInclusion>, spending: Maybe<&2, ChainSpend>}
 
 type TrackedOutput is Data:
   TrackedOutput{
@@ -280,16 +287,19 @@ def has_pending_draft_for(+drafts: +List<Draft>, +ref: +List<U32>) -> Bool:
     case +d <> rest:
       or_bool(pending_draft_for_ref(d, ref), has_pending_draft_for(rest, ref))
 
+def status_reserved_for(status: OutputStatus, +ref: +List<U32>) -> Bool:
+  match status:
+    case Reserved{dref}:
+      bytes_eq(dref, ref)
+    case ChainObserved{local, _, _}:
+      status_reserved_for(local, ref)
+    case _:
+      False{}
+
 def output_reserved_for(+o: TrackedOutput, +ref: +List<U32>) -> Bool:
   match o:
     case TrackedOutput{_, _, _, _, _, _, status}:
-      match status:
-        case Reserved{dref}:
-          bytes_eq(dref, ref)
-        case Unspent{}:
-          False{}
-        case Spent{}:
-          False{}
+      status_reserved_for(status, ref)
 
 def has_output_reserved_for(+outputs: +List<TrackedOutput>, +ref: +List<U32>) -> Bool:
   match outputs:
@@ -297,6 +307,13 @@ def has_output_reserved_for(+outputs: +List<TrackedOutput>, +ref: +List<U32>) ->
       False{}
     case +o <> rest:
       or_bool(output_reserved_for(o, ref), has_output_reserved_for(rest, ref))
+
+def tx_input_outpoints(+inputs: +List<Tx.TxInBytes>) -> +List<Prevout.Outpoint>:
+  match inputs:
+    case Nil{}:
+      Nil{}
+    case Tx.TxInBytes{prevout, _, _} <> rest:
+      Con{prevout, tx_input_outpoints(rest)}
 
 def tracked_outpoint_of(+o: TrackedOutput) -> Prevout.Outpoint:
   match o:
@@ -318,6 +335,12 @@ def check_tracked_output_status(+status: OutputStatus) -> Result<&2, &2, ActionE
       Fail{OutpointAlreadyReserved{}}
     case Spent{}:
       Fail{OutpointNotSpendable{}}
+    case ChainObserved{local, _, spending}:
+      match spending:
+        case None{}:
+          check_tracked_output_status(local)
+        case Some{_}:
+          Fail{OutpointNotSpendable{}}
 
 def check_tracked_one_step(hit: Bool, +status: OutputStatus, +rest_res: Result<&2, &2, ActionError, Unit>) -> Result<&2, &2, ActionError, Unit>:
   match hit:
@@ -349,14 +372,40 @@ def check_tracked_reservable(+outputs: +List<TrackedOutput>, +ops: +List<Prevout
     case +op <> rest:
       check_tracked_combine(check_tracked_for_op(outputs, op), check_tracked_reservable(outputs, rest))
 
+def replace_local_status(status: OutputStatus, local: OutputStatus) -> OutputStatus:
+  match status:
+    case ChainObserved{_, funding, spending}:
+      ChainObserved{local, funding, spending}
+    case _:
+      local
+
+def observed_spend(status: OutputStatus) -> Bool:
+  match status:
+    case ChainObserved{_, _, Some{_}}:
+      True{}
+    case _:
+      False{}
+
+def any_observed_spend(outputs: +List<TrackedOutput>, +inputs: +List<Prevout.Outpoint>) -> Bool:
+  match outputs:
+    case Nil{}:
+      False{}
+    case TrackedOutput{op, _, _, _, _, _, status} <> rest:
+      or_bool(observed_spend(status) && mem_outpoint(inputs, op), any_observed_spend(rest, inputs))
+
+def draft_conflicts_with_chain(state: WalletState, tx: Tx.TransactionBytes) -> Bool:
+  match state tx:
+    case WalletState{_, _, outputs, _} Tx.TransactionBytes{_, inputs, _, _}:
+      any_observed_spend(outputs, tx_input_outpoints(inputs))
+
 def reserve_one_output(hit: Bool, +o: TrackedOutput, +ref: +List<U32>) -> TrackedOutput:
   match hit:
     case False{}:
       o
     case True{}:
       match o:
-        case TrackedOutput{op, sats, script, basket, tags, ci, _}:
-          TrackedOutput{op, sats, script, basket, tags, ci, Reserved{ref}}
+        case TrackedOutput{op, sats, script, basket, tags, ci, status}:
+          TrackedOutput{op, sats, script, basket, tags, ci, replace_local_status(status, Reserved{ref})}
 
 def reserve_tracked_outputs(+outputs: +List<TrackedOutput>, +ops: +List<Prevout.Outpoint>, +ref: +List<U32>) -> +List<TrackedOutput>:
   match outputs:
@@ -380,6 +429,8 @@ def release_one_status(+status: OutputStatus, +ref: +List<U32>) -> OutputStatus:
       Spent{}
     case Reserved{dref}:
       release_reserved_pick(bytes_eq(dref, ref), dref)
+    case ChainObserved{local, funding, spending}:
+      ChainObserved{release_one_status(local, ref), funding, spending}
 
 def release_one_output(+o: TrackedOutput, +ref: +List<U32>) -> TrackedOutput:
   match o:
@@ -399,8 +450,8 @@ def mark_spent_one(hit: Bool, +o: TrackedOutput) -> TrackedOutput:
       o
     case True{}:
       match o:
-        case TrackedOutput{op, sats, script, basket, tags, ci, _}:
-          TrackedOutput{op, sats, script, basket, tags, ci, Spent{}}
+        case TrackedOutput{op, sats, script, basket, tags, ci, status}:
+          TrackedOutput{op, sats, script, basket, tags, ci, replace_local_status(status, Spent{})}
 
 def mark_outputs_spent(+outputs: +List<TrackedOutput>, +spent_ops: +List<Prevout.Outpoint>) -> +List<TrackedOutput>:
   match outputs:
@@ -588,12 +639,19 @@ def create_action.finalize(+state: WalletState, +ref: +List<U32>, +draft_tx: Tx.
       +outputs2 = reserve_tracked_outputs(outputs, reserved, ref)
       Done{CreateOutcome{WalletState{List.append(&2, Draft, drafts, [Draft{ref, draft_tx, sources, reserved, new_outputs, Pending{}}]), released, outputs2, no_send_txids}, CreateResult{ref, Nil{}}}}
 
+def create_action.chain_gate(conflict: Bool, state: WalletState, ref: +List<U32>, tx: Tx.TransactionBytes, sources: +List<Value.SourceOutput>, reserved: +List<Prevout.Outpoint>, outputs: +List<DraftOutputSpec>, no_send: Bool, send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
+  match conflict:
+    case True{}:
+      Fail{OutpointNotSpendable{}}
+    case False{}:
+      create_action.finalize(state, ref, tx, sources, reserved, outputs, no_send, send_with)
+
 def create_action.tracked_gate(tracked_res: Result<&2, &2, ActionError, Unit>, +state: WalletState, +ref: +List<U32>, +draft_tx: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outputs: +List<DraftOutputSpec>, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
   match tracked_res:
     case Fail{e}:
       Fail{e}
     case Done{_}:
-      create_action.finalize(state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
+      create_action.chain_gate(draft_conflicts_with_chain(state, draft_tx), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
 
 def create_action.conflict_gate(has_conflict: Bool, +state: WalletState, +ref: +List<U32>, +draft_tx: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outputs: +List<DraftOutputSpec>, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
   match has_conflict:
@@ -647,6 +705,28 @@ def create_action(+state: WalletState, +ref: +List<U32>, +draft_tx: Tx.Transacti
       create_action.core(state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
     case Some{+beef_bytes}:
       create_action.beef_checked(SpvPackage.verify_beef_spv(beef_bytes, view, policy), extract_beef_bytes_sources(beef_bytes), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
+
+# Proven funding for a wallet-selected draft. Its inputs determine reservations,
+# and only verified BEEF may supply their amounts and locking scripts.
+def create_proven.resolved(resolved: Result<&2, &2, Value.TxValueError, +List<Tx.TxOutBytes>>, state: WalletState, ref: +List<U32>, tx: Tx.TransactionBytes, sources: +List<Value.SourceOutput>, reserved: +List<Prevout.Outpoint>, outputs: +List<DraftOutputSpec>, no_send: Bool, send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
+  match resolved:
+    case Fail{e}:
+      Fail{InvalidBeef{SpvPackage.ValueFailure{e}}}
+    case Done{_}:
+      create_action.core(state, ref, tx, sources, reserved, outputs, no_send, send_with)
+
+def create_proven.verified(checked: Result<&2, &2, SpvPackage.PackageError, SpvPackage.PackageResult>, state: WalletState, ref: +List<U32>, tx: Tx.TransactionBytes, beef: +List<U32>, outputs: +List<DraftOutputSpec>, no_send: Bool, send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
+  match checked:
+    case Fail{e}:
+      Fail{InvalidBeef{e}}
+    case Done{_}:
+      match tx:
+        case Tx.TransactionBytes{ver, +inputs, outs, lock}:
+          +sources = extract_beef_bytes_sources(beef)
+          create_proven.resolved(Value.resolve_inputs(inputs, sources), state, ref, Tx.TransactionBytes{ver, inputs, outs, lock}, sources, tx_input_outpoints(inputs), outputs, no_send, send_with)
+
+def create_proven_action(state: WalletState, ref: +List<U32>, tx: Tx.TransactionBytes, +beef: +List<U32>, view: Spv.ChainView, policy: SpvPackage.PackagePolicy, outputs: +List<DraftOutputSpec>, no_send: Bool, send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
+  create_proven.verified(SpvPackage.verify_beef_spv(beef, view, policy), state, ref, tx, beef, outputs, no_send, send_with)
 
 # ------------------------------------------------------------------------------
 # signAction: apply spends, verify via Interpreter/SigOps/SpvPackage, update
@@ -725,13 +805,6 @@ def apply_spends(+tx: Tx.TransactionBytes, +spends: +List<InputSpend>) -> Result
   match tx:
     case Tx.TransactionBytes{_, +inputs, _, _}:
       apply_spends_checked(spends_valid_go(spends, U32.from_nat(List.length(&2, Tx.TxInBytes, inputs))), tx, spends)
-
-def tx_input_outpoints(+inputs: +List<Tx.TxInBytes>) -> +List<Prevout.Outpoint>:
-  match inputs:
-    case Nil{}:
-      Nil{}
-    case Tx.TxInBytes{prevout, _, _} <> rest:
-      Con{prevout, tx_input_outpoints(rest)}
 
 def nth_tx_output_pick(is_match: Bool, +out: Tx.TxOutBytes, +rest_found: Maybe<&2, Tx.TxOutBytes>) -> Maybe<&2, Tx.TxOutBytes>:
   match is_match:
@@ -820,6 +893,13 @@ def sign_action.applied(tx_res: Result<&2, &2, ActionError, Tx.TransactionBytes>
     case Done{+signed_tx}:
       sign_action.verified(SpvPackage.verify_unmined(signed_tx, sources, policy), state, ref, signed_tx, reserved, new_outputs, no_send, send_with)
 
+def sign_action.chain_gate(conflict: Bool, state: WalletState, ref: +List<U32>, tx: Tx.TransactionBytes, spends: +List<InputSpend>, sources: +List<Value.SourceOutput>, reserved: +List<Prevout.Outpoint>, outputs: +List<DraftOutputSpec>, policy: SpvPackage.PackagePolicy, no_send: Bool, send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, SignOutcome>:
+  match conflict:
+    case True{}:
+      Fail{OutpointNotSpendable{}}
+    case False{}:
+      sign_action.applied(apply_spends(tx, spends), state, ref, sources, reserved, outputs, policy, no_send, send_with)
+
 def sign_action.found(+state: WalletState, +ref: +List<U32>, +spends: +List<InputSpend>, +policy: SpvPackage.PackagePolicy, +no_send: Bool, +send_with: +List<+List<U32>>, +d: Draft) -> Result<&2, &2, ActionError, SignOutcome>:
   match d:
     case Draft{_, +tx, +sources, +reserved, +new_outputs, draft_state}:
@@ -829,7 +909,7 @@ def sign_action.found(+state: WalletState, +ref: +List<U32>, +spends: +List<Inpu
         case Signed{}:
           Fail{InvalidTransition{}}
         case Pending{}:
-          sign_action.applied(apply_spends(tx, spends), state, ref, sources, reserved, new_outputs, policy, no_send, send_with)
+          sign_action.chain_gate(draft_conflicts_with_chain(state, tx), state, ref, tx, spends, sources, reserved, new_outputs, policy, no_send, send_with)
 
 def sign_action.lookup(+state: WalletState, +ref: +List<U32>, +spends: +List<InputSpend>, +policy: SpvPackage.PackagePolicy, +no_send: Bool, +send_with: +List<+List<U32>>, +md: Maybe<&2, Draft>) -> Result<&2, &2, ActionError, SignOutcome>:
   match md:

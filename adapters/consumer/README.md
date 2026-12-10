@@ -2,8 +2,8 @@
 
 A **zero-dependency** JS/TS ESM (`@bendbsv/core` with `consumer.d.ts` + `wallet.d.ts`) and pure C99 (`bendbsv.h` + `libbendbsv.a` + modular worker binaries) consumer surface backed by two checked Bend cores:
 
-- **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..23`).
-- **BRC-100 wallet engine & protocols ([wallet_bridge.bend](wallet_bridge.bend)):** `esm/wallet.mjs` (`wallet_core.mjs`) and `libexec/bendbsv-wallet-worker` (opcodes `32..41`).
+- **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..24`).
+- **BRC-100 wallet engine & protocols ([wallet_bridge.bend](wallet_bridge.bend)):** `esm/wallet.mjs` (`wallet_core.mjs`) and `libexec/bendbsv-wallet-worker` (opcodes `32..46`).
 
 Both foreign consumers execute the exact same Bend implementations and pass byte-for-byte C/JS parity, fault-injection, and headless two-wallet acceptance gates.
 
@@ -32,7 +32,7 @@ Both foreign consumers execute the exact same Bend implementations and pass byte
 | **BRC-78 Encrypted Messages** | `brc78Encrypt`, `brc78Decrypt` | `bendbsv_brc78_encrypt`, `bendbsv_brc78_decrypt` | BRC-78 (authenticated counterparty encryption) |
 | **BRC-100 Scoped Actions** | `createAction`, `signAction`, `abortAction`, `internalizeAction` | `bendbsv_wallet_create_action`, `bendbsv_wallet_sign_action`, `bendbsv_wallet_abort_action`, `bendbsv_wallet_internalize_action` | BRC-100, BRC-29, BRC-46, BRC-95, BRC-67 |
 | **BRC-100 Queries** | `listOutputs` | `bendbsv_wallet_list_outputs` | BRC-100, BRC-73 (permission-gated basket/tag queries) |
-| **State & Outbox Codecs** | `emptyWalletState`, `encodeWalletState`, `decodeWalletState`, `decodeAdapterEvents` | Canonical `WST1` / `EVS1` binary wire format | Scoped working-set CAS + durable outbox |
+| **State & Outbox Codecs** | `emptyWalletState`, `encodeWalletState`, `decodeWalletState`, `decodeAdapterEvents` | Canonical `WST1` / `WST2` and `EVS1` binary wire formats | Scoped working-set CAS + durable outbox |
 
 ## Mainnet Header Verification
 
@@ -40,14 +40,25 @@ Call `consumer.headerChainVerifyMainnetBatch` with an empty byte array to start 
 
 Persist the returned state with its branch tip in authenticated local storage. For a competing branch, resume from the state at its common ancestor or replay from Genesis. `headerChainVerifyBatch` and `headerChainCompareFork` validate linkage and hash against the declared target.
 
-## Scoped Working-Set Durability (`WST1` + `EVS1`)
+## Proven Multi-Input Funding
+
+`txInputOutpoints` and `bendbsv_tx_input_outpoints` decode a checked transaction's input order. In JS, give `createAction` sparse `canonicalHeaders` and the funding BEEF, or use `bendbsv_wallet_create_action_at_heights` in C. Bend verifies the package, resolves every draft input against it, and derives the reservations. Supply the headers from one authenticated canonical snapshot. Sparse internalization uses the same header representation through `internalizeAction` and `bendbsv_wallet_internalize_action_at_heights`.
+
+## Canonical Spend Observations
+
+- C `bendbsv_wallet_observe_mined` and JS `wallet.observeMined` verify subject-bound Atomic BEEF against the caller's verified canonical headers. Bend records funding inclusion for matching outputs and the mined spender for matching input outpoints.
+- C `bendbsv_wallet_reconcile_chain` and JS `wallet.reconcileChain` check saved anchors against the current canonical snapshot. Evidence above the tip or at a replaced block is removed. An omitted header below the tip fails the transition. Local reservations and signed spends survive reorgs.
+- C `bendbsv_wallet_balance_breakdown` and JS `wallet.balanceBreakdown` return confirmed and pending totals for available outputs, optionally scoped to a basket. Pending outputs require verified funding evidence at spend time. Callers reconcile against the canonical tip before reading current balances.
+- State without evidence retains its `WST1` encoding. Persist `WST2` bytes atomically alongside the normal wallet metadata and outbox whenever observations are present.
+
+## Scoped Working-Set Durability (`WST1`, `WST2`, and `EVS1`)
 
 Wave 2 separates deterministic protocol transitions from host persistence and key custody (see [planning/WALLET-ARCHITECTURE.md](../../planning/WALLET-ARCHITECTURE.md)):
 
-- Callers project only the **scoped working set** (drafts, released references, relevant tracked UTXOs, `noSend` txids) into canonical `WST1` bytes.
-- BendBSV returns `(nextState_WST1, response, events_EVS1)` (`Broadcast`, `StoreInternalized`, `NoSend`, `SendWith`) without touching I/O.
+- Callers project only the **scoped working set** (drafts, released references, relevant tracked UTXOs, `noSend` txids) into canonical wallet state bytes. `WST1` covers the original state. `WST2` also stores proved funding and spend observations by block height and ID.
+- BendBSV returns `(nextState, response, events_EVS1)` (`Broadcast`, `StoreInternalized`, `NoSend`, `SendWith`) without touching I/O.
 - `createAction`, `signAction`, and `abortAction` take **zero private keys**, supporting both local custody and isolated/delegated hardware signers.
-- The host wallet runtime persists `nextState_WST1` and outbox entries atomically via compare-and-swap (CAS), then drains outbox side effects idempotently across crashes and retries.
+- The host wallet runtime persists `nextState` and outbox entries atomically via compare-and-swap (CAS), then drains outbox side effects idempotently across crashes and retries.
 
 ## Build and Verify
 
@@ -63,7 +74,7 @@ python3 conformance/consumer-artifacts/verify.py \
 For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe`.
 
 The external gate checks:
-- Exact C archive export table (`88/88` `bendbsv_*` symbols: 42 one-shot, 42 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
+- Exact C archive export table (`100/100` `bendbsv_*` symbols: 48 one-shot, 48 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
 - `21/21` ABI v1 raw/SPV receipt cases (C == JS parity) + `8/8` C fault controls + `4/4` accounting controls.
 - Shared C/JS mainnet difficulty fixtures covering historical retargets, EDA, CW-144, exact chainwork, and rejection of a linked header with an invalid target.
 - Wave 1 dual C/JS parity suite (`wave1_c.c` == `wave1_js.mjs`).

@@ -1,4 +1,8 @@
-import type { ConsumerErrorStatus, ConsumerResult, SpvOptions } from './consumer.js';
+import type { CanonicalHeader, ConsumerErrorStatus, ConsumerResult, SpvOptions } from './consumer.js';
+
+export type WalletSpvOptions = SpvOptions | (
+  Omit<SpvOptions, 'anchor' | 'baseHeight' | 'headers'> & { canonicalHeaders: CanonicalHeader[] }
+);
 
 export declare const ABI_VERSION: 1;
 export declare const STATE_VERSION: 1;
@@ -36,7 +40,15 @@ export interface DraftOutputSpec {
   customInstructions?: Uint8Array | string | null;
 }
 
+export interface ChainInclusion {
+  height: bigint;
+  /** Internal byte order, as used by the canonical header context. */
+  blockId: Uint8Array;
+}
+
 export interface TrackedOutput {
+  confirmation?: ChainInclusion;
+  chainSpend?: ChainInclusion & { txid: Uint8Array };
   txid: Uint8Array;
   vout: number;
   satoshis: bigint;
@@ -58,7 +70,7 @@ export interface WalletDraft {
 }
 
 export interface WalletWorkingSet {
-  version: 1;
+  version: 1 | 2;
   drafts: WalletDraft[];
   released: Uint8Array[];
   outputs: TrackedOutput[];
@@ -178,7 +190,8 @@ export declare function createAction(request: {
   reserved?: Outpoint[];
   newOutputs?: DraftOutputSpec[];
   inputBeef?: Uint8Array | null;
-  spv?: Partial<SpvOptions>;
+  /** For canonicalHeaders, Bend derives reservations from proven draft inputs. Omit sources and reserved. */
+  spv?: Partial<SpvOptions> & { canonicalHeaders?: CanonicalHeader[] };
   noSend?: boolean;
   sendWith?: Uint8Array[];
 }): WalletResult<{
@@ -216,7 +229,7 @@ export declare function internalizeAction(request: {
   atomicBeef: Uint8Array;
   walletPriv: Uint8Array;
   outputs: InternalizeSpec[];
-  spv: SpvOptions;
+  spv: WalletSpvOptions;
 }): WalletResult<{
   txid: Uint8Array;
   nextStateBytes: Uint8Array;
@@ -245,3 +258,25 @@ export declare function listOutputs(request: {
     createdAt: bigint;
   }>;
 }>;
+
+export declare function observeMined(request: {
+  state: WalletWorkingSet | Uint8Array;
+  atomicBeef: Uint8Array;
+  spv: Omit<SpvOptions, 'anchor' | 'baseHeight' | 'headers'> & {
+    canonicalHeaders: CanonicalHeader[];
+  };
+}): WalletChainStateResult;
+
+export declare function reconcileChain(request: {
+  state: WalletWorkingSet | Uint8Array;
+  tipHeight: bigint;
+  canonicalHeaders: CanonicalHeader[];
+}): WalletChainStateResult;
+
+export type WalletChainStateResult =
+  | { status: 'ok'; nextStateBytes: Uint8Array; nextState: WalletWorkingSet }
+  | { status: Exclude<WalletErrorStatus, 'ok'> };
+
+export declare function balanceBreakdown(state: WalletWorkingSet | Uint8Array, basket?: Uint8Array | string | null):
+  | { status: 'ok'; confirmed: bigint; pending: bigint }
+  | { status: Exclude<WalletErrorStatus, 'ok'> };

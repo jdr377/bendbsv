@@ -1,4 +1,5 @@
 import Base
+import ./canonical_headers.bend as Canonical
 import ../../pkgs/primitives/validated.bend as Validated
 import ../../pkgs/primitives/u64.bend as U64
 import ../../pkgs/crypto/der.bend as Der
@@ -16,6 +17,7 @@ import ../../pkgs/merkle/spv_package.bend as Package
 import ../../pkgs/wallet/permissions.bend as WP
 import ../../pkgs/wallet/queries100.bend as WQ
 import ../../pkgs/wallet/actions100.bend as Actions
+import ../../pkgs/wallet/chain_state.bend as Chain
 import ../../cli/verify_core.bend as Verify
 
 # Modular Wave 2 Consumer Bridge: BRC-43, BRC-77/78, and scoped working-set
@@ -355,7 +357,7 @@ def enc_drafts.body(xs: +List<Actions.Draft>) -> +List<U32>:
 def enc_drafts(+xs: +List<Actions.Draft>) -> +List<U32>:
   app(u16_le(count_drafts(xs, 0)), enc_drafts.body(xs))
 
-def enc_out_status(st: Actions.OutputStatus) -> +List<U32>:
+def enc_local_status(st: Actions.OutputStatus) -> +List<U32>:
   match st:
     case Actions.Unspent{}:
       [0]
@@ -363,6 +365,43 @@ def enc_out_status(st: Actions.OutputStatus) -> +List<U32>:
       1 <> enc_blob(ref)
     case Actions.Spent{}:
       [2]
+    case Actions.ChainObserved{_, _, _}:
+      []
+
+def enc_inclusion(evidence: Actions.ChainInclusion) -> +List<U32>:
+  match evidence:
+    case Actions.ChainInclusion{height, id}:
+      app(U64.to_le_bytes(height), id)
+
+def enc_chain_funding(funding: Maybe<&2, Actions.ChainInclusion>) -> +List<U32>:
+  match funding:
+    case None{}:
+      enc_opt_blob(None{})
+    case Some{value}:
+      enc_opt_blob(Some{enc_inclusion(value)})
+
+def enc_chain_spend(spending: Maybe<&2, Actions.ChainSpend>) -> +List<U32>:
+  match spending:
+    case None{}:
+      enc_opt_blob(None{})
+    case Some{Actions.ChainSpend{txid, anchor}}:
+      enc_opt_blob(Some{app(txid, enc_inclusion(anchor))})
+
+def enc_out_status(status: Actions.OutputStatus) -> +List<U32>:
+  match status:
+    case Actions.ChainObserved{local, funding, spending}:
+      3 <> app(enc_local_status(local), app(enc_chain_funding(funding), enc_chain_spend(spending)))
+    case _:
+      enc_local_status(status)
+
+def state_version(outputs: +List<Actions.TrackedOutput>) -> U32:
+  match outputs:
+    case Nil{}:
+      1
+    case Actions.TrackedOutput{_, _, _, _, _, _, Actions.ChainObserved{_, _, _}} <> _:
+      2
+    case _ <> tail:
+      state_version(tail)
 
 def count_tracked(xs: +List<Actions.TrackedOutput>, acc: U32) -> U32:
   match xs:
@@ -385,8 +424,8 @@ def enc_tracked(+xs: +List<Actions.TrackedOutput>) -> +List<U32>:
 
 def encode_wallet_state(st: Actions.WalletState) -> +List<U32>:
   match st:
-    case Actions.WalletState{drafts, released, outputs, no_send}:
-      b1 = app([87, 83, 84, 1], enc_drafts(drafts))
+    case Actions.WalletState{drafts, released, +outputs, no_send}:
+      b1 = app([87, 83, 84, state_version(outputs)], enc_drafts(drafts))
       b2 = app(enc_blobs(released), app(enc_tracked(outputs), enc_txids(no_send)))
       app(b1, b2)
 
@@ -780,10 +819,103 @@ def read_out_status.tag(b0: Bool, b1: Bool, b2: Bool, rest: +List<U32>) -> Maybe
     case _ _ _:
       None{}
 
-def read_out_status(xs: +List<U32>) -> Maybe<&2, ReadOutStatus>:
+def read_local_status(xs: +List<U32>) -> Maybe<&2, ReadOutStatus>:
   match xs:
     case +tag <> rest:
       read_out_status.tag(U32.is_eq(tag, 0), U32.is_eq(tag, 1), U32.is_eq(tag, 2), rest)
+    case Nil{}:
+      None{}
+
+def parse_inclusion.id(height: U64.U64, parsed: Maybe<&2, ReadBytes>) -> Maybe<&2, Actions.ChainInclusion>:
+  match parsed:
+    case Some{ReadBytes{id, Nil{}}}:
+      Some{Actions.ChainInclusion{height, id}}
+    case _:
+      None{}
+
+def parse_inclusion(parsed: Maybe<&2, ReadU64>) -> Maybe<&2, Actions.ChainInclusion>:
+  match parsed:
+    case Some{ReadU64{height, rest}}:
+      parse_inclusion.id(height, read_exact(32n, rest))
+    case None{}:
+      None{}
+
+def parse_funding.some(parsed: Maybe<&2, Actions.ChainInclusion>) -> Maybe<&2, Maybe<&2, Actions.ChainInclusion>>:
+  match parsed:
+    case Some{entry}:
+      Some{Some{entry}}
+    case None{}:
+      None{}
+
+def parse_funding(value: Maybe<&2, +List<U32>>) -> Maybe<&2, Maybe<&2, Actions.ChainInclusion>>:
+  match value:
+    case None{}:
+      Some{None{}}
+    case Some{bytes}:
+      parse_funding.some(parse_inclusion(read_u64(bytes)))
+
+def parse_spending.inclusion(txid: +List<U32>, parsed: Maybe<&2, Actions.ChainInclusion>) -> Maybe<&2, Maybe<&2, Actions.ChainSpend>>:
+  match parsed:
+    case Some{entry}:
+      Some{Some{Actions.ChainSpend{txid, entry}}}
+    case None{}:
+      None{}
+
+def parse_spending.txid(parsed: Maybe<&2, ReadBytes>) -> Maybe<&2, Maybe<&2, Actions.ChainSpend>>:
+  match parsed:
+    case Some{ReadBytes{txid, rest}}:
+      parse_spending.inclusion(txid, parse_inclusion(read_u64(rest)))
+    case None{}:
+      None{}
+
+def parse_spending(value: Maybe<&2, +List<U32>>) -> Maybe<&2, Maybe<&2, Actions.ChainSpend>>:
+  match value:
+    case None{}:
+      Some{None{}}
+    case Some{bytes}:
+      parse_spending.txid(read_exact(32n, bytes))
+
+def read_observed.done(funding: Maybe<&2, Maybe<&2, Actions.ChainInclusion>>, spending: Maybe<&2, Maybe<&2, Actions.ChainSpend>>, local: Actions.OutputStatus, rest: +List<U32>) -> Maybe<&2, ReadOutStatus>:
+  match funding spending:
+    case Some{None{}} Some{None{}}:
+      None{}
+    case Some{f} Some{s}:
+      Some{ReadOutStatus{Actions.ChainObserved{local, f, s}, rest}}
+    case _ _:
+      None{}
+
+def read_observed.spending(parsed: Maybe<&2, ReadOptBlob>, funding: Maybe<&2, +List<U32>>, local: Actions.OutputStatus) -> Maybe<&2, ReadOutStatus>:
+  match parsed:
+    case Some{ReadOptBlob{value, rest}}:
+      read_observed.done(parse_funding(funding), parse_spending(value), local, rest)
+    case None{}:
+      None{}
+
+def read_observed.funding(parsed: Maybe<&2, ReadOptBlob>, local: Actions.OutputStatus) -> Maybe<&2, ReadOutStatus>:
+  match parsed:
+    case Some{ReadOptBlob{value, rest}}:
+      read_observed.spending(read_opt_blob(rest), value, local)
+    case None{}:
+      None{}
+
+def read_observed(parsed: Maybe<&2, ReadOutStatus>) -> Maybe<&2, ReadOutStatus>:
+  match parsed:
+    case Some{ReadOutStatus{local, rest}}:
+      read_observed.funding(read_opt_blob(rest), local)
+    case None{}:
+      None{}
+
+def read_out_status.kind(observed: Bool, tag: U32, rest: +List<U32>) -> Maybe<&2, ReadOutStatus>:
+  match observed:
+    case True{}:
+      read_observed(read_local_status(rest))
+    case False{}:
+      read_local_status(tag <> rest)
+
+def read_out_status(xs: +List<U32>) -> Maybe<&2, ReadOutStatus>:
+  match xs:
+    case +tag <> rest:
+      read_out_status.kind(U32.is_eq(tag, 3), tag, rest)
     case Nil{}:
       None{}
 
@@ -947,10 +1079,24 @@ def decode_ws.magic(ok: Bool, rest: +List<U32>) -> Maybe<&2, Actions.WalletState
     case True{}:
       decode_ws.dcnt(read_u16(rest))
 
+def decode_ws.version_matches(ok: Bool, state: Actions.WalletState) -> Maybe<&2, Actions.WalletState>:
+  match ok:
+    case True{}:
+      Some{state}
+    case False{}:
+      None{}
+
+def decode_ws.version(parsed: Maybe<&2, Actions.WalletState>, v: U32) -> Maybe<&2, Actions.WalletState>:
+  match parsed:
+    case Some{Actions.WalletState{drafts, released, +outputs, no_send}}:
+      decode_ws.version_matches(U32.is_eq(state_version(outputs), v), Actions.WalletState{drafts, released, outputs, no_send})
+    case None{}:
+      None{}
+
 def decode_wallet_state(bs: +List<U32>) -> Maybe<&2, Actions.WalletState>:
   match bs:
-    case w <> s <> t <> v <> rest:
-      decode_ws.magic(U32.is_eq(w, 87) && U32.is_eq(s, 83) && U32.is_eq(t, 84) && U32.is_eq(v, 1), rest)
+    case w <> s <> t <> +v <> rest:
+      decode_ws.version(decode_ws.magic(U32.is_eq(w, 87) && U32.is_eq(s, 83) && U32.is_eq(t, 84) && (U32.is_eq(v, 1) || U32.is_eq(v, 2)), rest), v)
     case _:
       None{}
 
@@ -1838,20 +1984,169 @@ def op_list_outputs(args: +List<+List<U32>>) -> +List<U32>:
 # Wave 2 Dispatcher (op = 32..41)
 # ==============================================================================
 
-def dispatch_wallet.hi(b37: Bool, b38: Bool, b39: Bool, b40: Bool, b41: Bool, args: +List<+List<U32>>) -> +List<U32>:
-  match b37 b38 b39 b40 b41:
-    case True{} _ _ _ _:
-      op_create(args)
-    case _ True{} _ _ _:
-      op_sign(args)
-    case _ _ True{} _ _:
-      op_abort(args)
-    case _ _ _ True{} _:
-      op_internalize(args)
-    case _ _ _ _ True{}:
-      op_list_outputs(args)
-    case _ _ _ _ _:
+# Sparse wallet contexts are decoded by the same bridge used for BEEF verification.
+def sparse_wallet_view(records: Maybe<&2, +List<Spv.CanonicalHeader>>) -> Maybe<Spv.ChainView>:
+  match records:
+    case Some{entries}:
+      Spv.canonical_view(entries)
+    case None{}:
+      None{}
+
+def op_create_proven.run(mst: Maybe<&2, Actions.WalletState>, mtx: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, mcp: Maybe<&2, CreatePayload>, view: Maybe<Spv.ChainView>, ref: +List<U32>, beef: +List<U32>, pol: Package.PackagePolicy) -> +List<U32>:
+  match mst mtx mcp view:
+    case Some{st} Done{dtx} Some{CreatePayload{ns, Nil{}, Nil{}, nouts, sw}} Some{headers}:
+      op_create.res(Actions.create_proven_action(st, ref, dtx, beef, headers, pol, nouts, ns, sw))
+    case _ Fail{_} _ _:
+      [29]
+    case _ _ _ None{}:
+      [9]
+    case _ _ _ _:
+      [1]
+
+def op_create_sparse.fields(meta: +List<U32>, fee: Maybe<U64.U64>, height: Maybe<U64.U64>, mtp: Maybe<U64.U64>, st: +List<U32>, ref: +List<U32>, tx: +List<U32>, cp: +List<U32>, beef: +List<U32>, records: +List<+List<U32>>) -> +List<U32>:
+  match meta fee height mtp:
+    case [0, has_fin, flags, lo, hi] Some{mf} Some{fh} Some{fm}:
+      pol = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), mf, U32.is_eq(has_fin, 1), fh, fm)
+      view = sparse_wallet_view(Canonical.canonical_records(records))
+      op_create_proven.run(decode_wallet_state(st), Tx.deserialize_checked(tx), parse_create_payload(cp), view, ref, beef, pol)
+    case _ _ _ _:
+      [1]
+
+def op_create_sparse(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case st <> ref <> tx <> cp <> beef <> meta <> fee <> height <> mtp <> records:
+      op_create_sparse.fields(meta, U64.from_le_bytes(fee), U64.from_le_bytes(height), U64.from_le_bytes(mtp), st, ref, tx, cp, beef, records)
+    case _:
+      [1]
+
+def op_internalize_sparse.fields(meta: +List<U32>, fee: Maybe<U64.U64>, height: Maybe<U64.U64>, mtp: Maybe<U64.U64>, st: +List<U32>, atomic: +List<U32>, priv: +List<U32>, specs: +List<U32>, records: +List<+List<U32>>) -> +List<U32>:
+  match meta fee height mtp:
+    case [1, has_fin, flags, lo, hi] Some{mf} Some{fh} Some{fm}:
+      pol = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), mf, U32.is_eq(has_fin, 1), fh, fm)
+      view = sparse_wallet_view(Canonical.canonical_records(records))
+      op_internalize.run(decode_wallet_state(st), parse_int_specs(specs), view, atomic, priv, pol)
+    case _ _ _ _:
+      [1]
+
+def op_internalize_sparse(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case st <> atomic <> priv <> specs <> meta <> fee <> height <> mtp <> records:
+      op_internalize_sparse.fields(meta, U64.from_le_bytes(fee), U64.from_le_bytes(height), U64.from_le_bytes(mtp), st, atomic, priv, specs, records)
+    case _:
+      [1]
+
+def chain_error(error: Chain.ChainError) -> +List<U32>:
+  match error:
+    case Chain.InvalidProof{e}:
+      spv_err_code(e)
+    case Chain.Unconfirmed{}:
+      [12]
+    case Chain.MissingCanonicalHeader{}:
+      [16]
+    case Chain.InvalidCanonicalHeader{}:
+      [9]
+    case Chain.BalanceOverflow{}:
+      [17]
+
+def chain_result(result: Result<&2, &2, Chain.ChainError, Actions.WalletState>) -> +List<U32>:
+  match result:
+    case Done{state}:
+      ok_bytes(encode_wallet_state(state))
+    case Fail{error}:
+      chain_error(error)
+
+def op_observe_mined.run(state: Maybe<&2, Actions.WalletState>, view: Maybe<Spv.ChainView>, atomic: +List<U32>, policy: Package.PackagePolicy) -> +List<U32>:
+  match state view:
+    case Some{st} Some{Spv.CanonicalChainView{records}}:
+      chain_result(Chain.observe_mined(st, atomic, records, policy))
+    case Some{_} _:
+      [9]
+    case _ _:
+      [1]
+
+def op_observe_mined.fields(meta: +List<U32>, fee: Maybe<U64.U64>, height: Maybe<U64.U64>, mtp: Maybe<U64.U64>, st: +List<U32>, atomic: +List<U32>, records: +List<+List<U32>>) -> +List<U32>:
+  match meta fee height mtp:
+    case [1, has_fin, flags, lo, hi] Some{mf} Some{fh} Some{fm}:
+      policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), mf, U32.is_eq(has_fin, 1), fh, fm)
+      op_observe_mined.run(decode_wallet_state(st), sparse_wallet_view(Canonical.canonical_records(records)), atomic, policy)
+    case _ _ _ _:
+      [1]
+
+def op_observe_mined(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case st <> atomic <> meta <> fee <> height <> mtp <> records:
+      op_observe_mined.fields(meta, U64.from_le_bytes(fee), U64.from_le_bytes(height), U64.from_le_bytes(mtp), st, atomic, records)
+    case _:
+      [1]
+
+def op_reconcile_chain.run(state: Maybe<&2, Actions.WalletState>, tip: Maybe<U64.U64>, view: Maybe<Spv.ChainView>) -> +List<U32>:
+  match state tip view:
+    case Some{st} Some{h} Some{Spv.CanonicalChainView{headers}}:
+      chain_result(Chain.reconcile(st, h, headers))
+    case Some{_} Some{_} _:
+      [9]
+    case _ _ _:
+      [1]
+
+def op_reconcile_chain(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case st <> tip <> records:
+      op_reconcile_chain.run(decode_wallet_state(st), U64.from_le_bytes(tip), sparse_wallet_view(Canonical.canonical_records(records)))
+    case _:
+      [1]
+
+def op_balance.result(result: Result<&2, &2, Chain.ChainError, Chain.Balances>) -> +List<U32>:
+  match result:
+    case Done{Chain.Balances{confirmed, pending}}:
+      ok_bytes(app(U64.to_le_bytes(confirmed), U64.to_le_bytes(pending)))
+    case Fail{error}:
+      chain_error(error)
+
+def op_balance.run(state: Maybe<&2, Actions.WalletState>, basket: +List<U32>) -> +List<U32>:
+  match state basket:
+    case Some{st} Nil{}:
+      op_balance.result(Chain.balances(st, None{}))
+    case Some{st} _:
+      op_balance.result(Chain.balances(st, Some{basket}))
+    case _ _:
+      [1]
+
+def op_balance(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [st, basket]:
+      op_balance.run(decode_wallet_state(st), basket)
+    case _:
+      [1]
+
+def dispatch_wallet.chain(observe: Bool, reconcile: Bool, balance: Bool, args: +List<+List<U32>>) -> +List<U32>:
+  match observe reconcile balance:
+    case True{} _ _:
+      op_observe_mined(args)
+    case _ True{} _:
+      op_reconcile_chain(args)
+    case _ _ True{}:
+      op_balance(args)
+    case _ _ _:
       [7]
+
+def dispatch_wallet.hi(b37: Bool, b38: Bool, b39: Bool, b40: Bool, b41: Bool, b42: Bool, b43: Bool, +op: U32, args: +List<+List<U32>>) -> +List<U32>:
+  match b37 b38 b39 b40 b41 b42 b43:
+    case True{} _ _ _ _ _ _:
+      op_create(args)
+    case _ True{} _ _ _ _ _:
+      op_sign(args)
+    case _ _ True{} _ _ _ _:
+      op_abort(args)
+    case _ _ _ True{} _ _ _:
+      op_internalize(args)
+    case _ _ _ _ True{} _ _:
+      op_list_outputs(args)
+    case _ _ _ _ _ True{} _:
+      op_create_sparse(args)
+    case _ _ _ _ _ _ True{}:
+      op_internalize_sparse(args)
+    case _ _ _ _ _ _ _:
+      dispatch_wallet.chain(U32.is_eq(op, 44), U32.is_eq(op, 45), U32.is_eq(op, 46), args)
 
 def dispatch_wallet.lo(b32: Bool, b33: Bool, b34: Bool, b35: Bool, b36: Bool, +op: U32, args: +List<+List<U32>>) -> +List<U32>:
   match b32 b33 b34 b35 b36:
@@ -1866,7 +2161,7 @@ def dispatch_wallet.lo(b32: Bool, b33: Bool, b34: Bool, b35: Bool, b36: Bool, +o
     case _ _ _ _ True{}:
       op_brc78_dec(args)
     case _ _ _ _ _:
-      dispatch_wallet.hi(U32.is_eq(op, 37), U32.is_eq(op, 38), U32.is_eq(op, 39), U32.is_eq(op, 40), U32.is_eq(op, 41), args)
+      dispatch_wallet.hi(U32.is_eq(op, 37), U32.is_eq(op, 38), U32.is_eq(op, 39), U32.is_eq(op, 40), U32.is_eq(op, 41), U32.is_eq(op, 42), U32.is_eq(op, 43), op, args)
 
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:

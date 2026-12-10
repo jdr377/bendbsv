@@ -11808,6 +11808,12 @@ law bsv_plan_wallet_brc100_actions_release_reserved_pick_aux:
   for eq: {Actions100.bytes_eq(dref, ref) == b : Bool}
   {Actions100.output_reserved_for(Actions100.TrackedOutput{op, sats, sc, bsk, tags, ci, Actions100.release_reserved_pick(b, dref)}, ref) == False{} : Bool}
 
+# BRC-100 abortAction: chain observations do not change which local reservation is released
+law bsv_plan_wallet_brc100_actions_release_status_clears_ref:
+  for status: Actions100.OutputStatus
+  for +ref: +List<U32>
+  {Actions100.status_reserved_for(Actions100.release_one_status(status, ref), ref) == False{} : Bool}
+
 # BRC-100 abortAction: release_one_output clears any reservation held by ref
 law bsv_plan_wallet_brc100_actions_release_one_output_clears_ref:
   for +o: Actions100.TrackedOutput

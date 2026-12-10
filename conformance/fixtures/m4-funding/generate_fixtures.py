@@ -1,0 +1,88 @@
+from pathlib import Path
+import json
+import struct
+import sys
+
+spv = Path(__file__).resolve().parents[1] / "spv-package"
+sys.path.insert(0, str(spv))
+from generate_fixtures import atomic, bump, canonical_record, dsha, header, p2pkh, raw_tx, sec, sign_spend, u32, u64
+
+def u16(n):
+    return struct.pack("<H", n)
+
+def blob(value):
+    return u16(len(value)) + value
+
+def fund(tag, sats, key):
+    output = (sats, p2pkh(sec(key)))
+    tx = raw_tx([(bytes(32), 0xffffffff, bytes([1, tag]), 0xffffffff)], [output])
+    return tx, output
+
+old, old_output = fund(1, 5000, 1)
+recent, recent_output = fund(2, 6000, 2)
+pending_output = (4900, old_output[1])
+parent_inputs = [(dsha(old), 0, b"", 0xffffffff)]
+pending = raw_tx(sign_spend(parent_inputs, [pending_output], [old_output], [("p2pkh", 1)], [0x41]), [pending_output])
+old_height, recent_height = 1000, 950000
+old_proof = bump(old, bytes(32), old_height)
+recent_proof = bump(recent, bytes(32), recent_height)
+prefix = bytes.fromhex("0200beef01")
+old_beef = prefix + old_proof + b"\x02\x01\x00" + old + b"\x00" + pending
+recent_beef = prefix + recent_proof + b"\x01\x01\x00" + recent
+height_rows = [
+    canonical_record(old_height, header(dsha(dsha(old) + bytes(32)), True)),
+    canonical_record(recent_height, header(dsha(dsha(recent) + bytes(32)), True)),
+]
+replacement = canonical_record(recent_height, header(dsha(b"replacement"), True))
+pay_inputs = [(dsha(recent), 0, b"", 0xffffffff), (dsha(pending), 0, b"", 0xffffffff)]
+pay_outputs = [(10800, p2pkh(sec(3)))]
+draft = raw_tx(pay_inputs, pay_outputs)
+signed_inputs = sign_spend(pay_inputs, pay_outputs, [recent_output, pending_output], [("p2pkh", 2), ("p2pkh", 1)], [0x41, 0x41])
+signed = raw_tx(signed_inputs, pay_outputs)
+spend_height = 950001
+spend_outputs = [(4800, pay_outputs[0][1])]
+spend_inputs = sign_spend([(dsha(pending), 0, b"", 0xffffffff)], spend_outputs,
+                          [pending_output], [("p2pkh", 1)], [0x41])
+external = raw_tx(spend_inputs, spend_outputs)
+external_proof = bump(external, bytes(32), spend_height)
+external_beef = prefix + external_proof + b"\x01\x01\x00" + external
+external_header = canonical_record(spend_height, header(dsha(dsha(external) + bytes(32)), True))
+external_replacement = canonical_record(spend_height, header(dsha(b"replacement spend block"), True))
+outpoints = b"".join(txid + u32(index) for txid, index, _, _ in pay_inputs)
+
+outputs = [(dsha(pending), pending_output), (dsha(recent), recent_output)]
+initial = b"WST\x01" + u16(0) + u16(0) + u16(len(outputs))
+for txid, (sats, lock) in outputs:
+    initial += txid + u32(0) + u64(sats) + blob(lock) + b"\x00" + u16(0) + b"\x00\x00"
+initial += u16(0)
+sign_payload = b"\x00" + u16(len(signed_inputs))
+for i, (_, _, unlocking, _) in enumerate(signed_inputs):
+    sign_payload += u32(i) + blob(unlocking) + b"\x00"
+sign_payload += u16(0)
+specs = u16(1) + u32(0) + b"\x01" + blob(b"fixture") + b"\x00" + u16(0)
+result = {
+    "source": "Independently encoded funding and spend fixtures with mined ancestors at 1000 and 950000, a canonical external spender at 950001, and replacement blocks.",
+    "recentAtomic": atomic(recent_beef, recent).hex(),
+    "externalAtomic": atomic(external_beef, external).hex(),
+    "externalHeader": external_header,
+    "externalReplacement": external_replacement,
+    "externalId": dsha(external).hex(),
+    "headers": height_rows, "replacement": replacement,
+    "oldBeef": old_beef.hex(), "recentBeef": recent_beef.hex(),
+    "pendingAtomic": atomic(old_beef, pending).hex(),
+    "draft": draft.hex(), "orderedOutpoints": outpoints.hex(),
+    "lockingScript": pay_outputs[0][1].hex(),
+    "sources": [{"txid": txid.hex(), "amount": sats, "script": lock.hex()} for txid, (sats, lock) in outputs],
+    "state": initial.hex(), "signPayload": sign_payload.hex(),
+    "unlockingScripts": [unlocking.hex() for _, _, unlocking, _ in signed_inputs],
+    "signed": signed.hex(), "signedId": dsha(signed).hex(),
+    "pendingId": dsha(pending).hex(), "specs": specs.hex(),
+    "balances": {
+        "legacy": [0, 10900],
+        "fundingMined": [6000, 4900],
+        "externalMined": [6000, 0],
+        "bothDetached": [0, 10900],
+        "localSigned": [0, 0],
+    },
+}
+Path(__file__).with_name("funding.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8",newline="\n")

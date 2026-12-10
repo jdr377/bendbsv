@@ -1,4 +1,5 @@
 import Base
+import ./canonical_headers.bend as Canonical
 import ../../pkgs/primitives/validated.bend as Validated
 import ../../pkgs/primitives/hash.bend as Hash
 import ../../pkgs/primitives/u64.bend as U64
@@ -1056,22 +1057,6 @@ def op_verify_spv(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
-def canonical_record(height: Maybe<U64.U64>, id: +List<U32>, header: Result<&2, &2, Spv.SpvError, Spv.BlockHeader>, rest: Maybe<&2, +List<Spv.CanonicalHeader>>) -> Maybe<&2, +List<Spv.CanonicalHeader>>:
-  match height header rest:
-    case Some{h} Done{value} Some{tail}:
-      Some{Spv.CanonicalHeader{h, id, value} <> tail}
-    case _ _ _:
-      None{}
-
-def canonical_records(fields: +List<+List<U32>>) -> Maybe<&2, +List<Spv.CanonicalHeader>>:
-  match fields:
-    case Nil{}:
-      Some{[]}
-    case height <> id <> header <> rest:
-      canonical_record(U64.from_le_bytes(height), id, Spv.parse_header(header), canonical_records(rest))
-    case _:
-      None{}
-
 def op_spv_at_heights.view(records: Maybe<&2, +List<Spv.CanonicalHeader>>, atomic: Bool, bytes: +List<U32>, policy: Package.PackagePolicy) -> +List<U32>:
   match records:
     case None{}:
@@ -1084,7 +1069,7 @@ def op_spv_at_heights.fields(meta: +List<U32>, fee: Maybe<U64.U64>, height: Mayb
     case [mode, has_finality, flags, budget_lo, budget_hi] Some{min_fee} Some{final_height} Some{final_mtp}:
       budget = U32.to_nat(U64.reasm_word(budget_lo, budget_hi, 0, 0))
       policy = Verify.spv_spend_policy(flags, budget, min_fee, U32.is_eq(has_finality, 1), final_height, final_mtp)
-      op_spv_at_heights.view(canonical_records(entries), U32.is_eq(mode, 1), bytes, policy)
+      op_spv_at_heights.view(Canonical.canonical_records(entries), U32.is_eq(mode, 1), bytes, policy)
     case _ _ _ _:
       [1]
 
@@ -1260,15 +1245,38 @@ def dispatch_op.lo(b3: Bool, b4: Bool, b5: Bool, b6: Bool, b7: Bool, b8: Bool, +
     case _ _ _ _ _ _:
       dispatch_op.hi(U32.is_eq(op, 9), U32.is_eq(op, 10), U32.is_eq(op, 11), U32.is_eq(op, 12), U32.is_eq(op, 13), U32.is_eq(op, 14), U32.is_eq(op, 15), op, args)
 
-def dispatch_op.mainnet(+op: U32, args: +List<+List<U32>>, mainnet: Bool) -> +List<U32>:
-  match mainnet:
-    case True{}:
+def encode_input_outpoints(inputs: +List<Tx.TxInBytes>) -> +List<U32>:
+  match inputs:
+    case Nil{}:
+      []
+    case Tx.TxInBytes{Outpoint.Outpoint{id, vout}, _, _} <> rest:
+      List.append(&2, U32, id, List.append(&2, U32, u32_le(vout), encode_input_outpoints(rest)))
+
+def op_tx_input_outpoints.result(parsed: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>) -> +List<U32>:
+  match parsed:
+    case Done{Tx.TransactionBytes{_, inputs, _, _}}:
+      ok_bytes(encode_input_outpoints(inputs))
+    case Fail{_}:
+      [29]
+
+def op_tx_input_outpoints(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [raw]:
+      op_tx_input_outpoints.result(Tx.deserialize_checked(raw))
+    case _:
+      [1]
+
+def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: Bool) -> +List<U32>:
+  match mainnet inputs:
+    case True{} _:
       op_mainnet_difficulty(args)
-    case False{}:
+    case _ True{}:
+      op_tx_input_outpoints(args)
+    case _ _:
       dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
 
 def dispatch_op(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
-  dispatch_op.mainnet(op, args, U32.is_eq(op, 23))
+  dispatch_op.extra(op, args, U32.is_eq(op, 23), U32.is_eq(op, 24))
 
 def consumer_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:

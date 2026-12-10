@@ -327,6 +327,8 @@ def status_eq(+a: Act.OutputStatus, +b: Act.OutputStatus) -> Bool:
           Act.bytes_eq(ra, rb)
         case _:
           False{}
+    case Act.ChainObserved{_, _, _}:
+      False{}
 
 def basket_eq(+a: Maybe<&2, +List<U32>>, +b: Maybe<&2, +List<U32>>) -> Bool:
   match a:

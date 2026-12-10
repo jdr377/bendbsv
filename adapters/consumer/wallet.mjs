@@ -20,6 +20,11 @@ const OP_WALLET_SIGN = 38;
 const OP_WALLET_ABORT = 39;
 const OP_WALLET_INTERNALIZE = 40;
 const OP_WALLET_LIST_OUTPUTS = 41;
+const OP_WALLET_CREATE_SPARSE = 42;
+const OP_WALLET_INTERNALIZE_SPARSE = 43;
+const OP_WALLET_OBSERVE_MINED = 44;
+const OP_WALLET_RECONCILE_CHAIN = 45;
+const OP_WALLET_BALANCE_BREAKDOWN = 46;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -94,7 +99,11 @@ class Reader {
   u64() { this.need(8); const v = this.dv.getBigUint64(this.pos, true); this.pos += 8; return v; }
   exact(n) { this.need(n); const out = this.b.slice(this.pos, this.pos + n); this.pos += n; return out; }
   blob() { return this.exact(this.u16()); }
-  optBlob() { const t = this.u8(); return t === 0 ? null : this.blob(); }
+  optBlob() {
+    const tag = this.u8();
+    if (tag > 1) throw new Error('invalid optional field tag');
+    return tag === 0 ? null : this.blob();
+  }
   blobs() { const n = this.u16(); const out = []; for (let i = 0; i < n; ++i) out.push(this.blob()); return out; }
   txids() { const n = this.u16(); const out = []; for (let i = 0; i < n; ++i) out.push(this.exact(32)); return out; }
   done() { return this.pos === this.b.length; }
@@ -166,7 +175,25 @@ function readDraftOuts(r) {
   return out;
 }
 
-/* --- Canonical WST1 Scoped Working-Set & EVS1 Outbox Codecs --- */
+/* --- Canonical WST1/WST2 Scoped Working-Set & EVS1 Outbox Codecs --- */
+
+function encodeInclusion(inclusion) {
+  if (!isU64(inclusion.height) || !isBytes(inclusion.blockId, 32)) {
+    throw new RangeError('invalid wallet chain inclusion');
+  }
+  return concatBytes([u64Bytes(inclusion.height), inclusion.blockId]);
+}
+
+function encodeChainSpend(spend) {
+  if (!isBytes(spend.txid, 32)) throw new RangeError('invalid wallet chain spend txid');
+  return concatBytes([spend.txid, encodeInclusion(spend)]);
+}
+
+function readInclusion(r) {
+  const inclusion = { height: r.u64(), blockId: r.exact(32) };
+  if (!r.done()) throw new Error('trailing wallet chain inclusion bytes');
+  return inclusion;
+}
 
 export function emptyWalletState() {
   return { version: STATE_VERSION, drafts: [], released: [], outputs: [], noSendTxids: [] };
@@ -174,7 +201,9 @@ export function emptyWalletState() {
 
 export function encodeWalletState(state) {
   const w = new Writer();
-  w.raw(new Uint8Array([87, 83, 84, STATE_VERSION]));
+  const outputs = state.outputs ?? [];
+  const observed = outputs.some((o) => o.confirmation || o.chainSpend);
+  w.raw(Uint8Array.of(87, 83, 84, observed ? 2 : STATE_VERSION));
   const drafts = state.drafts ?? [];
   w.u16(drafts.length);
   for (const d of drafts) {
@@ -186,7 +215,6 @@ export function encodeWalletState(state) {
     writeDraftOuts(w, d.newOutputs ?? []);
   }
   w.blobs((state.released ?? []).map(toBytes));
-  const outputs = state.outputs ?? [];
   w.u16(outputs.length);
   for (const o of outputs) {
     w.raw(o.txid);
@@ -196,6 +224,7 @@ export function encodeWalletState(state) {
     w.optBlob(o.basket == null ? null : toBytes(o.basket));
     w.blobs((o.tags ?? []).map(toBytes));
     w.optBlob(o.customInstructions == null ? null : toBytes(o.customInstructions));
+    if (o.confirmation || o.chainSpend) w.u8(3);
     if (o.status === 'spent') {
       w.u8(2);
     } else if (o.status === 'reserved') {
@@ -203,6 +232,10 @@ export function encodeWalletState(state) {
       w.blob(toBytes(o.reservedBy));
     } else {
       w.u8(0);
+    }
+    if (o.confirmation || o.chainSpend) {
+      w.optBlob(o.confirmation ? encodeInclusion(o.confirmation) : null);
+      w.optBlob(o.chainSpend ? encodeChainSpend(o.chainSpend) : null);
     }
   }
   w.txids(state.noSendTxids ?? []);
@@ -212,8 +245,9 @@ export function encodeWalletState(state) {
 export function decodeWalletState(bytes) {
   const r = new Reader(bytes);
   const magic = r.exact(4);
-  if (magic[0] !== 87 || magic[1] !== 83 || magic[2] !== 84 || magic[3] !== STATE_VERSION) {
-    throw new Error('invalid WST1 header');
+  const version = magic[3];
+  if (magic[0] !== 87 || magic[1] !== 83 || magic[2] !== 84 || (version !== 1 && version !== 2)) {
+    throw new Error('invalid wallet state header');
   }
   const nd = r.u16();
   const drafts = [];
@@ -230,6 +264,7 @@ export function decodeWalletState(bytes) {
   const released = r.blobs();
   const no = r.u16();
   const outputs = [];
+  let observed = false;
   for (let i = 0; i < no; ++i) {
     const txid = r.exact(32);
     const vout = r.u32();
@@ -238,14 +273,29 @@ export function decodeWalletState(bytes) {
     const basket = r.optBlob();
     const tags = r.blobs();
     const customInstructions = r.optBlob();
-    const sTag = r.u8();
+    const tag = r.u8();
+    const sTag = tag === 3 && version === 2 ? r.u8() : tag;
+    if (sTag > 2) throw new Error('invalid wallet output status');
     const status = sTag === 2 ? 'spent' : sTag === 1 ? 'reserved' : 'unspent';
     const reservedBy = sTag === 1 ? r.blob() : null;
-    outputs.push({ txid, vout, satoshis, lockingScript, basket, tags, customInstructions, status, reservedBy });
+    const output = { txid, vout, satoshis, lockingScript, basket, tags, customInstructions, status, reservedBy };
+    if (tag === 3) {
+      observed = true;
+      const funding = r.optBlob();
+      const spending = r.optBlob();
+      if (!funding && !spending) throw new Error('empty wallet chain evidence');
+      if (funding) output.confirmation = readInclusion(new Reader(funding));
+      if (spending) {
+        const spend = new Reader(spending);
+        const spendingTxid = spend.exact(32);
+        output.chainSpend = { txid: spendingTxid, ...readInclusion(spend) };
+      }
+    }
+    outputs.push(output);
   }
   const noSendTxids = r.txids();
-  if (!r.done()) throw new Error('trailing WST1 bytes');
-  return { version: STATE_VERSION, drafts, released, outputs, noSendTxids };
+  if (!r.done() || observed !== (version === 2)) throw new Error('invalid wallet state');
+  return { version, drafts, released, outputs, noSendTxids };
 }
 
 export function decodeAdapterEvents(bytes) {
@@ -322,6 +372,23 @@ function encodeSpvFields(spv) {
     finMtp: u64Bytes(finality?.medianTimePast ?? 0n),
     headers,
   };
+}
+
+function encodeCanonicalHeaders(records) {
+  if (!Array.isArray(records) || records.length > MAX_HEADERS) return null;
+  const fields = [];
+  for (const record of records) {
+    if (!record || !isU64(record.height) || !isBytes(record.id, 32) || !isBytes(record.header, 80)) return null;
+    fields.push(u64Bytes(record.height), record.id, record.header);
+  }
+  return fields;
+}
+
+function encodeSparseSpvFields(spv, policy) {
+  const headers = encodeCanonicalHeaders(spv.canonicalHeaders);
+  if (!headers || !policy) return null;
+  const { meta, minFee, finH, finMtp } = policy;
+  return [Uint8Array.of(meta[0], ...meta.slice(2)), minFee, finH, finMtp, ...headers];
 }
 
 /* --- BRC-43 Key Derivation --- */
@@ -479,11 +546,18 @@ export function createAction(request) {
   const beef = request.inputBeef ?? new Uint8Array(0);
   if (stateBytes.length > MAX_REPLY_BYTES || request.draftTx.length > MAX_RAW_BYTES
       || beef.length > MAX_RECEIPT_BYTES) return failed(17);
-  const r = callWallet(OP_WALLET_CREATE, [
-    stateBytes, ref, request.draftTx, cp, beef,
-    spv.meta, spv.base, spv.anchorH, spv.anchorId, spv.minFee, spv.finH, spv.finMtp,
-    ...spv.headers,
-  ]);
+  let r;
+  if (request.spv?.canonicalHeaders !== undefined) {
+    const fields = encodeSparseSpvFields(request.spv, spv);
+    if (!fields || fields[0][0] !== 0 || !isBytes(beef)) return failed(1);
+    r = callWallet(OP_WALLET_CREATE_SPARSE, [stateBytes, ref, request.draftTx, cp, beef, ...fields]);
+  } else {
+    r = callWallet(OP_WALLET_CREATE, [
+      stateBytes, ref, request.draftTx, cp, beef,
+      spv.meta, spv.base, spv.anchorH, spv.anchorId, spv.minFee, spv.finH, spv.finMtp,
+      ...spv.headers,
+    ]);
+  }
   if (!r.ok) return r.res;
   try {
     const rd = new Reader(r.payload);
@@ -543,11 +617,18 @@ export function internalizeAction(request) {
   }
   if (stateBytes.length > MAX_REPLY_BYTES || request.atomicBeef.length > MAX_RECEIPT_BYTES) return failed(17);
   const specs = encodeInternalizeSpecs(request.outputs);
-  const r = callWallet(OP_WALLET_INTERNALIZE, [
-    stateBytes, request.atomicBeef, request.walletPriv, specs,
-    spv.meta, spv.base, spv.anchorH, spv.anchorId, spv.minFee, spv.finH, spv.finMtp,
-    ...spv.headers,
-  ]);
+  let r;
+  if (request.spv?.canonicalHeaders !== undefined) {
+    const fields = encodeSparseSpvFields(request.spv, spv);
+    if (!fields || fields[0][0] !== 1) return failed(1);
+    r = callWallet(OP_WALLET_INTERNALIZE_SPARSE, [stateBytes, request.atomicBeef, request.walletPriv, specs, ...fields]);
+  } else {
+    r = callWallet(OP_WALLET_INTERNALIZE, [
+      stateBytes, request.atomicBeef, request.walletPriv, specs,
+      spv.meta, spv.base, spv.anchorH, spv.anchorId, spv.minFee, spv.finH, spv.finMtp,
+      ...spv.headers,
+    ]);
+  }
   if (!r.ok) return r.res;
   try {
     const rd = new Reader(r.payload);
@@ -588,4 +669,43 @@ export function listOutputs(request) {
   } catch {
     return runtimeFailed();
   }
+}
+
+function walletStateResult(result) {
+  if (!result.ok) return result.res;
+  try {
+    return { status: 'ok', nextStateBytes: result.payload, nextState: decodeWalletState(result.payload) };
+  } catch {
+    return runtimeFailed();
+  }
+}
+
+export function observeMined({ state, atomicBeef, spv }) {
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  if (!spv || !isBytes(atomicBeef)) return failed(1);
+  if (stateBytes.length > MAX_REPLY_BYTES || atomicBeef.length > MAX_RECEIPT_BYTES ||
+      spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
+  const policy = encodeSpvFields(spv);
+  const fields = encodeSparseSpvFields(spv, policy);
+  if (!fields || fields[0][0] !== 1) return failed(1);
+  return walletStateResult(callWallet(OP_WALLET_OBSERVE_MINED, [stateBytes, atomicBeef, ...fields]));
+}
+
+export function reconcileChain({ state, tipHeight, canonicalHeaders }) {
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  if (stateBytes.length > MAX_REPLY_BYTES || canonicalHeaders?.length > MAX_HEADERS) return failed(17);
+  const fields = encodeCanonicalHeaders(canonicalHeaders);
+  if (!isU64(tipHeight) || !fields) return failed(1);
+  return walletStateResult(callWallet(OP_WALLET_RECONCILE_CHAIN, [stateBytes, u64Bytes(tipHeight), ...fields]));
+}
+
+export function balanceBreakdown(state, basket = null) {
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  const filter = basket == null ? new Uint8Array() : toBytes(basket);
+  if (!isBytes(filter)) return failed(1);
+  if (filter.length > MAX_DATA_BYTES || stateBytes.length > MAX_REPLY_BYTES) return failed(17);
+  const result = callWallet(OP_WALLET_BALANCE_BREAKDOWN, [stateBytes, filter], 16);
+  if (!result.ok) return result.res;
+  const r = new Reader(result.payload);
+  return { status: 'ok', confirmed: r.u64(), pending: r.u64() };
 }

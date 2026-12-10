@@ -232,6 +232,8 @@ export declare function asmEncode(script: Uint8Array): ConsumerResult<{ asm: str
 export declare function asmDecode(asmText: string): ConsumerResult<{ script: Uint8Array }>;
 
 export declare function sighashDigest(rawTx: Uint8Array, options: SighashOptions): ConsumerResult<{ digest: Uint8Array }>;
+export declare function txInputOutpoints(raw: Uint8Array): ConsumerResult<{ outpoints: Array<{ txid: Uint8Array; vout: number }> }>;
+
 export declare function buildTx(request: BuildTxRequest): ConsumerResult<{
   fee: bigint;
   change: bigint;

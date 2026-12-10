@@ -11,7 +11,7 @@
   },
   "exports": {
     "js": [".", "./consumer", "./wallet", "./capabilities.json"],
-    "c_symbol_count": 88,
+    "c_symbol_count": 100,
     "c_session_api": true,
     "c_workers": ["libexec/bendbsv-worker", "libexec/bendbsv-wallet-worker"]
   },
@@ -62,12 +62,12 @@
     "consumer": {
       "subpath": "./consumer",
       "worker": "libexec/bendbsv-worker",
-      "opcodes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+      "opcodes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
       "brcs": ["BRC-2", "BRC-3", "BRC-9", "BRC-12", "BRC-16", "BRC-32", "BRC-42", "BRC-62", "BRC-67", "BRC-75", "BRC-106", "BRC-221"],
       "c_symbols": [
         "bendbsv_inspect_raw_tx", "bendbsv_verify_receipt", "bendbsv_verify_spv",
         "bendbsv_header_chain_verify_batch", "bendbsv_header_chain_compare_fork",
-        "bendbsv_header_chain_verify_mainnet_batch",
+        "bendbsv_header_chain_verify_mainnet_batch", "bendbsv_tx_input_outpoints",
         "bendbsv_hash", "bendbsv_public_key_from_private",
         "bendbsv_ecdsa_sign", "bendbsv_ecdsa_verify",
         "bendbsv_brc42_derive_private", "bendbsv_brc42_derive_public",
@@ -82,7 +82,7 @@
     "wallet": {
       "subpath": "./wallet",
       "worker": "libexec/bendbsv-wallet-worker",
-      "opcodes": [32, 33, 34, 35, 36, 37, 38, 39, 40, 41],
+      "opcodes": [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46],
       "brcs": ["BRC-29", "BRC-43", "BRC-44", "BRC-46", "BRC-67", "BRC-73", "BRC-77", "BRC-78", "BRC-95", "BRC-100"],
       "c_symbols": [
         "bendbsv_brc43_derive",
@@ -90,7 +90,8 @@
         "bendbsv_brc78_encrypt", "bendbsv_brc78_decrypt",
         "bendbsv_wallet_create_action", "bendbsv_wallet_sign_action",
         "bendbsv_wallet_abort_action", "bendbsv_wallet_internalize_action",
-        "bendbsv_wallet_list_outputs"
+        "bendbsv_wallet_list_outputs", "bendbsv_wallet_create_action_at_heights", "bendbsv_wallet_internalize_action_at_heights",
+        "bendbsv_wallet_observe_mined", "bendbsv_wallet_reconcile_chain", "bendbsv_wallet_balance_breakdown"
       ]
     }
   },

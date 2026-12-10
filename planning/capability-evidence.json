@@ -3624,6 +3624,14 @@
             },
             {
               "type": "law",
+              "id": "bsv_plan_wallet_brc100_actions_release_one_output_clears_ref",
+              "scope": "validation",
+              "statement_sha256": "984724d5c8d84abf0eadd5f7d2323ea64712a411c021f8cd24ddca00382a5ccb",
+              "statement_bytes": 337,
+              "proof_ref": "PROOF.bend:Laws.bsv_plan_wallet_brc100_actions_release_one_output_clears_ref"
+            },
+            {
+              "type": "law",
               "id": "bsv_plan_wallet_brc100_actions_two_pending_same_outpoint_rejected",
               "scope": "validation",
               "statement_sha256": "2f34e3d01b853fabfe60f8590ce79c099a9dc88c76a312a8d25b05e590c84aa6",

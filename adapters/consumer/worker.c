@@ -16,7 +16,7 @@ static bool read_exact(void *out, size_t len) {
 static bool valid_count(uint8_t op, size_t count) {
     if (count > MAX_FIELDS) return false;
     switch (op) {
-        case RAW: return count == 1;
+        case RAW: case OP_TX_INPUT_OUTPOINTS: return count == 1;
         case RECEIPT: return count >= RECEIPT_FIELDS && count <= RECEIPT_FIELDS + BENDBSV_MAX_HEADERS;
         case OP_HASH: return count == 2;
         case OP_PUBKEY: return count == 1;
@@ -75,7 +75,7 @@ static int read_request(uint8_t *op, field *fields, size_t *count, uint8_t *body
 }
 
 static bool valid_fields(uint8_t op, const field *fields, size_t count) {
-    if (op == RAW) return fields[0].len <= BENDBSV_MAX_RAW_BYTES;
+    if (op == RAW || op == OP_TX_INPUT_OUTPOINTS) return fields[0].len <= BENDBSV_MAX_RAW_BYTES;
     if (op == RECEIPT) {
         if (fields[0].len > BENDBSV_MAX_RECEIPT_BYTES || fields[1].len != 11 ||
             fields[2].len != 8 || fields[3].len != 8 || fields[4].len != 32 ||

@@ -30,6 +30,7 @@ enum {
     OP_ATOMIC_DECODE = 21,
     OP_ATOMIC_ENCODE = 22,
     OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH = 23,
+    OP_TX_INPUT_OUTPOINTS = 24,
     OP_BRC43 = 32,
     OP_BRC77_SIGN = 33,
     OP_BRC77_VERIFY = 34,
@@ -39,7 +40,12 @@ enum {
     OP_WALLET_SIGN = 38,
     OP_WALLET_ABORT = 39,
     OP_WALLET_INTERNALIZE = 40,
-    OP_WALLET_LIST_OUTPUTS = 41
+    OP_WALLET_LIST_OUTPUTS = 41,
+    OP_WALLET_CREATE_SPARSE = 42,
+    OP_WALLET_INTERNALIZE_SPARSE = 43,
+    OP_WALLET_OBSERVE_MINED = 44,
+    OP_WALLET_RECONCILE_CHAIN = 45,
+    OP_WALLET_BALANCE_BREAKDOWN = 46
 };
 
 enum {
@@ -51,6 +57,10 @@ enum {
     HC_FORK_BASE_FIELDS = 4,
     WALLET_CREATE_FIELDS = 12,
     WALLET_INTERNALIZE_FIELDS = 11,
+    WALLET_CREATE_SPARSE_FIELDS = 9,
+    WALLET_INTERNALIZE_SPARSE_FIELDS = 8,
+    WALLET_OBSERVE_MINED_FIELDS = 6,
+    WALLET_RECONCILE_CHAIN_FIELDS = 2,
     BUILD_BASE_FIELDS = 4,
     MAX_FIELDS = 1024,
     MAX_FRAME_BYTES = 524288
@@ -97,11 +107,11 @@ static inline int frame_valid(const uint8_t *in, uint8_t op) {
 }
 
 static inline int valid_op(uint8_t op) {
-    return op >= RAW && op <= OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH;
+    return op >= RAW && op <= OP_TX_INPUT_OUTPOINTS;
 }
 
 static inline int valid_wallet_op(uint8_t op) {
-    return op >= OP_BRC43 && op <= OP_WALLET_LIST_OUTPUTS;
+    return op >= OP_BRC43 && op <= OP_WALLET_BALANCE_BREAKDOWN;
 }
 
 static inline int domain_status(uint8_t op, uint8_t code) {
@@ -122,7 +132,7 @@ static inline int domain_status(uint8_t op, uint8_t code) {
         return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_LOW_S_REQUIRED;
     if (op == OP_GCM_ENC || op == OP_GCM_DEC)
         return code == BENDBSV_BAD_BYTE || code == BENDBSV_AUTH_FAILED;
-    if (op == OP_HD || op == OP_SCRIPT)
+    if (op == OP_HD || op == OP_SCRIPT || op == OP_TX_INPUT_OUTPOINTS)
         return code == BENDBSV_INVALID_FORMAT;
     if (op == OP_SIGHASH)
         return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_UNSUPPORTED;
@@ -141,7 +151,8 @@ static inline int domain_status(uint8_t op, uint8_t code) {
         return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_AUTH_FAILED
             || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_WRONG_RECIPIENT
             || code == BENDBSV_MISSING_DEPENDENCY;
-    if (op >= OP_WALLET_CREATE && op <= OP_WALLET_INTERNALIZE)
+    if ((op >= OP_WALLET_CREATE && op <= OP_WALLET_INTERNALIZE) ||
+        (op >= OP_WALLET_CREATE_SPARSE && op <= OP_WALLET_BALANCE_BREAKDOWN))
         return (code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY)
             || code == BENDBSV_INVALID_FORMAT
             || (code >= BENDBSV_DUPLICATE_REFERENCE && code <= BENDBSV_BRC29_MISMATCH);

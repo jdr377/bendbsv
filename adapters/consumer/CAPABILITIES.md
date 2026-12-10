@@ -22,7 +22,7 @@ and per-clause assurance ledgers, see
 
 ---
 
-## 1. Capability Matrix (ABI v1 — 88 C99 Symbols: 42 One-Shot + 42 Session + 4 Session Lifecycle)
+## 1. Capability Matrix (ABI v1 — 100 C99 Symbols: 48 One-Shot + 48 Session + 4 Session Lifecycle)
 
 ### 1.1 Core Primitives, Scripts, Tx Builder, and SPV (`@bendbsv/core/consumer` / `bendbsv-worker`)
 
@@ -55,7 +55,8 @@ and per-clause assurance ledgers, see
 | Scoped BRC-100 send lifecycle | 37, 38, 39 | `createAction`, `signAction`, `abortAction` | `bendbsv_wallet_create_action`, `bendbsv_wallet_sign_action`, `bendbsv_wallet_abort_action` | BRC-100, BRC-62, BRC-67 | Real Script + SPV verification, reservation/abort/CAS controls, C==JS parity, headless E2E |
 | Scoped BRC-100 receive | 40 | `internalizeAction` | `bendbsv_wallet_internalize_action` | BRC-100, BRC-29, BRC-46, BRC-95 | Real Atomic BEEF SPV + BRC-29 `forSelf` + BRC-46 basket, C==JS parity, headless E2E |
 | Permission-gated output query | 41 | `listOutputs` | `bendbsv_wallet_list_outputs` | BRC-100, BRC-73 | Basket/tag filter, permission-denied rejection, C==JS parity, headless E2E |
-| Working-set & outbox codecs | — | `emptyWalletState`, `encodeWalletState`, `decodeWalletState`, `decodeAdapterEvents` | Canonical `WST1` / `EVS1` binary wire format | Local durability contract | Byte-for-byte C==JS state/event parity, crash/restart E2E |
+| Canonical spend observations, reorg reconciliation and balances | `bendbsv_wallet_observe_mined`, `bendbsv_wallet_reconcile_chain`, `bendbsv_wallet_balance_breakdown` | `observeMined`, `reconcileChain`, `balanceBreakdown` | BRC-74/95 inclusion evidence and local wallet policy | Both exports use Bend transitions | M4 shared funding, spend, reorg and persisted state fixtures |
+| Working-set & outbox codecs | — | `emptyWalletState`, `encodeWalletState`, `decodeWalletState`, `decodeAdapterEvents` | Canonical `WST1` / `WST2` and `EVS1` wire formats | Local durability contract | Byte-for-byte C==JS state/event parity, crash/restart E2E |
 
 ---
 
@@ -77,7 +78,7 @@ and per-clause assurance ledgers, see
 | `rawBytes` | `65,536` bytes | Upper bound on a single wire transaction (`inspectRawTx`, `sighashDigest`, `draftTx`) |
 | `receiptBytes` | `131,072` bytes | Upper bound on multi-input Atomic BEEF / SPV package (`verifyReceipt`, `verifySpv`, `internalizeAction`) |
 | `dataBytes` | `64,512` bytes | Upper bound on single message, hash, script, or BRC-77/78/AES-GCM payload |
-| `replyBytes` | `65,024` bytes | Upper bound on framed worker reply (`WST1` state + response + `EVS1`, within `u16` wire frame) |
+| `replyBytes` | `65,024` bytes | Upper bound on framed worker reply (wallet state + response + `EVS1`, within `u16` wire frame) |
 | `headers` | `256` headers | Maximum 80-byte block headers per SPV or header-chain branch |
 | `mainnetStateBytes` | `5,957` bytes | Maximum resumable mainnet difficulty state with 147 header samples |
 | `sequences` | `1,024` entries | Maximum explicit sequence terms per receipt check |
@@ -93,7 +94,7 @@ BendBSV never performs I/O. Every wallet or application built on `@bendbsv/core`
 or `libbendbsv` owns the following host boundaries:
 
 1. **Cryptographic Entropy (CSPRNG):** Callers generate all private keys, BRC-77/78 `keyId`s, AES-GCM/BRC-78 IVs, coin-selection `secret`s, and BRC-29 derivation suffixes using OS/WebCrypto CSPRNG (`crypto.getRandomValues` / `getrandom(2)`).
-2. **Scoped Persistence & Atomic CAS:** Callers persist wallet outputs, drafts, and outbox entries in their chosen database (IndexedDB, SQLite, Postgres), project only the bounded working set into `WST1`, and commit `(nextState_WST1, outboxEvents)` atomically with compare-and-swap (CAS).
+2. **Scoped Persistence & Atomic CAS:** Callers persist wallet outputs, drafts, and outbox entries in their chosen database (IndexedDB, SQLite, Postgres), project only the bounded working set into `WST1` or `WST2`, and commit `(nextState, outboxEvents)` atomically with compare-and-swap (CAS).
 3. **Outbox & Network Transport:** Callers execute emitted `EVS1` events (`Broadcast`, `SendWith`, `StoreInternalized`) idempotently across crashes and network retries.
 4. **Authenticated Chain Anchors & Finality Context:** Callers supply trusted block headers, chain anchors, and finality height/MTP from their chosen header service or node. Supplying no anchor causes SPV and `internalizeAction` to fail closed with `untrusted-anchor`.
 5. **Key Custody & Approval UI:** Callers own key storage (local encrypted keystore, enclave, or external hardware signer) and user/originator permission decisions passed into `listOutputs` and action creation. `createAction`, `signAction`, and `abortAction` never require private keys.

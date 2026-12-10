@@ -13,6 +13,16 @@ static bool read_exact(void *out, size_t len) {
     return fread(out, 1, len, stdin) == len;
 }
 
+static size_t sparse_base(uint8_t op) {
+    switch (op) {
+        case OP_WALLET_CREATE_SPARSE: return WALLET_CREATE_SPARSE_FIELDS;
+        case OP_WALLET_INTERNALIZE_SPARSE: return WALLET_INTERNALIZE_SPARSE_FIELDS;
+        case OP_WALLET_OBSERVE_MINED: return WALLET_OBSERVE_MINED_FIELDS;
+        case OP_WALLET_RECONCILE_CHAIN: return WALLET_RECONCILE_CHAIN_FIELDS;
+        default: return 0;
+    }
+}
+
 static bool valid_count(uint8_t op, size_t count) {
     if (count > MAX_FIELDS) return false;
     switch (op) {
@@ -26,7 +36,11 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_WALLET_ABORT: return count == 2;
         case OP_WALLET_INTERNALIZE: return count >= WALLET_INTERNALIZE_FIELDS && count <= WALLET_INTERNALIZE_FIELDS + BENDBSV_MAX_HEADERS;
         case OP_WALLET_LIST_OUTPUTS: return count == 1;
-        default: return false;
+        case OP_WALLET_BALANCE_BREAKDOWN: return count == 2;
+        default: {
+            size_t base = sparse_base(op);
+            return base && count >= base && count <= base + 3 * BENDBSV_MAX_HEADERS && (count - base) % 3 == 0;
+        }
     }
 }
 
@@ -96,6 +110,28 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
     }
     if (op == OP_WALLET_LIST_OUTPUTS)
         return fields[0].len <= BENDBSV_MAX_REPLY_BYTES;
+    if (op == OP_WALLET_BALANCE_BREAKDOWN)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len <= BENDBSV_MAX_DATA_BYTES;
+    const size_t base = sparse_base(op);
+    if (base) {
+        if (fields[0].len > BENDBSV_MAX_REPLY_BYTES) return false;
+        const bool create = op == OP_WALLET_CREATE_SPARSE;
+        if (op == OP_WALLET_RECONCILE_CHAIN) {
+            if (fields[1].len != 8) return false;
+        } else {
+            if (create ? fields[2].len > BENDBSV_MAX_RAW_BYTES || fields[4].len > BENDBSV_MAX_RECEIPT_BYTES
+                       : fields[1].len > BENDBSV_MAX_RECEIPT_BYTES) return false;
+            if (op == OP_WALLET_INTERNALIZE_SPARSE && fields[2].len != 32) return false;
+            if (fields[base - 4].len != 5 || fields[base - 3].len != 8 ||
+                fields[base - 2].len != 8 || fields[base - 1].len != 8) return false;
+            const uint8_t *meta = fields[base - 4].bytes;
+            if (meta[0] != !create || meta[1] > 1 || meta[2] > 63 ||
+                read_le(meta + 3, 2) > BENDBSV_MAX_SCRIPT_WORK) return false;
+        }
+        for (size_t i = base; i < count; i += 3)
+            if (fields[i].len != 8 || fields[i + 1].len != 32 || fields[i + 2].len != 80) return false;
+        return true;
+    }
     return false;
 }
 

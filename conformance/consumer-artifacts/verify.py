@@ -14,6 +14,7 @@ import tempfile
 
 from difficulty_fixtures import write_inputs as write_difficulty_inputs
 from m3_fixtures import write_inputs as write_m3_inputs
+from m4_fixtures import write_inputs as write_m4_inputs
 
 
 HERE = Path(__file__).resolve().parent
@@ -275,13 +276,14 @@ def main():
         for filename in (
             "external.c", "external.mjs", "fault.c",
             "wave1_c.c", "wave1_js.mjs",
-            "m3_c.c", "m3_js.mjs",
+            "m3_c.c", "m3_js.mjs", "m4_c.c", "m4_js.mjs",
             "difficulty_c.c", "difficulty_js.mjs",
             "wave2_c.c", "wave2_js.mjs", "wave2_wallet_e2e.mjs",
             "session_fault.c", "wave4_session_c.c",
         ):
             shutil.copy2(HERE / filename, app / filename)
         m3_ids = write_m3_inputs(RECEIPTS, app)
+        write_m4_inputs(HERE.parent / 'fixtures/m4-funding/funding.json', app)
         difficulty_ids = write_difficulty_inputs(
             HERE.parent / "fixtures/mainnet-difficulty/mainnet-difficulty.json", app,
         )
@@ -294,7 +296,7 @@ def main():
             "inspect_raw_tx", "verify_receipt", "verify_spv",
             "verify_spv_at_heights", "beef_required_heights", "beef_merge",
             "atomic_beef_decode", "atomic_beef_encode",
-            "header_chain_verify_batch", "header_chain_compare_fork", "header_chain_verify_mainnet_batch",
+            "header_chain_verify_batch", "header_chain_compare_fork", "header_chain_verify_mainnet_batch", "tx_input_outpoints",
             "hash", "public_key_from_private",
             "ecdsa_sign", "ecdsa_verify",
             "brc42_derive_private", "brc42_derive_public",
@@ -309,7 +311,8 @@ def main():
             "brc78_encrypt", "brc78_decrypt",
             "wallet_create_action", "wallet_sign_action",
             "wallet_abort_action", "wallet_internalize_action",
-            "wallet_list_outputs",
+            "wallet_list_outputs", "wallet_create_action_at_heights", "wallet_internalize_action_at_heights",
+            "wallet_observe_mined", "wallet_reconcile_chain", "wallet_balance_breakdown",
         )
         expected_symbols = (
             {f"bendbsv_{op}" for op in base_ops}
@@ -370,6 +373,14 @@ def main():
         assert difficulty_c.splitlines() == difficulty_js.splitlines() == difficulty_ids, (difficulty_c, difficulty_js)
 
         wallet_worker = native / "libexec/bendbsv-wallet-worker"
+        run(app, "m4-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", native / "include", app / "m4_c.c", archive, "-pthread", "-o", app / "m4_c")
+        m4_c = run(app, "m4-c-cases", app / "m4_c", worker, wallet_worker)
+        m4_paths = [app / "m4_js.mjs", javascript / "index.mjs", app / "funding.json"]
+        if args.wsl_node:
+            m4_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in m4_paths]
+        m4_js = run(app, "m4-js-cases", node, *m4_paths)
+        assert m4_c.splitlines() == m4_js.splitlines(), (m4_c, m4_js)
         run(app, "wave2-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", native / "include", app / "wave2_c.c", archive, "-pthread", "-o", app / "wave2_c")
         wave2_c_out = run(app, "wave2-c-cases", app / "wave2_c", worker, wallet_worker)

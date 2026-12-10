@@ -65,6 +65,7 @@ const OP_BEEF_MERGE = 20;
 const OP_ATOMIC_DECODE = 21;
 const OP_ATOMIC_ENCODE = 22;
 const OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH = 23;
+const OP_TX_INPUT_OUTPOINTS = 24;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -121,7 +122,7 @@ function domainStatusAllowed(op, code) {
   if (op === OP_PUBKEY || op === OP_ECDSA_SIGN || op === OP_BRC42) return code === 24;
   if (op === OP_ECDSA_VERIFY) return code === 24 || code === 26;
   if (op === OP_GCM_ENC || op === OP_GCM_DEC) return code === 2 || code === 25;
-  if (op === OP_HD || op === OP_SCRIPT) return code === 29;
+  if (op === OP_HD || op === OP_SCRIPT || op === OP_TX_INPUT_OUTPOINTS) return code === 29;
   if (op === OP_SIGHASH) return code >= 2 && code <= 7;
   if (op === OP_BUILD_TX) return code === 28;
   if (op === OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH && code === 39) return true;
@@ -575,6 +576,19 @@ export function sighashDigest(rawTx, options) {
   view.setUint32(4, sighashScope, true);
   const r = callBridge(OP_SIGHASH, [meta, u64Bytes(sourceSatoshis), subscript, rawTx], 32);
   return r.ok ? { status: 'ok', digest: r.payload } : r.res;
+}
+
+export function txInputOutpoints(raw) {
+  if (!isBytes(raw)) return failed(1);
+  if (raw.length > limits.rawBytes) return failed(17);
+  const r = callBridge(OP_TX_INPUT_OUTPOINTS, [raw]);
+  if (!r.ok) return r.res;
+  if (r.payload.length % 36 !== 0) return runtimeFailed();
+  const outpoints = [];
+  for (let offset = 0; offset < r.payload.length; offset += 36) {
+    outpoints.push({ txid: r.payload.slice(offset, offset + 32), vout: readU32LE(r.payload, offset + 32) });
+  }
+  return { status: 'ok', outpoints };
 }
 
 export function buildTx(request) {

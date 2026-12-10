@@ -435,6 +435,32 @@ bendbsv_status bendbsv_brc78_decrypt(const char *wallet_worker,
                                      size_t *pt_len);
 
 /* Scoped BRC-100 working-set transitions (WST1 binary state + EVS1 outbox) */
+/* Return 36-byte input outpoints in transaction order (wire txid and LE vout). */
+bendbsv_status bendbsv_tx_input_outpoints(const char *worker,
+    const uint8_t *raw, size_t raw_len, uint8_t *out, size_t out_cap, size_t *out_len);
+
+bendbsv_status bendbsv_wallet_observe_mined(const char *w,
+    const uint8_t *state, size_t state_len, const uint8_t *atomic, size_t atomic_len,
+    const bendbsv_sparse_spv_options *options, uint8_t *out, size_t out_cap, size_t *out_len);
+
+bendbsv_status bendbsv_wallet_reconcile_chain(const char *w,
+    const uint8_t *state, size_t state_len, uint64_t tip, const bendbsv_canonical_header *headers, size_t header_count,
+    uint8_t *out, size_t out_cap, size_t *out_len);
+
+bendbsv_status bendbsv_wallet_balance_breakdown(const char *w,
+    const uint8_t *state, size_t state_len, const uint8_t *basket, size_t basket_len, uint64_t *confirmed, uint64_t *pending);
+
+bendbsv_status bendbsv_wallet_create_action_at_heights(const char *worker,
+    const uint8_t *state, size_t state_len,
+    const uint8_t *ref, size_t ref_len, const uint8_t *draft, size_t draft_len,
+    const uint8_t *payload, size_t payload_len, const uint8_t *beef, size_t beef_len,
+    const bendbsv_sparse_spv_options *options, uint8_t *out, size_t out_cap, size_t *out_len);
+
+bendbsv_status bendbsv_wallet_internalize_action_at_heights(const char *worker,
+    const uint8_t *state, size_t state_len,
+    const uint8_t *beef, size_t beef_len, const uint8_t priv[32], const uint8_t *specs, size_t specs_len,
+    const bendbsv_sparse_spv_options *options, uint8_t *out, size_t out_cap, size_t *out_len);
+
 bendbsv_status bendbsv_wallet_create_action(const char *wallet_worker,
                                             const uint8_t *state_wst1, size_t state_len,
                                             const uint8_t *ref, size_t ref_len,
@@ -675,6 +701,31 @@ bendbsv_status bendbsv_session_brc78_decrypt(bendbsv_session *session,
                                              uint8_t sender_pub_out[33],
                                              uint8_t *pt_out, size_t pt_cap,
                                              size_t *pt_len);
+bendbsv_status bendbsv_session_tx_input_outpoints(bendbsv_session *session,
+    const uint8_t *raw, size_t raw_len, uint8_t *out, size_t out_cap, size_t *out_len);
+
+bendbsv_status bendbsv_session_wallet_observe_mined(bendbsv_session *s,
+    const uint8_t *state, size_t state_len, const uint8_t *atomic, size_t atomic_len,
+    const bendbsv_sparse_spv_options *options, uint8_t *out, size_t out_cap, size_t *out_len);
+
+bendbsv_status bendbsv_session_wallet_reconcile_chain(bendbsv_session *s,
+    const uint8_t *state, size_t state_len, uint64_t tip, const bendbsv_canonical_header *headers, size_t header_count,
+    uint8_t *out, size_t out_cap, size_t *out_len);
+
+bendbsv_status bendbsv_session_wallet_balance_breakdown(bendbsv_session *s,
+    const uint8_t *state, size_t state_len, const uint8_t *basket, size_t basket_len, uint64_t *confirmed, uint64_t *pending);
+
+bendbsv_status bendbsv_session_wallet_create_action_at_heights(bendbsv_session *session,
+    const uint8_t *state, size_t state_len,
+    const uint8_t *ref, size_t ref_len, const uint8_t *draft, size_t draft_len,
+    const uint8_t *payload, size_t payload_len, const uint8_t *beef, size_t beef_len,
+    const bendbsv_sparse_spv_options *options, uint8_t *out, size_t out_cap, size_t *out_len);
+
+bendbsv_status bendbsv_session_wallet_internalize_action_at_heights(bendbsv_session *session,
+    const uint8_t *state, size_t state_len,
+    const uint8_t *beef, size_t beef_len, const uint8_t priv[32], const uint8_t *specs, size_t specs_len,
+    const bendbsv_sparse_spv_options *options, uint8_t *out, size_t out_cap, size_t *out_len);
+
 bendbsv_status bendbsv_session_wallet_create_action(bendbsv_session *session,
                                                     const uint8_t *state_wst1, size_t state_len,
                                                     const uint8_t *ref, size_t ref_len,
