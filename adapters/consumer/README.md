@@ -2,7 +2,7 @@
 
 A **zero-dependency** JS/TS ESM (`@bendbsv/core` with `consumer.d.ts` + `wallet.d.ts`) and pure C99 (`bendbsv.h` + `libbendbsv.a` + modular worker binaries) consumer surface backed by two checked Bend cores:
 
-- **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..17`).
+- **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..23`).
 - **BRC-100 wallet engine & protocols ([wallet_bridge.bend](wallet_bridge.bend)):** `esm/wallet.mjs` (`wallet_core.mjs`) and `libexec/bendbsv-wallet-worker` (opcodes `32..41`).
 
 Both foreign consumers execute the exact same Bend implementations and pass byte-for-byte C/JS parity, fault-injection, and headless two-wallet acceptance gates.
@@ -13,6 +13,7 @@ Both foreign consumers execute the exact same Bend implementations and pass byte
 
 | Domain | JS/TS (`consumer.*`) | C99 (`bendbsv_*`) | Standards |
 |---|---|---|---|
+| **Mainnet header difficulty** | `headerChainVerifyMainnetBatch` | `bendbsv_header_chain_verify_mainnet_batch` | Genesis, legacy retarget, EDA, CW-144 |
 | **Raw Tx & SPV** | `inspectRawTx`, `verifyReceipt`, `verifySpv`, `headerChainVerifyBatch`, `headerChainCompareFork` | `bendbsv_inspect_raw_tx`, `bendbsv_verify_receipt`, `bendbsv_verify_spv`, `bendbsv_header_chain_verify_batch`, `bendbsv_header_chain_compare_fork` | BRC-9, BRC-12, BRC-62, BRC-67 |
 | **Hashing** | `hash`, `sha256`, `hash256`, `hash160`, `ripemd160` | `bendbsv_hash` (`SHA256`, `HASH256`, `HASH160`, `RIPEMD160`) | Bitcoin / BRC |
 | **Keys & ECDSA** | `publicKeyFromPrivate`, `ecdsaSign`, `ecdsaVerify` | `bendbsv_public_key_from_private`, `bendbsv_ecdsa_sign`, `bendbsv_ecdsa_verify` | secp256k1, RFC 6979, low-S DER, BRC-3 |
@@ -32,6 +33,12 @@ Both foreign consumers execute the exact same Bend implementations and pass byte
 | **BRC-100 Scoped Actions** | `createAction`, `signAction`, `abortAction`, `internalizeAction` | `bendbsv_wallet_create_action`, `bendbsv_wallet_sign_action`, `bendbsv_wallet_abort_action`, `bendbsv_wallet_internalize_action` | BRC-100, BRC-29, BRC-46, BRC-95, BRC-67 |
 | **BRC-100 Queries** | `listOutputs` | `bendbsv_wallet_list_outputs` | BRC-100, BRC-73 (permission-gated basket/tag queries) |
 | **State & Outbox Codecs** | `emptyWalletState`, `encodeWalletState`, `decodeWalletState`, `decodeAdapterEvents` | Canonical `WST1` / `EVS1` binary wire format | Scoped working-set CAS + durable outbox |
+
+## Mainnet Header Verification
+
+Call `consumer.headerChainVerifyMainnetBatch` with an empty byte array to start after pinned Genesis. The corresponding C functions take `NULL` for the initial state. Each successful batch returns the new tip and the bounded history needed for the next batch. A failure leaves prior state available for retry.
+
+Persist the returned state with its branch tip in authenticated local storage. For a competing branch, resume from the state at its common ancestor or replay from Genesis. `headerChainVerifyBatch` and `headerChainCompareFork` validate linkage and hash against the declared target.
 
 ## Scoped Working-Set Durability (`WST1` + `EVS1`)
 
@@ -56,8 +63,9 @@ python3 conformance/consumer-artifacts/verify.py \
 For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe`.
 
 The external gate checks:
-- Exact C archive export table (`76/76` `bendbsv_*` symbols: 36 one-shot, 36 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
+- Exact C archive export table (`88/88` `bendbsv_*` symbols: 42 one-shot, 42 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
 - `21/21` ABI v1 raw/SPV receipt cases (C == JS parity) + `8/8` C fault controls + `4/4` accounting controls.
+- Shared C/JS mainnet difficulty fixtures covering historical retargets, EDA, CW-144, exact chainwork, and rejection of a linked header with an invalid target.
 - Wave 1 dual C/JS parity suite (`wave1_c.c` == `wave1_js.mjs`).
 - Wave 2 dual C/JS parity suite (`wave2_c.c` == `wave2_js.mjs`) covering BRC-43, BRC-77, BRC-78, and full BRC-100 `createAction`/`abortAction`/`signAction`/`internalizeAction`/`listOutputs`.
 - Headless two-wallet end-to-end acceptance harness (`wave2_wallet_e2e.mjs`) verifying local custody, an isolated/delegated signer double, atomic CAS commit, simulated crash/restart with transient broadcast retry, recipient BRC-29 `internalizeAction` + `listOutputs`, and 6 negative controls.

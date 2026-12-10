@@ -245,6 +245,7 @@ def notary_chain(checked: Result<&2, &2, Spv.SpvError, Spv.SpvStatus>, root: +Li
     case Done{Spv.VerifiedHeaderChain{height}} NotaryBlockClaim{hash, _, time}:
       match view:
         case Spv.ChainView{_, base, headers}: notary_header(Spv.bind_root(headers, base, height, root), hash, time)
+        case Spv.CanonicalChainView{_}: Fail{Common.Invalid{"NotaryHash expects a contiguous chain view"}}
 
 def notary_root.bound(ok: Bool, height: U64.U64, +root: +List<U32>, block: NotaryBlockClaim, +view: Spv.ChainView) -> Result<&2, &2, Common.Diagnostic, U32>:
   match ok:
@@ -253,6 +254,7 @@ def notary_root.bound(ok: Bool, height: U64.U64, +root: +List<U32>, block: Notar
       match view:
         case Spv.ChainView{anchor, base, headers}:
           notary_chain(Spv.spv_verify.dispatch(anchor, base, headers, height, root, True{}), root, block, view)
+        case Spv.CanonicalChainView{_}: Fail{Common.Invalid{"NotaryHash expects a contiguous chain view"}}
 
 def notary_root(validated: Result<&2, &2, BumpValidate.BumpValidateError, BumpValidate.ValidateOk>, id: +List<U32>, bump: Bump.Bump, +block: NotaryBlockClaim, view: Spv.ChainView) -> Result<&2, &2, Common.Diagnostic, U32>:
   match validated block:

@@ -631,10 +631,132 @@ static bendbsv_status impl_verify_spv(exec_target t, const uint8_t *pkg,
     return execute_result(t, OP_SPV, fields, SPV_FIELDS + o->header_count, result);
 }
 
+static bendbsv_status impl_verify_spv_at_heights(exec_target t, const uint8_t *pkg,
+    size_t len, const bendbsv_sparse_spv_options *o, bendbsv_result *result) {
+    if (!valid_target(t) || !valid_buf(pkg, len) || !o || !result ||
+        o->mode > BENDBSV_ATOMIC_BEEF || o->script_flags > 63 || o->has_finality > 1 ||
+        (!o->headers && o->header_count)) return BENDBSV_BAD_ARGUMENT;
+    if (len > BENDBSV_MAX_RECEIPT_BYTES || o->header_count > BENDBSV_MAX_HEADERS ||
+        o->script_work > BENDBSV_MAX_SCRIPT_WORK) return BENDBSV_RESOURCE_LIMIT;
+    uint8_t meta[5] = {o->mode, o->has_finality, o->script_flags};
+    le(meta + 3, 2, o->script_work);
+    uint8_t policy[3][8];
+    le(policy[0], 8, o->minimum_fee);
+    le(policy[1], 8, o->finality_height);
+    le(policy[2], 8, o->finality_mtp);
+    field fields[SPARSE_SPV_FIELDS + SPARSE_HEADER_FIELDS * BENDBSV_MAX_HEADERS] = {
+        {pkg, len}, {meta, sizeof meta}, {policy[0], 8}, {policy[1], 8}, {policy[2], 8}
+    };
+    uint8_t heights[BENDBSV_MAX_HEADERS][8];
+    size_t count = SPARSE_SPV_FIELDS;
+    for (size_t i = 0; i < o->header_count; ++i) {
+        le(heights[i], 8, o->headers[i].height);
+        fields[count++] = (field){heights[i], 8};
+        fields[count++] = (field){o->headers[i].id, 32};
+        fields[count++] = (field){o->headers[i].header, 80};
+    }
+    return execute_result(t, OP_SPV_AT_HEIGHTS, fields, count, result);
+}
+
+static bendbsv_status impl_beef_bytes(exec_target t, uint8_t op, const field *fields,
+    size_t count, uint8_t *out, size_t capacity, size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(out, capacity) || !out_len) return BENDBSV_BAD_ARGUMENT;
+    for (size_t i = 0; i < count; ++i) {
+        if (!valid_buf(fields[i].bytes, fields[i].len)) return BENDBSV_BAD_ARGUMENT;
+        if (fields[i].len > BENDBSV_MAX_RECEIPT_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    }
+    return execute_raw(t, op, fields, count, (size_t)-1, out, capacity, out_len);
+}
+
+static bendbsv_status impl_beef_required_heights(exec_target t, const uint8_t *pkg, size_t len,
+    uint64_t *heights, size_t capacity, size_t *height_count) {
+    if ((!heights && capacity) || !height_count) return BENDBSV_BAD_ARGUMENT;
+    uint8_t *reply = malloc(BENDBSV_MAX_REPLY_BYTES);
+    if (!reply) return BENDBSV_WORKER_START_FAILED;
+    field input = {pkg, len};
+    size_t count = 0;
+    bendbsv_status status = impl_beef_bytes(t, OP_BEEF_HEIGHTS, &input, 1,
+        reply, BENDBSV_MAX_REPLY_BYTES, &count);
+    if (status == BENDBSV_OK) {
+        if (count % 8) status = BENDBSV_WORKER_PROTOCOL;
+        else {
+            *height_count = count / 8;
+            if (*height_count > capacity) status = BENDBSV_BUFFER_TOO_SMALL;
+            else for (size_t i = 0; i < *height_count; ++i) heights[i] = read_le64(reply + 8 * i);
+        }
+    }
+    free(reply);
+    return status;
+}
+
+static bendbsv_status impl_beef_merge(exec_target t, const uint8_t *left, size_t left_len,
+    const uint8_t *right, size_t right_len, uint8_t *out, size_t capacity, size_t *out_len) {
+    field fields[] = {{left, left_len}, {right, right_len}};
+    return impl_beef_bytes(t, OP_BEEF_MERGE, fields, 2, out, capacity, out_len);
+}
+
+static bendbsv_status impl_atomic_beef_decode(exec_target t, const uint8_t *pkg, size_t len,
+    uint8_t subject[32], uint8_t *beef, size_t capacity, size_t *beef_len) {
+    if (!subject || !valid_buf(beef, capacity) || !beef_len) return BENDBSV_BAD_ARGUMENT;
+    uint8_t *reply = malloc(BENDBSV_MAX_REPLY_BYTES);
+    if (!reply) return BENDBSV_WORKER_START_FAILED;
+    field input = {pkg, len};
+    size_t count = 0;
+    bendbsv_status status = impl_beef_bytes(t, OP_ATOMIC_DECODE, &input, 1,
+        reply, BENDBSV_MAX_REPLY_BYTES, &count);
+    if (status == BENDBSV_OK) {
+        if (count <= 32) status = BENDBSV_WORKER_PROTOCOL;
+        else {
+            *beef_len = count - 32;
+            if (*beef_len > capacity) status = BENDBSV_BUFFER_TOO_SMALL;
+            else {
+                memcpy(subject, reply, 32);
+                memcpy(beef, reply + 32, *beef_len);
+            }
+        }
+    }
+    free(reply);
+    return status;
+}
+
+static bendbsv_status impl_atomic_beef_encode(exec_target t, const uint8_t subject[32],
+    const uint8_t *beef, size_t len, uint8_t *out, size_t capacity, size_t *out_len) {
+    field fields[] = {{subject, 32}, {beef, len}};
+    return impl_beef_bytes(t, OP_ATOMIC_ENCODE, fields, 2, out, capacity, out_len);
+}
+
 static void decode_chain_tip(const uint8_t *src, bendbsv_chain_tip *dst) {
     dst->height = read_le64(src);
     memcpy(dst->header_id, src + 8, 32);
     memcpy(dst->cumulative_work, src + 40, 32);
+}
+
+static bendbsv_status impl_header_chain_verify_mainnet_batch(exec_target target,
+    const bendbsv_mainnet_state *prior, const uint8_t (*headers)[80],
+    size_t count, bendbsv_chain_tip *tip, bendbsv_mainnet_state *next) {
+    if (!valid_target(target) || !headers || count == 0 || !tip || !next)
+        return BENDBSV_BAD_ARGUMENT;
+    if (count > BENDBSV_MAX_HEADERS || (prior && prior->len > BENDBSV_MAX_MAINNET_STATE_BYTES))
+        return BENDBSV_RESOURCE_LIMIT;
+
+    field fields[1 + BENDBSV_MAX_HEADERS];
+    fields[0] = prior ? (field){prior->bytes, prior->len} : (field){NULL, 0};
+    for (size_t i = 0; i < count; ++i)
+        fields[i + 1] = (field){headers[i], 80};
+
+    uint8_t reply[BENDBSV_MAX_MAINNET_STATE_BYTES];
+    size_t len = 0;
+    bendbsv_status status = execute_raw(target, OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH, fields,
+                                       count + 1, (size_t)-1, reply, sizeof reply, &len);
+    if (status != BENDBSV_OK) return status;
+    if (len < 117 || reply[72] != 1) return BENDBSV_WORKER_PROTOCOL;
+    uint64_t height = read_le64(reply);
+    size_t expected = 77 + 40 * (height >= 146 ? 147 : (size_t)height + 1);
+    if (len != expected) return BENDBSV_WORKER_PROTOCOL;
+    decode_chain_tip(reply, tip);
+    memcpy(next->bytes, reply, len);
+    next->len = len;
+    return BENDBSV_OK;
 }
 
 static bendbsv_status impl_header_chain_verify_batch(exec_target t,
@@ -1371,8 +1493,28 @@ bendbsv_status bendbsv_verify_receipt(const char *w, const uint8_t *rcpt, size_t
 { return impl_verify_receipt(oneshot(w), rcpt, len, o, r); }
 bendbsv_status bendbsv_verify_spv(const char *w, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv(oneshot(w), pkg, len, o, r); }
+bendbsv_status bendbsv_verify_spv_at_heights(const char *w, const uint8_t *pkg, size_t len,
+    const bendbsv_sparse_spv_options *o, bendbsv_result *r)
+{ return impl_verify_spv_at_heights(oneshot(w), pkg, len, o, r); }
+bendbsv_status bendbsv_beef_required_heights(const char *w, const uint8_t *pkg, size_t len,
+    uint64_t *heights, size_t capacity, size_t *height_count)
+{ return impl_beef_required_heights(oneshot(w), pkg, len, heights, capacity, height_count); }
+bendbsv_status bendbsv_beef_merge(const char *w, const uint8_t *left, size_t left_len,
+    const uint8_t *right, size_t right_len, uint8_t *out, size_t capacity, size_t *out_len)
+{ return impl_beef_merge(oneshot(w), left, left_len, right, right_len, out, capacity, out_len); }
+bendbsv_status bendbsv_atomic_beef_decode(const char *w, const uint8_t *pkg, size_t len,
+    uint8_t subject[32], uint8_t *beef, size_t capacity, size_t *beef_len)
+{ return impl_atomic_beef_decode(oneshot(w), pkg, len, subject, beef, capacity, beef_len); }
+bendbsv_status bendbsv_atomic_beef_encode(const char *w, const uint8_t subject[32],
+    const uint8_t *beef, size_t len, uint8_t *out, size_t capacity, size_t *out_len)
+{ return impl_atomic_beef_encode(oneshot(w), subject, beef, len, out, capacity, out_len); }
 bendbsv_status bendbsv_header_chain_verify_batch(const char *w, const bendbsv_chain_tip *tip, const uint8_t (*headers)[80], size_t header_count, bendbsv_header_batch_result *r)
 { return impl_header_chain_verify_batch(oneshot(w), tip, headers, header_count, r); }
+bendbsv_status bendbsv_header_chain_verify_mainnet_batch(const char *w,
+    const bendbsv_mainnet_state *prior, const uint8_t (*headers)[80],
+    size_t count, bendbsv_chain_tip *tip, bendbsv_mainnet_state *next)
+{ return impl_header_chain_verify_mainnet_batch(oneshot(w), prior, headers, count, tip, next); }
+
 bendbsv_status bendbsv_header_chain_compare_fork(const char *w, const bendbsv_chain_tip *anc, const uint8_t (*cur)[80], size_t cur_n, const uint8_t (*cand)[80], size_t cand_n, bendbsv_fork_decision *r)
 { return impl_header_chain_compare_fork(oneshot(w), anc, cur, cur_n, cand, cand_n, r); }
 bendbsv_status bendbsv_hash(const char *w, uint8_t alg, const uint8_t *d, size_t n, uint8_t *out, size_t cap, size_t *olen)
@@ -1446,8 +1588,28 @@ bendbsv_status bendbsv_session_verify_receipt(bendbsv_session *s, const uint8_t 
 { return impl_verify_receipt(sess_t(s), rcpt, len, o, r); }
 bendbsv_status bendbsv_session_verify_spv(bendbsv_session *s, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv(sess_t(s), pkg, len, o, r); }
+bendbsv_status bendbsv_session_verify_spv_at_heights(bendbsv_session *s, const uint8_t *pkg, size_t len,
+    const bendbsv_sparse_spv_options *o, bendbsv_result *r)
+{ return impl_verify_spv_at_heights(sess_t(s), pkg, len, o, r); }
+bendbsv_status bendbsv_session_beef_required_heights(bendbsv_session *s, const uint8_t *pkg, size_t len,
+    uint64_t *heights, size_t capacity, size_t *height_count)
+{ return impl_beef_required_heights(sess_t(s), pkg, len, heights, capacity, height_count); }
+bendbsv_status bendbsv_session_beef_merge(bendbsv_session *s, const uint8_t *left, size_t left_len,
+    const uint8_t *right, size_t right_len, uint8_t *out, size_t capacity, size_t *out_len)
+{ return impl_beef_merge(sess_t(s), left, left_len, right, right_len, out, capacity, out_len); }
+bendbsv_status bendbsv_session_atomic_beef_decode(bendbsv_session *s, const uint8_t *pkg, size_t len,
+    uint8_t subject[32], uint8_t *beef, size_t capacity, size_t *beef_len)
+{ return impl_atomic_beef_decode(sess_t(s), pkg, len, subject, beef, capacity, beef_len); }
+bendbsv_status bendbsv_session_atomic_beef_encode(bendbsv_session *s, const uint8_t subject[32],
+    const uint8_t *beef, size_t len, uint8_t *out, size_t capacity, size_t *out_len)
+{ return impl_atomic_beef_encode(sess_t(s), subject, beef, len, out, capacity, out_len); }
 bendbsv_status bendbsv_session_header_chain_verify_batch(bendbsv_session *s, const bendbsv_chain_tip *tip, const uint8_t (*headers)[80], size_t header_count, bendbsv_header_batch_result *r)
 { return impl_header_chain_verify_batch(sess_t(s), tip, headers, header_count, r); }
+bendbsv_status bendbsv_session_header_chain_verify_mainnet_batch(bendbsv_session *s,
+    const bendbsv_mainnet_state *prior, const uint8_t (*headers)[80],
+    size_t count, bendbsv_chain_tip *tip, bendbsv_mainnet_state *next)
+{ return impl_header_chain_verify_mainnet_batch(sess_t(s), prior, headers, count, tip, next); }
+
 bendbsv_status bendbsv_session_header_chain_compare_fork(bendbsv_session *s, const bendbsv_chain_tip *anc, const uint8_t (*cur)[80], size_t cur_n, const uint8_t (*cand)[80], size_t cand_n, bendbsv_fork_decision *r)
 { return impl_header_chain_compare_fork(sess_t(s), anc, cur, cur_n, cand, cand_n, r); }
 bendbsv_status bendbsv_session_hash(bendbsv_session *s, uint8_t alg, const uint8_t *d, size_t n, uint8_t *out, size_t cap, size_t *olen)

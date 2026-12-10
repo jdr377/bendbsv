@@ -5684,6 +5684,7 @@ def mined_release_package(+beef: +List<U32>, view: Spv.ChainView, policy: SpvPac
 def mined_release_match_view(+view: Spv.ChainView, policy: SpvPackage.PackagePolicy, limits: MinedReleaseLimits, +chain: Chain, +txid: +List<U32>, block: BlockEvidence) -> Result<&2, &2, MinedReleaseError, VerifiedMinedRelease>:
   match view limits block:
     case Spv.ChainView{Spv.NoAnchor{}, _, _} _ _: Fail{MinedReleaseUntrustedAnchor{}}
+    case Spv.CanonicalChainView{_} _ _: Fail{MinedReleaseUntrustedAnchor{}}
     case Spv.ChainView{Spv.Anchor{_}, +base, +headers} MinedReleaseLimits{+max_bytes, +max_headers} BlockEvidence{+block_hash, +height, +tip_hash, +tip_height, +beef, context_id, digest}:
       do Result<&2, &2, MinedReleaseError, VerifiedMinedRelease>:
         _ : Unit <- mined_release_require(document_text_fits(beef, U32.is_eq(max_bytes, 0), max_bytes), MinedReleaseLimit{})

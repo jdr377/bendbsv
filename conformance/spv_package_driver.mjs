@@ -49,6 +49,17 @@ function u64(value) {
 }
 
 function chainView(row) {
+  if (row.canonical_headers !== undefined) {
+    const headers = row.canonical_headers.map(({ height, id, header }) => {
+      const parsed = library.parse_header(hexBytes(header, 80))
+      if (parsed.$ !== 'Done') throw new Error('invalid canonical fixture header')
+      return { $: 'CanonicalHeader', height: u64(height), header_id: hexBytes(id, 32), header: parsed.value }
+    })
+    const view = library.canonical_view(list(headers))
+    if (view.$ === 'None') return null
+    if (view.$ !== 'Some') throw new Error('unknown canonical view result')
+    return view.value
+  }
   const anchor = row.anchor === null
     ? { $: 'NoAnchor' }
     : { $: 'Anchor', anchor: {
@@ -127,6 +138,20 @@ function errorDetail(error) {
 }
 
 function outcome(row) {
+  if (row.profile === 'required-header-heights') {
+    const result = library.required_header_heights(hexBytes(row.bytes))
+    if (result.$ === 'Fail') return { error: errorDetail(result.error) }
+    if (result.$ !== 'Done') throw new Error('unknown compiled proof height result')
+    const heights = []
+    let remaining = result.value
+    while (remaining.$ === 'Con') {
+      const height = remaining.head
+      heights.push(((BigInt(height.hi) << 32n) | BigInt(height.lo)).toString())
+      remaining = remaining.tail
+    }
+    if (remaining.$ !== 'Nil') throw new Error('invalid compiled proof height list')
+    return { heights }
+  }
   if (row.mode !== 'beef' && row.mode !== 'atomic') throw new Error('invalid package mode')
   const profile = row.profile ?? 'generic-package'
   if (profile === 'brc67-receipt') {
@@ -147,7 +172,9 @@ function outcome(row) {
     return { txid: listHex(result.txid), subject_fee: subjectFee.toString(), total_fee: totalFee.toString() }
   }
   if (profile !== 'generic-package') throw new Error('invalid profile: ' + profile)
-  const checked = library.verify(row.mode === 'atomic', hexBytes(row.bytes), chainView(row.view), policy(row.policy))
+  const view = chainView(row.view)
+  if (view === null) return { error: 'InvalidCanonicalView' }
+  const checked = library.verify(row.mode === 'atomic', hexBytes(row.bytes), view, policy(row.policy))
   if (checked.$ === 'Fail') return { error: errorDetail(checked.error) }
   if (checked.$ !== 'Done' || checked.value.$ !== 'FullSpvVerified') {
     throw new Error('unknown compiled verification result')

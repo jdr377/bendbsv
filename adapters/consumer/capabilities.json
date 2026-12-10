@@ -11,7 +11,7 @@
   },
   "exports": {
     "js": [".", "./consumer", "./wallet", "./capabilities.json"],
-    "c_symbol_count": 76,
+    "c_symbol_count": 88,
     "c_session_api": true,
     "c_workers": ["libexec/bendbsv-worker", "libexec/bendbsv-wallet-worker"]
   },
@@ -21,6 +21,7 @@
     "dataBytes": 64512,
     "replyBytes": 65024,
     "headers": 256,
+    "mainnetStateBytes": 5957,
     "sequences": 1024,
     "scriptWork": 4096,
     "buildSources": 64,
@@ -53,17 +54,20 @@
     "Caller supplies CSPRNG entropy for keys, keyIds, IVs, coin-selection secrets, and derivation suffixes.",
     "Caller persists scoped WST1 state and EVS1 outbox atomically via compare-and-swap (CAS) and retries outbox events idempotently across restarts.",
     "Caller supplies authenticated chain anchors, block headers, and finality context; missing anchors fail closed with untrusted-anchor.",
+    "Resume mainnet difficulty verification only with authenticated state previously produced on the same branch.",
+    "Height-addressed SPV uses sorted headers and IDs from one caller-authenticated canonical snapshot.",
     "Caller owns networking, broadcast transport, wall clocks, key custody, and permission/approval policy."
   ],
   "modules": {
     "consumer": {
       "subpath": "./consumer",
       "worker": "libexec/bendbsv-worker",
-      "opcodes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+      "opcodes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
       "brcs": ["BRC-2", "BRC-3", "BRC-9", "BRC-12", "BRC-16", "BRC-32", "BRC-42", "BRC-62", "BRC-67", "BRC-75", "BRC-106", "BRC-221"],
       "c_symbols": [
         "bendbsv_inspect_raw_tx", "bendbsv_verify_receipt", "bendbsv_verify_spv",
         "bendbsv_header_chain_verify_batch", "bendbsv_header_chain_compare_fork",
+        "bendbsv_header_chain_verify_mainnet_batch",
         "bendbsv_hash", "bendbsv_public_key_from_private",
         "bendbsv_ecdsa_sign", "bendbsv_ecdsa_verify",
         "bendbsv_brc42_derive_private", "bendbsv_brc42_derive_public",

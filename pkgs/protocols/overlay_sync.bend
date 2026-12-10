@@ -830,6 +830,7 @@ def verify_tba(+anchor: Tba, +entries: +List<AdmittedTx>, proof: Maybe<&2, +List
         _ : Unit <- basm_verified_block(Spv.bind_root(headers, base, height, merkle), block_hash)
         _ : Unit <- basm_evidence(entries, proof, height, block, view)
         return VerifiedTba{anchor, entries}
+    case _ _ Spv.CanonicalChainView{_}: Fail{BasmMalformedAnchor{}}
 
 type TacState is Data:
   TacState{topic: +List<U32>, next_height: Maybe<&2, U32>, digest: +List<U32>}

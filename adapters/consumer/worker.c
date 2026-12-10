@@ -31,6 +31,14 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_SIGHASH: return count == 4;
         case OP_BUILD_TX: return count >= BUILD_BASE_FIELDS;
         case OP_SPV: return count >= SPV_FIELDS && count <= SPV_FIELDS + BENDBSV_MAX_HEADERS;
+        case OP_SPV_AT_HEIGHTS:
+            return count >= SPARSE_SPV_FIELDS
+                && count <= SPARSE_SPV_FIELDS + SPARSE_HEADER_FIELDS * BENDBSV_MAX_HEADERS
+                && (count - SPARSE_SPV_FIELDS) % SPARSE_HEADER_FIELDS == 0;
+        case OP_BEEF_HEIGHTS: case OP_ATOMIC_DECODE: return count == 1;
+        case OP_BEEF_MERGE: case OP_ATOMIC_ENCODE: return count == 2;
+        case OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH:
+            return count >= 2 && count <= 1 + BENDBSV_MAX_HEADERS;
         case OP_HEADER_CHAIN_VERIFY_BATCH:
             return count >= HC_BATCH_BASE_FIELDS && count <= HC_BATCH_BASE_FIELDS + BENDBSV_MAX_HEADERS;
         case OP_HEADER_CHAIN_COMPARE_FORK:
@@ -92,6 +100,22 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
             if (fields[i].len != 80) return false;
         return true;
     }
+    if (op == OP_SPV_AT_HEIGHTS) {
+        if (fields[0].len > BENDBSV_MAX_RECEIPT_BYTES || fields[1].len != 5 ||
+            fields[2].len != 8 || fields[3].len != 8 || fields[4].len != 8) return false;
+        const uint8_t *meta = fields[1].bytes;
+        if (meta[0] > 1 || meta[1] > 1 || meta[2] > 63 ||
+            read_le(meta + 3, 2) > BENDBSV_MAX_SCRIPT_WORK) return false;
+        for (size_t i = SPARSE_SPV_FIELDS; i < count; i += SPARSE_HEADER_FIELDS)
+            if (fields[i].len != 8 || fields[i + 1].len != 32 || fields[i + 2].len != 80) return false;
+        return true;
+    }
+    if (op == OP_BEEF_HEIGHTS || op == OP_ATOMIC_DECODE)
+        return fields[0].len <= BENDBSV_MAX_RECEIPT_BYTES;
+    if (op == OP_BEEF_MERGE)
+        return fields[0].len <= BENDBSV_MAX_RECEIPT_BYTES && fields[1].len <= BENDBSV_MAX_RECEIPT_BYTES;
+    if (op == OP_ATOMIC_ENCODE)
+        return fields[0].len == 32 && fields[1].len <= BENDBSV_MAX_RECEIPT_BYTES;
     if (op == OP_HASH) return fields[0].len == 1 && fields[0].bytes[0] <= 3 && fields[1].len <= BENDBSV_MAX_DATA_BYTES;
     if (op == OP_PUBKEY) return fields[0].len == 32;
     if (op == OP_ECDSA_SIGN) return fields[0].len == 1 && fields[0].bytes[0] <= 1 && fields[1].len == 32 && fields[2].len == 32;
@@ -131,6 +155,12 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         size_t n_rcp = read_le(fields[3].bytes + 2, 2);
         if (n_src > BENDBSV_MAX_BUILD_SOURCES || n_rcp > BENDBSV_MAX_BUILD_RECIPIENTS) return false;
         return count == BUILD_BASE_FIELDS + n_src * 3 + n_rcp * 2;
+    }
+    if (op == OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH) {
+        if (fields[0].len > BENDBSV_MAX_MAINNET_STATE_BYTES) return false;
+        for (size_t i = 1; i < count; ++i)
+            if (fields[i].len != 80) return false;
+        return true;
     }
     if (op == OP_HEADER_CHAIN_VERIFY_BATCH) {
         if (fields[0].len != 8 || fields[1].len != 32 || fields[2].len != 32) return false;
@@ -203,7 +233,7 @@ static bool write_reply(Env env, uint8_t op, Term list) {
 
     size_t count = 0;
     if (status == BENDBSV_OK) {
-        if (op == RAW || op == RECEIPT || op == OP_SPV) {
+        if (op == RAW || op == RECEIPT || op == OP_SPV || op == OP_SPV_AT_HEIGHTS) {
             count = RESULT_SIZE;
             for (size_t i = 0; i < count; ++i)
                 if (!take_byte(env, &list, &reply[FRAME_SIZE + i])) return false;

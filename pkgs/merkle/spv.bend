@@ -71,7 +71,13 @@ type AnchorOption is Data:
   NoAnchor{}
   Anchor{anchor: TrustedAnchor}
 
+# Each ID is a trusted observation from the caller's one canonical chain
+# snapshot. The accompanying raw header must hash to that ID.
+type CanonicalHeader is Data:
+  CanonicalHeader{height: U64.U64, header_id: +List<U32>, header: BlockHeader}
+
 type ChainView is Data:
+  CanonicalChainView{entries: +List<CanonicalHeader>}
   ChainView{anchor: AnchorOption, base_height: U64.U64, headers: +List<BlockHeader>}
 
 type SpvStatus is Data:
@@ -567,6 +573,71 @@ def spv_verify.dispatch(anchor: AnchorOption, base: U64.U64, headers: +List<Bloc
     case True{}:
       spv_pow.start(anchor, base, headers, height, root)
 
+# Strict height ordering gives each proof height exactly one candidate.
+def canonical_increasing(order: Cmp) -> Bool:
+  match order:
+    case LT{}:
+      True{}
+    case _:
+      False{}
+
+def canonical_after(previous: Maybe<U64.U64>, height: U64.U64) -> Bool:
+  match previous:
+    case None{}:
+      True{}
+    case Some{prev}:
+      canonical_increasing(U64.cmp_u64(prev, height))
+
+def canonical_ordered(entries: +List<CanonicalHeader>, previous: Maybe<U64.U64>, ordered: Bool) -> Bool:
+  match entries ordered:
+    case _ False{}:
+      False{}
+    case Nil{} True{}:
+      True{}
+    case CanonicalHeader{+height, _, _} <> rest True{}:
+      canonical_ordered(rest, Some{height}, canonical_after(previous, height))
+
+def canonical_checked(entries: +List<CanonicalHeader>, ordered: Bool) -> Maybe<ChainView>:
+  match ordered:
+    case True{}:
+      Some{CanonicalChainView{entries}}
+    case False{}:
+      None{}
+
+def canonical_view(+entries: +List<CanonicalHeader>) -> Maybe<ChainView>:
+  canonical_checked(entries, canonical_ordered(entries, None{}, True{}))
+
+def canonical_height(entry: CanonicalHeader) -> U64.U64:
+  match entry:
+    case CanonicalHeader{height, _, _}:
+      height
+
+def canonical_compare_first(height: U64.U64, entries: +List<CanonicalHeader>) -> Cmp:
+  match entries:
+    case Nil{}:
+      LT{}
+    case row <> _:
+      U64.cmp_u64(height, canonical_height(row))
+
+def canonical_entry.go(+height: U64.U64, entries: +List<CanonicalHeader>, order: Cmp) -> Maybe<CanonicalHeader>:
+  match entries order:
+    case row <> _ EQ{}:
+      Some{row}
+    case _ <> +rest GT{}:
+      canonical_entry.go(height, rest, canonical_compare_first(height, rest))
+    case _ _:
+      None{}
+
+def canonical_entry(+height: U64.U64, +entries: +List<CanonicalHeader>) -> Maybe<CanonicalHeader>:
+  canonical_entry.go(height, entries, canonical_compare_first(height, entries))
+
+def canonical_bind(entry: Maybe<CanonicalHeader>, root: +List<U32>, check_pow: Bool) -> Result<&2, &2, SpvError, SpvStatus>:
+  match entry:
+    case None{}:
+      Fail{UnknownHeight{}}
+    case Some{CanonicalHeader{+height, id, header}}:
+      spv_verify.dispatch(Anchor{TrustedAnchor{height, id}}, height, [header], height, root, check_pow)
+
 def spv_verify.bump(r: Result<&2, &2, BumpValidate.BumpValidateError, BumpValidate.ValidateOk>, +view: ChainView, check_pow: Bool) -> Result<&2, &2, SpvError, SpvStatus>:
   match r:
     case Fail{e}:
@@ -577,6 +648,8 @@ def spv_verify.bump(r: Result<&2, &2, BumpValidate.BumpValidateError, BumpValida
           match view:
             case ChainView{anchor, base_height, headers}:
               spv_verify.dispatch(anchor, base_height, headers, block_height, root, check_pow)
+            case CanonicalChainView{entries}:
+              canonical_bind(canonical_entry(block_height, entries), root, check_pow)
 
 # Top-level SPV verification: validate the BUMP (every marked txid folds to
 # one root), bind the computed root and height to the supplied view's header,

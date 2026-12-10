@@ -22,7 +22,7 @@ and per-clause assurance ledgers, see
 
 ---
 
-## 1. Capability Matrix (ABI v1 — 76 C99 Symbols: 36 One-Shot + 36 Session + 4 Session Lifecycle)
+## 1. Capability Matrix (ABI v1 — 88 C99 Symbols: 42 One-Shot + 42 Session + 4 Session Lifecycle)
 
 ### 1.1 Core Primitives, Scripts, Tx Builder, and SPV (`@bendbsv/core/consumer` / `bendbsv-worker`)
 
@@ -31,7 +31,11 @@ and per-clause assurance ledgers, see
 | Raw tx decode & txid | 1 | `inspectRawTx` | `bendbsv_inspect_raw_tx` | BRC-12 | Oracle vectors, C==JS parity, fault & cap controls |
 | Strict SPV receipt check | 2 | `verifyReceipt` | `bendbsv_verify_receipt` | BRC-9, BRC-62, BRC-67 | Positive/negative receipts, C==JS parity, accounting controls |
 | General SPV / BEEF check | 15 | `verifySpv` | `bendbsv_verify_spv` | BRC-9, BRC-62, BRC-67 | Mined + unmined SPV vectors, C==JS parity |
+| Expected mainnet difficulty | 23 | `headerChainVerifyMainnetBatch` | `bendbsv_header_chain_verify_mainnet_batch` | SV Node mainnet retarget, EDA, CW-144 | Shared historical boundary and invalid-target fixtures |
 | PoW header-chain & fork choice | 16, 17 | `headerChainVerifyBatch`, `headerChainCompareFork` | `bendbsv_header_chain_verify_batch`, `bendbsv_header_chain_compare_fork` | BRC-9, Bitcoin PoW | Mainnet blocks 0–3, competing-fork reorg & tie-break, C==JS parity |
+| Height-addressed SPV | 18 | `verifySpvAtHeights` | `bendbsv_verify_spv_at_heights` | BRC-9, BRC-62, BRC-74, BRC-95 | Shared multi-height, missing, conflicting, tampered, and reorg-replaced fixtures |
+| BEEF proof heights | 19 | `beefRequiredHeights` | `bendbsv_beef_required_heights` | BRC-62/74/95/96 | Checked V1/V2/Atomic input and deduplicated U64 heights |
+| BEEF merge and Atomic codec | 20�22 | `mergeBeef`, `decodeAtomicBeef`, `encodeAtomicBeef` | `bendbsv_beef_merge`, `bendbsv_atomic_beef_decode`, `bendbsv_atomic_beef_encode` | BRC-62/95/96 | Common checked wire parser and V2 encoding |
 | Cryptographic hashes | 3 | `hash`, `sha256`, `hash256`, `hash160`, `ripemd160` | `bendbsv_hash` | Bitcoin / BRC | Known test vectors, C==JS parity, buffer-size controls |
 | secp256k1 public key | 4 | `publicKeyFromPrivate` | `bendbsv_public_key_from_private` | secp256k1, BRC-3 | Generator & invalid-scalar controls, C==JS parity |
 | RFC 6979 low-S ECDSA | 5, 6 | `ecdsaSign`, `ecdsaVerify` | `bendbsv_ecdsa_sign`, `bendbsv_ecdsa_verify` | RFC 6979, BIP-62, BRC-3 | Roundtrip, wrong-key/tampered-digest controls, C==JS parity |
@@ -75,6 +79,7 @@ and per-clause assurance ledgers, see
 | `dataBytes` | `64,512` bytes | Upper bound on single message, hash, script, or BRC-77/78/AES-GCM payload |
 | `replyBytes` | `65,024` bytes | Upper bound on framed worker reply (`WST1` state + response + `EVS1`, within `u16` wire frame) |
 | `headers` | `256` headers | Maximum 80-byte block headers per SPV or header-chain branch |
+| `mainnetStateBytes` | `5,957` bytes | Maximum resumable mainnet difficulty state with 147 header samples |
 | `sequences` | `1,024` entries | Maximum explicit sequence terms per receipt check |
 | `scriptWork` | `4,096` steps | Bounded BSV Script interpreter work budget |
 | `buildSources` / `buildRecipients` | `64` each | Maximum funding sources and recipient outputs per `buildTx` call |

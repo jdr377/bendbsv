@@ -19,9 +19,13 @@ import ../../pkgs/script/interpreter.bend as Engine
 import ../../pkgs/transactions/outpoint.bend as Outpoint
 import ../../pkgs/transactions/tx_bytes.bend as Tx
 import ../../pkgs/transactions/beef_validate.bend as Graph
+import ../../pkgs/transactions/beef_wire.bend as BeefWire
+import ../../pkgs/transactions/atomic_beef.bend as Atomic
+import ../../pkgs/transactions/beef_ops.bend as BeefOps
 import ../../pkgs/merkle/spv.bend as Spv
 import ../../pkgs/merkle/spv_package.bend as Package
 import ../../pkgs/merkle/header_chain.bend as HeaderChain
+import ../../pkgs/merkle/mainnet_difficulty.bend as Mainnet
 import ../../pkgs/wallet/coin_select_v1.bend as Candidates
 import ../../pkgs/wallet/tx_builder.bend as TxBuilder
 import ../../cli/verify_core.bend as Verify
@@ -54,6 +58,7 @@ import ../../cli/verify_core.bend as Verify
 #   26 = LOW_S_REQUIRED
 #   28 = INSUFFICIENT_FUNDS
 #   29 = INVALID_FORMAT
+#   39 = INVALID_DIFFICULTY
 
 def ok_bytes(payload: +List<U32>) -> +List<U32>:
   0 <> payload
@@ -872,6 +877,110 @@ def op_header_chain_verify_batch(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
+# OP 23: resume a mainnet difficulty batch from an authenticated state.
+# State wire layout: 72-byte tip, version byte, epoch timestamp (LE), and
+# newest-first records of timestamp (LE), nBits (LE), cumulative work (BE).
+def mainnet_encode_samples(history: +List<Mainnet.Sample>) -> +List<U32>:
+  match history:
+    case Nil{}:
+      []
+    case Mainnet.Sample{time, bits, work} <> rest:
+      row = List.append(&2, U32, u32_le(time), u32_le(bits))
+      tail = List.append(&2, U32, HeaderChain.u256_to_be_bytes(work), mainnet_encode_samples(rest))
+      List.append(&2, U32, row, tail)
+
+def mainnet_result(result: Result<&2, &2, Mainnet.DifficultyError, Mainnet.State>) -> +List<U32>:
+  match result:
+    case Fail{Mainnet.InvalidDifficulty{}}:
+      [39]
+    case Fail{Mainnet.MissingHistory{}}:
+      [29]
+    case Fail{Mainnet.InvalidChain{error}}:
+      header_chain_err(error)
+    case Done{Mainnet.State{tip, epoch, history}}:
+      data = List.append(&2, U32, u32_le(epoch), mainnet_encode_samples(history))
+      ok_bytes(List.append(&2, U32, encode_chain_tip(tip), 1 <> data))
+
+def mainnet_decode_sample(time: U32, bits: U32, work: Maybe<HeaderChain.U256>, tail: Maybe<&2, +List<Mainnet.Sample>>) -> Maybe<&2, +List<Mainnet.Sample>>:
+  match work tail:
+    case Some{total} Some{rest}:
+      Some{Mainnet.Sample{time, bits, total} <> rest}
+    case _ _:
+      None{}
+
+def mainnet_decode_samples(n: Nat, bytes: +List<U32>) -> Maybe<&2, +List<Mainnet.Sample>>:
+  match n:
+    case 0n:
+      match bytes:
+        case Nil{}:
+          Some{[]}
+        case _:
+          None{}
+    case 1n+k:
+      match bytes:
+        case t0 <> t1 <> t2 <> t3 <> b0 <> b1 <> b2 <> b3 <> +tail:
+          time = U64.reasm_word(t0, t1, t2, t3)
+          bits = U64.reasm_word(b0, b1, b2, b3)
+          work = HeaderChain.u256_from_be_bytes(List.take(&2, U32, tail, 32n))
+          mainnet_decode_sample(time, bits, work, mainnet_decode_samples(k, List.drop(&2, U32, tail, 32n)))
+        case _:
+          None{}
+
+def mainnet_samples_count(saturated: Bool, lo: U32) -> Nat:
+  match saturated:
+    case True{}:
+      147n
+    case False{}:
+      U32.to_nat((lo + 1 : U32))
+
+def mainnet_count(height: U64.U64) -> Nat:
+  match height:
+    case U64.U64{+lo, hi}:
+      mainnet_samples_count(U32.is_lt(0, hi) || U32.is_le(146, lo), lo)
+
+def mainnet_history_ok(state: Mainnet.State, headers: +List<+List<U32>>, matches: Bool) -> +List<U32>:
+  match matches:
+    case False{}:
+      [29]
+    case True{}:
+      mainnet_result(Mainnet.extend_batch(state, headers))
+
+def mainnet_decoded_history(+tip: HeaderChain.ChainTip, epoch: U32, history: Maybe<&2, +List<Mainnet.Sample>>, headers: +List<+List<U32>>) -> +List<U32>:
+  match history:
+    case Some{Mainnet.Sample{time, bits, +work} <> tail}:
+      same = HeaderChain.eq_u256(work, HeaderChain.tip_work(tip))
+      mainnet_history_ok(Mainnet.State{tip, epoch, Mainnet.Sample{time, bits, work} <> tail}, headers, same)
+    case _:
+      [29]
+
+def mainnet_decode_epoch(tip: HeaderChain.ChainTip, count: Nat, suffix: +List<U32>, headers: +List<+List<U32>>) -> +List<U32>:
+  match suffix:
+    case 1 <> e0 <> e1 <> e2 <> e3 <> tail:
+      mainnet_decoded_history(tip, U64.reasm_word(e0, e1, e2, e3), mainnet_decode_samples(count, tail), headers)
+    case _:
+      [29]
+
+def mainnet_decode_tip(height: Maybe<U64.U64>, id: +List<U32>, work: Maybe<HeaderChain.U256>, suffix: +List<U32>, headers: +List<+List<U32>>) -> +List<U32>:
+  match height work:
+    case Some{+h} Some{total}:
+      mainnet_decode_epoch(HeaderChain.ChainTip{h, id, total}, mainnet_count(h), suffix, headers)
+    case _ _:
+      [29]
+
+def mainnet_from_state(+bytes: +List<U32>, headers: +List<+List<U32>>) -> +List<U32>:
+  match bytes:
+    case Nil{}:
+      mainnet_result(Mainnet.extend_batch(Mainnet.genesis(), headers))
+    case _:
+      mainnet_decode_tip(U64.from_le_bytes(List.take(&2, U32, bytes, 8n)), List.take(&2, U32, List.drop(&2, U32, bytes, 8n), 32n), HeaderChain.u256_from_be_bytes(List.take(&2, U32, List.drop(&2, U32, bytes, 40n), 32n)), List.drop(&2, U32, bytes, 72n), headers)
+
+def op_mainnet_difficulty(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case state <> headers:
+      mainnet_from_state(state, headers)
+    case _:
+      [1]
+
 type SplitHeaders is Data:
   SplitHeaders{taken: +List<+List<U32>>, rest: +List<+List<U32>>}
 
@@ -947,14 +1056,173 @@ def op_verify_spv(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
-def dispatch_op.ext(b16: Bool, b17: Bool, args: +List<+List<U32>>) -> +List<U32>:
+def canonical_record(height: Maybe<U64.U64>, id: +List<U32>, header: Result<&2, &2, Spv.SpvError, Spv.BlockHeader>, rest: Maybe<&2, +List<Spv.CanonicalHeader>>) -> Maybe<&2, +List<Spv.CanonicalHeader>>:
+  match height header rest:
+    case Some{h} Done{value} Some{tail}:
+      Some{Spv.CanonicalHeader{h, id, value} <> tail}
+    case _ _ _:
+      None{}
+
+def canonical_records(fields: +List<+List<U32>>) -> Maybe<&2, +List<Spv.CanonicalHeader>>:
+  match fields:
+    case Nil{}:
+      Some{[]}
+    case height <> id <> header <> rest:
+      canonical_record(U64.from_le_bytes(height), id, Spv.parse_header(header), canonical_records(rest))
+    case _:
+      None{}
+
+def op_spv_at_heights.view(records: Maybe<&2, +List<Spv.CanonicalHeader>>, atomic: Bool, bytes: +List<U32>, policy: Package.PackagePolicy) -> +List<U32>:
+  match records:
+    case None{}:
+      [9]
+    case Some{entries}:
+      spv_view(atomic, bytes, Spv.canonical_view(entries), policy)
+
+def op_spv_at_heights.fields(meta: +List<U32>, fee: Maybe<U64.U64>, height: Maybe<U64.U64>, mtp: Maybe<U64.U64>, bytes: +List<U32>, entries: +List<+List<U32>>) -> +List<U32>:
+  match meta fee height mtp:
+    case [mode, has_finality, flags, budget_lo, budget_hi] Some{min_fee} Some{final_height} Some{final_mtp}:
+      budget = U32.to_nat(U64.reasm_word(budget_lo, budget_hi, 0, 0))
+      policy = Verify.spv_spend_policy(flags, budget, min_fee, U32.is_eq(has_finality, 1), final_height, final_mtp)
+      op_spv_at_heights.view(canonical_records(entries), U32.is_eq(mode, 1), bytes, policy)
+    case _ _ _ _:
+      [1]
+
+def op_spv_at_heights(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case bytes <> meta <> fee <> height <> mtp <> records:
+      op_spv_at_heights.fields(meta, U64.from_le_bytes(fee), U64.from_le_bytes(height), U64.from_le_bytes(mtp), bytes, records)
+    case _:
+      [1]
+
+def encode_proof_heights(heights: +List<U64.U64>) -> +List<U32>:
+  match heights:
+    case Nil{}:
+      []
+    case h <> rest:
+      List.append(&2, U32, U64.to_le_bytes(h), encode_proof_heights(rest))
+
+def op_beef_heights.result(result: Result<&2, &2, Package.PackageError, +List<U64.U64>>) -> +List<U32>:
+  match result:
+    case Done{heights}:
+      ok_bytes(encode_proof_heights(heights))
+    case Fail{error}:
+      receipt_error(error)
+
+def op_beef_heights(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [bytes]:
+      op_beef_heights.result(Package.required_header_heights(bytes))
+    case _:
+      [1]
+
+def beef_v1_to_v2(parsed: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV1>) -> Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>:
+  match parsed:
+    case Done{v1}:
+      Done{Graph.project_v1(v1)}
+    case Fail{error}:
+      Fail{error}
+
+def read_bare_beef(+bytes: +List<U32>) -> Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>:
+  match bytes:
+    case Con{1, Con{0, Con{190, Con{239, _}}}}:
+      beef_v1_to_v2(BeefWire.deserialize_checked(bytes))
+    case _:
+      BeefWire.deserialize_v2_checked(bytes)
+
+# The result length is a structural byte count. Stop at the ABI's reply limit.
+def beef_reply_fits(bytes: +List<U32>, +remaining: U32, empty: Bool) -> Bool:
+  match bytes empty:
+    case Nil{} _:
+      True{}
+    case _ True{}:
+      False{}
+    case _ <> tail False{}:
+      +next = U32.sub(remaining, 1)
+      beef_reply_fits(tail, next, U32.is_eq(next, 0))
+
+def beef_reply.checked(fits: Bool, bytes: +List<U32>) -> +List<U32>:
+  match fits:
+    case True{}:
+      ok_bytes(bytes)
+    case False{}:
+      [17]
+
+def beef_reply(+bytes: +List<U32>) -> +List<U32>:
+  beef_reply.checked(beef_reply_fits(bytes, 65024, False{}), bytes)
+
+def op_beef_merge.result(result: Result<&2, &2, BeefOps.MergeError, BeefWire.BeefV2>) -> +List<U32>:
+  match result:
+    case Done{beef}:
+      beef_reply(BeefWire.serialize_v2(beef))
+    case Fail{_}:
+      [9]
+
+def op_beef_merge.combine(left: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>, right: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> +List<U32>:
+  match left right:
+    case Done{a} Done{b}:
+      op_beef_merge.result(BeefOps.merge_components(a, b))
+    case _ _:
+      [9]
+
+def op_beef_merge(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [left, right]:
+      op_beef_merge.combine(read_bare_beef(left), read_bare_beef(right))
+    case _:
+      [1]
+
+def op_atomic_decode.result(parsed: Result<&2, &2, Atomic.AtomicError, Atomic.AtomicParts>) -> +List<U32>:
+  match parsed:
+    case Done{Atomic.AtomicParts{subject, beef}}:
+      beef_reply(List.append(&2, U32, subject, BeefWire.serialize_v2(beef)))
+    case Fail{_}:
+      [9]
+
+def op_atomic_decode(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [bytes]:
+      op_atomic_decode.result(Atomic.atomic_parse(bytes))
+    case _:
+      [1]
+
+def op_atomic_encode.result(subject: +List<U32>, parsed: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> +List<U32>:
+  match parsed:
+    case Done{beef}:
+      beef_reply(Atomic.atomic_serialize(subject, beef))
+    case Fail{_}:
+      [9]
+
+def op_atomic_encode(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [subject, bare]:
+      op_atomic_encode.result(subject, read_bare_beef(bare))
+    case _:
+      [1]
+
+def dispatch_op.beef(b18: Bool, b19: Bool, b20: Bool, b21: Bool, b22: Bool, args: +List<+List<U32>>) -> +List<U32>:
+  match b18 b19 b20 b21 b22:
+    case True{} _ _ _ _:
+      op_spv_at_heights(args)
+    case _ True{} _ _ _:
+      op_beef_heights(args)
+    case _ _ True{} _ _:
+      op_beef_merge(args)
+    case _ _ _ True{} _:
+      op_atomic_decode(args)
+    case _ _ _ _ True{}:
+      op_atomic_encode(args)
+    case _ _ _ _ _:
+      [7]
+
+def dispatch_op.ext(b16: Bool, b17: Bool, +op: U32, args: +List<+List<U32>>) -> +List<U32>:
   match b16 b17:
     case True{} _:
       op_header_chain_verify_batch(args)
     case _ True{}:
       op_header_chain_compare_fork(args)
     case _ _:
-      [7]
+      dispatch_op.beef(U32.is_eq(op, 18), U32.is_eq(op, 19), U32.is_eq(op, 20), U32.is_eq(op, 21), U32.is_eq(op, 22), args)
 
 def dispatch_op.hi(b9: Bool, b10: Bool, b11: Bool, b12: Bool, b13: Bool, b14: Bool, b15: Bool, +op: U32, args: +List<+List<U32>>) -> +List<U32>:
   match b9 b10 b11 b12 b13 b14 b15:
@@ -973,7 +1241,7 @@ def dispatch_op.hi(b9: Bool, b10: Bool, b11: Bool, b12: Bool, b13: Bool, b14: Bo
     case _ _ _ _ _ _ True{}:
       op_verify_spv(args)
     case _ _ _ _ _ _ _:
-      dispatch_op.ext(U32.is_eq(op, 16), U32.is_eq(op, 17), args)
+      dispatch_op.ext(U32.is_eq(op, 16), U32.is_eq(op, 17), op, args)
 
 def dispatch_op.lo(b3: Bool, b4: Bool, b5: Bool, b6: Bool, b7: Bool, b8: Bool, +op: U32, args: +List<+List<U32>>) -> +List<U32>:
   match b3 b4 b5 b6 b7 b8:
@@ -992,8 +1260,15 @@ def dispatch_op.lo(b3: Bool, b4: Bool, b5: Bool, b6: Bool, b7: Bool, b8: Bool, +
     case _ _ _ _ _ _:
       dispatch_op.hi(U32.is_eq(op, 9), U32.is_eq(op, 10), U32.is_eq(op, 11), U32.is_eq(op, 12), U32.is_eq(op, 13), U32.is_eq(op, 14), U32.is_eq(op, 15), op, args)
 
+def dispatch_op.mainnet(+op: U32, args: +List<+List<U32>>, mainnet: Bool) -> +List<U32>:
+  match mainnet:
+    case True{}:
+      op_mainnet_difficulty(args)
+    case False{}:
+      dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
+
 def dispatch_op(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
-  dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
+  dispatch_op.mainnet(op, args, U32.is_eq(op, 23))
 
 def consumer_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:

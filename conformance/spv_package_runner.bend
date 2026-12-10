@@ -1,9 +1,16 @@
 import Base
+import ../pkgs/primitives/u64.bend as U64
 import ../pkgs/merkle/spv.bend as Spv
 import ../pkgs/merkle/spv_package.bend as Package
 
 def parse_header(bytes: +List<U32>) -> Result<&2, &2, Spv.SpvError, Spv.BlockHeader>:
   Spv.parse_header(bytes)
+
+def canonical_view(entries: +List<Spv.CanonicalHeader>) -> Maybe<Spv.ChainView>:
+  Spv.canonical_view(entries)
+
+def required_header_heights(bytes: +List<U32>) -> Result<&2, &2, Package.PackageError, +List<U64.U64>>:
+  Package.required_header_heights(bytes)
 
 def verify(atomic: Bool, bytes: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy) -> Result<&2, &2, Package.PackageError, Package.PackageResult>:
   match atomic:

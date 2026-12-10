@@ -88,7 +88,11 @@ def u64(value):
 def compact(value):
     if value < 253:
         return bytes([value])
-    return b"\xfd" + struct.pack("<H", value)
+    if value <= 0xffff:
+        return b"\xfd" + struct.pack("<H", value)
+    if value <= 0xffffffff:
+        return b"\xfe" + struct.pack("<I", value)
+    return b"\xff" + struct.pack("<Q", value)
 
 def field(value):
     return compact(len(value)) + value
@@ -138,8 +142,8 @@ def sign_spend(inputs, outputs, sources, forms, scopes, locktime=0):
         result.append((prev, vout, unlocking, seq))
     return result
 
-def bump(funded, sibling):
-    return compact(1000) + bytes([1, 2, 0, 2]) + dsha(funded) + bytes([1, 0]) + sibling
+def bump(funded, sibling, height=1000):
+    return compact(height) + bytes([1, 2, 0, 2]) + dsha(funded) + bytes([1, 0]) + sibling
 
 def header(root, valid, first_nonce=0):
     bits = 0x207fffff
@@ -446,6 +450,91 @@ add_case(
     dict(policy, budget=20), {"txid": dsha(op_true_spend).hex(), "total_fee": str(5000 - 4999)},
     "Exact original OP_TRUE law: pinned synthetic height-1000 anchor, 20-step budget, and one-satoshi fee.",
 )
+
+def add_heights_case(name, pkg, expected_out, note):
+    cases.append({
+        "id": name, "profile": "required-header-heights", "bytes": pkg.hex(),
+        "expected": expected_out, "source": {
+            "protocols": "BRC-62/95/96 and BRC-74",
+            "oracle": "Independent Python wire serialization and U64 CompactSize encoding",
+            "note": note,
+        },
+    })
+
+
+# Package inspection must not assume a single BUMP, wire order or U32 heights.
+wide_height = (1 << 32) + 9
+height_bumps = bump(fund, sibling, wide_height) + bump(mid, sibling) + bump(fund, sibling, wide_height)
+height_records_v2 = b"\x02\x01\x00" + fund + b"\x01\x01" + mid
+height_records_v1 = b"\x02" + fund + b"\x01\x00" + mid + b"\x01\x01"
+heights_v1 = bytes.fromhex("0100beef03") + height_bumps + height_records_v1
+heights_v2 = bytes.fromhex("0200beef03") + height_bumps + height_records_v2
+ordered_heights = {"heights": ["1000", str(wide_height)]}
+for version, pkg in ((1, heights_v1), (2, heights_v2)):
+    add_heights_case(f"spv-proof-heights-beef-v{version}", pkg, ordered_heights,
+                     "Widely separated proof heights in reverse order, with a repeated height.")
+    add_heights_case(f"spv-proof-heights-atomic-v{version}", atomic(pkg, mid), ordered_heights,
+                     "The Atomic wrapper preserves the deduplicated heights of either BEEF version.")
+add_heights_case("spv-proof-heights-truncated-beef", heights_v2[:-1], {"error": "WireFailure"},
+                 "A partial transaction after a complete BUMP list must fail.")
+add_heights_case("spv-proof-heights-truncated-atomic", atomic(heights_v2[:-1], mid),
+                 {"error": "AtomicFailure"}, "The Atomic wrapper does not admit a partial inner BEEF.")
+add_heights_case("spv-proof-heights-no-bumps", bytes.fromhex("0200beef000100") + fund,
+                 {"heights": []}, "An envelope with no declared BUMPs requests no headers.")
+
+# Two independent mined ancestors far apart and a transaction spending both.
+# The proof headers are caller-authenticated at their own heights.
+old_height, recent_height = 1000, 950000
+recent_fund = raw_tx([(bytes(32), 0xffffffff, bytes.fromhex("0102"), 0xffffffff)], [(6000, b"\x51")])
+multi_spend = raw_tx([
+    (dsha(op_true_fund), 0, b"", 0xffffffff),
+    (dsha(recent_fund), 0, b"", 0xffffffff),
+], [(10980, b"\x51")])
+old_bump = bump(op_true_fund, bytes(32), old_height)
+recent_bump = bump(recent_fund, sibling, recent_height)
+recent_root = dsha(dsha(recent_fund) + sibling)
+recent_header = header(recent_root, True)
+reorg_header = header(dsha(b"replacement canonical block"), True)
+
+
+def canonical_record(height, payload):
+    return {"height": str(height), "id": dsha(payload).hex(), "header": payload.hex()}
+
+
+old_record = canonical_record(old_height, op_true_header)
+recent_record = canonical_record(recent_height, recent_header)
+canonical_records = [old_record, recent_record]
+multi_records = b"\x03\x01\x00" + op_true_fund + b"\x01\x01" + recent_fund + b"\x00" + multi_spend
+multi_prefix = bytes.fromhex("0200beef02")
+multi_beef = multi_prefix + old_bump + recent_bump + multi_records
+multi_result = {"txid": dsha(multi_spend).hex(), "total_fee": "20"}
+
+
+def sparse_case(name, mode, pkg, records, expected_out, note):
+    add_case(name, mode, pkg, {"canonical_headers": records}, dict(policy, budget=20), expected_out, note)
+
+
+sparse_case("spv-sparse-signed-beef", "beef", multi_beef, canonical_records, multi_result,
+            "Two independently anchored ancestors, separated by 949000 blocks, feed one unmined spend.")
+sparse_case("spv-sparse-signed-atomic", "atomic", atomic(multi_beef, multi_spend), canonical_records, multi_result,
+            "The same package also checks as a closed Atomic BEEF.")
+sparse_case("spv-sparse-absent-ancestral-header", "beef", multi_beef, [recent_record],
+            {"error": "GraphFailure/Spv/UnknownHeight"}, "An authenticated recent block cannot cover the missing old ancestor.")
+sparse_case("spv-sparse-tampered-later-bump", "atomic",
+            atomic(multi_prefix + old_bump + bump(recent_fund, changed_sibling, recent_height) + multi_records, multi_spend),
+            canonical_records, {"error": "GraphFailure/Spv/RootMismatch"}, "Corrupt only the second BUMP.")
+sparse_case("spv-sparse-stale-header-id", "beef", multi_beef,
+            [old_record, dict(recent_record, id=dsha(reorg_header).hex())],
+            {"error": "GraphFailure/Spv/AnchorMismatch"}, "The raw previous header cannot satisfy the replacement block ID.")
+sparse_case("spv-sparse-reorg-replaced-root", "beef", multi_beef,
+            [old_record, canonical_record(recent_height, reorg_header)],
+            {"error": "GraphFailure/Spv/RootMismatch"}, "The old proof cannot match the new canonical block's root.")
+sparse_case("spv-sparse-conflicting-header-height", "beef", multi_beef,
+            [old_record, recent_record, canonical_record(recent_height, reorg_header)],
+            {"error": "InvalidCanonicalView"}, "Two competing references at one height make the view invalid.")
+sparse_case("spv-sparse-unordered-header-heights", "beef", multi_beef,
+            [recent_record, old_record], {"error": "InvalidCanonicalView"},
+            "The height-addressed view requires a deterministic increasing order.")
 
 target = Path(__file__).with_name("fixtures.jsonl")
 target.parent.mkdir(parents=True, exist_ok=True)

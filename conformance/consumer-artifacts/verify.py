@@ -12,6 +12,9 @@ import subprocess
 import sys
 import tempfile
 
+from difficulty_fixtures import write_inputs as write_difficulty_inputs
+from m3_fixtures import write_inputs as write_m3_inputs
+
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -272,10 +275,16 @@ def main():
         for filename in (
             "external.c", "external.mjs", "fault.c",
             "wave1_c.c", "wave1_js.mjs",
+            "m3_c.c", "m3_js.mjs",
+            "difficulty_c.c", "difficulty_js.mjs",
             "wave2_c.c", "wave2_js.mjs", "wave2_wallet_e2e.mjs",
             "session_fault.c", "wave4_session_c.c",
         ):
             shutil.copy2(HERE / filename, app / filename)
+        m3_ids = write_m3_inputs(RECEIPTS, app)
+        difficulty_ids = write_difficulty_inputs(
+            HERE.parent / "fixtures/mainnet-difficulty/mainnet-difficulty.json", app,
+        )
         (app / "cases.h").write_text(c_fixture_source(rows), encoding="utf-8")
         (app / "cases.json").write_text(json.dumps(rows), encoding="utf-8")
 
@@ -283,7 +292,9 @@ def main():
         symbols = run(app, "consumer-archive-symbols", "nm", "-g", "--defined-only", archive)
         base_ops = (
             "inspect_raw_tx", "verify_receipt", "verify_spv",
-            "header_chain_verify_batch", "header_chain_compare_fork",
+            "verify_spv_at_heights", "beef_required_heights", "beef_merge",
+            "atomic_beef_decode", "atomic_beef_encode",
+            "header_chain_verify_batch", "header_chain_compare_fork", "header_chain_verify_mainnet_batch",
             "hash", "public_key_from_private",
             "ecdsa_sign", "ecdsa_verify",
             "brc42_derive_private", "brc42_derive_public",
@@ -340,6 +351,24 @@ def main():
         )
         assert len(wave1_c_out.splitlines()) >= 22, wave1_c_out
 
+        run(app, "m3-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", native / "include", app / "m3_c.c", archive, "-pthread", "-o", app / "m3_c")
+        m3_c = run(app, "m3-c-cases", app / "m3_c", worker)
+        m3_paths = [app / "m3_js.mjs", javascript / "index.mjs", app / "m3_cases.json"]
+        if args.wsl_node:
+            m3_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in m3_paths]
+        m3_js = run(app, "m3-js-cases", node, *m3_paths)
+        assert m3_c.splitlines() == m3_js.splitlines() == m3_ids, (m3_c, m3_js)
+
+        run(app, "difficulty-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", native / "include", app / "difficulty_c.c", archive, "-pthread", "-o", app / "difficulty_c")
+        difficulty_c = run(app, "difficulty-c-cases", app / "difficulty_c", worker)
+        difficulty_paths = [app / "difficulty_js.mjs", javascript / "index.mjs", app / "mainnet-difficulty.json"]
+        if args.wsl_node:
+            difficulty_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in difficulty_paths]
+        difficulty_js = run(app, "difficulty-js-cases", node, *difficulty_paths)
+        assert difficulty_c.splitlines() == difficulty_js.splitlines() == difficulty_ids, (difficulty_c, difficulty_js)
+
         wallet_worker = native / "libexec/bendbsv-wallet-worker"
         run(app, "wave2-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", native / "include", app / "wave2_c.c", archive, "-pthread", "-o", app / "wave2_c")
@@ -386,6 +415,7 @@ def main():
         print(c_output, end="")
         print(json.dumps({
             "fixture_ids": list(expected), "wsl_node": bool(args.wsl_node),
+            "mainnet_difficulty_ids": difficulty_ids,
             "fixture_source_sha256": hashlib.sha256(RECEIPTS.read_bytes()).hexdigest(),
             "parity_sha256": hashlib.sha256(c_output.encode()).hexdigest(),
         }))

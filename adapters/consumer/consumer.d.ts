@@ -6,6 +6,7 @@ export declare const limits: Readonly<{
   dataBytes: number;
   replyBytes: number;
   headers: number;
+  mainnetStateBytes: number;
   sequences: number;
   scriptWork: number;
   buildSources: number;
@@ -66,7 +67,8 @@ export type ConsumerErrorStatus =
   | 'low-s-required'
   | 'buffer-too-small'
   | 'insufficient-funds'
-  | 'invalid-format';
+  | 'invalid-format'
+  | 'invalid-difficulty';
 
 export type ConsumerFailure = { status: ConsumerErrorStatus };
 
@@ -122,6 +124,15 @@ export interface SpvOptions {
   finality?: FinalityContext | null;
 }
 
+export interface CanonicalHeader extends ChainAnchor {
+  header: Uint8Array;
+}
+
+/** Headers from one authenticated canonical snapshot in strictly increasing height order. */
+export interface SparseSpvOptions extends Omit<SpvOptions, 'baseHeight' | 'anchor' | 'headers'> {
+  headers: CanonicalHeader[];
+}
+
 export interface ReceiptOptions extends SpvOptions {
   terms?: PaymentTerms | null;
 }
@@ -169,6 +180,18 @@ export interface BuildTxRequest {
 export declare function inspectRawTx(raw: Uint8Array): ConsumerResult<{ txid: Uint8Array; amountLE: Uint8Array }>;
 export declare function verifyReceipt(bytes: Uint8Array, options: ReceiptOptions): ConsumerResult<{ txid: Uint8Array; subjectFeeLE: Uint8Array }>;
 export declare function verifySpv(bytes: Uint8Array, options: SpvOptions): ConsumerResult<{ txid: Uint8Array; totalFeeLE: Uint8Array }>;
+export declare function verifySpvAtHeights(bytes: Uint8Array, options: SparseSpvOptions): ConsumerResult<{ txid: Uint8Array; totalFeeLE: Uint8Array }>;
+export declare function beefRequiredHeights(bytes: Uint8Array): ConsumerResult<{ heights: bigint[] }>;
+export declare function mergeBeef(left: Uint8Array, right: Uint8Array): ConsumerResult<{ beef: Uint8Array }>;
+export declare function decodeAtomicBeef(bytes: Uint8Array): ConsumerResult<{ subjectTxid: Uint8Array; beef: Uint8Array }>;
+export declare function encodeAtomicBeef(subjectTxid: Uint8Array, beef: Uint8Array): ConsumerResult<{ atomicBeef: Uint8Array }>;
+/** Use empty state to start at genesis. Resume only with authenticated state
+ * produced by this verifier for the parent branch. */
+export declare function headerChainVerifyMainnetBatch(state: Uint8Array, headers: Uint8Array[]): ConsumerResult<{
+  tip: ChainTip;
+  state: Uint8Array;
+}>;
+
 export declare function headerChainVerifyBatch(tip: ChainTip, headers: Uint8Array[]): ConsumerResult<{
   tip: ChainTip;
   addedCount: bigint;

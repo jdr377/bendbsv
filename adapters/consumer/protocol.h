@@ -24,6 +24,12 @@ enum {
     OP_SPV = 15,
     OP_HEADER_CHAIN_VERIFY_BATCH = 16,
     OP_HEADER_CHAIN_COMPARE_FORK = 17,
+    OP_SPV_AT_HEIGHTS = 18,
+    OP_BEEF_HEIGHTS = 19,
+    OP_BEEF_MERGE = 20,
+    OP_ATOMIC_DECODE = 21,
+    OP_ATOMIC_ENCODE = 22,
+    OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH = 23,
     OP_BRC43 = 32,
     OP_BRC77_SIGN = 33,
     OP_BRC77_VERIFY = 34,
@@ -39,6 +45,8 @@ enum {
 enum {
     RECEIPT_FIELDS = 9,
     SPV_FIELDS = 8,
+    SPARSE_SPV_FIELDS = 5,
+    SPARSE_HEADER_FIELDS = 3,
     HC_BATCH_BASE_FIELDS = 3,
     HC_FORK_BASE_FIELDS = 4,
     WALLET_CREATE_FIELDS = 12,
@@ -89,7 +97,7 @@ static inline int frame_valid(const uint8_t *in, uint8_t op) {
 }
 
 static inline int valid_op(uint8_t op) {
-    return op >= RAW && op <= OP_HEADER_CHAIN_COMPARE_FORK;
+    return op >= RAW && op <= OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH;
 }
 
 static inline int valid_wallet_op(uint8_t op) {
@@ -102,8 +110,10 @@ static inline int domain_status(uint8_t op, uint8_t code) {
         return 1;
     if (op == RAW)
         return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_NO_OUTPUT;
-    if (op == RECEIPT || op == OP_SPV)
+    if (op == RECEIPT || op == OP_SPV || op == OP_SPV_AT_HEIGHTS || op == OP_BEEF_HEIGHTS)
         return code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY;
+    if (op >= OP_BEEF_MERGE && op <= OP_ATOMIC_ENCODE)
+        return code == BENDBSV_INVALID_RECEIPT;
     if (op == OP_HASH || op == OP_HMAC)
         return code == BENDBSV_BAD_BYTE;
     if (op == OP_PUBKEY || op == OP_ECDSA_SIGN || op == OP_BRC42)
@@ -118,7 +128,10 @@ static inline int domain_status(uint8_t op, uint8_t code) {
         return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_UNSUPPORTED;
     if (op == OP_BUILD_TX)
         return code == BENDBSV_INSUFFICIENT_FUNDS;
-    if (op == OP_HEADER_CHAIN_VERIFY_BATCH || op == OP_HEADER_CHAIN_COMPARE_FORK)
+    if (op == OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH && code == BENDBSV_INVALID_DIFFICULTY)
+        return 1;
+    if (op == OP_HEADER_CHAIN_VERIFY_BATCH || op == OP_HEADER_CHAIN_COMPARE_FORK
+        || op == OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH)
         return code == BENDBSV_TRUNCATED || code == BENDBSV_TRAILING
             || code == BENDBSV_INVALID_RECEIPT || code == BENDBSV_CRYPTO_INVALID
             || code == BENDBSV_INVALID_FORMAT;

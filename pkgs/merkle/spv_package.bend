@@ -1,5 +1,6 @@
 import Base
 import ./spv.bend as Spv
+import ./bump_wire.bend as BumpWire
 import ../primitives/u64.bend as U64
 import ../transactions/tx_bytes.bend as Tx
 import ../transactions/outpoint.bend as Prevout
@@ -423,6 +424,68 @@ def verify_beef_spv(+bytes: +List<U32>, view: Spv.ChainView, policy: PackagePoli
       verify_v1_wire(Wire.deserialize_checked(bytes), view, policy)
     case _:
       verify_v2_wire(Wire.deserialize_v2_checked(bytes), view, policy)
+
+# Return a deterministic, deduplicated set of BUMP heights for the host's
+# canonical header lookup. The checked wire parsers reject malformed packages.
+# The resulting heights only describe the envelope. Proof, anchor, graph and
+# Script checks still run through the package verifier.
+def compare_first_bump_height(height: U64.U64, heights: +List<U64.U64>) -> Cmp:
+  match heights:
+    case Nil{}:
+      LT{}
+    case head <> _:
+      U64.cmp_u64(height, head)
+
+def insert_bump_height.go(+height: U64.U64, heights: +List<U64.U64>, order: Cmp) -> +List<U64.U64>:
+  match heights order:
+    case Nil{} _:
+      [height]
+    case head <> rest LT{}:
+      height <> head <> rest
+    case head <> rest EQ{}:
+      head <> rest
+    case head <> +rest GT{}:
+      head <> insert_bump_height.go(height, rest, compare_first_bump_height(height, rest))
+
+def insert_bump_height(+height: U64.U64, +heights: +List<U64.U64>) -> +List<U64.U64>:
+  insert_bump_height.go(height, heights, compare_first_bump_height(height, heights))
+
+def collect_bump_heights(bumps: +List<BumpWire.Bump>, heights: +List<U64.U64>) -> +List<U64.U64>:
+  match bumps:
+    case Nil{}:
+      heights
+    case BumpWire.Bump{height, _, _} <> rest:
+      collect_bump_heights(rest, insert_bump_height(height, heights))
+
+def proof_heights_v1(parsed: Result<&2, &2, Wire.BeefWireError, Wire.BeefV1>) -> Result<&2, &2, PackageError, +List<U64.U64>>:
+  match parsed:
+    case Fail{error}:
+      Fail{WireFailure{error}}
+    case Done{Wire.BeefV1{bumps, _}}:
+      Done{collect_bump_heights(bumps, [])}
+
+def proof_heights_v2(parsed: Result<&2, &2, Wire.BeefWireError, Wire.BeefV2>) -> Result<&2, &2, PackageError, +List<U64.U64>>:
+  match parsed:
+    case Fail{error}:
+      Fail{WireFailure{error}}
+    case Done{Wire.BeefV2{bumps, _}}:
+      Done{collect_bump_heights(bumps, [])}
+
+def proof_heights_atomic(parsed: Result<&2, &2, Atomic.AtomicError, Atomic.AtomicParts>) -> Result<&2, &2, PackageError, +List<U64.U64>>:
+  match parsed:
+    case Fail{error}:
+      Fail{AtomicFailure{error}}
+    case Done{Atomic.AtomicParts{_, Wire.BeefV2{bumps, _}}}:
+      Done{collect_bump_heights(bumps, [])}
+
+def required_header_heights(+bytes: +List<U32>) -> Result<&2, &2, PackageError, +List<U64.U64>>:
+  match bytes:
+    case Con{1, Con{1, Con{1, Con{1, _}}}}:
+      proof_heights_atomic(Atomic.atomic_parse(bytes))
+    case Con{1, Con{0, Con{190, Con{239, _}}}}:
+      proof_heights_v1(Wire.deserialize_checked(bytes))
+    case _:
+      proof_heights_v2(Wire.deserialize_v2_checked(bytes))
 
 def atomic_error(error: Atomic.AtomicError) -> PackageError:
   match error:

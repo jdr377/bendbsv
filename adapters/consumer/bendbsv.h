@@ -14,6 +14,7 @@ extern "C" {
 #define BENDBSV_MAX_DATA_BYTES 64512u
 #define BENDBSV_MAX_REPLY_BYTES 65024u
 #define BENDBSV_MAX_HEADERS 256u
+#define BENDBSV_MAX_MAINNET_STATE_BYTES 5957u
 #define BENDBSV_MAX_SEQUENCES 1024u
 #define BENDBSV_MAX_SCRIPT_WORK 4096u
 #define BENDBSV_MAX_BUILD_SOURCES 64u
@@ -59,7 +60,8 @@ enum {
     BENDBSV_INVALID_TRANSITION = 35,
     BENDBSV_BRC29_MISMATCH = 36,
     BENDBSV_PERMISSION_DENIED = 37,
-    BENDBSV_WRONG_RECIPIENT = 38
+    BENDBSV_WRONG_RECIPIENT = 38,
+    BENDBSV_INVALID_DIFFICULTY = 39
 };
 
 enum { BENDBSV_BEEF = 0, BENDBSV_ATOMIC_BEEF = 1 };
@@ -122,6 +124,26 @@ typedef struct {
     const uint8_t (*headers)[80];
     size_t header_count;
 } bendbsv_spv_options;
+
+/* Evidence from one caller-authenticated canonical chain snapshot.
+ * IDs use internal byte order. Supply strictly increasing, distinct heights. */
+typedef struct {
+    uint64_t height;
+    uint8_t id[32];
+    uint8_t header[80];
+} bendbsv_canonical_header;
+
+typedef struct {
+    uint8_t mode;
+    uint8_t script_flags;
+    uint8_t has_finality;
+    uint32_t script_work;
+    uint64_t minimum_fee;
+    uint64_t finality_height;
+    uint64_t finality_mtp;
+    const bendbsv_canonical_header *headers;
+    size_t header_count;
+} bendbsv_sparse_spv_options;
 
 typedef struct {
     uint8_t txid[32];  /* Wire-order prevout txid. */
@@ -217,6 +239,29 @@ bendbsv_status bendbsv_verify_spv(const char *worker, const uint8_t *pkg,
                                   size_t pkg_len,
                                   const bendbsv_spv_options *options,
                                   bendbsv_result *result);
+bendbsv_status bendbsv_verify_spv_at_heights(const char *worker, const uint8_t *pkg, size_t len,
+    const bendbsv_sparse_spv_options *options, bendbsv_result *result);
+bendbsv_status bendbsv_beef_required_heights(const char *worker, const uint8_t *pkg, size_t len,
+    uint64_t *heights, size_t capacity, size_t *height_count);
+bendbsv_status bendbsv_beef_merge(const char *worker, const uint8_t *left, size_t left_len,
+    const uint8_t *right, size_t right_len, uint8_t *out, size_t capacity, size_t *out_len);
+bendbsv_status bendbsv_atomic_beef_decode(const char *worker, const uint8_t *pkg, size_t len,
+    uint8_t subject[32], uint8_t *beef, size_t capacity, size_t *beef_len);
+bendbsv_status bendbsv_atomic_beef_encode(const char *worker, const uint8_t subject[32],
+    const uint8_t *beef, size_t len, uint8_t *out, size_t capacity, size_t *out_len);
+/* Opaque branch state produced by successful mainnet verification. Keep it in
+ * authenticated local storage. Pass NULL for genesis or resume from the state
+ * for the exact parent branch. State bytes from an untrusted peer are unsafe.
+ * next may alias prior. Neither output is modified when verification fails. */
+typedef struct {
+    size_t len;
+    uint8_t bytes[BENDBSV_MAX_MAINNET_STATE_BYTES];
+} bendbsv_mainnet_state;
+
+bendbsv_status bendbsv_header_chain_verify_mainnet_batch(const char *worker,
+    const bendbsv_mainnet_state *prior, const uint8_t (*headers)[80],
+    size_t count, bendbsv_chain_tip *tip, bendbsv_mainnet_state *next);
+
 bendbsv_status bendbsv_header_chain_verify_batch(const char *worker,
                                                  const bendbsv_chain_tip *tip,
                                                  const uint8_t (*headers)[80],
@@ -463,6 +508,20 @@ bendbsv_status bendbsv_session_verify_spv(bendbsv_session *session,
                                           const uint8_t *pkg, size_t pkg_len,
                                           const bendbsv_spv_options *options,
                                           bendbsv_result *result);
+bendbsv_status bendbsv_session_verify_spv_at_heights(bendbsv_session *session, const uint8_t *pkg, size_t len,
+    const bendbsv_sparse_spv_options *options, bendbsv_result *result);
+bendbsv_status bendbsv_session_beef_required_heights(bendbsv_session *session, const uint8_t *pkg, size_t len,
+    uint64_t *heights, size_t capacity, size_t *height_count);
+bendbsv_status bendbsv_session_beef_merge(bendbsv_session *session, const uint8_t *left, size_t left_len,
+    const uint8_t *right, size_t right_len, uint8_t *out, size_t capacity, size_t *out_len);
+bendbsv_status bendbsv_session_atomic_beef_decode(bendbsv_session *session, const uint8_t *pkg, size_t len,
+    uint8_t subject[32], uint8_t *beef, size_t capacity, size_t *beef_len);
+bendbsv_status bendbsv_session_atomic_beef_encode(bendbsv_session *session, const uint8_t subject[32],
+    const uint8_t *beef, size_t len, uint8_t *out, size_t capacity, size_t *out_len);
+bendbsv_status bendbsv_session_header_chain_verify_mainnet_batch(bendbsv_session *session,
+    const bendbsv_mainnet_state *prior, const uint8_t (*headers)[80],
+    size_t count, bendbsv_chain_tip *tip, bendbsv_mainnet_state *next);
+
 bendbsv_status bendbsv_session_header_chain_verify_batch(bendbsv_session *session,
                                                          const bendbsv_chain_tip *tip,
                                                          const uint8_t (*headers)[80],

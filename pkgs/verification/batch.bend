@@ -276,6 +276,8 @@ def index_chain.first_id(rd: Result<&2, &2, Spv.SpvError, +List<U32>>, anchor: S
 
 def index_chain_view(+view: Spv.ChainView, +strict_pow: Bool) -> Result<&2, &2, Spv.SpvError, IndexedChainContext>:
   match view:
+    case Spv.CanonicalChainView{_}:
+      Fail{Spv.UnknownHeight{}}
     case Spv.ChainView{anchor, base_height, headers}:
       match headers:
         case Nil{}:

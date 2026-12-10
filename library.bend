@@ -41,6 +41,7 @@ import ./pkgs/merkle/bump_ops.bend as BumpOps
 import ./pkgs/merkle/spv.bend as Spv
 import ./pkgs/merkle/spv_package.bend as SpvPackage
 import ./pkgs/merkle/header_chain.bend as HeaderChain
+import ./pkgs/merkle/mainnet_difficulty.bend as MainnetDifficulty
 import ./pkgs/merkle/stump_wire.bend as StumpWire
 import ./pkgs/merkle/tsc_wire.bend as TscWire
 import ./pkgs/merkle/tree.bend as MerkleTree
@@ -124,7 +125,7 @@ def library_version() -> U32:
 
 def capabilities() -> +List<Capability>:
   [
-    Capability{1, 9, "SPV wire, PoW header-chain, and bounded package spend verification (BRC-9, HeaderChain, SpvPackage)", Scope{1, 1, 1, 0}, True{}, "Spv, HeaderChain, SpvPackage, BumpValidate; exact 256-bit GetBlockProof cumulative work, incremental PoW header extension, most-work fork/reorg resolution, and bounded BEEF+PoW+Merkle+Script package checks with caller-trusted anchor (network header acquisition, difficulty schedule, fee-rate models, and BRC-8/mAPI remain host-adapter obligations)"},
+    Capability{1, 9, "SPV wire, PoW header-chain, and bounded package spend verification (BRC-9, HeaderChain, SpvPackage)", Scope{1, 1, 1, 0}, True{}, "Spv, HeaderChain, SpvPackage, BumpValidate; exact 256-bit GetBlockProof cumulative work, incremental PoW header extension, most-work fork/reorg resolution, and bounded BEEF+PoW+Merkle+Script package checks with caller-trusted anchor (network header acquisition, authenticated storage, fee-rate models, and BRC-8/mAPI remain host-adapter obligations)"},
     Capability{2, 10, "TSC wire codec with heights (BRC-10/11, wired)", Scope{1, 1, 2, 0}, True{}, "TscWire; height-tagged path rides BumpWire checked bytes"},
     Capability{3, 11, "TSC wire codec alias of the same delivered path", Scope{1, 1, 2, 0}, True{}, "same code paths as code 2; kept as a distinct descriptor for the conformance report"},
     Capability{4, 14, "Script binary, hex, and ASM formats (BRC-14)", Scope{1, 1, 2, 0}, True{}, "ScriptBin checked binary assembly/disassembly, Bytes hex conversion, and Asm BRC-106 text encode/decode (canonical OP_FALSE/OP_TRUE emission, alias acceptance); byte-exact"},
@@ -245,3 +246,9 @@ def example_asm_decode() -> Result<&2, &2, Asm.AsmError, +List<U32>>:
 
 def example_header_chain_genesis() -> HeaderChain.ChainTip:
   HeaderChain.genesis_tip()
+
+def mainnet_header_chain_genesis() -> MainnetDifficulty.State:
+  MainnetDifficulty.genesis()
+
+def mainnet_header_chain_extend(state: MainnetDifficulty.State, headers: +List<+List<U32>>) -> Result<&2, &2, MainnetDifficulty.DifficultyError, MainnetDifficulty.State>:
+  MainnetDifficulty.extend_batch(state, headers)

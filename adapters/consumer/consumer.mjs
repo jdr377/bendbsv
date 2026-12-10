@@ -7,6 +7,7 @@ export const limits = Object.freeze({
   dataBytes: 64512,
   replyBytes: 65024,
   headers: 256,
+  mainnetStateBytes: 5957,
   sequences: 1024,
   scriptWork: 4096,
   buildSources: 64,
@@ -38,6 +39,9 @@ const statuses = [
   'worker-start-failed', 'worker-failed', 'worker-protocol', 'worker-deadline', 'runtime-failed',
   'crypto-invalid', 'auth-failed', 'low-s-required', 'buffer-too-small',
   'insufficient-funds', 'invalid-format',
+  'duplicate-reference', 'unknown-reference', 'released-reference', 'outpoint-reserved',
+  'outpoint-not-spendable', 'invalid-transition', 'brc29-mismatch', 'permission-denied',
+  'wrong-recipient', 'invalid-difficulty',
 ];
 
 const OP_HASH = 3;
@@ -55,6 +59,12 @@ const OP_BUILD_TX = 14;
 const OP_SPV = 15;
 const OP_HEADER_CHAIN_VERIFY_BATCH = 16;
 const OP_HEADER_CHAIN_COMPARE_FORK = 17;
+const OP_SPV_AT_HEIGHTS = 18;
+const OP_BEEF_HEIGHTS = 19;
+const OP_BEEF_MERGE = 20;
+const OP_ATOMIC_DECODE = 21;
+const OP_ATOMIC_ENCODE = 22;
+const OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH = 23;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -103,7 +113,10 @@ function readU32LE(bytes, offset) {
 function domainStatusAllowed(op, code) {
   if (code === 1 || code === 7 || code === 17) return true;
   if (op === 1) return code >= 2 && code <= 8;
-  if (op === 2 || op === OP_SPV) return code >= 9 && code <= 18;
+  if (op === 2 || op === OP_SPV || op === OP_SPV_AT_HEIGHTS || op === OP_BEEF_HEIGHTS) {
+    return code >= 9 && code <= 18;
+  }
+  if (op >= OP_BEEF_MERGE && op <= OP_ATOMIC_ENCODE) return code === 9;
   if (op === OP_HASH || op === OP_HMAC) return code === 2;
   if (op === OP_PUBKEY || op === OP_ECDSA_SIGN || op === OP_BRC42) return code === 24;
   if (op === OP_ECDSA_VERIFY) return code === 24 || code === 26;
@@ -111,7 +124,9 @@ function domainStatusAllowed(op, code) {
   if (op === OP_HD || op === OP_SCRIPT) return code === 29;
   if (op === OP_SIGHASH) return code >= 2 && code <= 7;
   if (op === OP_BUILD_TX) return code === 28;
-  if (op === OP_HEADER_CHAIN_VERIFY_BATCH || op === OP_HEADER_CHAIN_COMPARE_FORK) {
+  if (op === OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH && code === 39) return true;
+  if (op === OP_HEADER_CHAIN_VERIFY_BATCH || op === OP_HEADER_CHAIN_COMPARE_FORK
+      || op === OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH) {
     return code === 3 || code === 4 || code === 9 || code === 24 || code === 29;
   }
   return false;
@@ -235,6 +250,61 @@ export function verifySpv(bytes, options) {
   return { status: 'ok', txid: r.payload.slice(0, 32), totalFeeLE: r.payload.slice(32) };
 }
 
+export function verifySpvAtHeights(bytes, options) {
+  if (!isBytes(bytes) || !options || typeof options !== 'object') return failed(1);
+  const { mode, headers, flags, scriptWork, minimumFee, finality = null } = options;
+  if ((mode !== 'beef' && mode !== 'atomic') || !Array.isArray(headers)
+      || !isU32(flags) || flags > 63 || !isU32(scriptWork) || !isU64(minimumFee)
+      || (finality !== null && (!isU64(finality.height) || !isU64(finality.medianTimePast)))) return failed(1);
+  if (bytes.length > limits.receiptBytes || headers.length > limits.headers
+      || scriptWork > limits.scriptWork) return failed(17);
+  const meta = new Uint8Array(5);
+  meta.set([Number(mode === 'atomic'), Number(finality !== null), flags]);
+  new DataView(meta.buffer).setUint16(3, scriptWork, true);
+  const fields = [bytes, meta, u64Bytes(minimumFee), u64Bytes(finality?.height ?? 0n),
+    u64Bytes(finality?.medianTimePast ?? 0n)];
+  for (const entry of headers) {
+    if (!entry || !isU64(entry.height) || !isBytes(entry.id, 32) || !isBytes(entry.header, 80)) return failed(1);
+    fields.push(u64Bytes(entry.height), entry.id, entry.header);
+  }
+  const r = callBridge(OP_SPV_AT_HEIGHTS, fields, 40);
+  if (!r.ok) return r.res;
+  return { status: 'ok', txid: r.payload.slice(0, 32), totalFeeLE: r.payload.slice(32) };
+}
+
+function callBeefOperation(op, fields) {
+  if (fields.some((field) => !isBytes(field))) return { ok: false, res: failed(1) };
+  if (fields.some((field) => field.length > limits.receiptBytes)) return { ok: false, res: failed(17) };
+  return callBridge(op, fields);
+}
+
+export function beefRequiredHeights(bytes) {
+  const r = callBeefOperation(OP_BEEF_HEIGHTS, [bytes]);
+  if (!r.ok) return r.res;
+  if (r.payload.length % 8 !== 0) return runtimeFailed();
+  const heights = [];
+  for (let offset = 0; offset < r.payload.length; offset += 8) heights.push(readU64LE(r.payload, offset));
+  return { status: 'ok', heights };
+}
+
+export function mergeBeef(left, right) {
+  const r = callBeefOperation(OP_BEEF_MERGE, [left, right]);
+  return r.ok ? { status: 'ok', beef: r.payload } : r.res;
+}
+
+export function decodeAtomicBeef(bytes) {
+  const r = callBeefOperation(OP_ATOMIC_DECODE, [bytes]);
+  if (!r.ok) return r.res;
+  if (r.payload.length <= 32) return runtimeFailed();
+  return { status: 'ok', subjectTxid: r.payload.slice(0, 32), beef: r.payload.slice(32) };
+}
+
+export function encodeAtomicBeef(subjectTxid, beef) {
+  if (!isBytes(subjectTxid, 32)) return failed(1);
+  const r = callBeefOperation(OP_ATOMIC_ENCODE, [subjectTxid, beef]);
+  return r.ok ? { status: 'ok', atomicBeef: r.payload } : r.res;
+}
+
 /* --- BRC-9 Pure PoW Header-Chain & Competing-Fork Reorg --- */
 
 function decodeChainTip(payload, offset) {
@@ -261,6 +331,19 @@ export function headerChainVerifyBatch(tip, headers) {
     addedCount: readU64LE(r.payload, 72),
     batchWork: r.payload.slice(80, 112),
   };
+}
+
+export function headerChainVerifyMainnetBatch(state, headers) {
+  if (!isBytes(state) || !Array.isArray(headers) || headers.length === 0) return failed(1);
+  if (headers.length > limits.headers || state.length > limits.mainnetStateBytes) return failed(17);
+  for (const header of headers) if (!isBytes(header, 80)) return failed(1);
+  const r = callBridge(OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH, [state, ...headers]);
+  if (!r.ok) return r.res;
+  if (r.payload.length < 117 || r.payload[72] !== 1) return runtimeFailed();
+  const tip = decodeChainTip(r.payload, 0);
+  const expected = 77 + 40 * (tip.height >= 146n ? 147 : Number(tip.height) + 1);
+  if (r.payload.length !== expected) return runtimeFailed();
+  return { status: 'ok', tip, state: r.payload };
 }
 
 export function headerChainCompareFork(ancestor, currentHeaders, candidateHeaders) {

@@ -178,7 +178,7 @@ def main():
             "assert.equal(rootW.ABI_VERSION, 1);\n"
             "assert.equal(subW.ABI_VERSION, 1);\n"
             "assert.equal(caps.abi_version, 1);\n"
-            "assert.equal(caps.exports.c_symbol_count, 76);\n"
+            "assert.equal(caps.exports.c_symbol_count, 88);\n"
             "assert.equal(subC.limits.rawBytes, 65536);\n"
             "assert.equal(subC.limits.receiptBytes, 131072);\n"
             "assert.equal(subC.limits.headers, 256);\n"
@@ -252,7 +252,7 @@ def main():
         c_smoke_out = run(outside, "release-c-pc-run", c_smoke_bin, worker_path, wallet_worker_path).strip()
         assert c_smoke_out == "C_PKGCONFIG_OK", c_smoke_out
 
-        # 6. Run full external consumer gate (34 symbols, 21 ABI v1, 8 faults, 4 accounting, Wave 1, Wave 2, E2E)
+        # 6. Run the complete installed C/JS artifact gate.
         gate_cmd = [
             sys.executable, str(VERIFY_CONSUMER),
             "--c-prefix", str(c_prefix),
