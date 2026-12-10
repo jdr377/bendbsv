@@ -87,12 +87,17 @@ distribution = {
 protected_amount = recent_output[0] - 192
 protected_recipient = p2pkh(sec(3))
 protected_return = p2pkh(sec(4))
-def protected_spend(script):
+def protected_spend(script, sighash=0x41):
     ins = [(dsha(recent), 0, b"", 0xffffffff)]
     outs = [(protected_amount, script)]
-    return raw_tx(sign_spend(ins, outs, [recent_output], [("p2pkh", 2)], [0x41]), outs)
+    return raw_tx(sign_spend(ins, outs, [recent_output], [("p2pkh", 2)], [sighash]), outs)
 
 protected_root = protected_spend(protected_recipient)
+protected_draft = raw_tx([(dsha(recent), 0, b"", 0xffffffff)], [(protected_amount, protected_recipient)])
+# The first input's script is short enough to use one CompactSize byte.
+def protected_unlock(tx):
+    return tx[42:42 + tx[41]]
+
 protected_reclaim = protected_spend(protected_return)
 reclaim_height = recent_height + 2
 reclaim_bump = bump(protected_reclaim, bytes(32), reclaim_height)
@@ -102,6 +107,8 @@ result = {
     "protected": {
         "amount": protected_amount, "anchor": (dsha(recent) + u32(0)).hex(), "anchorScript": recent_output[1].hex(),
         "recipientScript": protected_recipient.hex(), "reclaimScript": protected_return.hex(),
+        "draft": protected_draft.hex(), "unlock": protected_unlock(protected_root).hex(),
+        "weakUnlock": protected_unlock(protected_spend(protected_recipient, 0xC1)).hex(),
         "root": protected_root.hex(), "reclaim": protected_reclaim.hex(), "reclaimAtomic": reclaim_atomic.hex(),
         "reclaimHeader": canonical_record(reclaim_height, header(dsha(dsha(protected_reclaim) + bytes(32)), True)),
         "reclaimReplacement": canonical_record(reclaim_height, header(dsha(b"reclaim fork"), True)),

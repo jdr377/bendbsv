@@ -34,7 +34,7 @@ def write_inputs(source, directory):
         text.append(f"static const uint32_t {name}_rate = {case['rate']};")
     text.append(f"static const uint64_t wide_amount = UINT64_C({row['wideAmount']});")
     protected = row["protected"]
-    for key in ("anchor", "anchorScript", "recipientScript", "reclaimScript", "root", "reclaim", "reclaimAtomic"):
+    for key in ("anchor", "anchorScript", "recipientScript", "reclaimScript", "draft", "unlock", "weakUnlock", "root", "reclaim", "reclaimAtomic"):
         text.append(f"static const uint8_t nosend_{key}[] = {c_bytes(protected[key])};")
     text.append(f"static const uint8_t nosend_label[] = {json.dumps(protected['label'])};")
     text.append(f"static const uint64_t nosend_amount = {protected['amount']};")

@@ -37,8 +37,7 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_WALLET_INTERNALIZE: return count >= WALLET_INTERNALIZE_FIELDS && count <= WALLET_INTERNALIZE_FIELDS + BENDBSV_MAX_HEADERS;
         case OP_WALLET_LIST_OUTPUTS: return count == 1;
         case OP_WALLET_BALANCE_BREAKDOWN: return count == 2;
-        case OP_WALLET_NOSEND: return count == 6 || count == 9 ||
-            (count >= 20 && count <= 20 + 3 * BENDBSV_MAX_HEADERS && (count - 20) % 3 == 0);
+        case OP_WALLET_NOSEND: return count >= 5 && count <= 20 + 3 * BENDBSV_MAX_HEADERS;
         default: {
             size_t base = sparse_base(op);
             return base && count >= base && count <= base + 3 * BENDBSV_MAX_HEADERS && (count - base) % 3 == 0;
@@ -116,16 +115,29 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len <= BENDBSV_MAX_DATA_BYTES;
     if (op == OP_WALLET_NOSEND) {
         if (fields[0].len != 1) return false;
-        if (count == 9) return fields[0].bytes[0] == 0;
-        if (count == 6) return fields[0].bytes[0] == 2 &&
-            fields[1].len <= BENDBSV_MAX_REPLY_BYTES && fields[2].len <= BENDBSV_MAX_DATA_BYTES;
-        if (fields[0].bytes[0] != 1 || fields[1].len > BENDBSV_MAX_REPLY_BYTES ||
-            fields[8].len > BENDBSV_MAX_RAW_BYTES || fields[9].len > BENDBSV_MAX_RAW_BYTES ||
-            fields[15].len > BENDBSV_MAX_RECEIPT_BYTES || fields[16].len != 5) return false;
-        const uint8_t *meta = fields[16].bytes;
+        const uint8_t cmd = fields[0].bytes[0];
+        if (cmd == BENDBSV_NOSEND_QUOTE) return count == 9;
+        if (fields[1].len > BENDBSV_MAX_REPLY_BYTES) return false;
+        if (cmd == BENDBSV_NOSEND_ADVANCE || cmd == BENDBSV_NOSEND_CAN_SIGN)
+            return count == (cmd == BENDBSV_NOSEND_ADVANCE ? 6u : 5u) && fields[2].len <= BENDBSV_MAX_DATA_BYTES;
+        size_t prefix;
+        if (cmd == BENDBSV_NOSEND_COMPLETE) {
+            if (count < 11 || fields[2].len > BENDBSV_MAX_DATA_BYTES ||
+                fields[5].len > BENDBSV_MAX_DATA_BYTES || fields[6].len > BENDBSV_MAX_RECEIPT_BYTES) return false;
+            prefix = 11;
+        } else if (cmd == BENDBSV_NOSEND_SEAL || cmd == BENDBSV_NOSEND_PREPARE) {
+            if (count < 20 || fields[8].len > BENDBSV_MAX_RAW_BYTES || fields[9].len > BENDBSV_MAX_RAW_BYTES ||
+                fields[15].len > BENDBSV_MAX_RECEIPT_BYTES) return false;
+            prefix = 20;
+        } else {
+            return false;
+        }
+        if ((count - prefix) % 3 != 0 || (count - prefix) / 3 > BENDBSV_MAX_HEADERS ||
+            fields[prefix - 4].len != 5) return false;
+        const uint8_t *meta = fields[prefix - 4].bytes;
         if (meta[0] != 0 || meta[1] > 1 || meta[2] > 63 ||
             read_le(meta + 3, 2) > BENDBSV_MAX_SCRIPT_WORK) return false;
-        for (size_t i = 20; i < count; i += 3)
+        for (size_t i = prefix; i < count; i += 3)
             if (fields[i].len != 8 || fields[i + 1].len != 32 || fields[i + 2].len != 80) return false;
         return true;
     }

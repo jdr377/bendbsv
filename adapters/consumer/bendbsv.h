@@ -455,7 +455,10 @@ bendbsv_status bendbsv_tx_input_outpoints(const char *worker,
 enum {
     BENDBSV_NOSEND_QUOTE = 0,
     BENDBSV_NOSEND_SEAL = 1,
-    BENDBSV_NOSEND_ADVANCE = 2
+    BENDBSV_NOSEND_ADVANCE = 2,
+    BENDBSV_NOSEND_PREPARE = 3,
+    BENDBSV_NOSEND_CAN_SIGN = 4,
+    BENDBSV_NOSEND_COMPLETE = 5
 };
 typedef struct { const uint8_t *bytes; size_t len; } bendbsv_nosend_field;
 

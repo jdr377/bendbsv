@@ -291,7 +291,7 @@ export interface ProtectedPaymentTerms {
   recipientScript: Uint8Array;
   reclaimScript: Uint8Array;
 }
-export type ProtectedPaymentDirective = 'hold' | 'submit-reclaim' | 'root-won' | 'reclaim-won' | 'other-won';
+export type ProtectedPaymentDirective = 'hold' | 'submit-reclaim' | 'root-won' | 'reclaim-won' | 'other-won' | 'anchor-released';
 export type ProtectedPaymentTransition = WalletResult<{
   directive: ProtectedPaymentDirective;
   nextStateBytes: Uint8Array;
@@ -318,10 +318,24 @@ export declare function advanceProtectedPayment(request: {
   revoke?: boolean;
 }): ProtectedPaymentTransition;
 export declare function decodeProtectedPayment(recordBytes: Uint8Array): {
-  phase: 'active' | 'revoking' | 'root-observed';
+  phase: 'active' | 'revoking' | 'root-observed' | 'signable' | 'cancelling' | 'cancelled';
   mode: 'timestamp' | 'blockheight';
   deadline: bigint;
   anchor: Outpoint;
   rootTx: Uint8Array;
   reclaimTx: Uint8Array;
 };
+
+export declare const prepareProtectedPayment: typeof sealProtectedPayment;
+export interface ProtectedSigningContext {
+  state: WalletWorkingSet | Uint8Array;
+  recordBytes: Uint8Array;
+  now: bigint;
+  height: bigint;
+}
+export declare function canSignProtectedPayment(request: ProtectedSigningContext): WalletResult<Record<never, never>>;
+export declare function completeProtectedPayment(request: ProtectedSigningContext & {
+  unlockingScript: Uint8Array;
+  beef: Uint8Array;
+  spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
+}): ProtectedPaymentTransition;

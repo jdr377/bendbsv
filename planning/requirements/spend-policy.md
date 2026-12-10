@@ -55,7 +55,11 @@ canonical proof for credit and subsequent spending. The installed C and JS
 consumer gate exercises the same funding, expiry, competing outcome, and
 rollback fixtures.
 
-This adapter supports finite single roots. The optional indefinite and
+The same adapter supports two-phase signing for finite single P2PKH roots.
+It persists the original deadline and exact unsigned draft before handoff,
+withholds the anchor signature until completion, and returns an unexposed
+anchor to selection only after an unspent check. Caller-supplied inputs
+require further integration. The optional indefinite and
 protected graph modes, portable statements, and wallet-side root publication
 have separate requirements.
 

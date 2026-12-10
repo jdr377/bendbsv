@@ -200,3 +200,39 @@ const wonAfterAcceptance = tick(proofResult.nextStateBytes, observedRoot.recordB
 assert.equal(wonAfterAcceptance.directive, 'reclaim-won');
 assert.equal(tick(detachedReclaim.nextStateBytes, wonAfterAcceptance.recordBytes, 112n, 'anchor-unspent').directive, 'hold');
 console.log('protected-acceptance-sticky');
+
+const prepared = wallet.prepareProtectedPayment({ ...sealRequest, rootTx: bytes(protectedFixture.draft) });
+assert.equal(prepared.status, 'ok');
+const preparedRecord = wallet.decodeProtectedPayment(prepared.recordBytes);
+assert.equal(preparedRecord.phase, 'signable');
+assert.equal(preparedRecord.deadline, 110n);
+assert.equal(hex(preparedRecord.rootTx), protectedFixture.draft);
+assert.equal(wallet.prepareProtectedPayment(sealRequest).status, 'invalid-format');
+console.log('protected-prepared', hex(prepared.recordBytes));
+console.log('protected-prepared-state', hex(prepared.nextStateBytes));
+
+const signOptions = { state: prepared.nextStateBytes, recordBytes: prepared.recordBytes, now: 109n, height: terms.height,
+  unlockingScript: bytes(protectedFixture.unlock), beef: sealRequest.beef, spv: sealRequest.spv };
+assert.equal(wallet.canSignProtectedPayment(signOptions).status, 'ok');
+assert.equal(wallet.completeProtectedPayment({ ...signOptions, now: 110n }).status, 'invalid-transition');
+assert.equal(wallet.completeProtectedPayment({ ...signOptions, unlockingScript: bytes(protectedFixture.weakUnlock) }).status, 'invalid-format');
+assert.equal(wallet.completeProtectedPayment({ ...signOptions, spv: { ...signOptions.spv, canonicalHeaders: [] } }).status, 'invalid-receipt');
+
+const completed = wallet.completeProtectedPayment(signOptions);
+assert.equal(completed.status, 'ok');
+assert.equal(hex(wallet.decodeProtectedPayment(completed.recordBytes).rootTx), protectedFixture.root);
+assert.equal(hex(completed.recordBytes), hex(sealed.recordBytes));
+assert.equal(wallet.canSignProtectedPayment({ ...signOptions, state: completed.nextStateBytes }).status, 'outpoint-not-spendable');
+assert.equal(tick(completed.nextStateBytes, prepared.recordBytes, 110n, 'anchor-unspent').status, 'outpoint-not-spendable');
+console.log('protected-completed', hex(completed.nextStateBytes));
+
+const cancelling = tick(prepared.nextStateBytes, prepared.recordBytes, 110n, 'unknown');
+assert.equal(cancelling.directive, 'hold');
+assert.equal(wallet.decodeProtectedPayment(cancelling.recordBytes).phase, 'cancelling');
+assert.equal(wallet.canSignProtectedPayment({ ...signOptions, state: cancelling.nextStateBytes }).status, 'outpoint-not-spendable');
+const released = tick(cancelling.nextStateBytes, cancelling.recordBytes, 109n, 'anchor-unspent');
+assert.equal(released.directive, 'anchor-released');
+assert.equal(wallet.decodeProtectedPayment(released.recordBytes).phase, 'cancelled');
+assert.equal(hex(released.nextStateBytes), f.state);
+assert.equal(tick(released.nextStateBytes, released.recordBytes, 120n, 'anchor-unspent').directive, 'hold');
+console.log('protected-unreleased-expired', hex(released.recordBytes));
