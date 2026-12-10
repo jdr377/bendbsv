@@ -72,9 +72,27 @@ acceptance permits descendant publication after the root's original deadline.
 The portable statement operation derives signed policy facts from a bound root
 and reuses the canonical lifecycle verifier. The wallet persists the exact
 closure, submission intents and signatures in its authoritative CAS store.
-Private backup restores this state to an empty store. Concurrent writers use a
-common transactional store. Reconciliation between independently written copies,
-cross-wallet graph extension, token profiles and permanent debit remain open.
+Private backup restores this state to an empty store. Independently written
+copies can merge finite root records under the same wallet identity. Bend binds
+the merge to the immutable deadline and draft, preserves released and pending
+signatures and leaves the destination's chain evidence authoritative. The host
+coordinates the publisher and persists the merge atomically.
+
+### Protected persistence and publication evidence
+
+This profile follows the pinned local BRC-177 proposal identified in
+`planning/brc-coverage.json`. The requirements below apply to finite P2PKH
+batches with already signed children.
+
+| Pinned clause | Implementation and executed evidence |
+|---|---|
+| Protected batches 5 and activation preserve each root's absolute deadline | Bend checks the requested ancestor closure and each root's time or height deadline. Shared M4 cases reject publication at expiry and allow descendants after confirmed processor acceptance of their root. |
+| Protected batches 6–8 persist exact bytes and intent before submission, with authorization and deadline checks | Wallet-kit commits the intent by CAS before submission. It rechecks the Bend-authenticated ancestor closure before resuming an imported intent. The offline file-store test exercises queued handoff and checks ancestor-first submission. |
+| Protected batches 9–10 keep attempt outcomes per member and treat lost responses as uncertain | `nosend_sync177.bend` merges ordered outcomes for the same intent digest. Shared native and JS fixtures cover every outcome pair, replay, count and digest conflicts. Wallet-kit reproduces a lost child response across independent stores and resolves it through processor status without a second submission. |
+| Persistence and coordination require monotonic lifecycle merges and local proof for reclaim credit | Bend merges the anchor and root record against local WST. Shared M4 fixtures cover stale cancellation, signature exposure, publication fencing and local proof retention. One CAS commits roots, derivations, batch definitions and intents. |
+
+Open scope includes a shared publication fence, cross-wallet extension,
+signable or token-aware children, and optional permanent debit.
 
 ## BRC-177 prefunding evidence
 

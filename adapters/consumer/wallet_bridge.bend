@@ -21,6 +21,7 @@ import ../../pkgs/wallet/actions100.bend as Actions
 import ../../pkgs/wallet/chain_state.bend as Chain
 import ../../pkgs/wallet/nosend177.bend as NoSend
 import ../../pkgs/wallet/nosend_batch177.bend as Batch
+import ../../pkgs/wallet/nosend_sync177.bend as Sync
 import ../../cli/verify_core.bend as Verify
 
 # Modular Wave 2 Consumer Bridge: BRC-43, BRC-77/78, and scoped working-set
@@ -2576,6 +2577,83 @@ def nosend_lifecycle(fields: +List<+List<U32>>) -> +List<U32>:
       nosend_lifecycle.run(decode_wallet_state(state), parse_nosend_record(record), nosend_lifecycle.network(network), signer, sig)
     case _: [1]
 
+def nosend_sync.result(result: Result<&2, &2, NoSend.Error, Sync.Merged>) -> +List<U32>:
+  match result:
+    case Done{Sync.Merged{state, record, revoke}}:
+      ok_bytes(bool_byte(revoke) <> app(enc_blob(encode_wallet_state(state)), enc_blob(enc_nosend_record(record))))
+    case Fail{e}: nosend_error(e)
+
+def nosend_sync.record(decoded: Maybe<&2, NoSend.Record>) -> Maybe<&2, Maybe<&2, NoSend.Record>>:
+  match decoded:
+    case Some{r}: Some{Some{r}}
+    case None{}: None{}
+
+def nosend_sync.local(+bytes: +List<U32>) -> Maybe<&2, Maybe<&2, NoSend.Record>>:
+  match bytes:
+    case Nil{}: Some{None{}}
+    case _ <> _: nosend_sync.record(parse_nosend_record(bytes))
+
+def nosend_sync.run(local: Maybe<&2, Actions.WalletState>, current: Maybe<&2, Maybe<&2, NoSend.Record>>,
+    remote: Maybe<&2, Actions.WalletState>, received: Maybe<&2, NoSend.Record>, revoke: Bool) -> +List<U32>:
+  match local current remote received:
+    case Some{l} Some{lr} Some{r} Some{rr}: nosend_sync.result(Sync.merge(Sync.Replica{l, lr, revoke}, Sync.Replica{r, Some{rr}, False{}}))
+    case _ _ _ _: [1]
+
+def nosend_sync(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case [local, current, remote, received, [revoke]]:
+      nosend_sync.run(decode_wallet_state(local), nosend_sync.local(current), decode_wallet_state(remote),
+        parse_nosend_record(received), U32.is_eq(revoke, 1))
+    case _: [1]
+
+def read_submission(tag: U32) -> Maybe<Sync.Submission>:
+  match tag:
+    case 0: Some{Sync.Queued{}}
+    case 1: Some{Sync.Uncertain{}}
+    case 2: Some{Sync.Accepted{}}
+    case 3: Some{Sync.Rejected{}}
+    case 4: Some{Sync.Expired{}}
+    case _: None{}
+
+def prepend_submission(head: Maybe<Sync.Submission>, tail: Maybe<&2, +List<Sync.Submission>>) -> Maybe<&2, +List<Sync.Submission>>:
+  match head tail:
+    case Some{status} Some{rows}: Some{status <> rows}
+    case _ _: None{}
+
+def read_submissions(tags: +List<U32>) -> Maybe<&2, +List<Sync.Submission>>:
+  match tags:
+    case Nil{}: Some{[]}
+    case tag <> rest: prepend_submission(read_submission(tag), read_submissions(rest))
+
+def enc_submission(status: Sync.Submission) -> U32:
+  match status:
+    case Sync.Queued{}: 0
+    case Sync.Uncertain{}: 1
+    case Sync.Accepted{}: 2
+    case Sync.Rejected{}: 3
+    case Sync.Expired{}: 4
+
+def enc_submissions(statuses: +List<Sync.Submission>) -> +List<U32>:
+  match statuses:
+    case Nil{}: []
+    case status <> rest: enc_submission(status) <> enc_submissions(rest)
+
+def merge_intent.result(result: Result<&2, &2, NoSend.Error, +List<Sync.Submission>>) -> +List<U32>:
+  match result:
+    case Done{facts}: ok_bytes(enc_submissions(facts))
+    case Fail{e}: nosend_error(e)
+
+def merge_intent.run(local: Maybe<&2, +List<Sync.Submission>>, peer: Maybe<&2, +List<Sync.Submission>>,
+    local_id: +List<U32>, peer_id: +List<U32>) -> +List<U32>:
+  match local peer:
+    case Some{l} Some{r}: merge_intent.result(Sync.merge_intent(local_id, peer_id, l, r))
+    case _ _: [1]
+
+def merge_intent(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case [local_id, local, peer_id, peer]: merge_intent.run(read_submissions(local), read_submissions(peer), local_id, peer_id)
+    case _: [1]
+
 def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case [0] <> args: nosend_quote(args)
@@ -2590,6 +2668,8 @@ def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
     case [9] <> args: nosend_publish(args)
     case [10] <> args: nosend_batch(args)
     case [11] <> args: nosend_lifecycle(args)
+    case [12] <> args: nosend_sync(args)
+    case [13] <> args: merge_intent(args)
     case _: [1]
 
 def dispatch_wallet.chain(observe: Bool, reconcile: Bool, balance: Bool, nosend: Bool, args: +List<+List<U32>>) -> +List<U32>:

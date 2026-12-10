@@ -1420,7 +1420,7 @@ static bendbsv_status impl_wallet_internalize_action_at_heights(exec_target t,
 static bendbsv_status impl_wallet_nosend(exec_target t, uint8_t action, const bendbsv_nosend_field *args,
     size_t arg_count, uint8_t *out, size_t cap, size_t *len) {
     if (!valid_target(t) || !args || !valid_buf(out, cap) || !len ||
-        action > BENDBSV_NOSEND_LIFECYCLE_MESSAGE) return BENDBSV_BAD_ARGUMENT;
+        action > BENDBSV_NOSEND_MERGE_INTENT) return BENDBSV_BAD_ARGUMENT;
     if (arg_count >= MAX_FIELDS) return BENDBSV_RESOURCE_LIMIT;
     const int sparse = action == BENDBSV_NOSEND_SEAL || action == BENDBSV_NOSEND_PREPARE ||
                        (action >= BENDBSV_NOSEND_COMPLETE && action <= BENDBSV_NOSEND_COMPLETE_CALLERS) ||
@@ -1431,7 +1431,7 @@ static bendbsv_status impl_wallet_nosend(exec_target t, uint8_t action, const be
         if (arg_count < fixed || (arg_count - fixed) % 3 != 0) return BENDBSV_BAD_ARGUMENT;
         if (arg_count > fixed + 3 * BENDBSV_MAX_HEADERS) return BENDBSV_RESOURCE_LIMIT;
     } else if (arg_count != (action == BENDBSV_NOSEND_QUOTE ? 8u :
-                             action == BENDBSV_NOSEND_ADVANCE || action == BENDBSV_NOSEND_LIFECYCLE_MESSAGE ? 5u :
+                             action == BENDBSV_NOSEND_ADVANCE || action == BENDBSV_NOSEND_LIFECYCLE_MESSAGE || action == BENDBSV_NOSEND_MERGE ? 5u :
                              action == BENDBSV_NOSEND_BEGIN_PUBLICATION ? 6u : 4u)) {
         return BENDBSV_BAD_ARGUMENT;
     }

@@ -923,3 +923,41 @@ export function protectedLifecycleMessage({ state, recordBytes, network, signer,
   ]);
   return result.ok ? { status: 'ok', message: result.payload } : result.res;
 }
+
+export function mergeProtectedPayment({ state, recordBytes, peerState, peerRecordBytes, revokePending = false }) {
+  if ((recordBytes !== undefined && !isBytes(recordBytes)) || !isBytes(peerRecordBytes) || typeof revokePending !== 'boolean') return failed(1);
+  const local = isBytes(state) ? state : encodeWalletState(state);
+  const remote = isBytes(peerState) ? peerState : encodeWalletState(peerState);
+  if (local.length > MAX_REPLY_BYTES || remote.length > MAX_REPLY_BYTES || recordBytes?.length > MAX_DATA_BYTES ||
+      peerRecordBytes.length > MAX_DATA_BYTES) return failed(17);
+  const result = callWallet(OP_WALLET_NOSEND, [
+    Uint8Array.of(12), local, recordBytes ?? new Uint8Array(), remote, peerRecordBytes, Uint8Array.of(Number(revokePending)),
+  ]);
+  if (!result.ok) return result.res;
+  try {
+    const reader = new Reader(result.payload);
+    const flag = reader.u8();
+    const nextStateBytes = reader.blob();
+    const mergedRecordBytes = reader.blob();
+    return flag <= 1 && reader.done()
+      ? { status: 'ok', nextStateBytes, recordBytes: mergedRecordBytes, revokePending: Boolean(flag) }
+      : runtimeFailed();
+  } catch {
+    return runtimeFailed();
+  }
+}
+
+const submissionStates = ['queued', 'uncertain', 'accepted', 'rejected', 'expired'];
+
+export function mergeProtectedIntent({ localId, local = [], peerId, peer }) {
+  if (!isBytes(localId, 32) || !isBytes(peerId, 32) || !Array.isArray(local) || !Array.isArray(peer) ||
+      local.length > 64 || !peer.length || peer.length > 64) return failed(1);
+  const codes = [...local, ...peer].map((status) => submissionStates.indexOf(status));
+  if (codes.some((code) => code < 0)) return failed(1);
+  const result = callWallet(OP_WALLET_NOSEND, [
+    Uint8Array.of(13), localId, Uint8Array.from(codes.slice(0, local.length)), peerId, Uint8Array.from(codes.slice(local.length)),
+  ], peer.length);
+  if (!result.ok) return result.res;
+  const results = Array.from(result.payload, (code) => submissionStates[code]);
+  return results.every(Boolean) ? { status: 'ok', results } : runtimeFailed();
+}

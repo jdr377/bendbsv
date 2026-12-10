@@ -285,6 +285,68 @@ assert.equal(hex(released.nextStateBytes), f.state);
 assert.equal(tick(released.nextStateBytes, released.recordBytes, 120n, 'anchor-unspent').directive, 'hold');
 console.log('protected-unreleased-expired', hex(released.recordBytes));
 
+const merge = (local, remote) => wallet.mergeProtectedPayment({
+  state: local.nextStateBytes, recordBytes: local.recordBytes,
+  peerState: remote.nextStateBytes, peerRecordBytes: remote.recordBytes,
+});
+const syncCancel = merge(prepared, released);
+assert.equal(syncCancel.status, 'ok');
+assert.equal(wallet.decodeProtectedPayment(syncCancel.recordBytes).phase, 'cancelling');
+assert.equal(hex(syncCancel.nextStateBytes), hex(cancelling.nextStateBytes));
+console.log('protected-sync-cancellation', hex(syncCancel.recordBytes));
+const syncExposure = merge(released, completed);
+assert.equal(syncExposure.status, 'ok');
+assert.equal(wallet.decodeProtectedPayment(syncExposure.recordBytes).phase, 'revoking');
+assert.equal(wallet.canSignProtectedPayment({ ...signOptions, state: syncExposure.nextStateBytes }).status, 'outpoint-not-spendable');
+assert.deepEqual(merge(syncExposure, completed), syncExposure);
+console.log('protected-sync-exposure', hex(syncExposure.recordBytes));
+console.log('protected-sync-reserved', hex(syncExposure.nextStateBytes));
+const imported = merge({ nextStateBytes: bytes(f.state) }, completed);
+assert.equal(imported.status, 'ok');
+assert.equal(hex(imported.recordBytes), hex(completed.recordBytes));
+assert.deepEqual(wallet.balanceBreakdown(imported.nextStateBytes), wallet.balanceBreakdown(completed.nextStateBytes));
+assert.deepEqual(merge(imported, prepared), imported);
+const uncertain = merge(revoking, publishing);
+assert.equal(uncertain.status, 'ok');
+assert.equal(uncertain.revokePending, true);
+assert.deepEqual(merge(publishing, revoking), uncertain);
+assert.equal(tick(uncertain.nextStateBytes, uncertain.recordBytes, 111n, 'anchor-unspent').directive, 'hold');
+console.log('protected-sync-inflight', hex(uncertain.recordBytes));
+assert.equal(merge(uncertain, observedRoot).revokePending, false);
+assert.equal(wallet.decodeProtectedPayment(merge(uncertain, observedRoot).recordBytes).phase, 'root-observed');
+assert.equal(merge(prepared, { ...completed, nextStateBytes: bytes(f.state) }).status, 'outpoint-not-spendable');
+const anotherDeadline = wallet.sealProtectedPayment({ ...sealRequest, label: 'p nosend expiry seconds 20' });
+assert.equal(merge(completed, anotherDeadline).status, 'invalid-format');
+const emptyReplica = { nextStateBytes: wallet.encodeWalletState(wallet.emptyWalletState()) };
+assert.equal(merge(emptyReplica, prepared).status, 'outpoint-not-spendable');
+const shadow = merge(emptyReplica, completed);
+assert.equal(shadow.status, 'ok');
+assert.deepEqual(wallet.balanceBreakdown(shadow.nextStateBytes), { status: 'ok', confirmed: 0n, pending: 0n });
+assert.equal(wallet.decodeWalletState(shadow.nextStateBytes).outputs[0].confirmation, undefined);
+console.log('protected-sync-shadow', hex(shadow.nextStateBytes));
+const discardedProof = merge(completed, won);
+assert.equal(discardedProof.status, 'ok');
+assert.deepEqual(wallet.balanceBreakdown(discardedProof.nextStateBytes), wallet.balanceBreakdown(completed.nextStateBytes));
+assert.equal(hex(merge(won, completed).nextStateBytes), hex(won.nextStateBytes));
+console.log('protected-sync-local-proof', hex(merge(won, completed).nextStateBytes));
+const outcomes = ['queued', 'uncertain', 'accepted', 'rejected', 'expired'];
+const intentId = bytes(batch.grandchildId);
+const localOutcomes = outcomes.flatMap((status) => Array(5).fill(status));
+const peerOutcomes = outcomes.flatMap(() => outcomes);
+const intent = { localId: intentId, local: localOutcomes, peerId: intentId, peer: peerOutcomes };
+const expectedMerge = '0123411211222223123441244';
+const joined = wallet.mergeProtectedIntent(intent);
+assert.equal(joined.status, 'ok');
+const joinedCodes = joined.results.map((state) => outcomes.indexOf(state)).join('');
+assert.equal(joinedCodes, expectedMerge);
+assert.deepEqual(wallet.mergeProtectedIntent({ ...intent, local: peerOutcomes, peer: localOutcomes }), joined);
+assert.deepEqual(wallet.mergeProtectedIntent({ ...intent, local: joined.results, peer: joined.results }), joined);
+assert.deepEqual(wallet.mergeProtectedIntent({ ...intent, local: [] }).results, peerOutcomes);
+assert.equal(wallet.mergeProtectedIntent({ ...intent, peerId: bytes(batch.childId) }).status, 'invalid-format');
+assert.equal(wallet.mergeProtectedIntent({ ...intent, peer: ['accepted'] }).status, 'invalid-format');
+assert.equal(wallet.mergeProtectedIntent({ ...intent, peer: ['invalid'] }).status, 'bad-argument');
+console.log('protected-sync-intent', joinedCodes);
+
 const mixed = f.mixed;
 const externalDescriptor = { txid: bytes(mixed.callerInputs).slice(0, 32), vout: 0, unlockingSize: 107 };
 const mixedOptions = {

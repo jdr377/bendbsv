@@ -125,6 +125,12 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         if (cmd == BENDBSV_NOSEND_LIFECYCLE_MESSAGE)
             return count == 6 && fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len == 1 &&
                 ((fields[4].len == 0 && fields[5].len == 0) || (fields[4].len == 33 && fields[5].len >= 8 && fields[5].len <= 72));
+        if (cmd == BENDBSV_NOSEND_MERGE)
+            return count == 6 && fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len <= BENDBSV_MAX_REPLY_BYTES &&
+                fields[4].len <= BENDBSV_MAX_DATA_BYTES && fields[5].len == 1 && fields[5].bytes[0] <= 1;
+        if (cmd == BENDBSV_NOSEND_MERGE_INTENT)
+            return count == 5 && fields[1].len == 32 && fields[2].len <= 64 && fields[3].len == 32 &&
+                fields[4].len > 0 && fields[4].len <= 64;
         size_t prefix;
         if (cmd == BENDBSV_NOSEND_QUOTE_CALLERS) {
             if (count < 16 || fields[9].len > 63 * 40 ||

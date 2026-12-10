@@ -365,6 +365,20 @@ export declare function protectedLifecycleMessage(request: {
   recordBytes: Uint8Array;
   network: 'mainnet' | 'testnet';
 } & ({ signer?: never; signature?: never } | { signer: Uint8Array; signature: Uint8Array })): WalletResult<{ message: Uint8Array }>;
+export declare function mergeProtectedPayment(request: {
+  state: WalletWorkingSet | Uint8Array;
+  recordBytes?: Uint8Array;
+  peerState: WalletWorkingSet | Uint8Array;
+  peerRecordBytes: Uint8Array;
+  revokePending?: boolean;
+}): WalletResult<{ nextStateBytes: Uint8Array; recordBytes: Uint8Array; revokePending: boolean }>;
+export type ProtectedSubmissionState = 'queued' | 'uncertain' | 'accepted' | 'rejected' | 'expired';
+export declare function mergeProtectedIntent(request: {
+  localId: Uint8Array;
+  local?: ProtectedSubmissionState[];
+  peerId: Uint8Array;
+  peer: ProtectedSubmissionState[];
+}): WalletResult<{ results: ProtectedSubmissionState[] }>;
 export declare function completeProtectedPayment(request: ProtectedSigningContext & {
   beef: Uint8Array;
   spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;

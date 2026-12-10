@@ -433,6 +433,150 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
     tick[0] = (bendbsv_nosend_field){out + 3, released_len};
     tick[1] = (bendbsv_nosend_field){out + released_len + 5, blob_len(out + released_len + 3)};
     CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, tick, 5, check, sizeof check, &check_len) == BENDBSV_OK && check[0] == 0);
+
+    {
+        uint8_t merged[BENDBSV_MAX_REPLY_BYTES], active[BENDBSV_MAX_REPLY_BYTES], pending[BENDBSV_MAX_REPLY_BYTES];
+        size_t merged_len, active_len, pending_len;
+        uint8_t flag[] = {0}, permission[] = {1};
+        const bendbsv_nosend_field released_record = tick[1];
+        const bendbsv_nosend_field released_state = tick[0];
+        bendbsv_nosend_field sync[] = {{prepared, prepared_len}, {prepared_record, prepared_record_len},
+            released_state, released_record, NS_FIELD(flag)};
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, merged, sizeof merged, &merged_len) == BENDBSV_OK);
+        CHECK(merged[0] == 0 && blob_len(merged + 1) == cancelling_len && memcmp(merged + 3, observed + 3, cancelling_len) == 0);
+        const size_t synced_cancel_len = blob_len(merged + cancelling_len + 3);
+        CHECK(merged[cancelling_len + 8] == 4 && synced_cancel_len + cancelling_len + 5 == merged_len);
+        report("protected-sync-cancellation", merged + cancelling_len + 5, synced_cancel_len);
+
+        complete[0] = (bendbsv_nosend_field){prepared, prepared_len};
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE, complete, 13, active, sizeof active, &active_len) == BENDBSV_OK);
+        const size_t active_state_len = blob_len(active + 1);
+        const bendbsv_nosend_field active_state = {active + 3, active_state_len};
+        const bendbsv_nosend_field active_record = {active + active_state_len + 5, blob_len(active + active_state_len + 3)};
+        sync[0] = released_state;
+        sync[1] = released_record;
+        sync[2] = active_state;
+        sync[3] = active_record;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, merged, sizeof merged, &merged_len) == BENDBSV_OK);
+        CHECK(merged[0] == 0 && blob_len(merged + 1) == active_state_len && merged[active_state_len + 8] == 1);
+        report("protected-sync-exposure", merged + active_state_len + 5, blob_len(merged + active_state_len + 3));
+        report("protected-sync-reserved", merged + 3, active_state_len);
+        sync[0] = (bendbsv_nosend_field){merged + 3, active_state_len};
+        sync[1] = (bendbsv_nosend_field){merged + active_state_len + 5, blob_len(merged + active_state_len + 3)};
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_OK &&
+              check_len == merged_len && memcmp(check, merged, merged_len) == 0);
+        const bendbsv_nosend_field revoking_state = sync[0], revoking_record = sync[1];
+
+        bendbsv_nosend_field start[] = {active_state, active_record, NS_FIELD(now), NS_FIELD(height),
+            NS_FIELD(nosend_root_id), NS_FIELD(permission)};
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_BEGIN_PUBLICATION, start, 6, pending, sizeof pending, &pending_len) == BENDBSV_OK);
+        const size_t pending_state_len = blob_len(pending + 1);
+        const bendbsv_nosend_field pending_state = {pending + 3, pending_state_len};
+        const bendbsv_nosend_field pending_record = {pending + pending_state_len + 5, blob_len(pending + pending_state_len + 3)};
+        sync[2] = pending_state;
+        sync[3] = pending_record;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_OK &&
+              check_len == pending_len && check[0] == 1 && memcmp(check + 1, pending + 1, pending_len - 1) == 0);
+        report("protected-sync-inflight", check + pending_state_len + 5, pending_record.len);
+        sync[0] = pending_state;
+        sync[1] = pending_record;
+        sync[2] = revoking_state;
+        sync[3] = revoking_record;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_OK && check[0] == 1);
+        sync[2] = active_state;
+        sync[3] = (bendbsv_nosend_field){accepted_record, record_len};
+        flag[0] = 1;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_OK &&
+              check[0] == 0 && check[active_state_len + 8] == 2);
+        flag[0] = 0;
+
+        sync[0] = released_state;
+        sync[1] = (bendbsv_nosend_field){NULL, 0};
+        sync[2] = active_state;
+        sync[3] = active_record;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_OK &&
+              check_len == active_len && check[0] == 0 && memcmp(check + active_state_len + 5, active_record.bytes, active_record.len) == 0);
+        sync[2] = released_state;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_OUTPOINT_NOT_SPENDABLE);
+
+        const uint8_t empty_state[] = {'W', 'S', 'T', 1, 0, 0, 0, 0, 0, 0, 0, 0};
+        sync[0] = (bendbsv_nosend_field)NS_FIELD(empty_state);
+        sync[2] = (bendbsv_nosend_field){prepared, prepared_len};
+        sync[3] = (bendbsv_nosend_field){prepared_record, prepared_record_len};
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_OUTPOINT_NOT_SPENDABLE);
+        sync[2] = active_state;
+        sync[3] = active_record;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_OK);
+        const uint64_t no_credit[] = {0, 0};
+        CHECK(has_balance(session, check + 3, blob_len(check + 1), no_credit));
+        report("protected-sync-shadow", check + 3, blob_len(check + 1));
+
+        // A different activation time seals the same signed bytes with another deadline.
+        seal[7] = (bendbsv_nosend_field)NS_FIELD(nosend_root);
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SEAL, seal, 22, observed, sizeof observed, &observed_len) == BENDBSV_OK);
+        const size_t conflict_state_len = blob_len(observed + 1);
+        sync[0] = active_state;
+        sync[1] = active_record;
+        sync[2] = (bendbsv_nosend_field){observed + 3, conflict_state_len};
+        sync[3] = (bendbsv_nosend_field){observed + conflict_state_len + 5, blob_len(observed + conflict_state_len + 3)};
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_INVALID_FORMAT);
+
+        CHECK(bendbsv_session_wallet_observe_mined(session, revoking_state.bytes, revoking_state.len, nosend_reclaimAtomic,
+              sizeof nosend_reclaimAtomic, &mined, check, sizeof check, &check_len) == BENDBSV_OK);
+        tick[0] = (bendbsv_nosend_field){check, check_len};
+        tick[1] = revoking_record;
+        observation[1] = 0;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, tick, 5, observed, sizeof observed, &observed_len) == BENDBSV_OK && observed[0] == 3);
+        const size_t mine_state_len = blob_len(observed + 1);
+        const bendbsv_nosend_field mined_state = {observed + 3, mine_state_len};
+        const bendbsv_nosend_field mined_record = {observed + mine_state_len + 5, blob_len(observed + mine_state_len + 3)};
+        sync[2] = mined_state;
+        sync[3] = mined_record;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_OK);
+        const uint64_t anchor_held[] = {0, 4900};
+        CHECK(has_balance(session, check + 3, blob_len(check + 1), anchor_held));
+        sync[0] = mined_state;
+        sync[1] = mined_record;
+        sync[2] = active_state;
+        sync[3] = active_record;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE, sync, 5, check, sizeof check, &check_len) == BENDBSV_OK &&
+              blob_len(check + 1) == mine_state_len && memcmp(check + 3, mined_state.bytes, mine_state_len) == 0);
+        report("protected-sync-local-proof", check + 3, mine_state_len);
+
+        uint8_t left[25], right[25], joined[25];
+        const char expected[] = "0123411211222223123441244";
+        for (size_t i = 0; i < sizeof left; ++i) {
+            left[i] = (uint8_t)(i / 5);
+            right[i] = (uint8_t)(i % 5);
+        }
+        bendbsv_nosend_field intent[] = {NS_FIELD(batch_grandchildId), NS_FIELD(left), NS_FIELD(batch_grandchildId), NS_FIELD(right)};
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE_INTENT, intent, 4, joined, sizeof joined, &n) == BENDBSV_OK && n == sizeof joined);
+        char codes[26] = {0};
+        for (size_t i = 0; i < sizeof joined; ++i) codes[i] = (char)('0' + joined[i]);
+        CHECK(strcmp(codes, expected) == 0);
+        intent[1].bytes = right;
+        intent[3].bytes = left;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE_INTENT, intent, 4, out, sizeof out, &n) == BENDBSV_OK &&
+              n == sizeof joined && memcmp(out, joined, n) == 0);
+        intent[1].bytes = joined;
+        intent[3].bytes = joined;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE_INTENT, intent, 4, out, sizeof out, &n) == BENDBSV_OK &&
+              n == sizeof joined && memcmp(out, joined, n) == 0);
+        intent[1] = (bendbsv_nosend_field){NULL, 0};
+        intent[3].bytes = right;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE_INTENT, intent, 4, out, sizeof out, &n) == BENDBSV_OK &&
+              n == sizeof right && memcmp(out, right, n) == 0);
+        intent[1] = (bendbsv_nosend_field)NS_FIELD(left);
+        intent[2].bytes = batch_childId;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE_INTENT, intent, 4, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+        intent[2].bytes = batch_grandchildId;
+        intent[3].len = 1;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE_INTENT, intent, 4, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+        right[0] = 5;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_MERGE_INTENT, intent, 4, out, sizeof out, &n) == BENDBSV_BAD_ARGUMENT);
+        printf("protected-sync-intent %s\n", codes);
+    }
+
     #undef NS_FIELD
     return 0;
 }
