@@ -17,6 +17,13 @@ static size_t blob_len(const uint8_t *bytes) {
     return (size_t)bytes[0] | (size_t)bytes[1] << 8;
 }
 
+static size_t append_blob(uint8_t *to, size_t offset, const uint8_t *data, size_t len) {
+    to[offset] = (uint8_t)(len & 255);
+    to[offset + 1] = (uint8_t)(len >> 8);
+    memcpy(to + offset + 2, data, len);
+    return offset + 2 + len;
+}
+
 static int has_balance(bendbsv_session *session, const uint8_t *state, size_t length,
                        const uint64_t expected[2]) {
     uint64_t confirmed, pending;
@@ -341,6 +348,72 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
             CHECK(blob_len(row) == 66 && memcmp(row + 2, ids[i], 32) == 0 &&
                   blob_len(row + 34) == 1 && memcmp(row + 36, nosend_root_id, 32) == 0);
             report("protected-batch-member", row + 2, 32);
+        }
+        {
+            const size_t domain_len = sizeof "BRC177-LIFECYCLE-V1\n" - 1;
+            uint8_t carrier[2048] = {1}, net[] = {0}, mode[] = {0, 0, 0}, deadline[8];
+            uint8_t parents[256] = {1}, extension[256] = {1}, missing[] = {0};
+            write_u64(deadline, 110);
+            size_t cursor = 3;
+            cursor = append_blob(carrier, cursor, nosend_root, sizeof nosend_root);
+            cursor = append_blob(carrier, cursor, nosend_root_id, sizeof nosend_root_id);
+            cursor = append_blob(carrier, cursor, nosend_anchor, sizeof nosend_anchor);
+            const size_t accepted_offset = cursor + 4;
+            cursor = append_blob(carrier, cursor, mode, sizeof mode);
+            cursor = append_blob(carrier, cursor, deadline, sizeof deadline);
+            const size_t statement_len = sizeof lifecycle_message - domain_len;
+            const size_t statement_end = cursor + 2 + statement_len;
+            cursor = append_blob(carrier, cursor, lifecycle_message + domain_len, statement_len);
+            cursor = append_blob(carrier, cursor, lifecycle_signer, sizeof lifecycle_signer);
+            cursor = append_blob(carrier, cursor, lifecycle_signature, sizeof lifecycle_signature);
+            const size_t trust_offset = cursor + 2;
+            cursor = append_blob(carrier, cursor, lifecycle_signer, sizeof lifecycle_signer);
+            const size_t carrier_len = cursor - 3;
+            carrier[1] = (uint8_t)(carrier_len & 255);
+            carrier[2] = (uint8_t)(carrier_len >> 8);
+            const size_t parent_len = append_blob(parents, 1, batch_child, sizeof batch_child);
+            const size_t extension_len = append_blob(extension, 1, batch_grandchild, sizeof batch_grandchild);
+            bendbsv_nosend_field delivery[] = {NS_FIELD(net), {carrier, cursor}, {parents, parent_len},
+                {extension, extension_len}, NS_FIELD(requested), NS_FIELD(batch_beef), NS_FIELD(now), NS_FIELD(height),
+                NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero),
+                NS_FIELD(height), NS_FIELD(headers[1].id), NS_FIELD(headers[1].header)};
+            uint8_t verified[256];
+            size_t verified_len;
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, verified, sizeof verified, &verified_len) == BENDBSV_OK &&
+                  verified_len == n && memcmp(verified, out, n) == 0);
+            for (size_t i = 0; i < 3; ++i) report("protected-delivery-member", ids[i], 32);
+            write_u64(now, 110);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_INVALID_TRANSITION);
+            carrier[accepted_offset] = 1;
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_OK &&
+                  n == verified_len && memcmp(out, verified, n) == 0);
+            carrier[accepted_offset] = 0;
+            write_u64(now, 109);
+            delivery[2] = (bendbsv_nosend_field)NS_FIELD(missing);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+            delivery[2] = (bendbsv_nosend_field){parents, parent_len};
+            memcpy(requested + 3, batch_childId, 32);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+            memcpy(requested + 3, nosend_root_id, 32);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+            memcpy(requested + 3, batch_grandchildId, 32);
+            net[0] = 1;
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+            net[0] = 0;
+            memcpy(carrier + cursor, carrier + 1, cursor - 1);
+            carrier[0] = 2;
+            delivery[1].len = cursor * 2 - 1;
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+            delivery[1].len = cursor;
+            carrier[0] = 1;
+            memset(carrier + trust_offset, 0, 33);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+            memcpy(carrier + trust_offset, lifecycle_signer, 33);
+            carrier[statement_end - 2] ^= 1;
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+            carrier[statement_end - 2] ^= 1;
+            delivery[5] = (bendbsv_nosend_field)NS_FIELD(fixture_recentBeef);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) != BENDBSV_OK);
         }
         write_u64(now, 110);
         CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, plan, 14, out, sizeof out, &n) == BENDBSV_INVALID_TRANSITION);

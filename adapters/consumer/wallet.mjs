@@ -893,9 +893,12 @@ export function planProtectedBatch(request) {
       spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
   const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
   if (!fields || fields[0][0] !== 0) return failed(1);
-  const result = callWallet(OP_WALLET_NOSEND, [
+  return decodeBatchPlan(callWallet(OP_WALLET_NOSEND, [
     Uint8Array.of(10), stateBytes, roots, transactions, ids, beef, ...clock, ...fields,
-  ]);
+  ]));
+}
+
+function decodeBatchPlan(result) {
   if (!result.ok) return result.res;
   try {
     const reader = new Reader(result.payload);
@@ -910,6 +913,43 @@ export function planProtectedBatch(request) {
   } catch {
     return runtimeFailed();
   }
+}
+
+export function planProtectedDelivery(request) {
+  const { network, roots, ancestors, children, requested, beef, spv } = request;
+  const net = ['mainnet', 'testnet'].indexOf(network);
+  const clock = protectedClock(request);
+  const upstream = batchList(ancestors, 48);
+  const transactions = batchList(children, 48);
+  const ids = batchList(requested, 64, 32);
+  if (net < 0 || !clock || !upstream || !transactions || !ids || !isBytes(beef) || !spv ||
+      !Array.isArray(roots) || roots.length > 16) return failed(1);
+  const encoded = [];
+  for (const root of roots) {
+    const chain = ['mainnet', 'testnet'].indexOf(root?.network);
+    const mode = ['timestamp', 'blockheight', 'never'].indexOf(root?.mode);
+    if (chain < 0 || mode < 0 || !isBytes(root.rootTx) || root.rootTx.length > MAX_DATA_BYTES ||
+        !isBytes(root.txid, 32) || !isBytes(root.anchor?.txid, 32) || !isU32(root.anchor.vout) ||
+        !isBytes(root.statementBytes) || root.statementBytes.length > 512 || !isBytes(root.signer, 33) ||
+        !isBytes(root.trustedSigner, 33) || !isBytes(root.signature) || root.signature.length < 8 || root.signature.length > 72 ||
+        !isU64(root.deadline) || typeof root.accepted !== 'boolean') return failed(1);
+    const anchor = new Writer();
+    anchor.raw(root.anchor.txid);
+    anchor.u32(root.anchor.vout);
+    const row = new Writer();
+    for (const blob of [root.rootTx, root.txid, anchor.finish(), Uint8Array.of(chain, mode, Number(root.accepted)),
+      u64Bytes(root.deadline), root.statementBytes, root.signer, root.signature, root.trustedSigner]) row.blob(blob);
+    encoded.push(row.finish());
+  }
+  const policies = batchList(encoded, 16);
+  if (!policies || policies.length > MAX_RECEIPT_BYTES || upstream.length > MAX_RECEIPT_BYTES ||
+      transactions.length > MAX_RECEIPT_BYTES || beef.length > MAX_RECEIPT_BYTES ||
+      spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
+  const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
+  if (!fields || fields[0][0] !== 0) return failed(1);
+  return decodeBatchPlan(callWallet(OP_WALLET_NOSEND, [
+    Uint8Array.of(15), Uint8Array.of(net), policies, upstream, transactions, ids, beef, ...clock, ...fields,
+  ]));
 }
 
 export function protectedLifecycleMessage({ state, recordBytes, network, signer, signature }) {

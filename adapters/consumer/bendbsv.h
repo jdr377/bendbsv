@@ -467,7 +467,8 @@ enum {
     BENDBSV_NOSEND_LIFECYCLE_MESSAGE = 11,
     BENDBSV_NOSEND_MERGE = 12,
     BENDBSV_NOSEND_MERGE_INTENT = 13,
-    BENDBSV_NOSEND_FENCE = 14
+    BENDBSV_NOSEND_FENCE = 14,
+    BENDBSV_NOSEND_PLAN_DELIVERY = 15
 };
 typedef struct { const uint8_t *bytes; size_t len; } bendbsv_nosend_field;
 

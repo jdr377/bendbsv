@@ -241,6 +241,29 @@ for (const member of plan.members) {
   assert.deepEqual(member.roots.map(hex), [batch.rootId]);
   console.log('protected-batch-member', hex(member.txid));
 }
+const foreignPolicy = {
+  rootTx: sealRequest.rootTx, txid: bytes(batch.rootId), anchor: sealRequest.anchor, network: 'mainnet',
+  mode: 'timestamp', deadline: 110n, signer: carrier.signer, signature: carrier.signature, trustedSigner: carrier.signer,
+  statementBytes: bytes(lifecycle.message).slice(new TextEncoder().encode('BRC177-LIFECYCLE-V1\n').length), accepted: false,
+};
+const delivery = { network: 'mainnet', roots: [foreignPolicy], ancestors: [bytes(batch.child)],
+  children: [bytes(batch.grandchild)], requested: [bytes(batch.grandchildId)],
+  beef: graph.beef, spv: graph.spv, now: 109n, height: graph.height };
+const foreignPlan = wallet.planProtectedDelivery(delivery);
+assert.deepEqual(foreignPlan, plan);
+for (const member of foreignPlan.members) console.log('protected-delivery-member', hex(member.txid));
+assert.equal(wallet.planProtectedDelivery({ ...delivery, now: 110n }).status, 'invalid-transition');
+assert.deepEqual(wallet.planProtectedDelivery({ ...delivery, now: 110n, roots: [{ ...foreignPolicy, accepted: true }] }), plan);
+assert.equal(wallet.planProtectedDelivery({ ...delivery, ancestors: [] }).status, 'invalid-format');
+assert.equal(wallet.planProtectedDelivery({ ...delivery, requested: [bytes(batch.childId)] }).status, 'invalid-format');
+assert.equal(wallet.planProtectedDelivery({ ...delivery, requested: [bytes(batch.rootId)] }).status, 'invalid-format');
+assert.equal(wallet.planProtectedDelivery({ ...delivery, network: 'testnet' }).status, 'invalid-format');
+assert.equal(wallet.planProtectedDelivery({ ...delivery, roots: [foreignPolicy, foreignPolicy] }).status, 'invalid-format');
+assert.equal(wallet.planProtectedDelivery({ ...delivery, roots: [{ ...foreignPolicy, trustedSigner: new Uint8Array(33) }] }).status, 'invalid-format');
+const alteredStatement = foreignPolicy.statementBytes.slice();
+alteredStatement[alteredStatement.length - 2] ^= 1;
+assert.equal(wallet.planProtectedDelivery({ ...delivery, roots: [{ ...foreignPolicy, statementBytes: alteredStatement }] }).status, 'invalid-format');
+assert.notEqual(wallet.planProtectedDelivery({ ...delivery, beef: sealRequest.beef }).status, 'ok');
 assert.equal(wallet.planProtectedBatch({ ...graph, now: 110n }).status, 'invalid-transition');
 assert.equal(wallet.planProtectedBatch({ ...graph, rootRecords: [observedRoot.recordBytes], now: 110n }).status, 'ok');
 assert.equal(wallet.planProtectedBatch({ ...graph, children: graph.children.toReversed() }).status, 'invalid-format');

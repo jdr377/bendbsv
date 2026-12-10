@@ -145,6 +145,11 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
             if (count < 12 || fields[2].len > BENDBSV_MAX_DATA_BYTES || fields[3].len > BENDBSV_MAX_RECEIPT_BYTES ||
                 fields[4].len > 1 + 64 * 34 || fields[5].len > BENDBSV_MAX_RECEIPT_BYTES) return false;
             prefix = 12;
+        } else if (cmd == BENDBSV_NOSEND_PLAN_DELIVERY) {
+            if (count < 13 || fields[1].len != 1 || fields[2].len > BENDBSV_MAX_RECEIPT_BYTES ||
+                fields[3].len > BENDBSV_MAX_RECEIPT_BYTES || fields[4].len > BENDBSV_MAX_RECEIPT_BYTES ||
+                fields[5].len > 1 + 64 * 34 || fields[6].len > BENDBSV_MAX_RECEIPT_BYTES) return false;
+            prefix = 13;
         } else if (cmd == BENDBSV_NOSEND_COMPLETE || cmd == BENDBSV_NOSEND_COMPLETE_CALLERS) {
             if (count < 11 || fields[2].len > BENDBSV_MAX_DATA_BYTES ||
                 fields[5].len > BENDBSV_MAX_DATA_BYTES || fields[6].len > BENDBSV_MAX_RECEIPT_BYTES) return false;

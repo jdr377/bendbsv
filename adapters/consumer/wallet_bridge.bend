@@ -23,6 +23,7 @@ import ../../pkgs/wallet/nosend177.bend as NoSend
 import ../../pkgs/wallet/nosend_batch177.bend as Batch
 import ../../pkgs/wallet/nosend_sync177.bend as Sync
 import ../../pkgs/wallet/nosend_fence177.bend as Fence
+import ../../pkgs/wallet/nosend_delivery177.bend as Delivery
 import ../../cli/verify_core.bend as Verify
 
 # Modular Wave 2 Consumer Bridge: BRC-43, BRC-77/78, and scoped working-set
@@ -2754,6 +2755,70 @@ def op_fence(fields: +List<+List<U32>>) -> +List<U32>:
     case [slot, id, ticket, control]: fence_dispatch(slot, id, ticket, control)
     case _: [1]
 
+def delivery_mode(mode: U32, deadline: Maybe<U64.U64>) -> Maybe<SpendPolicy.LifecycleMode>:
+  match mode deadline:
+    case 0 Some{at}: Some{SpendPolicy.LifecycleTimestamp{at}}
+    case 1 Some{at}: Some{SpendPolicy.LifecycleBlockheight{at}}
+    case 2 Some{_}: Some{SpendPolicy.LifecycleNever{}}
+    case _ _: None{}
+
+def delivery_root.run(tx: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, anchor: Maybe<&2, Outpoint.Outpoint>,
+    network: Maybe<SpendPolicy.LifecycleNetwork>, mode: Maybe<SpendPolicy.LifecycleMode>, id: +List<U32>, wire: +List<U32>,
+    signer: +List<U32>, sig: +List<U32>, trusted: +List<U32>, accepted: U32) -> Maybe<&2, Delivery.ForeignRoot>:
+  match tx anchor network mode:
+    case Done{t} Some{a} Some{n} Some{m}:
+      Some{Delivery.ForeignRoot{t, SpendPolicy.LifecycleStatement{n, id, a, m}, wire, signer, sig, trusted, U32.is_eq(accepted, 1)}}
+    case _ _ _ _: None{}
+
+def delivery_root.fields(fields: +List<+List<U32>>) -> Maybe<&2, Delivery.ForeignRoot>:
+  match fields:
+    case [raw, id, anchor, [network, mode, accepted], deadline, wire, signer, sig, trusted]:
+      delivery_root.run(Tx.deserialize_checked(raw), nosend_point(read_exact(32n, anchor)), nosend_lifecycle.network([network]),
+        delivery_mode(mode, U64.from_le_bytes(deadline)), id, wire, signer, sig, trusted, accepted)
+    case _: None{}
+
+def delivery_root(decoded: Maybe<&2, ReadBlobs>) -> Maybe<&2, Delivery.ForeignRoot>:
+  match decoded:
+    case Some{ReadBlobs{fields, Nil{}}}: delivery_root.fields(fields)
+    case _: None{}
+
+def delivery_prepend(root: Maybe<&2, Delivery.ForeignRoot>, rest: Maybe<&2, +List<Delivery.ForeignRoot>>) -> Maybe<&2, +List<Delivery.ForeignRoot>>:
+  match root rest:
+    case Some{row} Some{rows}: Some{row <> rows}
+    case _ _: None{}
+
+def delivery_roots(rows: +List<+List<U32>>) -> Maybe<&2, +List<Delivery.ForeignRoot>>:
+  match rows:
+    case Nil{}: Some{[]}
+    case row <> rest: delivery_prepend(delivery_root(read_blobs(9n, row)), delivery_roots(rest))
+
+def delivery_plan.run(net: Maybe<SpendPolicy.LifecycleNetwork>, roots: Maybe<&2, +List<Delivery.ForeignRoot>>,
+    upstream: Maybe<&2, +List<Tx.TransactionBytes>>, children: Maybe<&2, +List<Tx.TransactionBytes>>,
+    ids: +List<+List<U32>>, now: Maybe<U64.U64>, height: Maybe<U64.U64>, beef: +List<U32>, view: Maybe<Spv.ChainView>,
+    policy: Package.PackagePolicy) -> +List<U32>:
+  match net roots upstream children now height view:
+    case Some{n} Some{rs} Some{parents} Some{ts} Some{t} Some{h} Some{headers}:
+      nosend_batch.result(Delivery.plan(rs, parents, ts, ids, beef, headers, policy, n, t, h))
+    case _ _ _ _ _ _ None{}: [9]
+    case _ _ _ _ _ _ _: [1]
+
+def delivery_plan.fields(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
+    roots: Maybe<&2, +List<+List<U32>>>, upstream: Maybe<&2, +List<+List<U32>>>, children: Maybe<&2, +List<+List<U32>>>,
+    ids: Maybe<&2, +List<+List<U32>>>, net: +List<U32>, beef: +List<U32>, now: +List<U32>, height: +List<U32>, headers: +List<+List<U32>>) -> +List<U32>:
+  match meta fee final_height mtp roots upstream children ids:
+    case [0, finality, flags, lo, hi] Some{min_fee} Some{fh} Some{fm} Some{rs} Some{parents} Some{ts} Some{requested}:
+      policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), min_fee, U32.is_eq(finality, 1), fh, fm)
+      delivery_plan.run(nosend_lifecycle.network(net), delivery_roots(rs), batch_transactions(parents), batch_transactions(ts), requested,
+        U64.from_le_bytes(now), U64.from_le_bytes(height), beef, sparse_wallet_view(Canonical.canonical_records(headers)), policy)
+    case _ _ _ _ _ _ _ _: [1]
+
+def delivery_plan(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case net <> roots <> upstream <> children <> ids <> beef <> now <> height <> meta <> fee <> final_height <> mtp <> headers:
+      delivery_plan.fields(meta, U64.from_le_bytes(fee), U64.from_le_bytes(final_height), U64.from_le_bytes(mtp),
+        batch_list(roots, 16), batch_list(upstream, 48), batch_list(children, 48), batch_list(ids, 64), net, beef, now, height, headers)
+    case _: [1]
+
 def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case [0] <> args: nosend_quote(args)
@@ -2771,6 +2836,7 @@ def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
     case [12] <> args: nosend_sync(args)
     case [13] <> args: merge_intent(args)
     case [14] <> args: op_fence(args)
+    case [15] <> args: delivery_plan(args)
     case _: [1]
 
 def dispatch_wallet.chain(observe: Bool, reconcile: Bool, balance: Bool, nosend: Bool, args: +List<+List<U32>>) -> +List<U32>:

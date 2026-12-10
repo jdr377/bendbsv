@@ -360,6 +360,30 @@ export declare function planProtectedBatch(request: Omit<ProtectedSigningContext
   beef: Uint8Array;
   spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
 }): WalletResult<{ members: Array<{ txid: Uint8Array; roots: Uint8Array[] }> }>;
+export interface ForeignProtectedRoot {
+  rootTx: Uint8Array;
+  txid: Uint8Array;
+  anchor: Outpoint;
+  network: 'mainnet' | 'testnet';
+  mode: 'timestamp' | 'blockheight' | 'never';
+  deadline: bigint;
+  statementBytes: Uint8Array;
+  signer: Uint8Array;
+  trustedSigner: Uint8Array;
+  signature: Uint8Array;
+  accepted: boolean;
+}
+export declare function planProtectedDelivery(request: {
+  network: 'mainnet' | 'testnet';
+  roots: ForeignProtectedRoot[];
+  ancestors: Uint8Array[];
+  children: Uint8Array[];
+  requested: Uint8Array[];
+  beef: Uint8Array;
+  now: bigint;
+  height: bigint;
+  spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
+}): WalletResult<{ members: Array<{ txid: Uint8Array; roots: Uint8Array[] }> }>;
 export declare function protectedLifecycleMessage(request: {
   state: WalletWorkingSet | Uint8Array;
   recordBytes: Uint8Array;
