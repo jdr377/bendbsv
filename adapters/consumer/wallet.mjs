@@ -916,7 +916,7 @@ function decodeBatchPlan(result) {
 }
 
 export function planProtectedDelivery(request) {
-  const { network, roots, ancestors, children, requested, beef, spv } = request;
+  const { network, roots, ancestors, children, requested, beef, spv, local } = request;
   const net = ['mainnet', 'testnet'].indexOf(network);
   const clock = protectedClock(request);
   const upstream = batchList(ancestors, 48);
@@ -947,8 +947,16 @@ export function planProtectedDelivery(request) {
       spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
   const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
   if (!fields || fields[0][0] !== 0) return failed(1);
+  let localFields = [];
+  if (local !== undefined) {
+    const records = batchList(local?.rootRecords, 16);
+    if (!records || !local.state) return failed(1);
+    const state = isBytes(local.state) ? local.state : encodeWalletState(local.state);
+    if (records.length > MAX_DATA_BYTES || state.length > MAX_REPLY_BYTES) return failed(17);
+    localFields = [state, records];
+  }
   return decodeBatchPlan(callWallet(OP_WALLET_NOSEND, [
-    Uint8Array.of(15), Uint8Array.of(net), policies, upstream, transactions, ids, beef, ...clock, ...fields,
+    Uint8Array.of(local === undefined ? 15 : 16), Uint8Array.of(net), policies, upstream, transactions, ids, beef, ...clock, ...localFields, ...fields,
   ]));
 }
 

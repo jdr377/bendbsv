@@ -93,12 +93,13 @@ batches with already signed children.
 | Expiry and reclamation prohibit knowingly submitting original and reclaim concurrently | `nosend_fence177.bend` arbitrates claims against a shared CAS slot for the anchor. A losing reclaim claim records revocation while the original is in flight. The shared fixture tries both routes, verifies stale-ticket rejection, and checks exact reclaim retries after definitive rejection. The wallet test drives independent stores through the same authority. |
 | Normal proof depth and reorganization handling apply to the reclaim transaction | The shared fence records only a canonically proved reclaim. Bend permits the exact same reclaim after the verified header at that height changes, consumes the old confirmation when granting the attempt, and keeps the original fenced. C and JS exercise wrong-block, wrong-height and replay controls. The wallet test mines a reclaim and forks it out while two independent stores compete to retry. |
 | Cross-wallet delivery and portable statements require recipient trust, original policy, verified ancestry and local authorization | `nosend_delivery177.bend` verifies the independently pinned signer, exact statement bytes, anchor commitment, canonical BEEF and signed dependency graph. C and JS cover trust, network, tampering, missing parents, duplicate roots, deadline inheritance and rejection of foreign TXIDs as local publication requests. Wallet-kit tests an onward handoff across three identities and submits only the children authorized by each wallet after it observes acceptance of their upstream members. |
+| Protected batches 4–5 preserve every root policy when local and foreign graphs join | Bend combines authoritative local root records and independently trusted foreign statements in one verified graph. The shared fixture uses a time expiry and a block-height expiry, checks either deadline can block submission and checks acceptance applies per root. Wallet-kit discloses both effective policies for approval, preserves the original statements in delivery and carries the joined batch on same-identity sync when all local roots are selected. |
 
 The shared publication fence requires all participating publishers to use one
 linearizable CAS authority. It coordinates protected processor submissions.
 The cross-wallet profile accepts finite single-output P2PKH roots with already
-signed satoshi descendants. Signable or token-aware children, joins of local
-and foreign root profiles, and optional permanent debit remain open. Dropped processor responses can leave a fence
+signed satoshi descendants, including joins with wallet-owned roots. Signable
+or token-aware children and optional permanent debit remain open. Dropped processor responses can leave a fence
 held until the processor reports acceptance for that transaction. Coordinated
 reclaim retries require a recorded confirmation and a verified replacement
 header at the detached height. Publishers use a common canonical-header view.

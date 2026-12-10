@@ -97,26 +97,33 @@ def local_requests(requested: +List<+List<U32>>, +allowed: +List<+List<U32>>) ->
     case Nil{}: True{}
     case id <> rest: Actions.mem_ref(allowed, id) && local_requests(rest, allowed)
 
-def validate_plan(graph: Batch.Graph, +roots: +List<ForeignRoot>, requested: +List<+List<U32>>,
-    now: U64.U64, height: U64.U64) -> Result<&2, &2, NoSend.Error, +List<Batch.Member>>:
+def validate_plan(graph: Batch.Graph, +roots: +List<ForeignRoot>, +local: +List<NoSend.Record>, requested: +List<+List<U32>>,
+    +now: U64.U64, +height: U64.U64) -> Result<&2, &2, NoSend.Error, +List<Batch.Member>>:
   match graph:
     case Batch.Graph{+members, _}:
       +ordered = Batch.closure(members, Batch.Closure{requested, []})
       do Result<&2, &2, NoSend.Error, +List<Batch.Member>>:
-        _ : Unit <- NoSend.require(independent(roots, members), NoSend.InvalidTransaction{})
-        _ : Unit <- NoSend.require(roots_live(roots, ordered, now, height), NoSend.Expired{})
+        _ : Unit <- NoSend.require(independent(roots, members) && Batch.independent_roots(local, members), NoSend.InvalidTransaction{})
+        _ : Unit <- NoSend.require(roots_live(roots, ordered, now, height) && Batch.root_deadlines(local, ordered, now, height), NoSend.Expired{})
         return ordered
 
+def local_ids(records: +List<NoSend.Record>) -> +List<+List<U32>>:
+  match records:
+    case Nil{}: []
+    case NoSend.Record{_, _, tx, _, _, _} <> rest: Tx.txid(tx) <> local_ids(rest)
+
 def plan(+roots: +List<ForeignRoot>, ancestors: +List<Tx.TransactionBytes>, +children: +List<Tx.TransactionBytes>,
+    state: Actions.WalletState, +local: +List<NoSend.Record>,
     +requested: +List<+List<U32>>, +beef: +List<U32>, view: Spv.ChainView, +policy: Package.PackagePolicy,
     network: Policy.LifecycleNetwork, now: U64.U64, height: U64.U64) -> Result<&2, &2, NoSend.Error, +List<Batch.Member>>:
   +sources = Actions.extract_beef_bytes_sources(beef)
   do Result<&2, &2, NoSend.Error, +List<Batch.Member>>:
     _ : Unit <- NoSend.require(Batch.nonempty(ForeignRoot, roots) && Batch.nonempty(Tx.TransactionBytes, children) &&
-      Batch.nonempty(+List<U32>, requested) && local_requests(requested, child_ids(children)), NoSend.InvalidTransaction{})
+      Batch.nonempty(+List<U32>, requested) && local_requests(requested, Batch.ids_union(local_ids(local), child_ids(children))), NoSend.InvalidTransaction{})
     _ : Unit <- Batch.funding(Package.verify_beef_spv(beef, view, policy))
     graph : Batch.Graph <- add_roots(roots, Batch.Graph{[], []}, sources, network, policy)
     foreign : Batch.Graph <- Batch.extend_all(ancestors, graph, sources, policy)
-    extended : Batch.Graph <- Batch.extend_all(children, foreign, sources, policy)
-    ordered : +List<Batch.Member> <- validate_plan(extended, roots, requested, now, height)
+    joined : Batch.Graph <- Batch.add_roots(local, foreign, state)
+    extended : Batch.Graph <- Batch.extend_all(children, joined, sources, policy)
+    ordered : +List<Batch.Member> <- validate_plan(extended, roots, local, requested, now, height)
     return ordered

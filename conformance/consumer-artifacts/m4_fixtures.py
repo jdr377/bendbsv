@@ -44,6 +44,12 @@ def write_inputs(source, directory):
         text.append(f"static const uint8_t batch_{key}[] = {c_bytes(batch[key])};")
     for key, value in row["protectedLifecycle"].items():
         text.append(f"static const uint8_t lifecycle_{key}[] = {c_bytes(value)};")
+    join = row["protectedJoin"]
+    for key in ("state", "beef", "root", "rootId", "reclaim", "child", "childId", "anchor", "anchorScript", "recipientScript", "reclaimScript"):
+        text.append(f"static const uint8_t join_{key}[] = {c_bytes(join[key])};")
+    text.append(f"static const uint64_t join_amount = {join['amount']};")
+    text.append(f"static const uint64_t join_height_deadline = UINT64_C({join['heightDeadline']});")
+    text.append(f"static const uint8_t join_label[] = \"p nosend expiry blockheight {join['heightDeadline']}\";")
     text.append(f"static const uint8_t nosend_label[] = {json.dumps(protected['label'])};")
     text.append(f"static const uint64_t nosend_amount = {protected['amount']};")
     for name in ("reclaimHeader", "reclaimReplacement"):

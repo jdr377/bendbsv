@@ -129,6 +129,21 @@ mixed_beef = bytes.fromhex("0200beef02") + old_proof + recent_proof + bytes.from
 mixed_caller_beef = prefix + old_proof + bytes.fromhex("010100") + old
 mixed_spend_payload = b"\x01" + u16(2) + b"".join(
     u32(i) + blob(item[2]) + b"\x00" for i, item in enumerate(mixed_signatures)) + u16(0)
+# A different dedicated anchor with a height expiry, joined to the signed
+# foreign timestamp root. Both root outputs are committed by the child.
+join_amount = old_output[0] - 192
+join_recipient = p2pkh(sec(5))
+join_return = p2pkh(sec(6))
+join_root = protected_child(old, old_output, 1, join_amount, 5)
+join_reclaim = protected_child(old, old_output, 1, join_amount, 6)
+join_state = (b"WST\x01" + u16(0) + u16(0) + u16(1) + dsha(old) + u32(0) + u64(old_output[0]) +
+              blob(old_output[1]) + b"\x01" + blob(b"default") + u16(0) + b"\x00\x00" + u16(0))
+join_inputs = [(dsha(protected_root), 0, b"", 0xffffffff), (dsha(join_root), 0, b"", 0xffffffff)]
+join_outputs = [(10200, p2pkh(sec(7)))]
+join_child = raw_tx(sign_spend(join_inputs, join_outputs, [(protected_amount, protected_recipient), (join_amount, join_recipient)],
+                              [("p2pkh", 3), ("p2pkh", 5)], [0x41, 0x41]), join_outputs)
+join_beef = (bytes.fromhex("0200beef02") + old_proof + recent_proof + b"\x04\x01\x00" + old +
+             b"\x01\x01" + recent + b"\x00" + protected_root + b"\x00" + join_root)
 result = {
     "source": "Independently encoded funding and spend fixtures with mined ancestors at 1000 and 950000, a canonical external spender at 950001, and replacement blocks.",
     "mixed": {
@@ -155,6 +170,13 @@ result = {
     },
     "protectedLifecycle": {
         "message": lifecycle_message.hex(), "signer": lifecycle_signer.hex(), "signature": lifecycle_signature.hex(),
+    },
+    "protectedJoin": {
+        "state": join_state.hex(), "beef": join_beef.hex(), "root": join_root.hex(), "rootId": dsha(join_root).hex(),
+        "reclaim": join_reclaim.hex(), "child": join_child.hex(), "childId": dsha(join_child).hex(),
+        "anchor": (dsha(old) + u32(0)).hex(), "anchorScript": old_output[1].hex(),
+        "recipientScript": join_recipient.hex(), "reclaimScript": join_return.hex(), "amount": join_amount,
+        "heightDeadline": recent_height + 5,
     },
     "distribution": distribution,
     "wideAmount": wide_amount,

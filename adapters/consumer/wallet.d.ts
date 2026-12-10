@@ -376,6 +376,7 @@ export interface ForeignProtectedRoot {
 export declare function planProtectedDelivery(request: {
   network: 'mainnet' | 'testnet';
   roots: ForeignProtectedRoot[];
+  local?: { state: WalletWorkingSet | Uint8Array; rootRecords: Uint8Array[] };
   ancestors: Uint8Array[];
   children: Uint8Array[];
   requested: Uint8Array[];

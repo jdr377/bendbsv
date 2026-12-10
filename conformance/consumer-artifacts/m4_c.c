@@ -414,6 +414,75 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
             carrier[statement_end - 2] ^= 1;
             delivery[5] = (bendbsv_nosend_field)NS_FIELD(fixture_recentBeef);
             CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) != BENDBSV_OK);
+
+            uint8_t local_now[8], local_height[8], parent_height[8], local_amount[8], tip_height[8], local_accepted[] = {1};
+            write_u64(local_now, 109);
+            write_u64(local_height, headers[1].height);
+            write_u64(parent_height, headers[0].height);
+            write_u64(tip_height, headers[1].height);
+            write_u64(local_amount, join_amount);
+            bendbsv_nosend_field seal_local[] = {
+                NS_FIELD(join_state), {join_label, sizeof join_label - 1}, NS_FIELD(local_now), NS_FIELD(local_height), NS_FIELD(local_accepted),
+                NS_FIELD(join_anchor), NS_FIELD(join_anchorScript), NS_FIELD(join_root), NS_FIELD(join_reclaim), NS_FIELD(local_amount),
+                NS_FIELD(rate), NS_FIELD(floor), NS_FIELD(join_recipientScript), NS_FIELD(join_reclaimScript), NS_FIELD(mixed_callerBeef),
+                NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(parent_height), NS_FIELD(headers[0].id), NS_FIELD(headers[0].header),
+            };
+            uint8_t local[BENDBSV_MAX_REPLY_BYTES], local_roots[1024] = {1}, signed_child[512] = {1}, joined_ids[35] = {1, 32};
+            size_t local_len;
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SEAL, seal_local, 22, local, sizeof local, &local_len) == BENDBSV_OK);
+            const size_t local_state_len = blob_len(local + 1);
+            const size_t local_record_len = blob_len(local + 3 + local_state_len);
+            const size_t local_roots_len = append_blob(local_roots, 1, local + local_state_len + 5, local_record_len);
+            const size_t child_len = append_blob(signed_child, 1, join_child, sizeof join_child);
+            memcpy(joined_ids + 3, join_childId, 32);
+            bendbsv_nosend_field join[] = {NS_FIELD(net), {carrier, cursor}, NS_FIELD(missing), {signed_child, child_len},
+                NS_FIELD(joined_ids), NS_FIELD(join_beef), NS_FIELD(local_now), NS_FIELD(local_height),
+                {local + 3, local_state_len}, {local_roots, local_roots_len}, NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero),
+                NS_FIELD(parent_height), NS_FIELD(headers[0].id), NS_FIELD(headers[0].header),
+                NS_FIELD(tip_height), NS_FIELD(headers[1].id), NS_FIELD(headers[1].header)};
+            uint8_t joined_expected[256];
+            size_t joined_len;
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_JOIN_DELIVERY, join, 20, joined_expected, sizeof joined_expected, &joined_len) == BENDBSV_OK &&
+                  joined_len == 238 && blob_len(joined_expected) == 3);
+            const uint8_t *foreign_row = joined_expected + 2, *local_row = foreign_row + 68, *child_row = local_row + 68;
+            CHECK(memcmp(foreign_row + 2, nosend_root_id, 32) == 0 && memcmp(local_row + 2, join_rootId, 32) == 0 &&
+                  memcmp(child_row + 2, join_childId, 32) == 0 && blob_len(child_row + 34) == 2 &&
+                  memcmp(child_row + 36, join_rootId, 32) == 0 && memcmp(child_row + 68, nosend_root_id, 32) == 0);
+            const uint8_t *joined_rows[] = {foreign_row, local_row, child_row};
+            for (size_t i = 0; i < 3; ++i) {
+                const uint8_t *row = joined_rows[i];
+                report("protected-delivery-joined", row + 2, 32);
+                for (size_t j = 0; j < blob_len(row + 34); ++j) report("protected-delivery-inherited", row + 36 + j * 32, 32);
+            }
+            write_u64(local_now, 110);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_JOIN_DELIVERY, join, 20, out, sizeof out, &n) == BENDBSV_INVALID_TRANSITION);
+            carrier[accepted_offset] = 1;
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_JOIN_DELIVERY, join, 20, out, sizeof out, &n) == BENDBSV_OK &&
+                  n == joined_len && memcmp(out, joined_expected, n) == 0);
+            carrier[accepted_offset] = 0;
+            write_u64(local_now, 109);
+            write_u64(local_height, join_height_deadline);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_JOIN_DELIVERY, join, 20, out, sizeof out, &n) == BENDBSV_INVALID_TRANSITION);
+            uint8_t accept_local[] = {0, 2}, local_next[BENDBSV_MAX_REPLY_BYTES];
+            size_t local_next_len;
+            bendbsv_nosend_field local_tick[] = {{local + 3, local_state_len}, {local_roots + 3, local_record_len},
+                NS_FIELD(local_now), NS_FIELD(local_height), NS_FIELD(accept_local)};
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, local_tick, 5, local_next, sizeof local_next, &local_next_len) == BENDBSV_OK);
+            const size_t advanced_state_len = blob_len(local_next + 1);
+            join[8] = (bendbsv_nosend_field){local_next + 3, advanced_state_len};
+            append_blob(local_roots, 1, local_next + advanced_state_len + 5, local_record_len);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_JOIN_DELIVERY, join, 20, out, sizeof out, &n) == BENDBSV_OK &&
+                  n == joined_len && memcmp(out, joined_expected, n) == 0);
+            join[8] = (bendbsv_nosend_field)NS_FIELD(join_state);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_JOIN_DELIVERY, join, 20, out, sizeof out, &n) == BENDBSV_OUTPOINT_NOT_SPENDABLE);
+            write_u64(local_height, headers[1].height);
+            join[8] = (bendbsv_nosend_field){state, state_len};
+            join[9].len = append_blob(local_roots, 1, record, record_len);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_JOIN_DELIVERY, join, 20, out, sizeof out, &n) == BENDBSV_OUTPOINT_NOT_SPENDABLE);
+            join[8] = (bendbsv_nosend_field){local + 3, local_state_len};
+            join[9].len = append_blob(local_roots, 1, local + local_state_len + 5, local_record_len);
+            memcpy(joined_ids + 3, nosend_root_id, 32);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_JOIN_DELIVERY, join, 20, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
         }
         write_u64(now, 110);
         CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, plan, 14, out, sizeof out, &n) == BENDBSV_INVALID_TRANSITION);

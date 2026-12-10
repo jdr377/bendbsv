@@ -264,6 +264,39 @@ const alteredStatement = foreignPolicy.statementBytes.slice();
 alteredStatement[alteredStatement.length - 2] ^= 1;
 assert.equal(wallet.planProtectedDelivery({ ...delivery, roots: [{ ...foreignPolicy, statementBytes: alteredStatement }] }).status, 'invalid-format');
 assert.notEqual(wallet.planProtectedDelivery({ ...delivery, beef: sealRequest.beef }).status, 'ok');
+const join = f.protectedJoin;
+const joinDeadline = BigInt(join.heightDeadline);
+const ownAnchor = { txid: bytes(join.anchor).slice(0, 32), vout: 0 };
+const ownRoot = wallet.sealProtectedPayment({ ...sealRequest, state: bytes(join.state),
+  anchor: ownAnchor, anchorScript: bytes(join.anchorScript), amount: BigInt(join.amount),
+  recipientScript: bytes(join.recipientScript), reclaimScript: bytes(join.reclaimScript),
+  rootTx: bytes(join.root), reclaimTx: bytes(join.reclaim), label: 'p nosend expiry blockheight ' + join.heightDeadline,
+  beef: bytes(f.mixed.callerBeef), spv: { mode: 'beef', canonicalHeaders: headers.slice(0, 1) },
+});
+assert.equal(ownRoot.status, 'ok');
+const joinedDelivery = { ...delivery, ancestors: [], children: [bytes(join.child)], requested: [bytes(join.childId)],
+  beef: bytes(join.beef), spv: { mode: 'beef', canonicalHeaders: headers },
+  local: { state: ownRoot.nextStateBytes, rootRecords: [ownRoot.recordBytes] } };
+const joinedPlan = wallet.planProtectedDelivery(joinedDelivery);
+assert.equal(joinedPlan.status, 'ok');
+assert.deepEqual(joinedPlan.members.map(({ txid, roots }) => [hex(txid), roots.map(hex)]), [
+  [batch.rootId, [batch.rootId]], [join.rootId, [join.rootId]], [join.childId, [join.rootId, batch.rootId]],
+]);
+for (const member of joinedPlan.members) {
+  console.log('protected-delivery-joined', hex(member.txid));
+  for (const root of member.roots) console.log('protected-delivery-inherited', hex(root));
+}
+assert.equal(wallet.planProtectedDelivery({ ...joinedDelivery, now: 110n }).status, 'invalid-transition');
+assert.equal(wallet.planProtectedDelivery({ ...joinedDelivery, height: joinDeadline }).status, 'invalid-transition');
+assert.deepEqual(wallet.planProtectedDelivery({ ...joinedDelivery, now: 110n, roots: [{ ...foreignPolicy, accepted: true }] }), joinedPlan);
+const ownedAccepted = wallet.advanceProtectedPayment({ state: ownRoot.nextStateBytes, recordBytes: ownRoot.recordBytes,
+  now: 109n, height: joinDeadline, observation: 'root-accepted' });
+assert.equal(ownedAccepted.status, 'ok');
+assert.deepEqual(wallet.planProtectedDelivery({ ...joinedDelivery, height: joinDeadline,
+  local: { state: ownedAccepted.nextStateBytes, rootRecords: [ownedAccepted.recordBytes] } }), joinedPlan);
+assert.equal(wallet.planProtectedDelivery({ ...joinedDelivery, local: { ...joinedDelivery.local, state: bytes(join.state) } }).status, 'outpoint-not-spendable');
+assert.equal(wallet.planProtectedDelivery({ ...joinedDelivery, local: { state: sealed.nextStateBytes, rootRecords: [sealed.recordBytes] } }).status, 'outpoint-not-spendable');
+assert.equal(wallet.planProtectedDelivery({ ...joinedDelivery, requested: [bytes(batch.rootId)] }).status, 'invalid-format');
 assert.equal(wallet.planProtectedBatch({ ...graph, now: 110n }).status, 'invalid-transition');
 assert.equal(wallet.planProtectedBatch({ ...graph, rootRecords: [observedRoot.recordBytes], now: 110n }).status, 'ok');
 assert.equal(wallet.planProtectedBatch({ ...graph, children: graph.children.toReversed() }).status, 'invalid-format');

@@ -2792,31 +2792,54 @@ def delivery_roots(rows: +List<+List<U32>>) -> Maybe<&2, +List<Delivery.ForeignR
     case Nil{}: Some{[]}
     case row <> rest: delivery_prepend(delivery_root(read_blobs(9n, row)), delivery_roots(rest))
 
+type DeliveryLocal is Data:
+  DeliveryLocal{state: Actions.WalletState, roots: +List<NoSend.Record>}
+
+def delivery_plan.local(state: Maybe<&2, Actions.WalletState>, roots: Maybe<&2, +List<NoSend.Record>>) -> Maybe<&2, DeliveryLocal>:
+  match state roots:
+    case Some{st} Some{rs}: Some{DeliveryLocal{st, rs}}
+    case _ _: None{}
+
+def delivery_plan.local_rows(state: +List<U32>, roots: Maybe<&2, +List<+List<U32>>>) -> Maybe<&2, DeliveryLocal>:
+  match roots:
+    case Some{rows}: delivery_plan.local(decode_wallet_state(state), batch_records(rows))
+    case None{}: None{}
+
 def delivery_plan.run(net: Maybe<SpendPolicy.LifecycleNetwork>, roots: Maybe<&2, +List<Delivery.ForeignRoot>>,
     upstream: Maybe<&2, +List<Tx.TransactionBytes>>, children: Maybe<&2, +List<Tx.TransactionBytes>>,
     ids: +List<+List<U32>>, now: Maybe<U64.U64>, height: Maybe<U64.U64>, beef: +List<U32>, view: Maybe<Spv.ChainView>,
-    policy: Package.PackagePolicy) -> +List<U32>:
-  match net roots upstream children now height view:
-    case Some{n} Some{rs} Some{parents} Some{ts} Some{t} Some{h} Some{headers}:
-      nosend_batch.result(Delivery.plan(rs, parents, ts, ids, beef, headers, policy, n, t, h))
-    case _ _ _ _ _ _ None{}: [9]
-    case _ _ _ _ _ _ _: [1]
+    policy: Package.PackagePolicy, local: Maybe<&2, DeliveryLocal>) -> +List<U32>:
+  match net roots upstream children now height view local:
+    case Some{n} Some{rs} Some{parents} Some{ts} Some{t} Some{h} Some{headers} Some{DeliveryLocal{st, own}}:
+      nosend_batch.result(Delivery.plan(rs, parents, ts, st, own, ids, beef, headers, policy, n, t, h))
+    case _ _ _ _ _ _ None{} _: [9]
+    case _ _ _ _ _ _ _ _: [1]
 
 def delivery_plan.fields(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
     roots: Maybe<&2, +List<+List<U32>>>, upstream: Maybe<&2, +List<+List<U32>>>, children: Maybe<&2, +List<+List<U32>>>,
-    ids: Maybe<&2, +List<+List<U32>>>, net: +List<U32>, beef: +List<U32>, now: +List<U32>, height: +List<U32>, headers: +List<+List<U32>>) -> +List<U32>:
+    ids: Maybe<&2, +List<+List<U32>>>, net: +List<U32>, beef: +List<U32>, now: +List<U32>, height: +List<U32>, headers: +List<+List<U32>>,
+    local: Maybe<&2, DeliveryLocal>) -> +List<U32>:
   match meta fee final_height mtp roots upstream children ids:
     case [0, finality, flags, lo, hi] Some{min_fee} Some{fh} Some{fm} Some{rs} Some{parents} Some{ts} Some{requested}:
       policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), min_fee, U32.is_eq(finality, 1), fh, fm)
       delivery_plan.run(nosend_lifecycle.network(net), delivery_roots(rs), batch_transactions(parents), batch_transactions(ts), requested,
-        U64.from_le_bytes(now), U64.from_le_bytes(height), beef, sparse_wallet_view(Canonical.canonical_records(headers)), policy)
+        U64.from_le_bytes(now), U64.from_le_bytes(height), beef, sparse_wallet_view(Canonical.canonical_records(headers)), policy, local)
     case _ _ _ _ _ _ _ _: [1]
 
 def delivery_plan(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case net <> roots <> upstream <> children <> ids <> beef <> now <> height <> meta <> fee <> final_height <> mtp <> headers:
       delivery_plan.fields(meta, U64.from_le_bytes(fee), U64.from_le_bytes(final_height), U64.from_le_bytes(mtp),
-        batch_list(roots, 16), batch_list(upstream, 48), batch_list(children, 48), batch_list(ids, 64), net, beef, now, height, headers)
+        batch_list(roots, 16), batch_list(upstream, 48), batch_list(children, 48), batch_list(ids, 64), net, beef, now, height, headers,
+        Some{DeliveryLocal{Actions.empty_wallet_state(), []}})
+    case _: [1]
+
+def delivery_join(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case net <> roots <> upstream <> children <> ids <> beef <> now <> height <> state <> local <> meta <> fee <> final_height <> mtp <> headers:
+      delivery_plan.fields(meta, U64.from_le_bytes(fee), U64.from_le_bytes(final_height), U64.from_le_bytes(mtp),
+        batch_list(roots, 16), batch_list(upstream, 48), batch_list(children, 48), batch_list(ids, 64), net, beef, now, height, headers,
+        delivery_plan.local_rows(state, batch_list(local, 16)))
     case _: [1]
 
 def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
@@ -2837,6 +2860,7 @@ def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
     case [13] <> args: merge_intent(args)
     case [14] <> args: op_fence(args)
     case [15] <> args: delivery_plan(args)
+    case [16] <> args: delivery_join(args)
     case _: [1]
 
 def dispatch_wallet.chain(observe: Bool, reconcile: Bool, balance: Bool, nosend: Bool, args: +List<+List<U32>>) -> +List<U32>:
