@@ -44,6 +44,10 @@ Persist the returned state with its branch tip in authenticated local storage. F
 
 `txInputOutpoints` and `bendbsv_tx_input_outpoints` decode a checked transaction's input order. In JS, give `createAction` sparse `canonicalHeaders` and the funding BEEF, or use `bendbsv_wallet_create_action_at_heights` in C. Bend verifies the package, resolves every draft input against it, and derives the reservations. Supply the headers from one authenticated canonical snapshot. Sparse internalization uses the same header representation through `internalizeAction` and `bendbsv_wallet_internalize_action_at_heights`.
 
+## Wallet Distribution Transactions
+
+JS `consumer.buildDistribution` and C `bendbsv_build_distribution` create an unsigned draft over the supplied inputs. Sweep takes one destination. Split takes one input and two or more destinations. Consolidation takes at least two inputs and one destination. Bend rejects duplicate outpoints and outputs below the configured floor, deducts the estimated signed fee, and distributes the remainder in destination order. Use the existing BEEF and wallet action operations to verify funding, reserve inputs, and sign.
+
 ## Canonical Spend Observations
 
 - C `bendbsv_wallet_observe_mined` and JS `wallet.observeMined` verify subject-bound Atomic BEEF against the caller's verified canonical headers. Bend records funding inclusion for matching outputs and the mined spender for matching input outpoints.
@@ -74,7 +78,7 @@ python3 conformance/consumer-artifacts/verify.py \
 For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe`.
 
 The external gate checks:
-- Exact C archive export table (`100/100` `bendbsv_*` symbols: 48 one-shot, 48 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
+- Exact C archive export table (`102/102` `bendbsv_*` symbols: 49 one-shot, 49 persistent-session, and 4 session lifecycle functions; zero leaked internal symbols).
 - `21/21` ABI v1 raw/SPV receipt cases (C == JS parity) + `8/8` C fault controls + `4/4` accounting controls.
 - Shared C/JS mainnet difficulty fixtures covering historical retargets, EDA, CW-144, exact chainwork, and rejection of a linked header with an invalid target.
 - Wave 1 dual C/JS parity suite (`wave1_c.c` == `wave1_js.mjs`).

@@ -242,3 +242,10 @@ export declare function buildTx(request: BuildTxRequest): ConsumerResult<{
   signedSize: number;
   rawTx: Uint8Array;
 }>;
+
+export interface BuildDistributionRequest extends Omit<BuildTxRequest, 'recipients' | 'secret' | 'changeScript' | 'maxAttempts'> {
+  mode: 'sweep' | 'split' | 'consolidate';
+  outputScripts: Uint8Array[];
+}
+
+export declare function buildDistribution(request: BuildDistributionRequest): ReturnType<typeof buildTx>;

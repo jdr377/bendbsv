@@ -1,4 +1,5 @@
 #include "bendbsv.h"
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -84,6 +85,63 @@ static int check_reconciliation(bendbsv_session *session, const char *wallet_wor
     return 0;
 }
 
+static int check_distribution(bendbsv_session *session, const char *worker) {
+    const struct {
+        uint8_t mode;
+        const char *name;
+        const bendbsv_recipient *outputs;
+        size_t count;
+        const uint8_t *raw;
+        size_t raw_len;
+        bendbsv_build_tx_result expected;
+        uint32_t rate;
+    } cases[] = {
+        {BENDBSV_DISTRIBUTE_SWEEP, "sweep", sweep_outputs, 1, sweep_raw, sizeof sweep_raw, sweep_expected, sweep_rate},
+        {BENDBSV_DISTRIBUTE_SPLIT, "split", split_outputs, 3, split_raw, sizeof split_raw, split_expected, split_rate},
+        {BENDBSV_DISTRIBUTE_CONSOLIDATE, "consolidate", consolidate_outputs, 1,
+         consolidate_raw, sizeof consolidate_raw, consolidate_expected, consolidate_rate},
+    };
+    bendbsv_funding_input wide = funding[0];
+    wide.satoshis = wide_amount;
+    bendbsv_build_tx_request req = {.version = 2, .dust_floor = 1};
+    bendbsv_build_tx_result built;
+    uint8_t out[BENDBSV_MAX_RAW_BYTES];
+    size_t n = 0;
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        const bool split = cases[i].mode == BENDBSV_DISTRIBUTE_SPLIT;
+        req.sources = split ? &wide : funding;
+        req.source_count = split ? 1 : 2;
+        req.recipients = cases[i].outputs;
+        req.recipient_count = cases[i].count;
+        req.sat_per_kb = cases[i].rate;
+        CHECK(bendbsv_session_build_distribution(session, cases[i].mode, &req, &built,
+              out, sizeof out, &n) == BENDBSV_OK);
+        CHECK(n == cases[i].raw_len && !memcmp(out, cases[i].raw, n));
+        CHECK(built.fee == cases[i].expected.fee && built.change == 0 &&
+              built.input_total == cases[i].expected.input_total && built.output_total == cases[i].expected.output_total &&
+              built.signed_size == cases[i].expected.signed_size);
+        report(cases[i].name, out, n);
+    }
+
+    CHECK(bendbsv_build_distribution(worker, BENDBSV_DISTRIBUTE_CONSOLIDATE, &req, &built, out, sizeof out, &n) == BENDBSV_OK);
+    CHECK(n == sizeof consolidate_raw && !memcmp(out, consolidate_raw, n));
+    bendbsv_funding_input duplicate[] = {funding[0], funding[0]};
+    req.sources = duplicate;
+    CHECK(bendbsv_session_build_distribution(session, BENDBSV_DISTRIBUTE_SWEEP, &req, &built,
+          out, sizeof out, &n) == BENDBSV_BAD_ARGUMENT);
+    req.sources = funding;
+    req.source_count = 1;
+    CHECK(bendbsv_session_build_distribution(session, BENDBSV_DISTRIBUTE_CONSOLIDATE, &req, &built,
+          out, sizeof out, &n) == BENDBSV_BAD_ARGUMENT);
+    req.recipients = split_outputs;
+    req.recipient_count = 3;
+    req.dust_floor = 2000;
+    CHECK(bendbsv_session_build_distribution(session, BENDBSV_DISTRIBUTE_SPLIT, &req, &built,
+          out, sizeof out, &n) == BENDBSV_INSUFFICIENT_FUNDS);
+    puts("distribution-invalid-cases rejected");
+    return 0;
+}
+
 int main(int argc, char **argv) {
     CHECK(argc == 3);
     const char *worker = argv[1], *wallet_worker = argv[2];
@@ -162,6 +220,7 @@ int main(int argc, char **argv) {
           sizeof fixture_pendingAtomic, priv, fixture_specs, sizeof fixture_specs, &options, out, sizeof out, &n) == BENDBSV_OK);
     CHECK(n > 34 && !memcmp(out, fixture_pendingId, 32) && blob_len(out + 32) <= n - 34);
     report("internalize", out + 34, blob_len(out + 32));
+    CHECK(check_distribution(session, worker) == 0);
     bendbsv_session_close(session);
     return 0;
 }

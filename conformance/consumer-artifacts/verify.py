@@ -306,7 +306,7 @@ def main():
             "brc75_key_from_mnemonic",
             "p2pkh_lock_script", "p2pkh_unlock_script",
             "asm_encode", "asm_decode",
-            "sighash_digest", "build_tx",
+            "sighash_digest", "build_tx", "build_distribution",
             "brc43_derive", "brc77_sign", "brc77_verify",
             "brc78_encrypt", "brc78_decrypt",
             "wallet_create_action", "wallet_sign_action",

@@ -149,7 +149,7 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         return fields[0].len == 8 && fields[1].len == 8 &&
                fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len <= BENDBSV_MAX_RAW_BYTES;
     if (op == OP_BUILD_TX) {
-        if (fields[0].len != 22 || fields[1].len > BENDBSV_MAX_DATA_BYTES ||
+        if ((fields[0].len != 22 && fields[0].len != 23) || fields[1].len > BENDBSV_MAX_DATA_BYTES ||
             fields[2].len > BENDBSV_MAX_DATA_BYTES || fields[3].len != 4) return false;
         size_t n_src = read_le(fields[3].bytes, 2);
         size_t n_rcp = read_le(fields[3].bytes + 2, 2);

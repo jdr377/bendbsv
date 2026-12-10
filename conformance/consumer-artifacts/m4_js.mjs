@@ -121,3 +121,25 @@ const received = wallet.internalizeAction({
 assert.equal(received.status, 'ok');
 assert.equal(hex(received.txid), f.pendingId);
 console.log('internalize', hex(received.nextStateBytes));
+
+for (const [mode, vector] of Object.entries(f.distribution)) {
+  const result = consumer.buildDistribution({
+    mode, version: 2, dustFloor: 1n, satPerKb: vector.rate, outputScripts: vector.scripts.map(bytes),
+    sources: mode === 'split' ? [{ ...sources[0], satoshis: BigInt(f.wideAmount) }] : sources,
+  });
+  assert.equal(result.status, 'ok');
+  assert.equal(hex(result.rawTx), vector.raw);
+  assert.equal(result.fee, BigInt(vector.fee));
+  assert.equal(result.change, 0n);
+  assert.equal(result.inputTotal, BigInt(vector.inputTotal));
+  assert.equal(result.outputTotal, BigInt(vector.outputTotal));
+  assert.equal(result.signedSize, vector.signedSize);
+  console.log(mode, hex(result.rawTx));
+}
+
+const distribution = { version: 2, dustFloor: 1n, satPerKb: 1001, outputScripts: [bytes(f.lockingScript)] };
+assert.equal(consumer.buildDistribution({ ...distribution, mode: 'sweep', sources: [sources[0], sources[0]] }).status, 'bad-argument');
+assert.equal(consumer.buildDistribution({ ...distribution, mode: 'consolidate', sources: [sources[0]] }).status, 'bad-argument');
+assert.equal(consumer.buildDistribution({ ...distribution, mode: 'split', sources: [sources[0]], dustFloor: 2000n,
+  outputScripts: f.distribution.split.scripts.map(bytes) }).status, 'insufficient-funds');
+console.log('distribution-invalid-cases rejected');

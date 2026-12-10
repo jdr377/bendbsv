@@ -180,6 +180,12 @@ typedef struct {
     size_t recipient_count;
 } bendbsv_build_tx_request;
 
+enum {
+    BENDBSV_DISTRIBUTE_SWEEP = 1,
+    BENDBSV_DISTRIBUTE_SPLIT = 2,
+    BENDBSV_DISTRIBUTE_CONSOLIDATE = 3
+};
+
 typedef struct {
     uint64_t fee;
     uint64_t change;
@@ -377,6 +383,11 @@ bendbsv_status bendbsv_sighash_digest(const char *worker,
                                       size_t subscript_len,
                                       uint32_t sighash_scope,
                                       uint8_t digest_out[32]);
+/* Supply zero-valued recipient records for the output scripts and leave has_change clear. */
+bendbsv_status bendbsv_build_distribution(const char *worker, uint8_t mode,
+    const bendbsv_build_tx_request *req, bendbsv_build_tx_result *meta,
+    uint8_t *out, size_t cap, size_t *olen);
+
 bendbsv_status bendbsv_build_tx(const char *worker,
                                 const bendbsv_build_tx_request *req,
                                 bendbsv_build_tx_result *meta_out,
@@ -655,6 +666,10 @@ bendbsv_status bendbsv_session_sighash_digest(bendbsv_session *session,
                                               size_t subscript_len,
                                               uint32_t sighash_scope,
                                               uint8_t digest_out[32]);
+bendbsv_status bendbsv_session_build_distribution(bendbsv_session *session, uint8_t mode,
+    const bendbsv_build_tx_request *req, bendbsv_build_tx_result *meta,
+    uint8_t *out, size_t cap, size_t *olen);
+
 bendbsv_status bendbsv_session_build_tx(bendbsv_session *session,
                                         const bendbsv_build_tx_request *req,
                                         bendbsv_build_tx_result *meta_out,

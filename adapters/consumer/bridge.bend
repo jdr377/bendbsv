@@ -778,6 +778,8 @@ def op_build_tx.res(r: Result<&2, &2, TxBuilder.BuildError, TxBuilder.Draft>) ->
       [28]
     case Fail{TxBuilder.FundingLimit{}}:
       [28]
+    case Fail{TxBuilder.UnfundedDistribution{}}:
+      [28]
     case Fail{TxBuilder.SizeLimit{}}:
       [17]
     case Fail{_}:
@@ -790,23 +792,36 @@ def op_build_tx.change(has_change: Bool, script: +List<U32>) -> Maybe<&2, +List<
     case False{}:
       None{}
 
-def op_build_tx.rcps(policy: TxBuilder.BuildPolicy, secret: +List<U32>, srcs: +List<TxBuilder.FundingInput>, mrcps: Maybe<&2, +List<TxBuilder.Recipient>>) -> +List<U32>:
+def op_build_tx.mode(mode: +List<U32>, policy: TxBuilder.BuildPolicy, secret: +List<U32>, sources: +List<TxBuilder.FundingInput>, outputs: +List<TxBuilder.Recipient>) -> +List<U32>:
+  match mode:
+    case Nil{}:
+      op_build_tx.res(TxBuilder.build(secret, sources, outputs, policy))
+    case [1]:
+      op_build_tx.res(TxBuilder.distribute(TxBuilder.Sweep{}, sources, outputs, policy))
+    case [2]:
+      op_build_tx.res(TxBuilder.distribute(TxBuilder.Split{}, sources, outputs, policy))
+    case [3]:
+      op_build_tx.res(TxBuilder.distribute(TxBuilder.Consolidate{}, sources, outputs, policy))
+    case _:
+      [1]
+
+def op_build_tx.rcps(mode: +List<U32>, policy: TxBuilder.BuildPolicy, secret: +List<U32>, srcs: +List<TxBuilder.FundingInput>, mrcps: Maybe<&2, +List<TxBuilder.Recipient>>) -> +List<U32>:
   match mrcps:
     case None{}:
       [1]
     case Some{rcps}:
-      op_build_tx.res(TxBuilder.build(secret, srcs, rcps, policy))
+      op_build_tx.mode(mode, policy, secret, srcs, rcps)
 
-def op_build_tx.srcs(policy: TxBuilder.BuildPolicy, secret: +List<U32>, n_rcp: Nat, msrcs: Maybe<&2, ParsedSources>) -> +List<U32>:
+def op_build_tx.srcs(mode: +List<U32>, policy: TxBuilder.BuildPolicy, secret: +List<U32>, n_rcp: Nat, msrcs: Maybe<&2, ParsedSources>) -> +List<U32>:
   match msrcs:
     case None{}:
       [1]
     case Some{ParsedSources{srcs, rest}}:
-      op_build_tx.rcps(policy, secret, srcs, parse_recipients(n_rcp, rest))
+      op_build_tx.rcps(mode, policy, secret, srcs, parse_recipients(n_rcp, rest))
 
-def op_build_tx(args: +List<+List<U32>>) -> +List<U32>:
-  match args:
-    case [v0, v1, v2, v3, l0, l1, l2, l3, r0, r1, r2, r3, d0, d1, d2, d3, d4, d5, d6, d7, max_att, has_chg] <> secret <> change_script <> [ns0, ns1, nr0, nr1] <> tail:
+def op_build_tx.meta(meta: +List<U32>, secret: +List<U32>, change_script: +List<U32>, ns0: U32, ns1: U32, nr0: U32, nr1: U32, tail: +List<+List<U32>>) -> +List<U32>:
+  match meta:
+    case v0 <> v1 <> v2 <> v3 <> l0 <> l1 <> l2 <> l3 <> r0 <> r1 <> r2 <> r3 <> d0 <> d1 <> d2 <> d3 <> d4 <> d5 <> d6 <> d7 <> max_att <> has_chg <> mode:
       ver = U64.reasm_word(v0, v1, v2, v3)
       lock = U64.reasm_word(l0, l1, l2, l3)
       rate = U64.reasm_word(r0, r1, r2, r3)
@@ -815,7 +830,14 @@ def op_build_tx(args: +List<+List<U32>>) -> +List<U32>:
       chg = op_build_tx.change(U32.is_eq(has_chg, 1), change_script)
       n_src = U32.to_nat(U64.reasm_word(ns0, ns1, 0, 0))
       n_rcp = U32.to_nat(U64.reasm_word(nr0, nr1, 0, 0))
-      op_build_tx.srcs(TxBuilder.BuildPolicy{ver, lock, rate, U64.U64{dlo, dhi}, chg, U32.to_nat(max_att)}, secret, n_rcp, parse_sources(n_src, tail))
+      op_build_tx.srcs(mode, TxBuilder.BuildPolicy{ver, lock, rate, U64.U64{dlo, dhi}, chg, U32.to_nat(max_att)}, secret, n_rcp, parse_sources(n_src, tail))
+    case _:
+      [1]
+
+def op_build_tx(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case meta <> secret <> change_script <> [ns0, ns1, nr0, nr1] <> tail:
+      op_build_tx.meta(meta, secret, change_script, ns0, ns1, nr0, nr1, tail)
     case _:
       [1]
 

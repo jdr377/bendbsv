@@ -23,4 +23,14 @@ def write_inputs(source, directory):
     text.extend(["static const bendbsv_canonical_header headers[] = {", *lines, "};"])
     for name, (confirmed, pending) in row["balances"].items():
         text.append(f"static const uint64_t balance_{name}[] = {{{confirmed}, {pending}}};")
+    for name, case in row["distribution"].items():
+        text.append(f"static const uint8_t {name}_raw[] = {c_bytes(case['raw'])};")
+        text.append(f"static const bendbsv_recipient {name}_outputs[] = {{")
+        for script in case["scripts"]:
+            text.append(f"  {{0, (const uint8_t[]){c_bytes(script)}, {len(script) // 2}}},")
+        text.append("};")
+        text.append(f"static const bendbsv_build_tx_result {name}_expected = "
+                    f"{{{case['fee']}, 0, UINT64_C({case['inputTotal']}), UINT64_C({case['outputTotal']}), {case['signedSize']}}};")
+        text.append(f"static const uint32_t {name}_rate = {case['rate']};")
+    text.append(f"static const uint64_t wide_amount = UINT64_C({row['wideAmount']});")
     (directory / "m4_cases.h").write_text("\n".join(text) + "\n", encoding="utf-8")

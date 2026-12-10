@@ -11,7 +11,7 @@
   },
   "exports": {
     "js": [".", "./consumer", "./wallet", "./capabilities.json"],
-    "c_symbol_count": 100,
+    "c_symbol_count": 102,
     "c_session_api": true,
     "c_workers": ["libexec/bendbsv-worker", "libexec/bendbsv-wallet-worker"]
   },
@@ -76,7 +76,7 @@
         "bendbsv_mnemonic_from_entropy", "bendbsv_seed_from_mnemonic", "bendbsv_brc75_key_from_mnemonic",
         "bendbsv_p2pkh_lock_script", "bendbsv_p2pkh_unlock_script",
         "bendbsv_asm_encode", "bendbsv_asm_decode",
-        "bendbsv_sighash_digest", "bendbsv_build_tx"
+        "bendbsv_sighash_digest", "bendbsv_build_tx", "bendbsv_build_distribution"
       ]
     },
     "wallet": {

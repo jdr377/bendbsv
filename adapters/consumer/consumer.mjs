@@ -591,7 +591,7 @@ export function txInputOutpoints(raw) {
   return { status: 'ok', outpoints };
 }
 
-export function buildTx(request) {
+function buildTransaction(request, distribution = 0) {
   if (!request || typeof request !== 'object') return failed(1);
   const {
     version = 1,
@@ -611,7 +611,7 @@ export function buildTx(request) {
       || secret.length > limits.dataBytes
       || (changeScript !== null && changeScript.length > limits.dataBytes)) return failed(17);
 
-  const meta = new Uint8Array(22);
+  const meta = new Uint8Array(distribution ? 23 : 22);
   const mv = new DataView(meta.buffer);
   mv.setUint32(0, version, true);
   mv.setUint32(4, locktime, true);
@@ -619,6 +619,7 @@ export function buildTx(request) {
   mv.setBigUint64(12, dustFloor, true);
   meta[20] = maxAttempts;
   meta[21] = Number(changeScript !== null);
+  if (distribution) meta[22] = distribution;
 
   const counts = new Uint8Array(4);
   const cv = new DataView(counts.buffer);
@@ -660,4 +661,25 @@ export function buildTx(request) {
     signedSize: readU32LE(r.payload, 32),
     rawTx: r.payload.slice(36),
   };
+}
+
+export function buildTx(request) {
+  return buildTransaction(request);
+}
+
+export function buildDistribution(request) {
+  if (!request || !Array.isArray(request.outputScripts)) return failed(1);
+  const modes = ['sweep', 'split', 'consolidate'];
+  const mode = modes.indexOf(request.mode) + 1;
+  if (!mode) return failed(1);
+  if (request.outputScripts.length > limits.buildRecipients) return failed(17);
+  return buildTransaction({
+    version: request.version,
+    locktime: request.locktime,
+    satPerKb: request.satPerKb,
+    dustFloor: request.dustFloor,
+    sources: request.sources,
+    secret: new Uint8Array(0),
+    recipients: request.outputScripts.map((lockingScript) => ({ satoshis: 0n, lockingScript })),
+  }, mode);
 }

@@ -60,8 +60,33 @@ for i, (_, _, unlocking, _) in enumerate(signed_inputs):
     sign_payload += u32(i) + blob(unlocking) + b"\x00"
 sign_payload += u16(0)
 specs = u16(1) + u32(0) + b"\x01" + blob(b"fixture") + b"\x00" + u16(0)
+def distribution_case(tx_inputs, scripts, rate):
+    ins = sorted(tx_inputs)
+    size = len(raw_tx([(txid, vout, bytes(107), 0xffffffff) for txid, vout, _ in ins],
+                      [(0, script) for script in scripts]))
+    fee = (size * rate + 999) // 1000
+    total = sum(amount for _, _, amount in ins)
+    amount, remainder = divmod(total - fee, len(scripts))
+    draft = raw_tx([(txid, vout, b"", 0xffffffff) for txid, vout, _ in ins],
+                   [(amount + (i < remainder), script) for i, script in enumerate(scripts)])
+    return {
+        "scripts": [s.hex() for s in scripts], "raw": draft.hex(), "fee": fee, "rate": rate,
+        "signedSize": size, "inputTotal": total, "outputTotal": total - fee,
+    }
+
+
+funding_inputs = [(txid, 0, sats) for txid, (sats, _) in outputs]
+wide_amount = 2 ** 40 + 103
+distribution = {
+    "sweep": distribution_case(funding_inputs, [pay_outputs[0][1]], 1001),
+    "split": distribution_case([(outputs[0][0], 0, wide_amount)],
+                               [p2pkh(sec(key)) for key in (4, 5, 6)], 1001),
+    "consolidate": distribution_case(funding_inputs, [p2pkh(sec(4))], 1001),
+}
 result = {
     "source": "Independently encoded funding and spend fixtures with mined ancestors at 1000 and 950000, a canonical external spender at 950001, and replacement blocks.",
+    "distribution": distribution,
+    "wideAmount": wide_amount,
     "recentAtomic": atomic(recent_beef, recent).hex(),
     "externalAtomic": atomic(external_beef, external).hex(),
     "externalHeader": external_header,

@@ -663,6 +663,10 @@ def s4_build_err(e: TxBuilder.BuildError) -> String:
           "SelectionFailed:Other"
     case TxBuilder.FundingLimit{}:
       "FundingLimit"
+    case TxBuilder.InvalidDistribution{}:
+      "InvalidDistribution"
+    case TxBuilder.UnfundedDistribution{}:
+      "UnfundedDistribution"
 
 def s4_funding_of(+cands: +List<CoinSelectV1.Candidate>) -> +List<TxBuilder.FundingInput>:
   match cands:

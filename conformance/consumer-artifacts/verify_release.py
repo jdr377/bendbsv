@@ -178,7 +178,7 @@ def main():
             "assert.equal(rootW.ABI_VERSION, 1);\n"
             "assert.equal(subW.ABI_VERSION, 1);\n"
             "assert.equal(caps.abi_version, 1);\n"
-            "assert.equal(caps.exports.c_symbol_count, 100);\n"
+            "assert.equal(caps.exports.c_symbol_count, 102);\n"
             "assert.equal(subC.limits.rawBytes, 65536);\n"
             "assert.equal(subC.limits.receiptBytes, 131072);\n"
             "assert.equal(subC.limits.headers, 256);\n"
