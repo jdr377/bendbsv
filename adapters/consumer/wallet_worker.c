@@ -131,6 +131,11 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         if (cmd == BENDBSV_NOSEND_MERGE_INTENT)
             return count == 5 && fields[1].len == 32 && fields[2].len <= 64 && fields[3].len == 32 &&
                 fields[4].len > 0 && fields[4].len <= 64;
+        if (cmd == BENDBSV_NOSEND_FENCE)
+            return count == 5 && (fields[1].len == 0 || fields[1].len == 1 || fields[1].len == 33 || fields[1].len == 34 ||
+                fields[1].len == 66 || fields[1].len == 67 || fields[1].len == 73) &&
+                fields[2].len == 32 && fields[3].len == 32 &&
+                (fields[4].len == 2 || fields[4].len == 42 || fields[4].len == 74);
         size_t prefix;
         if (cmd == BENDBSV_NOSEND_QUOTE_CALLERS) {
             if (count < 16 || fields[9].len > 63 * 40 ||

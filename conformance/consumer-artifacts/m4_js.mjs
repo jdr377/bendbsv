@@ -347,6 +347,56 @@ assert.equal(wallet.mergeProtectedIntent({ ...intent, peer: ['accepted'] }).stat
 assert.equal(wallet.mergeProtectedIntent({ ...intent, peer: ['invalid'] }).status, 'bad-argument');
 console.log('protected-sync-intent', joinedCodes);
 
+const fence = (state, kind, action, txn, ticket) => wallet.protectedPublisherFence({ state, kind, action, txid: bytes(txn), ticket });
+const originalId = batch.rootId;
+const reclaimId = batch.childId;
+const firstTicket = new Uint8Array(32).fill(17);
+const secondTicket = new Uint8Array(32).fill(42);
+const rootClaim = fence(undefined, 'root', 'claim', originalId, firstTicket);
+assert.equal(rootClaim.granted, true);
+assert.equal(fence(rootClaim.state, 'root', 'claim', originalId, secondTicket).granted, false);
+const heldReclaim = fence(rootClaim.state, 'reclaim', 'claim', reclaimId, secondTicket);
+assert.equal(heldReclaim.granted, false);
+assert.equal(hex(heldReclaim.attempt.ticket), hex(firstTicket));
+assert.equal(fence(heldReclaim.state, 'root', 'reject', originalId, secondTicket).status, 'invalid-transition');
+const winner = fence(heldReclaim.state, 'root', 'accept', originalId, firstTicket);
+assert.equal(fence(winner.state, 'reclaim', 'claim', reclaimId, secondTicket).granted, false);
+const reclaimOnly = fence(heldReclaim.state, 'root', 'reject', originalId, firstTicket);
+assert.equal(fence(reclaimOnly.state, 'root', 'claim', originalId, secondTicket).granted, false);
+const reclaimClaim = fence(reclaimOnly.state, 'reclaim', 'claim', reclaimId, secondTicket);
+assert.equal(reclaimClaim.granted, true);
+const reclaimRejected = fence(reclaimClaim.state, 'reclaim', 'reject', reclaimId, secondTicket);
+assert.equal(fence(reclaimRejected.state, 'reclaim', 'claim', originalId, firstTicket).granted, false);
+assert.equal(fence(reclaimRejected.state, 'reclaim', 'claim', reclaimId, firstTicket).granted, true);
+const childClaim = fence(undefined, 'child', 'claim', reclaimId, firstTicket);
+assert.equal(fence(childClaim.state, 'child', 'claim', reclaimId, secondTicket).granted, false);
+assert.equal(fence(childClaim.state, 'child', 'claim', originalId, secondTicket).granted, false);
+console.log('protected-publisher-fence', hex(heldReclaim.state));
+console.log('protected-publisher-reclaim', hex(reclaimRejected.state));
+
+const acceptedReclaim = fence(reclaimClaim.state, 'reclaim', 'accept', reclaimId, secondTicket);
+const oldHeader = proof(protectedFixture.reclaimHeader);
+const newHeader = proof(protectedFixture.reclaimReplacement);
+const chainFence = (state, action, chain, txid = reclaimId) => wallet.protectedPublisherFence({
+  state, kind: 'reclaim', action, txid: bytes(txid), ticket: firstTicket, chain,
+});
+const minedReclaim = chainFence(acceptedReclaim.state, 'mined', { height: oldHeader.height, blockId: oldHeader.id });
+assert.equal(minedReclaim.status, 'ok');
+assert.equal(minedReclaim.mined.height, oldHeader.height);
+const detachedHeader = { height: oldHeader.height, blockId: newHeader.id, detachedId: oldHeader.id };
+assert.equal(chainFence(minedReclaim.state, 'retry', { ...detachedHeader, blockId: oldHeader.id }).granted, false);
+assert.equal(chainFence(minedReclaim.state, 'retry', { ...detachedHeader, height: oldHeader.height + 1n }).granted, false);
+assert.equal(chainFence(minedReclaim.state, 'retry', { ...detachedHeader, detachedId: newHeader.id }).granted, false);
+assert.equal(chainFence(minedReclaim.state, 'retry', detachedHeader, originalId).granted, false);
+const detachedRetry = chainFence(minedReclaim.state, 'retry', detachedHeader);
+assert.equal(detachedRetry.granted, true);
+assert.equal(chainFence(detachedRetry.state, 'retry', detachedHeader).granted, false);
+assert.equal(fence(detachedRetry.state, 'root', 'claim', originalId, secondTicket).granted, false);
+const acceptedRetry = fence(detachedRetry.state, 'reclaim', 'accept', reclaimId, firstTicket);
+assert.equal(chainFence(acceptedRetry.state, 'retry', detachedHeader).granted, false);
+console.log('protected-publisher-mined-reclaim', hex(minedReclaim.state));
+console.log('protected-publisher-detached-retry', hex(detachedRetry.state));
+
 const mixed = f.mixed;
 const externalDescriptor = { txid: bytes(mixed.callerInputs).slice(0, 32), vout: 0, unlockingSize: 107 };
 const mixedOptions = {

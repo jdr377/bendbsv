@@ -1420,7 +1420,7 @@ static bendbsv_status impl_wallet_internalize_action_at_heights(exec_target t,
 static bendbsv_status impl_wallet_nosend(exec_target t, uint8_t action, const bendbsv_nosend_field *args,
     size_t arg_count, uint8_t *out, size_t cap, size_t *len) {
     if (!valid_target(t) || !args || !valid_buf(out, cap) || !len ||
-        action > BENDBSV_NOSEND_MERGE_INTENT) return BENDBSV_BAD_ARGUMENT;
+        action > BENDBSV_NOSEND_FENCE) return BENDBSV_BAD_ARGUMENT;
     if (arg_count >= MAX_FIELDS) return BENDBSV_RESOURCE_LIMIT;
     const int sparse = action == BENDBSV_NOSEND_SEAL || action == BENDBSV_NOSEND_PREPARE ||
                        (action >= BENDBSV_NOSEND_COMPLETE && action <= BENDBSV_NOSEND_COMPLETE_CALLERS) ||

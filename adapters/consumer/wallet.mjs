@@ -948,6 +948,29 @@ export function mergeProtectedPayment({ state, recordBytes, peerState, peerRecor
 }
 
 const submissionStates = ['queued', 'uncertain', 'accepted', 'rejected', 'expired'];
+const protectedFenceKinds = ['root', 'reclaim', 'child'];
+
+export function protectedPublisherFence({ state = new Uint8Array(), txid, ticket, action, kind, chain }) {
+  const op = ['claim', 'accept', 'reject', 'mined', 'retry'].indexOf(action);
+  const route = protectedFenceKinds.indexOf(kind);
+  if (!isBytes(state) || ![0, 1, 33, 34, 66, 67, 73].includes(state.length) || !isBytes(txid, 32) || !isBytes(ticket, 32) ||
+      op < 0 || route < 0 || (op >= 3 && (route !== 1 || !isU64(chain?.height) || !isBytes(chain?.blockId, 32) ||
+        (op === 4 && !isBytes(chain.detachedId, 32))))) return failed(1);
+  const cmd = Uint8Array.of(op, route);
+  const control = op < 3 ? cmd : concatBytes([cmd, u64Bytes(chain.height), chain.blockId, ...(op === 4 ? [chain.detachedId] : [])]);
+  const result = callWallet(OP_WALLET_NOSEND, [Uint8Array.of(14), state, txid, ticket, control]);
+  if (!result.ok) return result.res;
+  const [granted] = result.payload;
+  const nextState = result.payload.slice(1);
+  if (granted !== 0 && granted !== 1) return runtimeFailed();
+  const attempt = nextState[0] === 0 && nextState.length === 67 ? {
+    kind: protectedFenceKinds[nextState[1]], txid: nextState.slice(3, 35), ticket: nextState.slice(35),
+  } : undefined;
+  const mined = nextState[0] === 3 && nextState.length === 73 ? {
+    txid: nextState.slice(1, 33), height: new Reader(nextState.slice(33, 41)).u64(), blockId: nextState.slice(41),
+  } : undefined;
+  return { status: 'ok', granted: granted === 1, state: nextState, attempt, mined };
+}
 
 export function mergeProtectedIntent({ localId, local = [], peerId, peer }) {
   if (!isBytes(localId, 32) || !isBytes(peerId, 32) || !Array.isArray(local) || !Array.isArray(peer) ||

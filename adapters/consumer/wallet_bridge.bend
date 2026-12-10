@@ -22,6 +22,7 @@ import ../../pkgs/wallet/chain_state.bend as Chain
 import ../../pkgs/wallet/nosend177.bend as NoSend
 import ../../pkgs/wallet/nosend_batch177.bend as Batch
 import ../../pkgs/wallet/nosend_sync177.bend as Sync
+import ../../pkgs/wallet/nosend_fence177.bend as Fence
 import ../../cli/verify_core.bend as Verify
 
 # Modular Wave 2 Consumer Bridge: BRC-43, BRC-77/78, and scoped working-set
@@ -2654,6 +2655,105 @@ def merge_intent(fields: +List<+List<U32>>) -> +List<U32>:
     case [local_id, local, peer_id, peer]: merge_intent.run(read_submissions(local), read_submissions(peer), local_id, peer_id)
     case _: [1]
 
+def fence_kind(tag: U32) -> Maybe<Fence.Route>:
+  match tag:
+    case 0: Some{Fence.Original{}}
+    case 1: Some{Fence.Reclaim{}}
+    case 2: Some{Fence.Child{}}
+    case _: None{}
+
+def fence_kind_byte(kind: Fence.Route) -> U32:
+  match kind:
+    case Fence.Original{}: 0
+    case Fence.Reclaim{}: 1
+    case Fence.Child{}: 2
+
+def fence_pending(kind: Maybe<Fence.Route>, parts: Maybe<&2, ReadBytes>, flag: U32, bounded: Bool) -> Maybe<&2, Fence.Slot>:
+  match kind parts flag bounded:
+    case Some{k} Some{ReadBytes{id, ticket}} 0 True{}: Some{Fence.InFlight{k, id, ticket, False{}}}
+    case Some{k} Some{ReadBytes{id, ticket}} 1 True{}: Some{Fence.InFlight{k, id, ticket, True{}}}
+    case _ _ _ _: None{}
+
+def fence_accepted(kind: Maybe<Fence.Route>, parts: Maybe<&2, ReadBytes>, bounded: Bool) -> Maybe<&2, Fence.Slot>:
+  match kind parts bounded:
+    case Some{k} Some{ReadBytes{id, ticket}} True{}: Some{Fence.Accepted{k, id, ticket}}
+    case _ _ _: None{}
+
+def fence_reclaim(id: +List<U32>, bounded: Bool) -> Maybe<&2, Fence.Slot>:
+  match bounded:
+    case True{}: Some{Fence.ReclaimOnly{id}}
+    case False{}: None{}
+
+def fence_mined.height(id: +List<U32>, parsed: Maybe<&2, ReadU64>) -> Maybe<&2, Fence.Slot>:
+  match parsed:
+    case Some{ReadU64{height, block}}: Some{Fence.MinedReclaim{id, height, block}}
+    case None{}: None{}
+
+def fence_mined(id: Maybe<&2, ReadBytes>, bounded: Bool) -> Maybe<&2, Fence.Slot>:
+  match id bounded:
+    case Some{ReadBytes{txid, rest}} True{}: fence_mined.height(txid, read_u64(rest))
+    case _ _: None{}
+
+def fence_read(bytes: +List<U32>) -> Maybe<&2, Fence.Slot>:
+  match bytes:
+    case Nil{}: Some{Fence.Open{}}
+    case 0 <> kind <> flag <> +rest: fence_pending(fence_kind(kind), read_exact(32n, rest), flag, Tx.bytes_of_length.go(rest, 64n))
+    case 1 <> kind <> +rest: fence_accepted(fence_kind(kind), read_exact(32n, rest),
+      Tx.bytes_of_length.go(rest, 32n) || Tx.bytes_of_length.go(rest, 64n))
+    case 2 <> +id: fence_reclaim(id, Fence.empty(id) || Tx.bytes_of_length.go(id, 32n))
+    case 3 <> +rest: fence_mined(read_exact(32n, rest), Tx.bytes_of_length.go(rest, 72n))
+    case _: None{}
+
+def fence_encode(slot: Fence.Slot) -> +List<U32>:
+  match slot:
+    case Fence.Open{}: []
+    case Fence.InFlight{kind, id, ticket, revoke}: 0 <> fence_kind_byte(kind) <> bool_byte(revoke) <> app(id, ticket)
+    case Fence.Accepted{kind, id, ticket}: 1 <> fence_kind_byte(kind) <> app(id, ticket)
+    case Fence.ReclaimOnly{id}: 2 <> id
+    case Fence.MinedReclaim{id, height, block}: 3 <> app(id, app(U64.to_le_bytes(height), block))
+
+def fence_reply(result: Maybe<Fence.Transfer>) -> +List<U32>:
+  match result:
+    case Some{Fence.Transfer{slot, granted}}: ok_bytes(bool_byte(granted) <> fence_encode(slot))
+    case None{}: [35]
+
+def fence_run(slot: Maybe<&2, Fence.Slot>, kind: Maybe<Fence.Route>, op: U32, id: +List<U32>, ticket: +List<U32>) -> +List<U32>:
+  match slot kind op:
+    case Some{s} Some{k} 0: fence_reply(Some{Fence.claim(s, k, id, ticket)})
+    case Some{s} Some{k} 1: fence_reply(Fence.finish(s, k, id, ticket, True{}))
+    case Some{s} Some{k} 2: fence_reply(Fence.finish(s, k, id, ticket, False{}))
+    case _ _ _: [1]
+
+def fence_retry.exact(ok: Bool, slot: Fence.Slot, id: +List<U32>, ticket: +List<U32>, height: U64.U64,
+    block: +List<U32>, old: +List<U32>) -> +List<U32>:
+  match ok:
+    case True{}: fence_reply(Some{Fence.retry(slot, id, ticket, height, old, block)})
+    case False{}: [1]
+
+def fence_chain.block(slot: Fence.Slot, id: +List<U32>, ticket: +List<U32>, op: U32, height: U64.U64,
+    parsed: Maybe<&2, ReadBytes>) -> +List<U32>:
+  match op parsed:
+    case 3 Some{ReadBytes{block, Nil{}}}: fence_reply(Fence.mined(slot, id, height, block))
+    case 4 Some{ReadBytes{block, +old}}: fence_retry.exact(Tx.bytes_of_length.go(old, 32n), slot, id, ticket, height, block, old)
+    case _ _: [1]
+
+def fence_chain(slot: Maybe<&2, Fence.Slot>, id: +List<U32>, ticket: +List<U32>, op: U32,
+    parsed: Maybe<&2, ReadU64>) -> +List<U32>:
+  match slot parsed:
+    case Some{s} Some{ReadU64{height, rest}}: fence_chain.block(s, id, ticket, op, height, read_exact(32n, rest))
+    case _ _: [1]
+
+def fence_dispatch(slot: +List<U32>, id: +List<U32>, ticket: +List<U32>, control: +List<U32>) -> +List<U32>:
+  match control:
+    case [op, kind]: fence_run(fence_read(slot), fence_kind(kind), op, id, ticket)
+    case op <> 1 <> evidence: fence_chain(fence_read(slot), id, ticket, op, read_u64(evidence))
+    case _: [1]
+
+def op_fence(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case [slot, id, ticket, control]: fence_dispatch(slot, id, ticket, control)
+    case _: [1]
+
 def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case [0] <> args: nosend_quote(args)
@@ -2670,6 +2770,7 @@ def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
     case [11] <> args: nosend_lifecycle(args)
     case [12] <> args: nosend_sync(args)
     case [13] <> args: merge_intent(args)
+    case [14] <> args: op_fence(args)
     case _: [1]
 
 def dispatch_wallet.chain(observe: Bool, reconcile: Bool, balance: Bool, nosend: Bool, args: +List<+List<U32>>) -> +List<U32>:

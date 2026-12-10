@@ -373,6 +373,20 @@ export declare function mergeProtectedPayment(request: {
   revokePending?: boolean;
 }): WalletResult<{ nextStateBytes: Uint8Array; recordBytes: Uint8Array; revokePending: boolean }>;
 export type ProtectedSubmissionState = 'queued' | 'uncertain' | 'accepted' | 'rejected' | 'expired';
+export type ProtectedPublisherKind = 'root' | 'reclaim' | 'child';
+export declare function protectedPublisherFence(request: {
+  state?: Uint8Array;
+  txid: Uint8Array;
+  ticket: Uint8Array;
+  action: 'claim' | 'accept' | 'reject' | 'mined' | 'retry';
+  kind: ProtectedPublisherKind;
+  chain?: { height: bigint; blockId: Uint8Array; detachedId?: Uint8Array };
+}): WalletResult<{
+  granted: boolean;
+  state: Uint8Array;
+  attempt?: { kind: ProtectedPublisherKind; txid: Uint8Array; ticket: Uint8Array };
+  mined?: { txid: Uint8Array; height: bigint; blockId: Uint8Array };
+}>;
 export declare function mergeProtectedIntent(request: {
   localId: Uint8Array;
   local?: ProtectedSubmissionState[];

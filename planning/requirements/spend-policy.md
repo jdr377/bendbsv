@@ -90,9 +90,13 @@ batches with already signed children.
 | Protected batches 6–8 persist exact bytes and intent before submission, with authorization and deadline checks | Wallet-kit commits the intent by CAS before submission. It rechecks the Bend-authenticated ancestor closure before resuming an imported intent. The offline file-store test exercises queued handoff and checks ancestor-first submission. |
 | Protected batches 9–10 keep attempt outcomes per member and treat lost responses as uncertain | `nosend_sync177.bend` merges ordered outcomes for the same intent digest. Shared native and JS fixtures cover every outcome pair, replay, count and digest conflicts. Wallet-kit reproduces a lost child response across independent stores and resolves it through processor status without a second submission. |
 | Persistence and coordination require monotonic lifecycle merges and local proof for reclaim credit | Bend merges the anchor and root record against local WST. Shared M4 fixtures cover stale cancellation, signature exposure, publication fencing and local proof retention. One CAS commits roots, derivations, batch definitions and intents. |
+| Expiry and reclamation prohibit knowingly submitting original and reclaim concurrently | `nosend_fence177.bend` arbitrates claims against a shared CAS slot for the anchor. A losing reclaim claim records revocation while the original is in flight. The shared fixture tries both routes, verifies stale-ticket rejection, and checks exact reclaim retries after definitive rejection. The wallet test drives independent stores through the same authority. |
+| Normal proof depth and reorganization handling apply to the reclaim transaction | The shared fence records only a canonically proved reclaim. Bend permits the exact same reclaim after the verified header at that height changes, consumes the old confirmation when granting the attempt, and keeps the original fenced. C and JS exercise wrong-block, wrong-height and replay controls. The wallet test mines a reclaim and forks it out while two independent stores compete to retry. |
 
-Open scope includes a shared publication fence, cross-wallet extension,
-signable or token-aware children, and optional permanent debit.
+The shared publication fence requires one linearizable CAS authority and a common
+verified canonical-header view. Reclaim retry needs a recorded confirmation and a
+replacement header at that height. Cross-wallet extension, signable or token-aware
+children, and optional permanent debit remain open.
 
 ## BRC-177 prefunding evidence
 
