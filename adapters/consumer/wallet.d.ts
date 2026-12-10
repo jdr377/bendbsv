@@ -297,6 +297,16 @@ export type ProtectedPaymentTransition = WalletResult<{
   nextStateBytes: Uint8Array;
   recordBytes: Uint8Array;
 }>;
+export interface ProtectedCallerInput extends Outpoint {
+  unlockingSize: number;
+}
+
+export declare function quoteProtectedPayment(request: ProtectedPaymentTerms & {
+  callerInputs: ProtectedCallerInput[];
+  state: WalletWorkingSet | Uint8Array;
+  beef: Uint8Array;
+  spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
+}): WalletResult<{ anchorSatoshis: bigint; reclaimSatoshis: bigint; callerSatoshis: bigint }>;
 export declare function quoteProtectedPayment(request: ProtectedPaymentTerms):
   WalletResult<{ anchorSatoshis: bigint; reclaimSatoshis: bigint }>;
 export declare function sealProtectedPayment(request: ProtectedPaymentTerms & {
@@ -314,19 +324,24 @@ export declare function advanceProtectedPayment(request: {
   recordBytes: Uint8Array;
   now: bigint;
   height: bigint;
-  observation?: 'unknown' | 'anchor-unspent' | 'root-accepted';
+  observation?: 'unknown' | 'anchor-unspent' | 'root-accepted' | 'publication-rejected';
   revoke?: boolean;
 }): ProtectedPaymentTransition;
 export declare function decodeProtectedPayment(recordBytes: Uint8Array): {
-  phase: 'active' | 'revoking' | 'root-observed' | 'signable' | 'cancelling' | 'cancelled';
+  phase: 'active' | 'revoking' | 'root-observed' | 'signable' | 'cancelling' | 'cancelled' | 'publishing';
   mode: 'timestamp' | 'blockheight';
   deadline: bigint;
   anchor: Outpoint;
   rootTx: Uint8Array;
   reclaimTx: Uint8Array;
+  signedSizeBudget?: number;
 };
 
-export declare const prepareProtectedPayment: typeof sealProtectedPayment;
+export declare function prepareProtectedPayment(
+  request: Parameters<typeof sealProtectedPayment>[0] | (
+    Omit<Parameters<typeof sealProtectedPayment>[0], 'rootTx'> & { callerInputs: ProtectedCallerInput[] }
+  ),
+): ProtectedPaymentTransition;
 export interface ProtectedSigningContext {
   state: WalletWorkingSet | Uint8Array;
   recordBytes: Uint8Array;
@@ -334,8 +349,23 @@ export interface ProtectedSigningContext {
   height: bigint;
 }
 export declare function canSignProtectedPayment(request: ProtectedSigningContext): WalletResult<Record<never, never>>;
-export declare function completeProtectedPayment(request: ProtectedSigningContext & {
-  unlockingScript: Uint8Array;
+export declare function beginProtectedPublication(request: ProtectedSigningContext & {
+  txid: Uint8Array;
+  consent: boolean;
+}): ProtectedPaymentTransition;
+export declare function planProtectedBatch(request: Omit<ProtectedSigningContext, 'recordBytes'> & {
+  rootRecords: Uint8Array[];
+  children: Uint8Array[];
+  requested: Uint8Array[];
   beef: Uint8Array;
   spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
-}): ProtectedPaymentTransition;
+}): WalletResult<{ members: Array<{ txid: Uint8Array; roots: Uint8Array[] }> }>;
+export declare function protectedLifecycleMessage(request: {
+  state: WalletWorkingSet | Uint8Array;
+  recordBytes: Uint8Array;
+  network: 'mainnet' | 'testnet';
+} & ({ signer?: never; signature?: never } | { signer: Uint8Array; signature: Uint8Array })): WalletResult<{ message: Uint8Array }>;
+export declare function completeProtectedPayment(request: ProtectedSigningContext & {
+  beef: Uint8Array;
+  spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
+} & ({ unlockingScript: Uint8Array } | { spends: InputSpend[]; noSend?: true; sendWith?: [] })): ProtectedPaymentTransition;

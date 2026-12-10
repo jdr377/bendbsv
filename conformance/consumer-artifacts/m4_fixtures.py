@@ -1,4 +1,5 @@
 """Render the same retained funding fixture for native and JS integration tests."""
+import hashlib
 import json
 import shutil
 from m3_fixtures import c_bytes
@@ -36,10 +37,22 @@ def write_inputs(source, directory):
     protected = row["protected"]
     for key in ("anchor", "anchorScript", "recipientScript", "reclaimScript", "draft", "unlock", "weakUnlock", "root", "reclaim", "reclaimAtomic"):
         text.append(f"static const uint8_t nosend_{key}[] = {c_bytes(protected[key])};")
+    root_id = hashlib.sha256(hashlib.sha256(bytes.fromhex(protected["root"])).digest()).hexdigest()
+    text.append(f"static const uint8_t nosend_root_id[] = {c_bytes(root_id)};")
+    batch = row["protectedBatch"]
+    for key in ("beef", "child", "childId", "sibling", "grandchild", "grandchildId"):
+        text.append(f"static const uint8_t batch_{key}[] = {c_bytes(batch[key])};")
+    for key, value in row["protectedLifecycle"].items():
+        text.append(f"static const uint8_t lifecycle_{key}[] = {c_bytes(value)};")
     text.append(f"static const uint8_t nosend_label[] = {json.dumps(protected['label'])};")
     text.append(f"static const uint64_t nosend_amount = {protected['amount']};")
     for name in ("reclaimHeader", "reclaimReplacement"):
         h = protected[name]
         text.append(f"static const bendbsv_canonical_header nosend_{name} = "
                     f"{{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}};")
+    mixed = row["mixed"]
+    for key in ("callerInputs", "callerBeef", "mergedBeef", "draft", "signed", "spendPayload"):
+        text.append(f"static const uint8_t mixed_{key}[] = {c_bytes(mixed[key])};")
+    text.append(f"static const uint64_t mixed_amount = {mixed['amount']};")
+    text.append(f"static const uint64_t mixed_callerSatoshis = {mixed['callerSatoshis']};")
     (directory / "m4_cases.h").write_text("\n".join(text) + "\n", encoding="utf-8")

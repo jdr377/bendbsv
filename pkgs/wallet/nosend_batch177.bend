@@ -1,0 +1,225 @@
+import Base
+import ./actions100.bend as Actions
+import ./nosend177.bend as NoSend
+import ../merkle/spv.bend as Spv
+import ../merkle/spv_package.bend as Package
+import ../primitives/u64.bend as U64
+import ../protocols/spend_policy.bend as Policy
+import ../script/templates.bend as Script
+import ../transactions/outpoint.bend as Outpoint
+import ../transactions/tx_bytes.bend as Tx
+import ../transactions/validate.bend as Value
+
+# Finite, satoshi-only protected batches. Children are already signed and every
+# input must spend a registered predecessor. The host retains exact signed
+# bytes and scopes roots to an origin before planning and obtaining consent.
+type Member is Data:
+  Member{id: +List<U32>, inputs: +List<Outpoint.Outpoint>, roots: +List<+List<U32>>}
+
+type Graph is Data:
+  Graph{members: +List<Member>, spent: +List<Outpoint.Outpoint>}
+
+def member_id(member: Member) -> +List<U32>:
+  match member:
+    case Member{id, _, _}: id
+
+def find_member(matches: Bool, member: Member, rest: Maybe<Member>) -> Maybe<Member>:
+  match matches:
+    case True{}: Some{member}
+    case False{}: rest
+
+def lookup(rows: +List<Member>, +id: +List<U32>) -> Maybe<Member>:
+  match rows:
+    case Nil{}: None{}
+    case +row <> rest:
+      find_member(Actions.bytes_eq(member_id(row), id), row, lookup(rest, id))
+
+def absent(row: Maybe<Member>) -> Bool:
+  match row:
+    case None{}: True{}
+    case Some{_}: False{}
+
+def add_id(found: Bool, id: +List<U32>, tail: +List<+List<U32>>) -> +List<+List<U32>>:
+  match found:
+    case True{}: tail
+    case False{}: id <> tail
+
+def ids_union(ids: +List<+List<U32>>, +retained: +List<+List<U32>>) -> +List<+List<U32>>:
+  match ids:
+    case Nil{}: retained
+    case +id <> rest:
+      ids_union(rest, add_id(Actions.mem_ref(retained, id), id, retained))
+
+def spent_before(points: +List<Outpoint.Outpoint>, +point: Outpoint.Outpoint) -> Bool:
+  match points:
+    case Nil{}: False{}
+    case head <> tail: Actions.outpoint_eq(head, point) || spent_before(tail, point)
+
+def add_parent(hit: Maybe<Member>, roots: +List<+List<U32>>) -> Result<&2, &2, NoSend.Error, +List<+List<U32>>>:
+  match hit:
+    case None{}: Fail{NoSend.InvalidTransaction{}}
+    case Some{Member{_, _, inherited}}: Done{ids_union(inherited, roots)}
+
+def parents(points: +List<Outpoint.Outpoint>, +rows: +List<Member>, +spent: +List<Outpoint.Outpoint>,
+    roots: +List<+List<U32>>) -> Result<&2, &2, NoSend.Error, +List<+List<U32>>>:
+  match points:
+    case Nil{}: Done{roots}
+    case +point <> rest:
+      match point:
+        case Outpoint.Outpoint{id, _}:
+          do Result<&2, &2, NoSend.Error, +List<+List<U32>>>:
+            _ : Unit <- NoSend.require(Bool.not(spent_before(spent, point)), NoSend.InvalidTransaction{})
+            inherited : +List<+List<U32>> <- add_parent(lookup(rows, id), roots)
+            result : +List<+List<U32>> <- parents(rest, rows, point <> spent, inherited)
+            return result
+
+def plain_outputs(outputs: +List<Tx.TxOutBytes>) -> Bool:
+  match outputs:
+    case Nil{}: True{}
+    case Tx.TxOutBytes{_, locking} <> rest:
+      NoSend.lock_ok(Script.recognize_p2pkh_lock_bytes(locking)) && plain_outputs(rest)
+
+def nonempty(-A: Data, xs: +List<A>) -> Bool:
+  match xs:
+    case Nil{}: False{}
+    case _ <> _: True{}
+
+def committing_inputs(inputs: +List<Tx.TxInBytes>) -> Bool:
+  match inputs:
+    case Nil{}: True{}
+    case Tx.TxInBytes{_, unlocking, _} <> rest:
+      NoSend.all_signature(Script.recognize_p2pkh_unlock_bytes(unlocking)) && committing_inputs(rest)
+
+def disjoint(points: +List<Outpoint.Outpoint>, +spent: +List<Outpoint.Outpoint>) -> Bool:
+  match points:
+    case Nil{}: True{}
+    case point <> rest: Bool.not(spent_before(spent, point)) && disjoint(rest, spent)
+
+def input_points(tx: Tx.TransactionBytes) -> +List<Outpoint.Outpoint>:
+  match tx:
+    case Tx.TransactionBytes{_, inputs, _, _}: Actions.tx_input_outpoints(inputs)
+
+def verified(checked: Result<&2, &2, Package.PackageError, U64.U64>) -> Result<&2, &2, NoSend.Error, Unit>:
+  match checked:
+    case Fail{error}: Fail{NoSend.InvalidSignature{error}}
+    case Done{_}: Done{Unit{}}
+
+def extend(+tx: Tx.TransactionBytes, graph: Graph, sources: +List<Value.SourceOutput>,
+    policy: Package.PackagePolicy) -> Result<&2, &2, NoSend.Error, Graph>:
+  match tx graph:
+    case Tx.TransactionBytes{_, +inputs, +outputs, _} Graph{+rows, +spent}:
+      +id = Tx.txid(tx)
+      +points = Actions.tx_input_outpoints(inputs)
+      do Result<&2, &2, NoSend.Error, Graph>:
+        _ : Unit <- NoSend.require(absent(lookup(rows, id)) && nonempty(Outpoint.Outpoint, points) &&
+          nonempty(Tx.TxOutBytes, outputs) && plain_outputs(outputs) && committing_inputs(inputs), NoSend.InvalidTransaction{})
+        roots : +List<+List<U32>> <- parents(points, rows, spent, [])
+        _ : Unit <- verified(Package.verify_unmined(tx, sources, policy))
+        return Graph{Member{id, points, roots} <> rows, List.append(&2, Outpoint.Outpoint, points, spent)}
+
+def signed_root(phase: NoSend.Phase) -> Bool:
+  match phase:
+    case NoSend.Active{}: True{}
+    case NoSend.RootObserved{}: True{}
+    case NoSend.Publishing{}: True{}
+    case _: False{}
+
+def add_roots(records: +List<NoSend.Record>, +graph: Graph, +state: Actions.WalletState) -> Result<&2, &2, NoSend.Error, Graph>:
+  match records:
+    case Nil{}: Done{graph}
+    case +record <> rest:
+      match record graph state:
+        case NoSend.Record{point, _, +tx, _, phase, _} Graph{+rows, +spent} Actions.WalletState{_, _, +outputs, _}:
+          +id = Tx.txid(tx)
+          +inputs = input_points(tx)
+          do Result<&2, &2, NoSend.Error, Graph>:
+            _ : Unit <- NoSend.require(signed_root(phase) && absent(lookup(rows, id)) &&
+              NoSend.anchor_matches(NoSend.find_output(outputs, point), record), NoSend.InvalidAnchor{})
+            _ : Unit <- NoSend.require(disjoint(inputs, spent), NoSend.InvalidTransaction{})
+            result : Graph <- add_roots(rest, Graph{Member{id, [], [id]} <> rows,
+              List.append(&2, Outpoint.Outpoint, inputs, spent)}, state)
+            return result
+
+def extend_all(txs: +List<Tx.TransactionBytes>, graph: Graph, +sources: +List<Value.SourceOutput>,
+    +policy: Package.PackagePolicy) -> Result<&2, &2, NoSend.Error, Graph>:
+  match txs:
+    case Nil{}: Done{graph}
+    case tx <> rest:
+      do Result<&2, &2, NoSend.Error, Graph>:
+        next : Graph <- extend(tx, graph, sources, policy)
+        result : Graph <- extend_all(rest, next, sources, policy)
+        return result
+
+def collect_needed(points: +List<Outpoint.Outpoint>, needed: +List<+List<U32>>) -> +List<+List<U32>>:
+  match points:
+    case Nil{}: needed
+    case Outpoint.Outpoint{id, _} <> rest: collect_needed(rest, id <> needed)
+
+type Closure is Data:
+  Closure{needed: +List<+List<U32>>, ordered: +List<Member>}
+
+def include_member(hit: Bool, row: Member, needed: +List<+List<U32>>, ordered: +List<Member>) -> Closure:
+  match hit row:
+    case True{} Member{id, +inputs, roots}:
+      Closure{collect_needed(inputs, needed), Member{id, inputs, roots} <> ordered}
+    case False{} _:
+      Closure{needed, ordered}
+
+def closure(rows: +List<Member>, progress: Closure) -> +List<Member>:
+  match rows progress:
+    case Nil{} Closure{_, ordered}: ordered
+    case +row <> rest Closure{+needed, ordered}:
+      closure(rest, include_member(Actions.mem_ref(needed, member_id(row)), row, needed, ordered))
+
+def all_known(ids: +List<+List<U32>>, +rows: +List<Member>) -> Bool:
+  match ids:
+    case Nil{}: True{}
+    case id <> rest: Bool.not(absent(lookup(rows, id))) && all_known(rest, rows)
+
+def live_root(phase: NoSend.Phase, at: NoSend.Deadline, now: U64.U64, height: U64.U64) -> Bool:
+  match phase:
+    case NoSend.RootObserved{}: True{}
+    case NoSend.Active{}: Bool.not(NoSend.deadline_reached(at, now, height))
+    case _: False{}
+
+def root_deadlines(records: +List<NoSend.Record>, +rows: +List<Member>, +now: U64.U64, +height: U64.U64) -> Bool:
+  match records:
+    case Nil{}: True{}
+    case NoSend.Record{_, at, tx, _, phase, _} <> rest:
+      (absent(lookup(rows, Tx.txid(tx))) || live_root(phase, at, now, height)) && root_deadlines(rest, rows, now, height)
+
+def independent_inputs(inputs: +List<Outpoint.Outpoint>, +rows: +List<Member>) -> Bool:
+  match inputs:
+    case Nil{}: True{}
+    case Outpoint.Outpoint{id, _} <> rest: absent(lookup(rows, id)) && independent_inputs(rest, rows)
+
+def independent_roots(records: +List<NoSend.Record>, +rows: +List<Member>) -> Bool:
+  match records:
+    case Nil{}: True{}
+    case NoSend.Record{_, _, tx, _, _, _} <> rest:
+      independent_inputs(input_points(tx), rows) && independent_roots(rest, rows)
+
+def plan.checked(graph: Graph, +requested: +List<+List<U32>>, +records: +List<NoSend.Record>,
+    now: U64.U64, height: U64.U64) -> Result<&2, &2, NoSend.Error, +List<Member>>:
+  match graph:
+    case Graph{+rows, _}:
+      +ordered = closure(rows, Closure{requested, []})
+      do Result<&2, &2, NoSend.Error, +List<Member>>:
+        _ : Unit <- NoSend.require(all_known(requested, rows) && independent_roots(records, rows), NoSend.InvalidTransaction{})
+        _ : Unit <- NoSend.require(root_deadlines(records, ordered, now, height), NoSend.Expired{})
+        return ordered
+
+def funding(result: Result<&2, &2, Package.PackageError, Package.PackageResult>) -> Result<&2, &2, NoSend.Error, Unit>:
+  match result:
+    case Fail{error}: Fail{NoSend.InvalidFunding{Policy.PrefundingPackageError{error}}}
+    case Done{_}: Done{Unit{}}
+
+def plan(state: Actions.WalletState, +records: +List<NoSend.Record>, children: +List<Tx.TransactionBytes>,
+    requested: +List<+List<U32>>, +beef: +List<U32>, view: Spv.ChainView, +policy: Package.PackagePolicy,
+    now: U64.U64, height: U64.U64) -> Result<&2, &2, NoSend.Error, +List<Member>>:
+  do Result<&2, &2, NoSend.Error, +List<Member>>:
+    _ : Unit <- funding(Package.verify_beef_spv(beef, view, policy))
+    graph : Graph <- add_roots(records, Graph{[], []}, state)
+    extended : Graph <- extend_all(children, graph, Actions.extract_beef_bytes_sources(beef), policy)
+    ordered : +List<Member> <- plan.checked(extended, requested, records, now, height)
+    return ordered

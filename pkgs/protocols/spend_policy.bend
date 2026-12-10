@@ -1642,6 +1642,13 @@ def lifecycle_mode_ok(+mode: LifecycleMode) -> Bool:
     case LifecycleBlockheight{height}: Common.u64_le(height, U64.U64{4294967295, 2097151})
     case LifecycleNever{}: True{}
 
+def lifecycle_json(net: String, root_id: +List<U32>, anchor_id: +List<U32>, index: U32, mode: LifecycleMode) -> +List<U32>:
+  json = "{\"version\":1,\"network\":\"" ++ net ++ "\",\"rootTXID\":\"" ++ Sessions.hex_encode(List.reverse(&2, U32, root_id)) ++ "\",\"anchor\":\"" ++ Sessions.hex_encode(List.reverse(&2, U32, anchor_id)) ++ "." ++ U32.show(index) ++ "\",\"mode\":" ++ lifecycle_mode_text(mode) ++ "}"
+  Brc43.codepoints(json)
+
+def lifecycle_message(canonical: +List<U32>) -> +List<U32>:
+  List.append(&2, U32, Brc43.codepoints("BRC177-LIFECYCLE-V1\n"), canonical)
+
 def lifecycle_input_matches(+input: Tx.TxInBytes, +txid: +List<U32>, index: U32) -> Bool:
   match input:
     case Tx.TxInBytes{prevout, _, _}:
@@ -1670,7 +1677,7 @@ def lifecycle_key(child: Result<&2, &2, Brc42.Brc42Error, +List<U32>>, +canonica
     case Fail{_}:
       Fail{LifecycleWrongSigner{}}
     case Done{key}:
-      +message = List.append(&2, U32, Brc43.codepoints("BRC177-LIFECYCLE-V1\n"), canonical)
+      +message = lifecycle_message(canonical)
       lifecycle_verified(Common.verify_der_ecdsa(Hash.sha256(message), der, key, False{}), statement)
 
 def lifecycle_anchor(matches: Bool, +signer: +List<U32>, +canonical: +List<U32>, +der: +List<U32>, +statement: LifecycleStatement) -> Result<&2, &2, LifecycleError, LifecycleStatement>:
@@ -1717,8 +1724,7 @@ def lifecycle_statement(fields_ok: Bool, network_ok: Bool, +net: String, +root_i
     case True{} False{}:
       Fail{LifecycleWrongNetwork{}}
     case True{} True{}:
-      +json = "{\"version\":1,\"network\":\"" ++ net ++ "\",\"rootTXID\":\"" ++ Sessions.hex_encode(List.reverse(&2, U32, root_id)) ++ "\",\"anchor\":\"" ++ Sessions.hex_encode(List.reverse(&2, U32, anchor_id)) ++ "." ++ U32.show(index) ++ "\",\"mode\":" ++ lifecycle_mode_text(mode) ++ "}"
-      +canonical = Brc43.codepoints(json)
+      +canonical = lifecycle_json(net, root_id, anchor_id, index, mode)
       lifecycle_evidence(Common.bytes_eq(wire, canonical), Common.bytes_eq(signer, trusted) && Common.sec_compressed_ok(signer), root, signer, canonical, der, statement)
 
 # The delivery adapter supplies the decoded carrier and the unchanged

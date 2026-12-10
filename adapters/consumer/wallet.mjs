@@ -723,27 +723,54 @@ function protectedClock({ now, height }) {
   return isU64(now) && isU64(height) ? [u64Bytes(now), u64Bytes(height)] : null;
 }
 
+function encodeCallerInputs(inputs) {
+  if (!Array.isArray(inputs) || inputs.length === 0 || inputs.length > 63) return null;
+  const w = new Writer();
+  for (const input of inputs) {
+    if (!isBytes(input?.txid, 32) || !isU32(input?.vout) || !isU32(input?.unlockingSize)) return null;
+    w.raw(input.txid);
+    w.u32(input.vout);
+    w.u32(input.unlockingSize);
+  }
+  return w.finish();
+}
+
 export function quoteProtectedPayment(request) {
   const terms = protectedTerms(request);
   const clock = protectedClock(request);
   if (!terms || !clock || typeof request.label !== 'string') return failed(1);
-  const result = callWallet(OP_WALLET_NOSEND, [Uint8Array.of(0), ...terms, toBytes(request.label), ...clock], 16);
+  const base = [...terms, toBytes(request.label), ...clock];
+  const mixed = request.callerInputs !== undefined;
+  let result;
+  if (mixed) {
+    const { state, beef, spv } = request;
+    const inputs = encodeCallerInputs(request.callerInputs);
+    if (!inputs || !isBytes(beef) || !spv || !state) return failed(1);
+    const forSpv = encodeSparseSpvFields(spv, encodeSpvFields(spv));
+    if (!forSpv || forSpv[0][0] !== 0) return failed(1);
+    const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+    if (stateBytes.length > MAX_REPLY_BYTES || beef.length > MAX_RECEIPT_BYTES) return failed(17);
+    result = callWallet(OP_WALLET_NOSEND, [Uint8Array.of(6), ...base, inputs, stateBytes, beef, ...forSpv], 24);
+  } else {
+    result = callWallet(OP_WALLET_NOSEND, [Uint8Array.of(0), ...base], 16);
+  }
   if (!result.ok) return result.res;
   const reader = new Reader(result.payload);
-  return { status: 'ok', anchorSatoshis: reader.u64(), reclaimSatoshis: reader.u64() };
+  return { status: 'ok', anchorSatoshis: reader.u64(), reclaimSatoshis: reader.u64(), ...(mixed ? { callerSatoshis: reader.u64() } : {}) };
 }
 
 export function decodeProtectedPayment(bytes) {
   const reader = new Reader(bytes);
   if (reader.u8() !== 78 || reader.u8() !== 82 || reader.u8() !== 1) throw new Error('invalid protected record version');
-  const phase = ['active', 'revoking', 'root-observed', 'signable', 'cancelling', 'cancelled'][reader.u8()];
+  const phase = ['active', 'revoking', 'root-observed', 'signable', 'cancelling', 'cancelled', 'publishing'][reader.u8()];
   const mode = ['timestamp', 'blockheight'][reader.u8()];
   const deadline = reader.u64();
   const anchor = { txid: reader.exact(32), vout: reader.u32() };
   const rootTx = reader.blob();
   const reclaimTx = reader.blob();
-  if (!phase || !mode || !reader.done()) throw new Error('invalid protected record');
-  return { phase, mode, deadline, anchor, rootTx, reclaimTx };
+  const signedSizeBudget = reader.done() ? null : reader.u64();
+  if (!phase || !mode || !reader.done() || signedSizeBudget > 0xffffffffn) throw new Error('invalid protected record');
+  return { phase, mode, deadline, anchor, rootTx, reclaimTx, ...(signedSizeBudget === null ? {} : { signedSizeBudget: Number(signedSizeBudget) }) };
 }
 
 function protectedTransition(result) {
@@ -762,22 +789,23 @@ function protectedTransition(result) {
 
 function stageProtectedPayment(request, command) {
   const { state, accepted, anchor, anchorScript, rootTx, reclaimTx, beef, spv, label } = request;
+  const draft = command === 7 ? encodeCallerInputs(request.callerInputs) : rootTx;
   const terms = protectedTerms(request);
   const clock = protectedClock(request);
   if (!terms || !clock || !spv || typeof label !== 'string' || typeof accepted !== 'boolean' ||
       !isBytes(anchor?.txid, 32) || !isU32(anchor?.vout) || !isBytes(anchorScript, 25) ||
-      !isBytes(rootTx) || !isBytes(reclaimTx) || !isBytes(beef)) return failed(1);
+      !isBytes(draft) || !isBytes(reclaimTx) || !isBytes(beef)) return failed(1);
   const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
   if (!fields || fields[0][0] !== 0) return failed(1);
   const stateBytes = isBytes(state) ? state : encodeWalletState(state);
-  if (stateBytes.length > MAX_REPLY_BYTES || rootTx.length > MAX_RAW_BYTES ||
+  if (stateBytes.length > MAX_REPLY_BYTES || draft.length > MAX_RAW_BYTES ||
       reclaimTx.length > MAX_RAW_BYTES || beef.length > MAX_RECEIPT_BYTES) return failed(17);
   const point = new Writer();
   point.raw(anchor.txid);
   point.u32(anchor.vout);
   return protectedTransition(callWallet(OP_WALLET_NOSEND, [
     Uint8Array.of(command), stateBytes, toBytes(label), ...clock, Uint8Array.of(Number(accepted)), point.finish(),
-    anchorScript, rootTx, reclaimTx, ...terms, beef, ...fields,
+    anchorScript, draft, reclaimTx, ...terms, beef, ...fields,
   ]));
 }
 
@@ -786,7 +814,7 @@ export function sealProtectedPayment(request) {
 }
 
 export function prepareProtectedPayment(request) {
-  return stageProtectedPayment(request, 3);
+  return stageProtectedPayment(request, request.callerInputs === undefined ? 3 : 7);
 }
 
 export function canSignProtectedPayment(request) {
@@ -800,28 +828,98 @@ export function canSignProtectedPayment(request) {
 }
 
 export function completeProtectedPayment(request) {
-  const { state, recordBytes, unlockingScript, beef, spv } = request;
+  const { state, recordBytes, unlockingScript, beef, spv, spends, noSend = true, sendWith = [] } = request;
+  const mixed = spends !== undefined;
+  if (mixed && (!Array.isArray(spends) || spends.length > 64 || typeof noSend !== 'boolean' || !Array.isArray(sendWith) ||
+      spends.some((spend) => !isU32(spend?.inputIndex) || !isBytes(spend?.unlockingScript) ||
+        spend.unlockingScript.length > MAX_DATA_BYTES || (spend.sequenceNumber != null && !isU32(spend.sequenceNumber))) ||
+      sendWith.some((txid) => !isBytes(txid, 32)))) return failed(1);
+  const unlocking = mixed ? encodeSignPayload({ spends, noSend, sendWith }) : unlockingScript;
   const clock = protectedClock(request);
-  if (!clock || !isBytes(recordBytes) || !isBytes(unlockingScript) || !isBytes(beef) || !spv) return failed(1);
+  if (!clock || !isBytes(recordBytes) || !isBytes(unlocking) || !isBytes(beef) || !spv) return failed(1);
   const stateBytes = isBytes(state) ? state : encodeWalletState(state);
   if (stateBytes.length > MAX_REPLY_BYTES || recordBytes.length > MAX_DATA_BYTES ||
-      unlockingScript.length > MAX_DATA_BYTES || beef.length > MAX_RECEIPT_BYTES ||
+      unlocking.length > MAX_DATA_BYTES || beef.length > MAX_RECEIPT_BYTES ||
       spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
   const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
   if (!fields || fields[0][0] !== 0) return failed(1);
   return protectedTransition(callWallet(OP_WALLET_NOSEND, [
-    Uint8Array.of(5), stateBytes, recordBytes, ...clock, unlockingScript, beef, ...fields,
+    Uint8Array.of(mixed ? 8 : 5), stateBytes, recordBytes, ...clock, unlocking, beef, ...fields,
   ]));
 }
 
 export function advanceProtectedPayment(request) {
   const { state, recordBytes, revoke = false, observation = 'unknown' } = request;
   const clock = protectedClock(request);
-  const observed = ['unknown', 'anchor-unspent', 'root-accepted'].indexOf(observation);
+  const observed = ['unknown', 'anchor-unspent', 'root-accepted', 'publication-rejected'].indexOf(observation);
   if (!clock || !isBytes(recordBytes) || observed < 0 || typeof revoke !== 'boolean') return failed(1);
   const stateBytes = isBytes(state) ? state : encodeWalletState(state);
   if (stateBytes.length > MAX_REPLY_BYTES || recordBytes.length > MAX_DATA_BYTES) return failed(17);
   return protectedTransition(callWallet(OP_WALLET_NOSEND, [
     Uint8Array.of(2), stateBytes, recordBytes, ...clock, Uint8Array.of(Number(revoke), observed),
   ]));
+}
+
+export function beginProtectedPublication(request) {
+  const { state, recordBytes, txid, consent } = request;
+  const clock = protectedClock(request);
+  if (!clock || !isBytes(recordBytes) || !isBytes(txid, 32) || typeof consent !== 'boolean') return failed(1);
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  if (stateBytes.length > MAX_REPLY_BYTES || recordBytes.length > MAX_DATA_BYTES) return failed(17);
+  return protectedTransition(callWallet(OP_WALLET_NOSEND, [
+    Uint8Array.of(9), stateBytes, recordBytes, ...clock, txid, Uint8Array.of(Number(consent)),
+  ]));
+}
+
+function batchList(items, limit, width) {
+  if (!Array.isArray(items) || items.length > limit ||
+      items.some((bytes) => !isBytes(bytes, width) || bytes.length >= MAX_RAW_BYTES)) return null;
+  const out = new Writer();
+  out.u8(items.length);
+  for (const item of items) out.blob(item);
+  return out.finish();
+}
+
+export function planProtectedBatch(request) {
+  const { state, rootRecords, children, requested, beef, spv } = request;
+  const clock = protectedClock(request);
+  const roots = batchList(rootRecords, 16);
+  const transactions = batchList(children, 48);
+  const ids = batchList(requested, 64, 32);
+  if (!clock || !roots || !transactions || !ids || !isBytes(beef) || !spv) return failed(1);
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  if (stateBytes.length > MAX_REPLY_BYTES || roots.length > MAX_DATA_BYTES ||
+      transactions.length > MAX_RECEIPT_BYTES || beef.length > MAX_RECEIPT_BYTES ||
+      spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
+  const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
+  if (!fields || fields[0][0] !== 0) return failed(1);
+  const result = callWallet(OP_WALLET_NOSEND, [
+    Uint8Array.of(10), stateBytes, roots, transactions, ids, beef, ...clock, ...fields,
+  ]);
+  if (!result.ok) return result.res;
+  try {
+    const reader = new Reader(result.payload);
+    const members = reader.blobs().map((bytes) => {
+      const row = new Reader(bytes);
+      const txid = row.exact(32);
+      const roots = row.txids();
+      if (!row.done()) throw new Error('trailing protected batch member');
+      return { txid, roots };
+    });
+    return reader.done() ? { status: 'ok', members } : runtimeFailed();
+  } catch {
+    return runtimeFailed();
+  }
+}
+
+export function protectedLifecycleMessage({ state, recordBytes, network, signer, signature }) {
+  const chain = ['mainnet', 'testnet'].indexOf(network);
+  if (chain < 0 || !isBytes(recordBytes) || ((signer !== undefined || signature !== undefined) &&
+      (!isBytes(signer, 33) || !isBytes(signature) || signature.length < 8 || signature.length > 72))) return failed(1);
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  if (stateBytes.length > MAX_REPLY_BYTES || recordBytes.length > MAX_DATA_BYTES) return failed(17);
+  const result = callWallet(OP_WALLET_NOSEND, [
+    Uint8Array.of(11), stateBytes, recordBytes, Uint8Array.of(chain), signer ?? new Uint8Array(), signature ?? new Uint8Array(),
+  ]);
+  return result.ok ? { status: 'ok', message: result.payload } : result.res;
 }

@@ -187,6 +187,22 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
     CHECK(record_len > 13 && state_len + record_len + 5 == seal_len && record[5] == 110);
     report("protected-sealed", record, record_len);
     report("protected-state", state, state_len);
+    uint8_t net[] = {0};
+    bendbsv_nosend_field lifecycle[] = {{state, state_len}, {record, record_len}, NS_FIELD(net), {NULL, 0}, {NULL, 0}};
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_LIFECYCLE_MESSAGE, lifecycle, 5, out, sizeof out, &n) == BENDBSV_OK &&
+          n == sizeof lifecycle_message && memcmp(out, lifecycle_message, n) == 0);
+    lifecycle[3] = (bendbsv_nosend_field)NS_FIELD(lifecycle_signer);
+    lifecycle[4] = (bendbsv_nosend_field)NS_FIELD(lifecycle_signature);
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_LIFECYCLE_MESSAGE, lifecycle, 5, out, sizeof out, &n) == BENDBSV_OK &&
+          n == sizeof lifecycle_message && memcmp(out, lifecycle_message, n) == 0);
+    report("protected-lifecycle", out, n);
+    net[0] = 1;
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_LIFECYCLE_MESSAGE, lifecycle, 5, out, sizeof out, &n) == BENDBSV_BAD_ARGUMENT);
+    net[0] = 0;
+    lifecycle[0] = (bendbsv_nosend_field)NS_FIELD(fixture_state);
+    lifecycle[3] = (bendbsv_nosend_field){NULL, 0};
+    lifecycle[4] = (bendbsv_nosend_field){NULL, 0};
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_LIFECYCLE_MESSAGE, lifecycle, 5, out, sizeof out, &n) == BENDBSV_BAD_ARGUMENT);
     const uint8_t old_ref[] = "legacy-bypass", create_payload[9] = {0};
     const bendbsv_spv_options old_spv = {.script_flags = 25, .script_work = 4096};
     CHECK(bendbsv_session_wallet_create_action(session, state, state_len, old_ref, sizeof old_ref - 1,
@@ -196,6 +212,54 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
     uint8_t observation[] = {0, 1};
     bendbsv_nosend_field tick[] = {{state, state_len}, {record, record_len}, NS_FIELD(now), NS_FIELD(height), NS_FIELD(observation)};
     write_u64(now, 109);
+    {
+        uint8_t consent[] = {0}, wrong_id[32] = {0};
+        bendbsv_nosend_field begin[] = {{state, state_len}, {record, record_len}, NS_FIELD(now), NS_FIELD(height),
+            NS_FIELD(nosend_root_id), NS_FIELD(consent)};
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_BEGIN_PUBLICATION, begin, 6, out, sizeof out, &n) == BENDBSV_BAD_ARGUMENT);
+        consent[0] = 1;
+        begin[4].bytes = wrong_id;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_BEGIN_PUBLICATION, begin, 6, out, sizeof out, &n) == BENDBSV_BAD_ARGUMENT);
+        begin[4].bytes = nosend_root_id;
+        write_u64(now, 110);
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_BEGIN_PUBLICATION, begin, 6, out, sizeof out, &n) == BENDBSV_INVALID_TRANSITION);
+        write_u64(now, 109);
+        uint8_t publishing[BENDBSV_MAX_REPLY_BYTES];
+        size_t publishing_len = 0;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_BEGIN_PUBLICATION, begin, 6,
+              publishing, sizeof publishing, &publishing_len) == BENDBSV_OK && publishing_len == seal_len);
+        const uint8_t *publication = publishing + state_len + 5;
+        CHECK(publication[3] == 6);
+        begin[0].bytes = publishing + 3;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_BEGIN_PUBLICATION, begin, 6, out, sizeof out, &n) == BENDBSV_OUTPOINT_NOT_SPENDABLE);
+        tick[0].bytes = publishing + 3;
+        tick[1].bytes = publication;
+        write_u64(now, 110);
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, tick, 5, out, sizeof out, &n) == BENDBSV_OK &&
+              n == publishing_len && out[0] == 0 && memcmp(out, publishing, n) == 0);
+        report("protected-publishing", publication, record_len);
+        report("protected-publication-fence", publishing + 3, state_len);
+        observation[1] = 3;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, tick, 5, observed, sizeof observed, &observed_len) == BENDBSV_OK &&
+              observed_len == publishing_len && observed[state_len + 8] == 1);
+        observation[1] = 2;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, tick, 5, out, sizeof out, &n) == BENDBSV_OK &&
+              n == publishing_len && out[state_len + 8] == 2);
+        report("protected-publication-rejected", observed + state_len + 5, record_len);
+        report("protected-publication-accepted", out + state_len + 5, record_len);
+        observation[1] = 1;
+        tick[0].bytes = observed + 3;
+        tick[1].bytes = observed + state_len + 5;
+        uint8_t after[BENDBSV_MAX_REPLY_BYTES];
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, tick, 5, after, sizeof after, &n) == BENDBSV_OK && after[0] == 1);
+        tick[0].bytes = out + 3;
+        tick[1].bytes = out + state_len + 5;
+        write_u64(now, 111);
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, tick, 5, after, sizeof after, &n) == BENDBSV_OK && after[0] == 0);
+        tick[0].bytes = state;
+        tick[1].bytes = record;
+        write_u64(now, 109);
+    }
     CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, tick, 5, out, sizeof out, &n) == BENDBSV_OK && out[0] == 0);
     observation[1] = 0;
     write_u64(now, 110);
@@ -252,6 +316,62 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
     CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, tick, 5, observed, sizeof observed, &observed_len) == BENDBSV_OK && observed[0] == 0);
     puts("protected-acceptance-sticky");
 
+    {
+        uint8_t roots[BENDBSV_MAX_DATA_BYTES] = {1}, children[1024] = {2}, requested[35] = {1, 32};
+        CHECK(record_len + 3 <= sizeof roots);
+        roots[1] = (uint8_t)(record_len & 255);
+        roots[2] = (uint8_t)(record_len >> 8);
+        memcpy(roots + 3, record, record_len);
+        children[1] = (uint8_t)sizeof batch_child;
+        memcpy(children + 3, batch_child, sizeof batch_child);
+        const size_t next = 3 + sizeof batch_child;
+        children[next] = (uint8_t)sizeof batch_grandchild;
+        memcpy(children + next + 2, batch_grandchild, sizeof batch_grandchild);
+        memcpy(requested + 3, batch_grandchildId, 32);
+        bendbsv_nosend_field plan[] = {{state, state_len}, {roots, record_len + 3},
+            {children, next + 2 + sizeof batch_grandchild}, NS_FIELD(requested), NS_FIELD(batch_beef),
+            NS_FIELD(now), NS_FIELD(height), NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero),
+            NS_FIELD(height), NS_FIELD(headers[1].id), NS_FIELD(headers[1].header)};
+        write_u64(now, 109);
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, plan, 14, out, sizeof out, &n) == BENDBSV_OK &&
+              n == 206 && blob_len(out) == 3);
+        const uint8_t *ids[] = {nosend_root_id, batch_childId, batch_grandchildId};
+        for (size_t i = 0; i < 3; ++i) {
+            const uint8_t *row = out + 2 + i * 68;
+            CHECK(blob_len(row) == 66 && memcmp(row + 2, ids[i], 32) == 0 &&
+                  blob_len(row + 34) == 1 && memcmp(row + 36, nosend_root_id, 32) == 0);
+            report("protected-batch-member", row + 2, 32);
+        }
+        write_u64(now, 110);
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, plan, 14, out, sizeof out, &n) == BENDBSV_INVALID_TRANSITION);
+        memcpy(roots + 3, accepted_record, record_len);
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, plan, 14, out, sizeof out, &n) == BENDBSV_OK);
+        memcpy(roots + 3, record, record_len);
+        write_u64(now, 109);
+        children[1] = (uint8_t)sizeof batch_grandchild;
+        memcpy(children + 3, batch_grandchild, sizeof batch_grandchild);
+        size_t second = 3 + sizeof batch_grandchild;
+        children[second] = (uint8_t)sizeof batch_child;
+        children[second + 1] = 0;
+        memcpy(children + second + 2, batch_child, sizeof batch_child);
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, plan, 14, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+        children[1] = (uint8_t)sizeof batch_child;
+        memcpy(children + 3, batch_child, sizeof batch_child);
+        children[next] = (uint8_t)sizeof batch_sibling;
+        children[next + 1] = 0;
+        memcpy(children + next + 2, batch_sibling, sizeof batch_sibling);
+        plan[2].len = next + 2 + sizeof batch_sibling;
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, plan, 14, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+        children[next] = (uint8_t)sizeof batch_grandchild;
+        memcpy(children + next + 2, batch_grandchild, sizeof batch_grandchild);
+        plan[2].len = next + 2 + sizeof batch_grandchild;
+        memset(requested + 3, 0, 32);
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, plan, 14, out, sizeof out, &n) == BENDBSV_INVALID_FORMAT);
+        memcpy(requested + 3, batch_grandchildId, 32);
+        plan[4] = (bendbsv_nosend_field)NS_FIELD(fixture_recentBeef);
+        CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, plan, 14, out, sizeof out, &n) != BENDBSV_OK);
+    }
+
     seal[7] = (bendbsv_nosend_field)NS_FIELD(nosend_draft);
     write_u64(now, 100);
     CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PREPARE, seal, 22,
@@ -260,6 +380,9 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
     const size_t prepared_record_len = blob_len(sealed + 3 + prepared_len);
     const uint8_t *prepared = sealed + 3, *prepared_record = prepared + prepared_len + 2;
     CHECK(prepared_record_len + prepared_len + 5 == seal_len && prepared_record[3] == 3);
+    lifecycle[0] = (bendbsv_nosend_field){prepared, prepared_len};
+    lifecycle[1] = (bendbsv_nosend_field){prepared_record, prepared_record_len};
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_LIFECYCLE_MESSAGE, lifecycle, 5, out, sizeof out, &n) == BENDBSV_BAD_ARGUMENT);
     report("protected-prepared", prepared_record, prepared_record_len);
     report("protected-prepared-state", prepared, prepared_len);
     seal[7] = (bendbsv_nosend_field)NS_FIELD(nosend_root);
@@ -311,6 +434,145 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
     tick[1] = (bendbsv_nosend_field){out + released_len + 5, blob_len(out + released_len + 3)};
     CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, tick, 5, check, sizeof check, &check_len) == BENDBSV_OK && check[0] == 0);
     #undef NS_FIELD
+    return 0;
+}
+
+static int check_caller_inputs(bendbsv_session *session) {
+    uint8_t now[8], height[8], amount[8], floor[8], zero[8] = {0}, old_height[8];
+    const uint8_t rate[4] = {0xe8, 3, 0, 0}, opts[] = {0, 0, 25, 0, 16}, accepted[] = {1};
+    write_u64(now, 100);
+    write_u64(height, headers[1].height);
+    write_u64(old_height, headers[0].height);
+    write_u64(amount, mixed_amount);
+    write_u64(floor, 1);
+    uint8_t reply[BENDBSV_MAX_REPLY_BYTES], prepared[BENDBSV_MAX_REPLY_BYTES];
+    size_t n = 0, prepared_len = 0;
+    #define MIXED_FIELD(bytes) {bytes, sizeof bytes}
+    bendbsv_nosend_field quote[] = {
+        MIXED_FIELD(amount), MIXED_FIELD(rate), MIXED_FIELD(floor), MIXED_FIELD(nosend_recipientScript),
+        MIXED_FIELD(nosend_reclaimScript), {nosend_label, sizeof nosend_label - 1}, MIXED_FIELD(now), MIXED_FIELD(height),
+        MIXED_FIELD(mixed_callerInputs), MIXED_FIELD(fixture_state), MIXED_FIELD(mixed_callerBeef), MIXED_FIELD(opts),
+        MIXED_FIELD(zero), MIXED_FIELD(zero), MIXED_FIELD(zero),
+        MIXED_FIELD(old_height), MIXED_FIELD(headers[0].id), MIXED_FIELD(headers[0].header),
+    };
+    uint8_t expected[24];
+    write_u64(expected, 6000);
+    write_u64(expected + 8, nosend_amount);
+    write_u64(expected + 16, mixed_callerSatoshis);
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_QUOTE_CALLERS, quote, 18,
+          reply, sizeof reply, &n) == BENDBSV_OK && n == sizeof expected && !memcmp(reply, expected, n));
+    uint8_t duplicate[80];
+    memcpy(duplicate, mixed_callerInputs, 40);
+    memcpy(duplicate + 40, mixed_callerInputs, 40);
+    quote[8] = (bendbsv_nosend_field)MIXED_FIELD(duplicate);
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_QUOTE_CALLERS, quote, 18,
+          reply, sizeof reply, &n) == BENDBSV_INVALID_FORMAT);
+    memcpy(duplicate, fixture_pendingId, 32);
+    quote[8] = (bendbsv_nosend_field){duplicate, 40};
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_QUOTE_CALLERS, quote, 18,
+          reply, sizeof reply, &n) == BENDBSV_INVALID_FORMAT);
+
+    bendbsv_nosend_field prepare[] = {
+        MIXED_FIELD(fixture_state), {nosend_label, sizeof nosend_label - 1}, MIXED_FIELD(now), MIXED_FIELD(height),
+        MIXED_FIELD(accepted), MIXED_FIELD(nosend_anchor), MIXED_FIELD(nosend_anchorScript), MIXED_FIELD(mixed_callerInputs),
+        MIXED_FIELD(nosend_reclaim), MIXED_FIELD(amount), MIXED_FIELD(rate), MIXED_FIELD(floor),
+        MIXED_FIELD(nosend_recipientScript), MIXED_FIELD(nosend_reclaimScript), MIXED_FIELD(mixed_mergedBeef), MIXED_FIELD(opts),
+        MIXED_FIELD(zero), MIXED_FIELD(zero), MIXED_FIELD(zero),
+        MIXED_FIELD(old_height), MIXED_FIELD(headers[0].id), MIXED_FIELD(headers[0].header),
+        MIXED_FIELD(height), MIXED_FIELD(headers[1].id), MIXED_FIELD(headers[1].header),
+    };
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PREPARE_CALLERS, prepare, 25,
+          prepared, sizeof prepared, &prepared_len) == BENDBSV_OK);
+    const size_t state_len = blob_len(prepared + 1);
+    CHECK(state_len + 5 < prepared_len);
+    const uint8_t *record = prepared + state_len + 5;
+    const size_t record_len = blob_len(prepared + state_len + 3);
+    CHECK(state_len + record_len + 5 == prepared_len && record_len > 51 + sizeof mixed_draft);
+    CHECK(blob_len(record + 49) == sizeof mixed_draft && !memcmp(record + 51, mixed_draft, sizeof mixed_draft));
+    report("protected-callers-prepared", record, record_len);
+    report("protected-callers-state", prepared + 3, state_len);
+
+    bendbsv_nosend_field complete[] = {
+        {prepared + 3, state_len}, {record, record_len}, MIXED_FIELD(now), MIXED_FIELD(height),
+        MIXED_FIELD(mixed_spendPayload), MIXED_FIELD(mixed_mergedBeef), MIXED_FIELD(opts),
+        MIXED_FIELD(zero), MIXED_FIELD(zero), MIXED_FIELD(zero),
+        MIXED_FIELD(old_height), MIXED_FIELD(headers[0].id), MIXED_FIELD(headers[0].header),
+        MIXED_FIELD(height), MIXED_FIELD(headers[1].id), MIXED_FIELD(headers[1].header),
+    };
+    write_u64(now, 109);
+    uint8_t bad[sizeof mixed_spendPayload + 256];
+    memcpy(bad, mixed_spendPayload, sizeof mixed_spendPayload);
+    complete[4] = (bendbsv_nosend_field){bad, sizeof mixed_spendPayload};
+    bad[0] = 0;
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE_CALLERS, complete, 16,
+          reply, sizeof reply, &n) == BENDBSV_BAD_ARGUMENT);
+    bad[0] = 1;
+    size_t second = 3 + 4 + 2 + blob_len(bad + 7) + 1;
+    CHECK(second + 9 < sizeof mixed_spendPayload);
+    bad[second] = 0;
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE_CALLERS, complete, 16,
+          reply, sizeof reply, &n) == BENDBSV_INVALID_FORMAT);
+    bad[second] = 1;
+    const size_t script_len = blob_len(bad + second + 4);
+    const size_t sequence = second + 6 + script_len;
+    CHECK(sequence + 3 == sizeof mixed_spendPayload);
+    const uint8_t send_with_count[] = {1, 0};
+    memcpy(bad + sequence + 1, send_with_count, sizeof send_with_count);
+    memcpy(bad + sequence + 3, mixed_callerInputs, 32);
+    complete[4].len = sizeof mixed_spendPayload + 32;
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE_CALLERS, complete, 16,
+          reply, sizeof reply, &n) == BENDBSV_BAD_ARGUMENT);
+    bad[sequence] = 1;
+    memset(bad + sequence + 1, 0xff, 4);
+    memset(bad + sequence + 5, 0, 2);
+    complete[4].len = sizeof mixed_spendPayload + 4;
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE_CALLERS, complete, 16,
+          reply, sizeof reply, &n) == BENDBSV_INVALID_FORMAT);
+    const size_t oversized = script_len + 128;
+    bad[second + 4] = (uint8_t)oversized;
+    bad[second + 5] = (uint8_t)(oversized >> 8);
+    memset(bad + sequence, 0, 131);
+    complete[4].len = sizeof mixed_spendPayload + 128;
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE_CALLERS, complete, 16,
+          reply, sizeof reply, &n) == BENDBSV_INVALID_FORMAT);
+    memcpy(bad, mixed_spendPayload, sizeof mixed_spendPayload);
+    bad[second + 6 + 8] ^= 1;
+    complete[4].len = sizeof mixed_spendPayload;
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE_CALLERS, complete, 16,
+          reply, sizeof reply, &n) == BENDBSV_SCRIPT_INVALID);
+    const size_t end_first = second;
+    bad[1] = 1;
+    memset(bad + end_first, 0, 2);
+    complete[4].len = end_first + 2;
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE_CALLERS, complete, 16,
+          reply, sizeof reply, &n) == BENDBSV_INVALID_FORMAT);
+    complete[4] = (bendbsv_nosend_field)MIXED_FIELD(mixed_spendPayload);
+    complete[5] = (bendbsv_nosend_field)MIXED_FIELD(fixture_recentBeef);
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE_CALLERS, complete, 16,
+          reply, sizeof reply, &n) == BENDBSV_MISSING_DEPENDENCY);
+    complete[5] = (bendbsv_nosend_field)MIXED_FIELD(mixed_mergedBeef);
+    write_u64(now, 110);
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE_CALLERS, complete, 16,
+          reply, sizeof reply, &n) == BENDBSV_INVALID_TRANSITION);
+    write_u64(now, 109);
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_COMPLETE_CALLERS, complete, 16,
+          reply, sizeof reply, &n) == BENDBSV_OK);
+    const size_t signed_state_len = blob_len(reply + 1);
+    const uint8_t *signed_record = reply + signed_state_len + 5;
+    CHECK(signed_state_len + 56 + sizeof mixed_signed < n);
+    CHECK(blob_len(signed_record + 49) == sizeof mixed_signed && !memcmp(signed_record + 51, mixed_signed, sizeof mixed_signed));
+    report("protected-callers-signed", signed_record, blob_len(reply + signed_state_len + 3));
+    report("protected-callers-signed-state", reply + 3, signed_state_len);
+
+    write_u64(now, 110);
+    const uint8_t expiry[] = {0, 1};
+    bendbsv_nosend_field advance[] = {{prepared + 3, state_len}, {record, record_len}, MIXED_FIELD(now), MIXED_FIELD(height), MIXED_FIELD(expiry)};
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_ADVANCE, advance, 5,
+          reply, sizeof reply, &n) == BENDBSV_OK && reply[0] == 5);
+    const size_t release_len = blob_len(reply + 1);
+    CHECK(release_len == sizeof fixture_state && !memcmp(reply + 3, fixture_state, release_len));
+    report("protected-callers-expired", reply + release_len + 5, blob_len(reply + release_len + 3));
+    #undef MIXED_FIELD
     return 0;
 }
 
@@ -394,6 +656,7 @@ int main(int argc, char **argv) {
     report("internalize", out + 34, blob_len(out + 32));
     CHECK(check_distribution(session, worker) == 0);
     CHECK(check_nosend(session, wallet_worker) == 0);
+    CHECK(check_caller_inputs(session) == 0);
     bendbsv_session_close(session);
     return 0;
 }

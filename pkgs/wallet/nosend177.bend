@@ -41,14 +41,22 @@ type Phase is Data:
   Signable{}
   Cancelling{}
   Cancelled{}
+  Publishing{}
 
 type Record is Data:
-  Record{anchor: Outpoint.Outpoint, deadline: Deadline, root: Tx.TransactionBytes, reclaim: Tx.TransactionBytes, phase: Phase}
+  Record{anchor: Outpoint.Outpoint, deadline: Deadline, root: Tx.TransactionBytes, reclaim: Tx.TransactionBytes, phase: Phase, size_budget: Maybe<&2, U32>}
+
+type CallerInput is Data:
+  CallerInput{point: Outpoint.Outpoint, unlocking_size: U32}
+
+type CallerPlan is Data:
+  CallerPlan{quote: Quote, size_budget: U32, caller_total: U64.U64, inputs: +List<Tx.TxInBytes>}
 
 type Observation is Data:
   Unknown{}
   AnchorUnspent{}
   RootAccepted{}
+  PublicationRejected{}
 
 type Directive is Data:
   Hold{}
@@ -214,23 +222,29 @@ def phase_binding(phase: Phase) -> U32:
   match phase:
     case Signable{}: 1
     case Cancelling{}: 2
+    case Publishing{}: 3
     case _: 0
 
-def binding_tag(at: Deadline, root: Tx.TransactionBytes, reclaim: Tx.TransactionBytes, phase: Phase) -> +List<U32>:
+def budget_bytes(budget: Maybe<&2, U32>) -> +List<U32>:
+  match budget:
+    case None{}: []
+    case Some{size}: U64.to_le_bytes(Build.word(size))
+
+def binding_tag(at: Deadline, root: Tx.TransactionBytes, reclaim: Tx.TransactionBytes, phase: Phase, budget: Maybe<&2, U32>) -> +List<U32>:
   List.append(&2, U32, [112, 32, 110, 111, 115, 101, 110, 100, 32, 98, 105, 110, 100],
-    phase_binding(phase) <> List.append(&2, U32, deadline_bytes(at), List.append(&2, U32, Tx.txid(root), Tx.txid(reclaim))))
+    phase_binding(phase) <> List.append(&2, U32, deadline_bytes(at), List.append(&2, U32, Tx.txid(root), List.append(&2, U32, Tx.txid(reclaim), budget_bytes(budget)))))
 
 def binding_for(record: Record) -> +List<U32>:
   match record:
-    case Record{_, at, root, reclaim, phase}: binding_tag(at, root, reclaim, phase)
+    case Record{_, at, root, reclaim, phase, budget}: binding_tag(at, root, reclaim, phase, budget)
 
 def seal.signatures(root_verdict: Result<&2, &2, Package.PackageError, U64.U64>, reclaim_verdict: Result<&2, &2, Package.PackageError, U64.U64>,
-    state: Actions.WalletState, +anchor: Outpoint.Outpoint, +at: Deadline, +phase: Phase, +root: Tx.TransactionBytes, +reclaim: Tx.TransactionBytes) -> Result<&2, &2, Error, Transition>:
+    state: Actions.WalletState, +anchor: Outpoint.Outpoint, +at: Deadline, +phase: Phase, +root: Tx.TransactionBytes, +reclaim: Tx.TransactionBytes, +budget: Maybe<&2, U32>) -> Result<&2, &2, Error, Transition>:
   match root_verdict reclaim_verdict:
     case Fail{e} _: Fail{InvalidSignature{e}}
     case _ Fail{e}: Fail{InvalidSignature{e}}
     case Done{_} Done{_}:
-      Done{Transition{lock_anchor(state, anchor, binding_tag(at, root, reclaim, phase)), Record{anchor, at, root, reclaim, phase}, Hold{}}}
+      Done{Transition{lock_anchor(state, anchor, binding_tag(at, root, reclaim, phase, budget)), Record{anchor, at, root, reclaim, phase, budget}, Hold{}}}
 
 def exact_source.outputs(index: Nat, output: Tx.TxOutBytes) -> +List<Tx.TxOutBytes>:
   match index:
@@ -251,7 +265,7 @@ def seal.verified(evidence: Result<&2, &2, Policy.PrefundingError, Policy.Prefun
         _ : Unit <- require(Policy.u64_ge(expected, observed) && ready_anchor(state, point, expected, locking), InvalidAnchor{})
         +sources : +List<Value.SourceOutput> = exact_source(point, expected, locking)
         next : Transition <- seal.signatures(verify_root(signable, root, sources, policy), Package.verify_unmined(reclaim, sources, policy),
-          state, point, at, activation_phase(signable), root, reclaim)
+          state, point, at, activation_phase(signable), root, reclaim, None{})
         return next
 
 def seal.quoted(+signable: Bool, result: Quote, state: Actions.WalletState, +point: Outpoint.Outpoint, +locking: +List<U32>, beef: +List<U32>, view: Spv.ChainView,
@@ -303,6 +317,10 @@ def deadline_reached(at: Deadline, now: U64.U64, height: U64.U64) -> Bool:
 def available_transition(phase: Phase, observation: Observation, expired: Bool) -> Phase:
   match phase observation expired:
     case RootObserved{} _ _: RootObserved{}
+    case Publishing{} RootAccepted{} _: RootObserved{}
+    case Publishing{} PublicationRejected{} True{}: Revoking{}
+    case Publishing{} PublicationRejected{} False{}: Active{}
+    case Publishing{} _ _: Publishing{}
     case Active{} RootAccepted{} _: RootObserved{}
     case Revoking{} RootAccepted{} _: RootObserved{}
     case Revoking{} _ _: Revoking{}
@@ -345,14 +363,14 @@ def reclaimed_output(tx: Tx.TransactionBytes, state: Actions.WalletState, id: +L
 
 def with_phase(record: Record, phase: Phase) -> Record:
   match record:
-    case Record{anchor, at, root, reclaim, _}: Record{anchor, at, root, reclaim, phase}
+    case Record{anchor, at, root, reclaim, _, budget}: Record{anchor, at, root, reclaim, phase, budget}
 
 def after_reclaim(record: Record) -> Record:
   match record:
-    case Record{anchor, at, root, reclaim, RootObserved{}}:
-      Record{anchor, at, root, reclaim, RootObserved{}}
-    case Record{anchor, at, root, reclaim, _}:
-      Record{anchor, at, root, reclaim, Revoking{}}
+    case Record{anchor, at, root, reclaim, RootObserved{}, budget}:
+      Record{anchor, at, root, reclaim, RootObserved{}, budget}
+    case Record{anchor, at, root, reclaim, _, budget}:
+      Record{anchor, at, root, reclaim, Revoking{}, budget}
 
 def settled(root_won: Bool, reclaim_won: Bool, state: Actions.WalletState, +record: Record,
     reclaim: Tx.TransactionBytes, spender: +List<U32>, inclusion: Actions.ChainInclusion) -> Transition:
@@ -386,7 +404,7 @@ def advance_unspent(+phase: Phase, +observation: Observation, state: Actions.Wal
   match phase observation:
     case Cancelling{} AnchorUnspent{}:
       match record:
-        case Record{point, _, _, _, _}: Transition{unlock_anchor(state, point, binding_for(record)), with_phase(record, Cancelled{}), AnchorReleased{}}
+        case Record{point, _, _, _, _, _}: Transition{unlock_anchor(state, point, binding_for(record)), with_phase(record, Cancelled{}), AnchorReleased{}}
     case _ _:
       Transition{state, with_phase(record, phase), tick_directive(phase, observation)}
 
@@ -401,16 +419,16 @@ def advance.result(proof: Maybe<&2, Actions.ChainSpend>, +observation: Observati
   match proof:
     case None{}:
       match record:
-        case Record{_, _, _, _, phase}:
+        case Record{_, _, _, _, phase, _}:
           +next = available_transition(phase, observation, expired)
           advance_unspent(next, observation, state, record)
     case Some{Actions.ChainSpend{+spender, +inclusion}}:
       match record:
-        case Record{_, _, _, _, Signable{}}:
+        case Record{_, _, _, _, Signable{}, _}:
           advance_unsigned(Some{Actions.ChainSpend{spender, inclusion}}, observation, expired, state, record, Signable{})
-        case Record{_, _, _, _, Cancelling{}}:
+        case Record{_, _, _, _, Cancelling{}, _}:
           advance_unsigned(Some{Actions.ChainSpend{spender, inclusion}}, observation, expired, state, record, Cancelling{})
-        case Record{_, _, root, +reclaim, phase}:
+        case Record{_, _, root, +reclaim, phase, _}:
           settled(Actions.bytes_eq(Tx.txid(root), spender), Actions.bytes_eq(Tx.txid(reclaim), spender),
             state, with_phase(record, available_transition(phase, observation, expired)), reclaim, spender, inclusion)
 
@@ -425,6 +443,7 @@ def legacy_phase(phase: Phase) -> Bool:
     case Signable{}: False{}
     case Cancelling{}: False{}
     case Cancelled{}: False{}
+    case Publishing{}: False{}
     case _: True{}
 
 def anchor_locked(row: Maybe<&2, Actions.TrackedOutput>, binding: +List<U32>) -> Bool:
@@ -451,8 +470,8 @@ def legacy_anchor(row: Maybe<&2, Actions.TrackedOutput>, allowed: Bool) -> Bool:
 
 def anchor_matches(+row: Maybe<&2, Actions.TrackedOutput>, record: Record) -> Bool:
   match record:
-    case Record{_, at, root, reclaim, +phase}:
-      anchor_locked(row, binding_tag(at, root, reclaim, phase)) || legacy_anchor(row, legacy_phase(phase))
+    case Record{_, at, root, reclaim, +phase, budget}:
+      anchor_locked(row, binding_tag(at, root, reclaim, phase, budget)) || legacy_anchor(row, legacy_phase(phase))
 
 def swap_binding(hit: Bool, row: Actions.TrackedOutput, next: +List<U32>, old: +List<U32>) -> Actions.TrackedOutput:
   match hit:
@@ -473,30 +492,34 @@ def replace_binding(state: Actions.WalletState, point: Outpoint.Outpoint, next: 
     case Actions.WalletState{drafts, released, rows, pending}:
       Actions.WalletState{drafts, released, swap_bindings(rows, point, next, old), pending}
 
-def preserve_cancellation(transition: Transition, old: +List<U32>) -> Transition:
-  match transition:
-    case Transition{state, +record, directive}:
-      match record:
-        case Record{anchor, _, _, _, Cancelling{}}:
-          Transition{replace_binding(state, anchor, binding_for(record), old), record, directive}
-        case _:
-          Transition{state, record, directive}
+def refresh_binding(same: Bool, state: Actions.WalletState, record: Record, directive: Directive,
+    anchor: Outpoint.Outpoint, next: +List<U32>, old: +List<U32>) -> Transition:
+  match same:
+    case True{}: Transition{state, record, directive}
+    case False{}: Transition{replace_binding(state, anchor, next, old), record, directive}
 
-def advance.checked(+row: Maybe<&2, Actions.TrackedOutput>, observation: Observation, expired: Bool,
+def preserve_binding(transition: Transition, anchor: Outpoint.Outpoint, +old: +List<U32>) -> Transition:
+  match transition:
+    case Transition{state, Record{point, at, root, reclaim, Cancelled{}, budget}, directive}:
+      Transition{state, Record{point, at, root, reclaim, Cancelled{}, budget}, directive}
+    case Transition{state, +record, directive}:
+      +next = binding_for(record)
+      refresh_binding(Actions.bytes_eq(next, old), state, record, directive, anchor, next, old)
+
+def advance.checked(+row: Maybe<&2, Actions.TrackedOutput>, point: Outpoint.Outpoint, observation: Observation, expired: Bool,
     state: Actions.WalletState, +record: Record) -> Result<&2, &2, Error, Transition>:
   do Result<&2, &2, Error, Transition>:
     _ : Unit <- require(anchor_matches(row, record), InvalidAnchor{})
-    return preserve_cancellation(advance.result(anchor_spender(row), observation, expired, state, record), binding_for(record))
+    return preserve_binding(advance.result(anchor_spender(row), observation, expired, state, record), point, binding_for(record))
 
 def advance(+state: Actions.WalletState, +record: Record, now: U64.U64, height: U64.U64, revoke: Bool,
     observation: Observation) -> Result<&2, &2, Error, Transition>:
   match state:
     case Actions.WalletState{_, _, rows, _}:
       match record:
-        case Record{_, _, _, _, Cancelled{}}: Done{Transition{state, record, Hold{}}}
-        case Record{point, at, _, _, _}:
-          advance.checked(find_output(rows, point), observation, revoke || deadline_reached(at, now, height), state, record)
-
+        case Record{_, _, _, _, Cancelled{}, _}: Done{Transition{state, record, Hold{}}}
+        case Record{point, at, _, _, _, _}:
+          advance.checked(find_output(rows, point), point, observation, revoke || deadline_reached(at, now, height), state, record)
 
 def can_sign.now(expired: Bool, row: Maybe<&2, Actions.TrackedOutput>, binding: +List<U32>) -> Result<&2, &2, Error, Unit>:
   match expired:
@@ -510,15 +533,65 @@ def can_sign.now(expired: Bool, row: Maybe<&2, Actions.TrackedOutput>, binding: 
 
 def authorize_sign(state: Actions.WalletState, record: Record, now: U64.U64, height: U64.U64) -> Result<&2, &2, Error, Unit>:
   match state record:
-    case Actions.WalletState{_, _, outputs, _} Record{point, +at, root, reclaim, Signable{}}:
-      can_sign.now(deadline_reached(at, now, height), find_output(outputs, point), binding_tag(at, root, reclaim, Signable{}))
+    case Actions.WalletState{_, _, outputs, _} Record{point, +at, root, reclaim, Signable{}, budget}:
+      can_sign.now(deadline_reached(at, now, height), find_output(outputs, point), binding_tag(at, root, reclaim, Signable{}, budget))
     case _ _: Fail{Expired{}}
 
+# Acquire the publication fence in the same CAS as the exact submission intent.
+# Neither a queued intent nor a timeout is processor acceptance.
+def begin_publication(+state: Actions.WalletState, +record: Record, id: +List<U32>,
+    now: U64.U64, height: U64.U64, consent: Bool) -> Result<&2, &2, Error, Transition>:
+  match state record:
+    case Actions.WalletState{_, _, rows, _} Record{anchor, +at, root, _, Active{}, _}:
+      do Result<&2, &2, Error, Transition>:
+        _ : Unit <- require(consent && Actions.bytes_eq(Tx.txid(root), id), InvalidRequest{})
+        _ : Unit <- can_sign.now(deadline_reached(at, now, height), find_output(rows, anchor), binding_for(record))
+        return preserve_binding(Transition{state, with_phase(record, Publishing{}), Hold{}}, anchor, binding_for(record))
+    case _ _: Fail{Expired{}}
+
+def lifecycle_mode(at: Deadline) -> Policy.LifecycleMode:
+  match at:
+    case Time{seconds}: Policy.LifecycleTimestamp{seconds}
+    case Height{height}: Policy.LifecycleBlockheight{height}
+
+def lifecycle_signed(phase: Phase) -> Bool:
+  match phase:
+    case Active{}: True{}
+    case Publishing{}: True{}
+    case RootObserved{}: True{}
+    case Revoking{}: True{}
+    case _: False{}
+
+def lifecycle_checked(result: Result<&2, &2, Policy.LifecycleError, Policy.LifecycleStatement>) -> Result<&2, &2, Error, Unit>:
+  match result:
+    case Done{_}: Done{Unit{}}
+    case Fail{_}: Fail{InvalidRequest{}}
+
+def lifecycle_verify(+signer: +List<U32>, der: +List<U32>, statement: Policy.LifecycleStatement,
+    canonical: +List<U32>, tx: Tx.TransactionBytes, network: Policy.LifecycleNetwork) -> Result<&2, &2, Error, Unit>:
+  match signer der:
+    case Nil{} Nil{}: Done{Unit{}}
+    case _ _:
+      lifecycle_checked(Policy.verify_lifecycle_statement(statement, canonical, Tx.serialize(tx), signer, der, network, signer))
+
+def lifecycle_for(state: Actions.WalletState, +record: Record, +network: Policy.LifecycleNetwork,
+    signer: +List<U32>, der: +List<U32>) -> Result<&2, &2, Error, +List<U32>>:
+  match state record:
+    case Actions.WalletState{_, _, rows, _} Record{Outpoint.Outpoint{+id, +index}, at, +root, _, phase, _}:
+      +mode = lifecycle_mode(at)
+      +root_id = Tx.txid(root)
+      do Result<&2, &2, Error, +List<U32>>:
+        _ : Unit <- require(lifecycle_signed(phase) && Policy.lifecycle_mode_ok(mode) &&
+          anchor_locked(find_output(rows, Outpoint.Outpoint{id, index}), binding_for(record)), InvalidRequest{})
+        +canonical : +List<U32> = Policy.lifecycle_json(Policy.lifecycle_network_text(network), root_id, id, index, mode)
+        _ : Unit <- lifecycle_verify(signer, der, Policy.LifecycleStatement{network, root_id, Outpoint.Outpoint{id, index}, mode}, canonical, root, network)
+        return Policy.lifecycle_message(canonical)
+
 def sign.checked(verified: Result<&2, &2, Package.PackageError, U64.U64>, state: Actions.WalletState,
-    +anchor: Outpoint.Outpoint, +at: Deadline, +tx: Tx.TransactionBytes, +reclaim: Tx.TransactionBytes, old: +List<U32>) -> Result<&2, &2, Error, Transition>:
+    +anchor: Outpoint.Outpoint, +at: Deadline, +tx: Tx.TransactionBytes, +reclaim: Tx.TransactionBytes, old: +List<U32>, +budget: Maybe<&2, U32>) -> Result<&2, &2, Error, Transition>:
   match verified:
     case Fail{error}: Fail{InvalidSignature{error}}
-    case Done{_}: Done{Transition{replace_binding(state, anchor, binding_tag(at, tx, reclaim, Active{}), old), Record{anchor, at, tx, reclaim, Active{}}, Hold{}}}
+    case Done{_}: Done{Transition{replace_binding(state, anchor, binding_tag(at, tx, reclaim, Active{}, budget), old), Record{anchor, at, tx, reclaim, Active{}, budget}, Hold{}}}
 
 def sign.applied(result: Result<&2, &2, Actions.ActionError, Tx.TransactionBytes>,
     state: Actions.WalletState, +anchor: Outpoint.Outpoint, at: Deadline, +reclaim: Tx.TransactionBytes,
@@ -529,7 +602,7 @@ def sign.applied(result: Result<&2, &2, Actions.ActionError, Tx.TransactionBytes
       do Result<&2, &2, Error, Transition>:
         _ : Unit <- require(all_signature(Script.recognize_p2pkh_unlock_bytes(unlocking)) &&
           Bool.not(Actions.bytes_eq(Tx.txid(tx), Tx.txid(reclaim))), InvalidTransaction{})
-        next : Transition <- sign.checked(Package.verify_unmined(tx, sources, policy), state, anchor, at, tx, reclaim, old)
+        next : Transition <- sign.checked(Package.verify_unmined(tx, sources, policy), state, anchor, at, tx, reclaim, old, None{})
         return next
 
 def sign.funded(proof: Result<&2, &2, Policy.PrefundingError, Policy.PrefundingEvidence>, row: Actions.TrackedOutput,
@@ -539,7 +612,7 @@ def sign.funded(proof: Result<&2, &2, Policy.PrefundingError, Policy.PrefundingE
     case Fail{error} _: Fail{InvalidFunding{error}}
     case Done{_} Actions.TrackedOutput{+anchor, amount, locking, _, _, _, _}:
       sign.applied(Actions.apply_spends(root, [Actions.InputSpend{0, unlocking, None{}}]), state, anchor, at,
-        reclaim, exact_source(anchor, amount, locking), policy, unlocking, binding_tag(at, root, reclaim, Signable{}))
+        reclaim, exact_source(anchor, amount, locking), policy, unlocking, binding_tag(at, root, reclaim, Signable{}, None{}))
 
 def sign.anchor(row: Maybe<&2, Actions.TrackedOutput>, state: Actions.WalletState, at: Deadline,
     root: Tx.TransactionBytes, reclaim: Tx.TransactionBytes, unlocking: +List<U32>, beef: +List<U32>,
@@ -555,12 +628,247 @@ def sign.anchor(row: Maybe<&2, Actions.TrackedOutput>, state: Actions.WalletStat
 def complete.authorized(+state: Actions.WalletState, record: Record, unlocking: +List<U32>,
     beef: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy) -> Result<&2, &2, Error, Transition>:
   match state record:
-    case Actions.WalletState{_, _, outputs, _} Record{point, at, root, reclaim, _}:
+    case Actions.WalletState{_, _, outputs, _} Record{point, at, root, reclaim, _, None{}}:
       sign.anchor(find_output(outputs, point), state, at, root, reclaim, unlocking, beef, view, policy)
+    case _ _: Fail{InvalidRequest{}}
 
 def complete(+state: Actions.WalletState, +record: Record, now: U64.U64, height: U64.U64, unlocking: +List<U32>,
     beef: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy) -> Result<&2, &2, Error, Transition>:
   do Result<&2, &2, Error, Transition>:
     _ : Unit <- authorize_sign(state, record, now, height)
     next : Transition <- complete.authorized(state, record, unlocking, beef, view, policy)
+    return next
+# Caller inputs are ordered and remain external to this wallet's working set.
+# The fixed one-output profile needs only the CompactSize contribution of each
+# additional input. A bound of 63 caller inputs keeps the input count one byte.
+type CallerFunding is Data:
+  CallerFunding{total: U64.U64, signed_size: U64.U64}
+
+def caller_input(point: Outpoint.Outpoint) -> Tx.TxInBytes:
+  Tx.TxInBytes{point, [], 4294967295}
+
+def caller_inputs(items: +List<CallerInput>) -> +List<Tx.TxInBytes>:
+  match items:
+    case Nil{}: []
+    case CallerInput{point, _} <> rest: caller_input(point) <> caller_inputs(rest)
+
+def tracked_sources(rows: +List<Actions.TrackedOutput>, +inputs: +List<Outpoint.Outpoint>) -> Bool:
+  match rows:
+    case Nil{}: False{}
+    case row <> rest: Actions.mem_outpoint(inputs, Actions.tracked_outpoint_of(row)) || tracked_sources(rest, inputs)
+
+def external_sources(state: Actions.WalletState, inputs: +List<Outpoint.Outpoint>) -> Bool:
+  match state:
+    case Actions.WalletState{_, _, rows, _}:
+      Bool.not(tracked_sources(rows, inputs))
+
+def caller_set_ok(state: Actions.WalletState, +points: +List<Outpoint.Outpoint>) -> Bool:
+  Nat.is_le(1n, List.length(&2, Outpoint.Outpoint, points)) &&
+    Nat.is_le(List.length(&2, Outpoint.Outpoint, points), 63n) &&
+    Bool.not(Actions.has_dup_outpoint(points)) && external_sources(state, points)
+
+def caller_amount.parsed(result: Maybe<U64.U64>) -> Result<&2, &2, Error, U64.U64>:
+  match result:
+    case Some{amount}: Done{amount}
+    case None{}: Fail{InvalidTransaction{}}
+
+def caller_amount(result: Result<&2, &2, Value.TxValueError, Tx.TxOutBytes>) -> Result<&2, &2, Error, U64.U64>:
+  match result:
+    case Done{Tx.TxOutBytes{bytes, _}}:
+      caller_amount.parsed(U64.from_le_bytes(bytes))
+    case Fail{_}: Fail{InvalidTransaction{}}
+
+def caller_amount.add(result: Result<&2, &2, U64.AmountError, U64.U64>) -> Result<&2, &2, Error, U64.U64>:
+  match result:
+    case Done{+amount}:
+      do Result<&2, &2, Error, U64.U64>:
+        _ : Unit <- require(Tx.money_in_range(amount), InvalidRequest{})
+        return amount
+    case Fail{_}: Fail{InvalidRequest{}}
+
+def add_caller_input(item: CallerInput, funding: CallerFunding, sources: +List<Value.SourceOutput>) -> Result<&2, &2, Error, CallerFunding>:
+  match item funding:
+    case CallerInput{point, +budget} CallerFunding{total, size}:
+      do Result<&2, &2, Error, CallerFunding>:
+        _ : Unit <- require(U32.is_le(budget, 64512), InvalidRequest{})
+        sat : U64.U64 <- caller_amount(Value.resolve_input(point, sources))
+        sum : U64.U64 <- caller_amount.add(U64.add(total, sat))
+        new_size : U64.U64 <- caller_amount.add(U64.add(size, Build.field_width(40, budget)))
+        return CallerFunding{sum, new_size}
+
+def sum_caller_inputs(items: +List<CallerInput>, +sources: +List<Value.SourceOutput>, accumulated: Result<&2, &2, Error, CallerFunding>) -> Result<&2, &2, Error, CallerFunding>:
+  match items accumulated:
+    case Nil{} _: accumulated
+    case _ Fail{error}: Fail{error}
+    case head <> tail Done{funding}:
+      sum_caller_inputs(tail, sources, add_caller_input(head, funding, sources))
+
+def max_amount(cmp: Cmp, a: U64.U64, b: U64.U64) -> U64.U64:
+  match cmp:
+    case LT{}: b
+    case _: a
+
+def minimum_anchor(+need: U64.U64, +minimum: U64.U64, fee: U64.U64, signed_size: U32, caller_total: U64.U64, inputs: +List<Tx.TxInBytes>) -> Result<&2, &2, Error, CallerPlan>:
+  do Result<&2, &2, Error, CallerPlan>:
+    +anchor : U64.U64 = max_amount(U64.cmp_u64(need, minimum), need, minimum)
+    reclaim : U64.U64 <- caller_amount.add(U64.sub(anchor, fee))
+    return CallerPlan{Quote{anchor, reclaim}, signed_size, caller_total, inputs}
+
+def price_caller_floor(+total: U64.U64, +signed_size: U32, +rate: U32, floor: U64.U64, amount: U64.U64,
+    inputs: +List<Tx.TxInBytes>) -> Result<&2, &2, Error, CallerPlan>:
+  do Result<&2, &2, Error, CallerPlan>:
+    gross : U64.U64 <- caller_amount.add(U64.add(amount, Build.minimum_fee(signed_size, rate)))
+    # Inputs exceeding payment plus fee would require an explicit change output.
+    need : U64.U64 <- caller_amount.add(U64.sub(gross, total))
+    +fee : U64.U64 = Build.minimum_fee(192, rate)
+    min_anchor : U64.U64 <- caller_amount.add(U64.add(floor, fee))
+    result : CallerPlan <- minimum_anchor(need, min_anchor, fee, signed_size, total, inputs)
+    return result
+
+def price_caller(funding: CallerFunding, rate: U32, +floor: U64.U64, amount: U64.U64, inputs: +List<Tx.TxInBytes>) -> Result<&2, &2, Error, CallerPlan>:
+  match funding:
+    case CallerFunding{total, U64.U64{+size, high}}:
+      do Result<&2, &2, Error, CallerPlan>:
+        _ : Unit <- require(U32.is_eq(high, 0) && U32.is_le(size, 65024), InvalidRequest{})
+        result : CallerPlan <- price_caller_floor(total, size, rate, Build.initial_target(floor, U64.is_zero(floor)), amount, inputs)
+        return result
+
+def caller_plan.priced(funding: Result<&2, &2, Error, CallerFunding>, terms: Terms,
+    inputs: +List<Tx.TxInBytes>) -> Result<&2, &2, Error, CallerPlan>:
+  match funding terms:
+    case Fail{error} _: Fail{error}
+    case Done{value} Terms{amount, rate, floor, _, _}:
+      price_caller(value, rate, floor, amount, inputs)
+
+def caller_plan.inputs(+items: +List<CallerInput>, +inputs: +List<Tx.TxInBytes>, state: Actions.WalletState,
+    +sources: +List<Value.SourceOutput>, +terms: Terms) -> Result<&2, &2, Error, CallerPlan>:
+  do Result<&2, &2, Error, CallerPlan>:
+    _ : Quote <- quote(terms)
+    _ : Unit <- require(caller_set_ok(state, Actions.tx_input_outpoints(inputs)), InvalidTransaction{})
+    result : CallerPlan <- caller_plan.priced(sum_caller_inputs(items, sources, Done{CallerFunding{Build.zero(), Build.word(192)}}), terms, inputs)
+    return result
+
+def plan_callers.verified(checked: Result<&2, &2, Package.PackageError, Package.PackageResult>, state: Actions.WalletState, terms: Terms,
+    +items: +List<CallerInput>, beef: +List<U32>) -> Result<&2, &2, Error, CallerPlan>:
+  match checked:
+    case Fail{error}: Fail{InvalidFunding{Policy.PrefundingPackageError{error}}}
+    case Done{_}: caller_plan.inputs(items, caller_inputs(items), state, Actions.extract_beef_bytes_sources(beef), terms)
+
+def plan_callers(state: Actions.WalletState, terms: Terms, items: +List<CallerInput>, +beef: +List<U32>, view: Spv.ChainView,
+    policy: Package.PackagePolicy) -> Result<&2, &2, Error, CallerPlan>:
+  plan_callers.verified(Package.verify_beef_spv(beef, view, policy), state, terms, items, beef)
+
+def anchor_value(result: Result<&2, &2, Value.TxValueError, Tx.TxOutBytes>, amount: U64.U64, locking: +List<U32>) -> Bool:
+  match result:
+    case Done{Tx.TxOutBytes{value, script}}:
+      Actions.bytes_eq(value, U64.to_le_bytes(amount)) && Actions.bytes_eq(script, locking)
+    case Fail{_}: False{}
+
+def prepare_callers.anchor(plan: CallerPlan, +source: +List<Value.SourceOutput>, +state: Actions.WalletState, +point: Outpoint.Outpoint,
+    +locking: +List<U32>, +reclaim: Tx.TransactionBytes, at: Deadline, policy: Package.PackagePolicy, terms: Terms) -> Result<&2, &2, Error, Transition>:
+  match plan terms:
+    case CallerPlan{Quote{+anchor, reclaim_amount}, size, _, inputs} Terms{amount, _, _, recipient, return_script}:
+      do Result<&2, &2, Error, Transition>:
+        _ : Unit <- require(ready_anchor(state, point, anchor, locking) &&
+          anchor_value(Value.resolve_input(point, source), anchor, locking), InvalidAnchor{})
+        _ : Unit <- require(exact_payment(False{}, reclaim, point, reclaim_amount, return_script), InvalidTransaction{})
+        root : Tx.TransactionBytes = Tx.TransactionBytes{2, caller_input(point) <> inputs, [Tx.TxOutBytes{U64.to_le_bytes(amount), recipient}], 0}
+        result : Transition <- seal.signatures(Done{Build.zero()}, Package.verify_unmined(reclaim, source, policy), state, point, at,
+          Signable{}, root, reclaim, Some{size})
+        return result
+
+def prepare_callers.planned(plan: Result<&2, &2, Error, CallerPlan>, sources: +List<Value.SourceOutput>,
+    state: Actions.WalletState, point: Outpoint.Outpoint, locking: +List<U32>, reclaim: Tx.TransactionBytes,
+    at: Deadline, policy: Package.PackagePolicy, terms: Terms) -> Result<&2, &2, Error, Transition>:
+  match plan:
+    case Fail{error}: Fail{error}
+    case Done{value}: prepare_callers.anchor(value, sources, state, point, locking, reclaim, at, policy, terms)
+
+def prepare_callers.verified(checked: Result<&2, &2, Package.PackageError, Package.PackageResult>, +state: Actions.WalletState, +terms: Terms,
+    +items: +List<CallerInput>, beef: +List<U32>, point: Outpoint.Outpoint, locking: +List<U32>, reclaim: Tx.TransactionBytes,
+    at: Deadline, policy: Package.PackagePolicy) -> Result<&2, &2, Error, Transition>:
+  match checked:
+    case Fail{error}: Fail{InvalidFunding{Policy.PrefundingPackageError{error}}}
+    case Done{_}:
+      +sources = Actions.extract_beef_bytes_sources(beef)
+      prepare_callers.planned(caller_plan.inputs(items, caller_inputs(items), state, sources, terms), sources,
+        state, point, locking, reclaim, at, policy, terms)
+
+def distinct_return(terms: Terms, locking: +List<U32>) -> Bool:
+  match terms:
+    case Terms{_, _, _, _, return_script}: Bool.not(Actions.bytes_eq(locking, return_script))
+
+def prepare_callers(+state: Actions.WalletState, accepted: Bool, +point: Outpoint.Outpoint, +locking: +List<U32>,
+    +terms: Terms, items: +List<CallerInput>, +beef: +List<U32>, view: Spv.ChainView, +policy: Package.PackagePolicy,
+    at: Deadline, reclaim: Tx.TransactionBytes) -> Result<&2, &2, Error, Transition>:
+  do Result<&2, &2, Error, Transition>:
+    _ : Unit <- require(accepted, FundingUnaccepted{})
+    _ : Unit <- require(index_bounded(point) && lock_ok(Script.recognize_p2pkh_lock_bytes(locking)) &&
+      distinct_return(terms, locking), InvalidAnchor{})
+    next : Transition <- prepare_callers.verified(Package.verify_beef_spv(beef, view, policy), state, terms, items, beef,
+      point, locking, reclaim, at, policy)
+    return next
+
+def input_count(tx: Tx.TransactionBytes) -> Nat:
+  match tx:
+    case Tx.TransactionBytes{_, inputs, _, _}: List.length(&2, Tx.TxInBytes, inputs)
+
+def unchanged_sequences(spends: +List<Actions.InputSpend>) -> Bool:
+  match spends:
+    case Nil{}: True{}
+    case Actions.InputSpend{_, _, None{}} <> rest: unchanged_sequences(rest)
+    case _: False{}
+
+def anchor_all(tx: Tx.TransactionBytes) -> Bool:
+  match tx:
+    case Tx.TransactionBytes{_, Tx.TxInBytes{_, unlocking, _} <> _, _, _}: all_signature(Script.recognize_p2pkh_unlock_bytes(unlocking))
+    case _: False{}
+
+def complete_callers.applied(applied: Result<&2, &2, Actions.ActionError, Tx.TransactionBytes>, state: Actions.WalletState,
+    +sources: +List<Value.SourceOutput>, policy: Package.PackagePolicy, +record: Record, +budget: U32) -> Result<&2, &2, Error, Transition>:
+  match applied record:
+    case Done{+signed} Record{+anchor, +at, +root, +reclaim, _, _}:
+      do Result<&2, &2, Error, Transition>:
+        _ : Unit <- require(anchor_all(signed) && Bool.not(Actions.bytes_eq(Tx.txid(signed), Tx.txid(reclaim))) &&
+          Nat.is_le(List.length(&2, U32, Tx.serialize(signed)), U32.to_nat(budget)), InvalidTransaction{})
+        next : Transition <- sign.checked(Package.verify_unmined(signed, sources, policy), state, anchor, at, signed, reclaim,
+          binding_for(record), Some{budget})
+        return next
+    case _ _: Fail{InvalidTransaction{}}
+
+def bound_anchor_output(row: Maybe<&2, Actions.TrackedOutput>, proved: Result<&2, &2, Value.TxValueError, Tx.TxOutBytes>) -> Bool:
+  match row:
+    case Some{Actions.TrackedOutput{_, amount, locking, _, _, _, _}}: anchor_value(proved, amount, locking)
+    case None{}: False{}
+
+def caller_anchor_present(state: Actions.WalletState, +anchor: Outpoint.Outpoint, sources: +List<Value.SourceOutput>) -> Bool:
+  match state:
+    case Actions.WalletState{_, _, outputs, _}:
+      bound_anchor_output(find_output(outputs, anchor), Value.resolve_input(anchor, sources))
+
+def callers_still_external(state: Actions.WalletState, tx: Tx.TransactionBytes) -> Bool:
+  match tx:
+    case Tx.TransactionBytes{_, _ <> inputs, _, _}: external_sources(state, Actions.tx_input_outpoints(inputs))
+    case _: False{}
+
+def complete_callers.funded(checked: Result<&2, &2, Package.PackageError, Package.PackageResult>,
+    +state: Actions.WalletState, +record: Record, +spends: +List<Actions.InputSpend>, beef: +List<U32>,
+    policy: Package.PackagePolicy) -> Result<&2, &2, Error, Transition>:
+  match checked record:
+    case Fail{error} _: Fail{InvalidFunding{Policy.PrefundingPackageError{error}}}
+    case Done{_} Record{+anchor, _, +root, _, _, Some{budget}}:
+      +sources = Actions.extract_beef_bytes_sources(beef)
+      do Result<&2, &2, Error, Transition>:
+        _ : Unit <- require(Nat.is_eq(List.length(&2, Actions.InputSpend, spends), input_count(root)) && unchanged_sequences(spends),
+          InvalidTransaction{})
+        _ : Unit <- require(caller_anchor_present(state, anchor, sources) && callers_still_external(state, root), InvalidAnchor{})
+        next : Transition <- complete_callers.applied(Actions.apply_spends(root, spends), state, sources, policy, record, budget)
+        return next
+    case _ _: Fail{InvalidRequest{}}
+
+def complete_callers(+state: Actions.WalletState, +record: Record, now: U64.U64, height: U64.U64, spends: +List<Actions.InputSpend>,
+    +beef: +List<U32>, view: Spv.ChainView, +policy: Package.PackagePolicy) -> Result<&2, &2, Error, Transition>:
+  do Result<&2, &2, Error, Transition>:
+    _ : Unit <- authorize_sign(state, record, now, height)
+    next : Transition <- complete_callers.funded(Package.verify_beef_spv(beef, view, policy), state, record, spends, beef, policy)
     return next

@@ -6,6 +6,7 @@ import ../../pkgs/crypto/der.bend as Der
 # Keep der.bend before fe256/ecdsa/spv_package to avoid Bend 2.0.40 emitter stack overflow.
 import ../../pkgs/crypto/brc43_contract.bend as Brc43
 import ../../pkgs/protocols/common.bend as Common
+import ../../pkgs/protocols/spend_policy.bend as SpendPolicy
 import ../../pkgs/protocols/messages_real.bend as Msg
 import ../../pkgs/script/interpreter.bend as Engine
 import ../../pkgs/transactions/outpoint.bend as Outpoint
@@ -19,6 +20,7 @@ import ../../pkgs/wallet/queries100.bend as WQ
 import ../../pkgs/wallet/actions100.bend as Actions
 import ../../pkgs/wallet/chain_state.bend as Chain
 import ../../pkgs/wallet/nosend177.bend as NoSend
+import ../../pkgs/wallet/nosend_batch177.bend as Batch
 import ../../cli/verify_core.bend as Verify
 
 # Modular Wave 2 Consumer Bridge: BRC-43, BRC-77/78, and scoped working-set
@@ -2143,6 +2145,7 @@ def nosend_phase(phase: NoSend.Phase) -> U32:
     case NoSend.Signable{}: 3
     case NoSend.Cancelling{}: 4
     case NoSend.Cancelled{}: 5
+    case NoSend.Publishing{}: 6
 
 def nosend_directive(directive: NoSend.Directive) -> U32:
   match directive:
@@ -2155,9 +2158,9 @@ def nosend_directive(directive: NoSend.Directive) -> U32:
 
 def enc_nosend_record(record: NoSend.Record) -> +List<U32>:
   match record:
-    case NoSend.Record{Outpoint.Outpoint{txid, index}, at, root, reclaim, phase}:
+    case NoSend.Record{Outpoint.Outpoint{txid, index}, at, root, reclaim, phase, budget}:
       header = app([78, 82, 1, nosend_phase(phase)], app(nosend_deadline(at), app(txid, u32_le(index))))
-      app(header, app(enc_blob(Tx.serialize(root)), enc_blob(Tx.serialize(reclaim))))
+      app(header, app(enc_blob(Tx.serialize(root)), app(enc_blob(Tx.serialize(reclaim)), NoSend.budget_bytes(budget))))
 
 def parse_nosend_phase(tag: U32) -> Maybe<NoSend.Phase>:
   match tag:
@@ -2167,6 +2170,7 @@ def parse_nosend_phase(tag: U32) -> Maybe<NoSend.Phase>:
     case 3: Some{NoSend.Signable{}}
     case 4: Some{NoSend.Cancelling{}}
     case 5: Some{NoSend.Cancelled{}}
+    case 6: Some{NoSend.Publishing{}}
     case _: None{}
 
 def parse_nosend_deadline(tag: U32, at: U64.U64) -> Maybe<NoSend.Deadline>:
@@ -2177,17 +2181,25 @@ def parse_nosend_deadline(tag: U32, at: U64.U64) -> Maybe<NoSend.Deadline>:
 
 def parse_nosend_view(root: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>,
     reclaim: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, point: Outpoint.Outpoint,
-    at: Maybe<NoSend.Deadline>, phase: Maybe<NoSend.Phase>) -> Maybe<&2, NoSend.Record>:
+    at: Maybe<NoSend.Deadline>, phase: Maybe<NoSend.Phase>, budget: Maybe<&2, U32>) -> Maybe<&2, NoSend.Record>:
   match root reclaim at phase:
-    case Done{r} Done{c} Some{d} Some{p}: Some{NoSend.Record{point, d, r, c, p}}
+    case Done{r} Done{c} Some{d} Some{p}: Some{NoSend.Record{point, d, r, c, p, budget}}
     case _ _ _ _: None{}
+
+def parse_nosend_budget(size: Maybe<U64.U64>, root: +List<U32>, reclaim: +List<U32>, point: Outpoint.Outpoint,
+    at: Maybe<NoSend.Deadline>, phase: Maybe<NoSend.Phase>) -> Maybe<&2, NoSend.Record>:
+  match size:
+    case Some{U64.U64{n, 0}}: parse_nosend_view(Tx.deserialize_checked(root), Tx.deserialize_checked(reclaim), point, at, phase, Some{n})
+    case _: None{}
 
 def parse_nosend_reclaim(parsed: Maybe<&2, ReadBytes>, root: +List<U32>, point: Outpoint.Outpoint,
     at: Maybe<NoSend.Deadline>, phase: Maybe<NoSend.Phase>) -> Maybe<&2, NoSend.Record>:
   match parsed:
     case Some{ReadBytes{reclaim, Nil{}}}:
-      parse_nosend_view(Tx.deserialize_checked(root), Tx.deserialize_checked(reclaim), point, at, phase)
-    case _: None{}
+      parse_nosend_view(Tx.deserialize_checked(root), Tx.deserialize_checked(reclaim), point, at, phase, None{})
+    case Some{ReadBytes{reclaim, rest}}:
+      parse_nosend_budget(U64.from_le_bytes(rest), root, reclaim, point, at, phase)
+    case None{}: None{}
 
 def parse_nosend_root(parsed: Maybe<&2, ReadBytes>, point: Outpoint.Outpoint, at: Maybe<NoSend.Deadline>,
     phase: Maybe<NoSend.Phase>) -> Maybe<&2, NoSend.Record>:
@@ -2279,24 +2291,74 @@ def nosend_seal.plan(state: Maybe<&2, Actions.WalletState>, point: Maybe<&2, Out
     case _ _ None{} _ _ _ _: [9]
     case _ _ _ _ _ _ _: [1]
 
+def read_caller_inputs.join(id: +List<U32>, point: Maybe<&2, ReadU32>, budget: Maybe<&2, ReadU32>, tail: Maybe<&2, +List<NoSend.CallerInput>>) -> Maybe<&2, +List<NoSend.CallerInput>>:
+  match point budget tail:
+    case Some{ReadU32{vout, _}} Some{ReadU32{n, _}} Some{items}:
+      Some{NoSend.CallerInput{Outpoint.Outpoint{id, vout}, n} <> items}
+    case _ _ _: None{}
+
+def drop_caller_vout(bytes: +List<U32>) -> +List<U32>:
+  match bytes:
+    case _ <> _ <> _ <> _ <> tail: tail
+    case _: []
+
+def read_caller_inputs.step(parsed: Maybe<&2, ReadBytes>, rest: Maybe<&2, +List<NoSend.CallerInput>>) -> Maybe<&2, +List<NoSend.CallerInput>>:
+  match parsed:
+    case Some{ReadBytes{id, +tail}}: read_caller_inputs.join(id, read_u32(tail), read_u32(drop_caller_vout(tail)), rest)
+    case None{}: None{}
+
+def read_caller_chunk(bytes: +List<U32>) -> Maybe<&2, ReadBytes>:
+  match bytes:
+    case Nil{}: Some{ReadBytes{[], []}}
+    case +head <> +tail: read_exact(40n, head <> tail)
+
+def read_caller_inputs(fuel: Nat, chunk: Maybe<&2, ReadBytes>) -> Maybe<&2, +List<NoSend.CallerInput>>:
+  match fuel chunk:
+    case _ Some{ReadBytes{Nil{}, Nil{}}}: Some{[]}
+    case 1n+k Some{ReadBytes{item, +tail}}:
+      read_caller_inputs.step(read_exact(32n, item), read_caller_inputs(k, read_caller_chunk(tail)))
+    case _ _: None{}
+
+def read_caller_items(fields: +List<U32>) -> Maybe<&2, +List<NoSend.CallerInput>>:
+  read_caller_inputs(63n, read_caller_chunk(fields))
+
+def nosend_prepare_callers.run(state: Maybe<&2, Actions.WalletState>, point: Maybe<&2, Outpoint.Outpoint>, view: Maybe<Spv.ChainView>,
+    terms: Maybe<NoSend.Terms>, at: Result<&2, &2, NoSend.Error, NoSend.Deadline>,
+    inputs: Maybe<&2, +List<NoSend.CallerInput>>, reclaim: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>,
+    accepted: Bool, locking: +List<U32>, beef: +List<U32>, policy: Package.PackagePolicy) -> +List<U32>:
+  match state point view terms at inputs reclaim:
+    case Some{st} Some{anchor} Some{headers} Some{t} Done{deadline} Some{items} Done{c}:
+      nosend_seal.result(NoSend.prepare_callers(st, accepted, anchor, locking, t, items, beef, headers, policy, deadline, c))
+    case _ _ _ _ Fail{e} _ _: nosend_error(e)
+    case _ _ None{} _ _ _ _: [9]
+    case _ _ _ _ _ _ _: [1]
+
+def nosend_prepare_dispatch(mixed: Bool, signable: Bool, state: Maybe<&2, Actions.WalletState>, point: Maybe<&2, Outpoint.Outpoint>,
+    view: Maybe<Spv.ChainView>, terms: Maybe<NoSend.Terms>, at: Result<&2, &2, NoSend.Error, NoSend.Deadline>,
+    draft: +List<U32>, reclaim: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, accepted: Bool, locking: +List<U32>,
+    beef: +List<U32>, policy: Package.PackagePolicy) -> +List<U32>:
+  match mixed:
+    case True{}: nosend_prepare_callers.run(state, point, view, terms, at, read_caller_items(draft), reclaim, accepted, locking, beef, policy)
+    case False{}: nosend_seal.plan(state, point, view, terms, at, Tx.deserialize_checked(draft), reclaim, signable, accepted, locking, beef, policy)
+
 def nosend_seal.context(meta: +List<U32>, fee: Maybe<U64.U64>, finheight: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
     state: +List<U32>, point: +List<U32>, records: +List<+List<U32>>, terms: Maybe<NoSend.Terms>,
     at: Result<&2, &2, NoSend.Error, NoSend.Deadline>, root: +List<U32>, reclaim: +List<U32>,
-    signable: Bool, accepted: Bool, locking: +List<U32>, beef: +List<U32>) -> +List<U32>:
+    mixed: Bool, signable: Bool, accepted: Bool, locking: +List<U32>, beef: +List<U32>) -> +List<U32>:
   match meta fee finheight mtp:
     case [0, finality, flags, lo, hi] Some{min_fee} Some{fh} Some{fm}:
       policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), min_fee, U32.is_eq(finality, 1), fh, fm)
-      nosend_seal.plan(decode_wallet_state(state), nosend_point(read_exact(32n, point)),
-        sparse_wallet_view(Canonical.canonical_records(records)), terms, at, Tx.deserialize_checked(root), Tx.deserialize_checked(reclaim),
-        signable, accepted, locking, beef, policy)
+      nosend_prepare_dispatch(mixed, signable, decode_wallet_state(state), nosend_point(read_exact(32n, point)),
+        sparse_wallet_view(Canonical.canonical_records(records)), terms, at, root, Tx.deserialize_checked(reclaim),
+        accepted, locking, beef, policy)
     case _ _ _ _: [1]
 
-def nosend_seal(signable: Bool, fields: +List<+List<U32>>) -> +List<U32>:
+def nosend_seal(mixed: Bool, signable: Bool, fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case st <> label <> now <> height <> [accepted] <> point <> locking <> root <> reclaim <> amount <> rate <> floor <> recipient <> return_script <> beef <> meta <> fee <> finheight <> mtp <> records:
       nosend_seal.context(meta, U64.from_le_bytes(fee), U64.from_le_bytes(finheight), U64.from_le_bytes(mtp),
         st, point, records, nosend_terms(U64.from_le_bytes(amount), read_u32(rate), U64.from_le_bytes(floor), recipient, return_script),
-        nosend_clock(U64.from_le_bytes(now), U64.from_le_bytes(height), label), root, reclaim, signable, U32.is_eq(accepted, 1), locking, beef)
+        nosend_clock(U64.from_le_bytes(now), U64.from_le_bytes(height), label), root, reclaim, mixed, signable, U32.is_eq(accepted, 1), locking, beef)
     case _: [1]
 
 def nosend_observation(tag: U32) -> Maybe<NoSend.Observation>:
@@ -2304,6 +2366,7 @@ def nosend_observation(tag: U32) -> Maybe<NoSend.Observation>:
     case 0: Some{NoSend.Unknown{}}
     case 1: Some{NoSend.AnchorUnspent{}}
     case 2: Some{NoSend.RootAccepted{}}
+    case 3: Some{NoSend.PublicationRejected{}}
     case _: None{}
 
 def nosend_advance.run(state: Maybe<&2, Actions.WalletState>, record: Maybe<&2, NoSend.Record>,
@@ -2336,38 +2399,197 @@ def nosend_can_sign(fields: +List<+List<U32>>) -> +List<U32>:
       nosend_can_sign.run(decode_wallet_state(state), parse_nosend_record(record), U64.from_le_bytes(now), U64.from_le_bytes(height))
     case _: [1]
 
-def nosend_complete.run(state: Maybe<&2, Actions.WalletState>, record: Maybe<&2, NoSend.Record>, now: Maybe<U64.U64>, height: Maybe<U64.U64>,
+def nosend_complete_callers(payload: Maybe<&2, SignPayload>, st: Actions.WalletState, record: NoSend.Record, now: U64.U64,
+    height: U64.U64, beef: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy) -> +List<U32>:
+  match payload:
+    case Some{SignPayload{True{}, spends, Nil{}}}:
+      nosend_seal.result(NoSend.complete_callers(st, record, now, height, spends, beef, view, policy))
+    case _: [1]
+
+def nosend_complete_dispatch(mixed: Bool, st: Actions.WalletState, record: NoSend.Record, now: U64.U64, height: U64.U64,
+    unlocking: +List<U32>, beef: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy) -> +List<U32>:
+  match mixed:
+    case True{}: nosend_complete_callers(parse_sign_payload(unlocking), st, record, now, height, beef, view, policy)
+    case False{}: nosend_seal.result(NoSend.complete(st, record, now, height, unlocking, beef, view, policy))
+
+def nosend_complete.run(mixed: Bool, state: Maybe<&2, Actions.WalletState>, record: Maybe<&2, NoSend.Record>, now: Maybe<U64.U64>, height: Maybe<U64.U64>,
     view: Maybe<Spv.ChainView>, policy: Package.PackagePolicy, unlocking: +List<U32>, beef: +List<U32>) -> +List<U32>:
   match state record now height view:
-    case Some{st} Some{r} Some{n} Some{h} Some{headers}: nosend_seal.result(NoSend.complete(st, r, n, h, unlocking, beef, headers, policy))
+    case Some{st} Some{r} Some{n} Some{h} Some{headers}: nosend_complete_dispatch(mixed, st, r, n, h, unlocking, beef, headers, policy)
     case Some{_} Some{_} Some{_} Some{_} None{}: [9]
     case _ _ _ _ _: [1]
 
-def nosend_complete.policy(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
+def nosend_complete.policy(mixed: Bool, meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
     state: +List<U32>, record: +List<U32>, now: +List<U32>, height: +List<U32>, unlocking: +List<U32>,
     beef: +List<U32>, records: +List<+List<U32>>) -> +List<U32>:
   match meta fee final_height mtp:
     case [0, finality, flags, lo, hi] Some{min_fee} Some{fh} Some{fm}:
       policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), min_fee, U32.is_eq(finality, 1), fh, fm)
-      nosend_complete.run(decode_wallet_state(state), parse_nosend_record(record), U64.from_le_bytes(now), U64.from_le_bytes(height),
+      nosend_complete.run(mixed, decode_wallet_state(state), parse_nosend_record(record), U64.from_le_bytes(now), U64.from_le_bytes(height),
         sparse_wallet_view(Canonical.canonical_records(records)), policy, unlocking, beef)
     case _ _ _ _: [1]
 
-def nosend_complete(fields: +List<+List<U32>>) -> +List<U32>:
+def nosend_complete(mixed: Bool, fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case state <> record <> now <> height <> unlocking <> beef <> meta <> fee <> final_height <> mtp <> records:
-      nosend_complete.policy(meta, U64.from_le_bytes(fee), U64.from_le_bytes(final_height), U64.from_le_bytes(mtp),
+      nosend_complete.policy(mixed, meta, U64.from_le_bytes(fee), U64.from_le_bytes(final_height), U64.from_le_bytes(mtp),
         state, record, now, height, unlocking, beef, records)
+    case _: [1]
+
+def nosend_quote_callers.result(result: Result<&2, &2, NoSend.Error, NoSend.CallerPlan>) -> +List<U32>:
+  match result:
+    case Done{NoSend.CallerPlan{NoSend.Quote{anchor, reclaim}, _, caller_total, _}}:
+      ok_bytes(app(U64.to_le_bytes(anchor), app(U64.to_le_bytes(reclaim), U64.to_le_bytes(caller_total))))
+    case Fail{e}: nosend_error(e)
+
+def nosend_quote_callers.run(state: Maybe<&2, Actions.WalletState>, terms: Maybe<NoSend.Terms>, at: Result<&2, &2, NoSend.Error, NoSend.Deadline>,
+    inputs: Maybe<&2, +List<NoSend.CallerInput>>, view: Maybe<Spv.ChainView>, beef: +List<U32>, policy: Package.PackagePolicy) -> +List<U32>:
+  match state terms at inputs view:
+    case Some{st} Some{t} Done{_} Some{items} Some{headers}: nosend_quote_callers.result(NoSend.plan_callers(st, t, items, beef, headers, policy))
+    case _ _ Fail{e} _ _: nosend_error(e)
+    case _ _ _ _ None{}: [9]
+    case _ _ _ _ _: [1]
+
+def nosend_quote_callers.policy(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
+    state: +List<U32>, terms: Maybe<NoSend.Terms>, at: Result<&2, &2, NoSend.Error, NoSend.Deadline>, inputs: +List<U32>,
+    beef: +List<U32>, records: +List<+List<U32>>) -> +List<U32>:
+  match meta fee final_height mtp:
+    case [0, finality, flags, lo, hi] Some{min_fee} Some{fh} Some{fm}:
+      policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), min_fee, U32.is_eq(finality, 1), fh, fm)
+      nosend_quote_callers.run(decode_wallet_state(state), terms, at, read_caller_items(inputs),
+        sparse_wallet_view(Canonical.canonical_records(records)), beef, policy)
+    case _ _ _ _: [1]
+
+def nosend_quote_callers(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case amount <> rate <> floor <> recipient <> reclaim <> label <> now <> height <> inputs <> state <> beef <> meta <> fee <> final_height <> mtp <> records:
+      nosend_quote_callers.policy(meta, U64.from_le_bytes(fee), U64.from_le_bytes(final_height), U64.from_le_bytes(mtp), state,
+        nosend_terms(U64.from_le_bytes(amount), read_u32(rate), U64.from_le_bytes(floor), recipient, reclaim),
+        nosend_clock(U64.from_le_bytes(now), U64.from_le_bytes(height), label), inputs, beef, records)
+    case _: [1]
+
+def nosend_publish.run(state: Maybe<&2, Actions.WalletState>, record: Maybe<&2, NoSend.Record>,
+    now: Maybe<U64.U64>, height: Maybe<U64.U64>, id: +List<U32>, consent: Bool) -> +List<U32>:
+  match state record now height:
+    case Some{st} Some{r} Some{n} Some{h}: nosend_seal.result(NoSend.begin_publication(st, r, id, n, h, consent))
+    case _ _ _ _: [1]
+
+def nosend_publish(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case [state, record, now, height, id, [consent]]:
+      nosend_publish.run(decode_wallet_state(state), parse_nosend_record(record), U64.from_le_bytes(now), U64.from_le_bytes(height),
+        id, U32.is_eq(consent, 1))
+    case _: [1]
+
+def batch_record_add(record: Maybe<&2, NoSend.Record>, tail: Maybe<&2, +List<NoSend.Record>>) -> Maybe<&2, +List<NoSend.Record>>:
+  match record tail:
+    case Some{r} Some{rs}: Some{r <> rs}
+    case _ _: None{}
+
+def batch_records(rows: +List<+List<U32>>) -> Maybe<&2, +List<NoSend.Record>>:
+  match rows:
+    case Nil{}: Some{[]}
+    case bytes <> rest: batch_record_add(parse_nosend_record(bytes), batch_records(rest))
+
+def batch_transaction_add(tx: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>,
+    tail: Maybe<&2, +List<Tx.TransactionBytes>>) -> Maybe<&2, +List<Tx.TransactionBytes>>:
+  match tx tail:
+    case Done{t} Some{ts}: Some{t <> ts}
+    case _ _: None{}
+
+def batch_transactions(rows: +List<+List<U32>>) -> Maybe<&2, +List<Tx.TransactionBytes>>:
+  match rows:
+    case Nil{}: Some{[]}
+    case bytes <> rest: batch_transaction_add(Tx.deserialize_checked(bytes), batch_transactions(rest))
+
+def batch_counted(ok: Bool, count: U32, bytes: +List<U32>) -> Maybe<&2, ReadBlobs>:
+  match ok:
+    case True{}: read_blobs(U32.to_nat(count), bytes)
+    case False{}: None{}
+
+def batch_list.end(decoded: Maybe<&2, ReadBlobs>) -> Maybe<&2, +List<+List<U32>>>:
+  match decoded:
+    case Some{ReadBlobs{rows, Nil{}}}: Some{rows}
+    case _: None{}
+
+def batch_list(bytes: +List<U32>, limit: U32) -> Maybe<&2, +List<+List<U32>>>:
+  match bytes:
+    case +count <> rest: batch_list.end(batch_counted(Bool.not(U32.is_lt(limit, count)), count, rest))
+    case Nil{}: None{}
+
+def enc_batch_members(members: +List<Batch.Member>) -> +List<+List<U32>>:
+  match members:
+    case Nil{}: []
+    case Batch.Member{id, _, roots} <> rest: app(id, enc_txids(roots)) <> enc_batch_members(rest)
+
+def nosend_batch.result(result: Result<&2, &2, NoSend.Error, +List<Batch.Member>>) -> +List<U32>:
+  match result:
+    case Done{members}: ok_bytes(enc_blobs(enc_batch_members(members)))
+    case Fail{e}: nosend_error(e)
+
+def nosend_batch.run(state: Maybe<&2, Actions.WalletState>, roots: Maybe<&2, +List<NoSend.Record>>,
+    children: Maybe<&2, +List<Tx.TransactionBytes>>, ids: +List<+List<U32>>, now: Maybe<U64.U64>, height: Maybe<U64.U64>,
+    beef: +List<U32>, view: Maybe<Spv.ChainView>, policy: Package.PackagePolicy) -> +List<U32>:
+  match state roots children now height view:
+    case Some{st} Some{rs} Some{ts} Some{n} Some{h} Some{headers}:
+      nosend_batch.result(Batch.plan(st, rs, ts, ids, beef, headers, policy, n, h))
+    case _ _ _ _ _ None{}: [9]
+    case _ _ _ _ _ _: [1]
+
+def nosend_batch.fields(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
+    roots: Maybe<&2, +List<+List<U32>>>, children: Maybe<&2, +List<+List<U32>>>, ids: Maybe<&2, +List<+List<U32>>>,
+    state: +List<U32>, beef: +List<U32>, now: +List<U32>, height: +List<U32>, headers: +List<+List<U32>>) -> +List<U32>:
+  match meta fee final_height mtp roots children ids:
+    case [0, finality, flags, lo, hi] Some{min_fee} Some{fh} Some{fm} Some{rs} Some{ts} Some{requested}:
+      policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), min_fee, U32.is_eq(finality, 1), fh, fm)
+      nosend_batch.run(decode_wallet_state(state), batch_records(rs), batch_transactions(ts), requested,
+        U64.from_le_bytes(now), U64.from_le_bytes(height), beef, sparse_wallet_view(Canonical.canonical_records(headers)), policy)
+    case _ _ _ _ _ _ _: [1]
+
+def nosend_batch(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case state <> roots <> children <> ids <> beef <> now <> height <> meta <> fee <> final_height <> mtp <> headers:
+      nosend_batch.fields(meta, U64.from_le_bytes(fee), U64.from_le_bytes(final_height), U64.from_le_bytes(mtp),
+        batch_list(roots, 16), batch_list(children, 48), batch_list(ids, 64), state, beef, now, height, headers)
+    case _: [1]
+
+def nosend_lifecycle.result(result: Result<&2, &2, NoSend.Error, +List<U32>>) -> +List<U32>:
+  match result:
+    case Done{message}: ok_bytes(message)
+    case Fail{e}: nosend_error(e)
+
+def nosend_lifecycle.network(network: +List<U32>) -> Maybe<SpendPolicy.LifecycleNetwork>:
+  match network:
+    case [0]: Some{SpendPolicy.LifecycleMainnet{}}
+    case [1]: Some{SpendPolicy.LifecycleTestnet{}}
+    case _: None{}
+
+def nosend_lifecycle.run(state: Maybe<&2, Actions.WalletState>, record: Maybe<&2, NoSend.Record>,
+    network: Maybe<SpendPolicy.LifecycleNetwork>, signer: +List<U32>, sig: +List<U32>) -> +List<U32>:
+  match state record network:
+    case Some{st} Some{r} Some{net}: nosend_lifecycle.result(NoSend.lifecycle_for(st, r, net, signer, sig))
+    case _ _ _: [1]
+
+def nosend_lifecycle(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case [state, record, network, signer, sig]:
+      nosend_lifecycle.run(decode_wallet_state(state), parse_nosend_record(record), nosend_lifecycle.network(network), signer, sig)
     case _: [1]
 
 def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case [0] <> args: nosend_quote(args)
-    case [1] <> args: nosend_seal(False{}, args)
+    case [1] <> args: nosend_seal(False{}, False{}, args)
     case [2] <> args: nosend_advance(args)
-    case [3] <> args: nosend_seal(True{}, args)
+    case [3] <> args: nosend_seal(False{}, True{}, args)
     case [4] <> args: nosend_can_sign(args)
-    case [5] <> args: nosend_complete(args)
+    case [5] <> args: nosend_complete(False{}, args)
+    case [6] <> args: nosend_quote_callers(args)
+    case [7] <> args: nosend_seal(True{}, True{}, args)
+    case [8] <> args: nosend_complete(True{}, args)
+    case [9] <> args: nosend_publish(args)
+    case [10] <> args: nosend_batch(args)
+    case [11] <> args: nosend_lifecycle(args)
     case _: [1]
 
 def dispatch_wallet.chain(observe: Bool, reconcile: Bool, balance: Bool, nosend: Bool, args: +List<+List<U32>>) -> +List<U32>:

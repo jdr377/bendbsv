@@ -36,12 +36,12 @@ assigned to exactly one of:
 | `duration` MUST be greater than zero | IMPLEMENTED | `NosendZeroDuration`; fixture `nosend-zero-duration`. |
 | `unixSeconds` is elapsed seconds since 1970 (UTC) | AMBIGUITY | The UTC/leap-second semantics are the clock's business; supplied by the host clock adapter here. |
 | A protected root MUST carry exactly one expiry label | GAP / DEPENDENCY | Duplicate detection lives at the consumer boundary (the filter fold pattern of `bsv-plan-cat-labels`); the duplicate-lifecycle rule is recorded here. |
-| Batch children may inherit root policies (`p nosend batch`) | GAP | Batch planner semantics are a later bead; not modeled here. |
+| Batch children may inherit root policies (`p nosend batch`) | FINITE P2PKH PROFILE | Signed children inherit the immutable policies of every registered ancestor root. The wallet accepts children with inherited policies and receives the exact closure from Bend. |
 | Expiry decision over supplied time/height (`Active` vs `Expired{reason}`) | IMPLEMENTED | `expiry_decision` / `expiry_decision_tag`; fixtures `expiry-*`; equality is fail-closed (expired AT the boundary), explicitly chosen since the BRC does not pin the equality case. |
-| `never` has no deadline | IMPLEMENTED | `ExpiryNever{}` → permanently `Active{}`. |
+| `never` has no deadline | CONTRACT ONLY | `ExpiryNever{}` models the policy. The wallet declines this optional mode before prefunding because it does not implement permanent debit accounting. |
 | Expiry label modes are parsed only for existing roots | ADAPTER | The module never inspects a transaction graph; caller supplies the parsed label. |
 | BEEF / BRC-62 evidence for the dedicated output | IMPLEMENTED / ADAPTER | `verify_prefunding_evidence` checks the package, outpoint, script and amount using a wallet-supplied chain view and policy. The wallet provides live acceptance and exclusive reservation. |
-| Protected batch rules (`p nosend batch`, DAG, resized anchor) | GAP | Downstream of funding tx validation; out of scope. |
+| Protected batch rules (`p nosend batch`, DAG, resized anchor) | FINITE P2PKH PROFILE | The root payment caps the batch budget. The shared plan verifies signed P2PKH descendants, parent ordering, duplicate spends, exact sources, scripts and fees. |
 | Broadcast kickoff & immediate reclaim at deadline | IMPLEMENTED / ADAPTER | The finite-root wallet in `pkgs/wallet/nosend177.bend` validates the prefund and presigned spend pair, decides expiry and authorizes retries. The authoritative host supplies processor acceptance, clock, canonical proofs, persistence and immediate submission. |
 
 ### Finite single-root wallet lifecycle
@@ -59,9 +59,22 @@ The same adapter supports two-phase signing for finite single P2PKH roots.
 It persists the original deadline and exact unsigned draft before handoff,
 withholds the anchor signature until completion, and returns an unexposed
 anchor to selection only after an unspent check. Caller-supplied inputs
-require further integration. The optional indefinite and
-protected graph modes, portable statements, and wallet-side root publication
-have separate requirements.
+are supported through proved external prevouts and an immutable ordered draft.
+The wallet validates all unlocking scripts, preserves an economical anchor-only
+reclaim, and rejects contributions that require change.
+
+An authorized wallet publication acquires a Bend reservation for the exact root
+before submitting it. Uncertain transport outcomes retain the reservation until
+processor or canonical chain evidence resolves the attempt. The finite batch
+profile plans a fixed graph of signed P2PKH descendants using authenticated
+prevouts and tracks the acceptance of each submitted member separately. Root
+acceptance permits descendant publication after the root's original deadline.
+The portable statement operation derives signed policy facts from a bound root
+and reuses the canonical lifecycle verifier. The wallet persists the exact
+closure, submission intents and signatures in its authoritative CAS store.
+Private backup restores this state to an empty store. Concurrent writers use a
+common transactional store. Reconciliation between independently written copies,
+cross-wallet graph extension, token profiles and permanent debit remain open.
 
 ## BRC-177 prefunding evidence
 

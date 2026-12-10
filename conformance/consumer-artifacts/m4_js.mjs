@@ -169,9 +169,38 @@ assert.equal(wallet.createAction({ state: sealed.nextStateBytes, reference: 'leg
   draftTx: sealRequest.rootTx }).status, 'outpoint-not-spendable');
 console.log('protected-sealed', hex(sealed.recordBytes));
 console.log('protected-state', hex(sealed.nextStateBytes));
+const lifecycle = f.protectedLifecycle;
+const issue = { state: sealed.nextStateBytes, recordBytes: sealed.recordBytes, network: 'mainnet' };
+assert.equal(hex(wallet.protectedLifecycleMessage(issue).message), lifecycle.message);
+const carrier = { signer: bytes(lifecycle.signer), signature: bytes(lifecycle.signature) };
+const checkedLifecycle = wallet.protectedLifecycleMessage({ ...issue, ...carrier });
+assert.equal(hex(checkedLifecycle.message), lifecycle.message);
+assert.equal(wallet.protectedLifecycleMessage({ ...issue, ...carrier, network: 'testnet' }).status, 'bad-argument');
+assert.equal(wallet.protectedLifecycleMessage({ ...issue, state: bytes(f.state) }).status, 'bad-argument');
+console.log('protected-lifecycle', hex(checkedLifecycle.message));
 
 const tick = (state, recordBytes, now, observation) =>
   wallet.advanceProtectedPayment({ state, recordBytes, now, height: terms.height, observation });
+const startPublish = { state: sealed.nextStateBytes, recordBytes: sealed.recordBytes,
+  txid: consumer.hash256(sealRequest.rootTx).digest, consent: true, now: 109n, height: terms.height };
+assert.equal(wallet.beginProtectedPublication({ ...startPublish, consent: false }).status, 'bad-argument');
+assert.equal(wallet.beginProtectedPublication({ ...startPublish, txid: new Uint8Array(32) }).status, 'bad-argument');
+assert.equal(wallet.beginProtectedPublication({ ...startPublish, now: 110n }).status, 'invalid-transition');
+const publishing = wallet.beginProtectedPublication(startPublish);
+assert.equal(publishing.status, 'ok');
+assert.equal(wallet.decodeProtectedPayment(publishing.recordBytes).phase, 'publishing');
+assert.equal(wallet.beginProtectedPublication({ ...startPublish, state: publishing.nextStateBytes }).status, 'outpoint-not-spendable');
+const inFlight = tick(publishing.nextStateBytes, publishing.recordBytes, 110n, 'anchor-unspent');
+assert.equal(inFlight.directive, 'hold');
+assert.equal(hex(inFlight.recordBytes), hex(publishing.recordBytes));
+console.log('protected-publishing', hex(publishing.recordBytes));
+console.log('protected-publication-fence', hex(publishing.nextStateBytes));
+const rejectedPublish = tick(publishing.nextStateBytes, publishing.recordBytes, 110n, 'publication-rejected');
+assert.equal(tick(rejectedPublish.nextStateBytes, rejectedPublish.recordBytes, 110n, 'anchor-unspent').directive, 'submit-reclaim');
+const acceptedPublish = tick(publishing.nextStateBytes, publishing.recordBytes, 110n, 'root-accepted');
+assert.equal(tick(acceptedPublish.nextStateBytes, acceptedPublish.recordBytes, 111n, 'anchor-unspent').directive, 'hold');
+console.log('protected-publication-rejected', hex(rejectedPublish.recordBytes));
+console.log('protected-publication-accepted', hex(acceptedPublish.recordBytes));
 const waiting = tick(sealed.nextStateBytes, sealed.recordBytes, 109n, 'anchor-unspent');
 assert.equal(waiting.directive, 'hold');
 const noStatus = tick(sealed.nextStateBytes, sealed.recordBytes, 110n, 'unknown');
@@ -201,10 +230,29 @@ assert.equal(wonAfterAcceptance.directive, 'reclaim-won');
 assert.equal(tick(detachedReclaim.nextStateBytes, wonAfterAcceptance.recordBytes, 112n, 'anchor-unspent').directive, 'hold');
 console.log('protected-acceptance-sticky');
 
+const batch = f.protectedBatch;
+const graph = { state: sealed.nextStateBytes, rootRecords: [sealed.recordBytes], now: 109n, height: terms.height,
+  children: [bytes(batch.child), bytes(batch.grandchild)], requested: [bytes(batch.grandchildId)],
+  beef: bytes(batch.beef), spv: sealRequest.spv };
+const plan = wallet.planProtectedBatch(graph);
+assert.equal(plan.status, 'ok');
+assert.deepEqual(plan.members.map(({ txid }) => hex(txid)), [batch.rootId, batch.childId, batch.grandchildId]);
+for (const member of plan.members) {
+  assert.deepEqual(member.roots.map(hex), [batch.rootId]);
+  console.log('protected-batch-member', hex(member.txid));
+}
+assert.equal(wallet.planProtectedBatch({ ...graph, now: 110n }).status, 'invalid-transition');
+assert.equal(wallet.planProtectedBatch({ ...graph, rootRecords: [observedRoot.recordBytes], now: 110n }).status, 'ok');
+assert.equal(wallet.planProtectedBatch({ ...graph, children: graph.children.toReversed() }).status, 'invalid-format');
+assert.equal(wallet.planProtectedBatch({ ...graph, children: [bytes(batch.child), bytes(batch.sibling)] }).status, 'invalid-format');
+assert.equal(wallet.planProtectedBatch({ ...graph, requested: [new Uint8Array(32)] }).status, 'invalid-format');
+assert.notEqual(wallet.planProtectedBatch({ ...graph, beef: sealRequest.beef }).status, 'ok');
+
 const prepared = wallet.prepareProtectedPayment({ ...sealRequest, rootTx: bytes(protectedFixture.draft) });
 assert.equal(prepared.status, 'ok');
 const preparedRecord = wallet.decodeProtectedPayment(prepared.recordBytes);
 assert.equal(preparedRecord.phase, 'signable');
+assert.equal(wallet.protectedLifecycleMessage({ ...issue, state: prepared.nextStateBytes, recordBytes: prepared.recordBytes }).status, 'bad-argument');
 assert.equal(preparedRecord.deadline, 110n);
 assert.equal(hex(preparedRecord.rootTx), protectedFixture.draft);
 assert.equal(wallet.prepareProtectedPayment(sealRequest).status, 'invalid-format');
@@ -236,3 +284,59 @@ assert.equal(wallet.decodeProtectedPayment(released.recordBytes).phase, 'cancell
 assert.equal(hex(released.nextStateBytes), f.state);
 assert.equal(tick(released.nextStateBytes, released.recordBytes, 120n, 'anchor-unspent').directive, 'hold');
 console.log('protected-unreleased-expired', hex(released.recordBytes));
+
+const mixed = f.mixed;
+const externalDescriptor = { txid: bytes(mixed.callerInputs).slice(0, 32), vout: 0, unlockingSize: 107 };
+const mixedOptions = {
+  ...terms, amount: BigInt(mixed.amount), callerInputs: [externalDescriptor], state: bytes(f.state),
+  beef: bytes(mixed.callerBeef), spv: { mode: 'beef', canonicalHeaders: headers.slice(0, 1) },
+};
+assert.deepEqual(wallet.quoteProtectedPayment(mixedOptions),
+  { status: 'ok', anchorSatoshis: 6000n, reclaimSatoshis: terms.amount, callerSatoshis: BigInt(mixed.callerSatoshis) });
+assert.equal(wallet.quoteProtectedPayment({ ...mixedOptions, callerInputs: [externalDescriptor, externalDescriptor] }).status,
+  'invalid-format');
+const asWalletCoin = wallet.decodeWalletState(bytes(f.state));
+asWalletCoin.outputs.push({ ...asWalletCoin.outputs[0], txid: externalDescriptor.txid });
+assert.equal(wallet.quoteProtectedPayment({ ...mixedOptions, state: asWalletCoin }).status, 'invalid-format');
+const mixedPrepared = wallet.prepareProtectedPayment({
+  ...sealRequest, ...mixedOptions, beef: bytes(mixed.mergedBeef), spv: { mode: 'beef', canonicalHeaders: headers },
+});
+assert.equal(mixedPrepared.status, 'ok');
+const mixedRecord = wallet.decodeProtectedPayment(mixedPrepared.recordBytes);
+assert.equal(hex(mixedRecord.rootTx), mixed.draft);
+assert.equal(mixedRecord.signedSizeBudget, 340);
+assert.equal(hex(mixedRecord.reclaimTx), protectedFixture.reclaim);
+console.log('protected-callers-prepared', hex(mixedPrepared.recordBytes));
+console.log('protected-callers-state', hex(mixedPrepared.nextStateBytes));
+
+const mixedComplete = { state: mixedPrepared.nextStateBytes, recordBytes: mixedPrepared.recordBytes,
+  now: 109n, height: terms.height, beef: bytes(mixed.mergedBeef), spv: { mode: 'beef', canonicalHeaders: headers },
+  spends: mixed.unlocking.map((script, inputIndex) => ({ inputIndex, unlockingScript: bytes(script) })) };
+assert.equal(wallet.completeProtectedPayment({ ...mixedComplete, spends: mixedComplete.spends.slice(0, 1) }).status, 'invalid-format');
+assert.equal(wallet.completeProtectedPayment({ ...mixedComplete, spends: mixedComplete.spends.map((spend) => ({ ...spend, inputIndex: 0 })) }).status, 'invalid-format');
+assert.equal(wallet.completeProtectedPayment({ ...mixedComplete, spends: [
+  mixedComplete.spends[0], { ...mixedComplete.spends[1], sequenceNumber: 0xffffffff },
+] }).status, 'invalid-format');
+assert.equal(wallet.completeProtectedPayment({ ...mixedComplete, noSend: false }).status, 'bad-argument');
+assert.equal(wallet.completeProtectedPayment({ ...mixedComplete, sendWith: [externalDescriptor.txid] }).status, 'bad-argument');
+assert.equal(wallet.completeProtectedPayment({ ...mixedComplete, beef: bytes(f.recentBeef) }).status, 'missing-dependency');
+assert.equal(wallet.completeProtectedPayment({ ...mixedComplete, now: 110n }).status, 'invalid-transition');
+const callerSig = mixedComplete.spends[1].unlockingScript;
+const overBudget = new Uint8Array(callerSig.length + 128);
+overBudget.set(callerSig);
+const invalidSig = callerSig.slice();
+invalidSig[8] ^= 1;
+for (const [unlockingScript, status] of [[overBudget, 'invalid-format'], [invalidSig, 'script-invalid']]) {
+  assert.equal(wallet.completeProtectedPayment({ ...mixedComplete, spends: [
+    mixedComplete.spends[0], { inputIndex: 1, unlockingScript },
+  ] }).status, status);
+}
+const mixedSigned = wallet.completeProtectedPayment(mixedComplete);
+assert.equal(mixedSigned.status, 'ok');
+assert.equal(hex(wallet.decodeProtectedPayment(mixedSigned.recordBytes).rootTx), mixed.signed);
+console.log('protected-callers-signed', hex(mixedSigned.recordBytes));
+console.log('protected-callers-signed-state', hex(mixedSigned.nextStateBytes));
+const mixedExpired = tick(mixedPrepared.nextStateBytes, mixedPrepared.recordBytes, 110n, 'anchor-unspent');
+assert.equal(mixedExpired.directive, 'anchor-released');
+assert.equal(hex(mixedExpired.nextStateBytes), f.state);
+console.log('protected-callers-expired', hex(mixedExpired.recordBytes));

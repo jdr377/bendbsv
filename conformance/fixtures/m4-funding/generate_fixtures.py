@@ -1,11 +1,13 @@
 from pathlib import Path
+import hashlib
+import hmac
 import json
 import struct
 import sys
 
 spv = Path(__file__).resolve().parents[1] / "spv-package"
 sys.path.insert(0, str(spv))
-from generate_fixtures import atomic, bump, canonical_record, dsha, header, p2pkh, raw_tx, sec, sign_spend, u32, u64
+from generate_fixtures import N, atomic, bump, canonical_record, der_signature, dsha, header, p2pkh, raw_tx, sec, sign_spend, u32, u64
 
 def u16(n):
     return struct.pack("<H", n)
@@ -93,6 +95,21 @@ def protected_spend(script, sighash=0x41):
     return raw_tx(sign_spend(ins, outs, [recent_output], [("p2pkh", 2)], [sighash]), outs)
 
 protected_root = protected_spend(protected_recipient)
+def protected_child(parent, source, from_key, amount, to_key):
+    inputs = [(dsha(parent), 0, b"", 0xffffffff)]
+    output = (amount, p2pkh(sec(to_key)))
+    return raw_tx(sign_spend(inputs, [output], [source], [("p2pkh", from_key)], [0x41]), [output])
+
+batch_child = protected_child(protected_root, (protected_amount, protected_recipient), 3, 5500, 4)
+batch_sibling = protected_child(protected_root, (protected_amount, protected_recipient), 3, 5400, 5)
+batch_grandchild = protected_child(batch_child, (5500, p2pkh(sec(4))), 4, 5200, 5)
+batch_beef = prefix + recent_proof + b"\x03\x01\x00" + recent + b"\x00" + protected_root + b"\x00" + batch_child
+lifecycle = {"version": 1, "network": "mainnet", "rootTXID": dsha(protected_root)[::-1].hex(),
+             "anchor": dsha(recent)[::-1].hex() + ".0", "mode": "timestamp", "value": 110}
+lifecycle_message = b"BRC177-LIFECYCLE-V1\n" + json.dumps(lifecycle, separators=(",", ":")).encode()
+lifecycle_signer = sec(2)
+lifecycle_child = (2 + int.from_bytes(hmac.digest(lifecycle_signer, b"2-p nosend lifecycle-1", "sha256"), "big")) % N
+lifecycle_signature = der_signature(lifecycle_child, hashlib.sha256(lifecycle_message).digest())
 protected_draft = raw_tx([(dsha(recent), 0, b"", 0xffffffff)], [(protected_amount, protected_recipient)])
 # The first input's script is short enough to use one CompactSize byte.
 def protected_unlock(tx):
@@ -102,8 +119,24 @@ protected_reclaim = protected_spend(protected_return)
 reclaim_height = recent_height + 2
 reclaim_bump = bump(protected_reclaim, bytes(32), reclaim_height)
 reclaim_atomic = atomic(prefix + reclaim_bump + b"\x01\x01\x00" + protected_reclaim, protected_reclaim)
+mixed_fee = 192 + 148
+mixed_amount = recent_output[0] + old_output[0] - mixed_fee
+mixed_inputs = [(dsha(recent), 0, b"", 0xffffffff), (dsha(old), 0, b"", 0xffffffff)]
+mixed_outputs = [(mixed_amount, protected_recipient)]
+mixed_signatures = sign_spend(mixed_inputs, mixed_outputs, [recent_output, old_output],
+                             [("p2pkh", 2), ("p2pkh", 1)], [0x41, 0x41])
+mixed_beef = bytes.fromhex("0200beef02") + old_proof + recent_proof + bytes.fromhex("020100") + old + bytes.fromhex("0101") + recent
+mixed_caller_beef = prefix + old_proof + bytes.fromhex("010100") + old
+mixed_spend_payload = b"\x01" + u16(2) + b"".join(
+    u32(i) + blob(item[2]) + b"\x00" for i, item in enumerate(mixed_signatures)) + u16(0)
 result = {
     "source": "Independently encoded funding and spend fixtures with mined ancestors at 1000 and 950000, a canonical external spender at 950001, and replacement blocks.",
+    "mixed": {
+        "amount": mixed_amount, "callerSatoshis": old_output[0], "callerInputs": (dsha(old) + u32(0) + u32(107)).hex(),
+        "callerBeef": mixed_caller_beef.hex(), "mergedBeef": mixed_beef.hex(),
+        "draft": raw_tx(mixed_inputs, mixed_outputs).hex(), "signed": raw_tx(mixed_signatures, mixed_outputs).hex(),
+        "unlocking": [item[2].hex() for item in mixed_signatures], "spendPayload": mixed_spend_payload.hex(),
+    },
     "protected": {
         "amount": protected_amount, "anchor": (dsha(recent) + u32(0)).hex(), "anchorScript": recent_output[1].hex(),
         "recipientScript": protected_recipient.hex(), "reclaimScript": protected_return.hex(),
@@ -113,6 +146,15 @@ result = {
         "reclaimHeader": canonical_record(reclaim_height, header(dsha(dsha(protected_reclaim) + bytes(32)), True)),
         "reclaimReplacement": canonical_record(reclaim_height, header(dsha(b"reclaim fork"), True)),
         "label": "p nosend expiry seconds 10",
+    },
+    "protectedBatch": {
+        "beef": batch_beef.hex(), "rootId": dsha(protected_root).hex(),
+        "child": batch_child.hex(), "childId": dsha(batch_child).hex(),
+        "sibling": batch_sibling.hex(), "grandchild": batch_grandchild.hex(),
+        "grandchildId": dsha(batch_grandchild).hex(),
+    },
+    "protectedLifecycle": {
+        "message": lifecycle_message.hex(), "signer": lifecycle_signer.hex(), "signature": lifecycle_signature.hex(),
     },
     "distribution": distribution,
     "wideAmount": wide_amount,
