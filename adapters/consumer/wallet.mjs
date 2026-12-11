@@ -470,25 +470,30 @@ export function brc78Decrypt(envelope, recipientPriv) {
 
 /* --- Scoped Working-Set BRC-100 Wallet Actions --- */
 
-export function encodeCreatePayload({ noSend = false, sources = [], reserved = [], newOutputs = [], sendWith = [] }) {
+export function encodeCreatePayload({ noSend = false, sources = [], reserved = [], newOutputs = [], sendWith = [], initialSpends = [] }) {
   const w = new Writer();
   w.u8(Number(noSend));
   writeSources(w, sources);
   writeOutpoints(w, reserved);
   writeDraftOuts(w, newOutputs);
   w.txids(sendWith);
+  if (initialSpends.length) writeSpends(w, initialSpends);
   return w.finish();
 }
 
-export function encodeSignPayload({ noSend = false, spends = [], sendWith = [] }) {
-  const w = new Writer();
-  w.u8(Number(noSend));
+function writeSpends(w, spends) {
   w.u16(spends.length);
   for (const sp of spends) {
     w.u32(sp.inputIndex);
     w.blob(sp.unlockingScript);
     if (sp.sequenceNumber == null) { w.u8(0); } else { w.u8(1); w.u32(sp.sequenceNumber); }
   }
+}
+
+export function encodeSignPayload({ noSend = false, spends = [], sendWith = [] }) {
+  const w = new Writer();
+  w.u8(Number(noSend));
+  writeSpends(w, spends);
   w.txids(sendWith);
   return w.finish();
 }
@@ -543,6 +548,11 @@ export function createAction(request) {
   const ref = toBytes(request.reference);
   const spv = encodeSpvFields(request.spv);
   if (!isBytes(ref) || !isBytes(request.draftTx) || !spv) return failed(1);
+  const initial = request.initialSpends === undefined ? [] : request.initialSpends;
+  if (!Array.isArray(initial) || initial.some((spend) =>
+    !isU32(spend?.inputIndex) || !isBytes(spend.unlockingScript) ||
+    (spend.sequenceNumber !== undefined && !isU32(spend.sequenceNumber)))) return failed(1);
+  if (initial.length > 0xffff || initial.some((spend) => spend.unlockingScript.length > MAX_DATA_BYTES)) return failed(17);
   const cp = encodeCreatePayload(request);
   const beef = request.inputBeef ?? new Uint8Array(0);
   if (stateBytes.length > MAX_REPLY_BYTES || request.draftTx.length > MAX_RAW_BYTES

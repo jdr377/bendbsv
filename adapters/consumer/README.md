@@ -196,6 +196,8 @@ For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe` to
 
 For a draft with caller-supplied inputs, use JS consumer.buildTxWithRequired or C bendbsv_build_tx_with_required. The first requiredInputCount sources keep their supplied order. Bend selects any supplemental inputs and quotes the fee and change. Use beefSourceOutputs or bendbsv_beef_source_outputs to decode the amount and locking script at specific outpoints in bare BEEF. Verify the package against canonical headers first. The wallet create and sign operations verify the funding and scripts before spending.
 
+Pass `initialSpends` to JS `wallet.createAction` to include supplied unlocking scripts in the stored draft. For C, append an optional little-endian u16 count and the same indexed spend entries used in the sign payload (u32 input index, u16-length script, optional sequence tag and value) after the create payload's send-with list. Existing create payloads remain valid. Bend rejects invalid indices and duplicates during creation, then verifies all scripts and conservation when completing the draft.
+
 ### Modular JS/TS Sub-Exports (`@bendbsv/core`)
 
 - `@bendbsv/core` — combined `{ consumer, wallet }` surface.

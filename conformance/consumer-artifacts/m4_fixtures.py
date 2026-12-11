@@ -19,6 +19,14 @@ def write_inputs(source, directory):
         text.append(f"  {{{c_bytes(source['txid'])}, 0, {source['amount']}, 107, UINT32_MAX, "
                     f"(const uint8_t[]){c_bytes(script)}, {len(script) // 2}, NULL, 0}},")
     text.append("};")
+    action = row["generalizedAction"]
+    for key in ("draft", "signed", "changedDraft", "createPayload", "finishPayload"):
+        text.append(f"static const uint8_t action_{key}[]={c_bytes(action[key])};")
+    text.append("static const bendbsv_recipient action_recipients[] = {")
+    for output in action["recipients"]:
+        script = output["script"]
+        text.append(f"  {{{output['satoshis']}, (const uint8_t[]){c_bytes(script)}, {len(script) // 2}}},")
+    text.append("};")
     records = row["headers"] + [row["replacement"], row["externalHeader"], row["externalReplacement"]]
     lines = [f"  {{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}}," for h in records]
     text.extend(["static const bendbsv_canonical_header headers[] = {", *lines, "};"])

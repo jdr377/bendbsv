@@ -1239,6 +1239,49 @@ static int check_required_funding(bendbsv_session *session, const char *worker) 
     return 0;
 }
 
+static int check_generalized_action(bendbsv_session *session, const uint8_t *beef, size_t beef_len,
+                                    const bendbsv_sparse_spv_options *spv) {
+    const uint8_t secret[32] = {1};
+    const bendbsv_funding_input ordered[] = {funding[1], funding[0]};
+    const bendbsv_build_tx_request request = {.version = 2, .sat_per_kb = 100, .dust_floor = 1,
+        .max_attempts = 8, .secret = secret, .secret_len = sizeof secret, .sources = ordered, .source_count = 2,
+        .recipients = action_recipients, .recipient_count = sizeof action_recipients / sizeof action_recipients[0]};
+    bendbsv_build_tx_result built;
+    uint8_t raw[sizeof action_draft], state[BENDBSV_MAX_REPLY_BYTES], other[BENDBSV_MAX_REPLY_BYTES];
+    size_t raw_len, state_len, other_len;
+    CHECK(bendbsv_session_build_tx_with_required(session, &request, 2, &built, raw, sizeof raw, &raw_len) == BENDBSV_OK);
+    CHECK(raw_len == sizeof action_draft && !memcmp(raw, action_draft, raw_len));
+    report("generalized-output-plan", raw, raw_len);
+
+    const uint8_t ref[] = "m4";
+    const bendbsv_spv_options sign = {.script_flags = 25, .script_work = 4096};
+    CHECK(bendbsv_session_wallet_create_action_at_heights(session, fixture_state, sizeof fixture_state, ref, sizeof ref - 1,
+          raw, raw_len, action_createPayload, sizeof action_createPayload, beef, beef_len, spv,
+          state, sizeof state, &state_len) == BENDBSV_OK);
+    CHECK(state_len >= 2 && blob_len(state) <= state_len - 2);
+    CHECK(bendbsv_session_wallet_sign_action(session, state + 2, blob_len(state), ref, sizeof ref - 1,
+          action_finishPayload, sizeof action_finishPayload, &sign, other, sizeof other, &other_len) == BENDBSV_OK);
+    CHECK(other_len >= 42 + sizeof action_signed && blob_len(other + 40) == sizeof action_signed &&
+          !memcmp(other + 42, action_signed, sizeof action_signed));
+    report("presigned-signed", other + 42, sizeof action_signed);
+
+    CHECK(bendbsv_session_wallet_create_action_at_heights(session, fixture_state, sizeof fixture_state, ref, sizeof ref - 1,
+          action_changedDraft, sizeof action_changedDraft, action_createPayload, sizeof action_createPayload, beef, beef_len, spv,
+          state, sizeof state, &state_len) == BENDBSV_OK);
+    CHECK(state_len >= 2 && blob_len(state) <= state_len - 2);
+    CHECK(bendbsv_session_wallet_sign_action(session, state + 2, blob_len(state), ref, sizeof ref - 1,
+          action_finishPayload, sizeof action_finishPayload, &sign, other, sizeof other, &other_len) == BENDBSV_SCRIPT_INVALID);
+    enum { item_offset = 11, item_size = sizeof action_createPayload - item_offset };
+    uint8_t duplicate[sizeof action_createPayload + item_size];
+    memcpy(duplicate, action_createPayload, sizeof action_createPayload);
+    duplicate[9] = 2;
+    memcpy(duplicate + sizeof action_createPayload, action_createPayload + item_offset, item_size);
+    CHECK(bendbsv_session_wallet_create_action_at_heights(session, fixture_state, sizeof fixture_state, ref, sizeof ref - 1,
+          raw, raw_len, duplicate, sizeof duplicate, beef, beef_len, spv, state, sizeof state, &state_len) == BENDBSV_INVALID_FORMAT);
+    puts("presigned-tamper-and-duplicate rejected");
+    return 0;
+}
+
 int main(int argc, char **argv) {
     CHECK(argc == 3);
     const char *worker = argv[1], *wallet_worker = argv[2];
@@ -1279,6 +1322,7 @@ int main(int argc, char **argv) {
     const size_t len = blob_len(out);
     CHECK(len + 2 <= n);
     report("create", out + 2, len);
+    CHECK(check_generalized_action(session, merged, beef_len, &options) == 0);
 
     bendbsv_spv_options sign_opts = {.script_flags = 25, .script_work = 4096};
     CHECK(bendbsv_session_wallet_sign_action(session, out + 2, len, ref, sizeof ref - 1,

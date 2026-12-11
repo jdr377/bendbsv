@@ -33,8 +33,9 @@ import ../../cli/verify_core.bend as Verify
 def ok_bytes(payload: +List<U32>) -> +List<U32>:
   0 <> payload
 
+# Wallet replies contain serialized working sets that can exceed the JS stack.
 def app(a: +List<U32>, b: +List<U32>) -> +List<U32>:
-  List.append(&2, U32, a, b)
+  List.reverse.go(&2, U32, List.reverse(&2, U32, a), b)
 
 def u16_le(+v: U32) -> +List<U32>:
   [U32.and(v, 255), U32.and(U32.shrn(v, 8n), 255)]
@@ -1352,13 +1353,90 @@ def op_brc78_dec(args: +List<+List<U32>>) -> +List<U32>:
 # OP 37: WALLET CREATE ACTION (BRC-100)
 # ==============================================================================
 
+type ReadSpends is Data:
+  ReadSpends{items: +List<Actions.InputSpend>, rest: +List<U32>}
+
+def rev_spends.go(xs: +List<Actions.InputSpend>, acc: +List<Actions.InputSpend>) -> +List<Actions.InputSpend>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_spends.go(t, h <> acc)
+
+def read_spends.seq_val(rev: +List<Actions.InputSpend>, idx: U32, sc: +List<U32>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadSpends>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{seq, rest}}:
+      Some{ReadSpends{Actions.InputSpend{idx, sc, Some{seq}} <> rev, rest}}
+
+def read_spends.seq_tag(b0: Bool, b1: Bool, rev: +List<Actions.InputSpend>, idx: U32, sc: +List<U32>, rest: +List<U32>) -> Maybe<&2, ReadSpends>:
+  match b0 b1:
+    case True{} _:
+      Some{ReadSpends{Actions.InputSpend{idx, sc, None{}} <> rev, rest}}
+    case _ True{}:
+      read_spends.seq_val(rev, idx, sc, read_u32(rest))
+    case _ _:
+      None{}
+
+def read_spends.sc(rev: +List<Actions.InputSpend>, idx: U32, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadSpends>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{sc, rest}}:
+      match rest:
+        case +tag <> tail:
+          read_spends.seq_tag(U32.is_eq(tag, 0), U32.is_eq(tag, 1), rev, idx, sc, tail)
+        case Nil{}:
+          None{}
+
+def read_spends.idx(rev: +List<Actions.InputSpend>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadSpends>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{idx, rest}}:
+      read_spends.sc(rev, idx, read_blob(rest))
+
+def read_spends.step(m: Maybe<&2, ReadSpends>) -> Maybe<&2, ReadSpends>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadSpends{rev, xs}}:
+      read_spends.idx(rev, read_u32(xs))
+
+def read_spends.finish(m: Maybe<&2, ReadSpends>) -> Maybe<&2, ReadSpends>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadSpends{rev, rest}}:
+      Some{ReadSpends{rev_spends.go(rev, []), rest}}
+
+def read_spends.loop(n: Nat, acc: Maybe<&2, ReadSpends>) -> Maybe<&2, ReadSpends>:
+  match n:
+    case 0n:
+      read_spends.finish(acc)
+    case 1n+k:
+      read_spends.loop(k, read_spends.step(acc))
+
+def read_spends(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadSpends>:
+  read_spends.loop(n, Some{ReadSpends{[], xs}})
+
 type CreatePayload is Data:
-  CreatePayload{no_send: Bool, sources: +List<Value.SourceOutput>, reserved: +List<Outpoint.Outpoint>, new_outputs: +List<Actions.DraftOutputSpec>, send_with: +List<+List<U32>>}
+  CreatePayload{no_send: Bool, sources: +List<Value.SourceOutput>, reserved: +List<Outpoint.Outpoint>, new_outputs: +List<Actions.DraftOutputSpec>, send_with: +List<+List<U32>>, initial_spends: +List<Actions.InputSpend>}
+
+def parse_cp.initial(ns: Bool, srcs: +List<Value.SourceOutput>, resv: +List<Outpoint.Outpoint>, nouts: +List<Actions.DraftOutputSpec>, sw: +List<+List<U32>>, r: Maybe<&2, ReadSpends>) -> Maybe<&2, CreatePayload>:
+  match r:
+    case Some{ReadSpends{spends, Nil{}}}:
+      Some{CreatePayload{ns, srcs, resv, nouts, sw, spends}}
+    case _:
+      None{}
 
 def parse_cp.done(ns: Bool, srcs: +List<Value.SourceOutput>, resv: +List<Outpoint.Outpoint>, nouts: +List<Actions.DraftOutputSpec>, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, CreatePayload>:
   match r:
     case Some{ReadBlobs{sw, Nil{}}}:
-      Some{CreatePayload{ns, srcs, resv, nouts, sw}}
+      Some{CreatePayload{ns, srcs, resv, nouts, sw, []}}
+    case Some{ReadBlobs{sw, lo <> hi <> tail}}:
+      parse_cp.initial(ns, srcs, resv, nouts, sw, read_spends(U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), tail))
     case _:
       None{}
 
@@ -1432,10 +1510,19 @@ def op_create.res(r: Result<&2, &2, Actions.ActionError, Actions.CreateOutcome>)
     case Done{Actions.CreateOutcome{st2, Actions.CreateResult{_, evs}}}:
       ok_bytes(app(enc_blob(encode_wallet_state(st2)), encode_events(evs)))
 
+def op_create.with_spends(st: Actions.WalletState, ref: +List<U32>, mtx: Result<&2, &2, Actions.ActionError, Tx.TransactionBytes>,
+    srcs: +List<Value.SourceOutput>, resv: +List<Outpoint.Outpoint>, nouts: +List<Actions.DraftOutputSpec>, beef: Maybe<&2, +List<U32>>,
+    view: Spv.ChainView, pol: Package.PackagePolicy, ns: Bool, sw: +List<+List<U32>>) -> +List<U32>:
+  match mtx:
+    case Done{dtx}:
+      op_create.res(Actions.create_action(st, ref, dtx, srcs, resv, nouts, beef, view, pol, ns, sw))
+    case Fail{e}:
+      action_err_code(e)
+
 def op_create.run(mst: Maybe<&2, Actions.WalletState>, mtx: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, mcp: Maybe<&2, CreatePayload>, mview: Maybe<Spv.ChainView>, ref: +List<U32>, beef: Maybe<&2, +List<U32>>, pol: Package.PackagePolicy) -> +List<U32>:
   match mst mtx mcp mview:
-    case Some{st} Done{dtx} Some{CreatePayload{ns, srcs, resv, nouts, sw}} Some{view}:
-      op_create.res(Actions.create_action(st, ref, dtx, srcs, resv, nouts, beef, view, pol, ns, sw))
+    case Some{st} Done{dtx} Some{CreatePayload{ns, srcs, resv, nouts, sw, initial}} Some{view}:
+      op_create.with_spends(st, ref, Actions.apply_spends(dtx, initial), srcs, resv, nouts, beef, view, pol, ns, sw)
     case _ Fail{_} _ _:
       [29]
     case _ _ _ _:
@@ -1461,74 +1548,6 @@ def op_create(args: +List<+List<U32>>) -> +List<U32>:
 # ==============================================================================
 # OP 38: WALLET SIGN ACTION (BRC-100)
 # ==============================================================================
-
-type ReadSpends is Data:
-  ReadSpends{items: +List<Actions.InputSpend>, rest: +List<U32>}
-
-def rev_spends.go(xs: +List<Actions.InputSpend>, acc: +List<Actions.InputSpend>) -> +List<Actions.InputSpend>:
-  match xs:
-    case Nil{}:
-      acc
-    case h <> t:
-      rev_spends.go(t, h <> acc)
-
-def read_spends.seq_val(rev: +List<Actions.InputSpend>, idx: U32, sc: +List<U32>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadSpends>:
-  match r:
-    case None{}:
-      None{}
-    case Some{ReadU32{seq, rest}}:
-      Some{ReadSpends{Actions.InputSpend{idx, sc, Some{seq}} <> rev, rest}}
-
-def read_spends.seq_tag(b0: Bool, b1: Bool, rev: +List<Actions.InputSpend>, idx: U32, sc: +List<U32>, rest: +List<U32>) -> Maybe<&2, ReadSpends>:
-  match b0 b1:
-    case True{} _:
-      Some{ReadSpends{Actions.InputSpend{idx, sc, None{}} <> rev, rest}}
-    case _ True{}:
-      read_spends.seq_val(rev, idx, sc, read_u32(rest))
-    case _ _:
-      None{}
-
-def read_spends.sc(rev: +List<Actions.InputSpend>, idx: U32, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadSpends>:
-  match r:
-    case None{}:
-      None{}
-    case Some{ReadBytes{sc, rest}}:
-      match rest:
-        case +tag <> tail:
-          read_spends.seq_tag(U32.is_eq(tag, 0), U32.is_eq(tag, 1), rev, idx, sc, tail)
-        case Nil{}:
-          None{}
-
-def read_spends.idx(rev: +List<Actions.InputSpend>, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadSpends>:
-  match r:
-    case None{}:
-      None{}
-    case Some{ReadU32{idx, rest}}:
-      read_spends.sc(rev, idx, read_blob(rest))
-
-def read_spends.step(m: Maybe<&2, ReadSpends>) -> Maybe<&2, ReadSpends>:
-  match m:
-    case None{}:
-      None{}
-    case Some{ReadSpends{rev, xs}}:
-      read_spends.idx(rev, read_u32(xs))
-
-def read_spends.finish(m: Maybe<&2, ReadSpends>) -> Maybe<&2, ReadSpends>:
-  match m:
-    case None{}:
-      None{}
-    case Some{ReadSpends{rev, rest}}:
-      Some{ReadSpends{rev_spends.go(rev, []), rest}}
-
-def read_spends.loop(n: Nat, acc: Maybe<&2, ReadSpends>) -> Maybe<&2, ReadSpends>:
-  match n:
-    case 0n:
-      read_spends.finish(acc)
-    case 1n+k:
-      read_spends.loop(k, read_spends.step(acc))
-
-def read_spends(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadSpends>:
-  read_spends.loop(n, Some{ReadSpends{[], xs}})
 
 type SignPayload is Data:
   SignPayload{no_send: Bool, spends: +List<Actions.InputSpend>, send_with: +List<+List<U32>>}
@@ -1999,10 +2018,19 @@ def sparse_wallet_view(records: Maybe<&2, +List<Spv.CanonicalHeader>>) -> Maybe<
     case None{}:
       None{}
 
+def op_create_proven.with_spends(st: Actions.WalletState, ref: +List<U32>, mtx: Result<&2, &2, Actions.ActionError, Tx.TransactionBytes>,
+    beef: +List<U32>, headers: Spv.ChainView, pol: Package.PackagePolicy, nouts: +List<Actions.DraftOutputSpec>,
+    ns: Bool, sw: +List<+List<U32>>) -> +List<U32>:
+  match mtx:
+    case Done{dtx}:
+      op_create.res(Actions.create_proven_action(st, ref, dtx, beef, headers, pol, nouts, ns, sw))
+    case Fail{e}:
+      action_err_code(e)
+
 def op_create_proven.run(mst: Maybe<&2, Actions.WalletState>, mtx: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, mcp: Maybe<&2, CreatePayload>, view: Maybe<Spv.ChainView>, ref: +List<U32>, beef: +List<U32>, pol: Package.PackagePolicy) -> +List<U32>:
   match mst mtx mcp view:
-    case Some{st} Done{dtx} Some{CreatePayload{ns, Nil{}, Nil{}, nouts, sw}} Some{headers}:
-      op_create.res(Actions.create_proven_action(st, ref, dtx, beef, headers, pol, nouts, ns, sw))
+    case Some{st} Done{dtx} Some{CreatePayload{ns, Nil{}, Nil{}, nouts, sw, initial}} Some{headers}:
+      op_create_proven.with_spends(st, ref, Actions.apply_spends(dtx, initial), beef, headers, pol, nouts, ns, sw)
     case _ Fail{_} _ _:
       [29]
     case _ _ _ None{}:

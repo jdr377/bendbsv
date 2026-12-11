@@ -41,6 +41,17 @@ pay_outputs = [(10800, p2pkh(sec(3)))]
 draft = raw_tx(pay_inputs, pay_outputs)
 signed_inputs = sign_spend(pay_inputs, pay_outputs, [recent_output, pending_output], [("p2pkh", 2), ("p2pkh", 1)], [0x41, 0x41])
 signed = raw_tx(signed_inputs, pay_outputs)
+# A signed caller input and a deferred input bind the same ordered outputs.
+multi_outputs = [(10750, pay_outputs[0][1]), (50, b"\x51"), (0, b"\x00\x6a\x01\x42")]
+multi_draft = raw_tx(pay_inputs, multi_outputs)
+multi_signed_inputs = sign_spend(pay_inputs, multi_outputs, [recent_output, pending_output],
+                                [("p2pkh", 2), ("p2pkh", 1)], [0x41, 0x41])
+multi_unlocks = [row[2] for row in multi_signed_inputs]
+multi_signed = raw_tx(multi_signed_inputs, multi_outputs)
+multi_initial = u16(1) + u32(0) + blob(multi_unlocks[0]) + b"\x00"
+multi_create = bytes(9) + multi_initial
+multi_finish = b"\x00" + u16(1) + u32(1) + blob(multi_unlocks[1]) + b"\x00" + u16(0)
+multi_changed = raw_tx(pay_inputs, [(10749, multi_outputs[0][1]), (51, b"\x51"), multi_outputs[2]])
 spend_height = 950001
 spend_outputs = [(4800, pay_outputs[0][1])]
 spend_inputs = sign_spend([(dsha(pending), 0, b"", 0xffffffff)], spend_outputs,
@@ -240,6 +251,15 @@ result = {
     "draft": draft.hex(), "orderedOutpoints": outpoints.hex(),
     "lockingScript": pay_outputs[0][1].hex(),
     "sources": [{"txid": txid.hex(), "amount": sats, "script": lock.hex()} for txid, (sats, lock) in outputs],
+    "generalizedAction": {
+        "recipients": [{"satoshis": sats, "script": script.hex()} for sats, script in multi_outputs],
+        "draft": multi_draft.hex(),
+        "signed": multi_signed.hex(),
+        "changedDraft": multi_changed.hex(),
+        "initialSpends": [script.hex() for script in multi_unlocks],
+        "createPayload": multi_create.hex(),
+        "finishPayload": multi_finish.hex(),
+    },
     "state": initial.hex(), "signPayload": sign_payload.hex(),
     "unlockingScripts": [unlocking.hex() for _, _, unlocking, _ in signed_inputs],
     "signed": signed.hex(), "signedId": dsha(signed).hex(),

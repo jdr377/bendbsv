@@ -161,6 +161,8 @@ export declare function encodeCreatePayload(args: {
   sources?: SourceOutput[];
   reserved?: Outpoint[];
   newOutputs?: DraftOutputSpec[];
+  /** Applied to the draft in Bend before it is stored. Final signing verifies all inputs. */
+  initialSpends?: InputSpend[];
   sendWith?: Uint8Array[];
 }): Uint8Array;
 
@@ -189,6 +191,8 @@ export declare function createAction(request: {
   sources?: SourceOutput[];
   reserved?: Outpoint[];
   newOutputs?: DraftOutputSpec[];
+  /** Applied to the draft in Bend before it is stored. Final signing verifies all inputs. */
+  initialSpends?: InputSpend[];
   inputBeef?: Uint8Array | null;
   /** For canonicalHeaders, Bend derives reservations from proven draft inputs. Omit sources and reserved. */
   spv?: Partial<SpvOptions> & { canonicalHeaders?: CanonicalHeader[] };

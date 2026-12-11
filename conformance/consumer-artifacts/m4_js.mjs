@@ -64,6 +64,33 @@ assert.equal(created.status, 'ok');
 assert.equal(created.nextState.outputs.filter((row) => row.status === 'reserved').length, 2);
 console.log('create', hex(created.nextStateBytes));
 
+const action = f.generalizedAction;
+const generalized = consumer.buildTxWithRequired({
+  ...required, requiredInputCount: 2, changeScript: null,
+  recipients: action.recipients.map(({ satoshis, script }) => ({ satoshis: BigInt(satoshis), lockingScript: bytes(script) })),
+});
+assert.equal(generalized.status, 'ok');
+assert.equal(hex(generalized.rawTx), action.draft);
+console.log('generalized-output-plan', hex(generalized.rawTx));
+const initialSpend = { inputIndex: 0, unlockingScript: bytes(action.initialSpends[0]) };
+const actionRequest = { ...request, draftTx: generalized.rawTx, initialSpends: [initialSpend] };
+const actionDraft = wallet.createAction(actionRequest);
+assert.equal(actionDraft.status, 'ok');
+const signAction = (state) => wallet.signAction({
+  state, reference: request.reference, spv,
+  spends: [{ inputIndex: 1, unlockingScript: bytes(action.initialSpends[1]) }],
+});
+const actionSigned = signAction(actionDraft.nextStateBytes);
+assert.equal(actionSigned.status, 'ok');
+assert.equal(hex(actionSigned.signedTx), action.signed);
+console.log('presigned-signed', hex(actionSigned.signedTx));
+const changedAction = wallet.createAction({ ...actionRequest, draftTx: bytes(action.changedDraft) });
+assert.equal(changedAction.status, 'ok');
+assert.equal(signAction(changedAction.nextStateBytes).status, 'script-invalid');
+assert.equal(wallet.createAction({ ...actionRequest, initialSpends: [initialSpend, initialSpend] }).status, 'invalid-format');
+console.log('presigned-tamper-and-duplicate rejected');
+
+
 const spends = f.unlockingScripts.map((script, inputIndex) => ({ inputIndex, unlockingScript: bytes(script) }));
 const signed = wallet.signAction({ state: created.nextStateBytes, reference: 'm4', spends, spv });
 assert.equal(signed.status, 'ok');
