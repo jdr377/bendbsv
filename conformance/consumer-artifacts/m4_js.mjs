@@ -237,6 +237,31 @@ const graph = { state: sealed.nextStateBytes, rootRecords: [sealed.recordBytes],
 const plan = wallet.planProtectedBatch(graph);
 assert.equal(plan.status, 'ok');
 assert.deepEqual(plan.members.map(({ txid }) => hex(txid)), [batch.rootId, batch.childId, batch.grandchildId]);
+const childSigning = {
+  ...graph, children: [], draftTx: bytes(batch.childDraft), heldScript: sealRequest.recipientScript,
+  beef: bytes(batch.childBeef),
+};
+const childPrepared = wallet.planProtectedChildSigning(childSigning);
+assert.equal(childPrepared.status, 'ok');
+assert.equal(hex(childPrepared.commitment), batch.childCommitment);
+assert.equal(childPrepared.signedTx.length, 0);
+assert.deepEqual(childPrepared.rootIds.map(hex), [batch.rootId]);
+assert.deepEqual(childPrepared.sources, [{ satoshis: terms.amount, lockingScript: sealRequest.recipientScript }]);
+console.log('protected-signable-child', hex(childPrepared.commitment));
+const childPayload = bytes(batch.childSpends);
+const childUnlockLen = childPayload[7] | childPayload[8] << 8;
+const childComplete = {
+  ...childSigning, commitment: bytes(batch.childCommitment),
+  spends: [{ inputIndex: 0, unlockingScript: childPayload.slice(9, 9 + childUnlockLen) }],
+};
+assert.equal(wallet.planProtectedChildSigning({ ...childComplete, commitment: new Uint8Array(32) }).status, 'invalid-format');
+assert.equal(wallet.planProtectedChildSigning({ ...childComplete, now: 110n }).status, 'invalid-transition');
+assert.equal(wallet.planProtectedChildSigning({ ...childComplete, heldScript: sealRequest.reclaimScript }).status, 'outpoint-not-spendable');
+assert.equal(wallet.planProtectedChildSigning({ ...childComplete, noSend: false }).status, 'bad-argument');
+const childSigned = wallet.planProtectedChildSigning(childComplete);
+assert.equal(childSigned.status, 'ok');
+assert.equal(hex(childSigned.signedTx), batch.child);
+console.log('protected-signed-child', hex(childSigned.signedTx));
 for (const member of plan.members) {
   assert.deepEqual(member.roots.map(hex), [batch.rootId]);
   console.log('protected-batch-member', hex(member.txid));

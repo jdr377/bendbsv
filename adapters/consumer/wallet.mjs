@@ -960,6 +960,41 @@ export function planProtectedDelivery(request) {
   ]));
 }
 
+export function planProtectedChildSigning(request) {
+  const { state, rootRecords, children, draftTx, heldScript, commitment, spends, beef, spv,
+    noSend = true, sendWith = [] } = request;
+  const roots = batchList(rootRecords, 16);
+  const signedParents = batchList(children, 48);
+  const clock = protectedClock(request);
+  const complete = commitment !== undefined || spends !== undefined;
+  if (!roots || !signedParents || !clock || !isBytes(draftTx) || !isBytes(heldScript, 25) || !isBytes(beef) || !spv ||
+      noSend !== true || !Array.isArray(sendWith) || sendWith.length ||
+      (complete && (!isBytes(commitment, 32) || !Array.isArray(spends) || !spends.length || spends.length > 64 ||
+        spends.some((spend) => !isU32(spend?.inputIndex) || !isBytes(spend.unlockingScript) ||
+          spend.unlockingScript.length > MAX_DATA_BYTES || spend.sequenceNumber != null)))) return failed(1);
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  const payload = complete ? encodeSignPayload({ spends, noSend: true }) : new Uint8Array();
+  if (stateBytes.length > MAX_REPLY_BYTES || roots.length > MAX_DATA_BYTES || draftTx.length > MAX_DATA_BYTES ||
+      payload.length > MAX_DATA_BYTES || signedParents.length > MAX_RECEIPT_BYTES || beef.length > MAX_RECEIPT_BYTES ||
+      spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
+  const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
+  if (!fields || fields[0][0] !== 0) return failed(1);
+  const result = callWallet(OP_WALLET_NOSEND, [Uint8Array.of(17), stateBytes, roots, signedParents, draftTx, heldScript,
+    commitment ?? new Uint8Array(), payload, beef, ...clock, ...fields]);
+  if (!result.ok) return result.res;
+  try {
+    const reader = new Reader(result.payload);
+    const id = reader.exact(32);
+    const signedTx = reader.blob();
+    const sources = Array.from({ length: reader.u16() }, () => ({ satoshis: reader.u64(), lockingScript: reader.blob() }));
+    const rootIds = reader.txids();
+    return reader.done() && Boolean(signedTx.length) === complete
+      ? { status: 'ok', commitment: id, signedTx, sources, rootIds } : runtimeFailed();
+  } catch {
+    return runtimeFailed();
+  }
+}
+
 export function protectedLifecycleMessage({ state, recordBytes, network, signer, signature }) {
   const chain = ['mainnet', 'testnet'].indexOf(network);
   if (chain < 0 || !isBytes(recordBytes) || ((signer !== undefined || signature !== undefined) &&

@@ -469,7 +469,8 @@ enum {
     BENDBSV_NOSEND_MERGE_INTENT = 13,
     BENDBSV_NOSEND_FENCE = 14,
     BENDBSV_NOSEND_PLAN_DELIVERY = 15,
-    BENDBSV_NOSEND_JOIN_DELIVERY = 16
+    BENDBSV_NOSEND_JOIN_DELIVERY = 16,
+    BENDBSV_NOSEND_SIGN_CHILD = 17
 };
 typedef struct { const uint8_t *bytes; size_t len; } bendbsv_nosend_field;
 

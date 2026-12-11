@@ -342,6 +342,44 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
         write_u64(now, 109);
         CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, plan, 14, out, sizeof out, &n) == BENDBSV_OK &&
               n == 206 && blob_len(out) == 3);
+        // Preparation and completion use the same unsigned draft and chain evidence.
+        {
+            uint8_t result[1024], no_children[] = {0}, bad_commitment[32] = {0};
+            size_t len = 0;
+            bendbsv_nosend_field signing[] = {
+                {state, state_len}, {roots, record_len + 3}, NS_FIELD(no_children), NS_FIELD(batch_childDraft),
+                NS_FIELD(nosend_recipientScript), {NULL, 0}, {NULL, 0}, NS_FIELD(batch_childBeef),
+                NS_FIELD(now), NS_FIELD(height), NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero),
+                NS_FIELD(height), NS_FIELD(headers[1].id), NS_FIELD(headers[1].header),
+            };
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 17, result, sizeof result, &len) == BENDBSV_OK);
+            CHECK(len == 105 && !memcmp(result, batch_childCommitment, 32) &&
+                  blob_len(result + 32) == 0 && blob_len(result + 34) == 1 &&
+                  blob_len(result + 44) == sizeof nosend_recipientScript &&
+                  !memcmp(result + 46, nosend_recipientScript, sizeof nosend_recipientScript) &&
+                  blob_len(result + 71) == 1 && !memcmp(result + 73, nosend_root_id, 32));
+            report("protected-signable-child", result, 32);
+            signing[5] = (bendbsv_nosend_field)NS_FIELD(bad_commitment);
+            signing[6] = (bendbsv_nosend_field)NS_FIELD(batch_childSpends);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 17, result, sizeof result, &len) == BENDBSV_INVALID_FORMAT);
+            signing[5] = (bendbsv_nosend_field)NS_FIELD(batch_childCommitment);
+            write_u64(now, 110);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 17, result, sizeof result, &len) == BENDBSV_INVALID_TRANSITION);
+            write_u64(now, 109);
+            signing[4] = (bendbsv_nosend_field)NS_FIELD(nosend_reclaimScript);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 17, result, sizeof result, &len) == BENDBSV_OUTPOINT_NOT_SPENDABLE);
+            signing[4] = (bendbsv_nosend_field)NS_FIELD(nosend_recipientScript);
+            uint8_t bad_payload[sizeof batch_childSpends];
+            memcpy(bad_payload, batch_childSpends, sizeof bad_payload);
+            bad_payload[0] = 0;
+            signing[6] = (bendbsv_nosend_field)NS_FIELD(bad_payload);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 17, result, sizeof result, &len) == BENDBSV_BAD_ARGUMENT);
+            signing[6] = (bendbsv_nosend_field)NS_FIELD(batch_childSpends);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 17, result, sizeof result, &len) == BENDBSV_OK);
+            CHECK(len == 105 + sizeof batch_child && blob_len(result + 32) == sizeof batch_child &&
+                  !memcmp(result + 34, batch_child, sizeof batch_child));
+            report("protected-signed-child", result + 34, sizeof batch_child);
+        }
         const uint8_t *ids[] = {nosend_root_id, batch_childId, batch_grandchildId};
         for (size_t i = 0; i < 3; ++i) {
             const uint8_t *row = out + 2 + i * 68;

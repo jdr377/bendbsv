@@ -115,6 +115,10 @@ protected_draft = raw_tx([(dsha(recent), 0, b"", 0xffffffff)], [(protected_amoun
 def protected_unlock(tx):
     return tx[42:42 + tx[41]]
 
+batch_child_draft = raw_tx([(dsha(protected_root), 0, b"", 0xffffffff)], [(5500, protected_return)])
+batch_child_beef = prefix + recent_proof + b"\x02\x01\x00" + recent + b"\x00" + protected_root
+batch_child_spends = b"\x01" + u16(1) + u32(0) + blob(protected_unlock(batch_child)) + b"\x00" + u16(0)
+
 protected_reclaim = protected_spend(protected_return)
 reclaim_height = recent_height + 2
 reclaim_bump = bump(protected_reclaim, bytes(32), reclaim_height)
@@ -165,6 +169,8 @@ result = {
     "protectedBatch": {
         "beef": batch_beef.hex(), "rootId": dsha(protected_root).hex(),
         "child": batch_child.hex(), "childId": dsha(batch_child).hex(),
+        "childDraft": batch_child_draft.hex(), "childCommitment": dsha(batch_child_draft).hex(),
+        "childBeef": batch_child_beef.hex(), "childSpends": batch_child_spends.hex(),
         "sibling": batch_sibling.hex(), "grandchild": batch_grandchild.hex(),
         "grandchildId": dsha(batch_grandchild).hex(),
     },

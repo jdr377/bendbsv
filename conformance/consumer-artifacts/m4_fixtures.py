@@ -40,7 +40,8 @@ def write_inputs(source, directory):
     root_id = hashlib.sha256(hashlib.sha256(bytes.fromhex(protected["root"])).digest()).hexdigest()
     text.append(f"static const uint8_t nosend_root_id[] = {c_bytes(root_id)};")
     batch = row["protectedBatch"]
-    for key in ("beef", "child", "childId", "sibling", "grandchild", "grandchildId"):
+    for key in ("beef", "child", "childId", "sibling", "grandchild", "grandchildId",
+                "childDraft", "childCommitment", "childBeef", "childSpends"):
         text.append(f"static const uint8_t batch_{key}[] = {c_bytes(batch[key])};")
     for key, value in row["protectedLifecycle"].items():
         text.append(f"static const uint8_t lifecycle_{key}[] = {c_bytes(value)};")

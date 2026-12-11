@@ -81,8 +81,7 @@ coordinates the publisher and persists the merge atomically.
 ### Protected persistence and publication evidence
 
 This profile follows the pinned local BRC-177 proposal identified in
-`planning/brc-coverage.json`. The requirements below apply to finite P2PKH
-batches with already signed children.
+`planning/brc-coverage.json`. The requirements below apply to finite P2PKH batches.
 
 | Pinned clause | Implementation and executed evidence |
 |---|---|
@@ -95,11 +94,15 @@ batches with already signed children.
 | Cross-wallet delivery and portable statements require recipient trust, original policy, verified ancestry and local authorization | `nosend_delivery177.bend` verifies the independently pinned signer, exact statement bytes, anchor commitment, canonical BEEF and signed dependency graph. C and JS cover trust, network, tampering, missing parents, duplicate roots, deadline inheritance and rejection of foreign TXIDs as local publication requests. Wallet-kit tests an onward handoff across three identities and submits only the children authorized by each wallet after it observes acceptance of their upstream members. |
 | Protected batches 4–5 preserve every root policy when local and foreign graphs join | Bend combines authoritative local root records and independently trusted foreign statements in one verified graph. The shared fixture uses a time expiry and a block-height expiry, checks either deadline can block submission and checks acceptance applies per root. Wallet-kit discloses both effective policies for approval, preserves the original statements in delivery and carries the joined batch on same-identity sync when all local roots are selected. |
 
+| Protected children withhold a wallet signature until `signAction` and preserve ancestor exposure | Bend binds the unsigned draft to proved sources in the local graph and checks all inherited deadlines at preparation and completion. The shared fixture checks exact signed bytes and rejects a changed commitment, expiry, a wrong held script and a publication request. Wallet-kit persists the child before release and permanently retires an aborted draft reference. |
+
 The shared publication fence requires all participating publishers to use one
 linearizable CAS authority. It coordinates protected processor submissions.
 The cross-wallet profile accepts finite single-output P2PKH roots with already
-signed satoshi descendants, including joins with wallet-owned roots. Signable
-or token-aware children and optional permanent debit remain open. Dropped processor responses can leave a fence
+signed satoshi descendants, including joins with wallet-owned roots. Local
+finite batches support two-phase signing for satoshi-only P2PKH children.
+Cross-wallet signable children, token-aware children and optional permanent
+debit remain open. Dropped processor responses can leave a fence
 held until the processor reports acceptance for that transaction. Coordinated
 reclaim retries require a recorded confirmation and a verified replacement
 header at the detached height. Publishers use a common canonical-header view.

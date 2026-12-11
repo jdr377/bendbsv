@@ -385,6 +385,24 @@ export declare function planProtectedDelivery(request: {
   height: bigint;
   spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
 }): WalletResult<{ members: Array<{ txid: Uint8Array; roots: Uint8Array[] }> }>;
+export declare function planProtectedChildSigning(request: {
+  state: WalletWorkingSet | Uint8Array;
+  rootRecords: Uint8Array[];
+  children: Uint8Array[];
+  draftTx: Uint8Array;
+  heldScript: Uint8Array;
+  beef: Uint8Array;
+  now: bigint;
+  height: bigint;
+  spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
+  noSend?: true;
+  sendWith?: [];
+} & ({ commitment?: never; spends?: never } | { commitment: Uint8Array; spends: InputSpend[] })): WalletResult<{
+  commitment: Uint8Array;
+  signedTx: Uint8Array;
+  sources: Array<{ satoshis: bigint; lockingScript: Uint8Array }>;
+  rootIds: Uint8Array[];
+}>;
 export declare function protectedLifecycleMessage(request: {
   state: WalletWorkingSet | Uint8Array;
   recordBytes: Uint8Array;
