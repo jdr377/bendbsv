@@ -243,6 +243,12 @@ export declare function buildTx(request: BuildTxRequest): ConsumerResult<{
   rawTx: Uint8Array;
 }>;
 
+/** The first requiredInputCount sources are included in their supplied order. */
+export declare function buildTxWithRequired(request: BuildTxRequest & { requiredInputCount: number }): ReturnType<typeof buildTx>;
+/** Decode named outputs from bare BEEF. Verify SPV separately before trusting these values. */
+export declare function beefSourceOutputs(beef: Uint8Array, outpoints: Array<{ txid: Uint8Array; vout: number }>):
+  ConsumerResult<{ outputs: Recipient[] }>;
+
 export interface BuildDistributionRequest extends Omit<BuildTxRequest, 'recipients' | 'secret' | 'changeScript' | 'maxAttempts'> {
   mode: 'sweep' | 'split' | 'consolidate';
   outputScripts: Uint8Array[];

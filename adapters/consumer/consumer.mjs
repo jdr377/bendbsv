@@ -66,6 +66,7 @@ const OP_ATOMIC_DECODE = 21;
 const OP_ATOMIC_ENCODE = 22;
 const OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH = 23;
 const OP_TX_INPUT_OUTPOINTS = 24;
+const OP_BEEF_SOURCE_OUTPUTS = 25;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -125,6 +126,7 @@ function domainStatusAllowed(op, code) {
   if (op === OP_HD || op === OP_SCRIPT || op === OP_TX_INPUT_OUTPOINTS) return code === 29;
   if (op === OP_SIGHASH) return code >= 2 && code <= 7;
   if (op === OP_BUILD_TX) return code === 28;
+  if (op === OP_BEEF_SOURCE_OUTPUTS) return code === 9 || code === 16;
   if (op === OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH && code === 39) return true;
   if (op === OP_HEADER_CHAIN_VERIFY_BATCH || op === OP_HEADER_CHAIN_COMPARE_FORK
       || op === OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH) {
@@ -591,7 +593,7 @@ export function txInputOutpoints(raw) {
   return { status: 'ok', outpoints };
 }
 
-function buildTransaction(request, distribution = 0) {
+function buildTransaction(request, distribution = 0, requiredCount = 0) {
   if (!request || typeof request !== 'object') return failed(1);
   const {
     version = 1,
@@ -611,7 +613,7 @@ function buildTransaction(request, distribution = 0) {
       || secret.length > limits.dataBytes
       || (changeScript !== null && changeScript.length > limits.dataBytes)) return failed(17);
 
-  const meta = new Uint8Array(distribution ? 23 : 22);
+  const meta = new Uint8Array(requiredCount ? 25 : distribution ? 23 : 22);
   const mv = new DataView(meta.buffer);
   mv.setUint32(0, version, true);
   mv.setUint32(4, locktime, true);
@@ -620,6 +622,7 @@ function buildTransaction(request, distribution = 0) {
   meta[20] = maxAttempts;
   meta[21] = Number(changeScript !== null);
   if (distribution) meta[22] = distribution;
+  if (requiredCount) mv.setUint16(23, requiredCount, true);
 
   const counts = new Uint8Array(4);
   const cv = new DataView(counts.buffer);
@@ -665,6 +668,38 @@ function buildTransaction(request, distribution = 0) {
 
 export function buildTx(request) {
   return buildTransaction(request);
+}
+
+export function buildTxWithRequired(request) {
+  const count = request?.requiredInputCount;
+  if (!isU32(count) || count === 0 || !Array.isArray(request.sources) || count > request.sources.length) return failed(1);
+  return buildTransaction(request, 4, count);
+}
+
+export function beefSourceOutputs(beef, outpoints) {
+  if (!isBytes(beef) || !Array.isArray(outpoints) || outpoints.length === 0) return failed(1);
+  if (outpoints.length > limits.buildSources || beef.length > limits.receiptBytes) return failed(17);
+  const packed = new Uint8Array(outpoints.length * 36);
+  const view = new DataView(packed.buffer);
+  for (const [index, row] of outpoints.entries()) {
+    if (!row || !isBytes(row.txid, 32) || !isU32(row.vout)) return failed(1);
+    packed.set(row.txid, index * 36);
+    view.setUint32(index * 36 + 32, row.vout, true);
+  }
+  const result = callBridge(OP_BEEF_SOURCE_OUTPUTS, [beef, packed]);
+  if (!result.ok) return result.res;
+  const outputs = [];
+  let offset = 0;
+  for (let i = 0; i < outpoints.length; i += 1) {
+    if (offset + 12 > result.payload.length) return runtimeFailed();
+    const satoshis = readU64LE(result.payload, offset);
+    const size = readU32LE(result.payload, offset + 8);
+    offset += 12;
+    if (offset + size > result.payload.length) return runtimeFailed();
+    outputs.push({ satoshis, lockingScript: result.payload.slice(offset, offset + size) });
+    offset += size;
+  }
+  return offset === result.payload.length ? { status: 'ok', outputs } : runtimeFailed();
 }
 
 export function buildDistribution(request) {

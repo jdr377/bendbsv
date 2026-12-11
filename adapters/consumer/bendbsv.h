@@ -388,6 +388,17 @@ bendbsv_status bendbsv_build_distribution(const char *worker, uint8_t mode,
     const bendbsv_build_tx_request *req, bendbsv_build_tx_result *meta,
     uint8_t *out, size_t cap, size_t *olen);
 
+/* Pack each requested outpoint as 32 internal-order txid bytes and four LE vout bytes.
+ * Reply rows contain eight LE satoshi bytes, four LE script length bytes, and the script.
+ * Verify SPV separately before relying on the decoded source output values. */
+bendbsv_status bendbsv_beef_source_outputs(const char *worker,
+    const uint8_t *beef, size_t beef_len, const uint8_t *points, size_t count,
+    uint8_t *out, size_t cap, size_t *olen);
+/* Include the first required_count sources in their supplied order, then select supplements. */
+bendbsv_status bendbsv_build_tx_with_required(const char *worker,
+    const bendbsv_build_tx_request *req, size_t required_count, bendbsv_build_tx_result *meta,
+    uint8_t *out, size_t cap, size_t *olen);
+
 bendbsv_status bendbsv_build_tx(const char *worker,
                                 const bendbsv_build_tx_request *req,
                                 bendbsv_build_tx_result *meta_out,
@@ -697,6 +708,13 @@ bendbsv_status bendbsv_session_sighash_digest(bendbsv_session *session,
                                               uint8_t digest_out[32]);
 bendbsv_status bendbsv_session_build_distribution(bendbsv_session *session, uint8_t mode,
     const bendbsv_build_tx_request *req, bendbsv_build_tx_result *meta,
+    uint8_t *out, size_t cap, size_t *olen);
+
+bendbsv_status bendbsv_session_beef_source_outputs(bendbsv_session *session,
+    const uint8_t *beef, size_t beef_len, const uint8_t *points, size_t count,
+    uint8_t *out, size_t cap, size_t *olen);
+bendbsv_status bendbsv_session_build_tx_with_required(bendbsv_session *session,
+    const bendbsv_build_tx_request *req, size_t required_count, bendbsv_build_tx_result *meta,
     uint8_t *out, size_t cap, size_t *olen);
 
 bendbsv_status bendbsv_session_build_tx(bendbsv_session *session,

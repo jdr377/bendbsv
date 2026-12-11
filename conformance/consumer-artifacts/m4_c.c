@@ -1196,6 +1196,49 @@ static int check_caller_inputs(bendbsv_session *session) {
     return 0;
 }
 
+static int check_required_funding(bendbsv_session *session, const char *worker) {
+    uint8_t points[72] = {0}, sources[BENDBSV_MAX_REPLY_BYTES], raw[BENDBSV_MAX_RAW_BYTES];
+    size_t n;
+    const bendbsv_funding_input ordered[] = {funding[1], funding[0]};
+    memcpy(points, ordered[0].txid, 32);
+    memcpy(points + 36, ordered[1].txid, 32);
+    CHECK(bendbsv_session_beef_source_outputs(session, fixture_recentBeef, sizeof fixture_recentBeef,
+          points, 1, sources, sizeof sources, &n) == BENDBSV_OK);
+    CHECK(n == 12 + ordered[0].locking_script_len && sources[0] == 0x70 && sources[1] == 0x17);
+    CHECK(!memcmp(sources + 12, ordered[0].locking_script, ordered[0].locking_script_len));
+    report("required-source", sources, n);
+    CHECK(bendbsv_beef_source_outputs(worker, fixture_recentBeef, sizeof fixture_recentBeef,
+          points + 36, 1, sources, sizeof sources, &n) == BENDBSV_MISSING_DEPENDENCY);
+
+    const uint8_t secret[32] = {1};
+    bendbsv_recipient output = {1000, fixture_recipient, sizeof fixture_recipient};
+    bendbsv_build_tx_request req = {.version = 2, .sat_per_kb = 100, .dust_floor = 1,
+        .max_attempts = 8, .has_change = 1, .secret = secret, .secret_len = sizeof secret,
+        .change_script = fixture_recipient, .change_script_len = sizeof fixture_recipient,
+        .sources = ordered, .source_count = 2, .recipients = &output, .recipient_count = 1};
+    bendbsv_build_tx_result built;
+    CHECK(bendbsv_session_build_tx_with_required(session, &req, 1, &built, raw, sizeof raw, &n) == BENDBSV_OK);
+    CHECK(built.input_total == 6000 && built.change > 0);
+    report("required-only", raw, n);
+    output.satoshis = 10800;
+    CHECK(bendbsv_build_tx_with_required(worker, &req, 1, &built, raw, sizeof raw, &n) == BENDBSV_OK);
+    CHECK(built.input_total == 10900 && built.fee == 38 && built.change == 62);
+    report("required-plus-wallet", raw, n);
+    CHECK(bendbsv_session_build_tx_with_required(session, &req, 2, &built, raw, sizeof raw, &n) == BENDBSV_OK);
+    CHECK(built.input_total == 10900 && built.fee == 38 && built.change == 62);
+    report("both-required", raw, n);
+    CHECK(bendbsv_session_tx_input_outpoints(session, raw, n, sources, sizeof sources, &n) == BENDBSV_OK);
+    CHECK(n == sizeof points && !memcmp(points, sources, n));
+    CHECK(bendbsv_session_build_tx_with_required(session, &req, 3, &built, raw, sizeof raw, &n) == BENDBSV_BAD_ARGUMENT);
+    req.source_count = 1;
+    CHECK(bendbsv_session_build_tx_with_required(session, &req, 1, &built, raw, sizeof raw, &n) == BENDBSV_INSUFFICIENT_FUNDS);
+    req.source_count = 2;
+    const bendbsv_funding_input duplicate[] = {ordered[0], ordered[0]};
+    req.sources = duplicate;
+    CHECK(bendbsv_session_build_tx_with_required(session, &req, 1, &built, raw, sizeof raw, &n) == BENDBSV_BAD_ARGUMENT);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     CHECK(argc == 3);
     const char *worker = argv[1], *wallet_worker = argv[2];
@@ -1219,6 +1262,7 @@ int main(int argc, char **argv) {
     CHECK(bendbsv_session_tx_input_outpoints(session, out, n, other, sizeof other, &n_other) == BENDBSV_OK);
     CHECK(n_other == sizeof fixture_orderedOutpoints);
     report("selection", out, n);
+    CHECK(check_required_funding(session, argv[1]) == 0);
     build.source_count = 1;
     CHECK(bendbsv_session_build_tx(session, &build, &built, out, sizeof out, &n) == BENDBSV_INSUFFICIENT_FUNDS);
 

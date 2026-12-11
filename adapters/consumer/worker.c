@@ -36,7 +36,7 @@ static bool valid_count(uint8_t op, size_t count) {
                 && count <= SPARSE_SPV_FIELDS + SPARSE_HEADER_FIELDS * BENDBSV_MAX_HEADERS
                 && (count - SPARSE_SPV_FIELDS) % SPARSE_HEADER_FIELDS == 0;
         case OP_BEEF_HEIGHTS: case OP_ATOMIC_DECODE: return count == 1;
-        case OP_BEEF_MERGE: case OP_ATOMIC_ENCODE: return count == 2;
+        case OP_BEEF_MERGE: case OP_ATOMIC_ENCODE: case OP_BEEF_SOURCE_OUTPUTS: return count == 2;
         case OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH:
             return count >= 2 && count <= 1 + BENDBSV_MAX_HEADERS;
         case OP_HEADER_CHAIN_VERIFY_BATCH:
@@ -148,11 +148,18 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
     if (op == OP_SIGHASH)
         return fields[0].len == 8 && fields[1].len == 8 &&
                fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len <= BENDBSV_MAX_RAW_BYTES;
+    if (op == OP_BEEF_SOURCE_OUTPUTS)
+        return fields[0].len <= BENDBSV_MAX_RECEIPT_BYTES && fields[1].len > 0 &&
+               fields[1].len <= BENDBSV_MAX_BUILD_SOURCES * 36 && fields[1].len % 36 == 0;
     if (op == OP_BUILD_TX) {
-        if ((fields[0].len != 22 && fields[0].len != 23) || fields[1].len > BENDBSV_MAX_DATA_BYTES ||
+        if ((fields[0].len != 22 && fields[0].len != 23 && fields[0].len != 25) || fields[1].len > BENDBSV_MAX_DATA_BYTES ||
             fields[2].len > BENDBSV_MAX_DATA_BYTES || fields[3].len != 4) return false;
         size_t n_src = read_le(fields[3].bytes, 2);
         size_t n_rcp = read_le(fields[3].bytes + 2, 2);
+        if (fields[0].len == 25) {
+            size_t required = read_le(fields[0].bytes + 23, 2);
+            if (fields[0].bytes[22] != 4 || required == 0 || required > n_src) return false;
+        }
         if (n_src > BENDBSV_MAX_BUILD_SOURCES || n_rcp > BENDBSV_MAX_BUILD_RECIPIENTS) return false;
         return count == BUILD_BASE_FIELDS + n_src * 3 + n_rcp * 2;
     }

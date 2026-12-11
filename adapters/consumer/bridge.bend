@@ -23,6 +23,7 @@ import ../../pkgs/transactions/beef_validate.bend as Graph
 import ../../pkgs/transactions/beef_wire.bend as BeefWire
 import ../../pkgs/transactions/atomic_beef.bend as Atomic
 import ../../pkgs/transactions/beef_ops.bend as BeefOps
+import ../../pkgs/transactions/validate.bend as Value
 import ../../pkgs/merkle/spv.bend as Spv
 import ../../pkgs/merkle/spv_package.bend as Package
 import ../../pkgs/merkle/header_chain.bend as HeaderChain
@@ -792,6 +793,17 @@ def op_build_tx.change(has_change: Bool, script: +List<U32>) -> Maybe<&2, +List<
     case False{}:
       None{}
 
+def op_build_tx.required(count: Nat, sources: +List<TxBuilder.FundingInput>, rev: +List<TxBuilder.FundingInput>, secret: +List<U32>, outputs: +List<TxBuilder.Recipient>, policy: TxBuilder.BuildPolicy) -> +List<U32>:
+  match count sources rev:
+    case 0n _ Nil{}:
+      [1]
+    case 0n optional _:
+      op_build_tx.res(TxBuilder.build_required(secret, List.reverse(&2, TxBuilder.FundingInput, rev), optional, outputs, policy))
+    case 1n+n item <> rest _:
+      op_build_tx.required(n, rest, item <> rev, secret, outputs, policy)
+    case _ _ _:
+      [1]
+
 def op_build_tx.mode(mode: +List<U32>, policy: TxBuilder.BuildPolicy, secret: +List<U32>, sources: +List<TxBuilder.FundingInput>, outputs: +List<TxBuilder.Recipient>) -> +List<U32>:
   match mode:
     case Nil{}:
@@ -802,6 +814,8 @@ def op_build_tx.mode(mode: +List<U32>, policy: TxBuilder.BuildPolicy, secret: +L
       op_build_tx.res(TxBuilder.distribute(TxBuilder.Split{}, sources, outputs, policy))
     case [3]:
       op_build_tx.res(TxBuilder.distribute(TxBuilder.Consolidate{}, sources, outputs, policy))
+    case [4, lo, hi]:
+      op_build_tx.required(U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), sources, [], secret, outputs, policy)
     case _:
       [1]
 
@@ -1288,17 +1302,72 @@ def op_tx_input_outpoints(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
-def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: Bool) -> +List<U32>:
-  match mainnet inputs:
-    case True{} _:
-      op_mainnet_difficulty(args)
-    case _ True{}:
-      op_tx_input_outpoints(args)
+def source_request.join(id: +List<U32>, tail: +List<U32>, rest: Maybe<&2, +List<Tx.TxInBytes>>) -> Maybe<&2, +List<Tx.TxInBytes>>:
+  match tail rest:
+    case [lo, b1, b2, hi] Some{inputs}:
+      Some{Tx.TxInBytes{Outpoint.Outpoint{id, U64.reasm_word(lo, b1, b2, hi)}, [], 0} <> inputs}
     case _ _:
+      None{}
+
+def source_request(n: Nat, +data: +List<U32>) -> Maybe<&2, +List<Tx.TxInBytes>>:
+  match n:
+    case 0n:
+      Some{[]}
+    case 1n+rest:
+      source_request.join(take_n(32n, data), take_n(4n, drop_n(32n, data)), source_request(rest, drop_n(36n, data)))
+
+def encode_source_outputs(outputs: +List<Tx.TxOutBytes>) -> +List<U32>:
+  match outputs:
+    case Nil{}:
+      []
+    case Tx.TxOutBytes{amount, +script} <> rest:
+      size = U32.from_nat(List.length(&2, U32, script))
+      List.append(&2, U32, amount, List.append(&2, U32, u32_le(size), List.append(&2, U32, script, encode_source_outputs(rest))))
+
+def op_source_outputs.result(result: Result<&2, &2, Value.TxValueError, +List<Tx.TxOutBytes>>) -> +List<U32>:
+  match result:
+    case Done{outputs}:
+      beef_reply(encode_source_outputs(outputs))
+    case Fail{_}:
+      [16]
+
+def op_source_outputs.resolve(beef: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>, inputs: Maybe<&2, +List<Tx.TxInBytes>>) -> +List<U32>:
+  match beef inputs:
+    case Done{package} Some{rows}:
+      op_source_outputs.result(Value.resolve_inputs(rows, BeefOps.sources(package)))
+    case Fail{_} _:
+      [9]
+    case _ _:
+      [1]
+
+def op_source_outputs.size(ok: Bool, len: U32, beef: +List<U32>, points: +List<U32>) -> +List<U32>:
+  match ok:
+    case False{}:
+      [1]
+    case True{}:
+      op_source_outputs.resolve(read_bare_beef(beef), source_request(U32.to_nat(U32.div(len, 36)), points))
+
+def op_source_outputs(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [beef, +points]:
+      +len = U32.from_nat(List.length(&2, U32, points))
+      op_source_outputs.size(U32.is_gt(len, 0) && U32.is_le(len, 2304) && U32.is_eq(U32.mod(len, 36), 0), len, beef, points)
+    case _:
+      [1]
+
+def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: Bool, source_outputs: Bool) -> +List<U32>:
+  match mainnet inputs source_outputs:
+    case True{} _ _:
+      op_mainnet_difficulty(args)
+    case _ True{} _:
+      op_tx_input_outpoints(args)
+    case _ _ True{}:
+      op_source_outputs(args)
+    case _ _ _:
       dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
 
 def dispatch_op(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
-  dispatch_op.extra(op, args, U32.is_eq(op, 23), U32.is_eq(op, 24))
+  dispatch_op.extra(op, args, U32.is_eq(op, 23), U32.is_eq(op, 24), U32.is_eq(op, 25))
 
 def consumer_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:

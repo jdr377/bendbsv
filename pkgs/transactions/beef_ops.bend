@@ -9,6 +9,7 @@ import ../transactions/tx_bytes.bend as TBytes
 import ./atomic_beef.bend as Atomic
 import ./beef_validate.bend as Graph
 import ./outpoint.bend as Prevout
+import ./validate.bend as Value
 
 # ==============================================================================
 # BEEF merge and extract (bsv-plan-beef-merge)
@@ -608,3 +609,20 @@ def v2_d_r() -> BeefWire.BeefV2:
 
 def v2_d_s() -> BeefWire.BeefV2:
   BeefWire.BeefV2{Nil{}, Con{rec_ds(), Nil{}}}
+
+# Decode source records only. The caller verifies SPV before trusting their outputs.
+def source_records(+records: +List<BeefWire.BeefV2Record>) -> +List<Value.SourceOutput>:
+  match records:
+    case Nil{}:
+      Nil{}
+    case BeefWire.TxidOnlyV2{_} <> rest:
+      source_records(rest)
+    case BeefWire.RawBeefV2{+tx, _} <> rest:
+      match tx:
+        case TBytes.TransactionBytes{_, _, outputs, _}:
+          Value.SourceOutput{TBytes.txid(tx), outputs} <> source_records(rest)
+
+def sources(beef: BeefWire.BeefV2) -> +List<Value.SourceOutput>:
+  match beef:
+    case BeefWire.BeefV2{_, records}:
+      source_records(records)

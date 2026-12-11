@@ -4,6 +4,7 @@ import ../primitives/hash.bend as Hash
 import ../transactions/outpoint.bend as Prevout
 import ../transactions/tx_bytes.bend as Tx
 import ../transactions/beef_wire.bend as BeefWire
+import ../transactions/beef_ops.bend as BeefOps
 import ../transactions/beef_validate.bend as Graph
 import ../transactions/atomic_beef.bend as Atomic
 import ../transactions/validate.bend as Value
@@ -606,23 +607,8 @@ def update_no_send_txids(+no_send: Bool, +send_with: +List<+List<U32>>, +no_send
 # BEEF source extraction helpers (called only after SpvPackage verification)
 # ------------------------------------------------------------------------------
 
-def extract_beef_sources(+records: +List<BeefWire.BeefV2Record>) -> +List<Value.SourceOutput>:
-  match records:
-    case Nil{}:
-      Nil{}
-    case +rec <> rest:
-      match rec:
-        case BeefWire.RawBeefV2{+tx, _}:
-          match tx:
-            case Tx.TransactionBytes{_, _, outputs, _}:
-              Con{Value.SourceOutput{Tx.txid(tx), outputs}, extract_beef_sources(rest)}
-        case BeefWire.TxidOnlyV2{_}:
-          extract_beef_sources(rest)
-
 def extract_v2_record_sources(v2: BeefWire.BeefV2) -> +List<Value.SourceOutput>:
-  match v2:
-    case BeefWire.BeefV2{_, records}:
-      extract_beef_sources(records)
+  BeefOps.sources(v2)
 
 def extract_v2_sources(r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> +List<Value.SourceOutput>:
   match r:

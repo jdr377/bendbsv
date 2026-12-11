@@ -534,3 +534,88 @@ def funding_amounts(result: Result<&2, &2, BuildError, Draft>) -> Maybe<(U64.U64
       None{}
     case Done{Draft{_, _, inputs, outputs, fee, _, change}}:
       Some{(inputs, outputs, fee, change)}
+# Explicit inputs stay in caller order. Only supplemental inputs participate
+# in BRC-221 selection. Both paths share the signed-size and change quote.
+type RequiredFunding is Data:
+  RequiredFunding{inputs: InputPlan, total: U64.U64}
+
+def required_plan(+sources: +List<FundingInput>, acc: InputPlan, total: U64.U64) -> Result<&2, &2, BuildError, RequiredFunding>:
+  match sources:
+    case Nil{}:
+      Done{RequiredFunding{acc, total}}
+    case +source <> rest:
+      match source:
+        case FundingInput{Candidates.Cand{_, _, amount, _}, _, _, _}:
+          do Result<&2, &2, BuildError, RequiredFunding>:
+            next : InputPlan <- input_add(source, acc)
+            value : U64.U64 <- amount_add(total, amount)
+            result : RequiredFunding <- required_plan(rest, next, value)
+            return result
+
+def required_evaluate(selection: Result<&2, &2, Coins.SelectionError, Coins.Selection>, sources: +List<FundingInput>, fixed: InputPlan, base: U64.U64, outputs: OutputPlan, policy: BuildPolicy) -> Result<&2, &2, BuildError, FundingStep>:
+  match selection:
+    case Fail{error}:
+      Fail{SelectionFailed{error}}
+    case Done{+chosen}:
+      match chosen:
+        case Coins.Selection{_, value}:
+          do Result<&2, &2, BuildError, FundingStep>:
+            total : U64.U64 <- amount_add(base, value)
+            plan : InputPlan <- input_plan.go(Coins.selected_candidates_canonical(chosen), sources, Done{fixed})
+            decision : FundingStep <- quote.no_change(plan, outputs, policy, total)
+            return decision
+
+def required_next(need: Result<&2, &2, U64.AmountError, U64.U64>, secret: +List<U32>, candidates: +List<Candidates.Candidate>, sources: +List<FundingInput>, fixed: InputPlan, base: U64.U64, outputs: OutputPlan, policy: BuildPolicy) -> Result<&2, &2, BuildError, FundingStep>:
+  match need:
+    case Fail{_}:
+      Fail{FundingLimit{}}
+    case Done{value}:
+      required_evaluate(Coins.choose(secret, candidates, value), sources, fixed, base, outputs, policy)
+
+def required_fund(budget: Nat, result: Result<&2, &2, BuildError, FundingStep>, +secret: +List<U32>, +candidates: +List<Candidates.Candidate>, +sources: +List<FundingInput>, +fixed: InputPlan, +base: U64.U64, +outputs: OutputPlan, +policy: BuildPolicy) -> Result<&2, &2, BuildError, Draft>:
+  match budget result:
+    case _ Fail{error}:
+      Fail{error}
+    case _ Done{Funded{draft}}:
+      Done{draft}
+    case 0n Done{Retry{_}}:
+      Fail{FundingLimit{}}
+    case 1n+rest Done{Retry{target}}:
+      next = required_next(U64.sub(target, base), secret, candidates, sources, fixed, base, outputs, policy)
+      required_fund(rest, next, secret, candidates, sources, fixed, base, outputs, policy)
+
+def required_covered(covered: Bool, base: U64.U64, plan: InputPlan, outputs: OutputPlan, total: U64.U64, policy: BuildPolicy) -> Result<&2, &2, BuildError, FundingStep>:
+  match covered:
+    case True{}:
+      quote.no_change(plan, outputs, policy, base)
+    case False{}:
+      Done{Retry{total}}
+
+def required_start(+base: U64.U64, plan: InputPlan, +outputs: OutputPlan, policy: BuildPolicy) -> Result<&2, &2, BuildError, FundingStep>:
+  match outputs:
+    case OutputPlan{_, +total, _, _}:
+      required_covered(Candidates.cmp_is_le(U64.cmp_u64(total, base)), base, plan, outputs, total, policy)
+
+def build_required.fixed(fixed: RequiredFunding, budget: Nat, secret: +List<U32>, +optional: +List<FundingInput>, +outputs: OutputPlan, +policy: BuildPolicy) -> Result<&2, &2, BuildError, Draft>:
+  match fixed:
+    case RequiredFunding{+plan, +base}:
+      required_fund(budget, required_start(base, plan, outputs, policy), secret, funding_candidates(optional), optional, plan, base, outputs, policy)
+
+def required_unique(result: Candidates.CanonicalCands) -> Bool:
+  match result:
+    case Candidates.CanonOk{_, _}:
+      True{}
+    case Candidates.CanonErr{_}:
+      False{}
+
+def build_required(+secret: +List<U32>, +required: +List<FundingInput>, +optional: +List<FundingInput>, +recipients: +List<Recipient>, +policy: BuildPolicy) -> Result<&2, &2, BuildError, Draft>:
+  match policy:
+    case BuildPolicy{_, _, _, _, _, budget}:
+      do Result<&2, &2, BuildError, Draft>:
+        +all : +List<FundingInput> = List.append(&2, FundingInput, required, optional)
+        _ : Unit <- ensure(valid_sources(all) && required_unique(Candidates.canonical_candidates(funding_candidates(all))), InvalidSource{})
+        _ : Unit <- ensure(valid_policy(policy), InvalidChange{})
+        outputs : OutputPlan <- output_plan(recipients)
+        fixed : RequiredFunding <- required_plan(required, InputPlan{[], 0, zero()}, zero())
+        draft : Draft <- build_required.fixed(fixed, budget, secret, optional, outputs, policy)
+        return draft

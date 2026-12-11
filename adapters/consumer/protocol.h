@@ -31,6 +31,7 @@ enum {
     OP_ATOMIC_ENCODE = 22,
     OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH = 23,
     OP_TX_INPUT_OUTPOINTS = 24,
+    OP_BEEF_SOURCE_OUTPUTS = 25,
     OP_BRC43 = 32,
     OP_BRC77_SIGN = 33,
     OP_BRC77_VERIFY = 34,
@@ -108,7 +109,7 @@ static inline int frame_valid(const uint8_t *in, uint8_t op) {
 }
 
 static inline int valid_op(uint8_t op) {
-    return op >= RAW && op <= OP_TX_INPUT_OUTPOINTS;
+    return op >= RAW && op <= OP_BEEF_SOURCE_OUTPUTS;
 }
 
 static inline int valid_wallet_op(uint8_t op) {
@@ -139,6 +140,8 @@ static inline int domain_status(uint8_t op, uint8_t code) {
         return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_UNSUPPORTED;
     if (op == OP_BUILD_TX)
         return code == BENDBSV_INSUFFICIENT_FUNDS;
+    if (op == OP_BEEF_SOURCE_OUTPUTS)
+        return code == BENDBSV_INVALID_RECEIPT || code == BENDBSV_MISSING_DEPENDENCY;
     if (op == OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH && code == BENDBSV_INVALID_DIFFICULTY)
         return 1;
     if (op == OP_HEADER_CHAIN_VERIFY_BATCH || op == OP_HEADER_CHAIN_COMPARE_FORK

@@ -194,6 +194,8 @@ python3 conformance/consumer-artifacts/verify_release.py \
 
 For WSL2 runs using Windows Node, pass `--wsl-node /mnt/<drive>/.../node.exe` to `verify_release.py`.
 
+For a draft with caller-supplied inputs, use JS consumer.buildTxWithRequired or C bendbsv_build_tx_with_required. The first requiredInputCount sources keep their supplied order. Bend selects any supplemental inputs and quotes the fee and change. Use beefSourceOutputs or bendbsv_beef_source_outputs to decode the amount and locking script at specific outpoints in bare BEEF. Verify the package against canonical headers first. The wallet create and sign operations verify the funding and scripts before spending.
+
 ### Modular JS/TS Sub-Exports (`@bendbsv/core`)
 
 - `@bendbsv/core` — combined `{ consumer, wallet }` surface.
