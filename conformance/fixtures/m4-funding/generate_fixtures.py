@@ -25,6 +25,23 @@ recent, recent_output = fund(2, 6000, 2)
 pending_output = (4900, old_output[1])
 parent_inputs = [(dsha(old), 0, b"", 0xffffffff)]
 pending = raw_tx(sign_spend(parent_inputs, [pending_output], [old_output], [("p2pkh", 1)], [0x41]), [pending_output])
+# Independent BRC-29 oracle using the existing secp256k1 scalar helper for ECDH.
+import_prefix = b"cGF5bWVudA=="
+import_suffix = b"b3V0cHV0"
+invoice = b"2-3241645161d8-" + import_prefix + b" " + import_suffix
+tweak = int.from_bytes(hmac.digest(sec(1 * 2), invoice, "sha256"), "big") % N
+import_tx = raw_tx([(bytes(32), 0xffffffff, b"\x01\x05", 0xffffffff)],
+                   [(2500, p2pkh(sec((1 + tweak) % N))), (50, b"\x51")])
+import_height = 1100
+import_beef = atomic(bytes.fromhex("0200beef01") + bump(import_tx, bytes(32), import_height) +
+                     b"\x01\x01\x00" + import_tx, import_tx)
+import_header = canonical_record(import_height, header(dsha(dsha(import_tx) + bytes(32)), True))
+import_basket, import_instructions, import_tag = b"fixture tokens", b"Original context", b"fixture"
+import_payment = u32(0) + b"\x00" + blob(import_prefix) + blob(import_suffix) + blob(sec(2))
+import_insertion = (u32(1) + b"\x01" + blob(import_basket) + b"\x01" + blob(import_instructions) +
+                    u16(1) + blob(import_tag))
+import_specs = u16(2) + import_payment + import_insertion
+import_wrong_specs = import_specs.replace(import_suffix, b"YmFkCg==")
 old_height, recent_height = 1000, 950000
 old_proof = bump(old, bytes(32), old_height)
 recent_proof = bump(recent, bytes(32), recent_height)
@@ -251,6 +268,12 @@ result = {
     "draft": draft.hex(), "orderedOutpoints": outpoints.hex(),
     "lockingScript": pay_outputs[0][1].hex(),
     "sources": [{"txid": txid.hex(), "amount": sats, "script": lock.hex()} for txid, (sats, lock) in outputs],
+    "mixedImport": {
+        "atomic": import_beef.hex(), "header": import_header, "txid": dsha(import_tx).hex(),
+        "prefix": import_prefix.decode(), "suffix": import_suffix.decode(), "sender": sec(2).hex(),
+        "basket": import_basket.decode(), "instructions": import_instructions.decode(), "tag": import_tag.decode(),
+        "specs": import_specs.hex(), "wrongSpecs": import_wrong_specs.hex(),
+    },
     "generalizedAction": {
         "recipients": [{"satoshis": sats, "script": script.hex()} for sats, script in multi_outputs],
         "draft": multi_draft.hex(),

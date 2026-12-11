@@ -1362,6 +1362,21 @@ int main(int argc, char **argv) {
           sizeof fixture_pendingAtomic, priv, fixture_specs, sizeof fixture_specs, &options, out, sizeof out, &n) == BENDBSV_OK);
     CHECK(n > 34 && !memcmp(out, fixture_pendingId, 32) && blob_len(out + 32) <= n - 34);
     report("internalize", out + 34, blob_len(out + 32));
+    options.headers = &import_header;
+    CHECK(bendbsv_session_wallet_internalize_action_at_heights(session, empty, sizeof empty, import_atomic, sizeof import_atomic,
+          priv, import_specs, sizeof import_specs, &options, out, sizeof out, &n) == BENDBSV_OK);
+    CHECK(n >= 34 && memcmp(out, import_txid, 32) == 0 && blob_len(out + 32) <= n - 34);
+    report("mixed-import", out + 34, blob_len(out + 32));
+    CHECK(bendbsv_session_wallet_internalize_action_at_heights(session, out + 34, blob_len(out + 32), import_atomic, sizeof import_atomic,
+          priv, import_specs, sizeof import_specs, &options, other, sizeof other, &n_other) == BENDBSV_BAD_ARGUMENT);
+    CHECK(bendbsv_session_wallet_internalize_action_at_heights(session, empty, sizeof empty, import_atomic, sizeof import_atomic,
+          priv, import_wrongSpecs, sizeof import_wrongSpecs, &options, out, sizeof out, &n) == BENDBSV_BRC29_MISMATCH);
+    options.headers = headers;
+    options.header_count = 2;
+    CHECK(bendbsv_session_wallet_internalize_action_at_heights(session, empty, sizeof empty, import_atomic, sizeof import_atomic,
+          priv, import_specs, sizeof import_specs, &options, out, sizeof out, &n) == BENDBSV_INVALID_RECEIPT);
+    puts("mixed-import-remittance-replay-and-header rejected");
+
     CHECK(check_distribution(session, worker) == 0);
     CHECK(check_nosend(session, wallet_worker) == 0);
     CHECK(check_caller_inputs(session) == 0);

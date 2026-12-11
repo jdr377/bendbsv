@@ -27,6 +27,12 @@ def write_inputs(source, directory):
         script = output["script"]
         text.append(f"  {{{output['satoshis']}, (const uint8_t[]){c_bytes(script)}, {len(script) // 2}}},")
     text.append("};")
+    mixed_import = row["mixedImport"]
+    for key in ("atomic", "txid", "specs", "wrongSpecs"):
+        text.append(f"static const uint8_t import_{key}[]={c_bytes(mixed_import[key])};")
+    h = mixed_import["header"]
+    text.append(f"static const bendbsv_canonical_header import_header = "
+                f"{{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}};")
     records = row["headers"] + [row["replacement"], row["externalHeader"], row["externalReplacement"]]
     lines = [f"  {{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}}," for h in records]
     text.extend(["static const bendbsv_canonical_header headers[] = {", *lines, "};"])

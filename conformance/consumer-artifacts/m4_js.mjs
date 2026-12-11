@@ -176,6 +176,31 @@ assert.equal(received.status, 'ok');
 assert.equal(hex(received.txid), f.pendingId);
 console.log('internalize', hex(received.nextStateBytes));
 
+const importVector = f.mixedImport;
+const importSpec = [
+  { protocol: 'wallet-payment', outputIndex: 0, derivationPrefix: importVector.prefix,
+    derivationSuffix: importVector.suffix, senderIdentityKey: bytes(importVector.sender) },
+  { protocol: 'basket-insertion', outputIndex: 1, basket: importVector.basket,
+    customInstructions: importVector.instructions, tags: [importVector.tag] },
+];
+const importOptions = {
+  state: wallet.emptyWalletState(), atomicBeef: bytes(importVector.atomic), walletPriv: bytes('00'.repeat(31) + '01'),
+  outputs: importSpec, spv: { mode: 'atomic', canonicalHeaders: [proof(importVector.header)] },
+};
+assert.equal(hex(wallet.encodeInternalizeSpecs(importSpec)), importVector.specs);
+const mixedImported = wallet.internalizeAction(importOptions);
+assert.equal(mixedImported.status, 'ok');
+assert.equal(hex(mixedImported.txid), importVector.txid);
+assert.equal(mixedImported.nextState.outputs.length, 2);
+console.log('mixed-import', hex(mixedImported.nextStateBytes));
+const wrong = [{ ...importSpec[0], derivationSuffix: 'YmFkCg==' }, importSpec[1]];
+assert.equal(hex(wallet.encodeInternalizeSpecs(wrong)), importVector.wrongSpecs);
+assert.equal(wallet.internalizeAction({ ...importOptions, outputs: wrong }).status, 'brc29-mismatch');
+assert.equal(wallet.internalizeAction({ ...importOptions, state: mixedImported.nextStateBytes }).status, 'bad-argument');
+assert.equal(wallet.internalizeAction({ ...importOptions, spv: { mode: 'atomic', canonicalHeaders: headers } }).status, 'invalid-receipt');
+console.log('mixed-import-remittance-replay-and-header rejected');
+
+
 for (const [mode, vector] of Object.entries(f.distribution)) {
   const result = consumer.buildDistribution({
     mode, version: 2, dustFloor: 1n, satPerKb: vector.rate, outputScripts: vector.scripts.map(bytes),
