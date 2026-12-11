@@ -49,6 +49,9 @@ def write_inputs(source, directory):
         h = desktop_spend[name]
         text.append(f"static const bendbsv_canonical_header desktop_spend_{name} = "
                     f"{{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}};")
+    held_child = row["desktopHeldChild"]
+    for key in ("draft", "txid", "beef", "signPayload"):
+        text.append(f"static const uint8_t held_child_{key}[]={c_bytes(held_child[key])};")
     records = row["headers"] + [row["replacement"], row["externalHeader"], row["externalReplacement"]]
     lines = [f"  {{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}}," for h in records]
     text.extend(["static const bendbsv_canonical_header headers[] = {", *lines, "};"])

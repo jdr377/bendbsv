@@ -246,6 +246,33 @@ assert.equal(reorgDesktop.status, 'ok');
 assert.equal(hex(reorgDesktop.nextStateBytes), hex(desktopState.nextStateBytes));
 console.log('desktop-competing-spend-detached');
 
+const desktopHeld = wallet.signAction({
+  state: desktopState.nextStateBytes, reference: 'desktop', noSend: true,
+  spends: [{ inputIndex: 0, unlockingScript: bytes(desktop.unlock) }],
+});
+assert.equal(desktopHeld.status, 'ok');
+const held = f.desktopHeldChild;
+const heldChild = wallet.createAction({
+  state: desktopHeld.nextStateBytes, reference: 'held-child', draftTx: bytes(held.draft),
+  inputBeef: bytes(held.beef), spv: { mode: 'beef', canonicalHeaders: [proof(importVector.header)] },
+});
+assert.equal(heldChild.status, 'ok');
+const signedHeldChild = wallet.signAction({
+  state: heldChild.nextStateBytes, reference: 'held-child', noSend: true,
+  spends: [{ inputIndex: 0, unlockingScript: bytes(held.unlock) }],
+});
+assert.equal(signedHeldChild.status, 'ok');
+const release = (txids) => wallet.releaseHeldActions({ state: signedHeldChild.nextStateBytes, txids: txids.map(bytes) });
+assert.equal(release([held.txid]).status, 'bad-argument');
+assert.equal(release([desktop.txid, desktop.txid]).status, 'bad-argument');
+assert.equal(release(['ab'.repeat(32)]).status, 'bad-argument');
+const releasedDesktop = release([held.txid, desktop.txid]);
+assert.equal(releasedDesktop.status, 'ok');
+assert.deepEqual(releasedDesktop.nextState.noSendTxids, []);
+assert.equal(wallet.releaseHeldActions({ state: releasedDesktop.nextStateBytes, txids: [bytes(desktop.txid)] }).status, 'bad-argument');
+console.log('desktop-held-batch-released', hex(consumer.hash256(releasedDesktop.nextStateBytes).digest));
+
+
 
 
 

@@ -198,6 +198,8 @@ For a draft with caller-supplied inputs, use JS consumer.buildTxWithRequired or 
 
 Pass `initialSpends` to JS `wallet.createAction` to include supplied unlocking scripts in the stored draft. For C, append an optional little-endian u16 count and the same indexed spend entries used in the sign payload (u32 input index, u16-length script, optional sequence tag and value) after the create payload's send-with list. Existing create payloads remain valid. Bend rejects invalid indices and duplicates during creation, then verifies all scripts and conservation when completing the draft.
 
+Publish an ordinary held BRC-100 batch without creating a transaction using JS `wallet.releaseHeldActions` or C `BENDBSV_NOSEND_RELEASE_HELD` (subcommand 20). Supply WST plus the counted internal-order TXIDs. The native TXID field is a little-endian u16 count followed by 32 bytes per TXID. Bend rejects empty, unknown or duplicate entries and batches that omit a held parent. Persist the returned wallet state atomically with the host's publication intent. This transition releases held state for the named transactions.
+
 ### Modular JS/TS Sub-Exports (`@bendbsv/core`)
 
 - `@bendbsv/core` — combined `{ consumer, wallet }` surface.

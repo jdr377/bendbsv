@@ -263,6 +263,12 @@ export declare function listOutputs(request: {
   }>;
 }>;
 
+/** Release an explicitly named batch of ordinary BRC-100 noSend transactions. */
+export declare function releaseHeldActions(request: {
+  state: Uint8Array | Partial<WalletWorkingSet>;
+  txids: Uint8Array[];
+}): WalletResult<{ nextStateBytes: Uint8Array; nextState: WalletWorkingSet }>;
+
 export declare function observeMined(request: {
   state: WalletWorkingSet | Uint8Array;
   atomicBeef: Uint8Array;

@@ -585,6 +585,50 @@ def remove_txids(+xs: +List<+List<U32>>, +to_remove: +List<+List<U32>>) -> +List
     case +h <> t:
       remove_txids_step(h, mem_ref(to_remove, h), remove_txids(t, to_remove))
 
+# BRC-100 createAction may publish a batch without constructing a transaction.
+def distinct_send_with(+txids: +List<+List<U32>>) -> Bool:
+  match txids:
+    case Nil{}:
+      True{}
+    case +txid <> tail:
+      andb(notb(mem_ref(tail, txid)), distinct_send_with(tail))
+
+def held_parents_in_batch(+inputs: +List<Tx.TxInBytes>, +held: +List<+List<U32>>, +batch: +List<+List<U32>>) -> Bool:
+  match inputs:
+    case Nil{}:
+      True{}
+    case Tx.TxInBytes{Prevout.Outpoint{+parent, _}, _, _} <> rest:
+      andb(or_bool(notb(mem_ref(held, parent)), mem_ref(batch, parent)), held_parents_in_batch(rest, held, batch))
+
+def held_batch_member(+tx: Tx.TransactionBytes, +held: +List<+List<U32>>, +batch: +List<+List<U32>>) -> Bool:
+  match tx:
+    case Tx.TransactionBytes{_, +ins, _, _}:
+      or_bool(notb(mem_ref(batch, Tx.txid(tx))), held_parents_in_batch(ins, held, batch))
+
+def held_batch_closed(+drafts: +List<Draft>, +held: +List<+List<U32>>, +batch: +List<+List<U32>>) -> Bool:
+  match drafts:
+    case Nil{}:
+      True{}
+    case Draft{_, +tx, _, _, _, Signed{}} <> rest:
+      andb(held_batch_member(tx, held, batch), held_batch_closed(rest, held, batch))
+    case _ <> rest:
+      held_batch_closed(rest, held, batch)
+
+def release_held.checked(ok: Bool, +drafts: +List<Draft>, +released: +List<+List<U32>>, +outputs: +List<TrackedOutput>, +held: +List<+List<U32>>, +batch: +List<+List<U32>>) -> Result<&2, &2, ActionError, WalletState>:
+  match ok:
+    case False{}:
+      Fail{InvalidSendWith{}}
+    case True{}:
+      Done{WalletState{drafts, released, outputs, remove_txids(held, batch)}}
+
+def release_held(+state: WalletState, +batch: +List<+List<U32>>) -> Result<&2, &2, ActionError, WalletState>:
+  match state batch:
+    case _ Nil{}:
+      Fail{InvalidSendWith{}}
+    case WalletState{+drafts, released, outputs, +held} _:
+      +ok = andb(andb(distinct_send_with(batch), all_send_with_known(batch, held)), held_batch_closed(drafts, held, batch))
+      release_held.checked(ok, drafts, released, outputs, held, batch)
+
 def sign_delivery_events(+no_send: Bool, +send_with: +List<+List<U32>>, +txid: +List<U32>) -> +List<AdapterEvent>:
   match no_send:
     case True{}:

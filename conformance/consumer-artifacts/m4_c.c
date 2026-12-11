@@ -1327,6 +1327,50 @@ static int check_desktop_spend(bendbsv_session *session, const uint8_t *state, s
           &desktop_spend_replacement, 1, signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK);
     CHECK(signed_len == blob_len(next) && !memcmp(signed_result, next + 2, signed_len));
     puts("desktop-competing-spend-detached");
+    uint8_t hold[sizeof desktop_signPayload];
+    memcpy(hold, desktop_signPayload, sizeof hold);
+    hold[0] = 1;
+    CHECK(bendbsv_session_wallet_sign_action(session, next + 2, blob_len(next), reference, sizeof reference - 1,
+          hold, sizeof hold, &sign, signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK);
+    CHECK(signed_len >= 42 + sizeof desktop_signed + 2);
+    const uint8_t *parent_state = signed_result + 42 + sizeof desktop_signed;
+    const uint8_t child_ref[] = "held-child", create_empty[9] = {0};
+    CHECK(blob_len(parent_state) <= signed_len - (size_t)(parent_state - signed_result) - 2);
+    CHECK(bendbsv_session_wallet_create_action_at_heights(session, parent_state + 2, blob_len(parent_state),
+          child_ref, sizeof child_ref - 1, held_child_draft, sizeof held_child_draft, create_empty, sizeof create_empty,
+          held_child_beef, sizeof held_child_beef, &spv, next, sizeof next, &next_len) == BENDBSV_OK);
+    CHECK(next_len >= 2 && blob_len(next) <= next_len - 2);
+    CHECK(bendbsv_session_wallet_sign_action(session, next + 2, blob_len(next), child_ref, sizeof child_ref - 1,
+          held_child_signPayload, sizeof held_child_signPayload, &sign, signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK);
+    size_t raw_len_child = blob_len(signed_result + 40);
+    CHECK(signed_len >= 42 + raw_len_child + 2);
+    const uint8_t *both_held = signed_result + 42 + raw_len_child;
+    CHECK(blob_len(both_held) <= signed_len - (size_t)(both_held - signed_result) - 2);
+    uint8_t batch[66] = {1};
+    memcpy(batch + 2, held_child_txid, 32);
+    bendbsv_nosend_field fields[] = {{both_held + 2, blob_len(both_held)}, {batch, 34}};
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_RELEASE_HELD, fields, 2, next, sizeof next, &next_len)
+          == BENDBSV_BAD_ARGUMENT);
+    memset(batch + 2, 0xab, 32);
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_RELEASE_HELD, fields, 2, next, sizeof next, &next_len)
+          == BENDBSV_BAD_ARGUMENT);
+    fields[1].len = sizeof batch;
+    batch[0] = 2;
+    memcpy(batch + 2, desktop_txid, 32);
+    memcpy(batch + 34, desktop_txid, 32);
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_RELEASE_HELD, fields, 2, next, sizeof next, &next_len)
+          == BENDBSV_BAD_ARGUMENT);
+    memcpy(batch + 2, held_child_txid, 32);
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_RELEASE_HELD, fields, 2, next, sizeof next, &next_len)
+          == BENDBSV_OK);
+    fields[0] = (bendbsv_nosend_field){next, next_len};
+    CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_RELEASE_HELD, fields, 2, conflicted, sizeof conflicted, &conflict_len)
+          == BENDBSV_BAD_ARGUMENT);
+    uint8_t digest[32];
+    size_t digest_len;
+    CHECK(bendbsv_session_hash(session, BENDBSV_HASH_HASH256, next, next_len, digest, sizeof digest, &digest_len) ==
+          BENDBSV_OK && digest_len == 32);
+    report("desktop-held-batch-released", digest, digest_len);
     return 0;
 }
 

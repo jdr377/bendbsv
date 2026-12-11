@@ -56,6 +56,15 @@ desktop_signatures = sign_spend(desktop_input, desktop_outputs, [desktop_source]
 desktop_signed = raw_tx(desktop_signatures, desktop_outputs)
 desktop_create = b"\x00" + u16(0) + u16(0) + u16(1) + u32(2) + b"\x01" + blob(b"change") + u16(0) + b"\x00" + u16(0)
 desktop_sign = b"\x00" + u16(1) + u32(0) + blob(desktop_signatures[0][2]) + b"\x00" + u16(0)
+desktop_child_inputs = [(dsha(desktop_signed), 2, b"", 0xffffffff)]
+desktop_child_outputs = [(desktop_change - 100, p2pkh(sec(4)))]
+desktop_child_draft = raw_tx(desktop_child_inputs, desktop_child_outputs)
+desktop_child_signed_inputs = sign_spend(desktop_child_inputs, desktop_child_outputs,
+                                         [(desktop_change, desktop_change_script)], [("p2pkh", 1)], [0x41])
+desktop_child_signed = raw_tx(desktop_child_signed_inputs, desktop_child_outputs)
+desktop_child_unlock = desktop_child_signed_inputs[0][2]
+desktop_child_sign = b"\x01" + u16(1) + u32(0) + blob(desktop_child_unlock) + b"\x00" + u16(0)
+desktop_child_beef = bytes.fromhex("0200beef01") + bump(import_tx, bytes(32), import_height) + bytes.fromhex("020100") + import_tx + bytes(1) + desktop_signed
 desktop_competing_outputs = [(2400, p2pkh(sec(4)))]
 desktop_competing_inputs = sign_spend(desktop_input, desktop_competing_outputs, [desktop_source],
                                      [("p2pkh", (1 + tweak) % N)], [0x41])
@@ -297,6 +306,10 @@ result = {
         "prefix": import_prefix.decode(), "suffix": import_suffix.decode(), "sender": sec(2).hex(),
         "basket": import_basket.decode(), "instructions": import_instructions.decode(), "tag": import_tag.decode(),
         "specs": import_specs.hex(), "wrongSpecs": import_wrong_specs.hex(),
+    },
+    "desktopHeldChild": {
+        "draft": desktop_child_draft.hex(), "txid": dsha(desktop_child_signed).hex(),
+        "beef": desktop_child_beef.hex(), "unlock": desktop_child_unlock.hex(), "signPayload": desktop_child_sign.hex(),
     },
     "desktopCompeting": {
         "atomic": desktop_spend_atomic.hex(), "txid": dsha(desktop_competing).hex(),

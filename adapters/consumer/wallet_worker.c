@@ -117,6 +117,8 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         if (fields[0].len != 1) return false;
         const uint8_t cmd = fields[0].bytes[0];
         if (cmd == BENDBSV_NOSEND_QUOTE) return count == 9;
+        if (cmd == BENDBSV_NOSEND_RELEASE_HELD)
+            return count == 3 && fields[1].len <= BENDBSV_MAX_REPLY_BYTES && fields[2].len <= 2 + 64 * 32;
         if (cmd == BENDBSV_NOSEND_DESCRIBE_TOKENS)
             return count == 3 && fields[1].len <= 1 + 64 * 38 && fields[2].len <= BENDBSV_MAX_RECEIPT_BYTES;
         if (cmd != BENDBSV_NOSEND_QUOTE_CALLERS && fields[1].len > BENDBSV_MAX_REPLY_BYTES) return false;

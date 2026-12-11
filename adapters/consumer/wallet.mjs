@@ -691,6 +691,15 @@ function walletStateResult(result) {
   }
 }
 
+export function releaseHeldActions({ state, txids }) {
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  if (!Array.isArray(txids) || !txids.length || txids.length > 64 || txids.some((id) => !isBytes(id, 32))) return failed(1);
+  if (stateBytes.length > MAX_REPLY_BYTES) return failed(17);
+  const payload = new Writer();
+  payload.txids(txids);
+  return walletStateResult(callWallet(OP_WALLET_NOSEND, [Uint8Array.of(20), stateBytes, payload.finish()]));
+}
+
 export function observeMined({ state, atomicBeef, spv }) {
   const stateBytes = isBytes(state) ? state : encodeWalletState(state);
   if (!spv || !isBytes(atomicBeef)) return failed(1);

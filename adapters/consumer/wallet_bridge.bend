@@ -3038,6 +3038,27 @@ def signing_delivery_child(fields: +List<+List<U32>>) -> +List<U32>:
         batch_list(children, 48), draft, signing_child.stage(commitment, payload), locking, beef, now, height, headers)
     case _: [1]
 
+def release_held.result(result: Result<&2, &2, Actions.ActionError, Actions.WalletState>) -> +List<U32>:
+  match result:
+    case Fail{e}: action_err_code(e)
+    case Done{state}: ok_bytes(encode_wallet_state(state))
+
+def release_held.run(state: Maybe<&2, Actions.WalletState>, txids: Maybe<&2, ReadBlobs>) -> +List<U32>:
+  match state txids:
+    case Some{st} Some{ReadBlobs{items, Nil{}}}: release_held.result(Actions.release_held(st, items))
+    case _ _: [1]
+
+def release_held.count(state: +List<U32>, count: Maybe<&2, ReadU32>) -> +List<U32>:
+  match count:
+    case Some{ReadU32{n, tail}}:
+      release_held.run(decode_wallet_state(state), read_txids(U32.to_nat(n), tail))
+    case None{}: [1]
+
+def release_held(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state, txids]: release_held.count(state, read_u16(txids))
+    case _: [1]
+
 def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case [0] <> args: nosend_quote(args)
@@ -3060,6 +3081,7 @@ def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
     case [17] <> args: signing_child(args)
     case [18] <> args: signing_delivery_child(args)
     case [19] <> args: describe_tokens(args)
+    case [20] <> args: release_held(args)
     case _: [1]
 
 def dispatch_wallet.chain(observe: Bool, reconcile: Bool, balance: Bool, nosend: Bool, args: +List<+List<U32>>) -> +List<U32>:

@@ -483,7 +483,8 @@ enum {
     BENDBSV_NOSEND_JOIN_DELIVERY = 16,
     BENDBSV_NOSEND_SIGN_CHILD = 17,
     BENDBSV_NOSEND_SIGN_DELIVERY_CHILD = 18,
-    BENDBSV_NOSEND_DESCRIBE_TOKENS = 19
+    BENDBSV_NOSEND_DESCRIBE_TOKENS = 19,
+    BENDBSV_NOSEND_RELEASE_HELD = 20
 };
 typedef struct { const uint8_t *bytes; size_t len; } bendbsv_nosend_field;
 
