@@ -56,6 +56,16 @@ desktop_signatures = sign_spend(desktop_input, desktop_outputs, [desktop_source]
 desktop_signed = raw_tx(desktop_signatures, desktop_outputs)
 desktop_create = b"\x00" + u16(0) + u16(0) + u16(1) + u32(2) + b"\x01" + blob(b"change") + u16(0) + b"\x00" + u16(0)
 desktop_sign = b"\x00" + u16(1) + u32(0) + blob(desktop_signatures[0][2]) + b"\x00" + u16(0)
+desktop_competing_outputs = [(2400, p2pkh(sec(4)))]
+desktop_competing_inputs = sign_spend(desktop_input, desktop_competing_outputs, [desktop_source],
+                                     [("p2pkh", (1 + tweak) % N)], [0x41])
+desktop_competing = raw_tx(desktop_competing_inputs, desktop_competing_outputs)
+desktop_spend_height = import_height + 1
+desktop_spend_proof = bump(desktop_competing, bytes(32), desktop_spend_height)
+desktop_spend_beef = bytes.fromhex("0200beef01") + desktop_spend_proof + b"\x01\x01\x00" + desktop_competing
+desktop_spend_atomic = atomic(desktop_spend_beef, desktop_competing)
+desktop_spend_header = canonical_record(desktop_spend_height, header(dsha(dsha(desktop_competing) + bytes(32)), True))
+desktop_spend_fork = canonical_record(desktop_spend_height, header(dsha(b"desktop competing-spend fork"), True))
 old_height, recent_height = 1000, 950000
 old_proof = bump(old, bytes(32), old_height)
 recent_proof = bump(recent, bytes(32), recent_height)
@@ -287,6 +297,10 @@ result = {
         "prefix": import_prefix.decode(), "suffix": import_suffix.decode(), "sender": sec(2).hex(),
         "basket": import_basket.decode(), "instructions": import_instructions.decode(), "tag": import_tag.decode(),
         "specs": import_specs.hex(), "wrongSpecs": import_wrong_specs.hex(),
+    },
+    "desktopCompeting": {
+        "atomic": desktop_spend_atomic.hex(), "txid": dsha(desktop_competing).hex(),
+        "header": desktop_spend_header, "replacement": desktop_spend_fork,
     },
     "desktopFlow": {
         "recipients": [{"satoshis": sats, "script": script.hex()} for sats, script in desktop_payment],

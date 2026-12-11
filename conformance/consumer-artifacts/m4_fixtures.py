@@ -43,6 +43,12 @@ def write_inputs(source, directory):
         script = output["script"]
         text.append(f"  {{{output['satoshis']}, (const uint8_t[]){c_bytes(script)}, {len(script) // 2}}},")
     text.append("};")
+    desktop_spend = row["desktopCompeting"]
+    text.append(f"static const uint8_t desktop_spending[]={c_bytes(desktop_spend['atomic'])};")
+    for name in ("header", "replacement"):
+        h = desktop_spend[name]
+        text.append(f"static const bendbsv_canonical_header desktop_spend_{name} = "
+                    f"{{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}};")
     records = row["headers"] + [row["replacement"], row["externalHeader"], row["externalReplacement"]]
     lines = [f"  {{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}}," for h in records]
     text.extend(["static const bendbsv_canonical_header headers[] = {", *lines, "};"])

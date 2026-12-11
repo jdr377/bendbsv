@@ -1311,6 +1311,22 @@ static int check_desktop_spend(bendbsv_session *session, const uint8_t *state, s
     CHECK(signed_len >= 42 + sizeof desktop_signed && blob_len(signed_result + 40) == sizeof desktop_signed &&
           !memcmp(signed_result + 42, desktop_signed, sizeof desktop_signed) && !memcmp(signed_result, desktop_txid, 32));
     report("desktop-receive-and-spend", signed_result, 32);
+    bendbsv_sparse_spv_options mined_opts = {.mode = BENDBSV_ATOMIC_BEEF, .script_flags = 25, .script_work = 4096,
+        .headers = &desktop_spend_replacement, .header_count = 1};
+    uint8_t conflicted[BENDBSV_MAX_REPLY_BYTES];
+    size_t conflict_len;
+    CHECK(bendbsv_session_wallet_observe_mined(session, next + 2, blob_len(next), desktop_spending, sizeof desktop_spending,
+          &mined_opts, conflicted, sizeof conflicted, &conflict_len) == BENDBSV_INVALID_RECEIPT);
+    mined_opts.headers = &desktop_spend_header;
+    CHECK(bendbsv_session_wallet_observe_mined(session, next + 2, blob_len(next), desktop_spending, sizeof desktop_spending,
+          &mined_opts, conflicted, sizeof conflicted, &conflict_len) == BENDBSV_OK);
+    CHECK(bendbsv_session_wallet_sign_action(session, conflicted, conflict_len, reference, sizeof reference - 1,
+          desktop_signPayload, sizeof desktop_signPayload, &sign, signed_result, sizeof signed_result, &signed_len)
+          == BENDBSV_OUTPOINT_NOT_SPENDABLE);
+    CHECK(bendbsv_session_wallet_reconcile_chain(session, conflicted, conflict_len, desktop_spend_replacement.height,
+          &desktop_spend_replacement, 1, signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK);
+    CHECK(signed_len == blob_len(next) && !memcmp(signed_result, next + 2, signed_len));
+    puts("desktop-competing-spend-detached");
     return 0;
 }
 

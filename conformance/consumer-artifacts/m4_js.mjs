@@ -227,6 +227,26 @@ assert.equal(hex(desktopSigned.signedTx), desktop.signed);
 assert.equal(hex(desktopSigned.txid), desktop.txid);
 console.log('desktop-receive-and-spend', hex(desktopSigned.txid));
 
+const desktopConflict = f.desktopCompeting;
+const observeDesktop = (state, header) => wallet.observeMined({
+  state, atomicBeef: bytes(desktopConflict.atomic), spv: { mode: 'atomic', canonicalHeaders: [proof(header)] },
+});
+assert.equal(observeDesktop(desktopState.nextStateBytes, desktopConflict.replacement).status, 'invalid-receipt');
+const conflictingDesktop = observeDesktop(desktopState.nextStateBytes, desktopConflict.header);
+assert.equal(conflictingDesktop.status, 'ok');
+assert.equal(wallet.signAction({
+  state: conflictingDesktop.nextStateBytes, reference: 'desktop',
+  spends: [{ inputIndex: 0, unlockingScript: bytes(desktop.unlock) }],
+}).status, 'outpoint-not-spendable');
+const reorgDesktop = wallet.reconcileChain({
+  state: conflictingDesktop.nextStateBytes, tipHeight: BigInt(desktopConflict.replacement.height),
+  canonicalHeaders: [proof(desktopConflict.replacement)],
+});
+assert.equal(reorgDesktop.status, 'ok');
+assert.equal(hex(reorgDesktop.nextStateBytes), hex(desktopState.nextStateBytes));
+console.log('desktop-competing-spend-detached');
+
+
 
 
 for (const [mode, vector] of Object.entries(f.distribution)) {
