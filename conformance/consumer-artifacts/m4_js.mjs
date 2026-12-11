@@ -200,6 +200,34 @@ assert.equal(wallet.internalizeAction({ ...importOptions, state: mixedImported.n
 assert.equal(wallet.internalizeAction({ ...importOptions, spv: { mode: 'atomic', canonicalHeaders: headers } }).status, 'invalid-receipt');
 console.log('mixed-import-remittance-replay-and-header rejected');
 
+const desktop = f.desktopFlow;
+const desktopBuild = consumer.buildTx({
+  ...build, sources: [{ txid: bytes(importVector.txid), vout: 0, satoshis: 2500n,
+    lockingScript: bytes(desktop.sourceScript), unlockingSize: 107 }],
+  changeScript: bytes(desktop.changeScript),
+  recipients: desktop.recipients.map(({ satoshis, script }) => ({ satoshis: BigInt(satoshis), lockingScript: bytes(script) })),
+});
+assert.equal(desktopBuild.status, 'ok');
+assert.equal(desktopBuild.fee, BigInt(desktop.fee));
+assert.equal(desktopBuild.change, BigInt(desktop.change));
+assert.equal(hex(desktopBuild.rawTx), desktop.draft);
+const desktopBeef = consumer.decodeAtomicBeef(bytes(importVector.atomic));
+assert.equal(desktopBeef.status, 'ok');
+const desktopState = wallet.createAction({
+  state: mixedImported.nextStateBytes, reference: 'desktop', draftTx: desktopBuild.rawTx,
+  inputBeef: desktopBeef.beef, spv: { mode: 'beef', canonicalHeaders: [proof(importVector.header)] },
+  newOutputs: [{ outputIndex: 2, basket: 'change' }],
+});
+assert.equal(desktopState.status, 'ok');
+const desktopSigned = wallet.signAction({
+  state: desktopState.nextStateBytes, reference: 'desktop', spends: [{ inputIndex: 0, unlockingScript: bytes(desktop.unlock) }],
+});
+assert.equal(desktopSigned.status, 'ok');
+assert.equal(hex(desktopSigned.signedTx), desktop.signed);
+assert.equal(hex(desktopSigned.txid), desktop.txid);
+console.log('desktop-receive-and-spend', hex(desktopSigned.txid));
+
+
 
 for (const [mode, vector] of Object.entries(f.distribution)) {
   const result = consumer.buildDistribution({

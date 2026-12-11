@@ -42,6 +42,20 @@ import_insertion = (u32(1) + b"\x01" + blob(import_basket) + b"\x01" + blob(impo
                     u16(1) + blob(import_tag))
 import_specs = u16(2) + import_payment + import_insertion
 import_wrong_specs = import_specs.replace(import_suffix, b"YmFkCg==")
+desktop_input = [(dsha(import_tx), 0, b"", 0xffffffff)]
+desktop_payment = [(1700, p2pkh(sec(3))), (0, b"\x00\x6a\x01\x42")]
+desktop_change_script = p2pkh(sec(1))
+desktop_estimated = raw_tx([(dsha(import_tx), 0, bytes(107), 0xffffffff)],
+                           desktop_payment + [(0, desktop_change_script)])
+desktop_fee = (len(desktop_estimated) * 100 + 999) // 1000
+desktop_change = 2500 - 1700 - desktop_fee
+desktop_outputs = desktop_payment + [(desktop_change, desktop_change_script)]
+desktop_draft = raw_tx(desktop_input, desktop_outputs)
+desktop_source = (2500, p2pkh(sec((1 + tweak) % N)))
+desktop_signatures = sign_spend(desktop_input, desktop_outputs, [desktop_source], [("p2pkh", (1 + tweak) % N)], [0x41])
+desktop_signed = raw_tx(desktop_signatures, desktop_outputs)
+desktop_create = b"\x00" + u16(0) + u16(0) + u16(1) + u32(2) + b"\x01" + blob(b"change") + u16(0) + b"\x00" + u16(0)
+desktop_sign = b"\x00" + u16(1) + u32(0) + blob(desktop_signatures[0][2]) + b"\x00" + u16(0)
 old_height, recent_height = 1000, 950000
 old_proof = bump(old, bytes(32), old_height)
 recent_proof = bump(recent, bytes(32), recent_height)
@@ -273,6 +287,14 @@ result = {
         "prefix": import_prefix.decode(), "suffix": import_suffix.decode(), "sender": sec(2).hex(),
         "basket": import_basket.decode(), "instructions": import_instructions.decode(), "tag": import_tag.decode(),
         "specs": import_specs.hex(), "wrongSpecs": import_wrong_specs.hex(),
+    },
+    "desktopFlow": {
+        "recipients": [{"satoshis": sats, "script": script.hex()} for sats, script in desktop_payment],
+        "sourceScript": desktop_source[1].hex(), "changeScript": desktop_change_script.hex(),
+        "draft": desktop_draft.hex(), "signed": desktop_signed.hex(), "txid": dsha(desktop_signed).hex(),
+        "fee": desktop_fee, "change": desktop_change,
+        "createPayload": desktop_create.hex(), "signPayload": desktop_sign.hex(),
+        "unlock": desktop_signatures[0][2].hex(),
     },
     "generalizedAction": {
         "recipients": [{"satoshis": sats, "script": script.hex()} for sats, script in multi_outputs],

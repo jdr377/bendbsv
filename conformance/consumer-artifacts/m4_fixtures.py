@@ -33,6 +33,16 @@ def write_inputs(source, directory):
     h = mixed_import["header"]
     text.append(f"static const bendbsv_canonical_header import_header = "
                 f"{{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}};")
+    desktop = row["desktopFlow"]
+    for key in ("sourceScript", "changeScript", "draft", "signed", "txid", "createPayload", "signPayload"):
+        text.append(f"static const uint8_t desktop_{key}[]={c_bytes(desktop[key])};")
+    text.append(f"static const uint64_t desktop_fee = {desktop['fee']};")
+    text.append(f"static const uint64_t desktop_change = {desktop['change']};")
+    text.append("static const bendbsv_recipient desktop_recipients[] = {")
+    for output in desktop["recipients"]:
+        script = output["script"]
+        text.append(f"  {{{output['satoshis']}, (const uint8_t[]){c_bytes(script)}, {len(script) // 2}}},")
+    text.append("};")
     records = row["headers"] + [row["replacement"], row["externalHeader"], row["externalReplacement"]]
     lines = [f"  {{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}}," for h in records]
     text.extend(["static const bendbsv_canonical_header headers[] = {", *lines, "};"])

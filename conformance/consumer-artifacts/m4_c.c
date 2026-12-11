@@ -1282,6 +1282,38 @@ static int check_generalized_action(bendbsv_session *session, const uint8_t *bee
     return 0;
 }
 
+static int check_desktop_spend(bendbsv_session *session, const uint8_t *state, size_t state_len) {
+    const uint8_t secret[32] = {1}, reference[] = "desktop";
+    const bendbsv_funding_input source = {.vout = 0, .satoshis = 2500, .unlocking_size = 107, .sequence = UINT32_MAX,
+        .locking_script = desktop_sourceScript, .locking_script_len = sizeof desktop_sourceScript};
+    bendbsv_funding_input funded = source;
+    memcpy(funded.txid, import_txid, sizeof funded.txid);
+    const bendbsv_build_tx_request req = {.version = 2, .sat_per_kb = 100, .dust_floor = 1,
+        .max_attempts = 8, .secret = secret, .secret_len = sizeof secret, .sources = &funded, .source_count = 1,
+        .has_change = 1, .change_script = desktop_changeScript, .change_script_len = sizeof desktop_changeScript,
+        .recipients = desktop_recipients, .recipient_count = sizeof desktop_recipients / sizeof desktop_recipients[0]};
+    bendbsv_build_tx_result quote;
+    uint8_t raw[sizeof desktop_draft], subject[32], beef[sizeof import_atomic], next[BENDBSV_MAX_REPLY_BYTES], signed_result[BENDBSV_MAX_REPLY_BYTES];
+    size_t raw_len, beef_len, next_len, signed_len;
+    CHECK(bendbsv_session_build_tx(session, &req, &quote, raw, sizeof raw, &raw_len) == BENDBSV_OK);
+    CHECK(raw_len == sizeof desktop_draft && !memcmp(raw, desktop_draft, raw_len));
+    CHECK(quote.fee == desktop_fee && quote.change == desktop_change);
+    CHECK(bendbsv_session_atomic_beef_decode(session, import_atomic, sizeof import_atomic, subject,
+          beef, sizeof beef, &beef_len) == BENDBSV_OK);
+    const bendbsv_sparse_spv_options spv = {.mode = BENDBSV_BEEF, .script_flags = 25, .script_work = 4096,
+        .headers = &import_header, .header_count = 1};
+    CHECK(bendbsv_session_wallet_create_action_at_heights(session, state, state_len, reference, sizeof reference - 1,
+          raw, raw_len, desktop_createPayload, sizeof desktop_createPayload, beef, beef_len, &spv, next, sizeof next, &next_len) == BENDBSV_OK);
+    CHECK(next_len >= 2 && blob_len(next) <= next_len - 2);
+    const bendbsv_spv_options sign = {.script_flags = 25, .script_work = 4096};
+    CHECK(bendbsv_session_wallet_sign_action(session, next + 2, blob_len(next), reference, sizeof reference - 1,
+          desktop_signPayload, sizeof desktop_signPayload, &sign, signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK);
+    CHECK(signed_len >= 42 + sizeof desktop_signed && blob_len(signed_result + 40) == sizeof desktop_signed &&
+          !memcmp(signed_result + 42, desktop_signed, sizeof desktop_signed) && !memcmp(signed_result, desktop_txid, 32));
+    report("desktop-receive-and-spend", signed_result, 32);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     CHECK(argc == 3);
     const char *worker = argv[1], *wallet_worker = argv[2];
@@ -1376,6 +1408,13 @@ int main(int argc, char **argv) {
     CHECK(bendbsv_session_wallet_internalize_action_at_heights(session, empty, sizeof empty, import_atomic, sizeof import_atomic,
           priv, import_specs, sizeof import_specs, &options, out, sizeof out, &n) == BENDBSV_INVALID_RECEIPT);
     puts("mixed-import-remittance-replay-and-header rejected");
+    options.headers = &import_header;
+    options.header_count = 1;
+    CHECK(bendbsv_session_wallet_internalize_action_at_heights(session, empty, sizeof empty, import_atomic, sizeof import_atomic,
+          priv, import_specs, sizeof import_specs, &options, out, sizeof out, &n) == BENDBSV_OK);
+    CHECK(n >= 34 && blob_len(out + 32) <= n - 34);
+    CHECK(check_desktop_spend(session, out + 34, blob_len(out + 32)) == 0);
+
 
     CHECK(check_distribution(session, worker) == 0);
     CHECK(check_nosend(session, wallet_worker) == 0);
