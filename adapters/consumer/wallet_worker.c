@@ -152,12 +152,14 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
                 fields[5].len > 1 + 64 * 34 || fields[6].len > BENDBSV_MAX_RECEIPT_BYTES) return false;
             if (cmd == BENDBSV_NOSEND_JOIN_DELIVERY &&
                 (fields[9].len > BENDBSV_MAX_REPLY_BYTES || fields[10].len > BENDBSV_MAX_DATA_BYTES)) return false;
-        } else if (cmd == BENDBSV_NOSEND_SIGN_CHILD) {
-            if (count < 15 || fields[2].len > BENDBSV_MAX_DATA_BYTES || fields[3].len > BENDBSV_MAX_RECEIPT_BYTES ||
+        } else if (cmd == BENDBSV_NOSEND_SIGN_CHILD || cmd == BENDBSV_NOSEND_SIGN_DELIVERY_CHILD) {
+            prefix = cmd == BENDBSV_NOSEND_SIGN_CHILD ? 15 : 18;
+            if (count < prefix || fields[2].len > BENDBSV_MAX_DATA_BYTES || fields[3].len > BENDBSV_MAX_RECEIPT_BYTES ||
                 fields[4].len > BENDBSV_MAX_DATA_BYTES || fields[5].len != 25 ||
                 (fields[6].len != 0 && fields[6].len != 32) || fields[7].len > BENDBSV_MAX_DATA_BYTES ||
                 fields[8].len > BENDBSV_MAX_RECEIPT_BYTES) return false;
-            prefix = 15;
+            if (cmd == BENDBSV_NOSEND_SIGN_DELIVERY_CHILD &&
+                (fields[11].len != 1 || fields[12].len > BENDBSV_MAX_RECEIPT_BYTES || fields[13].len > BENDBSV_MAX_RECEIPT_BYTES)) return false;
         } else if (cmd == BENDBSV_NOSEND_COMPLETE || cmd == BENDBSV_NOSEND_COMPLETE_CALLERS) {
             if (count < 11 || fields[2].len > BENDBSV_MAX_DATA_BYTES ||
                 fields[5].len > BENDBSV_MAX_DATA_BYTES || fields[6].len > BENDBSV_MAX_RECEIPT_BYTES) return false;

@@ -420,6 +420,43 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
             CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, verified, sizeof verified, &verified_len) == BENDBSV_OK &&
                   verified_len == n && memcmp(verified, out, n) == 0);
             for (size_t i = 0; i < 3; ++i) report("protected-delivery-member", ids[i], 32);
+            {
+                bendbsv_nosend_field signing[] = {
+                    NS_FIELD(fixture_state), NS_FIELD(missing), NS_FIELD(missing), NS_FIELD(batch_childDraft),
+                    NS_FIELD(nosend_recipientScript), {NULL, 0}, {NULL, 0}, NS_FIELD(batch_childBeef),
+                    NS_FIELD(now), NS_FIELD(height), NS_FIELD(net), {carrier, cursor}, NS_FIELD(missing),
+                    NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero),
+                    NS_FIELD(height), NS_FIELD(headers[1].id), NS_FIELD(headers[1].header),
+                };
+                uint8_t signed_result[512];
+                size_t signed_len;
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_DELIVERY_CHILD, signing, 20,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK && signed_len == 105 &&
+                      !memcmp(signed_result, batch_childCommitment, 32) && !blob_len(signed_result + 32) &&
+                      !memcmp(signed_result + 73, nosend_root_id, 32));
+                report("protected-foreign-signable-child", signed_result, 32);
+                signing[5] = (bendbsv_nosend_field)NS_FIELD(batch_childCommitment);
+                signing[6] = (bendbsv_nosend_field)NS_FIELD(batch_childSpends);
+                write_u64(now, 110);
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_DELIVERY_CHILD, signing, 20,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_INVALID_TRANSITION);
+                carrier[accepted_offset] = 1;
+                carrier[statement_end - 2] ^= 1;
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_DELIVERY_CHILD, signing, 20,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_INVALID_FORMAT);
+                carrier[statement_end - 2] ^= 1;
+                memset(carrier + trust_offset, 0, 33);
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_DELIVERY_CHILD, signing, 20,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_INVALID_FORMAT);
+                memcpy(carrier + trust_offset, lifecycle_signer, 33);
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_DELIVERY_CHILD, signing, 20,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK &&
+                      blob_len(signed_result + 32) == sizeof batch_child &&
+                      !memcmp(signed_result + 34, batch_child, sizeof batch_child));
+                report("protected-foreign-signed-child", signed_result + 34, sizeof batch_child);
+                carrier[accepted_offset] = 0;
+                write_u64(now, 109);
+            }
             write_u64(now, 110);
             CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_INVALID_TRANSITION);
             carrier[accepted_offset] = 1;
@@ -491,6 +528,41 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
                 const uint8_t *row = joined_rows[i];
                 report("protected-delivery-joined", row + 2, 32);
                 for (size_t j = 0; j < blob_len(row + 34); ++j) report("protected-delivery-inherited", row + 36 + j * 32, 32);
+            }
+            {
+                bendbsv_nosend_field signing[] = {
+                    {local + 3, local_state_len}, {local_roots, local_roots_len}, NS_FIELD(missing), NS_FIELD(join_childDraft),
+                    NS_FIELD(nosend_recipientScript), {NULL, 0}, {NULL, 0}, NS_FIELD(join_beef),
+                    NS_FIELD(local_now), NS_FIELD(local_height), NS_FIELD(net), {carrier, cursor}, NS_FIELD(missing),
+                    NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero),
+                    NS_FIELD(parent_height), NS_FIELD(headers[0].id), NS_FIELD(headers[0].header),
+                    NS_FIELD(tip_height), NS_FIELD(headers[1].id), NS_FIELD(headers[1].header),
+                };
+                uint8_t signed_result[512], duplicate[sizeof join_childSpends];
+                size_t signed_len;
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_DELIVERY_CHILD, signing, 23,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK && signed_len == 172 &&
+                      !memcmp(signed_result, join_childCommitment, 32) && !blob_len(signed_result + 32) &&
+                      blob_len(signed_result + 34) == 2 && blob_len(signed_result + 106) == 2 &&
+                      !memcmp(signed_result + 108, join_rootId, 32) && !memcmp(signed_result + 140, nosend_root_id, 32));
+                report("protected-joined-signable-child", signed_result, 32);
+                signing[5] = (bendbsv_nosend_field)NS_FIELD(join_childCommitment);
+                signing[6] = (bendbsv_nosend_field)NS_FIELD(join_childSpends);
+                write_u64(local_height, join_height_deadline);
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_DELIVERY_CHILD, signing, 23,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_INVALID_TRANSITION);
+                write_u64(local_height, headers[1].height);
+                memcpy(duplicate, join_childSpends, sizeof duplicate);
+                duplicate[10 + blob_len(duplicate + 7)] = 0;
+                signing[6] = (bendbsv_nosend_field)NS_FIELD(duplicate);
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_DELIVERY_CHILD, signing, 23,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_INVALID_FORMAT);
+                signing[6] = (bendbsv_nosend_field)NS_FIELD(join_childSpends);
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_DELIVERY_CHILD, signing, 23,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK &&
+                      blob_len(signed_result + 32) == sizeof join_child &&
+                      !memcmp(signed_result + 34, join_child, sizeof join_child));
+                report("protected-joined-signed-child", signed_result + 34, sizeof join_child);
             }
             write_u64(local_now, 110);
             CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_JOIN_DELIVERY, join, 20, out, sizeof out, &n) == BENDBSV_INVALID_TRANSITION);

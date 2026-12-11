@@ -915,15 +915,10 @@ function decodeBatchPlan(result) {
   }
 }
 
-export function planProtectedDelivery(request) {
-  const { network, roots, ancestors, children, requested, beef, spv, local } = request;
+function encodeDeliveryGraph({ network, roots, ancestors } = {}) {
   const net = ['mainnet', 'testnet'].indexOf(network);
-  const clock = protectedClock(request);
   const upstream = batchList(ancestors, 48);
-  const transactions = batchList(children, 48);
-  const ids = batchList(requested, 64, 32);
-  if (net < 0 || !clock || !upstream || !transactions || !ids || !isBytes(beef) || !spv ||
-      !Array.isArray(roots) || roots.length > 16) return failed(1);
+  if (net < 0 || !upstream || !Array.isArray(roots) || roots.length > 16) return { error: failed(1) };
   const encoded = [];
   for (const root of roots) {
     const chain = ['mainnet', 'testnet'].indexOf(root?.network);
@@ -932,7 +927,7 @@ export function planProtectedDelivery(request) {
         !isBytes(root.txid, 32) || !isBytes(root.anchor?.txid, 32) || !isU32(root.anchor.vout) ||
         !isBytes(root.statementBytes) || root.statementBytes.length > 512 || !isBytes(root.signer, 33) ||
         !isBytes(root.trustedSigner, 33) || !isBytes(root.signature) || root.signature.length < 8 || root.signature.length > 72 ||
-        !isU64(root.deadline) || typeof root.accepted !== 'boolean') return failed(1);
+        !isU64(root.deadline) || typeof root.accepted !== 'boolean') return { error: failed(1) };
     const anchor = new Writer();
     anchor.raw(root.anchor.txid);
     anchor.u32(root.anchor.vout);
@@ -942,8 +937,19 @@ export function planProtectedDelivery(request) {
     encoded.push(row.finish());
   }
   const policies = batchList(encoded, 16);
-  if (!policies || policies.length > MAX_RECEIPT_BYTES || upstream.length > MAX_RECEIPT_BYTES ||
-      transactions.length > MAX_RECEIPT_BYTES || beef.length > MAX_RECEIPT_BYTES ||
+  if (!policies || policies.length > MAX_RECEIPT_BYTES || upstream.length > MAX_RECEIPT_BYTES) return { error: failed(17) };
+  return { fields: [Uint8Array.of(net), policies, upstream] };
+}
+
+export function planProtectedDelivery(request) {
+  const { children, requested, beef, spv, local } = request;
+  const clock = protectedClock(request);
+  const transactions = batchList(children, 48);
+  const ids = batchList(requested, 64, 32);
+  if (!clock || !transactions || !ids || !isBytes(beef) || !spv) return failed(1);
+  const graph = encodeDeliveryGraph(request);
+  if (graph.error) return graph.error;
+  if (transactions.length > MAX_RECEIPT_BYTES || beef.length > MAX_RECEIPT_BYTES ||
       spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
   const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
   if (!fields || fields[0][0] !== 0) return failed(1);
@@ -956,12 +962,12 @@ export function planProtectedDelivery(request) {
     localFields = [state, records];
   }
   return decodeBatchPlan(callWallet(OP_WALLET_NOSEND, [
-    Uint8Array.of(local === undefined ? 15 : 16), Uint8Array.of(net), policies, upstream, transactions, ids, beef, ...clock, ...localFields, ...fields,
+    Uint8Array.of(local === undefined ? 15 : 16), ...graph.fields, transactions, ids, beef, ...clock, ...localFields, ...fields,
   ]));
 }
 
 export function planProtectedChildSigning(request) {
-  const { state, rootRecords, children, draftTx, heldScript, commitment, spends, beef, spv,
+  const { state, rootRecords, children, draftTx, heldScript, commitment, spends, beef, spv, delivery,
     noSend = true, sendWith = [] } = request;
   const roots = batchList(rootRecords, 16);
   const signedParents = batchList(children, 48);
@@ -979,8 +985,12 @@ export function planProtectedChildSigning(request) {
       spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
   const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
   if (!fields || fields[0][0] !== 0) return failed(1);
-  const result = callWallet(OP_WALLET_NOSEND, [Uint8Array.of(17), stateBytes, roots, signedParents, draftTx, heldScript,
-    commitment ?? new Uint8Array(), payload, beef, ...clock, ...fields]);
+  const graph = delivery === undefined ? { fields: [] } : encodeDeliveryGraph(delivery ?? {});
+  if (graph.error) return graph.error;
+  const result = callWallet(OP_WALLET_NOSEND, [Uint8Array.of(delivery === undefined ? 17 : 18),
+    stateBytes, roots, signedParents, draftTx, heldScript, commitment ?? new Uint8Array(), payload, beef,
+    ...clock, ...graph.fields, ...fields,
+  ]);
   if (!result.ok) return result.res;
   try {
     const reader = new Reader(result.payload);

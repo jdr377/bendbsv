@@ -2859,23 +2859,48 @@ def signing_child.stage(+commitment: +List<U32>, payload: +List<U32>) -> Maybe<&
     case _ _:
       signing_child.complete(commitment, parse_sign_payload(payload), Tx.bytes_of_length.go(commitment, 32n))
 
-def signing_child.run(local: Maybe<&2, DeliveryLocal>, children: Maybe<&2, +List<Tx.TransactionBytes>>,
+type SigningGraph is Data:
+  SigningLocal{}
+  SigningDelivery{network: SpendPolicy.LifecycleNetwork, roots: +List<Delivery.ForeignRoot>, ancestors: +List<Tx.TransactionBytes>}
+
+def signing_child.decoded_delivery(net: Maybe<SpendPolicy.LifecycleNetwork>, roots: Maybe<&2, +List<Delivery.ForeignRoot>>,
+    ancestors: Maybe<&2, +List<Tx.TransactionBytes>>) -> Maybe<&2, SigningGraph>:
+  match net roots ancestors:
+    case Some{n} Some{rs} Some{parents}: Some{SigningDelivery{n, rs, parents}}
+    case _ _ _: None{}
+
+def signing_child.delivery(net: +List<U32>, roots: Maybe<&2, +List<+List<U32>>>,
+    ancestors: Maybe<&2, +List<+List<U32>>>) -> Maybe<&2, SigningGraph>:
+  match roots ancestors:
+    case Some{rs} Some{parents}: signing_child.decoded_delivery(nosend_lifecycle.network(net), delivery_roots(rs), batch_transactions(parents))
+    case _ _: None{}
+
+def signing_child.plan(graph: SigningGraph, state: Actions.WalletState, own: +List<NoSend.Record>,
+    children: +List<Tx.TransactionBytes>, draft: Tx.TransactionBytes, stage: Batch.ChildSigning,
+    beef: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy, now: U64.U64, height: U64.U64,
+    locking: +List<U32>) -> +List<U32>:
+  match graph:
+    case SigningLocal{}: signing_child.result(Batch.plan_child(state, own, children, draft, stage, beef, view, policy, now, height, locking))
+    case SigningDelivery{net, roots, parents}:
+      signing_child.result(Delivery.plan_child(roots, parents, children, state, own, draft, stage, beef, view, policy, net, now, height, locking))
+
+def signing_child.run(graph: Maybe<&2, SigningGraph>, local: Maybe<&2, DeliveryLocal>, children: Maybe<&2, +List<Tx.TransactionBytes>>,
     tx: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, stage: Maybe<&2, Batch.ChildSigning>,
     now: Maybe<U64.U64>, height: Maybe<U64.U64>, beef: +List<U32>, view: Maybe<Spv.ChainView>,
     policy: Package.PackagePolicy, locking: +List<U32>) -> +List<U32>:
-  match local children tx stage now height view:
-    case Some{DeliveryLocal{st, own}} Some{parents} Done{draft} Some{step} Some{t} Some{h} Some{headers}:
-      signing_child.result(Batch.plan_child(st, own, parents, draft, step, beef, headers, policy, t, h, locking))
-    case _ _ _ _ _ _ None{}: [9]
-    case _ _ _ _ _ _ _: [1]
+  match graph local children tx stage now height view:
+    case Some{g} Some{DeliveryLocal{st, own}} Some{parents} Done{draft} Some{step} Some{t} Some{h} Some{headers}:
+      signing_child.plan(g, st, own, parents, draft, step, beef, headers, policy, t, h, locking)
+    case _ _ _ _ _ _ _ None{}: [9]
+    case _ _ _ _ _ _ _ _: [1]
 
 def signing_child.fields(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
-    local: Maybe<&2, DeliveryLocal>, children: Maybe<&2, +List<+List<U32>>>, draft: +List<U32>,
+    graph: Maybe<&2, SigningGraph>, local: Maybe<&2, DeliveryLocal>, children: Maybe<&2, +List<+List<U32>>>, draft: +List<U32>,
     stage: Maybe<&2, Batch.ChildSigning>, locking: +List<U32>, beef: +List<U32>, now: +List<U32>, height: +List<U32>, headers: +List<+List<U32>>) -> +List<U32>:
   match meta fee final_height mtp children:
     case [0, finality, flags, lo, hi] Some{min_fee} Some{fh} Some{fm} Some{parents}:
       policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), min_fee, U32.is_eq(finality, 1), fh, fm)
-      signing_child.run(local, batch_transactions(parents), Tx.deserialize_checked(draft), stage, U64.from_le_bytes(now),
+      signing_child.run(graph, local, batch_transactions(parents), Tx.deserialize_checked(draft), stage, U64.from_le_bytes(now),
         U64.from_le_bytes(height), beef, sparse_wallet_view(Canonical.canonical_records(headers)), policy, locking)
     case _ _ _ _ _: [1]
 
@@ -2883,8 +2908,17 @@ def signing_child(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case state <> roots <> children <> draft <> locking <> commitment <> payload <> beef <> now <> height <> meta <> fee <> final_height <> mtp <> headers:
       signing_child.fields(meta, U64.from_le_bytes(fee), U64.from_le_bytes(final_height), U64.from_le_bytes(mtp),
-        delivery_plan.local_rows(state, batch_list(roots, 16)), batch_list(children, 48), draft, signing_child.stage(commitment, payload),
-        locking, beef, now, height, headers)
+        Some{SigningLocal{}}, delivery_plan.local_rows(state, batch_list(roots, 16)), batch_list(children, 48), draft,
+        signing_child.stage(commitment, payload), locking, beef, now, height, headers)
+    case _: [1]
+
+def signing_delivery_child(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case state <> roots <> children <> draft <> locking <> commitment <> payload <> beef <> now <> height <>
+        net <> foreign <> upstream <> meta <> fee <> final_height <> mtp <> headers:
+      signing_child.fields(meta, U64.from_le_bytes(fee), U64.from_le_bytes(final_height), U64.from_le_bytes(mtp),
+        signing_child.delivery(net, batch_list(foreign, 16), batch_list(upstream, 48)), delivery_plan.local_rows(state, batch_list(roots, 16)),
+        batch_list(children, 48), draft, signing_child.stage(commitment, payload), locking, beef, now, height, headers)
     case _: [1]
 
 def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
@@ -2907,6 +2941,7 @@ def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
     case [15] <> args: delivery_plan(args)
     case [16] <> args: delivery_join(args)
     case [17] <> args: signing_child(args)
+    case [18] <> args: signing_delivery_child(args)
     case _: [1]
 
 def dispatch_wallet.chain(observe: Bool, reconcile: Bool, balance: Bool, nosend: Bool, args: +List<+List<U32>>) -> +List<U32>:

@@ -1420,16 +1420,17 @@ static bendbsv_status impl_wallet_internalize_action_at_heights(exec_target t,
 static bendbsv_status impl_wallet_nosend(exec_target t, uint8_t action, const bendbsv_nosend_field *args,
     size_t arg_count, uint8_t *out, size_t cap, size_t *len) {
     if (!valid_target(t) || !args || !valid_buf(out, cap) || !len ||
-        action > BENDBSV_NOSEND_SIGN_CHILD) return BENDBSV_BAD_ARGUMENT;
+        action > BENDBSV_NOSEND_SIGN_DELIVERY_CHILD) return BENDBSV_BAD_ARGUMENT;
     if (arg_count >= MAX_FIELDS) return BENDBSV_RESOURCE_LIMIT;
     const int sparse = action == BENDBSV_NOSEND_SEAL || action == BENDBSV_NOSEND_PREPARE ||
                        (action >= BENDBSV_NOSEND_COMPLETE && action <= BENDBSV_NOSEND_COMPLETE_CALLERS) ||
                        action == BENDBSV_NOSEND_PLAN_BATCH || action == BENDBSV_NOSEND_PLAN_DELIVERY ||
-                       action == BENDBSV_NOSEND_JOIN_DELIVERY || action == BENDBSV_NOSEND_SIGN_CHILD;
+                       action == BENDBSV_NOSEND_JOIN_DELIVERY || action == BENDBSV_NOSEND_SIGN_CHILD ||
+                       action == BENDBSV_NOSEND_SIGN_DELIVERY_CHILD;
     if (sparse) {
         const size_t fixed = (action == BENDBSV_NOSEND_COMPLETE || action == BENDBSV_NOSEND_COMPLETE_CALLERS)
             ? 10 : action == BENDBSV_NOSEND_QUOTE_CALLERS ? 15 : action == BENDBSV_NOSEND_PLAN_BATCH ? 11 :
-            action == BENDBSV_NOSEND_PLAN_DELIVERY ? 12 :
+            action == BENDBSV_NOSEND_PLAN_DELIVERY ? 12 : action == BENDBSV_NOSEND_SIGN_DELIVERY_CHILD ? 17 :
             (action == BENDBSV_NOSEND_JOIN_DELIVERY || action == BENDBSV_NOSEND_SIGN_CHILD) ? 14 : 19;
         if (arg_count < fixed || (arg_count - fixed) % 3 != 0) return BENDBSV_BAD_ARGUMENT;
         if (arg_count > fixed + 3 * BENDBSV_MAX_HEADERS) return BENDBSV_RESOURCE_LIMIT;

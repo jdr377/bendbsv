@@ -46,6 +46,8 @@ def write_inputs(source, directory):
     for key, value in row["protectedLifecycle"].items():
         text.append(f"static const uint8_t lifecycle_{key}[] = {c_bytes(value)};")
     join = row["protectedJoin"]
+    for key in ("childDraft", "childCommitment", "childSpends"):
+        text.append(f"static const uint8_t join_{key}[] = {c_bytes(join[key])};")
     for key in ("state", "beef", "root", "rootId", "reclaim", "child", "childId", "anchor", "anchorScript", "recipientScript", "reclaimScript"):
         text.append(f"static const uint8_t join_{key}[] = {c_bytes(join[key])};")
     text.append(f"static const uint64_t join_amount = {join['amount']};")

@@ -277,6 +277,23 @@ const delivery = { network: 'mainnet', roots: [foreignPolicy], ancestors: [bytes
 const foreignPlan = wallet.planProtectedDelivery(delivery);
 assert.deepEqual(foreignPlan, plan);
 for (const member of foreignPlan.members) console.log('protected-delivery-member', hex(member.txid));
+const foreignGraph = { network: delivery.network, roots: [foreignPolicy], ancestors: [] };
+const foreignSigning = { ...childSigning, state: bytes(f.state), rootRecords: [], delivery: foreignGraph };
+assert.deepEqual(wallet.planProtectedChildSigning(foreignSigning), childPrepared);
+console.log('protected-foreign-signable-child', batch.childCommitment);
+const foreignComplete = { ...childComplete, ...foreignSigning, now: 110n };
+assert.equal(wallet.planProtectedChildSigning(foreignComplete).status, 'invalid-transition');
+const observedForeign = { ...foreignPolicy, accepted: true };
+const completeWithRoot = (root) => wallet.planProtectedChildSigning({
+  ...foreignComplete, delivery: { ...foreignGraph, roots: [root] },
+});
+const changedPolicy = foreignPolicy.statementBytes.slice();
+changedPolicy[changedPolicy.length - 2] ^= 1;
+assert.equal(completeWithRoot({ ...observedForeign, statementBytes: changedPolicy }).status, 'invalid-format');
+assert.equal(completeWithRoot({ ...observedForeign, trustedSigner: new Uint8Array(33) }).status, 'invalid-format');
+const foreignSigned = completeWithRoot(observedForeign);
+assert.deepEqual(foreignSigned, childSigned);
+console.log('protected-foreign-signed-child', hex(foreignSigned.signedTx));
 assert.equal(wallet.planProtectedDelivery({ ...delivery, now: 110n }).status, 'invalid-transition');
 assert.deepEqual(wallet.planProtectedDelivery({ ...delivery, now: 110n, roots: [{ ...foreignPolicy, accepted: true }] }), plan);
 assert.equal(wallet.planProtectedDelivery({ ...delivery, ancestors: [] }).status, 'invalid-format');
@@ -311,6 +328,27 @@ for (const member of joinedPlan.members) {
   console.log('protected-delivery-joined', hex(member.txid));
   for (const root of member.roots) console.log('protected-delivery-inherited', hex(root));
 }
+const joinedSigning = {
+  ...foreignSigning, ...joinedDelivery.local, draftTx: bytes(join.childDraft), beef: joinedDelivery.beef, spv: joinedDelivery.spv,
+};
+const joinedPrepared = wallet.planProtectedChildSigning(joinedSigning);
+assert.equal(joinedPrepared.status, 'ok');
+assert.equal(hex(joinedPrepared.commitment), join.childCommitment);
+assert.equal(joinedPrepared.signedTx.length, 0);
+assert.deepEqual(joinedPrepared.rootIds.map(hex), [join.rootId, batch.rootId]);
+assert.deepEqual(joinedPrepared.sources.map(({ satoshis }) => satoshis), [terms.amount, BigInt(join.amount)]);
+console.log('protected-joined-signable-child', hex(joinedPrepared.commitment));
+const joinedComplete = { ...joinedSigning, commitment: joinedPrepared.commitment,
+  spends: join.childUnlocking.map((script, inputIndex) => ({ inputIndex, unlockingScript: bytes(script) })),
+};
+assert.equal(wallet.planProtectedChildSigning({ ...joinedComplete, height: joinDeadline }).status, 'invalid-transition');
+assert.equal(wallet.planProtectedChildSigning({
+  ...joinedComplete, spends: joinedComplete.spends.map((spend) => ({ ...spend, inputIndex: 0 })),
+}).status, 'invalid-format');
+const joinedSigned = wallet.planProtectedChildSigning(joinedComplete);
+assert.equal(joinedSigned.status, 'ok');
+assert.equal(hex(joinedSigned.signedTx), join.child);
+console.log('protected-joined-signed-child', hex(joinedSigned.signedTx));
 assert.equal(wallet.planProtectedDelivery({ ...joinedDelivery, now: 110n }).status, 'invalid-transition');
 assert.equal(wallet.planProtectedDelivery({ ...joinedDelivery, height: joinDeadline }).status, 'invalid-transition');
 assert.deepEqual(wallet.planProtectedDelivery({ ...joinedDelivery, now: 110n, roots: [{ ...foreignPolicy, accepted: true }] }), joinedPlan);

@@ -144,8 +144,12 @@ join_state = (b"WST\x01" + u16(0) + u16(0) + u16(1) + dsha(old) + u32(0) + u64(o
               blob(old_output[1]) + b"\x01" + blob(b"default") + u16(0) + b"\x00\x00" + u16(0))
 join_inputs = [(dsha(protected_root), 0, b"", 0xffffffff), (dsha(join_root), 0, b"", 0xffffffff)]
 join_outputs = [(10200, p2pkh(sec(7)))]
-join_child = raw_tx(sign_spend(join_inputs, join_outputs, [(protected_amount, protected_recipient), (join_amount, join_recipient)],
-                              [("p2pkh", 3), ("p2pkh", 5)], [0x41, 0x41]), join_outputs)
+join_signatures = sign_spend(join_inputs, join_outputs, [(protected_amount, protected_recipient), (join_amount, join_recipient)],
+                            [("p2pkh", 3), ("p2pkh", 5)], [0x41, 0x41])
+join_child = raw_tx(join_signatures, join_outputs)
+join_child_draft = raw_tx(join_inputs, join_outputs)
+join_child_spends = b"\x01" + u16(2) + b"".join(
+    u32(i) + blob(item[2]) + b"\x00" for i, item in enumerate(join_signatures)) + u16(0)
 join_beef = (bytes.fromhex("0200beef02") + old_proof + recent_proof + b"\x04\x01\x00" + old +
              b"\x01\x01" + recent + b"\x00" + protected_root + b"\x00" + join_root)
 result = {
@@ -180,6 +184,8 @@ result = {
     "protectedJoin": {
         "state": join_state.hex(), "beef": join_beef.hex(), "root": join_root.hex(), "rootId": dsha(join_root).hex(),
         "reclaim": join_reclaim.hex(), "child": join_child.hex(), "childId": dsha(join_child).hex(),
+        "childDraft": join_child_draft.hex(), "childCommitment": dsha(join_child_draft).hex(),
+        "childSpends": join_child_spends.hex(), "childUnlocking": [item[2].hex() for item in join_signatures],
         "anchor": (dsha(old) + u32(0)).hex(), "anchorScript": old_output[1].hex(),
         "recipientScript": join_recipient.hex(), "reclaimScript": join_return.hex(), "amount": join_amount,
         "heightDeadline": recent_height + 5,

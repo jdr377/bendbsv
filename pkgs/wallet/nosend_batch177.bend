@@ -283,43 +283,52 @@ def child_sign(stage: ChildSigning, +draft: Tx.TransactionBytes, sources: +List<
         signed : +List<U32> <- child_applied(Actions.apply_spends(draft, spends), sources, policy)
         return signed
 
-def child_plan(graph: Graph, +records: +List<NoSend.Record>, +draft: Tx.TransactionBytes, stage: ChildSigning,
-    +sources: +List<Value.SourceOutput>, +policy: Package.PackagePolicy, now: U64.U64, height: U64.U64) -> Result<&2, &2, NoSend.Error, ChildResult>:
-  match graph draft policy:
-    case Graph{+members, spent} Tx.TransactionBytes{_, +inputs, +outputs, lock} Package.PackagePolicy{_, _, context, _, _, _}:
-      +id = Tx.txid(draft)
-      +points = Actions.tx_input_outpoints(inputs)
-      do Result<&2, &2, NoSend.Error, ChildResult>:
-        _ : Unit <- NoSend.require(absent(lookup(members, id)) && nonempty(Outpoint.Outpoint, points) &&
-          nonempty(Tx.TxOutBytes, outputs) && plain_outputs(outputs) && empty_unlocks(inputs), NoSend.InvalidTransaction{})
-        +inherited : +List<+List<U32>> <- parents(points, members, spent, [])
-        _ : +List<Member> <- plan.checked(Graph{Member{id, points, inherited} <> members, []}, [id], records, now, height)
-        _ : Unit <- verified_finality(Package.check_finality(lock, inputs, context))
-        _ : Unit <- NoSend.require(draft_values(draft, sources, policy), NoSend.InvalidTransaction{})
-        prevouts : +List<Tx.TxOutBytes> <- draft_sources(Value.resolve_inputs(inputs, sources))
-        signed : +List<U32> <- child_sign(stage, draft, sources, policy)
-        return ChildResult{id, signed, prevouts, inherited}
+type ChildDraft is Data:
+  ChildDraft{graph: Graph, tx: Tx.TransactionBytes, prevouts: +List<Tx.TxOutBytes>, roots: +List<+List<U32>>}
 
 def held_source(outputs: +List<Tx.TxOutBytes>, locking: +List<U32>) -> Bool:
   match outputs:
     case Tx.TxOutBytes{_, script} <> _: Actions.bytes_eq(script, locking)
     case Nil{}: False{}
 
-def with_held(result: ChildResult, script: +List<U32>) -> Result<&2, &2, NoSend.Error, ChildResult>:
-  match result:
-    case ChildResult{id, signed, +sources, roots}:
+# Authenticate the unsigned member before checking its inherited policies.
+def child_draft(graph: Graph, +draft: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>,
+    +policy: Package.PackagePolicy, held: +List<U32>) -> Result<&2, &2, NoSend.Error, ChildDraft>:
+  match graph draft policy:
+    case Graph{+members, spent} Tx.TransactionBytes{_, +inputs, +outputs, lock} Package.PackagePolicy{_, _, context, _, _, _}:
+      +id = Tx.txid(draft)
+      +points = Actions.tx_input_outpoints(inputs)
+      do Result<&2, &2, NoSend.Error, ChildDraft>:
+        _ : Unit <- NoSend.require(absent(lookup(members, id)) && nonempty(Outpoint.Outpoint, points) &&
+          nonempty(Tx.TxOutBytes, outputs) && plain_outputs(outputs) && empty_unlocks(inputs), NoSend.InvalidTransaction{})
+        +inherited : +List<+List<U32>> <- parents(points, members, spent, [])
+        _ : Unit <- verified_finality(Package.check_finality(lock, inputs, context))
+        _ : Unit <- NoSend.require(draft_values(draft, sources, policy), NoSend.InvalidTransaction{})
+        +prevouts : +List<Tx.TxOutBytes> <- draft_sources(Value.resolve_inputs(inputs, sources))
+        _ : Unit <- NoSend.require(held_source(prevouts, held), NoSend.InvalidAnchor{})
+        return ChildDraft{Graph{Member{id, points, inherited} <> members, []}, draft, prevouts, inherited}
+
+def child_graph(child: ChildDraft) -> Graph:
+  match child:
+    case ChildDraft{graph, _, _, _}: graph
+
+def finish_child(child: ChildDraft, stage: ChildSigning, sources: +List<Value.SourceOutput>,
+    policy: Package.PackagePolicy) -> Result<&2, &2, NoSend.Error, ChildResult>:
+  match child:
+    case ChildDraft{_, +draft, prevouts, roots}:
       do Result<&2, &2, NoSend.Error, ChildResult>:
-        _ : Unit <- NoSend.require(held_source(sources, script), NoSend.InvalidAnchor{})
-        return ChildResult{id, signed, sources, roots}
+        signed : +List<U32> <- child_sign(stage, draft, sources, policy)
+        return ChildResult{Tx.txid(draft), signed, prevouts, roots}
 
 def plan_child(state: Actions.WalletState, +records: +List<NoSend.Record>, children: +List<Tx.TransactionBytes>,
-    draft: Tx.TransactionBytes, stage: ChildSigning, +beef: +List<U32>, view: Spv.ChainView, +policy: Package.PackagePolicy,
+    +draft: Tx.TransactionBytes, stage: ChildSigning, +beef: +List<U32>, view: Spv.ChainView, +policy: Package.PackagePolicy,
     now: U64.U64, height: U64.U64, held_script: +List<U32>) -> Result<&2, &2, NoSend.Error, ChildResult>:
   +sources = Actions.extract_beef_bytes_sources(beef)
   do Result<&2, &2, NoSend.Error, ChildResult>:
     _ : Unit <- funding(Package.verify_beef_spv(beef, view, policy))
     graph : Graph <- add_roots(records, Graph{[], []}, state)
     extended : Graph <- extend_all(children, graph, sources, policy)
-    prepared : ChildResult <- child_plan(extended, records, draft, stage, sources, policy, now, height)
-    result : ChildResult <- with_held(prepared, held_script)
+    +member : ChildDraft <- child_draft(extended, draft, sources, policy, held_script)
+    _ : +List<Member> <- plan.checked(child_graph(member), [Tx.txid(draft)], records, now, height)
+    result : ChildResult <- finish_child(member, stage, sources, policy)
     return result

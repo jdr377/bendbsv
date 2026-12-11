@@ -373,11 +373,13 @@ export interface ForeignProtectedRoot {
   signature: Uint8Array;
   accepted: boolean;
 }
-export declare function planProtectedDelivery(request: {
+export interface ProtectedDeliveryGraph {
   network: 'mainnet' | 'testnet';
   roots: ForeignProtectedRoot[];
-  local?: { state: WalletWorkingSet | Uint8Array; rootRecords: Uint8Array[] };
   ancestors: Uint8Array[];
+}
+export declare function planProtectedDelivery(request: ProtectedDeliveryGraph & {
+  local?: { state: WalletWorkingSet | Uint8Array; rootRecords: Uint8Array[] };
   children: Uint8Array[];
   requested: Uint8Array[];
   beef: Uint8Array;
@@ -391,6 +393,7 @@ export declare function planProtectedChildSigning(request: {
   children: Uint8Array[];
   draftTx: Uint8Array;
   heldScript: Uint8Array;
+  delivery?: ProtectedDeliveryGraph;
   beef: Uint8Array;
   now: bigint;
   height: bigint;
