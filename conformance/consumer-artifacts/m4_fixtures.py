@@ -43,6 +43,13 @@ def write_inputs(source, directory):
     for key in ("beef", "child", "childId", "sibling", "grandchild", "grandchildId",
                 "childDraft", "childCommitment", "childBeef", "childSpends"):
         text.append(f"static const uint8_t batch_{key}[] = {c_bytes(batch[key])};")
+    color = row["protectedColor"]
+    for key in ("point", "beef", "nextBeef", "nextDraft", "draft", "commitment", "signed", "signedId", "spends",
+                "overDraft", "burnDraft", "carrierDraft"):
+        text.append(f"static const uint8_t color_{key}[] = {c_bytes(color[key])};")
+    h = color["header"]
+    text.append(f"static const bendbsv_canonical_header color_header = "
+                f"{{UINT64_C({h['height']}),{c_bytes(h['id'])},{c_bytes(h['header'])}}};")
     for key, value in row["protectedLifecycle"].items():
         text.append(f"static const uint8_t lifecycle_{key}[] = {c_bytes(value)};")
     join = row["protectedJoin"]

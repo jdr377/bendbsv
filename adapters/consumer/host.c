@@ -1420,7 +1420,7 @@ static bendbsv_status impl_wallet_internalize_action_at_heights(exec_target t,
 static bendbsv_status impl_wallet_nosend(exec_target t, uint8_t action, const bendbsv_nosend_field *args,
     size_t arg_count, uint8_t *out, size_t cap, size_t *len) {
     if (!valid_target(t) || !args || !valid_buf(out, cap) || !len ||
-        action > BENDBSV_NOSEND_SIGN_DELIVERY_CHILD) return BENDBSV_BAD_ARGUMENT;
+        action > BENDBSV_NOSEND_DESCRIBE_TOKENS) return BENDBSV_BAD_ARGUMENT;
     if (arg_count >= MAX_FIELDS) return BENDBSV_RESOURCE_LIMIT;
     const int sparse = action == BENDBSV_NOSEND_SEAL || action == BENDBSV_NOSEND_PREPARE ||
                        (action >= BENDBSV_NOSEND_COMPLETE && action <= BENDBSV_NOSEND_COMPLETE_CALLERS) ||
@@ -1432,9 +1432,12 @@ static bendbsv_status impl_wallet_nosend(exec_target t, uint8_t action, const be
             ? 10 : action == BENDBSV_NOSEND_QUOTE_CALLERS ? 15 : action == BENDBSV_NOSEND_PLAN_BATCH ? 11 :
             action == BENDBSV_NOSEND_PLAN_DELIVERY ? 12 : action == BENDBSV_NOSEND_SIGN_DELIVERY_CHILD ? 17 :
             (action == BENDBSV_NOSEND_JOIN_DELIVERY || action == BENDBSV_NOSEND_SIGN_CHILD) ? 14 : 19;
-        if (arg_count < fixed || (arg_count - fixed) % 3 != 0) return BENDBSV_BAD_ARGUMENT;
-        if (arg_count > fixed + 3 * BENDBSV_MAX_HEADERS) return BENDBSV_RESOURCE_LIMIT;
-    } else if (arg_count != (action == BENDBSV_NOSEND_QUOTE ? 8u :
+        if (arg_count < fixed) return BENDBSV_BAD_ARGUMENT;
+        const size_t extra = (arg_count - fixed) % 3;
+        if (extra && (extra != 1 || action < BENDBSV_NOSEND_PLAN_BATCH ||
+            (action > BENDBSV_NOSEND_PLAN_BATCH && action < BENDBSV_NOSEND_PLAN_DELIVERY))) return BENDBSV_BAD_ARGUMENT;
+        if (arg_count > fixed + extra + 3 * BENDBSV_MAX_HEADERS) return BENDBSV_RESOURCE_LIMIT;
+    } else if (arg_count != (action == BENDBSV_NOSEND_DESCRIBE_TOKENS ? 2u : action == BENDBSV_NOSEND_QUOTE ? 8u :
                              action == BENDBSV_NOSEND_ADVANCE || action == BENDBSV_NOSEND_LIFECYCLE_MESSAGE || action == BENDBSV_NOSEND_MERGE ? 5u :
                              action == BENDBSV_NOSEND_BEGIN_PUBLICATION ? 6u : 4u)) {
         return BENDBSV_BAD_ARGUMENT;

@@ -380,6 +380,84 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
                   !memcmp(result + 34, batch_child, sizeof batch_child));
             report("protected-signed-child", result + 34, sizeof batch_child);
         }
+        {
+            uint8_t point[39] = {1}, evidence[149] = {1}, pair[72], clean[1] = {0};
+            uint8_t tip[8], color_block[8], txs[768] = {1}, ids[35] = {1, 32};
+            write_u64(tip, color_header.height);
+            write_u64(color_block, color_header.height);
+            const size_t point_len = append_blob(point, 1, color_point, sizeof color_point);
+            bendbsv_nosend_field describe[] = {{point, point_len}, NS_FIELD(color_beef)};
+            uint8_t result[1024], expected_desc[80];
+            size_t len;
+            memcpy(pair, color_point, 36);
+            memcpy(pair + 36, color_point, 36);
+            memcpy(expected_desc, pair, sizeof pair);
+            write_u64(expected_desc + 72, 9);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_DESCRIBE_TOKENS, describe, 2,
+                  result, sizeof result, &len) == BENDBSV_OK && len == sizeof expected_desc &&
+                  !memcmp(result, expected_desc, sizeof expected_desc));
+            report("protected-token-source", result, len);
+            const size_t one = append_blob(evidence, 1, pair, sizeof pair);
+            bendbsv_nosend_field signing[] = {
+                {state, state_len}, {roots, record_len + 3}, NS_FIELD(clean), NS_FIELD(color_draft),
+                NS_FIELD(nosend_recipientScript), {NULL, 0}, {NULL, 0}, NS_FIELD(color_beef),
+                NS_FIELD(now), NS_FIELD(tip), NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero),
+                {evidence, one}, NS_FIELD(height), NS_FIELD(headers[1].id), NS_FIELD(headers[1].header),
+                NS_FIELD(color_block), NS_FIELD(color_header.id), NS_FIELD(color_header.header),
+            };
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 21, result, sizeof result, &len)
+                  == BENDBSV_OK && !memcmp(result, color_commitment, 32) && !blob_len(result + 32));
+            report("protected-token-signable", result, 32);
+            signing[14] = (bendbsv_nosend_field)NS_FIELD(clean);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 21, result, sizeof result, &len)
+                  == BENDBSV_INVALID_FORMAT);
+            signing[14] = (bendbsv_nosend_field){evidence, one};
+            evidence[39] ^= 1;
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 21, result, sizeof result, &len)
+                  == BENDBSV_INVALID_FORMAT);
+            evidence[39] ^= 1;
+            const bendbsv_nosend_field invalid[] = {NS_FIELD(color_overDraft), NS_FIELD(color_burnDraft), NS_FIELD(color_carrierDraft)};
+            for (size_t i = 0; i < sizeof invalid / sizeof *invalid; i++) {
+                signing[3] = invalid[i];
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 21, result, sizeof result, &len)
+                      == BENDBSV_INVALID_FORMAT);
+            }
+            signing[3] = (bendbsv_nosend_field)NS_FIELD(color_draft);
+            signing[1] = (bendbsv_nosend_field)NS_FIELD(clean);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 21, result, sizeof result, &len)
+                  == BENDBSV_INVALID_FORMAT);
+            signing[1] = (bendbsv_nosend_field){roots, record_len + 3};
+            signing[5] = (bendbsv_nosend_field)NS_FIELD(color_commitment);
+            signing[6] = (bendbsv_nosend_field)NS_FIELD(color_spends);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 21, result, sizeof result, &len)
+                  == BENDBSV_OK && blob_len(result + 32) == sizeof color_signed && !memcmp(result + 34, color_signed, sizeof color_signed));
+            report("protected-token-signed", result + 34, sizeof color_signed);
+            const size_t txs_len = append_blob(txs, 1, color_signed, sizeof color_signed);
+            memcpy(ids + 3, color_signedId, 32);
+            bendbsv_nosend_field publication[] = {
+                {state, state_len}, {roots, record_len + 3}, {txs, txs_len}, NS_FIELD(ids), NS_FIELD(color_beef),
+                NS_FIELD(now), NS_FIELD(tip), NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero),
+                {evidence, one}, NS_FIELD(height), NS_FIELD(headers[1].id), NS_FIELD(headers[1].header),
+                NS_FIELD(color_block), NS_FIELD(color_header.id), NS_FIELD(color_header.header),
+            };
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_BATCH, publication, 18, result, sizeof result, &len)
+                  == BENDBSV_OK && blob_len(result) == 2 && !memcmp(result + 72, color_signedId, 32));
+            report("protected-token-publication", result + 72, 32);
+            signing[2] = (bendbsv_nosend_field){txs, txs_len};
+            signing[3] = (bendbsv_nosend_field)NS_FIELD(color_nextDraft);
+            signing[5] = (bendbsv_nosend_field){NULL, 0};
+            signing[6] = (bendbsv_nosend_field){NULL, 0};
+            signing[7] = (bendbsv_nosend_field)NS_FIELD(color_nextBeef);
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 21, result, sizeof result, &len)
+                  == BENDBSV_INVALID_FORMAT);
+            memcpy(pair, color_signedId, 32);
+            evidence[0] = 2;
+            const size_t two = append_blob(evidence, one, pair, sizeof pair);
+            signing[14].len = two;
+            CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_CHILD, signing, 21, result, sizeof result, &len)
+                  == BENDBSV_OK && !blob_len(result + 32));
+            report("protected-token-successor", result, 32);
+        }
         const uint8_t *ids[] = {nosend_root_id, batch_childId, batch_grandchildId};
         for (size_t i = 0; i < 3; ++i) {
             const uint8_t *row = out + 2 + i * 68;
@@ -456,6 +534,38 @@ static int check_nosend(bendbsv_session *session, const char *wallet_worker) {
                 report("protected-foreign-signed-child", signed_result + 34, sizeof batch_child);
                 carrier[accepted_offset] = 0;
                 write_u64(now, 109);
+            }
+            {
+                uint8_t tokens[75] = {1, 72}, tip[8], encoded[768] = {1}, token_id[35] = {1, 32};
+                uint8_t signed_result[1024];
+                size_t signed_len;
+                write_u64(tip, color_header.height);
+                memcpy(tokens + 3, color_point, 36);
+                memcpy(tokens + 39, color_point, 36);
+                memcpy(token_id + 3, color_signedId, 32);
+                bendbsv_nosend_field signing[] = {
+                    NS_FIELD(fixture_state), NS_FIELD(missing), NS_FIELD(missing), NS_FIELD(color_draft),
+                    NS_FIELD(nosend_recipientScript), NS_FIELD(color_commitment), NS_FIELD(color_spends), NS_FIELD(color_beef),
+                    NS_FIELD(now), NS_FIELD(tip), NS_FIELD(net), {carrier, cursor}, NS_FIELD(missing),
+                    NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(tokens),
+                    NS_FIELD(height), NS_FIELD(headers[1].id), NS_FIELD(headers[1].header),
+                    NS_FIELD(tip), NS_FIELD(color_header.id), NS_FIELD(color_header.header),
+                };
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_SIGN_DELIVERY_CHILD, signing, 24,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK &&
+                      blob_len(signed_result + 32) == sizeof color_signed && !memcmp(signed_result + 34, color_signed, sizeof color_signed));
+                const size_t encoded_len = append_blob(encoded, 1, color_signed, sizeof color_signed);
+                bendbsv_nosend_field send[] = {
+                    NS_FIELD(net), {carrier, cursor}, NS_FIELD(missing), {encoded, encoded_len}, NS_FIELD(token_id),
+                    NS_FIELD(color_beef), NS_FIELD(now), NS_FIELD(tip),
+                    NS_FIELD(opts), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(zero), NS_FIELD(tokens),
+                    NS_FIELD(height), NS_FIELD(headers[1].id), NS_FIELD(headers[1].header),
+                    NS_FIELD(tip), NS_FIELD(color_header.id), NS_FIELD(color_header.header),
+                };
+                CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, send, 19,
+                      signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK &&
+                      blob_len(signed_result) == 2 && !memcmp(signed_result + 72, color_signedId, 32));
+                report("protected-token-delivery", signed_result + 72, 32);
             }
             write_u64(now, 110);
             CHECK(bendbsv_session_wallet_nosend(session, BENDBSV_NOSEND_PLAN_DELIVERY, delivery, 15, out, sizeof out, &n) == BENDBSV_INVALID_TRANSITION);

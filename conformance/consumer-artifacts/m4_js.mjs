@@ -262,6 +262,51 @@ const childSigned = wallet.planProtectedChildSigning(childComplete);
 assert.equal(childSigned.status, 'ok');
 assert.equal(hex(childSigned.signedTx), batch.child);
 console.log('protected-signed-child', hex(childSigned.signedTx));
+const color = f.protectedColor;
+const colorPoint = { txid: bytes(color.point).slice(0, 32), vout: 0 };
+const colorHeader = { height: BigInt(color.header.height), id: bytes(color.header.id), header: bytes(color.header.header) };
+const tokenFacts = wallet.describeProtectedTokens({ beef: bytes(color.beef), points: [colorPoint] });
+assert.deepEqual(tokenFacts, { status: 'ok', tokens: [{ point: colorPoint, asset: colorPoint, units: 9n }] });
+console.log('protected-token-source', color.point + color.point + '0900000000000000');
+const colorAdmission = { point: tokenFacts.tokens[0].point, asset: tokenFacts.tokens[0].asset };
+const colorSigning = {
+  ...childSigning, draftTx: bytes(color.draft), beef: bytes(color.beef), height: colorHeader.height,
+  spv: { mode: 'beef', canonicalHeaders: [headers[1], colorHeader] }, tokenAdmissions: [colorAdmission],
+};
+const colorPrepared = wallet.planProtectedChildSigning(colorSigning);
+assert.equal(colorPrepared.status, 'ok');
+assert.equal(colorPrepared.signedTx.length, 0);
+assert.equal(hex(colorPrepared.commitment), color.commitment);
+console.log('protected-token-signable', hex(colorPrepared.commitment));
+assert.equal(wallet.planProtectedChildSigning({ ...colorSigning, tokenAdmissions: [] }).status, 'invalid-format');
+assert.equal(wallet.planProtectedChildSigning({
+  ...colorSigning, tokenAdmissions: [{ ...colorAdmission, asset: { ...colorPoint, txid: new Uint8Array(32) } }],
+}).status, 'invalid-format');
+for (const draft of [color.overDraft, color.burnDraft, color.carrierDraft]) {
+  assert.equal(wallet.planProtectedChildSigning({ ...colorSigning, draftTx: bytes(draft) }).status, 'invalid-format');
+}
+assert.equal(wallet.planProtectedChildSigning({ ...colorSigning, rootRecords: [] }).status, 'invalid-format');
+const colorSigned = wallet.planProtectedChildSigning({
+  ...colorSigning, commitment: colorPrepared.commitment,
+  spends: color.unlocking.map((script, inputIndex) => ({ inputIndex, unlockingScript: bytes(script) })),
+});
+assert.equal(colorSigned.status, 'ok');
+assert.equal(hex(colorSigned.signedTx), color.signed);
+console.log('protected-token-signed', hex(colorSigned.signedTx));
+const colorPlan = wallet.planProtectedBatch({
+  ...colorSigning, children: [colorSigned.signedTx], requested: [bytes(color.signedId)],
+});
+assert.equal(colorPlan.status, 'ok');
+assert.deepEqual(colorPlan.members.map(({ txid }) => hex(txid)), [batch.rootId, color.signedId]);
+console.log('protected-token-publication', hex(colorPlan.members[1].txid));
+const nextColor = { ...colorSigning, beef: bytes(color.nextBeef), draftTx: bytes(color.nextDraft), children: [colorSigned.signedTx] };
+assert.equal(wallet.planProtectedChildSigning(nextColor).status, 'invalid-format');
+const nextColorPrepared = wallet.planProtectedChildSigning({
+  ...nextColor, tokenAdmissions: [colorAdmission, { point: { txid: bytes(color.signedId), vout: 0 }, asset: colorPoint }],
+});
+assert.equal(nextColorPrepared.status, 'ok');
+assert.equal(nextColorPrepared.signedTx.length, 0);
+console.log('protected-token-successor', hex(nextColorPrepared.commitment));
 for (const member of plan.members) {
   assert.deepEqual(member.roots.map(hex), [batch.rootId]);
   console.log('protected-batch-member', hex(member.txid));
@@ -294,6 +339,16 @@ assert.equal(completeWithRoot({ ...observedForeign, trustedSigner: new Uint8Arra
 const foreignSigned = completeWithRoot(observedForeign);
 assert.deepEqual(foreignSigned, childSigned);
 console.log('protected-foreign-signed-child', hex(foreignSigned.signedTx));
+const colorDelivered = wallet.planProtectedChildSigning({
+  ...colorSigning, state: bytes(f.state), rootRecords: [], delivery: foreignGraph, commitment: colorPrepared.commitment,
+  spends: color.unlocking.map((script, inputIndex) => ({ inputIndex, unlockingScript: bytes(script) })),
+});
+assert.deepEqual(colorDelivered, colorSigned);
+assert.deepEqual(wallet.planProtectedDelivery({
+  ...foreignGraph, beef: colorSigning.beef, height: colorSigning.height, now: 109n, spv: colorSigning.spv,
+  children: [colorSigned.signedTx], requested: [bytes(color.signedId)], tokenAdmissions: [colorAdmission],
+}), colorPlan);
+console.log('protected-token-delivery', color.signedId);
 assert.equal(wallet.planProtectedDelivery({ ...delivery, now: 110n }).status, 'invalid-transition');
 assert.deepEqual(wallet.planProtectedDelivery({ ...delivery, now: 110n, roots: [{ ...foreignPolicy, accepted: true }] }), plan);
 assert.equal(wallet.planProtectedDelivery({ ...delivery, ancestors: [] }).status, 'invalid-format');

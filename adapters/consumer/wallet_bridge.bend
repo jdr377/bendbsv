@@ -21,6 +21,7 @@ import ../../pkgs/wallet/actions100.bend as Actions
 import ../../pkgs/wallet/chain_state.bend as Chain
 import ../../pkgs/wallet/nosend177.bend as NoSend
 import ../../pkgs/wallet/nosend_batch177.bend as Batch
+import ../../pkgs/wallet/nosend_tokens177.bend as Tokens
 import ../../pkgs/wallet/nosend_sync177.bend as Sync
 import ../../pkgs/wallet/nosend_fence177.bend as Fence
 import ../../pkgs/wallet/nosend_delivery177.bend as Delivery
@@ -2530,13 +2531,101 @@ def nosend_batch.result(result: Result<&2, &2, NoSend.Error, +List<Batch.Member>
     case Done{members}: ok_bytes(enc_blobs(enc_batch_members(members)))
     case Fail{e}: nosend_error(e)
 
+type ProtectedEvidence is Data:
+  ProtectedEvidence{view: Spv.ChainView, tokens: +List<Tokens.Admission>}
+  NoProtectedHeaders{}
+
+def decode_admission.parts(point: Maybe<&2, Outpoint.Outpoint>, asset: Maybe<&2, Outpoint.Outpoint>) -> Maybe<&2, Tokens.Admission>:
+  match point asset:
+    case Some{p} Some{a}: Some{Tokens.Admission{p, a}}
+    case _ _: None{}
+
+def decode_admission.row(raw: Maybe<&2, ReadBytes>) -> Maybe<&2, Tokens.Admission>:
+  match raw:
+    case Some{ReadBytes{point, asset}}:
+      decode_admission.parts(nosend_point(read_exact(32n, point)), nosend_point(read_exact(32n, asset)))
+    case None{}: None{}
+
+def decode_admissions.prepend(row: Maybe<&2, Tokens.Admission>, rest: Maybe<&2, +List<Tokens.Admission>>) ->
+    Maybe<&2, +List<Tokens.Admission>>:
+  match row rest:
+    case Some{r} Some{rs}: Some{r <> rs}
+    case _ _: None{}
+
+def decode_admissions(rows: +List<+List<U32>>) -> Maybe<&2, +List<Tokens.Admission>>:
+  match rows:
+    case Nil{}: Some{[]}
+    case row <> rest: decode_admissions.prepend(decode_admission.row(read_exact(36n, row)), decode_admissions(rest))
+
+def protected_evidence.view(view: Maybe<Spv.ChainView>, tokens: +List<Tokens.Admission>) -> Maybe<&2, ProtectedEvidence>:
+  match view:
+    case Some{v}: Some{ProtectedEvidence{v, tokens}}
+    case None{}: Some{NoProtectedHeaders{}}
+
+def protected_evidence.tokens(rows: Maybe<&2, +List<Tokens.Admission>>, headers: +List<+List<U32>>) -> Maybe<&2, ProtectedEvidence>:
+  match rows:
+    case Some{tokens}: protected_evidence.view(sparse_wallet_view(Canonical.canonical_records(headers)), tokens)
+    case None{}: None{}
+
+def protected_evidence.rows(rows: Maybe<&2, +List<+List<U32>>>, headers: +List<+List<U32>>) -> Maybe<&2, ProtectedEvidence>:
+  match rows:
+    case Some{rs}: protected_evidence.tokens(decode_admissions(rs), headers)
+    case None{}: None{}
+
+def protected_evidence.head(is_height: Bool, +head: +List<U32>, +rest: +List<+List<U32>>) -> Maybe<&2, ProtectedEvidence>:
+  match is_height:
+    case True{}: protected_evidence.tokens(Some{[]}, head <> rest)
+    case False{}: protected_evidence.rows(batch_list(head, 64), rest)
+
+def protected_evidence(headers: +List<+List<U32>>) -> Maybe<&2, ProtectedEvidence>:
+  match headers:
+    case Nil{}: protected_evidence.tokens(Some{[]}, [])
+    case +head <> rest: protected_evidence.head(Tx.bytes_of_length.go(head, 8n), head, rest)
+
+def decode_token_points.prepend(head: Maybe<&2, Outpoint.Outpoint>, rest: Maybe<&2, +List<Outpoint.Outpoint>>) ->
+    Maybe<&2, +List<Outpoint.Outpoint>>:
+  match head rest:
+    case Some{p} Some{ps}: Some{p <> ps}
+    case _ _: None{}
+
+def decode_token_points(rows: +List<+List<U32>>) -> Maybe<&2, +List<Outpoint.Outpoint>>:
+  match rows:
+    case Nil{}: Some{[]}
+    case row <> rest: decode_token_points.prepend(nosend_point(read_exact(32n, row)), decode_token_points(rest))
+
+def encode_token_sources(rows: +List<Tokens.SourceToken>) -> +List<U32>:
+  match rows:
+    case Nil{}: []
+    case Tokens.SourceToken{p, Tokens.TransferValue{a, units, _}} <> rest:
+      app(enc_outpoints.body([p, a]), app(U64.to_le_bytes(units), encode_token_sources(rest)))
+
+def describe_tokens.result(result: Result<&2, &2, NoSend.Error, +List<Tokens.SourceToken>>) -> +List<U32>:
+  match result:
+    case Done{rows}: ok_bytes(encode_token_sources(rows))
+    case Fail{e}: nosend_error(e)
+
+def describe_tokens.run(points: Maybe<&2, +List<Outpoint.Outpoint>>, beef: +List<U32>) -> +List<U32>:
+  match points:
+    case Some{ps}: describe_tokens.result(Tokens.describe(ps, Actions.extract_beef_bytes_sources(beef)))
+    case None{}: [1]
+
+def describe_tokens.rows(rows: Maybe<&2, +List<+List<U32>>>, beef: +List<U32>) -> +List<U32>:
+  match rows:
+    case Some{rs}: describe_tokens.run(decode_token_points(rs), beef)
+    case None{}: [1]
+
+def describe_tokens(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case [points, beef]: describe_tokens.rows(batch_list(points, 64), beef)
+    case _: [1]
+
 def nosend_batch.run(state: Maybe<&2, Actions.WalletState>, roots: Maybe<&2, +List<NoSend.Record>>,
     children: Maybe<&2, +List<Tx.TransactionBytes>>, ids: +List<+List<U32>>, now: Maybe<U64.U64>, height: Maybe<U64.U64>,
-    beef: +List<U32>, view: Maybe<Spv.ChainView>, policy: Package.PackagePolicy) -> +List<U32>:
-  match state roots children now height view:
-    case Some{st} Some{rs} Some{ts} Some{n} Some{h} Some{headers}:
-      nosend_batch.result(Batch.plan(st, rs, ts, ids, beef, headers, policy, n, h))
-    case _ _ _ _ _ None{}: [9]
+    beef: +List<U32>, context: Maybe<&2, ProtectedEvidence>, policy: Package.PackagePolicy) -> +List<U32>:
+  match state roots children now height context:
+    case Some{st} Some{rs} Some{ts} Some{n} Some{h} Some{ProtectedEvidence{view, tokens}}:
+      nosend_batch.result(Batch.plan(st, rs, ts, ids, beef, view, policy, n, h, tokens))
+    case _ _ _ _ _ Some{NoProtectedHeaders{}}: [9]
     case _ _ _ _ _ _: [1]
 
 def nosend_batch.fields(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
@@ -2546,7 +2635,7 @@ def nosend_batch.fields(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: May
     case [0, finality, flags, lo, hi] Some{min_fee} Some{fh} Some{fm} Some{rs} Some{ts} Some{requested}:
       policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), min_fee, U32.is_eq(finality, 1), fh, fm)
       nosend_batch.run(decode_wallet_state(state), batch_records(rs), batch_transactions(ts), requested,
-        U64.from_le_bytes(now), U64.from_le_bytes(height), beef, sparse_wallet_view(Canonical.canonical_records(headers)), policy)
+        U64.from_le_bytes(now), U64.from_le_bytes(height), beef, protected_evidence(headers), policy)
     case _ _ _ _ _ _ _: [1]
 
 def nosend_batch(fields: +List<+List<U32>>) -> +List<U32>:
@@ -2807,12 +2896,12 @@ def delivery_plan.local_rows(state: +List<U32>, roots: Maybe<&2, +List<+List<U32
 
 def delivery_plan.run(net: Maybe<SpendPolicy.LifecycleNetwork>, roots: Maybe<&2, +List<Delivery.ForeignRoot>>,
     upstream: Maybe<&2, +List<Tx.TransactionBytes>>, children: Maybe<&2, +List<Tx.TransactionBytes>>,
-    ids: +List<+List<U32>>, now: Maybe<U64.U64>, height: Maybe<U64.U64>, beef: +List<U32>, view: Maybe<Spv.ChainView>,
+    ids: +List<+List<U32>>, now: Maybe<U64.U64>, height: Maybe<U64.U64>, beef: +List<U32>, context: Maybe<&2, ProtectedEvidence>,
     policy: Package.PackagePolicy, local: Maybe<&2, DeliveryLocal>) -> +List<U32>:
-  match net roots upstream children now height view local:
-    case Some{n} Some{rs} Some{parents} Some{ts} Some{t} Some{h} Some{headers} Some{DeliveryLocal{st, own}}:
-      nosend_batch.result(Delivery.plan(rs, parents, ts, st, own, ids, beef, headers, policy, n, t, h))
-    case _ _ _ _ _ _ None{} _: [9]
+  match net roots upstream children now height context local:
+    case Some{n} Some{rs} Some{parents} Some{ts} Some{t} Some{h} Some{ProtectedEvidence{view, tokens}} Some{DeliveryLocal{st, own}}:
+      nosend_batch.result(Delivery.plan(rs, parents, ts, st, own, ids, beef, view, policy, n, t, h, tokens))
+    case _ _ _ _ _ _ Some{NoProtectedHeaders{}} _: [9]
     case _ _ _ _ _ _ _ _: [1]
 
 def delivery_plan.fields(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
@@ -2823,7 +2912,7 @@ def delivery_plan.fields(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Ma
     case [0, finality, flags, lo, hi] Some{min_fee} Some{fh} Some{fm} Some{rs} Some{parents} Some{ts} Some{requested}:
       policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), min_fee, U32.is_eq(finality, 1), fh, fm)
       delivery_plan.run(nosend_lifecycle.network(net), delivery_roots(rs), batch_transactions(parents), batch_transactions(ts), requested,
-        U64.from_le_bytes(now), U64.from_le_bytes(height), beef, sparse_wallet_view(Canonical.canonical_records(headers)), policy, local)
+        U64.from_le_bytes(now), U64.from_le_bytes(height), beef, protected_evidence(headers), policy, local)
     case _ _ _ _ _ _ _ _: [1]
 
 def delivery_plan(fields: +List<+List<U32>>) -> +List<U32>:
@@ -2878,20 +2967,20 @@ def signing_child.delivery(net: +List<U32>, roots: Maybe<&2, +List<+List<U32>>>,
 def signing_child.plan(graph: SigningGraph, state: Actions.WalletState, own: +List<NoSend.Record>,
     children: +List<Tx.TransactionBytes>, draft: Tx.TransactionBytes, stage: Batch.ChildSigning,
     beef: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy, now: U64.U64, height: U64.U64,
-    locking: +List<U32>) -> +List<U32>:
+    locking: +List<U32>, tokens: +List<Tokens.Admission>) -> +List<U32>:
   match graph:
-    case SigningLocal{}: signing_child.result(Batch.plan_child(state, own, children, draft, stage, beef, view, policy, now, height, locking))
+    case SigningLocal{}: signing_child.result(Batch.plan_child(state, own, children, draft, stage, beef, view, policy, now, height, locking, tokens))
     case SigningDelivery{net, roots, parents}:
-      signing_child.result(Delivery.plan_child(roots, parents, children, state, own, draft, stage, beef, view, policy, net, now, height, locking))
+      signing_child.result(Delivery.plan_child(roots, parents, children, state, own, draft, stage, beef, view, policy, net, now, height, locking, tokens))
 
 def signing_child.run(graph: Maybe<&2, SigningGraph>, local: Maybe<&2, DeliveryLocal>, children: Maybe<&2, +List<Tx.TransactionBytes>>,
     tx: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, stage: Maybe<&2, Batch.ChildSigning>,
-    now: Maybe<U64.U64>, height: Maybe<U64.U64>, beef: +List<U32>, view: Maybe<Spv.ChainView>,
+    now: Maybe<U64.U64>, height: Maybe<U64.U64>, beef: +List<U32>, context: Maybe<&2, ProtectedEvidence>,
     policy: Package.PackagePolicy, locking: +List<U32>) -> +List<U32>:
-  match graph local children tx stage now height view:
-    case Some{g} Some{DeliveryLocal{st, own}} Some{parents} Done{draft} Some{step} Some{t} Some{h} Some{headers}:
-      signing_child.plan(g, st, own, parents, draft, step, beef, headers, policy, t, h, locking)
-    case _ _ _ _ _ _ _ None{}: [9]
+  match graph local children tx stage now height context:
+    case Some{g} Some{DeliveryLocal{st, own}} Some{parents} Done{draft} Some{step} Some{t} Some{h} Some{ProtectedEvidence{view, tokens}}:
+      signing_child.plan(g, st, own, parents, draft, step, beef, view, policy, t, h, locking, tokens)
+    case _ _ _ _ _ _ _ Some{NoProtectedHeaders{}}: [9]
     case _ _ _ _ _ _ _ _: [1]
 
 def signing_child.fields(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Maybe<U64.U64>, mtp: Maybe<U64.U64>,
@@ -2901,7 +2990,7 @@ def signing_child.fields(meta: +List<U32>, fee: Maybe<U64.U64>, final_height: Ma
     case [0, finality, flags, lo, hi] Some{min_fee} Some{fh} Some{fm} Some{parents}:
       policy = Verify.spv_spend_policy(flags, U32.to_nat(U64.reasm_word(lo, hi, 0, 0)), min_fee, U32.is_eq(finality, 1), fh, fm)
       signing_child.run(graph, local, batch_transactions(parents), Tx.deserialize_checked(draft), stage, U64.from_le_bytes(now),
-        U64.from_le_bytes(height), beef, sparse_wallet_view(Canonical.canonical_records(headers)), policy, locking)
+        U64.from_le_bytes(height), beef, protected_evidence(headers), policy, locking)
     case _ _ _ _ _: [1]
 
 def signing_child(fields: +List<+List<U32>>) -> +List<U32>:
@@ -2942,6 +3031,7 @@ def op_nosend(fields: +List<+List<U32>>) -> +List<U32>:
     case [16] <> args: delivery_join(args)
     case [17] <> args: signing_child(args)
     case [18] <> args: signing_delivery_child(args)
+    case [19] <> args: describe_tokens(args)
     case _: [1]
 
 def dispatch_wallet.chain(observe: Bool, reconcile: Bool, balance: Bool, nosend: Bool, args: +List<+List<U32>>) -> +List<U32>:

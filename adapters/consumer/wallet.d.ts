@@ -353,11 +353,15 @@ export declare function beginProtectedPublication(request: ProtectedSigningConte
   txid: Uint8Array;
   consent: boolean;
 }): ProtectedPaymentTransition;
+export interface ProtectedTokenAdmission { point: Outpoint; asset: Outpoint }
+export declare function describeProtectedTokens(request: { beef: Uint8Array; points: Outpoint[] }):
+  WalletResult<{ tokens: Array<ProtectedTokenAdmission & { units: bigint }> }>;
 export declare function planProtectedBatch(request: Omit<ProtectedSigningContext, 'recordBytes'> & {
   rootRecords: Uint8Array[];
   children: Uint8Array[];
   requested: Uint8Array[];
   beef: Uint8Array;
+  tokenAdmissions?: ProtectedTokenAdmission[];
   spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
 }): WalletResult<{ members: Array<{ txid: Uint8Array; roots: Uint8Array[] }> }>;
 export interface ForeignProtectedRoot {
@@ -383,6 +387,7 @@ export declare function planProtectedDelivery(request: ProtectedDeliveryGraph & 
   children: Uint8Array[];
   requested: Uint8Array[];
   beef: Uint8Array;
+  tokenAdmissions?: ProtectedTokenAdmission[];
   now: bigint;
   height: bigint;
   spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
@@ -395,6 +400,7 @@ export declare function planProtectedChildSigning(request: {
   heldScript: Uint8Array;
   delivery?: ProtectedDeliveryGraph;
   beef: Uint8Array;
+  tokenAdmissions?: ProtectedTokenAdmission[];
   now: bigint;
   height: bigint;
   spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;

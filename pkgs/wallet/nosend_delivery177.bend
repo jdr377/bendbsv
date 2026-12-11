@@ -2,6 +2,7 @@ import Base
 import ./actions100.bend as Actions
 import ./nosend177.bend as NoSend
 import ./nosend_batch177.bend as Batch
+import ./nosend_tokens177.bend as Tokens
 import ../merkle/spv.bend as Spv
 import ../merkle/spv_package.bend as Package
 import ../primitives/u64.bend as U64
@@ -115,24 +116,26 @@ def local_ids(records: +List<NoSend.Record>) -> +List<+List<U32>>:
 def build_graph(roots: +List<ForeignRoot>, ancestors: +List<Tx.TransactionBytes>, +children: +List<Tx.TransactionBytes>,
     state: Actions.WalletState, local: +List<NoSend.Record>, beef: +List<U32>, view: Spv.ChainView,
     +policy: Package.PackagePolicy, network: Policy.LifecycleNetwork,
-    +sources: +List<Value.SourceOutput>) -> Result<&2, &2, NoSend.Error, Batch.Graph>:
+    +sources: +List<Value.SourceOutput>, +tokens: +List<Tokens.Admission>) -> Result<&2, &2, NoSend.Error, Batch.Graph>:
   do Result<&2, &2, NoSend.Error, Batch.Graph>:
+    _ : Unit <- NoSend.require(Tokens.distinct(tokens), NoSend.InvalidTransaction{})
     _ : Unit <- Batch.funding(Package.verify_beef_spv(beef, view, policy))
     graph : Batch.Graph <- add_roots(roots, Batch.Graph{[], []}, sources, network, policy)
-    foreign : Batch.Graph <- Batch.extend_all(ancestors, graph, sources, policy)
+    foreign : Batch.Graph <- Batch.extend_all(ancestors, graph, sources, policy, tokens)
     joined : Batch.Graph <- Batch.add_roots(local, foreign, state)
-    extended : Batch.Graph <- Batch.extend_all(children, joined, sources, policy)
+    extended : Batch.Graph <- Batch.extend_all(children, joined, sources, policy, tokens)
     return extended
 
 def plan(+roots: +List<ForeignRoot>, ancestors: +List<Tx.TransactionBytes>, +children: +List<Tx.TransactionBytes>,
     state: Actions.WalletState, +local: +List<NoSend.Record>,
     +requested: +List<+List<U32>>, +beef: +List<U32>, view: Spv.ChainView, +policy: Package.PackagePolicy,
-    network: Policy.LifecycleNetwork, now: U64.U64, height: U64.U64) -> Result<&2, &2, NoSend.Error, +List<Batch.Member>>:
+    network: Policy.LifecycleNetwork, now: U64.U64, height: U64.U64, tokens: +List<Tokens.Admission>) ->
+    Result<&2, &2, NoSend.Error, +List<Batch.Member>>:
   +sources = Actions.extract_beef_bytes_sources(beef)
   do Result<&2, &2, NoSend.Error, +List<Batch.Member>>:
     _ : Unit <- NoSend.require(Batch.nonempty(ForeignRoot, roots) && Batch.nonempty(Tx.TransactionBytes, children) &&
       Batch.nonempty(+List<U32>, requested) && local_requests(requested, Batch.ids_union(local_ids(local), child_ids(children))), NoSend.InvalidTransaction{})
-    extended : Batch.Graph <- build_graph(roots, ancestors, children, state, local, beef, view, policy, network, sources)
+    extended : Batch.Graph <- build_graph(roots, ancestors, children, state, local, beef, view, policy, network, sources, tokens)
     ordered : +List<Batch.Member> <- validate_plan(extended, roots, local, requested, now, height)
     return ordered
 
@@ -140,12 +143,13 @@ def plan(+roots: +List<ForeignRoot>, ancestors: +List<Tx.TransactionBytes>, +chi
 def plan_child(+roots: +List<ForeignRoot>, ancestors: +List<Tx.TransactionBytes>, children: +List<Tx.TransactionBytes>,
     state: Actions.WalletState, +local: +List<NoSend.Record>, +draft: Tx.TransactionBytes, stage: Batch.ChildSigning,
     +beef: +List<U32>, view: Spv.ChainView, +policy: Package.PackagePolicy, network: Policy.LifecycleNetwork,
-    now: U64.U64, height: U64.U64, held: +List<U32>) -> Result<&2, &2, NoSend.Error, Batch.ChildResult>:
+    now: U64.U64, height: U64.U64, held: +List<U32>, +tokens: +List<Tokens.Admission>) ->
+    Result<&2, &2, NoSend.Error, Batch.ChildResult>:
   +sources = Actions.extract_beef_bytes_sources(beef)
   do Result<&2, &2, NoSend.Error, Batch.ChildResult>:
     _ : Unit <- NoSend.require(Batch.nonempty(ForeignRoot, roots), NoSend.InvalidTransaction{})
-    graph : Batch.Graph <- build_graph(roots, ancestors, children, state, local, beef, view, policy, network, sources)
-    +member : Batch.ChildDraft <- Batch.child_draft(graph, draft, sources, policy, held)
+    graph : Batch.Graph <- build_graph(roots, ancestors, children, state, local, beef, view, policy, network, sources, tokens)
+    +member : Batch.ChildDraft <- Batch.child_draft(graph, draft, sources, policy, held, tokens)
     _ : +List<Batch.Member> <- validate_plan(Batch.child_graph(member), roots, local, [Tx.txid(draft)], now, height)
     result : Batch.ChildResult <- Batch.finish_child(member, stage, sources, policy)
     return result

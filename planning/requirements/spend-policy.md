@@ -100,8 +100,21 @@ The shared publication fence requires all participating publishers to use one
 linearizable CAS authority. It coordinates protected processor submissions.
 The cross-wallet profile accepts finite single-output P2PKH roots with already
 signed satoshi descendants, including joins with wallet-owned roots. Finite
-local, foreign and mixed graphs support two-phase signing for satoshi-only P2PKH
-children. Token-aware children and optional permanent debit remain open. Dropped processor responses can leave a fence
+local, foreign and mixed graphs support two-phase signing for satoshi and
+baseline binary 1Color value children. Optional permanent debit remains
+unsupported.
+
+| Pinned clause | Implementation and executed evidence |
+|---|---|
+| BRC-177 Protected action batches 1–6 and BRC-207 Transaction evidence and admission require explicit token dependencies, authenticated prevouts, and applicable per-asset rules | Bend resolves each designated source from canonical BEEF, binds the scoped overlay fact to the exact source and issuance outpoints, requires a payload-free fixed deploy, and conserves token units and carrier satoshis per asset. An admitted token may join an existing protected graph. At least one input still has to inherit an anchor. Shared C and JS fixtures cover exact signatures, missing admission, wrong asset, over-issuance, implicit burn, carrier leakage, foreign delivery, and admission of a staged successor. |
+| BRC-177 Protected action batches 8–10 require separate Bitcoin and overlay effects and exact retries | Wallet-kit rechecks current admission around custody and publication, records checked token reservations and signed bytes together, and records overlay admission separately from processor acceptance. The wallet suite covers restoring a pending draft, denial after admission changes, and retrying identical Atomic BEEF without a second Bitcoin broadcast. |
+
+The supported token profile uses binary 1Color value outputs with P2PKH
+spend conditions and payload-free fixed deployments. Authority, mint, burn,
+legacy JSON, resource, and optional attested-admission profiles require their
+own processing support. The wallet host authenticates the configured overlay
+and supplies the historical or current admission facts appropriate to each
+step. Dropped processor responses can leave a fence
 held until the processor reports acceptance for that transaction. Coordinated
 reclaim retries require a recorded confirmation and a verified replacement
 header at the detached height. Publishers use a common canonical-header view.

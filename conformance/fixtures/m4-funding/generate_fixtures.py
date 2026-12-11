@@ -152,6 +152,33 @@ join_child_spends = b"\x01" + u16(2) + b"".join(
     u32(i) + blob(item[2]) + b"\x00" for i, item in enumerate(join_signatures)) + u16(0)
 join_beef = (bytes.fromhex("0200beef02") + old_proof + recent_proof + b"\x04\x01\x00" + old +
              b"\x01\x01" + recent + b"\x00" + protected_root + b"\x00" + join_root)
+# BRC-162 fixed binary deploy with no required extension profile. The
+# protected child spends an independent, admitted token output and its root.
+color_source = (10, b"\x00\x59\x6d" + p2pkh(sec(5)))
+color_deploy = raw_tx([(bytes(32), 0xffffffff, b"\x01\x15", 0xffffffff)], [color_source])
+color_id = dsha(color_deploy)
+color_point = color_id + u32(0)
+color_height = recent_height + 3
+color_proof = bump(color_deploy, bytes(32), color_height)
+color_header = canonical_record(color_height, header(dsha(color_id + bytes(32)), True))
+def color_value(units, carrier=10):
+    return carrier, b"\x20" + color_id + bytes([0x50 + units, 0x6d]) + p2pkh(sec(6))
+
+color_inputs = [(dsha(protected_root), 0, b"", 0xffffffff), (color_id, 0, b"", 0xffffffff)]
+color_outs = [color_value(9), (5400, protected_recipient)]
+color_draft = raw_tx(color_inputs, color_outs)
+color_signatures = sign_spend(color_inputs, color_outs, [(protected_amount, protected_recipient), color_source],
+                             [("p2pkh", 3), ("p2pkh", 5)], [0x41, 0x41])
+color_signed = raw_tx(color_signatures, color_outs)
+color_spends = b"\x01" + u16(2) + b"".join(
+    u32(i) + blob(item[2]) + b"\x00" for i, item in enumerate(color_signatures)) + u16(0)
+color_package = bytes.fromhex("0200beef02") + recent_proof + color_proof
+color_ancestors = b"\x01\x00" + recent + b"\x01\x01" + color_deploy + b"\x00" + protected_root
+color_beef = color_package + b"\x03" + color_ancestors
+color_chain_beef = color_package + b"\x04" + color_ancestors + b"\x00" + color_signed
+color_next_inputs = [(dsha(color_signed), vout, b"", 0xffffffff) for vout in (1, 0)]
+color_next = raw_tx(color_next_inputs, [color_value(9), (5100, protected_recipient)])
+
 result = {
     "source": "Independently encoded funding and spend fixtures with mined ancestors at 1000 and 950000, a canonical external spender at 950001, and replacement blocks.",
     "mixed": {
@@ -177,6 +204,16 @@ result = {
         "childBeef": batch_child_beef.hex(), "childSpends": batch_child_spends.hex(),
         "sibling": batch_sibling.hex(), "grandchild": batch_grandchild.hex(),
         "grandchildId": dsha(batch_grandchild).hex(),
+    },
+    "protectedColor": {
+        "point": color_point.hex(), "header": color_header, "beef": color_beef.hex(),
+        "nextBeef": color_chain_beef.hex(), "nextDraft": color_next.hex(),
+        "draft": color_draft.hex(), "commitment": dsha(color_draft).hex(), "signed": color_signed.hex(),
+        "signedId": dsha(color_signed).hex(), "spends": color_spends.hex(),
+        "unlocking": [row[2].hex() for row in color_signatures],
+        "overDraft": raw_tx(color_inputs, [color_value(10), color_outs[1]]).hex(),
+        "burnDraft": raw_tx(color_inputs, [color_value(8), color_outs[1]]).hex(),
+        "carrierDraft": raw_tx(color_inputs, [color_value(9, 9), color_outs[1]]).hex(),
     },
     "protectedLifecycle": {
         "message": lifecycle_message.hex(), "signer": lifecycle_signer.hex(), "signature": lifecycle_signature.hex(),

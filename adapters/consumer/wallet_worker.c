@@ -37,7 +37,7 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_WALLET_INTERNALIZE: return count >= WALLET_INTERNALIZE_FIELDS && count <= WALLET_INTERNALIZE_FIELDS + BENDBSV_MAX_HEADERS;
         case OP_WALLET_LIST_OUTPUTS: return count == 1;
         case OP_WALLET_BALANCE_BREAKDOWN: return count == 2;
-        case OP_WALLET_NOSEND: return count >= 5 && count <= 20 + 3 * BENDBSV_MAX_HEADERS;
+        case OP_WALLET_NOSEND: return count >= 3 && count <= 20 + 3 * BENDBSV_MAX_HEADERS;
         default: {
             size_t base = sparse_base(op);
             return base && count >= base && count <= base + 3 * BENDBSV_MAX_HEADERS && (count - base) % 3 == 0;
@@ -117,6 +117,8 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         if (fields[0].len != 1) return false;
         const uint8_t cmd = fields[0].bytes[0];
         if (cmd == BENDBSV_NOSEND_QUOTE) return count == 9;
+        if (cmd == BENDBSV_NOSEND_DESCRIBE_TOKENS)
+            return count == 3 && fields[1].len <= 1 + 64 * 38 && fields[2].len <= BENDBSV_MAX_RECEIPT_BYTES;
         if (cmd != BENDBSV_NOSEND_QUOTE_CALLERS && fields[1].len > BENDBSV_MAX_REPLY_BYTES) return false;
         if (cmd == BENDBSV_NOSEND_ADVANCE || cmd == BENDBSV_NOSEND_CAN_SIGN)
             return count == (cmd == BENDBSV_NOSEND_ADVANCE ? 6u : 5u) && fields[2].len <= BENDBSV_MAX_DATA_BYTES;
@@ -172,9 +174,13 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         } else {
             return false;
         }
-        if ((count - prefix) % 3 != 0 || (count - prefix) / 3 > BENDBSV_MAX_HEADERS ||
+        const size_t extra = (count - prefix) % 3;
+        if (extra && (extra != 1 || (cmd != BENDBSV_NOSEND_PLAN_BATCH && cmd < BENDBSV_NOSEND_PLAN_DELIVERY) ||
+            fields[prefix].len == 8 || fields[prefix].len > 1 + 64 * 74)) return false;
+        if ((count - prefix - extra) / 3 > BENDBSV_MAX_HEADERS ||
             fields[prefix - 4].len != 5) return false;
         const uint8_t *meta = fields[prefix - 4].bytes;
+        prefix += extra;
         if (meta[0] != 0 || meta[1] > 1 || meta[2] > 63 ||
             read_le(meta + 3, 2) > BENDBSV_MAX_SCRIPT_WORK) return false;
         for (size_t i = prefix; i < count; i += 3)

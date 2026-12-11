@@ -880,6 +880,47 @@ function batchList(items, limit, width) {
   return out.finish();
 }
 
+function tokenPoint(point) {
+  if (!isBytes(point?.txid, 32) || !isU32(point.vout)) return null;
+  const row = new Writer();
+  row.raw(point.txid);
+  row.u32(point.vout);
+  return row.finish();
+}
+
+function protectedBatchFields(spv, evidence = []) {
+  if (!Array.isArray(evidence) || evidence.length > 64) return null;
+  const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
+  if (!fields || fields[0][0] !== 0) return null;
+  if (!evidence.length) return fields;
+  const rows = [];
+  for (const item of evidence) {
+    const point = tokenPoint(item?.point);
+    const asset = tokenPoint(item?.asset);
+    if (!point || !asset) return null;
+    rows.push(concatBytes([point, asset]));
+  }
+  fields.splice(4, 0, batchList(rows, 64, 72));
+  return fields;
+}
+
+export function describeProtectedTokens({ beef, points }) {
+  if (!isBytes(beef) || !Array.isArray(points) || points.length > 64) return failed(1);
+  if (beef.length > MAX_RECEIPT_BYTES) return failed(17);
+  const encoded = batchList(points.map(tokenPoint), 64, 36);
+  if (!encoded) return failed(1);
+  const result = callWallet(OP_WALLET_NOSEND, [Uint8Array.of(19), encoded, beef]);
+  if (!result.ok) return result.res;
+  try {
+    const reader = new Reader(result.payload);
+    const outpoint = () => ({ txid: reader.exact(32), vout: reader.u32() });
+    const tokens = points.map(() => ({ point: outpoint(), asset: outpoint(), units: reader.u64() }));
+    return reader.done() ? { status: 'ok', tokens } : runtimeFailed();
+  } catch {
+    return runtimeFailed();
+  }
+}
+
 export function planProtectedBatch(request) {
   const { state, rootRecords, children, requested, beef, spv } = request;
   const clock = protectedClock(request);
@@ -891,8 +932,8 @@ export function planProtectedBatch(request) {
   if (stateBytes.length > MAX_REPLY_BYTES || roots.length > MAX_DATA_BYTES ||
       transactions.length > MAX_RECEIPT_BYTES || beef.length > MAX_RECEIPT_BYTES ||
       spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
-  const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
-  if (!fields || fields[0][0] !== 0) return failed(1);
+  const fields = protectedBatchFields(spv, request.tokenAdmissions);
+  if (!fields) return failed(1);
   return decodeBatchPlan(callWallet(OP_WALLET_NOSEND, [
     Uint8Array.of(10), stateBytes, roots, transactions, ids, beef, ...clock, ...fields,
   ]));
@@ -951,8 +992,8 @@ export function planProtectedDelivery(request) {
   if (graph.error) return graph.error;
   if (transactions.length > MAX_RECEIPT_BYTES || beef.length > MAX_RECEIPT_BYTES ||
       spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
-  const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
-  if (!fields || fields[0][0] !== 0) return failed(1);
+  const fields = protectedBatchFields(spv, request.tokenAdmissions);
+  if (!fields) return failed(1);
   let localFields = [];
   if (local !== undefined) {
     const records = batchList(local?.rootRecords, 16);
@@ -983,8 +1024,8 @@ export function planProtectedChildSigning(request) {
   if (stateBytes.length > MAX_REPLY_BYTES || roots.length > MAX_DATA_BYTES || draftTx.length > MAX_DATA_BYTES ||
       payload.length > MAX_DATA_BYTES || signedParents.length > MAX_RECEIPT_BYTES || beef.length > MAX_RECEIPT_BYTES ||
       spv.canonicalHeaders?.length > MAX_HEADERS || spv.scriptWork > MAX_SCRIPT_WORK) return failed(17);
-  const fields = encodeSparseSpvFields(spv, encodeSpvFields(spv));
-  if (!fields || fields[0][0] !== 0) return failed(1);
+  const fields = protectedBatchFields(spv, request.tokenAdmissions);
+  if (!fields) return failed(1);
   const graph = delivery === undefined ? { fields: [] } : encodeDeliveryGraph(delivery ?? {});
   if (graph.error) return graph.error;
   const result = callWallet(OP_WALLET_NOSEND, [Uint8Array.of(delivery === undefined ? 17 : 18),
