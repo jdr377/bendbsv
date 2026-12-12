@@ -15987,3 +15987,19 @@ law bsv_av1e_brc43_peer_scope:
   for +stored: Perms.Counterparty
   for +peer: Perms.Counterparty
   {WP.protocol_token_matches(Perms.ProtocolToken{2, granted, stored}, 2, requested, peer) == WP.andb(WP.bytes_eq(granted, requested), WP.counterparty_eq(stored, peer)) : Bool}
+
+# BRC-42 line 65. The BRC-77 signer refuses identity-equivalent keys before signing.
+law bsv_av1e_brc42_message_guard:
+  for msg: +List<U32>
+  for root: +List<U32>
+  for peer: +List<U32>
+  for key: +List<U32>
+  for child: +List<U32>
+  {MessagesReal.sign_message.guard(True{}, msg, root, peer, key, child) == Fail{MessagesReal.BadIdentityKey{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}
+
+# Structural equality checkpoint after derivation, with arbitrary payload and metadata.
+law bsv_av1e_brc42_message_equal:
+  for msg: +List<U32>
+  for peer: +List<U32>
+  for key: +List<U32>
+  {MessagesReal.sign_message.child2(msg, [7], peer, key, Done{[7]}) == Fail{MessagesReal.BadIdentityKey{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}

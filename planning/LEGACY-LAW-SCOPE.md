@@ -420,3 +420,5 @@ stub outcome assertions. The triage inventory recomputes these numbers.
 | 2026-12-13 | bsv-av1e.3 | `bsv_av1e_brc43_open_scope` | ADDED | BRC-43 level zero does not require a protocol token at the scope gate. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
 | 2026-12-13 | bsv-av1e.3 | `bsv_av1e_brc43_protocol_scope` | ADDED | BRC-43 level one token matching is independent of the requested peer. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
 | 2026-12-13 | bsv-av1e.3 | `bsv_av1e_brc43_peer_scope` | ADDED | BRC-43 level two token matching requires canonical protocol and peer equality. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-13 | bsv-av1e.8 | `bsv_av1e_brc42_message_guard` | ADDED | Reject identity equality before signing a BRC-77 message for every payload. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-13 | bsv-av1e.8 | `bsv_av1e_brc42_message_equal` | ADDED | Check that equal byte lists after derivation reach the refusal branch, with a short structural witness. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |

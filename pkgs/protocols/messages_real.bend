@@ -682,12 +682,18 @@ def encrypt_encrypted.child_pub2(+plaintext: +List<U32>, +sender_priv: +List<U32
     case Done{child_pub_recip}:
       encrypt_encrypted.shared(plaintext, sender_priv, recipient_pub_sec, key_id, iv, child_priv, child_pub_recip)
 
+# BRC-42 line 65. A valid zero tweak can still select the master.
+def sign_message.guard(identity: Bool, message: +List<U32>, signer_priv: +List<U32>, verifier_env: +List<U32>, key_id: +List<U32>, child_priv: +List<U32>) -> Result<&2, &2, MsgError, SignedEnvelope>:
+  match identity:
+    case True{}: Fail{BadIdentityKey{}}
+    case False{}: sign_message.digest(message, signer_priv, verifier_env, key_id, child_priv)
+
 def sign_message.child2(+message: +List<U32>, +signer_priv: +List<U32>, +verifier_env: +List<U32>, +key_id: +List<U32>, r: Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>) -> Result<&2, &2, MsgError, SignedEnvelope>:
   match r:
     case Fail{e}:
       Fail{brc42_err_to_msg(e)}
-    case Done{child_priv}:
-      sign_message.digest(message, signer_priv, verifier_env, key_id, child_priv)
+    case Done{+child_priv}:
+      sign_message.guard(bytes_eq(signer_priv, child_priv), message, signer_priv, verifier_env, key_id, child_priv)
 
 def verify_signed.invoice(+message: +List<U32>, +digest: +List<U32>, +signer: +List<U32>, +priv: +List<U32>, +key_id: +List<U32>, +signature: +List<U32>, +env: SignedEnvelope) -> Result<&2, &2, MsgError, AuthenticatedSigned>:
   verify_signed.invoice2(message, digest, signer, priv, signature, env, invoice_of(message_signing_prefix(), key_id))

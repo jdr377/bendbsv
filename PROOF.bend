@@ -11400,3 +11400,9 @@ def Laws.bsv_av1e_brc43_protocol_scope(granted, requested, stored, a, b):
 
 def Laws.bsv_av1e_brc43_peer_scope(granted, requested, stored, peer):
   {==}
+
+def Laws.bsv_av1e_brc42_message_guard(msg, root, peer, key, child):
+  {==}
+
+def Laws.bsv_av1e_brc42_message_equal(msg, peer, key):
+  {==}

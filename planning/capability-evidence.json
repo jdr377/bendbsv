@@ -3227,6 +3227,22 @@
               "statement_sha256": "5b18db2af9ef823b87368e9aa94e14ebcf63085a3df005193355d249ed48007f",
               "statement_bytes": 366,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc42_shared_infinity"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc42_message_guard",
+              "scope": "validation",
+              "statement_sha256": "c48982dc3ebfa1d3f687eefc14da68a46f002a7f3fa1e7de786ec880988f4c53",
+              "statement_bytes": 418,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc42_message_guard"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc42_message_equal",
+              "scope": "validation",
+              "statement_sha256": "3fc04408dcdd1cddfaadf1701f0e1262a98c016af961558c7d035afb2131bcaa",
+              "statement_bytes": 278,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc42_message_equal"
             }
           ],
           "assumptions": [
@@ -3488,8 +3504,8 @@
               "type": "law",
               "id": "bsv_av1e_brc43_peer_scope",
               "scope": "validation",
-              "statement_sha256": "09664dfa5b185e94c31bfc87e38b72e20f015fe82bae9ca0d3397ebed47037e2",
-              "statement_bytes": 329,
+              "statement_sha256": "9c8ec4da1c0a0d293763b4b980e881f44f0666268e7f1e3094a1381fdd77701c",
+              "statement_bytes": 415,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc43_peer_scope"
             }
           ],
