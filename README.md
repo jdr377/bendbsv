@@ -11,6 +11,8 @@ BendBSV is a **pure, deterministic protocol core**:
 
 ## Assurance Snapshot
 
+**[Look up a BRC by number and assess its implementation](planning/brc-reviews/README.md)**. Start with the pinned text, then follow the clause reviews to Bend, laws, proofs, fixtures and C/JS consumers. The index distinguishes reviewed requirements from unreviewed catalogue entries.
+
 BendBSV tracks evidence per capability in four separate tiers (**Contract**, **Vectors**, **General proof**, and **Kernel**) and does not make blanket whole-standard conformance claims. See [planning/RELEASE-REVIEW.md](planning/RELEASE-REVIEW.md), [planning/KERNEL-RESULTS.md](planning/KERNEL-RESULTS.md), and [planning/capabilities.json](planning/capabilities.json) for exact per-BRC scope and exclusions.
 
 - **Modules:** 173 Bend modules across 6 core layers (`primitives`, `crypto`, `transactions`, `merkle`, `script`, `wallet`) plus `pkgs/protocols/`.
