@@ -1,5 +1,7 @@
 # BRC-155: Pull-Based Receive Discovery — Spot Check
 
+> Historical review. The [December 12 implementation follow-up](../evidence/brc-p1-bend.md) records the revised behavior, tests and remaining limits.
+
 - **BRC text:** `ReferenceRepos/BRCs/wallet/0155.md`
   (pinned SHA-256 in `planning/brc-coverage.json`:
   `ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc`)

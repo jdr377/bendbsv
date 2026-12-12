@@ -1,5 +1,7 @@
 # BRC-116: Wallet Permissions and Counterparty Trust — Spot Check
 
+> Historical review. The [December 12 implementation follow-up](../evidence/brc-p1-bend.md) records the revised behavior, tests and remaining limits.
+
 - **BRC text:** `ReferenceRepos/BRCs/wallet/0116.md` (1127 lines)
   (pinned SHA-256 in `planning/brc-coverage.json`:
   `bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79`)

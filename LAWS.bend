@@ -15748,3 +15748,54 @@ law bsv_net_header_chain_compare_fork_empty_cand_keeps_current:
   for dec: HeaderChain.ForkDecision
   for ok: {HeaderChain.compare_fork(anc, cur_hs, Nil{}) == Done{dec} : Result<&2, &2, HeaderChain.HeaderChainError, HeaderChain.ForkDecision>}
   {HeaderChainProofs.is_keep_current(dec) == True{} : Bool}
+
+# BRC-32 decimal path profile. No suffix can rescue the first full U32 wrap.
+law bsv_plan_cat_hd_reject_wrap_suffix:
+  for +tail: +List<U32>
+  {Hd.digits_fold(52 <> 50 <> 57 <> 52 <> 57 <> 54 <> 55 <> 50 <> 57 <> 54 <> tail, 0, True{}) == (0, False{}) : (U32 & Bool)}
+
+# BRC-155 discover. A failed verification step leaves every issued address retryable.
+law bsv_plan_cat_receive_discovery_verification_retry:
+  for +state: Rcv.ReceiptState
+  for +index: U64.U64
+  for +op: +List<U32>
+  {Rcv.discover(state, index, op, Rcv.VerificationFailed{}) == state : Rcv.ReceiptState}
+
+# Local delivery policy. Failed verification cannot advance the resume cursor.
+law bsv_plan_cat_receive_discovery_verification_cursor:
+  for +event: Rcv.DeliveredEvent
+  for +state: Rcv.DiscoverySourceState
+  {Rcv.finish_delivery(event, state, Rcv.VerificationFailed{}) == state : Rcv.DiscoverySourceState}
+
+# BRC-155 discover. A failed storage step leaves every issued address retryable.
+law bsv_plan_cat_receive_discovery_storage_retry:
+  for +state: Rcv.ReceiptState
+  for +index: U64.U64
+  for +op: +List<U32>
+  {Rcv.discover(state, index, op, Rcv.PersistenceFailed{}) == state : Rcv.ReceiptState}
+
+# Local delivery policy. Failed storage cannot advance the resume cursor.
+law bsv_plan_cat_receive_discovery_storage_cursor:
+  for +event: Rcv.DeliveredEvent
+  for +state: Rcv.DiscoverySourceState
+  {Rcv.finish_delivery(event, state, Rcv.PersistenceFailed{}) == state : Rcv.DiscoverySourceState}
+
+# BRC-100 seekPermission=false. Missing permission becomes a refusal.
+law bsv_plan_wallet_brc100_permissions_no_seek:
+  for +reason: String
+  {WP.respect_seek(WP.PermitPromptRequired{reason}, Some{False{}}) == WP.PermitDenied{"permission required and seeking disabled"} : WP.WalletDecision}
+
+# BRC-100 dispatch. Refusal preserves the wallet and emits no events.
+law bsv_plan_wallet_brc100_engine_denied_no_effect:
+  for +priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  for +view: Spv.ChainView
+  for +policy: SpvPackage.PackagePolicy
+  for +pd: Maybe<&2, Interface100.ActionDraftContext>
+  for +orows: +List<WQ.OutputRow>
+  for +arows: +List<WQ.ActionRow>
+  for +reason: String
+  for +req: Interface100.Request
+  {Interface100.execute_engine.dispatch(Interface100.WalletEngineContext{priv, iv, st, view, policy, pd, orows, arows, WP.PermitDenied{reason}}, req)
+    == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_PERMISSION_DENIED", "permission refused", None{}}}, Nil{}} : Interface100.EngineOutcome}

@@ -1,15 +1,15 @@
 # Interface100 fixtures (bsv-plan-wallet-methods)
 
-Retained 106-lane corpus for the BRC-100 method schemas and validators in
+Retained BRC-100 method schema, validation and engine fixtures for
 `pkgs/wallet/interface100.bend`, executed by `conformance/interface100_driver.mjs`
 via `scripts/verify.ps1` step [9/9] (ESM artifact compiled fresh from the
 bend-2.0.40 toolchain on every gate run).
 
-- `fixtures.jsonl` -- 106 lanes (committed)
+- `fixtures.jsonl` contains the baseline validator lanes plus the generated engine lanes.
 - `generate_interface100_fixtures.py` -- deterministic regeneration driver
 - Coverage description and honest limits: `planning/evidence/interface100-coverage.md`
 
-## Lanes by group
+## Baseline lanes by group
 
 | Group | Lanes | What is exercised |
 |---|---|---|
@@ -27,6 +27,7 @@ Plus 5 cross-cutting lanes: `host_call` (all methods return RespUnsupported),
 
 ```
 python conformance/fixtures/interface100/generate_interface100_fixtures.py
+python conformance/fixtures/interface100/generate_engine_fixtures.py
 ```
 
 No randomness; pinned public keys and a verified canonical DER signature
@@ -46,8 +47,11 @@ byte).
 
 ## Honest limits
 
-- Execution of any method (keys, signing, network, wallet state) is out of
-  scope by design; `host_call` always returns `RespUnsupported{...}`.
+- `execute_engine` accepts a trusted per-call decision. `execute_with_policy`
+  checks grants against validated arguments, including the actual signed draft.
+  The driver runs these paths in the compiled Bend ESM artifact. The host
+  authenticates the origin and persists results. Certificate proof generation
+  and network operations remain unsupported by the pure dispatcher.
 - The binary ABI codec is not implemented (see the coverage doc).
 - Fixture values were produced by hand/pinned vectors, not by a fuzzer; the
   strictness direction is rejection, and every expected class was verified by

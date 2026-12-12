@@ -170,7 +170,7 @@ def ask_admin(+tokens: +List<P.Token>) -> P.AskInput:
   P.AskInput{b_app(), P.ProtocolRequest{protocol_l2_pm(), cr_pact()}, P.RequirePact{}, True{}, False{}, tokens, 2000n, Nil{}, Nil{}}
 
 def ask_pact_with_token(+tokens: +List<P.Token>) -> P.AskInput:
-  P.AskInput{b_app(), P.ProtocolRequest{protocol_l2_pm(), cr_pact()}, P.RequirePact{}, False{}, False{}, tokens, 2000n, Nil{}, Con{protocol_l2_pm(), Con{protocol_l2_escrow(), Nil{}}}}
+  P.AskInput{b_app(), P.ProtocolRequest{protocol_l2_pm(), cr_pact()}, P.RequirePact{}, False{}, False{}, tokens, 2000n, Nil{}, Con{protocol_l2_pm(), Nil{}}}
 
 def ask_pact_no_token(+tokens: +List<P.Token>) -> P.AskInput:
   P.AskInput{b_app(), P.ProtocolRequest{protocol_l2_pm(), cr_pact()}, P.RequirePact{}, False{}, False{}, tokens, 2000n, Nil{}, Con{protocol_l2_pm(), Con{protocol_l2_escrow(), Nil{}}}}
@@ -211,10 +211,10 @@ def ask_expired_token(+tokens: +List<P.Token>) -> P.AskInput:
   P.AskInput{b_app(), P.ProtocolRequest{protocol_l2_pm(), cr_pact()}, P.RequirePact{}, False{}, False{}, tokens, 2000n, Nil{}, Con{protocol_l2_pm(), Con{protocol_l2_escrow(), Nil{}}}}
 
 def ask_equal_now_token(+tokens: +List<P.Token>) -> P.AskInput:
-  P.AskInput{b_app(), P.ProtocolRequest{protocol_l2_pm(), cr_pact()}, P.RequirePact{}, False{}, False{}, tokens, 2000n, Nil{}, Con{protocol_l2_pm(), Con{protocol_l2_escrow(), Nil{}}}}
+  P.AskInput{b_app(), P.ProtocolRequest{protocol_l2_pm(), cr_pact()}, P.RequirePact{}, False{}, False{}, tokens, 2000n, Nil{}, Con{protocol_l2_pm(), Nil{}}}
 
 def ask_never_token(+tokens: +List<P.Token>) -> P.AskInput:
-  P.AskInput{b_app(), P.ProtocolRequest{protocol_l2_pm(), cr_pact()}, P.RequirePact{}, False{}, False{}, tokens, 2000n, Nil{}, Con{protocol_l2_pm(), Con{protocol_l2_escrow(), Nil{}}}}
+  P.AskInput{b_app(), P.ProtocolRequest{protocol_l2_pm(), cr_pact()}, P.RequirePact{}, False{}, False{}, tokens, 2000n, Nil{}, Con{protocol_l2_pm(), Nil{}}}
 
 def ask_wrong_originator(+tokens: +List<P.Token>) -> P.AskInput:
   P.AskInput{b_app(), P.ProtocolRequest{protocol_l2_pm(), cr_pact()}, P.RequirePact{}, False{}, False{}, tokens, 2000n, Nil{}, Con{protocol_l2_pm(), Con{protocol_l2_escrow(), Nil{}}}}

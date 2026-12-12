@@ -28,17 +28,17 @@ exactly one of:
 
 | Clause | Assignment | Notes |
 |---|---|---|
-| §Data model: `State = { nextIndex, entries[] }`, `Entry` carries `index`, `address`, `keyID`, `createdAt`, `status`, `seen[]` | GAP | The state-entry model belongs to the wallet engine; this boundary models the *cursor* over supplied source records (`DiscoverySourceState{source_id, generation, next_cursor, seen_outpoints}`), not entry persistence. |
-| §Data model: `seen[]` internalized outpoint dedup | IMPLEMENTED | `seen_outpoints` is the supplied snapshot; `member_bytes` is the dedup check; frontier duplicates are skipped; fixtures `event-duplicate-at-frontier`, `resume-frontier-duplicate`. |
-| §Operations `discover` (internalize exactly once per outpoint) | IMPLEMENTED (decision) | The decision path that internalize gates on is implemented; the internalize call itself is an adapter port — `internalize_availability()` = `ReceiveDiscoveryUnavailable{}`. |
+| Data model | PARTIAL | `ReceiptState{next_index, entries}` projects the index, active flag and seen outpoints. Address, key ID, timestamps and other metadata stay with the host. |
+| Per-address deduplication | IMPLEMENTED | `can_discover` requires an active issued entry and an unseen canonical outpoint. |
+| `discover` | IMPLEMENTED for supplied ingestion outcomes | `discover` adds a receipt only on `InternalizedDurably`. Failed verification and failed persistence both preserve the snapshot. |
 | §Operations `recover()` full-range rebuild at restart | ADAPTER | Recovery is a persistence boundary; the accept/skip/reject rules the engine runs per event are what this module checks. |
-| §Durability (resume at stored cursor) | IMPLEMENTED | The `next_cursor` invariant: an event behind the cursor is rejected; a replay after restart is rejected behind the frontier; fixtures `resume-after-crash-replay`, `resume-frontier-duplicate`. |
-| §Durability (idempotency per outpoint) | IMPLEMENTED | `decide_delivery` + `seen_outpoints`; see above. |
+| Local transport cursor | LOCAL POLICY | `decide_delivery` returns a pending event. `finish_delivery` rechecks it against the latest snapshot before advancing. This cursor is independent of BRC-155 nextIndex. |
+| Durability | ADAPTER | The host serializes mutations, verifies receipts and commits idempotently by outpoint before reporting success. |
 | Generation rotation (recover with force) | ADAPTER / AMBIGUITY | The generation mismatch rules (older rejected, unknown rejected) are implemented; rotation itself is a host-driven flow; fixture `event-old-generation`, `event-unknown-generation`. |
 | Source binding | IMPLEMENTED | `source_id` mismatch rejected; fixture `event-source-mismatch`. |
 | Gaps in cursor sequence | IMPLEMENTED (permissive) | Non-contiguous cursors are accept-valid at this boundary (`event-gap-allowed`); the BRC does not require cursor contiguity. |
 | `deepScan` / `prune` / `expiresAt` | ADAPTER | Scanning, staleness and expiry handling are adapter duties; the BRC's caller behavior is not this boundary. |
-| `unsee` (reorg reversal) | ADAPTER / GAP | Reorg handling is engine behavior; not implemented here. |
+| `unsee` | IMPLEMENTED for supplied index and outpoint | Only that address loses its mark. The engine must detect the reorg and invalidate the prior credit. |
 | `internalize` verifies BEEF + SPV rules | ADAPTER | `internalize_availability()` = `ReceiveDiscoveryUnavailable{}`; verification is never re-computed. |
 | `scan` (untrusted hint) | ADAPTER | `scan_availability()` = `ReceiveDiscoveryUnavailable{}`. |
 | `derive(index)` / `deepScanRange()` / `snapshot()` / `counter()` | DEPENDENCY | Derivation is the BRC-42/43 family (wallet backend); not this boundary. |
@@ -69,13 +69,13 @@ exactly one of:
 ## Remaining assumptions (explicit)
 
 1. The source identity `source_id` is opaque bytes; derivation from the identity key is the backend's business.
-2. `accepting` an event does NOT broadcast, internalize, or persist anything; the caller commits the cursor bump only after its own `internalize` succeeds.
-3. `next_cursor` is a monotone cursor; equality points are the "frontier", and only there can a duplicate exist.
+2. Admission is internal and pure. The event contains no proposed state. Only a durable engine outcome permits acknowledgement.
+3. `next_cursor` is local transport state. Same-outpoint deliveries at or beyond the frontier are skipped if already acknowledged.
 4. Generation rotation is rejected outright (not resurrected); callers must reload the state under a fresh generation before accepting events from it.
-5. No replay-protection for reorged deposits (BRC-155 `unsee()`); re-deliveries after a reorg land as fresh events from the same cursor and are skipped as duplicates as long as the outpoint is retained in `seen_outpoints`.
+5. `unsee` reverses a BRC-155 receipt mark. A cursor-based host must separately handle stream rewinds or deliver a new event after a reorg.
 6. Gaps in the sequence are preserved (not back-filled, not rejected).
-7. A crash-replay of an accepted event can never re-internalize (cursor has moved forward); a duplicate at the frontier is idempotently skipped.
-8. This boundary does not implement pruning or the entry lifecycle; tracked entries live in the engine.
+7. A crash before the seen mark is durable may replay an outpoint. The wallet engine must make repeated internalization idempotent.
+8. The compiled cases in `conformance/fixtures/receive-discovery/byte_boundaries.mjs` exercise the transitions. JS wallet-kit discovery and native scanning remain separate adapter paths.
 
 ## Wallet input evidence
 

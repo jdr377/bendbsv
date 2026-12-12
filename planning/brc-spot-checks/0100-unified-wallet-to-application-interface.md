@@ -1,5 +1,7 @@
 # BRC-100: Unified Wallet-to-Application Interface — Spot Check
 
+> Historical review. The [December 12 implementation follow-up](../evidence/brc-p1-bend.md) records the revised behavior, tests and remaining limits.
+
 - **BRC text:** `ReferenceRepos/BRCs/wallet/0100.md` (2,721 lines)
   (pinned SHA-256 in `planning/brc-coverage.json`:
   `103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6`)

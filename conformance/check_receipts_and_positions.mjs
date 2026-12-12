@@ -114,9 +114,9 @@ const suites = {
   features: { cases: featureBoundaryCases, controls: ['features-registry-publisher-nonbyte'], count: 3 },
   labels: { cases: labelBoundaryCases, controls: ['labels-brc114-exact-endpoints', 'labels-id-nonbyte'], count: 9 },
   modules: { cases: moduleBoundaryCases, controls: ['modules-extension-nonbyte'], count: 2 },
-  permissions: { cases: permissionBoundaryCases, controls: ['permissions-admin-field-nonbyte'], count: 5 },
+  permissions: { cases: permissionBoundaryCases, controls: ['permissions-admin-field-nonbyte', 'permissions-incomplete-pact', 'permissions-monthly-over', 'permissions-denied-peer-level-one'], count: 14 },
   prompt_errors: { cases: promptBoundaryCases, controls: ['prompt-errors-extension-nonbyte'], count: 3 },
-  receive_discovery: { cases: receiveDiscoveryBoundaryCases, controls: ['receive-discovery-nonbyte-outpoint'], count: 3 },
+  receive_discovery: { cases: receiveDiscoveryBoundaryCases, controls: ['receive-discovery-nonbyte-outpoint', 'delivery-storage-failure', 'discovery-retry-credit-once', 'discovery-replay', 'discovery-rediscover'], count: 20 },
   substrates: { cases: substrateBoundaryCases, controls: ['substrates-surrogate-echo'], count: 3 },
   wallet_assets: { cases: walletAssetBoundaryCases, controls: ['wallet-assets-profile-nonbyte'], count: 5 },
   wallet_discovery: { cases: walletDiscoveryBoundaryCases, controls: ['wallet-discovery-browser-origin-nonbyte'], count: 6 },
@@ -157,7 +157,7 @@ const suites = {
     cases: (bend, api) => [...linkedDerivationCases(bend, api), ...badPrivacyCases(bend, api)],
     controls: ['brc84-linked-public', 'brc86-valid'], count: 18,
   },
-  wallet_crypto: { cases: walletCryptoCases, controls: ['brc2-published-encrypt', 'brc3-published-verify'], count: 15 },
+  wallet_crypto: { cases: walletCryptoCases, controls: ['brc2-published-encrypt', 'brc3-published-verify', 'brc3-no-seek'], count: 16 },
   legacy_auth: {
     cases: legacyAuthCases,
     controls: [

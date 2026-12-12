@@ -368,7 +368,7 @@ def method_kind(+m: Methods.Method) -> OpKind:
     case Methods.ListActions{}:
       SpendKind{}
     case Methods.InternalizeAction{}:
-      SpendKind{}
+      BasketKind{}
     case Methods.ListOutputs{}:
       BasketKind{}
     case Methods.RelinquishOutput{}:
@@ -534,7 +534,7 @@ def spending_allowed_checked(+authorized: U64.U64, +prior_spent: Result<&2, &2, 
 # ==============================================================================
 
 def token_live(+t: Perms.Token, now: Nat) -> Bool:
-  Perms.notb(Perms.token_expired(t, now))
+  Perms.token_valid(t, now)
 
 def is_level_2(+level: U32) -> Bool:
   U32.is_eq(level, 2)
@@ -623,7 +623,7 @@ def grant_live(+g: WalletGrant, now: Nat) -> Bool:
       andb(notb(revoked), token_live(token, now))
 
 def scope_matches_live2(+token_originator: +List<U32>, expiry: Nat, +scope: Perms.TokenScope, +op: OperationScope, now: Nat, +requesting_originator: +List<U32>, +prior_spent: Result<&2, &2, U64.AmountError, U64.U64>) -> Bool:
-  andb(bytes_eq(token_originator, requesting_originator), andb(Perms.notb(Perms.token_expired(Perms.Token{token_originator, expiry, scope}, now)), scope_matches_scope(token_originator, scope, op, prior_spent)))
+  andb(bytes_eq(token_originator, requesting_originator), andb(Perms.token_valid(Perms.Token{token_originator, expiry, scope}, now), scope_matches_scope(token_originator, scope, op, prior_spent)))
 
 def scope_matches_live(+token: Perms.Token, +op: OperationScope, now: Nat, +requesting_originator: +List<U32>, +prior_spent: Result<&2, &2, U64.AmountError, U64.U64>) -> Bool:
   match token:
@@ -1030,6 +1030,59 @@ def apply_wallet_perm_step(+originator: +List<U32>, +op: OperationScope, +ledger
       WalletPermitResult{PermitPromptRequired{reason}, ledger}
     case PermitUnknownExtension{reason}:
       WalletPermitResult{PermitUnknownExtension{reason}, ledger}
+
+# BRC-100 caller preference, distinct from a BRC-116 wallet policy
+# disabling an entire permission category. It can suppress a prompt only.
+def respect_seek(+decision: WalletDecision, seek: Maybe<&2, Bool>) -> WalletDecision:
+  match decision seek:
+    case PermitPromptRequired{_} Some{False{}}:
+      PermitDenied{"permission required and seeking disabled"}
+    case _ _:
+      decision
+
+# Host inputs for one authenticated call. Supply only fresh prompt outcomes
+# for this call, the current calendar month's ledger, and the applicable
+# manifest peer protocols. The host serializes commits with wallet state.
+type RequestPolicy is Data:
+  RequestPolicy{originator: +List<U32>, grants: +List<WalletGrant>, events: +List<ApprovalEvent>, now: Nat, registry: +List<Modulos.RegistryEntry>, spent_ledger: +List<OriginatorSpend>, pact_set: +List<Perms.ProtocolId>}
+
+def usable_tokens(grants: +List<WalletGrant>) -> +List<Perms.Token>:
+  match grants:
+    case Nil{}: []
+    case WalletGrant{t, False{}} <> tail: Con{t, usable_tokens(tail)}
+    case _ <> tail: usable_tokens(tail)
+
+def missing_pact(origin: +List<U32>, op: OperationScope, grants: +List<WalletGrant>, now: Nat, ids: +List<Perms.ProtocolId>) -> Bool:
+  match op:
+    case CryptoOp{id, cp}:
+      Perms.pact_missing(origin, Perms.ProtocolRequest{id, cp}, Perms.RequirePact{}, usable_tokens(grants), now, ids)
+    case _:
+      False{}
+
+def require_pact(+decision: WalletDecision, missing: Bool) -> WalletDecision:
+  match decision missing:
+    case PermitAuthorized{_} True{}: PermitPromptRequired{"pact_needed"}
+    case PermitPromptRequired{_} True{}: PermitPromptRequired{"pact_needed"}
+    case _ _: decision
+
+def resource_reserved(op: OperationScope) -> Bool:
+  match op:
+    case BasketOp{+basket}:
+      Perms.bytes_starts_with(basket, [97, 100, 109, 105, 110]) || Perms.bytes_starts_with(basket, [112, 32])
+    case CryptoOp{id, _}:
+      Perms.admin_reserved_protocol(id)
+    case _: False{}
+
+def request_guard(invalid: Bool, decision: WalletDecision) -> WalletDecision:
+  match invalid:
+    case True{}: PermitDenied{"missing origin or reserved resource"}
+    case False{}: decision
+
+def decide_request(policy: RequestPolicy, method: Methods.Method, +op: OperationScope) -> WalletDecision:
+  match policy:
+    case RequestPolicy{+origin, +grants, events, +now, registry, ledger, ids}:
+      request_guard(bytes_eq(origin, []) || resource_reserved(op),
+        require_pact(decide_wallet_perm(WalletPermitInput{origin, method, op, grants, events, now, registry, ledger}), missing_pact(origin, op, grants, now, ids)))
 
 def apply_wallet_perm(+input: WalletPermitInput) -> WalletPermitResult:
   match input:

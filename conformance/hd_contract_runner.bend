@@ -328,6 +328,14 @@ def pick_verdicts(+cap: String) -> String:
       components_of(Hd.parse_path("m/44'/0'/0'/0/0"))
     case "hd-path-hardened-boundary-ok":
       components_of(Hd.parse_path("m/2147483647'"))
+    case "hd-path-zero-and-limit":
+      components_of(Hd.parse_path("m/0/0'/2147483647/2147483647'"))
+    case "hd-path-wrap":
+      components_of(Hd.parse_path("m/4294967296"))
+    case "hd-path-wrap-hardened":
+      components_of(Hd.parse_path("m/4294967296'"))
+    case "hd-path-oversized":
+      components_of(Hd.parse_path("m/1/99999999999999999999999999999/0"))
     case "hd-path-index-too-big-reject":
       components_of(Hd.parse_path("m/2147483648"))
     case "hd-path-empty-component-reject":

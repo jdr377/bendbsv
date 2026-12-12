@@ -165,8 +165,8 @@ def p2pkh_unlock(priv, inputs, outputs, idx, source) -> bytes:
     return push(sig) + push(sec(priv))
 
 
-def bump_single(mined_tx: bytes, sibling: bytes) -> bytes:
-    return compact(1000) + bytes([1, 2, 0, 2]) + dsha(mined_tx) + bytes([1, 0]) + sibling
+def bump_single(mined_tx: bytes, sibling: bytes, height=1000) -> bytes:
+    return compact(height) + bytes([1, 2, 0, 2]) + dsha(mined_tx) + bytes([1, 0]) + sibling
 
 
 def mine_header(root: bytes, valid_pow: bool) -> bytes:
@@ -180,9 +180,9 @@ def mine_header(root: bytes, valid_pow: bool) -> bytes:
     raise AssertionError("header search failed")
 
 
-def beef_v2(mined_tx: bytes, unmined, sibling: bytes) -> bytes:
+def beef_v2(mined_tx: bytes, unmined, sibling: bytes, height=1000) -> bytes:
     recs = [b"\x01\x00" + mined_tx] + [b"\x00" + tx for tx in unmined]
-    return bytes([2, 0, 190, 239, 1]) + bump_single(mined_tx, sibling) + compact(len(recs)) + b"".join(recs)
+    return bytes([2, 0, 190, 239, 1]) + bump_single(mined_tx, sibling, height) + compact(len(recs)) + b"".join(recs)
 
 
 def atomic_beef(beef_bytes: bytes, subject_tx: bytes) -> bytes:
@@ -245,7 +245,7 @@ def list_out_req(basket: str, tags=None):
 
 def main():
     fx_path = Path(__file__).resolve().parent / "fixtures.jsonl"
-    existing = [json.loads(l) for l in fx_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    existing = [json.loads(l) for l in fx_path.read_text(encoding="utf-8").split("\n") if l.strip()]
     base = [o for o in existing if not o["id"].startswith("engine-")]
 
     added = []
@@ -670,8 +670,96 @@ def main():
     # 11. Host-only method through execute_engine remains RespUnsupported
     add("engine-host-only-getheight-unsupported", "status", "engine_call", {"$": "ReqGetHeight"}, "unsupported", ctx={})
 
+    # Pinned BRC-100 seekPermission and BRC-116 §§3–5. Policy records
+    # are host inputs. Derivation and all decisions run in the Bend engine.
+    origin = list(b"wallet.example")
+    peer = {"$": "CpKey", "key": list(bytes.fromhex(bob_pub_hex))}
+    def protocol(level, name):
+        return {"$": "ProtocolId", "level": level, "name": list(name.encode())}
+    def grant(scope, who=origin, revoked=False):
+        return {"$": "WalletGrant", "revoked": revoked,
+                "token": {"$": "Token", "originator": who, "expiry": 0, "scope": scope}}
+    def token(level=2, cp=peer, name="secure chat"):
+        return {"$": "ProtocolToken", "level": level, "name": list(name.encode()), "counterparty": cp}
+    def policy(grants, pact=None, events=None):
+        return {"$": "RequestPolicy", "originator": origin, "grants": grants,
+                "events": events or [], "now": 10, "registry": [], "spent_ledger": [], "pact_set": pact or []}
+    def lane(name, group, req, auth, want, ctx):
+        add("engine-policy-" + name, group, "engine_policy", req, want, ctx=ctx, policy=auth)
+    denied = "PermitDenied/error:ERR_PERMISSION_DENIED"
+    prompt = "PermitPromptRequired/error:ERR_PERMISSION_REQUIRED"
+    ctx = {"identity_priv_hex": alice_priv_hex}
+    pub = mk_gpk_req(False)
+    lane("missing-default", "crypto", pub, policy([]), prompt, ctx)
+    pub = mk_gpk_req(False)
+    pub["args"]["seekPermission"] = {"$": "Some", "value": False}
+    lane("no-seek", "crypto", pub, policy([]), denied, ctx)
+    lane("wrong-origin", "crypto", pub, policy([grant(token(), list(b"other.example"))]), denied, ctx)
+    lane("wrong-peer", "crypto", pub, policy([grant(token(cp={"$": "CpSelf"}))]), denied, ctx)
+    lane("level2", "crypto", pub, policy([grant(token())]), "PermitAuthorized/pubkey:" + want_cp_pub, ctx)
+    op = {"$": "CryptoOp", "protocol_id": protocol(2, "secure chat"), "counterparty": peer}
+    refusal = {"$": "ApprovalEvent", "originator": origin, "approved": False, "op": op, "nonce": [1]}
+    lane("explicit-refusal", "crypto", pub, policy([grant(token())], events=[refusal]), denied, ctx)
+    add("engine-denied-before-crypto", "crypto", "engine_call", pub,
+        "error:ERR_PERMISSION_DENIED", ctx=dict(ctx, perm="denied"))
+    pact = [protocol(2, "secure chat"), protocol(2, "escrow")]
+    lane("partial-pact", "crypto", pub, policy([grant(token())], pact), denied, ctx)
+    escrow = token(name="escrow")
+    lane("revoked-pact", "crypto", pub, policy([grant(token()), grant(escrow, revoked=True)], pact), denied, ctx)
+    lane("complete-pact", "crypto", pub, policy([grant(token()), grant(escrow)], pact),
+         "PermitAuthorized/pubkey:" + want_cp_pub, ctx)
+    one = mk_gpk_req(False)
+    one["args"]["protocolID"]["value"] = wp(1, "secure chat")
+    want_one = brc42_child_pub(alice_priv, bob_priv, b"1-secure chat-k1", False).hex()
+    lane("level1", "crypto", one, policy([grant(token(1, {"$": "CpSelf"}))], pact),
+         "PermitAuthorized/pubkey:" + want_one, ctx)
+    query = list_out_req("savings")
+    query["args"]["seekPermission"] = {"$": "Some", "value": False}
+    lane("basket-denied", "outputs", query, policy([]), denied, {"output_rows": mixed_rows})
+    lane("basket-authorized", "outputs", query, policy([grant({"$": "BasketToken", "basket": list(b"savings")})]),
+         f"PermitAuthorized/outputs:1:[{txa}.0:1200:true]", {"output_rows": mixed_rows})
+    proof = next(f["input"] for f in base if f["id"] == "certificates-prove-valid")
+    args = proof["args"]
+    cert = {"$": "CertificateFieldsToken", "cert_type": list(base64.b64decode(args["certificate"]["certType"]["value"])),
+            "verifier": list(bytes.fromhex(args["verifier"])), "granted_fields": [list(b"fieldOne")]}
+    lane("cert-wrong-field", "certificates", proof, policy([grant(dict(cert, granted_fields=[]))]), prompt, {})
+    lane("cert-scoped-host", "certificates", proof, policy([grant(cert)]), "PermitAuthorized/unsupported", {})
+    internalize = mk_int_req(suff_b64)
+    internalize["args"]["seekPermission"] = {"$": "Some", "value": False}
+    add("engine-internalize-refused", "actions", "engine_call", internalize,
+        "error:ERR_PERMISSION_DENIED", ctx={"perm": "prompt"})
+    # Two independent 5000-satoshi funded drafts in one month. Verify
+    # exact-limit success, one-satoshi overflow, and failure rollback.
+    second_tx = raw_tx([(bytes(32), 0xFFFFFFFF, bytes.fromhex("0102"), 0xFFFFFFFF)], [fund_out0])
+    second_id = dsha(second_tx)
+    second_hdr = mine_header(dsha(second_id + sibling), True)
+    second_in = [(second_id, 0, b"", 0xFFFFFFFF)]
+    second = dict(d2, draft_tx_hex=raw_tx(second_in, tx1_out).hex(),
+                  source_txs_hex=[{"txid_hex": second_id.hex(), "tx_hex": second_tx.hex()}],
+                  reserved=[{"txid_hex": second_id.hex(), "vout": 0}])
+    payment1 = dict(chain_view=chain_view, draft=d1, beef=list(fund_beef), unlock=unlock_ok.hex())
+    payment2 = dict(chain_view=dict(height=1001, anchor_hex=dsha(second_hdr).hex(), headers_hex=[second_hdr.hex()]),
+                    draft=second, beef=list(beef_v2(second_tx, [], sibling, height=1001)),
+                    unlock=p2pkh_unlock(k_spend, second_in, tx1_out, 0, fund_out0).hex())
+    for label, cap, payments, expected in [
+        ("cap-exact", 10000, [payment1, payment2], "signed,signed/5000,5000"),
+        ("cap-over", 9999, [payment1, payment2], "signed,ERR_PERMISSION_REQUIRED/5000"),
+        ("failed-sign", 5000, [dict(payment1, unlock=unlock_bad.hex())], "ERR_SIGN_ACTION/"),
+    ]:
+        auth = policy([grant({"$": "SpendingToken", "authorized_satoshis": {"$": "U64", "lo": cap, "hi": 0}})])
+        add("engine-policy-" + label, "actions", "engine_allowance", payments, expected, policy=auth)
+
+    history = next(f for f in added if f["id"] == "engine-queries-list-actions-filtered")
+    for access, expected in [("admin label apply pay", prompt), ("admin label list pay", "PermitAuthorized/" + history["expected"]["value"]),
+                             ("action label pay", "PermitAuthorized/" + history["expected"]["value"])]:
+        lane("history-" + access.replace(" ", "-"), "actions", history["input"],
+             policy([grant(token(1, {"$": "CpSelf"}, access))]), expected, history["ctx"])
+    for fid in ["engine-brc2-official-decrypt-vector", "engine-brc2-official-verify-hmac-vector", "engine-brc3-official-verify-vector"]:
+        original = next(f for f in added if f["id"] == fid)
+        add(fid + "-denied", "crypto", "engine_call", original["input"],
+            "error:ERR_PERMISSION_DENIED", ctx=dict(original["ctx"], perm="denied"))
     merged = base + added
-    fx_path.write_text("\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in merged) + "\n", encoding="utf-8")
+    fx_path.write_text("\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in merged) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(merged)} fixtures ({len(base)} baseline + {len(added)} engine) to {fx_path}")
 
 

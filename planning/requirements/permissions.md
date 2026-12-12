@@ -51,18 +51,18 @@ assigned to exactly one of:
 ### §4.1 Protocol permissions
 | Clause | Assignment | Notes |
 |---|---|---|
-| `protocolID` = `[securityLevel, name]`; Level 1 app-scoped; Level 2 counterparty-specific | IMPLEMENTED | Exactly the `ProtocolId{level, name}` record shape. |
+| Level 1 app scope and Level 2 peer scope | IMPLEMENTED | Both token matchers use origin, level and name. Only Level 2 binds the counterparty. |
 | `counterparty` REQUIRED for L2; `self`/`anyone`/33B key | IMPLEMENTED | Typed `Counterparty`; `CpKey{key}` compared bytewise (`bytes_eq`). |
-| Level 0 = open, never a permission check | GAP | No Level 0 branch; recorded. |
+| Level 0 open usage | IMPLEMENTED | No protocol token required. Reserved namespaces remain protected. |
 | Grants should be non-expiring; finite expiry is opt-in | AMBIGUITY | Expiry is compared against supplied `now`; `expiry == 0` means never. |
 | DPACP tokens MUST NOT be created for Level 0 | ADAPTER | Token creation is a host duty; recorded. |
 
 ### §4.2 Spending permissions
 | Clause | Assignment | Notes |
 |---|---|---|
-| `satoshis` is the amount for the current transaction | GAP / AMBIGUITY | A DSAP token is modeled as `SpendingToken{authorized_satoshis}`; the *monthly cap* lives outside the decision table. |
-| DSAP tokens never expire | IMPLEMENTED (validity rule) | `expiry == 0` → never; all others compared against `now`. |
-| Monthly tracking is calendar-month basis | ADAPTER | Calendar evaluation is a host duty; never computed here. |
+| Standing spending limit | IMPLEMENTED | The standalone token matcher takes the cumulative amount. The wallet engine computes the total from the requested debit and prior ledger with checked U64 addition. |
+| DSAP tokens never expire | IMPLEMENTED | A standing spending token with nonzero expiry cannot authorize a spend. |
+| Calendar-month tracking | ADAPTER and BEND | Host supplies the current month's ledger. Bend totals the originator's entries and records successful signing. |
 
 ### §4.3 Basket permissions
 | Clause | Assignment | Notes |
@@ -84,8 +84,8 @@ assigned to exactly one of:
 | PACT applies exclusively to Level 2 protocols | IMPLEMENTED | `pact_set` is consulted only for `ProtocolRequest{level == 2, …}`; Level 1 short-circuits to `individual`. |
 | PACT operates per (originator, counterparty) pair; no cross-app transfer | IMPLEMENTED | Token matching includes originator + counterparty; whitelist is scoped by pair. |
 | Manifest `metanet.counterpartyPermissions` declares the relevant L2 set | IMPLEMENTED (shape) | `AskInput.pact_set` carries exactly this set as supplied data; manifest JSON refused. |
-| Any request in the set with no token enables a PACT re-prompt | IMPLEMENTED | `decide_pact_protocol*` chain: `pact_needed` only when `in_set && RequirePact{}`. |
-| Counterparty denial is possible regardless of tokens | IMPLEMENTED | `PactDeny{}` short-circuits before token matching. |
+| Full supplied PACT set | IMPLEMENTED | The covered external peer needs all applicable Level 2 grants. An incomplete set routes to a PACT prompt unless an explicit trusted exception applies. |
+| Counterparty denial | IMPLEMENTED | `PactDeny` refuses external Level 2 requests before token matching. It does not override unrelated Level 1 grants. |
 | `self`/`anyone` are not whitelist targets | IMPLEMENTED | `WhitelistEntry{counterparty}` is caller-tagged; the `self`/`anyone` distinction lives in the typed record. |
 
 ## BRC-116 §6 — Permission request flow

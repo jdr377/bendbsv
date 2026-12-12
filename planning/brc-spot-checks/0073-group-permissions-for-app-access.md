@@ -1,5 +1,7 @@
 # BRC-73: Group Permissions for App Access — Spot Check
 
+> Historical review. The [December 12 implementation follow-up](../evidence/brc-p1-bend.md) records the revised behavior, tests and remaining limits.
+
 - **BRC text:** `ReferenceRepos/BRCs/wallet/0073.md`
   (194 lines; pinned SHA-256 in `planning/brc-coverage.json`:
   `133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1`), repeated 110, 194.)

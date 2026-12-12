@@ -1,5 +1,7 @@
 # BRC-32: BIP32 Key Derivation Scheme — Spot Check
 
+> Historical review. The [December 12 implementation follow-up](../evidence/brc-p1-bend.md) records the revised behavior, tests and remaining limits.
+
 - **BRC text:** `ReferenceRepos/BRCs/key-derivation/0032.md`
   (55-line narrative incorporating BIP32 by name; pinned SHA-256 in
   `planning/brc-coverage.json`: `c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc`)

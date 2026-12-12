@@ -284,10 +284,18 @@ def scope_level_eq.certificate_fields(+kind: RequestKind, +cert_type: +List<U32>
     case _:
       False{}
 
+# BRC-116 §4.2. In this stateless token matcher the amount must be the
+# current month's cumulative total including the new request. The wallet
+# engine adds the originator's prior spend with checked U64 arithmetic.
+def within_allowance(cmp: Cmp) -> Bool:
+  match cmp:
+    case GT{}: False{}
+    case _: True{}
+
 def scope_level_eq.spending(+kind: RequestKind, monthly: U64.U64) -> Bool:
   match kind:
     case SpendingRequest{satoshis}:
-      u64_eq(monthly, satoshis)
+      within_allowance(U64.cmp_u64(satoshis, monthly))
     case _:
       False{}
 
@@ -296,10 +304,10 @@ def name_eq(+id: ProtocolId, +name: +List<U32>) -> Bool:
     case ProtocolId{_, n}:
       bytes_eq(n, name)
 
-def scope_level_eq.protocol(+kind: RequestKind, level: U32, +name: +List<U32>, +counterparty: Counterparty) -> Bool:
+def scope_level_eq.protocol(+kind: RequestKind, +level: U32, +name: +List<U32>, +counterparty: Counterparty) -> Bool:
   match kind:
     case ProtocolRequest{protocol_id, req_crtp}:
-      andb(andb(protocol_level_eq(protocol_id, level), name_eq(protocol_id, name)), cp_eq(req_crtp, counterparty))
+      andb(andb(protocol_level_eq(protocol_id, level), name_eq(protocol_id, name)), (U32.is_eq(level, 1) || cp_eq(req_crtp, counterparty)))
     case _:
       False{}
 
@@ -345,7 +353,11 @@ def token_named(+t: Token, +originator: +List<U32>, +kind: RequestKind) -> Bool:
   andb(bytes_eq(token_originator_of(t), originator), scope_level_eq(token_scope_of(t), kind))
 
 def token_valid(+t: Token, +now: Nat) -> Bool:
-  notb(token_expired(t, now))
+  match t:
+    case Token{_, expiry, SpendingToken{_}}:
+      eq_nat(expiry, 0n)
+    case _:
+      notb(token_expired(t, now))
 
 # ==============================================================================
 # Decision flow (ordered precedence)
@@ -372,7 +384,22 @@ def pact_name_of(+pact_set: +List<ProtocolId>, +name: +List<U32>) -> Bool:
     case Nil{}:
       False{}
     case +h <> t:
-      or_bool(bytes_eq(protocol_name_of(h), name), pact_name_of(t, name))
+      or_bool(protocol_level_eq(h, 2) && bytes_eq(protocol_name_of(h), name), pact_name_of(t, name))
+
+# BRC-116 §5: the host supplies the applicable manifest protocol set.
+# One Level 2 token cannot substitute for the remaining peer grants.
+def pact_complete(ids: +List<ProtocolId>, +origin: +List<U32>, +peer: Counterparty, +tokens: +List<Token>, +now: Nat) -> Bool:
+  match ids:
+    case Nil{}: True{}
+    case +id <> tail:
+      (notb(protocol_level_eq(id, 2)) || has_token_fold(tokens, origin, ProtocolRequest{id, peer}, now)) && pact_complete(tail, origin, peer, tokens, now)
+
+def pact_missing(origin: +List<U32>, kind: RequestKind, policy: CounterpartyPolicy, tokens: +List<Token>, now: Nat, +ids: +List<ProtocolId>) -> Bool:
+  match kind policy:
+    case ProtocolRequest{ProtocolId{level, name}, CpKey{peer}} RequirePact{}:
+      U32.is_eq(level, 2) && pact_name_of(ids, name) && notb(pact_complete(ids, origin, CpKey{peer}, tokens, now))
+    case _ _:
+      False{}
 
 def admin_reserved_protocol(+id: ProtocolId) -> Bool:
   match id:
@@ -415,7 +442,11 @@ def decide_pact_protocol2(+originator: +List<U32>, +protocol_id: ProtocolId, +co
       decide_pact_protocol3(originator, protocol_id, counterparty, counterparty_policy, pact_set)
 
 def decide_pact_protocol(+originator: +List<U32>, +protocol_id: ProtocolId, +counterparty: Counterparty, +counterparty_policy: CounterpartyPolicy, +now: Nat, +pact_set: +List<ProtocolId>) -> Decision:
-  decide_pact_protocol2(originator, protocol_id, counterparty, counterparty_policy, now, pact_set, protocol_level_eq(protocol_id, 1))
+  match counterparty:
+    case CpKey{_}:
+      decide_pact_protocol2(originator, protocol_id, counterparty, counterparty_policy, now, pact_set, notb(protocol_level_eq(protocol_id, 2)))
+    case _:
+      PromptNeeded{"individual"}
 
 def decide_pact(+originator: +List<U32>, +kind: RequestKind, +counterparty_policy: CounterpartyPolicy, +now: Nat, +whitelist: +List<WhitelistEntry>, +pact_set: +List<ProtocolId>) -> Decision:
   match kind:
@@ -449,13 +480,18 @@ def decide_token2(+originator: +List<U32>, +kind: RequestKind, +counterparty_pol
       decide_whitelist(originator, kind, counterparty_policy, tokens, now, whitelist, pact_set)
 
 def decide_token(+originator: +List<U32>, +kind: RequestKind, +counterparty_policy: CounterpartyPolicy, +tokens: +List<Token>, +now: Nat, +whitelist: +List<WhitelistEntry>, +pact_set: +List<ProtocolId>) -> Decision:
-  decide_token2(originator, kind, counterparty_policy, tokens, now, whitelist, pact_set, has_token_fold(tokens, originator, kind, now))
+  +matched = has_token_fold(tokens, originator, kind, now)
+  decide_token2(originator, kind, counterparty_policy, tokens, now, whitelist, pact_set, matched && notb(pact_missing(originator, kind, counterparty_policy, tokens, now, pact_set)))
 
 def decide_pact_deny(+originator: +List<U32>, +kind: RequestKind, +counterparty_policy: CounterpartyPolicy, +seeking_disabled: Bool, +tokens: +List<Token>, +now: Nat, +whitelist: +List<WhitelistEntry>, +pact_set: +List<ProtocolId>) -> Decision:
-  match counterparty_policy:
-    case PactDeny{}:
+  # BRC-116 §§4.1 and 5.3: peer policy applies to external Level 2
+  # interactions only. It cannot veto an unrelated app-wide grant.
+  match kind counterparty_policy:
+    case ProtocolRequest{ProtocolId{0, _}, _} _:
+      Granted{"security_level_0"}
+    case ProtocolRequest{ProtocolId{2, _}, CpKey{_}} PactDeny{}:
       Denied{"counterparty_denied"}
-    case _:
+    case _ _:
       decide_token(originator, kind, counterparty_policy, tokens, now, whitelist, pact_set)
 
 def decide_seeking(+originator: +List<U32>, +kind: RequestKind, +counterparty_policy: CounterpartyPolicy, seeking_disabled: Bool, +tokens: +List<Token>, +now: Nat, +whitelist: +List<WhitelistEntry>, +pact_set: +List<ProtocolId>) -> Decision:

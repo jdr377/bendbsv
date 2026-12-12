@@ -70,6 +70,8 @@ export function walletCryptoCases(bend, { list, items, u64 }) {
     ['brc3-direct-digest-self', run(verifySignature(none, sig, true, pub(anyone), some(list(digest)))).$, 'RespVerifySignature'],
     ['brc3-reject-wrong-target', resultCode(run(verifySignature(none, sig, false, pub(anyone), some(list(digest))))), 'ERR_INVALID_SIGNATURE'],
     ['brc3-denied', resultCode(run(signRequest, context(a, 'PermitDenied'))), 'ERR_PERMISSION_DENIED'],
-    ['brc3-prompt-required', resultCode(run(signRequest, context(a, 'PermitPromptRequired'))), 'ERR_PERMISSION_DENIED'],
+    ['brc3-prompt-required', resultCode(run(signRequest, context(a, 'PermitPromptRequired'))), 'ERR_PERMISSION_REQUIRED'],
+    ['brc3-no-seek', resultCode(run({ ...signRequest, args: { ...signRequest.args, seekPermission: some(false) } },
+      context(a, 'PermitPromptRequired'))), 'ERR_PERMISSION_DENIED'],
   ]
 }

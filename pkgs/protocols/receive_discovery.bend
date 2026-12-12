@@ -3,7 +3,7 @@ import ./common.bend as Common
 import ../primitives/u64.bend as U64
 
 # ==============================================================================
-# BRC-155 — pull-based receive discovery cursor/generation boundary
+# BRC-155 — pull-based receipt tracking and local delivery policy
 #            (bsv-plan-cat-receive-discovery)
 # References: ReferenceRepos/BRCs/wallet/0155.md (BRC-155 Pull-Based Receive Discovery)
 #
@@ -14,8 +14,8 @@ import ../primitives/u64.bend as U64
 #     duplicate delivery (idempotent by outpoint), or reject a stale event
 #     (older generation, unknown generation, cursor behind the resume point,
 #     source mismatch).
-#   * `resume cursor` mode: the resumed source continues at the stored cursor;
-#     nothing about an already-decided pass is re-shown to UI or re-delivered.
+#   * Local cursors and generations are adapter policy, separate from the
+#     BRC-155 nextIndex counter. Admission never acknowledges a delivery.
 #   * Outpoint form is exactly the supplied byte string ("txid.vout" ASCII or
 #     raw bytes); comparisons are bytewise.
 #
@@ -204,7 +204,7 @@ type DeliveryFailure is Data:
   BehindCursor{}
 
 type DeliveryDecision is Data:
-  Accept{updated: DiscoverySourceState}
+  Accept{pending: DeliveredEvent}
   SkipDuplicate{}
   RejectEvent{reason: DeliveryFailure}
 
@@ -250,29 +250,24 @@ def u64_add_or_max_h.go(a: U64.U64, b: U64.U64, r: Result<&2, &2, U64.AmountErro
 def u64_add_or_max_h(+a: U64.U64, +b: U64.U64) -> U64.U64:
   u64_add_or_max_h.go(a, b, U64.add(a, b))
 
-def decide_delivery.ret(+event: DeliveredEvent, +source_id: +List<U32>, +generation: U64.U64, +next_cursor: U64.U64, +seen_outpoints: +List<+List<U32>>) -> DeliveryDecision:
-  match event:
-    case DeliveredEvent{_, _, ecur, op, _}:
-      Accept{DiscoverySourceState{source_id, generation, u64_add_or_max_h(ecur, U64.U64{1, 0}), Con{op, seen_outpoints}}}
-
-def decide_delivery.seen2(+event: DeliveredEvent, +source_id: +List<U32>, +generation: U64.U64, +next_cursor: U64.U64, +seen_outpoints: +List<+List<U32>>, is_dup: Bool) -> DeliveryDecision:
+def decide_delivery.seen2(event: DeliveredEvent, is_dup: Bool) -> DeliveryDecision:
   match is_dup:
     case True{}:
       SkipDuplicate{}
     case False{}:
-      decide_delivery.ret(event, source_id, generation, next_cursor, seen_outpoints)
+      Accept{event}
 
-def decide_delivery.seen(+event: DeliveredEvent, +source_id: +List<U32>, +generation: U64.U64, +next_cursor: U64.U64, +seen_outpoints: +List<+List<U32>>) -> DeliveryDecision:
+def decide_delivery.seen(+event: DeliveredEvent, +seen_outpoints: +List<+List<U32>>) -> DeliveryDecision:
   match event:
     case DeliveredEvent{_, _, _, outpoint, _}:
-      decide_delivery.seen2(event, source_id, generation, next_cursor, seen_outpoints, member_bytes(seen_outpoints, outpoint))
+      decide_delivery.seen2(event, member_bytes(seen_outpoints, outpoint))
 
 def decide_delivery.cursor2(+event: DeliveredEvent, +source_id: +List<U32>, +generation: U64.U64, +next_cursor: U64.U64, +seen_outpoints: +List<+List<U32>>, behind: Bool) -> DeliveryDecision:
   match behind:
     case True{}:
       RejectEvent{BehindCursor{}}
     case False{}:
-      decide_delivery.seen(event, source_id, generation, next_cursor, seen_outpoints)
+      decide_delivery.seen(event, seen_outpoints)
 
 def decide_delivery.cursor(+event: DeliveredEvent, +source_id: +List<U32>, +generation: U64.U64, +next_cursor: U64.U64, +seen_outpoints: +List<+List<U32>>) -> DeliveryDecision:
   match event:
@@ -325,6 +320,97 @@ def decide_delivery(+event: DeliveredEvent, +state: DiscoverySourceState) -> Del
   match state:
     case DiscoverySourceState{source_id, generation, next_cursor, seen_outpoints}:
       decide_delivery.go(event, source_id, generation, next_cursor, seen_outpoints)
+
+# Host evidence for this exact receipt. Only the wallet engine can verify
+# and durably internalize it. Retry after a crash uses the same outpoint.
+type Ingestion is Data:
+  VerificationFailed{}
+  PersistenceFailed{}
+  InternalizedDurably{}
+
+# Revalidate against the latest serialized snapshot, never an admission-time
+# copy. Stale generations and duplicate completions cannot overwrite it.
+def commit_delivery(decision: DeliveryDecision, +state: DiscoverySourceState) -> DiscoverySourceState:
+  match decision state:
+    case Accept{DeliveredEvent{_, _, cursor, op, _}} DiscoverySourceState{src, gen, _, seen}:
+      DiscoverySourceState{src, gen, u64_add_or_max_h(cursor, U64.U64{1, 0}), Con{op, seen}}
+    case _ _:
+      state
+
+def finish_delivery(event: DeliveredEvent, +state: DiscoverySourceState, result: Ingestion) -> DiscoverySourceState:
+  match result:
+    case InternalizedDurably{}:
+      commit_delivery(decide_delivery(event, state), state)
+    case _:
+      state
+
+# BRC-155 Data model and discover/unsee. Only the receipt-related projection
+# is passed here. The host keeps address, keyID, timestamps and invoice
+# metadata keyed by stable index. next_index is never a delivery cursor.
+type ReceiptEntry is Data:
+  ReceiptEntry{index: U64.U64, active: Bool, seen: +List<+List<U32>>}
+
+type ReceiptState is Data:
+  ReceiptState{next_index: U64.U64, entries: +List<ReceiptEntry>}
+
+type ReceiptChange is Data:
+  Ingest{result: Ingestion}
+  Unsee{}
+
+def remove_seen.pick(equal: Bool, item: +List<U32>, rest: +List<+List<U32>>) -> +List<+List<U32>>:
+  match equal:
+    case True{}: rest
+    case False{}: Con{item, rest}
+
+def remove_seen(seen: +List<+List<U32>>, +op: +List<U32>) -> +List<+List<U32>>:
+  match seen:
+    case Nil{}: []
+    case +h <> t: remove_seen.pick(bytes_eq(h, op), h, remove_seen(t, op))
+
+def receipt_eligible(entries: +List<ReceiptEntry>, +index: U64.U64, +op: +List<U32>) -> Bool:
+  match entries:
+    case Nil{}: False{}
+    case ReceiptEntry{i, active, seen} <> tail:
+      (u64_eq(i, index) && active && notb(member_bytes(seen, op))) || receipt_eligible(tail, index, op)
+
+def can_discover(state: ReceiptState, +index: U64.U64, +op: +List<U32>) -> Bool:
+  match state:
+    case ReceiptState{next, entries}:
+      u64_lt(index, next) && Common.bytes_ok(op) && notb(bytes_eq(op, [])) && receipt_eligible(entries, index, op)
+
+def change_entry(hit: Bool, change: ReceiptChange, +entry: ReceiptEntry, op: +List<U32>) -> ReceiptEntry:
+  match hit change entry:
+    case True{} Unsee{} ReceiptEntry{i, active, seen}:
+      ReceiptEntry{i, active, remove_seen(seen, op)}
+    case True{} Ingest{InternalizedDurably{}} ReceiptEntry{i, True{}, +seen}:
+      ReceiptEntry{i, True{}, Con{op, seen}}
+    case _ _ _:
+      entry
+
+def change_entries(entries: +List<ReceiptEntry>, +index: U64.U64, +op: +List<U32>, +change: ReceiptChange) -> +List<ReceiptEntry>:
+  match entries:
+    case Nil{}: []
+    case ReceiptEntry{+i, active, seen} <> tail:
+      Con{change_entry(u64_eq(i, index), change, ReceiptEntry{i, active, seen}, op), change_entries(tail, index, op, change)}
+
+def update_receipts(ok: Bool, +state: ReceiptState, index: U64.U64, op: +List<U32>, change: ReceiptChange) -> ReceiptState:
+  match ok state:
+    case True{} ReceiptState{next, entries}:
+      ReceiptState{next, change_entries(entries, index, op, change)}
+    case _ _:
+      state
+
+# Precondition: one entry per issued index and a canonical txid.vout supplied
+# by the host. Failed verification/storage leaves the entire state untouched.
+def discover(+state: ReceiptState, +index: U64.U64, +op: +List<U32>, result: Ingestion) -> ReceiptState:
+  match result:
+    case InternalizedDurably{}:
+      update_receipts(can_discover(state, index, op), state, index, op, Ingest{InternalizedDurably{}})
+    case _:
+      state
+
+def unsee(state: ReceiptState, index: U64.U64, op: +List<U32>) -> ReceiptState:
+  update_receipts(True{}, state, index, op, Unsee{})
 
 def decision_reason_str(e: DeliveryFailure) -> String:
   match e:

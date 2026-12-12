@@ -22,6 +22,7 @@ import ../merkle/spv.bend as Spv
 import ../merkle/spv_package.bend as SpvPackage
 import ./method_types.bend as Methods
 import ./permissions.bend as WP
+import ../protocols/permissions.bend as Perms
 import ./queries100.bend as WQ
 import ./actions100.bend as Actions100
 
@@ -4010,7 +4011,7 @@ def exec_list_actions(+args: ListActionsArgs, +rows: +List<WQ.ActionRow>, +perm:
 
 # --- Top-level Pure Engine Dispatcher ---
 
-def execute_engine.dispatch(+ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
+def execute_engine.authorized(+ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
   match ctx:
     case WalletEngineContext{+priv, +iv, +st, +view, +policy, _, +out_rows, +act_rows, +perm}:
       match req:
@@ -4043,6 +4044,40 @@ def execute_engine.dispatch(+ctx: WalletEngineContext, +req: Request) -> EngineO
         case _:
           engine_ok(st, RespUnsupported{"method requires a wallet host adapter outside pure interface100 engine"}, Nil{})
 
+# BRC-100 seekPermission defaults to true. A false flag never confers
+# access. Host-only methods cross the same gate before returning Unsupported.
+def request_seek(req: Request) -> Maybe<&2, Bool>:
+  match req:
+    case ReqListActions{ListActionsArgs{_, _, _, _, _, _, _, _, _, _, seek}}: seek
+    case ReqListOutputs{ListOutputsArgs{_, _, _, _, _, _, _, _, _, _, seek}}: seek
+    case ReqInternalizeAction{InternalizeActionArgs{_, _, _, _, seek}}: seek
+    case ReqGetPublicKey{GetPublicKeyArgs{_, _, _, _, _, seek, _, _}}: seek
+    case ReqEncrypt{WalletEncryptArgs{_, _, _, _, _, seek, _}}: seek
+    case ReqDecrypt{WalletDecryptArgs{_, _, _, _, _, seek, _}}: seek
+    case ReqCreateHmac{CreateHmacArgs{_, _, _, _, _, seek, _}}: seek
+    case ReqVerifyHmac{VerifyHmacArgs{_, _, _, _, _, seek, _, _}}: seek
+    case ReqCreateSignature{CreateSignatureArgs{_, _, _, _, _, seek, _, _}}: seek
+    case ReqVerifySignature{VerifySignatureArgs{_, _, _, _, _, seek, _, _, _, _}}: seek
+    case ReqDiscoverByIdentityKey{DiscoverByIdentityKeyArgs{_, _, _, seek}}: seek
+    case ReqDiscoverByAttributes{DiscoverByAttributesArgs{_, _, _, seek}}: seek
+    case _: None{}
+
+def execute_engine.gate(decision: WP.WalletDecision, +ctx: WalletEngineContext, req: Request) -> EngineOutcome:
+  match decision ctx:
+    case WP.PermitAuthorized{_} _:
+      execute_engine.authorized(ctx, req)
+    case WP.PermitPromptRequired{reason} WalletEngineContext{_, _, st, _, _, _, _, _, _}:
+      engine_err(st, "ERR_PERMISSION_REQUIRED", reason)
+    case _ WalletEngineContext{_, _, st, _, _, _, _, _, _}:
+      engine_err(st, "ERR_PERMISSION_DENIED", "permission refused")
+
+# Compatibility entrypoint: the host must supply the decision for this
+# exact origin and validated request. No protected operation runs on refusal.
+def execute_engine.dispatch(+ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
+  match ctx:
+    case WalletEngineContext{_, _, _, _, _, _, _, _, decision}:
+      execute_engine.gate(WP.respect_seek(decision, request_seek(req)), ctx, req)
+
 def execute_engine.validated(v: Result<&2, &2, Common.Diagnostic, Methods.Method>, +ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
   match v:
     case Fail{_}:
@@ -4054,6 +4089,200 @@ def execute_engine.validated(v: Result<&2, &2, Common.Diagnostic, Methods.Method
 
 def execute_engine(+ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
   execute_engine.validated(validate_request(req), ctx, req)
+
+# A method-specific decision must use the actual validated arguments.
+# The host supplies an authenticated, normalized origin, per-origin drafts
+# and an outer per-call decision (including privileged/identity access).
+type RequestScope is Data:
+  Scoped{op: WP.OperationScope}
+  HostDecision{}
+  InvalidScope{}
+
+def policy_peer(cp: Maybe<&2, Counterparty>, fallback: Perms.Counterparty) -> Perms.Counterparty:
+  match cp:
+    case Some{Self{}}: Perms.CpSelf{}
+    case Some{Anyone{}}: Perms.CpAnyone{}
+    case Some{Explicit{key}}: Perms.CpKey{key}
+    case None{}: fallback
+
+def policy_crypto(protocol: WalletProtocol, peer: Maybe<&2, Counterparty>, fallback: Perms.Counterparty) -> RequestScope:
+  match protocol:
+    case WalletProtocol{level, name}:
+      Scoped{WP.CryptoOp{Perms.ProtocolId{level, name}, policy_peer(peer, fallback)}}
+
+# Local conservative debit bound: sum the inputs resolved for the actual
+# draft, including fees and change. Do not trust a caller-provided amount.
+def policy_total(total: Result<&2, &2, TxValidate.TxValueError, U64.U64>) -> RequestScope:
+  match total:
+    case Done{amount}: Scoped{WP.SpendOp{amount}}
+    case Fail{_}: InvalidScope{}
+
+def policy_sources(inputs: Result<&2, &2, TxValidate.TxValueError, +List<TxBytes.TxOutBytes>>) -> RequestScope:
+  match inputs:
+    case Done{rows}: policy_total(TxValidate.sum_amounts(rows))
+    case Fail{_}: InvalidScope{}
+
+def policy_draft(tx: TxBytes.TransactionBytes, sources: +List<TxValidate.SourceOutput>) -> RequestScope:
+  match tx:
+    case TxBytes.TransactionBytes{_, inputs, _, _}:
+      policy_sources(TxValidate.resolve_inputs(inputs, sources))
+
+def policy_sign(draft: Maybe<&2, Actions100.Draft>) -> RequestScope:
+  match draft:
+    case Some{Actions100.Draft{_, tx, sources, _, _, Actions100.Pending{}}}:
+      policy_draft(tx, sources)
+    case _: InvalidScope{}
+
+def policy_reference(state: Actions100.WalletState, ref: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> RequestScope:
+  match state ref:
+    case Actions100.WalletState{drafts, _, _, _} Done{bytes}:
+      policy_sign(Actions100.find_draft(drafts, bytes))
+    case _ _: InvalidScope{}
+
+def policy_create(pending: Maybe<&2, ActionDraftContext>) -> RequestScope:
+  match pending:
+    case Some{ActionDraftContext{_, tx, sources, _, _}}:
+      policy_draft(tx, sources)
+    case None{}: InvalidScope{}
+
+def policy_scope(ctx: WalletEngineContext, req: Request) -> RequestScope:
+  match ctx:
+    case WalletEngineContext{_, _, st, _, _, pending, _, _, _}:
+      match req:
+        case ReqGetPublicKey{GetPublicKeyArgs{Some{p}, _, peer, _, _, _, _, _}}:
+          policy_crypto(p, peer, Perms.CpSelf{})
+        case ReqEncrypt{WalletEncryptArgs{p, _, peer, _, _, _, _}}:
+          policy_crypto(p, peer, Perms.CpSelf{})
+        case ReqDecrypt{WalletDecryptArgs{p, _, peer, _, _, _, _}}:
+          policy_crypto(p, peer, Perms.CpSelf{})
+        case ReqCreateHmac{CreateHmacArgs{p, _, peer, _, _, _, _}}:
+          policy_crypto(p, peer, Perms.CpSelf{})
+        case ReqVerifyHmac{VerifyHmacArgs{p, _, peer, _, _, _, _, _}}:
+          policy_crypto(p, peer, Perms.CpSelf{})
+        case ReqCreateSignature{CreateSignatureArgs{p, _, peer, _, _, _, _, _}}:
+          policy_crypto(p, peer, Perms.CpAnyone{})
+        case ReqVerifySignature{VerifySignatureArgs{p, _, peer, _, _, _, _, _, _, _}}:
+          policy_crypto(p, peer, Perms.CpSelf{})
+        case ReqListOutputs{ListOutputsArgs{basket, _, _, _, _, _, _, _, _, _, _}}:
+          Scoped{WP.BasketOp{str_to_utf8(basket)}}
+        case ReqRelinquishOutput{RelinquishOutputArgs{basket, _}}:
+          Scoped{WP.BasketOp{str_to_utf8(basket)}}
+        case ReqProveCertificate{ProveCertificateArgs{PartialWalletCertificate{Some{ct}, _, _, _, _, _, _}, fields, verifier, _, _}}:
+          Scoped{WP.CertificateOp{decode_hex_or_empty(Common.b64_decode(ct)), decode_hex_or_empty(Common.hex_decode(verifier)), str_list_to_utf8(fields)}}
+        case ReqProveCertificate{_}: InvalidScope{}
+        case ReqCreateAction{_}:
+          policy_create(pending)
+        case ReqSignAction{SignActionArgs{_, ref, _}}:
+          policy_reference(st, Common.b64_decode(ref))
+        case _:
+          HostDecision{}
+
+type PolicyOutcome is Data:
+  PolicyOutcome{decision: WP.WalletDecision, outcome: EngineOutcome, spent_ledger: +List<WP.OriginatorSpend>}
+
+# createAction only reserves inputs in this engine. Charge exactly once on
+# successful signAction, never for a prompt, rejection, or failed execution.
+def policy_finish(origin: +List<U32>, ledger: +List<WP.OriginatorSpend>, scope: RequestScope, decision: WP.WalletDecision, +result: EngineOutcome) -> PolicyOutcome:
+  match scope result:
+    case Scoped{WP.SpendOp{amount}} EngineOutcome{_, RespSignAction{_}, _}:
+      PolicyOutcome{decision, result, Con{WP.OriginatorSpend{origin, amount}, ledger}}
+    case _ _:
+      PolicyOutcome{decision, result, ledger}
+
+def policy_dispatch(ctx: WalletEngineContext, req: Request, policy: WP.RequestPolicy, scope: RequestScope, +decision: WP.WalletDecision) -> PolicyOutcome:
+  match policy:
+    case WP.RequestPolicy{origin, _, _, _, _, ledger, _}:
+      policy_finish(origin, ledger, scope, decision, execute_engine.gate(decision, ctx, req))
+
+def policy_decision(outer: WP.WalletDecision, policy: WP.RequestPolicy, method: Methods.Method, scope: RequestScope) -> WP.WalletDecision:
+  match outer scope:
+    case WP.PermitAuthorized{_} Scoped{op}:
+      WP.decide_request(policy, method, op)
+    case WP.PermitAuthorized{reason} HostDecision{}:
+      WP.PermitAuthorized{reason}
+    case WP.PermitAuthorized{_} InvalidScope{}:
+      WP.PermitDenied{"cannot determine permission scope"}
+    case WP.PermitPromptRequired{reason} _:
+      WP.PermitPromptRequired{reason}
+    case _ _:
+      WP.PermitDenied{"host refused"}
+
+# BRC-116 §§4.1.1, 6.1. An action can touch multiple resources. Require
+# all of them, preserving denials even if another resource needs a prompt.
+def require_both(+a: WP.WalletDecision, +b: WP.WalletDecision) -> WP.WalletDecision:
+  match a b:
+    case WP.PermitAuthorized{_} _: b
+    case WP.PermitPromptRequired{_} WP.PermitDenied{_}: b
+    case WP.PermitPromptRequired{_} WP.PermitUnknownExtension{_}: b
+    case _ _: a
+
+def reserved_name(+name: +List<U32>) -> Bool:
+  Perms.bytes_starts_with(name, str_to_utf8("admin")) || Perms.bytes_starts_with(name, [112, 32])
+
+def label_granted(reserved: Bool, broad: Bool, narrow: Bool) -> WP.WalletDecision:
+  match reserved broad narrow:
+    case True{} _ _: WP.PermitDenied{"reserved action label"}
+    case False{} False{} False{}: WP.PermitPromptRequired{"action label permission required"}
+    case _ _ _: WP.PermitAuthorized{"action label grant"}
+
+def label_resource(prefix: String, label: String) -> WP.OperationScope:
+  WP.CryptoOp{Perms.ProtocolId{1, str_to_utf8(prefix ++ label)}, Perms.CpSelf{}}
+
+def label_access(policy: WP.RequestPolicy, +label: String, prefix: String) -> WP.WalletDecision:
+  match policy:
+    case WP.RequestPolicy{+origin, +grants, _, +now, _, _, _}:
+      label_granted(reserved_name(str_to_utf8(label)),
+        WP.any_grant_matches(grants, label_resource("action label ", label), now, origin, Done{U64.U64{0, 0}}),
+        WP.any_grant_matches(grants, label_resource(prefix, label), now, origin, Done{U64.U64{0, 0}}))
+
+def label_permissions(+policy: WP.RequestPolicy, labels: +List<String>, +prefix: String, decision: WP.WalletDecision) -> WP.WalletDecision:
+  match labels:
+    case Nil{}: decision
+    case h <> t:
+      label_permissions(policy, t, prefix, require_both(decision, label_access(policy, h, prefix)))
+
+def apply_labels(policy: WP.RequestPolicy, labels: Maybe<&2, +List<String>>, decision: WP.WalletDecision) -> WP.WalletDecision:
+  match labels:
+    case None{}: decision
+    case Some{xs}: label_permissions(policy, xs, "admin label apply ", decision)
+
+def insertion_permissions(+policy: WP.RequestPolicy, outputs: +List<InternalizeOutput>, decision: WP.WalletDecision) -> WP.WalletDecision:
+  match outputs:
+    case Nil{}: decision
+    case InternalizeOutput{_, _, _, Some{BasketInsertion{basket, _, _}}} <> tail:
+      grant = WP.decide_request(policy, Methods.InternalizeAction{}, WP.BasketOp{str_to_utf8(basket)})
+      insertion_permissions(policy, tail, require_both(decision, grant))
+    case _ <> tail:
+      insertion_permissions(policy, tail, decision)
+
+def resource_permissions(+policy: WP.RequestPolicy, req: Request, decision: WP.WalletDecision) -> WP.WalletDecision:
+  match req:
+    case ReqListActions{ListActionsArgs{labels, _, _, _, _, _, _, _, _, _, _}}:
+      label_permissions(policy, labels, "admin label list ", decision)
+    case ReqCreateAction{CreateActionArgs{_, _, _, _, _, _, labels, _}}:
+      apply_labels(policy, labels, decision)
+    case ReqInternalizeAction{InternalizeActionArgs{_, outputs, _, labels, _}}:
+      insertion_permissions(policy, outputs, apply_labels(policy, labels, decision))
+    case _: decision
+
+def policy_scoped(+ctx: WalletEngineContext, +req: Request, +policy: WP.RequestPolicy, method: Methods.Method, +scope: RequestScope) -> PolicyOutcome:
+  match ctx:
+    case WalletEngineContext{_, _, _, _, _, _, _, _, outer}:
+      policy_dispatch(ctx, req, policy, scope, WP.respect_seek(resource_permissions(policy, req, policy_decision(outer, policy, method, scope)), request_seek(req)))
+
+def policy_validated(valid: Result<&2, &2, Common.Diagnostic, Methods.Method>, +ctx: WalletEngineContext, +req: Request, policy: WP.RequestPolicy) -> PolicyOutcome:
+  match valid:
+    case Fail{diagnostic}:
+      match policy:
+        case WP.RequestPolicy{_, _, _, _, _, ledger, _}:
+          PolicyOutcome{WP.PermitDenied{"invalid request"}, execute_engine.validated(Fail{diagnostic}, ctx, req), ledger}
+    case Done{method}:
+      policy_scoped(ctx, req, policy, method, policy_scope(ctx, req))
+
+# Stateful public entrypoint. Commit returned wallet state and ledger
+# atomically, before publishing events. A prompt is a request to the host.
+def execute_with_policy(ctx: WalletEngineContext, +req: Request, policy: WP.RequestPolicy) -> PolicyOutcome:
+  policy_validated(validate_request(req), ctx, req, policy)
 
 def parse_header_bytes(+bs: +List<U32>) -> Result<&2, &2, Spv.SpvError, Spv.BlockHeader>:
   Spv.parse_header(bs)

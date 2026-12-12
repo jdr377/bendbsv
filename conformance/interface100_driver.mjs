@@ -395,6 +395,49 @@ const handleActionLifecycle = (fx) => {
   return formatEngineResp(outSign.response)
 }
 
+// The fixture supplies policy inputs, never an expected decision to Bend.
+const policyCall = (ctx, request, policy) => {
+  const result = lib.execute_with_policy(ctx, request, policy)
+  if (result.outcome.response.$ === 'RespError') {
+    const unchanged = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+    if (!unchanged(result.outcome.action_state, ctx.action_state) ||
+        !unchanged(result.spent_ledger, policy.spent_ledger) ||
+        uncons(result.outcome.events).length) throw Error('failed operation changed wallet state')
+  }
+  return result
+}
+
+const allowance = (fx) => {
+  let state = emptyWalletState()
+  const auth = convert(fx.policy)
+  const statuses = []
+  for (const payment of fx.input) {
+    const { chain_view, draft, beef, unlock } = payment
+    const create = convert({ $: 'ReqCreateAction', args: {
+      $: 'CreateActionArgs', description: 'calendar month spending test', inputBEEF: { $: 'Some', value: beef },
+      inputs: { $: 'None' }, outputs: { $: 'None' }, lockTime: { $: 'None' }, version: { $: 'None' },
+      labels: { $: 'None' }, options: { $: 'None' },
+    } })
+    const made = policyCall(buildEngineCtx({ chain_view, pending_draft: draft }, state), create, auth)
+    if (made.outcome.response.$ === 'RespError') {
+      statuses.push(made.outcome.response.error.code)
+      continue
+    }
+    if (made.outcome.response.$ !== 'RespCreateAction') throw Error('draft missing')
+    auth.spent_ledger = made.spent_ledger
+    const sign = convert({ $: 'ReqSignAction', args: {
+      $: 'SignActionArgs', reference: Buffer.from(draft.reference_hex, 'hex').toString('base64'),
+      spends: [{ $: 'SpendsEntry', index: 0, spend: { $: 'SignActionSpend', unlockingScript: unlock, sequenceNumber: { $: 'None' } } }],
+      options: { $: 'None' },
+    } })
+    const signed = policyCall(buildEngineCtx({ chain_view }, made.outcome.action_state), sign, auth)
+    auth.spent_ledger = signed.spent_ledger
+    state = signed.outcome.action_state
+    statuses.push(signed.outcome.response.$ === 'RespSignAction' ? 'signed' : signed.outcome.response.error.code)
+  }
+  return statuses.join(',') + '/' + uncons(auth.spent_ledger).map(e => u64ToBigInt(e.satoshis)).join(',')
+}
+
 const handleLane = (fx) => {
   switch (fx.capability) {
     case 'validate_request':
@@ -426,6 +469,12 @@ const handleLane = (fx) => {
       return String(Number(lib['method_count']()))
     case 'call_code':
       return String(Number(lib['call_code'](convert(fx.input))))
+    case 'engine_policy': {
+      const result = policyCall(buildEngineCtx(fx.ctx), convert(fx.input), convert(fx.policy))
+      return result.decision.$ + '/' + formatEngineResp(result.outcome.response)
+    }
+    case 'engine_allowance':
+      return allowance(fx)
     case 'engine_call':
       return handleEngineCall(fx)
     case 'engine_brc2_roundtrip':

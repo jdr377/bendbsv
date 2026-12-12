@@ -1,5 +1,4 @@
 import Base
-import ../wallet/permissions.bend as WP
 import ../wallet/interface100.bend as I100
 
 # ==============================================================================
@@ -324,7 +323,7 @@ def execute_crypto.invalid(ctx: I100.WalletEngineContext) -> I100.EngineOutcome:
     case I100.WalletEngineContext{_, _, state, _, _, _, _, _, _}:
       I100.engine_err(state, "ERR_INVALID_ARGS", "expected a wallet crypto request")
 
-def execute_crypto.authorized(+ctx: I100.WalletEngineContext, +request: I100.Request) -> I100.EngineOutcome:
+def execute_crypto(+ctx: I100.WalletEngineContext, +request: I100.Request) -> I100.EngineOutcome:
   match request:
     case I100.ReqEncrypt{_}:
       I100.execute_engine(ctx, request)
@@ -340,15 +339,6 @@ def execute_crypto.authorized(+ctx: I100.WalletEngineContext, +request: I100.Req
       I100.execute_engine(ctx, request)
     case _:
       execute_crypto.invalid(ctx)
-
-def execute_crypto(+ctx: I100.WalletEngineContext, +request: I100.Request) -> I100.EngineOutcome:
-  match ctx:
-    case I100.WalletEngineContext{_, _, +state, _, _, _, _, _, decision}:
-      match decision:
-        case WP.PermitAuthorized{_}:
-          execute_crypto.authorized(ctx, request)
-        case _:
-          I100.engine_err(state, "ERR_PERMISSION_DENIED", "wallet crypto requires authorization")
 
 # ==============================================================================
 # Crypto capability discovery

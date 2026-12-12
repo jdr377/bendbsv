@@ -11218,3 +11218,26 @@ def Laws.bsv_net_header_chain_extend_tip_strict_work_increase(tip, hs, ftip, fcn
 
 def Laws.bsv_net_header_chain_compare_fork_empty_cand_keeps_current(anc, cur_hs, dec, ok):
   HeaderChainProofs.compare_fork_empty_cand_keeps(anc, cur_hs, dec, ok)
+
+def Laws.bsv_plan_cat_hd_reject_wrap_suffix(tail):
+  match tail:
+    case Nil{}: {==}
+    case _ <> _: {==}
+
+def Laws.bsv_plan_cat_receive_discovery_verification_retry(state, index, op):
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_verification_cursor(event, state):
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_storage_retry(state, index, op):
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_storage_cursor(event, state):
+  {==}
+
+def Laws.bsv_plan_wallet_brc100_permissions_no_seek(reason):
+  {==}
+
+def Laws.bsv_plan_wallet_brc100_engine_denied_no_effect(priv, iv, st, view, policy, pd, orows, arows, reason, req):
+  {==}

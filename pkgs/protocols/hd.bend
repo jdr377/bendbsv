@@ -441,24 +441,36 @@ def is_digit(+b: U32) -> Bool:
 def is_apostrophe(+b: U32) -> Bool:
   U32.is_eq(b, 39)
 
-def digits_fold(+xs: +List<U32>, +acc: U32, +ok: Bool) -> (U32 & Bool):
-  match xs:
-    case Nil{}:
-      (acc, ok)
-    case +d <> t:
-      +acc2 = U32.add(U32.mul(acc, 10), digit_value(d))
-      +fits = U32.is_le(acc2, 2147483647)
-      digits_fold(t, acc2, ok && (is_digit(d) && fits))
+# BRC-32 decimal components occupy the low 31 bits. Compare the prefix
+# and ASCII digit before arithmetic, including the final digit at the limit.
+def digit_fits(+acc: U32, +d: U32) -> Bool:
+  is_digit(d) && (U32.is_lt(acc, 214748364) || (U32.is_eq(acc, 214748364) && U32.is_le(d, 55)))
 
-def digits_value_acc(+xs: +List<U32>, +acc: U32) -> U32:
-  match xs:
-    case Nil{}:
-      acc
-    case +d <> t:
-      digits_value_acc(t, U32.add(U32.mul(acc, 10), digit_value(d)))
+def digit_step(fits: Bool, acc: U32, d: U32) -> U32:
+  match fits:
+    case False{}:
+      0
+    case True{}:
+      U32.add(U32.mul(acc, 10), digit_value(d))
+
+def digits_fold(+xs: +List<U32>, +acc: U32, ok: Bool) -> (U32 & Bool):
+  match xs ok:
+    case _ False{}:
+      (0, False{})
+    case Nil{} True{}:
+      (acc, True{})
+    case +d <> t True{}:
+      +fits = digit_fits(acc, d)
+      digits_fold(t, digit_step(fits, acc, d), fits)
+
+# build_components is reached only after component_ok on all tokens.
+def digits_value.fold(pair: (U32 & Bool)) -> U32:
+  match pair:
+    case (value, _):
+      value
 
 def digits_value(+xs: +List<U32>) -> U32:
-  digits_value_acc(xs, 0)
+  digits_value.fold(digits_fold(xs, 0, True{}))
 
 def strip_last.go(+is_ap: Bool, +x: U32) -> +List<U32>:
   match is_ap:
