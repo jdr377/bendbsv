@@ -11241,3 +11241,15 @@ def Laws.bsv_plan_wallet_brc100_permissions_no_seek(reason):
 
 def Laws.bsv_plan_wallet_brc100_engine_denied_no_effect(priv, iv, st, view, policy, pd, orows, arows, reason, req):
   {==}
+
+def Laws.bsv_plan_cat_wallet_assets_209_at_limit():
+  {==}
+
+def Laws.bsv_plan_cat_airgap_internal_zero():
+  {==}
+
+def Laws.bsv_plan_cat_airgap_decimal_overflow():
+  {==}
+
+def Laws.bsv_plan_cat_recovery_no_shares():
+  {==}

@@ -115,6 +115,7 @@ def fountain_error_tag(e: AirGapFountainError) -> String:
 type AirGapFrameError is Data:
   BadFramePrefix{}
   FieldCount{}
+  InvalidPayloadByte{}
   BadChunkSize{}             # encoder-side: max_chunk_bytes must be > 0
   BadSeq{}                   # seq not base-10 zero-based no leading zeros, or seq >= total
   BadTotal{}              # total not base-10, no leading zeros, or < 1
@@ -123,8 +124,8 @@ type AirGapFrameError is Data:
   SlotsExhausted{}        # the 4096-frame collector cap would be exceeded
   TagMismatch{}           # frame tag differs from the locked collector's tag
   TotalMismatch{}         # frame total differs from the locked collector's total
-  MissingSlots{}          # finalize requested while one or more frames are absent
-  CrcMismatch{}           # rebuilt payload re-hashes to a different tag
+  MissingSlots{indices: +List<U32>} # finalize requested while one or more frames are absent
+  PayloadHashMismatch{}   # rebuilt payload re-hashes to a different tag
 
 def framing_error_tag(e: AirGapFrameError) -> String:
   match e:
@@ -132,6 +133,8 @@ def framing_error_tag(e: AirGapFrameError) -> String:
       "bad-frame-prefix"
     case FieldCount{}:
       "field-count"
+    case InvalidPayloadByte{}:
+      "invalid-payload-byte"
     case BadChunkSize{}:
       "bad-chunk-size"
     case BadSeq{}:
@@ -148,10 +151,10 @@ def framing_error_tag(e: AirGapFrameError) -> String:
       "tag-mismatch"
     case TotalMismatch{}:
       "total-mismatch"
-    case MissingSlots{}:
+    case MissingSlots{_}:
       "missing-slots"
-    case CrcMismatch{}:
-      "crc-mismatch"
+    case PayloadHashMismatch{}:
+      "payload-hash-mismatch"
 
 # --- CRC-32 (IEEE reflected, table-free) --------------------------------------
 # Polynomial 0xEDB88320 (reflected), init 0xFFFFFFFF, final XOR 0xFFFFFFFF.
@@ -374,7 +377,10 @@ def b64url_padded_pick(ok: Bool, +s: String) -> Result<&2, &2, AirGapFrameError,
     case False{}:
       Fail{BadChunkChar{}}
     case True{}:
-      b64url_padded_finish(Nat.is_eq(Nat.mod(str_len(s), 4n), 1n), s)
+      +rem = Nat.mod(str_len(s), 4n)
+      # Only fully unpadded input may be completed. A partial "=" is invalid.
+      partial = neg_bool(Nat.is_eq(rem, 0n)) && neg_bool(all_url_b64_mp(s, True{}))
+      b64url_padded_finish(or_bool(partial, Nat.is_eq(rem, 1n)), s)
 def b64url_unpadded_decode(+s: String) -> Result<&2, &2, AirGapFountainError, +List<U32>>:
   b64url_unpadded_pick(all_url_b64_mp(s, True{}), s)
 def b64url_padded_decode(+s: String) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
@@ -613,6 +619,16 @@ def encode_next(p: Nat, +remaining: +List<U32>, +m: Nat, +seq: Nat, +total: Nat,
       +frame: String = tkqr1_frame_str(tag, U32.from_nat(seq), U32.from_nat(total), ChunkPair.chunk(pair))
       encode_next(q, ChunkPair.rest(pair), m, Nat.add(seq, 1n), total, tag, Con{frame, acc})
 
+def air_gap_slot_cap() -> Nat:
+  4096n
+
+def encode_bounded(over: Bool, +total: Nat, +payload: +List<U32>, +mp: Nat, +tag: +List<U32>) -> Result<&2, &2, AirGapFrameError, +List<String>>:
+  match over:
+    case True{}:
+      Fail{SlotsExhausted{}}
+    case False{}:
+      Done{encode_next(total, payload, mp, 0n, total, tag, Nil{})}
+
 def encode_frames_fn(+payload: +List<U32>, +m: U32) -> Result<&2, &2, AirGapFrameError, +List<String>>:
   match payload:
     case Nil{}:
@@ -623,17 +639,19 @@ def encode_frames_fn(+payload: +List<U32>, +m: U32) -> Result<&2, &2, AirGapFram
       +tag: +List<U32> = frame_tag(payload)
       +mp: Nat = U32.to_nat(m)
       +total: Nat = ceil_frames(list_len_u32(payload), mp)
-      Done{encode_next(total, payload, mp, 0n, total, tag, Nil{})}
+      encode_bounded(Nat.is_lt(air_gap_slot_cap(), total), total, payload, mp, tag)
 
-def encode_frames_go(m_zero: Bool, +payload: +List<U32>, +m: U32) -> Result<&2, &2, AirGapFrameError, +List<String>>:
-  match m_zero:
-    case True{}:
+def encode_frames_go(m_zero: Bool, valid: Bool, +payload: +List<U32>, +m: U32) -> Result<&2, &2, AirGapFrameError, +List<String>>:
+  match m_zero valid:
+    case True{} _:
       Fail{BadChunkSize{}}
-    case False{}:
+    case _ False{}:
+      Fail{InvalidPayloadByte{}}
+    case False{} True{}:
       encode_frames_fn(payload, m)
 
 def encode_frames(+payload: +List<U32>, +m: U32) -> Result<&2, &2, AirGapFrameError, +List<String>>:
-  encode_frames_go(U32.is_eq(m, 0), payload, m)
+  encode_frames_go(U32.is_eq(m, 0), Common.bytes_ok(payload), payload, m)
 
 
 
@@ -668,6 +686,14 @@ def strip_leading_ws(+s: String) -> String:
       strip_leading_ws(rest)
     case SCon{Chr{9}, rest}:
       strip_leading_ws(rest)
+    case SCon{Chr{10}, rest}:
+      strip_leading_ws(rest)
+    case SCon{Chr{11}, rest}:
+      strip_leading_ws(rest)
+    case SCon{Chr{12}, rest}:
+      strip_leading_ws(rest)
+    case SCon{Chr{13}, rest}:
+      strip_leading_ws(rest)
     case _:
       s
 
@@ -686,63 +712,32 @@ def split_frame_go(+s: String, cur: String, +fields: +List<String>) -> +List<Str
 def split_frame(+s: String) -> +List<String>:
   split_frame_go(s, SNil{}, Nil{})
 
-def is_valid_digit_char(+c: Char) -> Bool:
-  match c:
-    case Chr{x}:
-      in_range(x, 48, 58)
-
-def digit_val(+c: Char) -> U32:
-  match c:
-    case Chr{x}:
-      U32.sub(x, 48)
-
-def parse_dec_go(+s: String, ok: Bool, acc: U32) -> Result<&2, &2, AirGapFrameError, U32>:
-  match s:
-    case SNil{}:
-      match ok:
-        case False{}:
-          Fail{BadSeq{}}
-        case True{}:
-          Done{acc}
-    case SCon{Chr{d}, rest}:
-      match ok:
-        case False{}:
-          Fail{BadSeq{}}
-        case True{}:
-          parse_dec_go(rest, is_valid_digit_char(Chr{d}), U32.add(U32.mul(acc, 10), digit_val(Chr{d})))
-
-def leading_zero_after_zero(+t: String) -> Bool:
-  match t:
-    case SNil{}:
-      False{}
-    case _:
-      True{}
-
-def leading_zero_inner(+s: String) -> Bool:
-  match s:
-    case SNil{}:
-      False{}
-    case SCon{Chr{48}, t}:
-      leading_zero_after_zero(t)
-    case SCon{_, t}:
-      leading_zero_inner(t)
-
-def leading_zero_check(+s: String, ok: Bool) -> Bool:
+# BRC-225 section 2. Reject before multiplying a U32, including on the last digit.
+def parse_digit(ok: Bool, acc: U32, d: U32) -> Maybe<&2, U32>:
   match ok:
-    case True{}:
-      True{}
     case False{}:
-      leading_zero_inner(s)
-
-def parse_dec_pick(ok: Bool, +s: String) -> Result<&2, &2, AirGapFrameError, U32>:
-  match ok:
+      None{}
     case True{}:
+      Some{U32.add(U32.mul(acc, 10), U32.sub(d, 48))}
+
+def parse_dec_go(+s: String, state: Maybe<&2, U32>) -> Result<&2, &2, AirGapFrameError, U32>:
+  match s state:
+    case _ None{}:
       Fail{BadSeq{}}
-    case False{}:
-      parse_dec_go(s, True{}, 0)
+    case SNil{} Some{acc}:
+      Done{acc}
+    case SCon{Chr{+d}, rest} Some{+acc}:
+      +fits = or_bool(U32.is_lt(acc, 429496729), U32.is_eq(acc, 429496729) && U32.is_lt(d, 54))
+      parse_dec_go(rest, parse_digit(is_digit(d) && fits, acc, d))
 
 def parse_dec_strict(+s: String) -> Result<&2, &2, AirGapFrameError, U32>:
-  parse_dec_pick(leading_zero_check(s, False{}), s)
+  match s:
+    case SNil{}:
+      Fail{BadSeq{}}
+    case SCon{Chr{48}, SCon{_, _}}:
+      Fail{BadSeq{}}
+    case _:
+      parse_dec_go(s, Some{0})
 
 type HexStep is Data:
   HexStep{valid: Bool, nib: U32}
@@ -779,18 +774,6 @@ def hex16_step(x: U32) -> HexStep:
       HexStep{True{}, 8}
     case 57:
       HexStep{True{}, 9}
-    case 65:
-      HexStep{True{}, 10}
-    case 66:
-      HexStep{True{}, 11}
-    case 67:
-      HexStep{True{}, 12}
-    case 68:
-      HexStep{True{}, 13}
-    case 69:
-      HexStep{True{}, 14}
-    case 70:
-      HexStep{True{}, 15}
     case 97:
       HexStep{True{}, 10}
     case 98:
@@ -833,19 +816,15 @@ def hex16_tail(+vals: +List<U32>, acc: +List<U32>) -> Result<&2, &2, AirGapFrame
       Done{rev_u32list(acc)}
 
 
-def hex16_go_pure(+s: String, ok: Bool, acc: +List<U32>) -> +List<U32>:
-  match s:
-    case SNil{}:
-      acc
-    case SCon{Chr{x}, rest}:
-      match ok:
-        case False{}:
-          acc
-        case True{}:
-          hex16_go_pure(rest, HexStep.valid(hex16_step(x)), Con{HexStep.nib(hex16_step(x)), acc})
+def hex16_bytes(result: Result<&2, &2, AirGapFrameError, +List<U32>>) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
+  match result:
+    case Fail{e}:
+      Fail{e}
+    case Done{vals}:
+      hex16_tail(vals, Nil{})
 
 def hex16_prove(+s: String) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
-  hex16_tail(rev_u32list(hex16_go_pure(s, True{}, Nil{})), Nil{})
+  hex16_bytes(hex16_go(s, True{}, Nil{}))
 
 def parse_hex16_gate(ok: Bool, +s: String) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
   match ok:
@@ -873,9 +852,6 @@ type AirGapSlot is Data:
 type AirGapCollector is Data:
   AirGapCollector{tag: Maybe<&2, +List<U32>>, total: Maybe<&2, U32>, slots: +List<AirGapSlot>, cap: Nat}
 
-def air_gap_slot_cap() -> Nat:
-  4096n
-
 def collector_new() -> AirGapCollector:
   AirGapCollector{None{}, None{}, Nil{}, air_gap_slot_cap()}
 
@@ -889,8 +865,8 @@ def bytes_of(+h: AirGapSlot) -> +List<U32>:
     case AirGapSlot{_, bytes}:
       bytes
 
-def replace_pick(keep: Bool, +h: AirGapSlot, +frame: AirGapFrame) -> AirGapSlot:
-  match keep:
+def replace_at(same: Bool, +frame: AirGapFrame, +h: AirGapSlot) -> AirGapSlot:
+  match same:
     case True{}:
       AirGapSlot{AirGapFrame.seq(frame), AirGapFrame.bytes(frame)}
     case False{}:
@@ -899,23 +875,28 @@ def replace_pick(keep: Bool, +h: AirGapSlot, +frame: AirGapFrame) -> AirGapSlot:
 def replace_slot(+frame: AirGapFrame, +slots: +List<AirGapSlot>) -> +List<AirGapSlot>:
   match slots:
     case Nil{}:
-      Con{AirGapSlot{AirGapFrame.seq(frame), AirGapFrame.bytes(frame)}, Nil{}}
+      Nil{}
     case +h <> t:
-      Con{replace_pick(U32.is_eq(AirGapFrame.seq(frame), seq_of(h)), h, frame), replace_slot(frame, t)}
+      Con{replace_at(U32.is_eq(AirGapFrame.seq(frame), seq_of(h)), frame, h), replace_slot(frame, t)}
 
-def find_slot_go(+slots: +List<AirGapSlot>, +seq: U32, eq: Bool) -> Maybe<&2, +List<U32>>:
-  match slots:
-    case Nil{}:
+def found(same: Bool, +h: AirGapSlot) -> Maybe<&2, +List<U32>>:
+  match same:
+    case True{}:
+      Some{bytes_of(h)}
+    case False{}:
       None{}
-    case +h <> t:
-      match eq:
-        case True{}:
-          Some{bytes_of(h)}
-        case False{}:
-          find_slot_go(t, seq, U32.is_eq(seq, seq_of(h)))
+
+def find_slot_go(+slots: +List<AirGapSlot>, +seq: U32, hit: Maybe<&2, +List<U32>>) -> Maybe<&2, +List<U32>>:
+  match slots hit:
+    case _ Some{bs}:
+      Some{bs}
+    case Nil{} None{}:
+      None{}
+    case +h <> t None{}:
+      find_slot_go(t, seq, found(U32.is_eq(seq, seq_of(h)), h))
 
 def find_slot(+slots: +List<AirGapSlot>, +seq: U32) -> Maybe<&2, +List<U32>>:
-  find_slot_go(slots, seq, False{})
+  find_slot_go(slots, seq, None{})
 
 def unreachable_total(+mtotal: Maybe<&2, U32>) -> U32:
   match mtotal:
@@ -958,7 +939,7 @@ def collect_insert_zero(+frame: AirGapFrame, +locked: +List<U32>, +locked_total:
 def collect_insert_nonzero(+frame: AirGapFrame, +locked: +List<U32>, +locked_total: U32, +slots: +List<AirGapSlot>, cap: Nat, +found: Maybe<&2, +List<U32>>) -> Result<&2, &2, AirGapFrameError, AirGapCollector>:
   match found:
     case Some{_}:
-      Done{AirGapCollector{Some{locked}, Some{locked_total}, replace_slot(frame, slots), cap}}
+      Done{AirGapCollector{Some{locked}, Some{locked_total}, replace_slot(frame, slots), 1n+cap}}
     case None{}:
       Done{AirGapCollector{Some{locked}, Some{locked_total}, Con{AirGapSlot{AirGapFrame.seq(frame), AirGapFrame.bytes(frame)}, slots}, cap}}
 
@@ -992,7 +973,7 @@ def collect_later_pick(ok: Bool, +frame: AirGapFrame, +locked: +List<U32>, +lock
 def collect_later(+frame: AirGapFrame, +locked: +List<U32>, +locked_total: U32, +slots: +List<AirGapSlot>, cap: Nat) -> Result<&2, &2, AirGapFrameError, AirGapCollector>:
   collect_later_pick(bytes_eq_opt(AirGapFrame.tag(frame), locked), frame, locked, locked_total, slots, cap)
 
-def collect_add(+c: AirGapCollector, +frame: AirGapFrame) -> Result<&2, &2, AirGapFrameError, AirGapCollector>:
+def collect_valid(+c: AirGapCollector, +frame: AirGapFrame) -> Result<&2, &2, AirGapFrameError, AirGapCollector>:
   match c:
     case AirGapCollector{mtag, mtotal, slots, cap}:
       match mtag:
@@ -1000,6 +981,21 @@ def collect_add(+c: AirGapCollector, +frame: AirGapFrame) -> Result<&2, &2, AirG
           collect_first(frame, cap)
         case Some{locked}:
           collect_later(frame, locked, unreachable_total(mtotal), slots, cap)
+
+def collect_gate(total_ok: Bool, seq_ok: Bool, tag_ok: Bool, chunk_ok: Bool, c: AirGapCollector, frame: AirGapFrame) -> Result<&2, &2, AirGapFrameError, AirGapCollector>:
+  match total_ok seq_ok tag_ok chunk_ok:
+    case False{} _ _ _: Fail{BadTotal{}}
+    case _ False{} _ _: Fail{BadSeq{}}
+    case _ _ False{} _: Fail{BadTag{}}
+    case _ _ _ False{}: Fail{BadChunkChar{}}
+    case _ _ _ _: collect_valid(c, frame)
+
+def collect_add(c: AirGapCollector, +frame: AirGapFrame) -> Result<&2, &2, AirGapFrameError, AirGapCollector>:
+  match frame:
+    case AirGapFrame{+tag, seq, +total, +chunk}:
+      valid_tag = Nat.is_eq(List.length(&2, U32, tag), 8n) && Common.bytes_ok(tag)
+      valid_chunk = Common.bytes_ok(chunk) && or_bool(U32.is_eq(total, 1), neg_bool(Nat.is_eq(List.length(&2, U32, chunk), 0n)))
+      collect_gate(Common.in_u32(total, 1, 4096), U32.is_lt(seq, total), valid_tag, valid_chunk, c, frame)
 
 # --- completeness ---
 
@@ -1045,36 +1041,11 @@ def collect_finalize_verify(ok: Bool, +rebuilt: +List<U32>) -> Result<&2, &2, Ai
     case True{}:
       Done{rebuilt}
     case False{}:
-      Fail{TagMismatch{}}
+      Fail{PayloadHashMismatch{}}
 
 def collect_finalize_tag(+slots: +List<AirGapSlot>, total: U32, +locked: +List<U32>) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
   +rebuilt: +List<U32> = finalize_concat_go(U32.to_nat(total), slots, 0, Nil{})
   collect_finalize_verify(bytes_eq_opt(frame_tag(rebuilt), locked), rebuilt)
-
-def collect_finalize_present(ok: Bool, +slots: +List<AirGapSlot>, total: U32, +locked: +List<U32>) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
-  match ok:
-    case False{}:
-      Fail{MissingSlots{}}
-    case True{}:
-      collect_finalize_tag(slots, total, locked)
-
-def collect_finalize_locked(+mtotal: Maybe<&2, U32>, +locked: +List<U32>, +slots: +List<AirGapSlot>) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
-  match mtotal:
-    case None{}:
-      Fail{MissingSlots{}}
-    case Some{total}:
-      collect_finalize_present(all_present(slots, total), slots, total, locked)
-
-def collect_finalize(+c: AirGapCollector) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
-  match c:
-    case AirGapCollector{mtag, mtotal, slots, _}:
-      match mtag:
-        case None{}:
-          Fail{MissingSlots{}}
-        case Some{locked}:
-          collect_finalize_locked(mtotal, locked, slots)
-
-# --- missing list ---
 
 def missing_pick(hit: Nat, ix: U32, +acc: +List<U32>) -> +List<U32>:
   match hit:
@@ -1090,6 +1061,31 @@ def missing_go(fuel_nat: Nat, +slots: +List<AirGapSlot>, +ix_u32: U32, acc: +Lis
     case 1n+p:
       +hit: Nat = hit_slot_nat(find_slot(slots, ix_u32))
       missing_go(p, slots, U32.sub(ix_u32, 1), missing_pick(hit, ix_u32, acc))
+
+def collect_finalize_present(ok: Bool, +slots: +List<AirGapSlot>, +total: U32, +locked: +List<U32>) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
+  match ok:
+    case False{}:
+      Fail{MissingSlots{missing_go(U32.to_nat(total), slots, U32.sub(total, 1), Nil{})}}
+    case True{}:
+      collect_finalize_tag(slots, total, locked)
+
+def collect_finalize_locked(+mtotal: Maybe<&2, U32>, +locked: +List<U32>, +slots: +List<AirGapSlot>) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
+  match mtotal:
+    case None{}:
+      Fail{MissingSlots{Nil{}}}
+    case Some{total}:
+      collect_finalize_present(all_present(slots, total), slots, total, locked)
+
+def collect_finalize(+c: AirGapCollector) -> Result<&2, &2, AirGapFrameError, +List<U32>>:
+  match c:
+    case AirGapCollector{mtag, mtotal, slots, _}:
+      match mtag:
+        case None{}:
+          Fail{MissingSlots{Nil{}}}
+        case Some{locked}:
+          collect_finalize_locked(mtotal, locked, slots)
+
+# --- missing list ---
 
 def collect_missing_locked(+mtotal: Maybe<&2, U32>, +slots: +List<AirGapSlot>) -> +List<U32>:
   match mtotal:
@@ -1418,12 +1414,23 @@ def parse_chunk_done(+r: Result<&2, &2, AirGapFrameError, +List<U32>>, +tag: +Li
 def parse_chunk_f2(+f4: String, +tag: +List<U32>, seq: U32, total: U32) -> Result<&2, &2, AirGapFrameError, AirGapFrame>:
   parse_chunk_done(b64url_padded_decode(f4), tag, seq, total)
 
+def parse_empty(single: Bool, +tag: +List<U32>, seq: U32, total: U32) -> Result<&2, &2, AirGapFrameError, AirGapFrame>:
+  match single:
+    case True{}:
+      parse_done_f(seq, total, tag, Nil{})
+    case False{}:
+      Fail{BadChunkChar{}}
+
 def parse_chunk_gate_ok(ok: Bool, +f4: String, +tag: +List<U32>, +seq: U32, +total: U32) -> Result<&2, &2, AirGapFrameError, AirGapFrame>:
   match ok:
     case True{}:
       Fail{BadTotal{}}
     case False{}:
-      parse_chunk_f2(f4, tag, seq, total)
+      match f4:
+        case SNil{}:
+          parse_empty(U32.is_eq(total, 1), tag, seq, total)
+        case _:
+          parse_chunk_f2(f4, tag, seq, total)
 
 def parse_chunk_gate_pick(+bad: Bool, +worse: Bool, +f4: String, +tag: +List<U32>, +seq: U32, +total: U32) -> Result<&2, &2, AirGapFrameError, AirGapFrame>:
   parse_chunk_gate_ok(or_bool(bad, worse), f4, tag, seq, total)

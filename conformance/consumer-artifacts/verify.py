@@ -14,6 +14,7 @@ import tempfile
 
 from difficulty_fixtures import write_inputs as write_difficulty_inputs
 from m3_fixtures import write_inputs as write_m3_inputs
+from color207_fixtures import write_inputs as write_color_inputs
 from m4_fixtures import write_inputs as write_m4_inputs
 
 
@@ -276,12 +277,14 @@ def main():
         for filename in (
             "external.c", "external.mjs", "fault.c",
             "wave1_c.c", "wave1_js.mjs",
+            "color207_c.c", "color207_js.mjs", "color207.json",
             "m3_c.c", "m3_js.mjs", "m4_c.c", "m4_js.mjs",
             "difficulty_c.c", "difficulty_js.mjs",
             "wave2_c.c", "wave2_js.mjs", "wave2_wallet_e2e.mjs",
             "session_fault.c", "wave4_session_c.c",
         ):
             shutil.copy2(HERE / filename, app / filename)
+        color_ids = write_color_inputs(app)
         m3_ids = write_m3_inputs(RECEIPTS, app)
         write_m4_inputs(HERE.parent / 'fixtures/m4-funding/funding.json', app)
         difficulty_ids = write_difficulty_inputs(
@@ -313,7 +316,7 @@ def main():
             "wallet_create_action", "wallet_sign_action",
             "wallet_abort_action", "wallet_internalize_action",
             "wallet_list_outputs", "wallet_create_action_at_heights", "wallet_internalize_action_at_heights",
-            "wallet_observe_mined", "wallet_reconcile_chain", "wallet_balance_breakdown", "wallet_nosend",
+            "wallet_observe_mined", "wallet_reconcile_chain", "wallet_balance_breakdown", "wallet_nosend", "wallet_color207",
         )
         expected_symbols = (
             {f"bendbsv_{op}" for op in base_ops}
@@ -374,6 +377,17 @@ def main():
         assert difficulty_c.splitlines() == difficulty_js.splitlines() == difficulty_ids, (difficulty_c, difficulty_js)
 
         wallet_worker = native / "libexec/bendbsv-wallet-worker"
+        run(app, "color-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", native / "include", app / "color207_c.c", archive, "-pthread", "-o", app / "color_c")
+        color_c = run(app, "color-c-cases", app / "color_c", worker, wallet_worker)
+        color_paths = [app / "color207_js.mjs", javascript / "index.mjs", app / "color-cases.json", app / "color207.json"]
+        if args.wsl_node:
+            color_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in color_paths]
+        color_js = run(app, "color-js-cases", node, *color_paths)
+        assert [line.split()[0] for line in color_js.splitlines()] == color_ids
+        assert color_c.splitlines() == color_js.splitlines(), (color_c, color_js)
+        print(f"1Color parity passed {len(color_ids)} cases", flush=True)
+
         run(app, "m4-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", native / "include", app / "m4_c.c", archive, "-pthread", "-o", app / "m4_c")
         m4_c = run(app, "m4-c-cases", app / "m4_c", worker, wallet_worker)

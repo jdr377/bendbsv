@@ -35,6 +35,7 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_WALLET_SIGN: return count == 7;
         case OP_WALLET_ABORT: return count == 2;
         case OP_WALLET_INTERNALIZE: return count >= WALLET_INTERNALIZE_FIELDS && count <= WALLET_INTERNALIZE_FIELDS + BENDBSV_MAX_HEADERS;
+        case OP_WALLET_COLOR207: return count == 2 || count == 7 || count == 9 || count == 15;
         case OP_WALLET_LIST_OUTPUTS: return count == 1;
         case OP_WALLET_BALANCE_BREAKDOWN: return count == 2;
         case OP_WALLET_NOSEND: return count >= 3 && count <= 20 + 3 * BENDBSV_MAX_HEADERS;
@@ -108,6 +109,11 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         for (size_t i = WALLET_INTERNALIZE_FIELDS; i < count; ++i)
             if (fields[i].len != 80) return false;
         return true;
+    }
+    if (op == OP_WALLET_COLOR207) {
+        for (size_t i = 0; i < count; ++i)
+            if (fields[i].len > (i == 7 ? BENDBSV_MAX_RAW_BYTES : i == 1 ? 2048u : 512u)) return false;
+        return fields[0].len == 2;
     }
     if (op == OP_WALLET_LIST_OUTPUTS)
         return fields[0].len <= BENDBSV_MAX_REPLY_BYTES;

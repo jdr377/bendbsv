@@ -1,0 +1,44 @@
+{"id":"tkqr-encode-A","module":"airgap","source":"BRC-225 sections 2-7 and published A-C. Local regression for 102 frames.","expected":["TKQR1|e3b0c44298fc1c14|0|1|"]}
+{"id":"tkqr-encode-B","module":"airgap","source":"BRC-225 sections 2-7 and published A-C. Local regression for 102 frames.","expected":["TKQR1|46d95be0f89a7ce9|0|2|SGVsbG8sIGE=","TKQR1|46d95be0f89a7ce9|1|2|aXItZ2FwIQ=="]}
+{"id":"tkqr-encode-C","module":"airgap","source":"BRC-225 sections 2-7 and published A-C. Local regression for 102 frames.","expected":["TKQR1|4062edaf750fb807|0|1|eyJvayI6dHJ1ZX0="]}
+{"id":"tkqr-collect-102","module":"airgap","source":"BRC-225 sections 2-7 and published A-C. Local regression for 102 frames.","expected":"fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a"}
+{"id":"tkqr-integrity","module":"airgap","source":"BRC-225 sections 2-7 and published A-C. Local regression for 102 frames.","expected":"PayloadHashMismatch"}
+{"id":"tkqr-missing","module":"airgap","source":"BRC-225 sections 2-7 and published A-C. Local regression for 102 frames.","expected":[0,2,3]}
+{"id":"threshold-dealer","module":"recovery","source":"BRC-140 backup example and independent OpenSSL/BigInt test tape in recovery/threshold.mjs.","expected":["36NsYfUzuaCe3gj4Tn5ACqBAxHh8mdLzruNeW3UEuE95.A7KqF6U5dKhvBY9v76ZPMEj4bhq48oPB5s12zfbaKnZe.3.2f804d43","BCVHWit9B52fDuHRLfuu8kjGoChAtDZ9JRxnWa5tviEa.9ZwPLdx8prPfaVq2Wawv3ThyS8SFKaJ2CbbmpCmp2xrG.3.2f804d43","GLKTpKahDWWR3URxjs6JCfaeSUx4B1PnfJkD2toeHiyK.4UVtktTkK1fjag2xqJHqaP3zEBVSu6JPDn3oJPhuXv2c.3.2f804d43","ErNLk9NnYuneNp9KXXLea5WZZTxHeJtMA6znNj8PmNSB.EgofwW3XCCeeWpA2fEiVZzuSQeAhZa8oeTtvTCiqX6pp.3.2f804d43","5LfKSignyy7fhKLWPGZ2duom3xFNMJPHcfJho1KTiwYs.8qAvGDTMwzr3chbgtuFXz6cdYqUfWKQqRCPG4x4CHzfg.3.2f804d43"]}
+{"id":"threshold-published","module":"recovery","source":"BRC-140 backup example and independent OpenSSL/BigInt test tape in recovery/threshold.mjs.","expected":"2589e5f70b70926c94ecc17ba71665e56a2c7c0255bc417867d9da384dca2977"}
+{"id":"threshold-subset-024","module":"recovery","source":"BRC-140 backup example and independent OpenSSL/BigInt test tape in recovery/threshold.mjs.","expected":"2589e5f70b70926c94ecc17ba71665e56a2c7c0255bc417867d9da384dca2977"}
+{"id":"threshold-wrong-tag","module":"recovery","source":"BRC-140 backup example and independent OpenSSL/BigInt test tape in recovery/threshold.mjs.","expected":"WrongIntegrity"}
+{"id":"threshold-invalid","module":"recovery","source":"BRC-140 backup example and independent OpenSSL/BigInt test tape in recovery/threshold.mjs.","expected":["InvalidShare","InvalidShare","InvalidShare","InvalidShare","InvalidShare"]}
+{"id":"wallet-assets-appendix-a3","module":"wallet_assets","source":"BRC-209 Appendix A.3 and Transport and bounds with local mutations.","expected":[1665,"ResourceOk"]}
+{"id":"wallet-assets-descriptor","module":"wallet_assets","source":"BRC-209 Appendix A.3 and Transport and bounds with local mutations.","expected":["ResourceUnsupported","ResourceUnsupported","ResourceMalformed","ResourceMalformed"]}
+{"id":"wallet-assets-ceiling","module":"wallet_assets","source":"BRC-209 Appendix A.3 and Transport and bounds with local mutations.","expected":"ResourceOk"}
+{"id":"wallet-assets-over","module":"wallet_assets","source":"BRC-209 Appendix A.3 and Transport and bounds with local mutations.","expected":"ResourceLimit"}
+{"id":"wallet-assets-aggregate","module":"wallet_assets","source":"BRC-209 Appendix A.3 and Transport and bounds with local mutations.","expected":"ResourceLimit"}
+{"id":"color-A01","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"ok"}
+{"id":"color-A02","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"unsupported"}
+{"id":"color-A03","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"unsupported"}
+{"id":"color-A04","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"ok"}
+{"id":"color-A05","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"ok"}
+{"id":"color-A07","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"invalid-format"}
+{"id":"color-A09","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"ok"}
+{"id":"color-A14","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"ok"}
+{"id":"color-denied","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"permission-denied"}
+{"id":"color-no-capability","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"unsupported"}
+{"id":"color-no-admission","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"missing-dependency"}
+{"id":"color-wrong-admission","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"missing-dependency"}
+{"id":"color-wrong-basket","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"invalid-format"}
+{"id":"color-wrong-asset","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"invalid-format"}
+{"id":"color-other-owner","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"invalid-format"}
+{"id":"color-overspend","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"invalid-format"}
+{"id":"color-required-profile","module":"color207","source":"BRC-207 Appendix A baseline and local negative controls. See consumer-artifacts/color207_fixtures.py.","expected":"unsupported"}
+{"id":"color-early-revision","module":"color207","source":"BRC-205 sections 1-3 and BRC-207 counterparty rules. Local controls.","expected":"unsupported"}
+{"id":"color-escaped-digit","module":"color207","source":"BRC-205 sections 1-3 and BRC-207 counterparty rules. Local controls.","expected":"unsupported"}
+{"id":"color-duplicate","module":"color207","source":"BRC-205 sections 1-3 and BRC-207 counterparty rules. Local controls.","expected":"unsupported"}
+{"id":"color-other-attributes","module":"color207","source":"BRC-205 sections 1-3 and BRC-207 counterparty rules. Local controls.","expected":"ok"}
+{"id":"color-truncated-escape","module":"color207","source":"BRC-205 sections 1-3 and BRC-207 counterparty rules. Local controls.","expected":"unsupported"}
+{"id":"color-noncompressed","module":"color207","source":"BRC-205 sections 1-3 and BRC-207 counterparty rules. Local controls.","expected":"invalid-format"}
+{"id":"features-full-version","module":"features","source":"BRC-205 version grammar, encoding and bounds. Local controls.","expected":true}
+{"id":"features-version-duplicate","module":"features","source":"BRC-205 version grammar, encoding and bounds. Local controls.","expected":false}
+{"id":"features-version-count","module":"features","source":"BRC-205 version grammar, encoding and bounds. Local controls.","expected":[true,false]}
+{"id":"features-version-key","module":"features","source":"BRC-205 version grammar, encoding and bounds. Local controls.","expected":[true,false,false,false,false]}
+{"id":"features-version-encoding","module":"features","source":"BRC-205 version grammar, encoding and bounds. Local controls.","expected":[false,false,false,false,false,false,false]}

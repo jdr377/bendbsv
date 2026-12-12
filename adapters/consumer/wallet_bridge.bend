@@ -1,4 +1,5 @@
 import Base
+import ../../pkgs/wallet/color207.bend as Color207
 import ./canonical_headers.bend as Canonical
 import ../../pkgs/primitives/validated.bend as Validated
 import ../../pkgs/primitives/u64.bend as U64
@@ -3126,8 +3127,50 @@ def dispatch_wallet.lo(b32: Bool, b33: Bool, b34: Bool, b35: Bool, b36: Bool, +o
     case _ _ _ _ _:
       dispatch_wallet.hi(U32.is_eq(op, 37), U32.is_eq(op, 38), U32.is_eq(op, 39), U32.is_eq(op, 40), U32.is_eq(op, 41), U32.is_eq(op, 42), U32.is_eq(op, 43), op, args)
 
+# Trusted BRC-100 adapter projection. Never derive a raw module secret for
+# an application. Non-discovery operations require a fresh host decision.
+def color_response(r: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{bytes}: ok_bytes(bytes)
+    case Fail{Common.MissingDependency{_}}: [16]
+    case Fail{Common.Unsupported{_}}: [7]
+    case Fail{_}: [29]
+
+def color_plan(owner: Color207.Owner, basket: +List<U32>, source: +List<U32>, admission: +List<U32>, payment: +List<U32>, a: +List<U32>, b: +List<U32>, ca: +List<U32>, cb: +List<U32>, fee: Maybe<U64.U64>) -> +List<U32>:
+  match fee:
+    case None{}: [1]
+    case Some{value}:
+      color_response(Color207.execute(owner, basket, source, admission, Color207.CreateAction{payment, a, b, ca, cb, value}))
+
+def color_authorized(method: U32, fields: +List<+List<U32>>) -> +List<U32>:
+  match method fields:
+    case 1 root <> peer <> prefix <> suffix <> name <> Nil{}:
+      color_response(Color207.get_public_key(Color207.Owner{root, peer, prefix, suffix}, name, True{}))
+    case 2 root <> peer <> prefix <> suffix <> name <> Nil{}:
+      color_response(Color207.get_public_key(Color207.Owner{root, peer, prefix, suffix}, name, False{}))
+    case 3 root <> peer <> prefix <> suffix <> basket <> source <> admission <> Nil{}:
+      color_response(Color207.execute(Color207.Owner{root, peer, prefix, suffix}, basket, source, admission, Color207.ListOutputs{}))
+    case 4 root <> peer <> prefix <> suffix <> basket <> source <> admission <> payment <> a <> b <> ca <> cb <> fee <> Nil{}:
+      color_plan(Color207.Owner{root, peer, prefix, suffix}, basket, source, admission, payment, a, b, ca, cb, U64.from_le_bytes(fee))
+    case _ _: [1]
+
+def color_guard(enabled: Bool, method: U32, approved: U32, fields: +List<+List<U32>>) -> +List<U32>:
+  match enabled method approved fields:
+    case False{} _ _ _: [7]
+    case True{} 0 0 Nil{}: [0, 4]
+    case True{} _ 1 _: color_authorized(method, fields)
+    case _ _ _ _: [37]
+
+def color_call(fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case [method, approved] <> version <> args:
+      color_guard(Color207.discover(version), method, approved, args)
+    case _: [1]
+
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 48] <> args:
+      color_call(args)
     case [66, 83, 86, +op] <> args:
       dispatch_wallet.lo(U32.is_eq(op, 32), U32.is_eq(op, 33), U32.is_eq(op, 34), U32.is_eq(op, 35), U32.is_eq(op, 36), op, args)
     case _:

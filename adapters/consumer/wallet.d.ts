@@ -459,3 +459,6 @@ export declare function completeProtectedPayment(request: ProtectedSigningContex
   beef: Uint8Array;
   spv: Extract<WalletSpvOptions, { canonicalHeaders: unknown }>;
 } & ({ unlockingScript: Uint8Array } | { spends: InputSpend[]; noSend?: true; sendWith?: [] })): ProtectedPaymentTransition;
+
+/** Trusted fixed-deploy BRC-207 operations. See CAPABILITIES.md. */
+export function color207(fields: readonly Uint8Array[]): WalletResult<{ bytes: Uint8Array }>;

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { tkqrCases } from './fixtures/airgap/tkqr1.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { isDeepStrictEqual } from 'node:util'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -39,6 +41,7 @@ import { largeTransactionCases } from './fixtures/large_transaction_serializatio
 import { vaultHoldingCases } from './fixtures/vaults/verified_holding.mjs'
 import { descriptorCases } from './fixtures/vaults/authenticated_descriptor.mjs'
 import { deviceLoginCases } from './fixtures/vaults/authenticated_device_login.mjs'
+import { shareTransport, thresholdCases } from './fixtures/recovery/threshold.mjs'
 import { recoveryByteCases } from './fixtures/recovery/verified_recovery.mjs'
 import { lifecycleCases } from './fixtures/spend-policy/verified_lifecycle.mjs'
 import { prefundingCases } from './fixtures/spend-policy/verified_prefunding.mjs'
@@ -101,24 +104,25 @@ function u64(n) {
 }
 
 const suites = {
+  airgap: { cases: tkqrCases, controls: ['tkqr-integrity', 'tkqr-collect-102'], count: 23 },
   spend_policy: {
     cases: (bend, api) => [...lifecycleCases(bend, api), ...prefundingCases(bend, api), ...outputFactCases(bend, api), ...signedPolicyCases(bend, api), ...allowanceFundingCases(bend, api)],
     controls: ['lifecycle-published-framing-never', 'lifecycle-high-s', 'lifecycle-noncanonical-even-signed', 'lifecycle-signed-wrong-anchor-index', 'prefunding-atomic-v2', 'prefunding-mined-singleton', 'prefunding-untrusted-chain', 'outputs-vector-c-multisig', 'outputs-nonzero-bare-return', 'outputs-count-precedes-decode', 'envelope-published-a', 'envelope-unicode-and-dest-normalization', 'envelope-tampered-nonce', 'allowance-funding-atomic-v2', 'allowance-funding-agent-cannot-revoke'],
     count: 107,
   },
-  recovery: { cases: recoveryByteCases, controls: ['entropy-rejects-order', 'mnemonic-pinned-import', 'shares-rejects-tampered-reconstruction', 'mnemonic-pinned-replay-fallback'], count: 26 },
+  recovery: { cases: (b, api) => [...recoveryByteCases(b, api), ...thresholdCases(b, api)], controls: ['threshold-dealer', 'threshold-wrong-tag', 'entropy-rejects-order', 'mnemonic-pinned-import', 'shares-rejects-tampered-reconstruction', 'mnemonic-pinned-replay-fallback'], count: 50 },
   vaults: { cases: (bend, api) => [...vaultHoldingCases(bend, api), ...descriptorCases(bend, api), ...deviceLoginCases(bend, api)],
     controls: ['holder-signed-record', 'release-signed-request', 'release-signed-accept', 'release-accept-tampered-bound-nonce', 'descriptor-published-v3Profiles', 'descriptor-mutated-field', 'device-login-identifier', 'device-login-cross-operation'], count: 61 },
   actions: { cases: actionBoundaryCases, controls: ['actions-internalize-note-nonbyte'], count: 13 },
   baskets: { cases: basketBoundaryCases, controls: ['baskets-deletion-type-nonbyte'], count: 6 },
-  features: { cases: featureBoundaryCases, controls: ['features-registry-publisher-nonbyte'], count: 3 },
+  features: { cases: featureBoundaryCases, controls: ['features-registry-publisher-nonbyte', 'features-full-version', 'features-version-encoding'], count: 9 },
   labels: { cases: labelBoundaryCases, controls: ['labels-brc114-exact-endpoints', 'labels-id-nonbyte'], count: 9 },
   modules: { cases: moduleBoundaryCases, controls: ['modules-extension-nonbyte'], count: 2 },
   permissions: { cases: permissionBoundaryCases, controls: ['permissions-admin-field-nonbyte', 'permissions-incomplete-pact', 'permissions-monthly-over', 'permissions-denied-peer-level-one'], count: 14 },
   prompt_errors: { cases: promptBoundaryCases, controls: ['prompt-errors-extension-nonbyte'], count: 3 },
   receive_discovery: { cases: receiveDiscoveryBoundaryCases, controls: ['receive-discovery-nonbyte-outpoint', 'delivery-storage-failure', 'discovery-retry-credit-once', 'discovery-replay', 'discovery-rediscover'], count: 20 },
   substrates: { cases: substrateBoundaryCases, controls: ['substrates-surrogate-echo'], count: 3 },
-  wallet_assets: { cases: walletAssetBoundaryCases, controls: ['wallet-assets-profile-nonbyte'], count: 5 },
+  wallet_assets: { cases: walletAssetBoundaryCases, controls: ['wallet-assets-profile-nonbyte', 'wallet-assets-aggregate', 'wallet-assets-descriptor'], count: 14 },
   wallet_discovery: { cases: walletDiscoveryBoundaryCases, controls: ['wallet-discovery-browser-origin-nonbyte'], count: 6 },
   live_services: { cases: (bend, api) => [...stepLookupCases(bend, api), ...evictionSpendCases(bend, api), ...evictionAdvertisementCases(bend, api), ...authenticatedEvictionCases(bend, api), ...evictionResultCases(bend, api), ...manifestCases(bend, api)], controls: ['step-lookup-shared-compact-beef', 'step-lookup-reject-duplicate-result', 'eviction-spend-v2', 'eviction-advertisement-owner-alternate-proof', 'eviction-request-signed', 'eviction-request-duplicate-key', 'eviction-request-larger-proof', 'manifest-vector-a', 'eviction-result-signed'], count: 176 },
   large_hash: { entry: 'pkgs/primitives/hash.bend', cases: largeHashCases, controls: ['large-hash-sha256'], count: 7 },
@@ -286,9 +290,22 @@ const suites = {
 }
 
 const [name, artifact, altered] = process.argv.slice(2)
-if (artifact) {
+if (name === 'share-transport') {
+  const recovery = (await import(pathToFileURL(artifact))).default
+  const qr = (await import(pathToFileURL(altered))).default
+  shareTransport(recovery, qr, { list, items })
+  console.log('BRC-140 shares passed BRC-225 transport and reconstruction')
+} else if (artifact) {
   const bend = (await import(pathToFileURL(artifact))).default
   const rows = suites[name].cases(bend, { list, items, u64 })
+  if (['airgap', 'recovery', 'wallet_assets', 'features'].includes(name)) {
+    const file = new URL('./fixtures/brc-fortification.jsonl', import.meta.url)
+    const pinned = readFileSync(file, 'utf8').trim().split(/\r?\n/).map(JSON.parse)
+    const outcomes = new Map(rows.map(([id, , expected]) => [id, expected]))
+    for (const row of pinned.filter(row => row.module === name)) {
+      if (!isDeepStrictEqual(row.expected, outcomes.get(row.id))) throw Error('stale fixture ' + row.id)
+    }
+  }
   const ids = new Set(rows.map(([id]) => id))
   if (rows.length !== suites[name].count || ids.size !== rows.length || suites[name].controls.some(id => !ids.has(id))) {
     throw Error('unexpected fixture inventory for ' + name)
@@ -300,9 +317,11 @@ if (artifact) {
     }
   }
 } else {
+  const compiled = new Map()
   for (const [module, { count, controls, entry = 'pkgs/protocols/' + module + '.bend' }] of Object.entries(suites)) {
     const python = process.platform === 'win32' ? 'python' : 'python3'
     const plan = JSON.parse(execFileSync(python, ['scripts/conformance.py', '--prepare-artifact', entry], { encoding: 'utf8' }))
+    compiled.set(module, plan.artifact)
     const command = [fileURLToPath(import.meta.url), module, plan.artifact]
     execFileSync(process.execPath, command, { stdio: 'inherit' })
     for (const control of controls) {
@@ -314,5 +333,7 @@ if (artifact) {
     }
     console.log(module + " passed " + count + " fixtures and rejected altered expectations for " + controls.join(", "))
   }
+  execFileSync(process.execPath, [fileURLToPath(import.meta.url), 'share-transport',
+    compiled.get('recovery'), compiled.get('airgap')], { stdio: 'inherit' })
   console.log('PROTOCOL EVIDENCE FIXTURES PASS')
 }

@@ -1,5 +1,7 @@
 # BRC-140: Threshold Key Sharing and Backup via Shamir's Secret Sharing — Spot Check
 
+> Follow-up on 2026-12-12. See [compiled coverage and remaining limits](../evidence/brc-wallet-baselines.md) for changes since this spot check.
+
 - **BRC text:** `ReferenceRepos/BRCs/key-derivation/0140.md`
   (pinned SHA-256 in `planning/brc-coverage.json`:
   `bc0140ee806eeeab5052f29c6b7ceaa9e26279d255dbdb685dde140d1831b9f8`.

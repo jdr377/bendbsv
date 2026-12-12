@@ -1,4 +1,8 @@
 import Base
+import ../transactions/tx_bytes.bend as Tx
+import ../primitives/bytes.bend as Bytes
+import ../primitives/hash.bend as Hash
+import ./onecolor.bend as Color
 import ./common.bend as Common
 import ../primitives/u64.bend as U64
 
@@ -17,14 +21,7 @@ import ../primitives/u64.bend as U64
 #     Unknown profile ids fail closed.
 #   * Capability fields per profile (BRC-214 §1): id, spendingScope, BNT flag.
 #     These are validated against the registered table (not caller-overridable).
-#   * BRC-209 minimal-resource records: the typed record shape the profile
-#     data envelope carries (profile URL, params version, declarationTx,
-#     instruction bound). The bound under `https://brc.dev/209` is 1665 UTF-8
-#     bytes (the published example records exactly 1665); every other bound is
-#     1000 bytes. A violation is an explicit resource-limit outcome, NOT a
-#     protocol-invalidity claim.
-#   * Parameters version MUST be exactly 1 (the published params table
-#     `{"version":1,"notEk":bool}`); any other version is unsupported.
+#   * BRC-209 singleton requirements, declaration bytes and receipt budgets.
 #
 # WHAT THIS MODULE IS NOT
 #   * Not an enforcement of conservation, SPV, burial, approval, custody,
@@ -183,21 +180,22 @@ def bool_eq.go(+x: Bool, +y: Bool, eq: Bool) -> Bool:
 # must equal the registered table for that id, field for field.
 
 type ResourceDeclaration is Data:
-  ResourceDeclaration{profile_url: +List<U32>, asset_id: +List<U32>, declaration_tx: +List<U32>, params_version: U32, instruction_bytes: Nat}
+  ResourceDeclaration{profile_url: +List<U32>, asset_id: String, declaration_tx: String}
 
 type ResourceVerdict is Data:
-  ResourceOk{instruction_limit: Nat}
+  ResourceOk{instruction_limit: U32}
   ResourceMalformed{reason: String}
-  ResourceLimit{instruction_limit: Nat}
+  ResourceUnsupported{reason: String}
+  ResourceLimit{instruction_limit: U32}
 
 def profile_url_209() -> +List<U32>:
   [104, 116, 116, 112, 115, 58, 47, 47, 98, 114, 99, 46, 100, 101, 118, 47, 50, 48, 57]
 
-def default_instruction_limit() -> Nat:
-  1000n
+def default_instruction_limit() -> U32:
+  1000
 
-def profile_209_instruction_limit() -> Nat:
-  1665n
+def profile_209_instruction_limit() -> U32:
+  16777216
 
 type WalletAssetPortAvailability is Data:
   WalletAssetUnavailable{}
@@ -356,48 +354,20 @@ def profile_id.go(+profile: AssetProfile, b: Bool) -> +List<U32>:
 def bool_eq(+x: Bool, +y: Bool) -> Bool:
   bool_eq.go(x, y, True{})
 
-def decide_resource2.p2(+v: ResourceVerdict, +decl: ResourceDeclaration, +is_209: Bool, +version_ok: Bool, +declaration_ok: Bool, +asset_ok: Bool, +bytes_ok: Bool, +limit: Nat) -> ResourceVerdict:
-  match is_209:
-    case False{}:
-      ResourceMalformed{"unknown profile url"}
-    case True{}:
-      match version_ok:
-        case False{}:
-          ResourceMalformed{"unsupported params version"}
-        case True{}:
-          match declaration_ok:
-            case False{}:
-              ResourceMalformed{"empty declaration transaction"}
-            case True{}:
-              match asset_ok:
-                case False{}:
-                  ResourceMalformed{"empty asset id"}
-                case True{}:
-                  match bytes_ok:
-                    case True{}:
-                      ResourceOk{limit}
-                    case False{}:
-                      ResourceLimit{limit}
-
 def resource_verdict_str(+v: ResourceVerdict) -> String:
   match v:
     case ResourceOk{_}:
       "resource-ok"
     case ResourceMalformed{reason}:
       "resource-malformed:" ++ reason
+    case ResourceUnsupported{why}:
+      "resource-unsupported:" ++ why
     case ResourceLimit{_}:
       "resource-limit"
 
 # --------------------------------------------------------------------------
 # Decision entrypoint (profile table + capability check + resource record)
 # --------------------------------------------------------------------------
-
-def instruction_limit_for.sel(+profile_url: +List<U32>, is_209: Bool) -> Nat:
-  match is_209:
-    case True{}:
-      profile_209_instruction_limit()
-    case False{}:
-      default_instruction_limit()
 
 def asset_proof_verify_availability() -> WalletAssetPortAvailability:
   WalletAssetUnavailable{}
@@ -456,18 +426,6 @@ def input_profile(+input: ProfileInput) -> +List<U32>:
 def profile_id(+profile: AssetProfile) -> +List<U32>:
   profile_id.go(profile, True{})
 
-def decide_resource2.p(+v: ResourceVerdict, +decl: ResourceDeclaration, +is_209: Bool, +version_ok: Bool, +declaration_ok: Bool, +asset_ok: Bool, +bytes_ok: Bool, +limit: Nat) -> ResourceVerdict:
-  decide_resource2.p2(v, decl, is_209, version_ok, declaration_ok, asset_ok, bytes_ok, limit)
-
-def decide_resource.fields(+profile_url: +List<U32>, +asset_id: +List<U32>, +declaration_tx: +List<U32>, +params_version: U32, +instruction_bytes: Nat, +limit: Nat, +is_209: Bool, +version_ok: Bool, +declaration_ok: Bool, +asset_ok: Bool, +bytes_ok: Bool) -> ResourceVerdict:
-  decide_resource2.p2(ResourceMalformed{"placeholder"}, ResourceDeclaration{profile_url, asset_id, declaration_tx, params_version, instruction_bytes}, is_209, version_ok, declaration_ok, asset_ok, bytes_ok, limit)
-
-def instruction_limit_for.p(+profile_url: +List<U32>) -> Nat:
-  instruction_limit_for.sel(profile_url, bytes_eq(profile_url, profile_url_209()))
-
-def bytes_not_empty(+bs: +List<U32>) -> Bool:
-  bytes_len_ge(bs, 1n)
-
 def parse_profile.group8(i7: Bool, i8: Bool, i9: Bool) -> AssetProfile:
   match i7:
     case True{}:
@@ -497,18 +455,164 @@ def capability_claims_match.go(+id: +List<U32>, +scope: SpendingScope, bnt: Bool
 # BRC-209 minimal-resource declaration records + bound
 # --------------------------------------------------------------------------
 
-def instruction_limit_for(+decl: ResourceDeclaration) -> Nat:
-  match decl:
-    case ResourceDeclaration{profile_url, _, _, _, _}:
-      instruction_limit_for.p(profile_url)
+# BRC-209, Single mode declaration. Support the canonical singleton req
+# and the optional advisory text note used in Appendix A. Unknown metadata,
+# additional profiles and ext are unsupported instead of silently skipped.
+def descriptor209() -> +List<U32>:
+  # {"req":{"https://brc.dev/209":{"params":null,"version":1}}}
+  [161,99,114,101,113,161,115,104,116,116,112,115,58,47,47,98,114,99,46,100,101,118,47,50,48,57,162,102,112,97,114,97,109,115,246,103,118,101,114,115,105,111,110,1]
 
-def decide_resource.limit(+profile_url: +List<U32>, +asset_id: +List<U32>, +declaration_tx: +List<U32>, +params_version: U32, +instruction_bytes: Nat, +limit: Nat) -> ResourceVerdict:
-  decide_resource.fields(profile_url, asset_id, declaration_tx, params_version, instruction_bytes, limit,
-    bytes_eq(profile_url, profile_url_209()),
-    U32.is_eq(params_version, 1),
-    bytes_not_empty(declaration_tx),
-    bytes_not_empty(asset_id),
-    le_nat(instruction_bytes, limit))
+def text_valid(r: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> Bool:
+  match r:
+    case Done{_}: True{}
+    case Fail{_}: False{}
+
+def note_text(canonical: Bool, n: U32, +bytes: +List<U32>) -> Bool:
+  canonical && U32.is_eq(n, U32.from_nat(List.length(&2, U32, bytes))) && text_valid(Common.utf8_decode(bytes))
+
+def note_field(xs: +List<U32>) -> Bool:
+  match xs:
+    case 100 <> 110 <> 111 <> 116 <> 101 <> 121 <> +hi <> lo <> rest:
+      note_text(U32.is_lt(0, hi), U32.add(U32.mul(hi, 256), lo), rest)
+    case 100 <> 110 <> 111 <> 116 <> 101 <> 120 <> +n <> rest:
+      note_text(U32.is_le(24, n), n, rest)
+    case 100 <> 110 <> 111 <> 116 <> 101 <> +n <> rest:
+      note_text(U32.is_le(96, n) && U32.is_lt(n, 120), U32.sub(n, 96), rest)
+    case _: False{}
+
+def resource_payload(+xs: +List<U32>) -> Bool:
+  match xs:
+    case 162 <> +tail:
+      +size = List.length(&2, U32, descriptor209())
+      bytes_eq(161 <> List.take(&2, U32, tail, Nat.sub(size, 1n)), descriptor209()) && note_field(List.drop(&2, U32, tail, Nat.sub(size, 1n)))
+    case _:
+      bytes_eq(xs, descriptor209())
+
+def descriptor_verdict(supported: Bool) -> ResourceVerdict:
+  match supported:
+    case True{}: ResourceOk{profile_209_instruction_limit()}
+    case False{}: ResourceUnsupported{"unsupported descriptor"}
+
+def resource_coin(r: Result<&2, &2, Color.OneColorError, Color.CoinParse>) -> ResourceVerdict:
+  match r:
+    case Done{Color.CoinParse{Color.DeployFixed{_}, Some{payload}}}: descriptor_verdict(resource_payload(payload))
+    case Done{Color.CoinParse{Color.DeployAuthority{}, Some{payload}}}: descriptor_verdict(resource_payload(payload))
+    case _: ResourceMalformed{"missing binary deployment"}
+
+def deployment(r: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>) -> ResourceVerdict:
+  match r:
+    case Done{Tx.TransactionBytes{_, _, Tx.TxOutBytes{_, script} <> _, _}}:
+      resource_coin(Color.coin_check(script))
+    case _: ResourceMalformed{"invalid declaration transaction"}
+
+def same_text(a: String, b: String) -> Bool:
+  match a b:
+    case SNil{} SNil{}: True{}
+    case SCon{Chr{x}, xs} SCon{Chr{y}, ys}: U32.is_eq(x, y) && same_text(xs, ys)
+    case _ _: False{}
+
+def hash_hex(bs: +List<U32>) -> String:
+  match bs:
+    case Nil{}: SNil{}
+    case h <> tail: Bytes.byte_hex(h) ++ hash_hex(tail)
+
+def matches_deployment(matches: Bool, bs: +List<U32>) -> ResourceVerdict:
+  match matches:
+    case False{}: ResourceMalformed{"asset id mismatch"}
+    case True{}: deployment(Tx.deserialize_transaction(bs))
+
+def declaration_bytes(id: String, decoded: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> ResourceVerdict:
+  match decoded:
+    case Fail{_}: ResourceMalformed{"invalid hex"}
+    case Done{+bs}:
+      expected = hash_hex(Bytes.reverse(Hash.hash256(bs))) ++ "_0"
+      matches_deployment(same_text(id, expected), bs)
+
+def lower_hex(s: String, valid: Bool) -> Bool:
+  match s valid:
+    case _ False{}: False{}
+    case SNil{} True{}: True{}
+    case SCon{Chr{+c}, rest} True{}:
+      lower_hex(rest, or_bool(Common.in_u32(c, 48, 57), Common.in_u32(c, 97, 102)))
+
+def declaration_shape(octets: Bool, url: Bool, ok: Bool, id: String, hex: String) -> ResourceVerdict:
+  match octets url ok:
+    case False{} _ _: ResourceMalformed{"invalid profile bytes"}
+    case _ False{} _: ResourceUnsupported{"unknown profile url"}
+    case _ _ False{}: ResourceMalformed{"invalid hex"}
+    case _ _ _: declaration_bytes(id, Common.hex_decode(hex))
+
+def decide_resource(decl: ResourceDeclaration) -> ResourceVerdict:
+  match decl:
+    case ResourceDeclaration{+url, id, +hex}:
+      declaration_shape(Common.bytes_ok(url), bytes_eq(url, profile_url_209()), lower_hex(hex, True{}), id, hex)
+
+# UTF-8 preflight. Charge one scalar at a time, short circuit before any
+# declaration hex is decoded. The remaining budget cannot wrap.
+def charge(fits: Bool, left: U32, width: U32) -> Maybe<&2, U32>:
+  match fits:
+    case True{}: Some{U32.sub(left, width)}
+    case False{}: None{}
+
+def charge_width(+left: U32, +width: U32) -> Maybe<&2, U32>:
+  charge(U32.is_le(width, left), left, width)
+
+def char_width(ascii: Bool, two: Bool, three: Bool, invalid: Bool) -> U32:
+  match ascii two three invalid:
+    case _ _ _ True{}: 4294967295
+    case True{} _ _ _: 1
+    case _ True{} _ _: 2
+    case _ _ True{} _: 3
+    case _ _ _ _: 4
+
+def receipt_bytes(s: String, room: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match s room:
+    case _ None{}: None{}
+    case SNil{} _ : room
+    case SCon{Chr{+ch}, tail} Some{left}:
+      bad = or_bool(Common.in_u32(ch, 55296, 57343), U32.is_lt(1114111, ch))
+      width = char_width(U32.is_lt(ch, 128), U32.is_lt(ch, 2048), U32.is_lt(ch, 65536), bad)
+      receipt_bytes(tail, charge_width(left, width))
+
+type Receipt209 is Data:
+  MinimalResource{instructions: String, declaration: ResourceDeclaration}
+  OtherColor{instructions: String}
+  Ordinary{instructions: String}
+
+def ordinary_room(allowed: Maybe<&2, U32>, room: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match allowed:
+    case None{}: None{}
+    case Some{_}: room
+
+def receipt_budget(rows: +List<Receipt209>, room: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match rows room:
+    case _ None{}: None{}
+    case Nil{} _: room
+    case MinimalResource{s, _} <> rest _:
+      receipt_budget(rest, receipt_bytes(s, room))
+    case OtherColor{+s} <> rest _:
+      receipt_budget(rest, ordinary_room(receipt_bytes(s, Some{default_instruction_limit()}), receipt_bytes(s, room)))
+    case Ordinary{s} <> rest _:
+      receipt_budget(rest, ordinary_room(receipt_bytes(s, Some{default_instruction_limit()}), room))
+
+def check_declarations(rows: +List<Receipt209>, result: ResourceVerdict) -> ResourceVerdict:
+  match rows result:
+    case Nil{} _: result
+    case MinimalResource{_, decl} <> tail ResourceOk{_}:
+      check_declarations(tail, decide_resource(decl))
+    case _ <> tail ResourceOk{_}:
+      check_declarations(tail, result)
+    case _ _: result
+
+def bounded_receipts(room: Maybe<&2, U32>, rows: +List<Receipt209>) -> ResourceVerdict:
+  match room:
+    case None{}: ResourceLimit{profile_209_instruction_limit()}
+    case Some{_}: check_declarations(rows, ResourceOk{profile_209_instruction_limit()})
+
+# Typed host projection. The caller must strictly decode and bind each leaf
+# to its exact original instructions. This gate never grants custody.
+def validate_receipt_evidence(+rows: +List<Receipt209>) -> ResourceVerdict:
+  bounded_receipts(receipt_budget(rows, Some{profile_209_instruction_limit()}), rows)
 
 def parse_profile.group7(i6: Bool, i7: Bool, i8: Bool, i9: Bool) -> AssetProfile:
   match i6:
@@ -530,9 +634,6 @@ def capability_claims_match(+fields: CapabilityFields, +registered: CapabilityFi
         case CapabilityFields{id2, scope2, bnt2}:
           capability_claims_match.go(id, scope, bnt, id2, scope2, bnt2)
 
-def decide_resource.go(+profile_url: +List<U32>, +asset_id: +List<U32>, +declaration_tx: +List<U32>, +params_version: U32, +instruction_bytes: Nat) -> ResourceVerdict:
-  decide_resource.limit(profile_url, asset_id, declaration_tx, params_version, instruction_bytes, instruction_limit_for.p(profile_url))
-
 def parse_profile.group6(i5: Bool, i6: Bool, i7: Bool, i8: Bool, i9: Bool) -> AssetProfile:
   match i5:
     case True{}:
@@ -544,18 +645,6 @@ def decide_asset.verify.fields(+input: ProfileInput, +profile: AssetProfile) -> 
   match input:
     case ProfileInput{profile_id_bytes, scope, bnt}:
       decide_asset.verify.fields2(input, profile, scope, bnt)
-
-def decide_resource.checked(+profile_url: +List<U32>, +asset_id: +List<U32>, +declaration_tx: +List<U32>, +params_version: U32, +instruction_bytes: Nat, checked: Bool) -> ResourceVerdict:
-  match checked:
-    case False{}:
-      ResourceMalformed{"invalid bytes"}
-    case True{}:
-      decide_resource.go(profile_url, asset_id, declaration_tx, params_version, instruction_bytes)
-
-def decide_resource(+decl: ResourceDeclaration) -> ResourceVerdict:
-  match decl:
-    case ResourceDeclaration{profile_url, asset_id, declaration_tx, params_version, instruction_bytes}:
-      decide_resource.checked(profile_url, asset_id, declaration_tx, params_version, instruction_bytes, Common.bytes_ok(profile_url) && Common.bytes_ok(asset_id) && Common.bytes_ok(declaration_tx))
 
 def parse_profile.group5(i4: Bool, i5: Bool, i6: Bool, i7: Bool, i8: Bool, i9: Bool) -> AssetProfile:
   match i4:

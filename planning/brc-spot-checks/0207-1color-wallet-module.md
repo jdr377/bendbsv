@@ -1,5 +1,7 @@
 # BRC-207: 1Color Wallet Module — Spot Check
 
+> Follow-up on 2026-12-12. See [compiled coverage and remaining limits](../evidence/brc-wallet-baselines.md) for changes since this spot check.
+
 - **BRC text:** `ReferenceRepos/BRCs/wallet/0207.md` (normative to 1571,
   Appendices A CWI examples, B B01–B45 transition vectors, C attested)
   (pinned SHA-256 in `planning/brc-coverage.json`:

@@ -493,6 +493,13 @@ enum {
 };
 typedef struct { const uint8_t *bytes; size_t len; } bendbsv_nosend_field;
 
+/* Trusted BRC-207 baseline projection. See CAPABILITIES.md for field order.
+ * The host supplies the per-call decision and current admission. */
+typedef struct { const uint8_t *bytes; size_t len; } bendbsv_color_field;
+
+bendbsv_status bendbsv_wallet_color207(const char *worker, const bendbsv_color_field *fields,
+    size_t count, uint8_t *out, size_t cap, size_t *len);
+
 bendbsv_status bendbsv_wallet_nosend(const char *worker, uint8_t action,
     const bendbsv_nosend_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len);
 
@@ -776,6 +783,9 @@ bendbsv_status bendbsv_session_brc78_decrypt(bendbsv_session *session,
                                              size_t *pt_len);
 bendbsv_status bendbsv_session_tx_input_outpoints(bendbsv_session *session,
     const uint8_t *raw, size_t raw_len, uint8_t *out, size_t out_cap, size_t *out_len);
+
+bendbsv_status bendbsv_session_wallet_color207(bendbsv_session *session, const bendbsv_color_field *fields,
+    size_t count, uint8_t *out, size_t cap, size_t *len);
 
 bendbsv_status bendbsv_session_wallet_nosend(bendbsv_session *session, uint8_t action,
     const bendbsv_nosend_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len);

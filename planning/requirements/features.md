@@ -1,9 +1,8 @@
 # Wallet feature surfaces — requirements ledger
 
-Bead: `bsv-plan-cat-features` (Batch IX, main lane). Contract module:
-`pkgs/protocols/features.bend`. Fixture suite: `conformance/fixtures/features/contract_fixtures.jsonl`
-(17 lanes; runner `conformance/features_contract_runner.bend`) — **17/17 PASS under the interpreter
-backend** (native emission stack-overflows on this host; never relabeled).
+The contract runner exercises the structural cases. The compiled
+[boundary cases](../../conformance/fixtures/features/byte_boundaries.mjs)
+include complete BRC-205 advertisements used by the 1Color dispatcher.
 
 **Coverage statement.** Exact clause-level coverage for the four named formats: BRC-179 (capability
 manifest), BRC-184 (metadata registries), BRC-205 (extensible version strings), BRC-212 (compact
@@ -42,14 +41,9 @@ assigned to exactly one of: **IMPLEMENTED** / **DEPENDENCY** / **ADAPTER** / **G
 | §1 base 7–30 ASCII bytes, nonempty vendor + `major.minor.patch` | IMPLEMENTED | `base_bounds` + `base_shape` (vendor prefix ≥1 char incl first-alnum, tail as 3 parts; each part digits-only, no leading zeros unless part == 0). `ft-version-*` lanes pin all four failure lanes. |
 | §1 full string at most 2048 ASCII bytes | IMPLEMENTED | `total_len_ok`. |
 | §1 last hyphen in the base separates it from the version | IMPLEMENTED | `last_hyphen_index.go` picks the last '-'; the vendor part = prefix up to it. |
-| §1 keys: `lower*(lower/digit/"-")` 1–64 bytes, lowercase only | ADAPTER | `key_grammar` fold exists in the module but is not wired by `decide_version_string`; wiring lives in the loader (ADAPTER). Not claimed as checked here. |
-| §1 values are `unreserved / pct-encoded`, nonempty | ADAPTER | `value_pct_ok` state machine exists in the module but is not wired by `decide_version_string`; wiring lives in the loader (ADAPTER). Not claimed as checked here. |
-| §1 ≤ 24 attributes | ADAPTER | Not enforced here; the loader adapter enforces it at serialization time. Not claimed as checked here. |
-| §1 duplicate keys invalidate the attribute section | ADAPTER | `no_duplicate_keys` fold exists in the module but is not invoked by `decide_version_string`; wiring lives in the loader (ADAPTER). Not claimed as checked here. |
-| §1 exactly one ASCII space after every nonterminal semicolon; no spaces around `=` | ADAPTER / AMBIGUITY | Keys/values have no spaces by construction of the two folds (ADAPTER-wiring); the separator shape is assumed of the wire boundary; not claimed as checked here. |
-| §1 values decodable → at most 256 decoded bytes | GAP | Decoded length check is intentionally not done; recorded. |
-| §1 final semicolon optional; `base;` reads as an empty section | AMBIGUITY | This boundary performs no section-level semantic analysis; the trailing byte is accepted by `total_len_ok`. Recorded; not checked. |
-| §3 attributes are key=value byte pairs split by `; ` | ADAPTER | `split_on` exists in the module but is not wired into the decision; wiring lives in the loader (ADAPTER). |
+| §§1-3 key grammar, spacing, duplicates, count | Implemented | `attributes_valid` enforces at most 24 unique keys with 1 to 64 bytes and one space after nonterminal semicolons. |
+| §2 value encoding and bounds | Implemented | `value_bytes` checks unreserved characters and uppercase escapes, rejects escaped unreserved bytes, and checks decoded UTF-8 from 1 to 256 bytes. |
+| §3 complete section validation | Implemented | `has_attribute` requires the complete version to validate before matching a canonical encoded pair. A trailing semicolon is optional. |
 | §6 attribute order | IMPLEMENTED | No order assumption anywhere in the module or this bead's checks. |
 | §6 keys at most once (dup invalidates) | ADAPTER | See duplicate-keys row above; wiring lives in the loader (ADAPTER). |
 | §6 values are case-sensitive; no case folding done here | IMPLEMENTED | No case normalization performed anywhere; correct. |
@@ -77,16 +71,14 @@ assigned to exactly one of: **IMPLEMENTED** / **DEPENDENCY** / **ADAPTER** / **G
 `bsv_plan_cat_features_version_ok`,
 `bsv_plan_cat_features_version_leading_zero_reject`,
 `bsv_plan_cat_features_registry_empty_publisher_reject`
-(`{==}` reflexivity; isolated `group_64` ALL PROOFS CHECK; 7 new laws total in this increment).
+are closed checks on the named examples.
 
 ## Remaining assumptions (explicit)
 
 1. Fingerprint verification of capability manifests is adapter duty; this module never runs it.
 2. The BRC-179 delivery model (operator-gated enforcer construction) is out of scope; `effective_enabled` is a pure function of the overlay and the tier only.
 3. The version string's attribute section was never interpreted as a provider id; nothing here grants permission from an advertised flag (disclosed): flags are display/preference only.
-4. A duplicate-key rejection is triggered when an exact key byte-sequence repeats across semicolon-separated attributes; this is not a full CSV-style attribute-list grammar — it's fallback for the commonly-deployed case, recorded as an assumption.
-5. `decide_flag` operates on the compact encoding only; BRC-205 fallback when the compact attribute is absent is an adapter-driven runtime decision.
-6. The 24-attribute ceiling from BRC-205 is validated at the wire boundary by the loader adapter; the cap itself is not duplicated into this boundary (report the honest scope boundary between contract and adapter).
+4. `decide_flag` operates on the compact encoding only; BRC-205 fallback when the compact attribute is absent is an adapter-driven runtime decision.
 
 ## Wallet input evidence
 

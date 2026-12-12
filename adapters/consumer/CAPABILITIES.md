@@ -102,3 +102,38 @@ or `libbendbsv` owns the following host boundaries:
 4. **Authenticated Chain Anchors & Finality Context:** Callers supply trusted block headers, chain anchors, and finality height/MTP from their chosen header service or node. Supplying no anchor causes SPV and `internalizeAction` to fail closed with `untrusted-anchor`.
 5. **Key Custody & Approval UI:** Callers own key storage (local encrypted keystore, enclave, or external hardware signer) and user/originator permission decisions passed into `listOutputs` and action creation. `createAction`, `signAction`, and `abortAction` never require private keys.
 6. **Wall Clocks:** Any timestamps or locktime finality checks come from explicit caller inputs.
+
+## BRC-207 fixed-deploy adapter
+
+The C functions `bendbsv_wallet_color207` and `bendbsv_session_wallet_color207`
+and JS `wallet.color207(fields)` use the same ordered byte fields. Successful JS
+calls return `{status: 'ok', bytes}`. This is a **trusted host** API. Keep the
+root, fresh decision, eligible inventory, chain state, nonce generation and
+submission under wallet control. Never forward an application's fields directly.
+The adapter reads a peer's capability. This subset does not entitle a wallet
+to advertise revision 4.
+
+Each call starts with two fields. Field 0 contains the method byte followed
+by the decision byte (1 for an approved protected request, 0 otherwise).
+Field 1 contains the exact BRC-205 version string. The complete attribute section must validate
+before `brc207-color=4` enables the operation. Unknown attributes are ignored.
+Missing or unsupported revisions and duplicate keys fail closed. Text fields are UTF-8. Binary txids use wire order.
+Fields are bounded at 512 bytes except the version (2048 bytes) and source transaction (65536 bytes).
+
+| Method | Fields after the first two | Result bytes |
+|---|---|---|
+| 0, inspect getVersion | None, decision 0 | Revision byte 4 |
+| 1 or 2, getPublicKey | Root scalar (32 bytes), compressed peer (33 bytes), ISSUE prefix, suffix, exact protocol name | Compressed local (1) or peer (2) child. Level 2 and key ID color are fixed |
+| 3, listOutputs | Root, peer, ISSUE prefix, suffix, value basket, raw fixed-supply deployment, currently admitted deploy txid | One eligible output at index 0. Txid, carrier satoshis and token units (each amount uint64 LE), then the locking script |
+| 4, createAction | Same fields as 3, then recipient token locking script, fresh token change prefix and suffix, BRC-29 change prefix and suffix, fee in uint64 LE | Signed raw transaction. The caller retains the change tuples and processes the result |
+
+For method 4 approve exactly one input and the final payment, change and fee.
+The supported transfer pays a positive proper subset of units. Both token
+outputs carry one satoshi each. Output 2 returns positive ordinary change.
+The host must reserve the input, verify current admission for this wallet
+and point, bind authorization to the exact request and persist changes
+atomically. The admitted txid is a trusted statement about output zero,
+not an overlay proof. Do not credit change before successful processing.
+Authority, arbitrary plans, profiled payloads, multiple assets, legacy
+issuance, attestation, automatic publication and inventory persistence
+are outside this operation.

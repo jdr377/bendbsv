@@ -6696,10 +6696,10 @@ law bsv_plan_cat_wallet_assets_unknown_profile_reject:
   {WA.asset_check_str(WA.decide_asset(WA.ProfileInput{[103, 97, 114, 97, 103, 101], WA.ScopePayment{}, False{}})) == "asset-unknown-profile" : String}
 
 law bsv_plan_cat_wallet_assets_209_declaration_ok:
-  {WA.resource_verdict_str(WA.decide_resource(WA.ResourceDeclaration{[104, 116, 116, 112, 115, 58, 47, 47, 98, 114, 99, 46, 100, 101, 118, 47, 50, 48, 57], [97, 49, 98, 50, 99, 51, 100, 52, 101, 53, 102, 54, 48, 55, 49, 56, 57, 48, 97, 49, 98, 50, 99, 51, 100, 52, 101, 53, 102, 54, 48, 55, 49, 56, 57, 48, 166, 95, 48], [121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121], 1, 1665n})) == "resource-ok" : String}
+  {WA.resource_payload([161, 99, 114, 101, 113, 161, 115, 104, 116, 116, 112, 115, 58, 47, 47, 98, 114, 99, 46, 100, 101, 118, 47, 50, 48, 57, 162, 102, 112, 97, 114, 97, 109, 115, 246, 103, 118, 101, 114, 115, 105, 111, 110, 1]) == True{} : Bool}
 
 law bsv_plan_cat_wallet_assets_209_over_limit_reject:
-  {WA.resource_verdict_str(WA.decide_resource(WA.ResourceDeclaration{[104, 116, 116, 112, 115, 58, 47, 47, 98, 114, 99, 46, 100, 101, 118, 47, 50, 48, 57], [97, 49, 98, 50, 99, 51, 100, 52, 101, 53, 102, 54, 48, 55, 49, 56, 57, 48, 97, 49, 98, 50, 99, 51, 100, 52, 101, 53, 102, 54, 48, 55, 49, 56, 57, 48, 166, 95, 48], [121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121], 1, 1666n})) == "resource-limit" : String}
+  {WA.charge_width(WA.profile_209_instruction_limit(), 16777217) == None{} : Maybe<&2, U32>}
 
 # ==============================================================================
 # BRC-1/BRC-4/BRC-50 action boundaries (bsv-plan-cat-actions): closed vectors.
@@ -15799,3 +15799,15 @@ law bsv_plan_wallet_brc100_engine_denied_no_effect:
   for +req: Interface100.Request
   {Interface100.execute_engine.dispatch(Interface100.WalletEngineContext{priv, iv, st, view, policy, pd, orows, arows, WP.PermitDenied{reason}}, req)
     == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_PERMISSION_DENIED", "permission refused", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_plan_cat_wallet_assets_209_at_limit:
+  {WA.charge_width(WA.profile_209_instruction_limit(), 16777216) == Some{0} : Maybe<&2, U32>}
+
+law bsv_plan_cat_airgap_internal_zero:
+  {Ag.parse_dec_strict("101") == Done{101} : Result<&2, &2, Ag.AirGapFrameError, U32>}
+
+law bsv_plan_cat_airgap_decimal_overflow:
+  {Ag.parse_dec_strict("4294967296") == Fail{Ag.BadSeq{}} : Result<&2, &2, Ag.AirGapFrameError, U32>}
+
+law bsv_plan_cat_recovery_no_shares:
+  {Rr.reconstruct_shares(Nil{}) == Fail{Rr.TooFewShares{}} : Result<&2, &2, Rr.ShareError, +List<U32>>}

@@ -1,5 +1,7 @@
 # BRC-205: Extensible Wallet Version Strings and Account Labels — Spot Check
 
+> Follow-up on 2026-12-12. See [version parsing and limits](../requirements/features.md) for changes since this spot check.
+
 - **BRC text:** `ReferenceRepos/BRCs/wallet/0205.md`
   (pinned SHA-256 in `planning/brc-coverage.json`:
   `98c508f8555c3c000ae3620b53f5eb46fdfcdcf539c6d8f8b8f90db1efe905ea`)

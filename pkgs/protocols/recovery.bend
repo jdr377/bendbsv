@@ -2,21 +2,16 @@
 # Threshold share / entropy recovery records (BRC-140, BRC-157)
 # bsv-plan-cat-recovery
 #
-# WHAT THIS MODULE IS
-#   The contract boundary for BRC-140 shares (4 `.`-separated backup fields;
-#   Base58 coordinates; threshold; integrity tag) and BRC-157 entropy and
-#   mnemonic validation and backup checksums, plus BRC-154-style share-vault operations
-#   (request records only). Pure typed records + validators + closed
-#   discriminant decisions.
-#
-# WHAT THIS MODULE IS NOT
-#   No field arithmetic in 𝔽_p, no polynomial evaluation, no HMAC-SHA512
-#   coordinate generation or Lagrange interpolation. The caller provides
-#   the reconstructed key and the share set integrity tag. Key custody,
-#   root derivation and share-vault transport are separate responsibilities.
+# The host supplies entropy and handles key custody and vault transport.
+# Split and reconstruction use checked scalar and prime-field arithmetic.
 # ==============================================================================
 
 import Base
+import ../primitives/fe256.bend as F
+import ../primitives/bytes.bend as Bytes
+import ../crypto/public_key.bend as Pub
+import ../crypto/inverse256.bend as Inv
+import ../crypto/kdf.bend as Kdf
 import ../primitives/u64.bend as U64
 import ../primitives/hash.bend as Hash
 import ../primitives/validated.bend as Validated
@@ -203,7 +198,7 @@ def threshold_first_digit(+c: U32, +rest: String) -> Bool:
       threshold_multi(c, rest)
 
 def threshold_digits_ge2(+s: String) -> Bool:
-  # base-10 integer >= 2; no leading zeros; at most 2 digits (threshold << 100 in practice)
+  # base-10 integer >= 2; no leading zeros
   match s:
     case SNil{}:
       False{}
@@ -659,3 +654,414 @@ def recovery_compute_str(+p: RecoveryAvailability) -> String:
       "unavailable"
     case RecoveryComputeAvailable{}:
       "available"
+
+# BRC-140. Coordinates use the field prime p. Only the secret uses the
+# group-order range. The host must provide a fresh seed and fresh blocks for
+# every split. No randomness is derived from the key or reused on retries.
+type ShareError is Data:
+  InvalidThreshold{}
+  ShareResourceLimit{}
+  InvalidSecret{}
+  InvalidRandomness{}
+  RepeatedCoordinate{}
+  AttemptsExhausted{}
+  InvalidShare{}
+  MixedShares{}
+  TooFewShares{}
+  WrongIntegrity{}
+  InversionFailed{}
+
+type Point140 is Data:
+  Point140{x: F.Fe256, y: F.Fe256}
+
+def below_prime(x: F.Fe256) -> Bool:
+  Nat.is_eq(F.cmp256(x, F.p256()), 1n)
+
+def reduce_word(lt: Bool, x: F.Fe256) -> F.Fe256:
+  match lt:
+    case True{}:
+      x
+    case False{}:
+      F.sub256_raw(x, F.p256())
+
+def random_word(bs: +List<U32>) -> F.Fe256:
+  +word = Pub.bytes_to_fe256(bs)
+  reduce_word(below_prime(word), word)
+
+def reduce_digest(+bs: +List<U32>) -> F.Fe256:
+  # 2^256 = 2^32 + 977 (mod p).
+  hi lo = random_word(List.take(&2, U32, bs, 32n)) random_word(List.drop(&2, U32, bs, 32n))
+  F.add256(F.mul256(hi, F.Fe256{977, 1, 0, 0, 0, 0, 0, 0}), lo)
+
+def fresh_x(+x: F.Fe256, points: +List<Point140>) -> Bool:
+  match points:
+    case Nil{}:
+      notb(F.eq256(x, F.zero256()))
+    case Point140{u, _} <> tail:
+      notb(F.eq256(x, u)) && fresh_x(x, tail)
+
+# Accumulate numerator and denominator separately, then invert only once.
+type Fraction140 is Data:
+  Fraction140{num: F.Fe256, den: F.Fe256}
+
+def factor(skip: Bool, +at: F.Fe256, +xi: F.Fe256, +xj: F.Fe256, acc: Fraction140) -> Fraction140:
+  match skip acc:
+    case True{} f:
+      f
+    case False{} Fraction140{a, b}:
+      Fraction140{F.mul256(a, F.sub256(at, xj)), F.mul256(b, F.sub256(xi, xj))}
+
+def basis(+at: F.Fe256, +xi: F.Fe256, points: +List<Point140>, acc: Fraction140) -> Fraction140:
+  match points:
+    case Nil{}:
+      acc
+    case Point140{+xj, _} <> tail:
+      basis(at, xi, tail, factor(F.eq256(xi, xj), at, xi, xj, acc))
+
+def plus_fraction(a: Fraction140, b: Fraction140) -> Fraction140:
+  match a b:
+    case Fraction140{u, +v} Fraction140{w, +z}:
+      Fraction140{F.add256(F.mul256(u, z), F.mul256(w, v)), F.mul256(v, z)}
+
+def interpolate_sum(+at: F.Fe256, +points: +List<Point140>, left: +List<Point140>, acc: Fraction140) -> Fraction140:
+  match left:
+    case Nil{}:
+      acc
+    case Point140{x, y} <> tail:
+      term = basis(at, x, points, Fraction140{y, F.one256()})
+      interpolate_sum(at, points, tail, plus_fraction(acc, term))
+
+def quotient(num: F.Fe256, inv: Result<&2, &2, Inv.InverseError, F.Fe256>) -> Result<&2, &2, ShareError, F.Fe256>:
+  match inv:
+    case Fail{_}:
+      Fail{InversionFailed{}}
+    case Done{v}:
+      Done{F.mul256(num, v)}
+
+def evaluate(f: Fraction140) -> Result<&2, &2, ShareError, F.Fe256>:
+  match f:
+    case Fraction140{num, den}:
+      quotient(num, Inv.inverse_p256(den))
+
+def interpolate(at: F.Fe256, +points: +List<Point140>) -> Result<&2, &2, ShareError, F.Fe256>:
+  evaluate(interpolate_sum(at, points, points, Fraction140{F.zero256(), F.one256()}))
+
+def encode_field.zero(zero: Bool, x: F.Fe256) -> String:
+  match zero:
+    case True{}:
+      "1"
+    case False{}:
+      Hd.base58_encode_digits(Pub.fe256_to_be_bytes_reversed(x), Nil{})
+
+def encode_field(+x: F.Fe256) -> String:
+  encode_field.zero(F.eq256(x, F.zero256()), x)
+
+def canonical_field(ok: Bool, x: F.Fe256) -> Maybe<&2, F.Fe256>:
+  match ok:
+    case False{}:
+      None{}
+    case True{}:
+      Some{x}
+
+def field_width(fits: Bool, +bs: +List<U32>, text: String) -> Maybe<&2, F.Fe256>:
+  match fits:
+    case False{}:
+      None{}
+    case True{}:
+      +x = Pub.bytes_to_fe256(padded_entropy(bs, List.length(&2, U32, bs)))
+      canonical_field(below_prime(x) && s_eq(encode_field(x), text), x)
+
+def decode_digits(fuel: Nat, s: String, original: String, digit: Maybe<U32>, acc: +List<U32>) -> Maybe<&2, F.Fe256>:
+  match fuel s digit:
+    case _ _ None{}:
+      None{}
+    case _ SNil{} Some{d}:
+      +bs = Bytes.reverse(Hd.radix_step(acc, 58, 256, d))
+      field_width(notb(Validated.count_at_least(33n, bs)), bs, original)
+    case 0n SCon{_, _} _:
+      None{}
+    case 1n+left SCon{h, t} Some{d}:
+      decode_digits(left, t, original, Hd.base58_digit(Hd.base58_alphabet(), None{}, h, 0), Hd.radix_step(acc, 58, 256, d))
+
+def decode_field(+s: String) -> Maybe<&2, F.Fe256>:
+  decode_digits(44n, s, s, Some{0}, Nil{})
+
+def threshold_text.go(left: Nat, done: Bool, +n: U32, acc: String) -> String:
+  match left done:
+    case 0n _:
+      acc
+    case _ True{}:
+      acc
+    case 1n+rest False{}:
+      +q = U32.div(n, 10)
+      threshold_text.go(rest, U32.is_eq(q, 0), q, SCon{Chr{U32.add(48, U32.mod(n, 10))}, acc})
+
+def threshold_text(n: Nat) -> String:
+  threshold_text.go(3n, False{}, U32.from_nat(n), SNil{})
+
+def tag_bytes(xs: +List<U32>) -> List<U32>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case h <> t:
+      h <> tag_bytes(t)
+
+def tag_from_public(r: Result<&2, &2, Hd.HdError, +List<U32>>) -> Result<&2, &2, ShareError, String>:
+  match r:
+    case Fail{_}:
+      Fail{InvalidSecret{}}
+    case Done{pub}:
+      Done{Common.hex_encode(tag_bytes(List.take(&2, U32, Hash.hash160(pub), 4n)))}
+
+def key_tag(bs: +List<U32>) -> Result<&2, &2, ShareError, String>:
+  tag_from_public(Hd.public_data.secret(Scalar.secret_from_bytes(bs)))
+
+type Dealer is Data:
+  Dealer{points: +List<Point140>, seed: +List<U32>, suffix: String}
+
+type Draw is Data:
+  Draw{x: F.Fe256, remaining: +List<+List<U32>>}
+
+def block_ok(+bs: +List<U32>) -> Bool:
+  Validated.exactly_32(bs) && Common.bytes_ok(bs)
+
+def draw_x.valid(ok: Bool, seed: +List<U32>, i: U32, attempt: U32, block: +List<U32>, rest: +List<+List<U32>>) -> Result<&2, &2, ShareError, Draw>:
+  match ok:
+    case False{}:
+      Fail{InvalidRandomness{}}
+    case True{}:
+      Done{Draw{reduce_digest(Kdf.hmac_sha512(seed, Con{i, Con{attempt, block}})), rest}}
+
+def draw_x(seed: +List<U32>, i: U32, attempt: U32, blocks: +List<+List<U32>>) -> Result<&2, &2, ShareError, Draw>:
+  match blocks:
+    case Nil{}:
+      Fail{InvalidRandomness{}}
+    case +b <> tail:
+      draw_x.valid(block_ok(b), seed, i, attempt, b, tail)
+
+type DrawState is Data:
+  Retry{blocks: +List<+List<U32>>}
+  Selected{result: Result<&2, &2, ShareError, Draw>}
+
+def check_draw(fresh: Bool, x: F.Fe256, blocks: +List<+List<U32>>) -> DrawState:
+  match fresh:
+    case True{}:
+      Selected{Done{Draw{x, blocks}}}
+    case False{}:
+      Retry{blocks}
+
+def next_draw(used: +List<Point140>, r: Result<&2, &2, ShareError, Draw>) -> DrawState:
+  match r:
+    case Fail{e}:
+      Selected{Fail{e}}
+    case Done{Draw{+x, tail}}:
+      check_draw(fresh_x(x, used), x, tail)
+
+def choose_x(fuel: Nat, +seed: +List<U32>, +i: U32, +attempt: U32, +used: +List<Point140>, state: DrawState) -> Result<&2, &2, ShareError, Draw>:
+  match fuel state:
+    case _ Selected{result}:
+      result
+    case 0n Retry{_}:
+      Fail{AttemptsExhausted{}}
+    case 1n+left Retry{blocks}:
+      choose_x(left, seed, i, U32.add(attempt, 1), used, next_draw(used, draw_x(seed, i, attempt, blocks)))
+
+type Batch140 is Data:
+  Batch140{used: +List<Point140>, blocks: +List<+List<U32>>, shares: +List<String>}
+
+def add_share(+x: F.Fe256, r: Result<&2, &2, ShareError, F.Fe256>, suffix: String, used: +List<Point140>, blocks: +List<+List<U32>>, shares: +List<String>) -> Result<&2, &2, ShareError, Batch140>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+y}:
+      text = encode_field(x) ++ "." ++ encode_field(y) ++ suffix
+      Done{Batch140{Con{Point140{x, y}, used}, blocks, Con{text, shares}}}
+
+def make_share(r: Result<&2, &2, ShareError, Draw>, points: +List<Point140>, suffix: String, used: +List<Point140>, shares: +List<String>) -> Result<&2, &2, ShareError, Batch140>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{Draw{+x, tail}}:
+      add_share(x, interpolate(x, points), suffix, used, tail, shares)
+
+def issue_shares(left: Nat, +i: U32, +dealer: Dealer, state: Result<&2, &2, ShareError, Batch140>) -> Result<&2, &2, ShareError, +List<String>>:
+  match left dealer state:
+    case _ _ Fail{e}:
+      Fail{e}
+    case 0n _ Done{Batch140{_, _, shares}}:
+      Done{List.reverse(&2, String, shares)}
+    case 1n+rest Dealer{+points, +seed, +suffix} Done{Batch140{+used, blocks, shares}}:
+      draw = choose_x(5n, seed, i, 0, used, Retry{blocks})
+      issue_shares(rest, U32.add(i, 1), dealer, make_share(draw, points, suffix, used, shares))
+
+def defining_points(left: Nat, m: Nat, seed: +List<U32>, suffix: String, blocks: +List<+List<U32>>, +points: +List<Point140>, valid: Bool) -> Result<&2, &2, ShareError, +List<String>>:
+  match left blocks valid:
+    case _ _ False{}:
+      Fail{InvalidRandomness{}}
+    case 0n _ True{}:
+      issue_shares(m, 0, Dealer{points, seed, suffix}, Done{Batch140{Nil{}, blocks, Nil{}}})
+    case 1n+rest +a <> +b <> tail True{}:
+      +x = random_word(a)
+      ok = block_ok(a) && block_ok(b) && fresh_x(x, points)
+      defining_points(rest, m, seed, suffix, tail, Con{Point140{x, random_word(b)}, points}, ok)
+    case _ _ _:
+      Fail{InvalidRandomness{}}
+
+def split_tag(tag: Result<&2, &2, ShareError, String>, key: +List<U32>, +n: Nat, m: Nat, seed: +List<U32>, blocks: +List<+List<U32>>) -> Result<&2, &2, ShareError, +List<String>>:
+  match tag:
+    case Fail{e}:
+      Fail{e}
+    case Done{hex}:
+      suffix = "." ++ threshold_text(n) ++ "." ++ hex
+      defining_points(Nat.sub(n, 1n), m, seed, suffix, blocks, [Point140{F.zero256(), Pub.bytes_to_fe256(key)}], True{})
+
+def split_valid(pair: Bool, bounded: Bool, key_ok: Bool, seed_ok: Bool, +key: +List<U32>, n: Nat, m: Nat, seed: +List<U32>, blocks: +List<+List<U32>>) -> Result<&2, &2, ShareError, +List<String>>:
+  match pair bounded key_ok seed_ok:
+    case False{} _ _ _:
+      Fail{InvalidThreshold{}}
+    case _ False{} _ _:
+      Fail{ShareResourceLimit{}}
+    case _ _ False{} _:
+      Fail{InvalidSecret{}}
+    case _ _ _ False{}:
+      Fail{InvalidRandomness{}}
+    case _ _ _ _:
+      split_tag(key_tag(key), key, n, m, seed, blocks)
+
+# The counter carries one byte for the index. Local profile supports 2..256.
+# Supply n-1 pairs of defining blocks, then one fresh block per attempted x.
+def split_shares(+key: +List<U32>, +n: Nat, +m: Nat, +seed: +List<U32>, blocks: +List<+List<U32>>) -> Result<&2, &2, ShareError, +List<String>>:
+  seed_ok = Profile.exactly(64n, seed) && Common.bytes_ok(seed)
+  split_valid(threshold_pair_ok(n, m), le_nat(m, 256n), block_ok(key), seed_ok, key, n, m, seed, blocks)
+
+# The envelope is bounded before Base58 arithmetic. Only canonical unsigned
+# coordinates may enter interpolation, including for surplus shares.
+type Backup140 is Data:
+  Backup140{x: F.Fe256, y: F.Fe256, threshold: Nat, tag: String}
+
+def parse_threshold_digits(s: String, +acc: U32) -> U32:
+  match s:
+    case SNil{}:
+      acc
+    case SCon{Chr{d}, tail}:
+      parse_threshold_digits(tail, U32.add(U32.mul(acc, 10), U32.sub(d, 48)))
+
+def decode_backup.xy(x: Maybe<&2, F.Fe256>, y: Maybe<&2, F.Fe256>, n: Nat, tag: String) -> Result<&2, &2, ShareError, Backup140>:
+  match x y:
+    case Some{u} Some{v}:
+      Done{Backup140{u, v, n, tag}}
+    case _ _:
+      Fail{InvalidShare{}}
+
+def decode_backup.limit(ok: Bool, x: String, y: String, n: U32, tag: String) -> Result<&2, &2, ShareError, Backup140>:
+  match ok:
+    case False{}:
+      Fail{ShareResourceLimit{}}
+    case True{}:
+      decode_backup.xy(decode_field(x), decode_field(y), U32.to_nat(n), tag)
+
+def decode_backup.valid(valid: ShareDecision, x: String, y: String, +text: String, tag: String) -> Result<&2, &2, ShareError, Backup140>:
+  match valid text:
+    case ShareOk{} SCon{_, SCon{_, SCon{_, SCon{_, _}}}}:
+      Fail{ShareResourceLimit{}}
+    case ShareOk{} _:
+      +n = parse_threshold_digits(text, 0)
+      decode_backup.limit(U32.is_le(n, 256), x, y, n, tag)
+    case _ _:
+      Fail{InvalidShare{}}
+
+def decode_backup.fields(reversed: +List<String>, +tag: String) -> Result<&2, &2, ShareError, Backup140>:
+  match reversed:
+    case +text <> +y <> +x <> Nil{}:
+      decode_backup.valid(share_check(ShareRecord{x, y, text, tag}), x, y, text, tag)
+    case _:
+      Fail{InvalidShare{}}
+
+def decode_backup.go(fuel: Nat, s: String, cur: String, fields: +List<String>) -> Result<&2, &2, ShareError, Backup140>:
+  match fuel s:
+    case _ SNil{}:
+      decode_backup.fields(fields, cur)
+    case 0n _:
+      Fail{InvalidShare{}}
+    case 1n+left SCon{Chr{46}, tail}:
+      decode_backup.go(left, tail, SNil{}, Con{cur, fields})
+    case 1n+left SCon{c, tail}:
+      decode_backup.go(left, tail, cur ++ SCon{c, SNil{}}, fields)
+
+def decode_backup(s: String) -> Result<&2, &2, ShareError, Backup140>:
+  decode_backup.go(102n, s, SNil{}, Nil{})
+
+type Quorum is Data:
+  Quorum{points: +List<Point140>, n: Nat, tag: String}
+
+def include_point(same: Bool, fresh: Bool, point: Point140, points: +List<Point140>, n: Nat, tag: String) -> Result<&2, &2, ShareError, Quorum>:
+  match same fresh:
+    case False{} _:
+      Fail{MixedShares{}}
+    case _ False{}:
+      Fail{RepeatedCoordinate{}}
+    case _ _:
+      Done{Quorum{Con{point, points}, n, tag}}
+
+def include_backup(r: Result<&2, &2, ShareError, Backup140>, +points: +List<Point140>, +n: Nat, +tag: String) -> Result<&2, &2, ShareError, Quorum>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{Backup140{+x, y, threshold, actual}}:
+      same = Nat.is_eq(n, threshold) && s_eq(tag, actual)
+      include_point(same, fresh_x(x, points), Point140{x, y}, points, n, tag)
+
+def confirm_match(ok: Bool, key: +List<U32>) -> Result<&2, &2, ShareError, +List<U32>>:
+  match ok:
+    case False{}:
+      Fail{WrongIntegrity{}}
+    case True{}:
+      Done{key}
+
+def confirm_tag(actual: Result<&2, &2, ShareError, String>, tag: String, key: +List<U32>) -> Result<&2, &2, ShareError, +List<U32>>:
+  match actual:
+    case Fail{e}:
+      Fail{e}
+    case Done{hex}:
+      confirm_match(s_eq(hex, tag), key)
+
+def check_secret(r: Result<&2, &2, ShareError, F.Fe256>, tag: String) -> Result<&2, &2, ShareError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{k}:
+      +key = Pub.fe256_to_be_bytes_reversed(k)
+      confirm_tag(key_tag(key), tag, key)
+
+def reconstruct.enough(enough: Bool, points: +List<Point140>, n: Nat, tag: String) -> Result<&2, &2, ShareError, +List<U32>>:
+  match enough:
+    case False{}:
+      Fail{TooFewShares{}}
+    case True{}:
+      selected = List.take(&2, Point140, List.reverse(&2, Point140, points), n)
+      check_secret(interpolate(F.zero256(), selected), tag)
+
+def reconstruct.go(room: Nat, shares: +List<String>, q: Result<&2, &2, ShareError, Quorum>) -> Result<&2, &2, ShareError, +List<U32>>:
+  match room shares q:
+    case _ _ Fail{e}:
+      Fail{e}
+    case _ Nil{} Done{Quorum{+points, +n, tag}}:
+      reconstruct.enough(le_nat(n, List.length(&2, Point140, points)), points, n, tag)
+    case 0n _ _:
+      Fail{ShareResourceLimit{}}
+    case 1n+left h <> tail Done{Quorum{points, n, tag}}:
+      reconstruct.go(left, tail, include_backup(decode_backup(h), points, n, tag))
+
+def reconstruct.start(first: Result<&2, &2, ShareError, Backup140>, tail: +List<String>) -> Result<&2, &2, ShareError, +List<U32>>:
+  match first:
+    case Fail{e}:
+      Fail{e}
+    case Done{Backup140{+x, y, n, tag}}:
+      reconstruct.go(255n, tail, include_point(True{}, fresh_x(x, Nil{}), Point140{x, y}, Nil{}, n, tag))
+
+def reconstruct_shares(shares: +List<String>) -> Result<&2, &2, ShareError, +List<U32>>:
+  match shares:
+    case Nil{}:
+      Fail{TooFewShares{}}
+    case h <> tail:
+      reconstruct.start(decode_backup(h), tail)

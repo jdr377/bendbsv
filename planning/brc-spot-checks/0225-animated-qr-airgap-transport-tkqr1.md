@@ -1,5 +1,7 @@
 # BRC-225: Animated-QR Air-Gap Transport (TKQR1) — Spot Check
 
+> Follow-up on 2026-12-12. See [compiled coverage and remaining limits](../evidence/brc-wallet-baselines.md) for changes since this spot check.
+
 - **BRC text:** `ReferenceRepos/BRCs/peer-to-peer/0225.md`
   (pinned SHA-256 in `planning/brc-coverage.json`:
   `6e456748f0b0df72be2e6c1e2a25a82222f7e197e9e19f3647cde77fe369eb5d`.

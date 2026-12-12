@@ -1,19 +1,9 @@
 # Threshold shares and entropy-rooted recovery — requirements ledger
 
-Bead: `bsv-plan-cat-recovery` (Batch XI, main lane). Contract module:
-`pkgs/protocols/recovery.bend`. Fixture suite:
-`conformance/fixtures/recovery/contract_fixtures.jsonl` (21 retained lanes;
-runner `conformance/recovery_contract_runner.bend`) — **21/21 PASS under the
-interpreter backend** (`bend 2.0.40`; exit 0; ~433 MB peak RSS; ~4.9 s;
-`.scratch/recovery-1.json`); native not run and never relabeled.
-
-**Coverage statement.** Exact clause coverage for the recovery-record
-boundary: the BRC-140 backup text envelope (4 dot-separated fields),
-per-record share validation, pair-level set consistency, the BRC-157
-entropy and mnemonic validation, and BRC-154-style share-vault operation
-records. The recovery boundary calls the shared BIP-39, scalar and HASH160
-implementations. The clause tables also record share reconstruction, key
-derivation, transport and storage dependencies.
+The pure [recovery module](../../pkgs/protocols/recovery.bend) implements
+BRC-140 threshold backup and recovery, BRC-157 entropy, mnemonic and checksum
+processing, and BRC-154-style share-vault operation records. See the
+[compiled evidence and boundaries](../evidence/brc-wallet-baselines.md).
 
 ## Law evidence
 
@@ -22,30 +12,18 @@ derivation, transport and storage dependencies.
 `bsv_plan_cat_recovery_share_text_dot_count`,
 `bsv_plan_cat_recovery_threshold_pair_accepts_2_of_3`,
 `bsv_plan_cat_recovery_threshold_rejects_one`,
-`bsv_plan_cat_recovery_word_count_ok`
-(`{==}` reflexivity; isolated group_73 ALL PROOFS CHECK; 1824 laws / 1824
-proofs after this bead). Module itself: ALL PROOFS CHECK under --check-only.
-kernel_checked = 0.
+`bsv_plan_cat_recovery_word_count_ok` and
+`bsv_plan_cat_recovery_no_shares` are closed checks for the individual
+cases named. The field arithmetic is exercised by compiled fixtures.
 
 ## BRC-140 (Threshold backup shares) — Requirements table
 
 | Clause | Assignment | Notes |
 |---|---|---|
-| Share serialized as `<x>.<y>.<threshold>.<integrity>` (4 dot-separated fields; exactly three `.`) | IMPLEMENTED | `share_text_decision`: dot count == 3, tag `TextDotCount{}`; fields non-empty, no leading/trailing/double separator (`seg_step`); lane pinned. |
-| Parser MUST reject text that does not split into exactly 4 fields | IMPLEMENTED | Same lanes. |
-| `x`, `y` are Base58 (no checksum) big-endian byte strings | IMPLEMENTED (charset) | `base58_ok`: non-empty + Bitcoin alphabet (excludes `0`, `O`, `I`, `l`); lane `rec-share-x-bad-base58`; note: Base58 *decode* is not performed (record carries the text); recasting to scalars is crypto work. |
-| `threshold` is a base-10 integer ≥ 2 (1 disallowed) | IMPLEMENTED | `threshold_ok_text` — non-empty, digits only, first non-zero (no leading zeros), value ≥ 2 enforced; lanes; laws. |
-| `threshold` pair rule: n ≥ 2, m ≥ 2, n ≤ m | IMPLEMENTED | `threshold_pair_ok`; lanes; laws. Unary-Nat rendering: validations operate on the small integers involved (≤ 99 shares); a > 99-share vault is structurally impossible in this boundary (GAP, note). |
-| `integrity` = first 4 bytes of HASH160 of the compressed public key | IMPLEMENTED | `share_integrity_ok` checks the existing eight-digit lowercase hex profile. `recover_entropy` derives the compressed public key from the reconstructed scalar and compares the first four hash bytes. |
-| Parser MUST reject a set of shares whose `threshold` or `integrity` fields are not all equal | IMPLEMENTED | `set_cons_ok` + `SetThresholdMismatch{}`/`SetIntegrityMismatch{}`; lanes. |
-| Reconstruction MUST reject two shares with the same x-coordinate | IMPLEMENTED | `set_cons_ok` + `SetDuplicateIndex{}`; law; lane. (Scope: pair-level rule; a set filter over N backups is the wallet-side fold; the rule itself is hereby pinned and proved.) |
-| `|S| ≥ n` (more than n permitted; first n used) | DEPENDENCY / GAP | Requires knowing n vs. |S|; this is trivially satisfied by the wallet fold and is not pinned here (GAP, documented). |
-| Interpolation in 𝔽_p, inverse, coordinate generation (HMAC-SHA512 master seed, per-attempt randomization, ≤ 5 attempts) | DEPENDENCY | Crypto beads (`secp256k1`/`sha512`/`hmac` family); none of it belongs to this module. |
-| Reconstructed `k` and compressed pubkey; integrity tag compare on recovery | IMPLEMENTED / DEPENDENCY | The adapter supplies the fixed-width reconstruction and agreed tag. `recover_entropy` returns typed failures for an invalid key, malformed tag or checksum mismatch. |
-| Original backup set and checksum limits | ADAPTER | The 32-bit checksum detects accidental corruption. The adapter establishes the provenance of the backup set and its agreed tag. |
-| Tag binding between shares of one key | IMPLEMENTED (shape equality) | Pair consistency checks tag equality. Key recovery checks the agreed tag against the reconstructed scalar. |
-| Published (3,5)-share example from the spec | IMPLEMENTED | Lanes `rec-share-ok`, `rec-set-consistent`, `rec-set-threshold-mismatch`, `rec-set-integrity-mismatch`, `rec-set-duplicate-index` pin the published x/y/integrity exactly. |
-| Field-generation and share-coordinate uniqueness | DEPENDENCY | Above; not pinned. |
+| Four fields, canonical coordinates | Implemented | `decode_backup` bounds the text, decodes Base58, rejects values outside the field and compares canonical re-encoding. |
+| Secret and polynomial | Implemented | `split_shares` takes a checked 32-byte scalar, a 64-byte seed and 32-byte entropy blocks. It uses the field prime, fresh defining points and indexed HMAC-SHA512 coordinates with at most five attempts. |
+| Threshold and integrity | Implemented | `reconstruct_shares` checks the entire set for duplicate or zero coordinates, invalid fields and mismatched tags or thresholds. It interpolates the first quorum at zero, validates the resulting scalar and compares compressed-key HASH160. |
+| Compiled cases | Executed | [Independent reference and published quorum](../../conformance/fixtures/recovery/threshold.mjs) |
 
 ## BRC-157 (Entropy-rooted recovery) — Requirements table
 
@@ -58,7 +36,7 @@ kernel_checked = 0.
 | Root key `m/0'/0'` from the seed with empty passphrase; profile keys at `m/0'/i'` | DEPENDENCY | BIP-32 family; adapter or crypto beads. |
 | Re-emission of both artifacts at recovery | IMPLEMENTED / ADAPTER | `recover_mnemonic` re-encodes the restored entropy. Share splitting and export are separate wallet operations. |
 | Shorter imported entropy and round-trip fidelity | IMPLEMENTED | Recovery checks that all bytes dropped at the recorded width are zero. Without width metadata it applies `max(16, roundUpToMultipleOf4(32 − leadingZeros))`. |
-| Split and reconstruct dependency | ADAPTER | The caller supplies the reconstructed key to the checksum and width checks. |
+| Share handoff | Implemented | Pass the successful result from `reconstruct_shares` to the entropy and width checks. |
 
 ### Recovery evidence
 
@@ -84,26 +62,20 @@ candidate and replays the BRC-157 mnemonic with and without recorded width.
 - `RecoveryAvailability` describes availability of external recovery computation.
 - HTTP transport, bearer tokens, email OTP, PKI challenge handling,
   enrollment topology, storage, messagebox routing, timers: adapters.
-- The wallet-side fold over N backup strings (count them, verify n ≥ 2,
-  n ≤ |S|, all tags/thresholds equal, coordinates distinct): adapter.
+- Fresh randomness, secret custody and backup distribution remain host inputs.
 
-## Laws, proofs and gates
+## Transport interoperability
 
-1824 laws / 1824 proofs after this bead; isolated group_73 ALL PROOFS
-CHECK; `pkgs/protocols/recovery.bend` ALL PROOFS CHECK (--check-only);
-suite 21/21 PASS (interpreter). Native not run; native never relabeled.
-kernel_checked = 0. No whole-BRC claims.
+The compiled driver splits public test scalar 1 into three threshold-two
+shares and sends each through the BRC-225 encoder. It checks exact recovery
+after reversed frames and duplicate delivery, rejects incomplete and mixed
+sets and reconstructs the original 32 bytes using each pair. TKQR1 provides
+no confidentiality for real backup material.
 
 ## Remaining assumptions
 
 1. The wallet records the original entropy width when available. The
    specified fallback can infer a shorter width if the original entropy
    began with four or more zero octets.
-2. Pair-level set consistency is the pinned rule; a full-N fold is wallet
-   policy (adapter).
-3. Unary-Nat arithmetic caps threshold checks at ≤ 99 shares.
-4. Binary Base58 *decoding* is not performed; only charset-level form is
-   validated.
-5. `recover_entropy` takes the output of interpolation as input. Full
-   quorum validation, coordinate decoding, reconstruction, root derivation
-   and custody remain separate operations.
+2. This profile supports up to 256 shares because the HMAC index occupies one byte.
+3. The host must provide independent CSPRNG draws. Failed splits need fresh randomness. The short integrity tag is a checksum.

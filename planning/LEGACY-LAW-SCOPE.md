@@ -359,6 +359,12 @@ One row per law (or per tightly related group). Newest last.
 | 2026-12-12 | `bsv-h1wa.2` | `bsv_plan_cat_receive_discovery_storage_cursor` | ADDED | Local delivery policy. Failed storage cannot advance the resume cursor. | `bsv_plan_cat_receive_discovery_storage_cursor` |
 | 2026-12-12 | `bsv-h1wa.1` | `bsv_plan_wallet_brc100_permissions_no_seek` | ADDED | BRC-100 seekPermission=false. Missing permission becomes a refusal. | `bsv_plan_wallet_brc100_permissions_no_seek` |
 | 2026-12-12 | `bsv-h1wa.1` | `bsv_plan_wallet_brc100_engine_denied_no_effect` | ADDED | BRC-100 dispatch. Refusal preserves the wallet and emits no events. | `bsv_plan_wallet_brc100_engine_denied_no_effect` |
+| 2026-12-12 | `bsv-h1wa.5` | `bsv_plan_cat_wallet_assets_209_declaration_ok` | CORRECTED | Replace fake transaction acceptance with the pinned singleton descriptor including null params. | `bsv_plan_cat_wallet_assets_209_declaration_ok` |
+| 2026-12-12 | `bsv-h1wa.5` | `bsv_plan_cat_wallet_assets_209_over_limit_reject` | CORRECTED | Reject one byte over 16 MiB. The Appendix A example is not a ceiling. | `bsv_plan_cat_wallet_assets_209_over_limit_reject` |
+| 2026-12-12 | `bsv-h1wa.5` | `bsv_plan_cat_wallet_assets_209_at_limit` | ADDED | BRC-209 Transport and bounds accepts exactly 16 MiB. | `bsv_plan_cat_wallet_assets_209_at_limit` |
+| 2026-12-12 | `bsv-h1wa.6` | `bsv_plan_cat_airgap_internal_zero` | ADDED | BRC-225 section 2 permits internal zeros. | `bsv_plan_cat_airgap_internal_zero` |
+| 2026-12-12 | `bsv-h1wa.6` | `bsv_plan_cat_airgap_decimal_overflow` | ADDED | Local U32 profile rejects overflow before arithmetic. | `bsv_plan_cat_airgap_decimal_overflow` |
+| 2026-12-12 | `bsv-h1wa.7` | `bsv_plan_cat_recovery_no_shares` | ADDED | BRC-140 reconstruction cannot proceed without a quorum. | `bsv_plan_cat_recovery_no_shares` |
 
 ## 4. Known candidates awaiting a disposition
 

@@ -26,6 +26,7 @@ const OP_WALLET_OBSERVE_MINED = 44;
 const OP_WALLET_RECONCILE_CHAIN = 45;
 const OP_WALLET_BALANCE_BREAKDOWN = 46;
 const OP_WALLET_NOSEND = 47;
+const OP_WALLET_COLOR207 = 48;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -1136,4 +1137,17 @@ export function mergeProtectedIntent({ localId, local = [], peerId, peer }) {
   if (!result.ok) return result.res;
   const results = Array.from(result.payload, (code) => submissionStates[code]);
   return results.every(Boolean) ? { status: 'ok', results } : runtimeFailed();
+}
+
+/** Trusted host only. Each call projects one BRC-100 request onto the
+ * fixed-deploy baseline. See CAPABILITIES.md for the ordered byte fields. */
+export function color207(fields) {
+  if (!Array.isArray(fields) || ![2, 7, 9, 15].includes(fields.length)) return failed(1);
+  for (let i = 0; i < fields.length; i++) {
+    if (!isBytes(fields[i])) return failed(1);
+    if (fields[i].length > (i === 7 ? MAX_RAW_BYTES : i === 1 ? 2048 : 512)) return failed(17);
+  }
+  if (fields[0].length !== 2) return failed(1);
+  const r = callWallet(OP_WALLET_COLOR207, fields);
+  return r.ok ? { status: 'ok', bytes: r.payload } : r.res;
 }

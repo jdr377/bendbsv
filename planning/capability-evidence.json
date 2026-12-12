@@ -6284,38 +6284,143 @@
       ]
     },
     "207": {
-      "title": "BRC-207: 1Color Wallet Module (boundary only at 1Color profile layer)",
+      "title": "BRC-207: 1Color Wallet Module (fixed deploy transfer subset)",
       "delivered_by": [
-        "bsv-plan-cat-wallet-assets"
+        "bsv-plan-cat-wallet-assets",
+        "bsv-h1wa.4"
       ],
       "clauses": [
         {
           "id": "cl-207-color-module",
-          "clause": "1Color module boundary (profile identity coherence): module table pins color-adjacent profiles; non-color profiles are not accepted as 1Color currency; capability split documented.",
+          "clause": "Appendix A projections for discovery, ISSUE key derivation, admitted value basket inventory and a signed ordinary conservation transfer. C and JS use the same Bend module.",
           "kind": "vector",
           "required_scope": [
             "vector"
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "1Color conservation/SP mechanics are the onecolor bead; this boundary decides profile binding only."
+            "Trusted host supplies authenticated per-call authorization, resolved unspent admission, approval of the final terms, original tuple and fresh change nonces. No general metadata decoder, overlay client or revision 4 compliance claim. See planning/evidence/brc-wallet-baselines.md."
           ],
           "evidence": [
             {
               "type": "fixture",
-              "id": "wa-profile-1sat-ok",
-              "file": "conformance/fixtures/wallet-assets/contract_fixtures.jsonl",
-              "file_sha256": "33c3bfe42e96bd2519ace85bbe1b5678b594599fd7193254d1a421c506153f1e",
+              "id": "color-A01",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
               "kind": "vector",
               "scope": "vector"
             },
             {
-              "type": "law",
-              "id": "bsv_plan_cat_wallet_assets_profile_1sat_ok",
-              "proof_ref": "PROOF.bend",
-              "scope": "vector",
-              "statement_bytes": 183,
-              "statement_sha256": "d8aedeb07ae22209b55ba25570c9bdb834b3159c2dcf6d2a75876813d753a291"
+              "type": "fixture",
+              "id": "color-A02",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-A04",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-A05",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-A09",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-A14",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-denied",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-wrong-asset",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-no-admission",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-required-profile",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-A03",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-escaped-digit",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-duplicate",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-other-attributes",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "color-noncompressed",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
             }
           ]
         }
@@ -6324,26 +6429,27 @@
     "209": {
       "title": "BRC-209: Minimal-resource profile (BRC-209 direct)",
       "delivered_by": [
-        "bsv-plan-cat-wallet-assets"
+        "bsv-plan-cat-wallet-assets",
+        "bsv-h1wa.5"
       ],
       "clauses": [
         {
           "id": "cl-209-minimal-resource",
-          "clause": "Minimal-resource declaration record: profile URL pinned to https://brc.dev/209; params v1 exactly; non-empty declarationTx/asset id; bound 1665 UTF-8 bytes inclusive; default 1000 otherwise; explicit resource-limit outcome above.",
+          "clause": "BRC-209 canonical version 1 null params, declaration txid and binary deploy, 16 MiB per minimal receipt and cumulative p color UTF-8 budgets.",
           "kind": "validation",
           "required_scope": [
             "validation"
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "BEEF/signature authentication of the declaration is a separate boundary at declaration acceptance time."
+            "Strict host projection of receipt JSON into typed instructions and profile leaves. Resolved assets only. Supports singleton canonical req with optional text note. No issuance, lineage or wallet credit claim."
           ],
           "evidence": [
             {
               "type": "fixture",
               "id": "wa-resource-209-too-large",
               "file": "conformance/fixtures/wallet-assets/contract_fixtures.jsonl",
-              "file_sha256": "33c3bfe42e96bd2519ace85bbe1b5678b594599fd7193254d1a421c506153f1e",
+              "file_sha256": "ae5d29f4efe2d89d3f097a62b6534a18afbd8f6b6d7ac2e0b48c0ca6382a293e",
               "kind": "validation",
               "scope": "validation"
             },
@@ -6352,8 +6458,64 @@
               "id": "bsv_plan_cat_wallet_assets_209_over_limit_reject",
               "proof_ref": "PROOF.bend",
               "scope": "validation",
-              "statement_bytes": 771,
-              "statement_sha256": "85728dc8ad9e9540ac3aede72ed99db6f8dd110f597fa8b88122cd5ed4b941c0"
+              "statement_bytes": 389,
+              "statement_sha256": "66a2596a13ad57be0bfd61d954c5f6e249128e261bcc19e01ff76ee5a71ad0fd"
+            },
+            {
+              "type": "fixture",
+              "id": "wallet-assets-appendix-a3",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "wallet-assets-descriptor",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "wallet-assets-ceiling",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "wallet-assets-over",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "wallet-assets-aggregate",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "law",
+              "id": "bsv_plan_cat_wallet_assets_209_declaration_ok",
+              "proof_ref": "PROOF.bend",
+              "scope": "validation",
+              "statement_bytes": 299,
+              "statement_sha256": "06c0a0732ada6e1f6dc322867316dd6a62fa960bd44c83fe61242898bdfb5484"
+            },
+            {
+              "type": "law",
+              "id": "bsv_plan_cat_wallet_assets_209_at_limit",
+              "proof_ref": "PROOF.bend",
+              "scope": "validation",
+              "statement_bytes": 139,
+              "statement_sha256": "339556a429f63c98e3ca2cd7766acfefdc9e80b1d3f702ded41bc2c0ecd38566"
             }
           ]
         }
@@ -6381,7 +6543,7 @@
               "type": "fixture",
               "id": "wa-profile-coin-ltc-ok",
               "file": "conformance/fixtures/wallet-assets/contract_fixtures.jsonl",
-              "file_sha256": "33c3bfe42e96bd2519ace85bbe1b5678b594599fd7193254d1a421c506153f1e",
+              "file_sha256": "ae5d29f4efe2d89d3f097a62b6534a18afbd8f6b6d7ac2e0b48c0ca6382a293e",
               "kind": "vector",
               "scope": "vector"
             },
@@ -6419,7 +6581,7 @@
               "type": "fixture",
               "id": "wa-profile-unknown",
               "file": "conformance/fixtures/wallet-assets/contract_fixtures.jsonl",
-              "file_sha256": "33c3bfe42e96bd2519ace85bbe1b5678b594599fd7193254d1a421c506153f1e",
+              "file_sha256": "ae5d29f4efe2d89d3f097a62b6534a18afbd8f6b6d7ac2e0b48c0ca6382a293e",
               "kind": "validation",
               "scope": "validation"
             },
@@ -6660,14 +6822,14 @@
       "clauses": [
         {
           "id": "cl-205-version",
-          "clause": "Version-string base grammar (vendor-major.minor.patch with leading hyphen), key/value attribute section, 2048-byte cap.",
+          "clause": "BRC-205 sections 1-3 validate the complete version base and attribute section before matching canonical encoded metadata.",
           "kind": "vector",
           "required_scope": [
             "vector"
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "Attribute-byte codec helpers validated structurally; SemVer zero-padded parts are rejected as required; duplicate keys/global attrs are caller-state."
+            "Per-attribute semantics, NFC display policy and authenticated provider selection remain host obligations."
           ],
           "evidence": [
             {
@@ -6685,6 +6847,46 @@
               "scope": "validation",
               "statement_bytes": 186,
               "statement_sha256": "e21254f25addec0988591320ae05995451adfd02b1ca6a01a84a57261019e450"
+            },
+            {
+              "type": "fixture",
+              "id": "features-full-version",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "features-version-duplicate",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "features-version-count",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "features-version-encoding",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "features-version-key",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
             }
           ]
         }
@@ -10892,19 +11094,20 @@
     "140": {
       "title": "Threshold Key Sharing and Recovery",
       "delivered_by": [
-        "bsv-plan-cat-recovery"
+        "bsv-plan-cat-recovery",
+        "bsv-h1wa.7"
       ],
       "clauses": [
         {
           "id": "cl-140-threshold",
-          "clause": "BRC-140 backup serialization: <x>.<y>.<threshold>.<integrity> four-field split pinned; threshold >= 2; integrity tag + duplicate x-coordinate duplicates rejected",
+          "clause": "BRC-140 split_shares and reconstruct_shares over secp256k1 p with randomized HMAC-SHA512 coordinates, canonical Base58, threshold subsets and compressed-key HASH160 check.",
           "kind": "vector",
           "required_scope": [
             "vector"
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "x and y Base58 form validated by shape only; \ud835\udd3d_p arithmetic backend is dependent beads."
+            "Fresh CSPRNG seed and per-draw entropy supplied by host. Local limit 256 shares. Compiled fixtures include independent dealer and pinned reconstruction. No secrecy, constant-time or secure storage claim."
           ],
           "evidence": [
             {
@@ -10962,6 +11165,54 @@
               "statement_sha256": "abd32471e20933f3dda9e956a8082e79605a0b58af836bf432cbb6130ec1953b",
               "statement_bytes": 213,
               "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "fixture",
+              "id": "threshold-dealer",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "threshold-published",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "threshold-subset-024",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "threshold-wrong-tag",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "threshold-invalid",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "law",
+              "id": "bsv_plan_cat_recovery_no_shares",
+              "proof_ref": "PROOF.bend",
+              "scope": "validation",
+              "statement_bytes": 141,
+              "statement_sha256": "e63062b2e48e7412a1f96fef17f723b3202d84852422e4c1cf2f2ea3084b490d"
             }
           ]
         }
@@ -11428,19 +11679,20 @@
     "225": {
       "title": "Animated-QR Air-Gap Transport for Arbitrary Payloads (TKQR1)",
       "delivered_by": [
-        "bsv-plan-cat-airgap"
+        "bsv-plan-cat-airgap",
+        "bsv-h1wa.6"
       ],
       "clauses": [
         {
           "id": "cl-225-frame",
-          "clause": "BRC-225 \u00a7\u00a72\u20135 frame layout, Base64url bytes and parsed field boundaries.",
+          "clause": "BRC-225 sections 2-7 frame grammar, encoding, mixed-set and missing frame rejection, duplicate replacement and checked payload reconstruction.",
           "kind": "vector",
           "required_scope": [
             "vector"
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "These vectors cover the frame boundary."
+            "4096-frame local cap. Published A-C complete. D publishes only a prefix and headers. Independent same-size round trip."
           ],
           "evidence": [
             {
@@ -11490,6 +11742,70 @@
               "statement_sha256": "76fee1372edb9030ec3b8a4248cfba0de9ed376af2275cd82d5abe5a8f7fd1e0",
               "statement_bytes": 254,
               "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "fixture",
+              "id": "tkqr-encode-A",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "tkqr-encode-B",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "tkqr-encode-C",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "tkqr-collect-102",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "tkqr-integrity",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "fixture",
+              "id": "tkqr-missing",
+              "file": "conformance/fixtures/brc-fortification.jsonl",
+              "file_sha256": "8ecf5a66408f3b014ecb0d3dc20f5f6302a92708ede1e3e2d7d70662205218d5",
+              "kind": "vector",
+              "scope": "vector"
+            },
+            {
+              "type": "law",
+              "id": "bsv_plan_cat_airgap_internal_zero",
+              "proof_ref": "PROOF.bend",
+              "scope": "validation",
+              "statement_bytes": 126,
+              "statement_sha256": "9885e6ce7a090451dd295312f79fe81724dcd9508d0432947c53a13b091b1d4f"
+            },
+            {
+              "type": "law",
+              "id": "bsv_plan_cat_airgap_decimal_overflow",
+              "proof_ref": "PROOF.bend",
+              "scope": "validation",
+              "statement_bytes": 144,
+              "statement_sha256": "2ad9685fd00fb53d61ddd8f6772ee6fcba5cbb21ea16d97944cd71216cd7efa3"
             }
           ]
         }

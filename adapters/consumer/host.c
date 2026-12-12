@@ -1430,6 +1430,20 @@ static bendbsv_status impl_wallet_internalize_action_at_heights(exec_target t,
     return sparse_wallet_action(t, OP_WALLET_INTERNALIZE_SPARSE, prefix, 4, options, out, out_cap, out_len);
 }
 
+static bendbsv_status impl_wallet_color207(exec_target t, const bendbsv_color_field *args,
+    size_t count, uint8_t *out, size_t cap, size_t *len) {
+    if (!valid_target(t) || !args || !valid_buf(out, cap) || !len ||
+        (count != 2 && count != 7 && count != 9 && count != 15)) return BENDBSV_BAD_ARGUMENT;
+    field fields[15];
+    for (size_t i = 0; i < count; ++i) {
+        if (!valid_buf(args[i].bytes, args[i].len)) return BENDBSV_BAD_ARGUMENT;
+        if (args[i].len > (i == 7 ? BENDBSV_MAX_RAW_BYTES : i == 1 ? 2048u : 512u)) return BENDBSV_RESOURCE_LIMIT;
+        fields[i] = (field){args[i].bytes, args[i].len};
+    }
+    if (args[0].len != 2) return BENDBSV_BAD_ARGUMENT;
+    return execute_raw(t, OP_WALLET_COLOR207, fields, count, (size_t)-1, out, cap, len);
+}
+
 static bendbsv_status impl_wallet_nosend(exec_target t, uint8_t action, const bendbsv_nosend_field *args,
     size_t arg_count, uint8_t *out, size_t cap, size_t *len) {
     if (!valid_target(t) || !args || !valid_buf(out, cap) || !len ||
@@ -1753,6 +1767,10 @@ bendbsv_status bendbsv_tx_input_outpoints(const char *w,
     const uint8_t *raw, size_t raw_len, uint8_t *out, size_t out_cap, size_t *out_len)
 { return impl_tx_input_outpoints(oneshot(w), raw, raw_len, out, out_cap, out_len); }
 
+bendbsv_status bendbsv_wallet_color207(const char *worker, const bendbsv_color_field *fields,
+    size_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_color207(oneshot(worker), fields, count, out, cap, len); }
+
 bendbsv_status bendbsv_wallet_nosend(const char *worker, uint8_t action,
     const bendbsv_nosend_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
 { return impl_wallet_nosend(oneshot(worker), action, fields, count, out, cap, len); }
@@ -1904,6 +1922,10 @@ bendbsv_status bendbsv_session_brc78_decrypt(bendbsv_session *s, const uint8_t *
 bendbsv_status bendbsv_session_tx_input_outpoints(bendbsv_session *s,
     const uint8_t *raw, size_t raw_len, uint8_t *out, size_t out_cap, size_t *out_len)
 { return impl_tx_input_outpoints(sess_t(s), raw, raw_len, out, out_cap, out_len); }
+
+bendbsv_status bendbsv_session_wallet_color207(bendbsv_session *session, const bendbsv_color_field *fields,
+    size_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_color207(sess_t(session), fields, count, out, cap, len); }
 
 bendbsv_status bendbsv_session_wallet_nosend(bendbsv_session *session, uint8_t action,
     const bendbsv_nosend_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)

@@ -1,5 +1,7 @@
 # BRC-209: 1Color Minimal Resource Profile — Spot Check
 
+> Follow-up on 2026-12-12. See [compiled coverage and remaining limits](../evidence/brc-wallet-baselines.md) for changes since this spot check.
+
 - **BRC text:** `ReferenceRepos/BRCs/wallet/0209.md`
   (pinned SHA-256 in `planning/brc-coverage.json`:
   `7fd05598b0b80567f3f372873b75bcab31fac6ecc5ca7e222a11fbda4e788678`.

@@ -37,36 +37,25 @@ def profile_coin_ltc() -> +List<U32>:
 def profile_garage() -> +List<U32>:
   [103, 97, 114, 97, 103, 101]
 
-def profile_209_url() -> +List<U32>:
-  [104, 116, 116, 112, 115, 58, 47, 47, 98, 114, 99, 46, 100, 101, 118, 47, 50, 48, 57]
-
-def profile_unknown_url() -> +List<U32>:
-  [104, 116, 116, 112, 115, 58, 47, 47, 101, 120, 97, 109, 112, 108, 101, 46, 99, 111, 109]
-
-def asset_id() -> +List<U32>:
-  [97, 49, 98, 50, 99, 51, 100, 52, 101, 53, 102, 54, 48, 55, 49, 56, 57, 48, 97, 49, 98, 50, 99, 51, 100, 52, 101, 53, 102, 54, 48, 55, 49, 56, 57, 48, 166, 95, 48]
-
-# a fake declarationTx: 4-byte non-critical shape (fixtures are self-contained)
-def declaration_tx() -> +List<U32>:
-  [121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121, 121]
-
 def asset_ok_fields(+profile_id: +List<U32>, +scope: WA.SpendingScope, bnt: Bool) -> WA.ProfileInput:
   WA.ProfileInput{profile_id, scope, bnt}
 
 def decide_asset_str(+input: WA.ProfileInput) -> String:
   WA.asset_check_str(WA.decide_asset(input))
 
+# BRC-209 descriptor and byte-budget unit checks. Full declarations and
+# receipts are exercised by byte_boundaries.mjs against compiled Bend.
 def resource_ok() -> WA.ResourceVerdict:
-  WA.decide_resource(WA.ResourceDeclaration{profile_209_url(), asset_id(), declaration_tx(), 1, 1665n})
+  WA.descriptor_verdict(WA.resource_payload([161, 99, 114, 101, 113, 161, 115, 104, 116, 116, 112, 115, 58, 47, 47, 98, 114, 99, 46, 100, 101, 118, 47, 50, 48, 57, 162, 102, 112, 97, 114, 97, 109, 115, 246, 103, 118, 101, 114, 115, 105, 111, 110, 1]))
 
 def resource_too_large() -> WA.ResourceVerdict:
-  WA.decide_resource(WA.ResourceDeclaration{profile_209_url(), asset_id(), declaration_tx(), 1, 1666n})
+  WA.bounded_receipts(WA.charge_width(WA.profile_209_instruction_limit(), 16777217), Nil{})
 
 def resource_bad_version() -> WA.ResourceVerdict:
-  WA.decide_resource(WA.ResourceDeclaration{profile_209_url(), asset_id(), declaration_tx(), 2, 1665n})
+  WA.descriptor_verdict(WA.resource_payload([161, 99, 114, 101, 113, 161, 115, 104, 116, 116, 112, 115, 58, 47, 47, 98, 114, 99, 46, 100, 101, 118, 47, 50, 48, 57, 162, 102, 112, 97, 114, 97, 109, 115, 246, 103, 118, 101, 114, 115, 105, 111, 110, 2]))
 
 def resource_bad_url() -> WA.ResourceVerdict:
-  WA.decide_resource(WA.ResourceDeclaration{profile_unknown_url(), asset_id(), declaration_tx(), 1, 100n})
+  WA.decide_resource(WA.ResourceDeclaration{[], "", ""})
 
 def verdict_go(+id: String, ok: Bool, +reason: String) -> (String & Bool):
   match ok:

@@ -32,8 +32,8 @@ frame = `PREFIX "|" tag "|" seq "|" total "|" chunk64`, PREFIX = `TKQR1`.
 | Clause | Requirement (from the BRC text) | Status in this module |
 |---|---|---|
 | §2 | exactly five `|-`-separated fields, `PREFIX = TKQR1` literal, case-sensitive | **In scope** — `parse_frame` rejects wrong field count, non-TKQR1 prefix |
-| §2 | single line, no trailing whitespace; SHOULD strip leading/trailing whitespace | **In scope** — encode emits no whitespace; parse strips ASCII space/tab at the edges only (documented) |
-| §2 | field-split with a limit of 5 (everything after 4th `|` is `chunk64`) | **In scope** — `split_pipe5` |
+| §2 | single line, no trailing whitespace; SHOULD strip leading/trailing whitespace | **In scope** — encode emits no whitespace; parse strips surrounding ASCII whitespace |
+| §2 | field-split with a limit of 5 (everything after 4th `|` is `chunk64`) | **In scope** — `split_frame` rejects extra fields through the parser |
 | §2 | `tag` = 16 lowercase hex chars; `seq`,`total` = 1*DIGIT, zero-based, no leading zeros; `seq < total` enforced on ingest | **In scope** — typed field parsers with `BadTag`, `BadSeq`, `BadTotal` |
 | §3 | tag = lowerhex(SHA-256(payload)[0:8]), over the entire payload | **In scope** — `frame_tag` |
 | §4 | chunk64 is RFC 4648 §5 (`A-Za-z0-9-_`) with **`=` padding**; decoders MUST accept padded input and SHOULD accept unpadded input | **In scope** — padded and unpadded accepted; alphabet normalisation goes through Common's checked §5-shaped decoder |
@@ -44,13 +44,13 @@ frame = `PREFIX "|" tag "|" seq "|" total "|" chunk64`, PREFIX = `TKQR1`.
 | §7 | fail loudly table (bad frame, bad seq/total, bad chunk, tag/total mismatch, missing, tag mismatch on rebuild) | **In scope** — the suite pins malformed frames and a zero chunk size |
 | §7 | resource bounds: bound `total`; reject or ignore `seq ≥ total` | **In scope** — bounded profile `AirGapFrameSlots = 4096` frames, `seq < total` enforced at ingest (documented deviation: reject rather than silently store) |
 | §8 | implementation guidance (chunk defaults 800 B etc.) | **Documental** — no normativity; defaults documented, not enforced |
-| §9 | interoperability contract — reproduce every frame and round-trip | **Bounded evidence** — the suite pins one exact TKQR1 frame and typed parser outcomes |
+| §9 | interoperability contract — reproduce every frame and round-trip | **Bounded evidence** — [compiled collector cases](../../conformance/fixtures/airgap/tkqr1.mjs) check A through C, the published D prefix, an independent 1000-byte round trip and out-of-order 100/102-frame sets |
 
 ## Gaps
 
 - BRC-141 coded emission and session reassembly remain separate from packet validation.
 - QR rendering, camera capture and animation cadence are adapter responsibilities.
-- The retained cases check individual packet results. Authenticity belongs to the payload protocol.
+- The pinned BRC-225 text omits the full D payload. Authenticity belongs to the payload protocol.
 
 ## Clause coverage summary
 

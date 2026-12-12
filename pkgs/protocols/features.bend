@@ -505,7 +505,7 @@ def key_chars_ok_go(+k: +List<U32>, ok: Bool) -> Bool:
     case Nil{}:
       ok
     case +h <> t:
-      key_chars_ok_go(t, andb(ok, andb(andb(U32.is_ge(h, 97), U32.is_le(h, 122)), key_second(h))))
+      key_chars_ok_go(t, andb(ok, or_bool(Common.in_u32(h, 97, 122), key_second(h))))
 
 def last_hyphen_index.go(+bs: +List<U32>, +n: Nat, last: Nat) -> Nat:
   match bs:
@@ -566,7 +566,9 @@ def decide_registry.go(+kind: RegistryKind, identity_ok: Bool, publisher_ok: Boo
       decide_registry.endpo(kind)
 
 def key_chars_ok(+k: +List<U32>) -> Bool:
-  key_chars_ok_go(k, True{})
+  match k:
+    case Nil{}: False{}
+    case h <> t: key_chars_ok_go(t, Common.in_u32(h, 97, 122))
 
 def key_grammar(+k: +List<U32>) -> Bool:
   andb(andb(at_least_n(1n, k), at_most_n(64n, k)), key_chars_ok(k))
@@ -641,39 +643,31 @@ def char_index(+c: U32) -> U32:
 def registry_flag_name(+idx: Nat) -> String:
   registry_flag_name_select(eq_nat.go(idx, 0n, True{}), eq_nat.go(idx, 1n, True{}), eq_nat.go(idx, 2n, True{}), eq_nat.go(idx, 3n, True{}))
 
-def pct_pending(is_pct: Bool) -> Nat:
-  match is_pct:
-    case True{}:
-      2n
-    case False{}:
-      0n
+# BRC-205 section 2. Unreserved octets must be literal. Validate UTF-8
+# after exactly one decoding pass, even on attributes we do not recognize.
+def nibble(digit: Bool, ch: U32) -> U32:
+  match digit:
+    case True{}: U32.sub(ch, 48)
+    case False{}: U32.sub(ch, 55)
 
-def pct_keep_ok(is_pct: Bool, ok: Bool, unreserved_ok: Bool) -> Bool:
-  match is_pct:
-    case True{}:
-      ok
-    case False{}:
-      andb(ok, unreserved_ok)
+def decoded_utf8(r: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> Bool:
+  match r:
+    case Done{_}: True{}
+    case Fail{_}: False{}
 
-# key grammar: lower*(lower/digit/"-"), 1..64
-
-def value_pct_ok.go(+bs: +List<U32>, needed: Nat, ok: Bool) -> Bool:
-  match bs:
-    case Nil{}:
-      andb(ok, eq_nat.go(needed, 0n, True{}))
-    case +h <> t:
-      match needed:
-        case 0n:
-          value_pct_ok.go(t, pct_pending(U32.is_eq(h, 37)), pct_keep_ok(U32.is_eq(h, 37), ok, unreserved(h)))
-        case 1n:
-          value_pct_ok.go(t, 0n, andb(ok, hex_upper(h)))
-        case _:
-          value_pct_ok.go(t, Nat.sub(needed, 1n), andb(ok, hex_upper(h)))
+def value_bytes(room: Nat, text: +List<U32>, acc: +List<U32>, valid: Bool) -> Bool:
+  match room text valid:
+    case _ _ False{}: False{}
+    case _ Nil{} True{}: decoded_utf8(Common.utf8_decode(List.reverse(&2, U32, acc)))
+    case 0n _ _: False{}
+    case 1n+left 37 <> +a <> +b <> rest _:
+      +octet = U32.add(U32.mul(16, nibble(is_digit(a), a)), nibble(is_digit(b), b))
+      value_bytes(left, rest, octet <> acc, hex_upper(a) && hex_upper(b) && notb(unreserved(octet)))
+    case 1n+left +h <> rest _:
+      value_bytes(left, rest, h <> acc, unreserved(h))
 
 def value_pct_ok(+v: +List<U32>) -> Bool:
-  value_pct_ok.go(v, 0n, True{})
-
-# duplicate keys check: substring the part before "=" never repeats
+  value_bytes(256n, v, [], at_least_n(1n, v))
 
 def attribute_ok(+k: +List<U32>, +v: +List<U32>) -> Bool:
   andb(andb(key_grammar(k), value_pct_ok(v)), at_least_n(1n, v))
@@ -736,7 +730,7 @@ def tail_ok(+tail: +List<U32>) -> Bool:
 def base_shape(+bs: +List<U32>) -> Bool:
   andb(vendor_ok(prefix(last_hyphen_index(bs), bs)), tail_ok(drop_n((last_hyphen_index(bs) + 1n : Nat), bs)))
 
-def decide_version_string(+bs: +List<U32>) -> VersionStringCheck:
+def version_base(+bs: +List<U32>) -> VersionStringCheck:
   decide_version_string_go(total_len_ok(bs), andb(base_ok(bs), base_shape(bs)))
 
 def attribute_shape(+part: +List<U32>) -> Bool:
@@ -829,3 +823,50 @@ def decide_flag2(+value: +List<U32>, +idx: Nat, alphabet_ok_v: Bool, at_most: Bo
 
 def decide_flag(+value: +List<U32>, +idx: Nat) -> FlagDecision:
   decide_flag2(value, idx, alphabet_ok(value), at_most_n(256n, value), at_least_n(1n, value))
+
+def attributes_valid(room: Nat, parts: +List<+List<U32>>, +seen: +List<+List<U32>>, valid: Bool) -> Bool:
+  match room parts valid:
+    case _ _ False{}: False{}
+    case _ Nil{} True{}: True{}
+    case _ Nil{} <> Nil{} True{}: True{}
+    case 1n+left Con{Con{32, +part}, rest} True{}:
+      +key = key_of_attr(part)
+      attributes_valid(left, rest, key <> seen, attribute_shape(part) && notb(is_dup_key(key, seen)))
+    case _ _ _: False{}
+
+def attributes_verdict(ok: Bool) -> VersionStringCheck:
+  match ok:
+    case False{}: VersionMalformed{"attributes"}
+    case True{}: VersionOk{}
+
+def version_attributes(base: VersionStringCheck, attrs: +List<+List<U32>>) -> VersionStringCheck:
+  match base:
+    case VersionMalformed{why}: VersionMalformed{why}
+    case VersionOk{}: attributes_verdict(attributes_valid(24n, attrs, [], True{}))
+
+def version_parts(parts: +List<+List<U32>>) -> VersionStringCheck:
+  match parts:
+    case Nil{}: VersionMalformed{"base-shape"}
+    case base <> attrs: version_attributes(version_base(base), attrs)
+
+def version_bounded(fits: Bool, bs: +List<U32>) -> VersionStringCheck:
+  match fits:
+    case False{}: VersionMalformed{"total-bounds"}
+    case True{}: version_parts(split_all(bs))
+
+def decide_version_string(+bs: +List<U32>) -> VersionStringCheck:
+  version_bounded(Common.exactly_n_or_less(2048n, bs), bs)
+
+def attribute_present(+parts: +List<+List<U32>>, +want: +List<U32>) -> Bool:
+  match parts:
+    case Nil{}: False{}
+    case Con{Con{32, attr}, rest}: or_bool(bytes_eq(attr, want), attribute_present(rest, want))
+    case _ <> rest: attribute_present(rest, want)
+
+def attribute_checked(verdict: VersionStringCheck, bs: +List<U32>, want: +List<U32>) -> Bool:
+  match verdict:
+    case VersionOk{}: attribute_present(split_all(bs), want)
+    case _: False{}
+
+def has_attribute(+bs: +List<U32>, want: +List<U32>) -> Bool:
+  attribute_checked(decide_version_string(bs), bs, want)

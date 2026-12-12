@@ -6,5 +6,5 @@ wa-capability-bnt-mismatch|wa-capability-bnt-mismatch|value|asset-malformed:bnt 
 wa-capability-scope-mismatch|wa-capability-scope-mismatch|value|asset-malformed:scope does not match the registered table
 wa-resource-209-ok|wa-resource-209-ok|value|resource-ok
 wa-resource-209-too-large|wa-resource-209-too-large|value|resource-limit
-wa-resource-params-version-2|wa-resource-params-version-2|value|resource-malformed:unsupported params version
-wa-resource-default-url-missing|wa-resource-default-url-missing|value|resource-malformed:unknown profile url
+wa-resource-params-version-2|wa-resource-params-version-2|value|resource-unsupported:unsupported descriptor
+wa-resource-default-url-missing|wa-resource-default-url-missing|value|resource-unsupported:unknown profile url
