@@ -386,3 +386,11 @@ triage ledgers in `planning/law-triage/` supersede this table as they land.
 Inventory from the audit at `21fccf6`: 114 quarantined model assertions and 71
 stub outcome assertions. The triage inventory recomputes these numbers.
 | 2026-12-10 | `bsv-wlt-m4-multi-utxo-spends` | `bsv_plan_wallet_brc100_actions_release_status_clears_ref`, `bsv_plan_wallet_brc100_actions_release_one_output_clears_ref` | ADDED / KEEP (proof extended) | Prove abortAction releases the named local reservation through the new chain-observed status. The tracked-output theorem retains its existing statement. | [LAWS.bend](../LAWS.bend), [PROOF.bend](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_plan_brc43_utf8_transport` | ADDED | BRC-43 encoded key ID example agrees with the text constructor. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_plan_brc43_policy_normalized` | ADDED | BRC-43 normalized protocol example retains level and peer across permission routing. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_plan_wallet_brc100_engine_draft_mismatch` | ADDED | BRC-100 local integrity rule. No reservations or events after a failed draft comparison. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_plan_wallet_brc100_engine_missing_output` | ADDED | BRC-100 createAction cannot satisfy a required output with an empty output list. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_av1e_brc100_empty_create` | ADDED | BRC-100 createAction success cannot omit both a TXID and a signable transaction. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_av1e_brc100_deferred` | ADDED | BRC-100 a deferred branch selects a signable payload without completed transaction fields. Payload validation is separate. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_av1e_brc100_exclusive` | ADDED | BRC-100 a pending result cannot include an already completed TXID. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_av1e_brc42_invalid_octet` | ADDED | BRC-42 local representation rule. A leading non-byte 256 cannot be accepted for any keys or invoice suffix. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |

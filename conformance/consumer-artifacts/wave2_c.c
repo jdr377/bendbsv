@@ -74,6 +74,32 @@ int main(int argc, char **argv) {
     REQ(bendbsv_public_key_from_private(w1, priv2, pub2) == BENDBSV_OK);
     REQ(bendbsv_public_key_from_private(w1, priv42, pub42) == BENDBSV_OK);
 
+    /* BRC-42/43 independent oracle: both scalars 1, compressed G as HMAC
+       key, affine multiplication of (1 + HMAC-SHA256(invoice)) by G. */
+    char boundary[801];
+    memset(boundary, 'a', sizeof boundary);
+    const char *ids[] = {"\xc3\xa9", "e\xcc\x81", "a\0b", boundary};
+    const size_t sizes[] = {2, 3, 3, 800};
+    const char *expected[] = {
+        "0355b39606a283754e600b0dfbd315e38ec788dc1131f524ece61b21c6a17c2fcc",
+        "03a37033cd741a31f0ded23b031c5e31dd77c2f695fa2b8495464c94ed08eeb91b",
+        "03517ba0fb9c240624d4663ad29c5e65280f1bee95e290b509c75bb116e076ff02",
+        "03aa8b2b5693ed8ba1fae1fa027317fb35f6e7cc65369789d4f0fd7f28a70d4bd5"
+    };
+    uint8_t target[33], observed[33];
+    size_t written;
+    for (size_t i = 0; i < 4; ++i) {
+        REQ(from_hex(expected[i], target, sizeof target) == 33);
+        REQ(bendbsv_brc43_derive_bytes(w2, 2, "  Payments ", ids[i], sizes[i], BENDBSV_CP_SELF,
+            NULL, 0, 0, 0, priv1, observed, 33, &written) == BENDBSV_OK);
+        REQ(written == 33 && memcmp(target, observed, 33) == 0);
+        print_hex("invoice_utf8", observed, 33);
+    }
+    REQ(bendbsv_brc43_derive_bytes(w2, 2, "payments", boundary, 801, BENDBSV_CP_SELF,
+        NULL, 0, 0, 0, priv1, observed, 33, &written) != BENDBSV_OK);
+    REQ(bendbsv_brc43_derive_bytes(w2, 2, "payments", "\xc0\x80", 2, BENDBSV_CP_SELF,
+        NULL, 0, 0, 0, priv1, observed, 33, &written) != BENDBSV_OK);
+
     /* 1. BRC-43 Key Derivation */
     uint8_t brc43_self[33], brc43_any[33], brc43_priv[32], brc43_pub[33], brc43_pub_check[33];
     size_t out_len = 0;

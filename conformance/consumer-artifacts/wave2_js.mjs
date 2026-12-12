@@ -50,6 +50,24 @@ const pub1 = consumer.publicKeyFromPrivate(priv1).publicKey;
 const pub2 = consumer.publicKeyFromPrivate(priv2).publicKey;
 const pub42 = consumer.publicKeyFromPrivate(priv42).publicKey;
 
+// Same independent affine oracle as wave2_c.c. No normalization of key IDs.
+const invoiceOptions = { securityLevel: 2, protocolName: '  Payments ', privateKey: priv1 };
+for (const [keyId, expected] of [
+  ['\u00e9', '0355b39606a283754e600b0dfbd315e38ec788dc1131f524ece61b21c6a17c2fcc'],
+  ['e\u0301', '03a37033cd741a31f0ded23b031c5e31dd77c2f695fa2b8495464c94ed08eeb91b'],
+  ['a\0b', '03517ba0fb9c240624d4663ad29c5e65280f1bee95e290b509c75bb116e076ff02'],
+  ['a'.repeat(800), '03aa8b2b5693ed8ba1fae1fa027317fb35f6e7cc65369789d4f0fd7f28a70d4bd5'],
+]) {
+  const result = wallet.brc43Derive({ ...invoiceOptions, keyId });
+  assert.equal(result.status, 'ok');
+  assert.equal(toHex(result.publicKey), expected);
+  assert.equal(toHex(consumer.brc42DerivePublic(priv1, pub1, '2-payments-' + keyId).publicKey), expected);
+  console.log('invoice_utf8', expected);
+}
+for (const keyId of ['\ud800', 'a'.repeat(801)]) {
+  assert.notEqual(wallet.brc43Derive({ ...invoiceOptions, keyId }).status, 'ok');
+}
+
 /* 1. BRC-43 Key Derivation */
 const rSelf = wallet.brc43Derive({
   securityLevel: 2, protocolName: 'payments', keyId: 'inv-1',

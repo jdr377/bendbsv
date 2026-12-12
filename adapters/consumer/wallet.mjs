@@ -403,7 +403,8 @@ export function brc43Derive(options) {
   } = options;
   if (!Number.isInteger(securityLevel) || securityLevel < 0 || securityLevel > 2
       || typeof protocolName !== 'string' || typeof keyId !== 'string'
-      || typeof forSelf !== 'boolean' || typeof wantPrivate !== 'boolean'
+      || /[\uD800-\uDFFF]/u.test(protocolName) || /[\uD800-\uDFFF]/u.test(keyId)
+    || typeof forSelf !== 'boolean' || typeof wantPrivate !== 'boolean'
       || !isBytes(privateKey, 32)) return failed(1);
   let cpMode = 0;
   let cpPub = new Uint8Array(0);

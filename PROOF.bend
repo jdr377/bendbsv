@@ -11253,3 +11253,29 @@ def Laws.bsv_plan_cat_airgap_decimal_overflow():
 
 def Laws.bsv_plan_cat_recovery_no_shares():
   {==}
+
+def Laws.bsv_plan_brc43_utf8_transport():
+  {==}
+
+def Laws.bsv_plan_brc43_policy_normalized(level, peer):
+  {==}
+
+def Laws.bsv_plan_wallet_brc100_engine_draft_mismatch(st, args, view, policy, pd, perm):
+  {==}
+
+def Laws.bsv_plan_wallet_brc100_engine_missing_output(head, tail, ordered):
+  {==}
+
+def Laws.bsv_av1e_brc100_empty_create():
+  {==}
+
+def Laws.bsv_av1e_brc100_deferred(ref, tx):
+  {==}
+
+def Laws.bsv_av1e_brc100_exclusive(id, ref, tx):
+  {==}
+
+def Laws.bsv_av1e_brc42_invalid_octet(priv, pub, tail):
+  match tail:
+    case Nil{}: {==}
+    case h <> t: {==}

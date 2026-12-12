@@ -240,6 +240,20 @@ def make_protocol_name(+raw: String) -> Result<&2, &2, Common.Diagnostic, Protoc
 # Surrogate / > U+10FFFF code points are rejected at the encode boundary.
 # --------------------------------------------------------------------------
 
+# Decode transport bytes exactly once before treating them as Bend characters.
+def from_points(xs: +List<U32>) -> String:
+  match xs:
+    case Nil{}: SNil{}
+    case h <> t: SCon{Chr{h}, from_points(t)}
+
+def protocol_decoded(r: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> Result<&2, &2, Common.Diagnostic, ProtocolName>:
+  match r:
+    case Fail{d}: Fail{d}
+    case Done{xs}: make_protocol_name(from_points(xs))
+
+def protocol_utf8(name: +List<U32>) -> Result<&2, &2, Common.Diagnostic, ProtocolName>:
+  protocol_decoded(Common.utf8_decode(name))
+
 def make_key_id_encoded(encoded: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> Result<&2, &2, Common.Diagnostic, Common.KeyId>:
   match encoded:
     case Done{bytes}:

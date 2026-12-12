@@ -311,7 +311,7 @@ def main():
             "p2pkh_lock_script", "p2pkh_unlock_script",
             "asm_encode", "asm_decode",
             "sighash_digest", "build_tx", "build_distribution", "build_tx_with_required", "beef_source_outputs",
-            "brc43_derive", "brc77_sign", "brc77_verify",
+            "brc43_derive", "brc43_derive_bytes", "brc77_sign", "brc77_verify",
             "brc78_encrypt", "brc78_decrypt",
             "wallet_create_action", "wallet_sign_action",
             "wallet_abort_action", "wallet_internalize_action",

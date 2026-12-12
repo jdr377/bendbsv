@@ -1250,7 +1250,7 @@ static bendbsv_status impl_build_tx(exec_target t, uint8_t distribution, size_t 
 static bendbsv_status impl_brc43_derive(exec_target t,
                                         uint8_t security_level,
                                         const char *protocol_name,
-                                        const char *key_id,
+                                        const char *key_id, size_t klen,
                                         uint8_t counterparty_mode,
                                         const uint8_t *counterparty_pub,
                                         size_t counterparty_pub_len,
@@ -1263,7 +1263,7 @@ static bendbsv_status impl_brc43_derive(exec_target t,
         counterparty_mode > 2 || !valid_buf(counterparty_pub, counterparty_pub_len) ||
         for_self > 1 || want_private > 1 || !priv || (!out && out_cap > 0))
         return BENDBSV_BAD_ARGUMENT;
-    size_t plen = strlen(protocol_name), klen = strlen(key_id);
+    size_t plen = strlen(protocol_name);
     if (plen > BENDBSV_MAX_DATA_BYTES || klen > BENDBSV_MAX_DATA_BYTES)
         return BENDBSV_RESOURCE_LIMIT;
     uint8_t meta[4] = {security_level, counterparty_mode, for_self, want_private};
@@ -1753,8 +1753,10 @@ bendbsv_status bendbsv_beef_source_outputs(const char *w, const uint8_t *beef, s
 
 bendbsv_status bendbsv_build_tx(const char *w, const bendbsv_build_tx_request *req, bendbsv_build_tx_result *meta, uint8_t *out, size_t cap, size_t *olen)
 { return impl_build_tx(oneshot(w), 0, 0, req, meta, out, cap, olen); }
+bendbsv_status bendbsv_brc43_derive_bytes(const char *w, uint8_t lvl, const char *proto, const char *kid, size_t klen, uint8_t cpm, const uint8_t *cppub, size_t cplen, uint8_t fs, uint8_t wp, const uint8_t priv[32], uint8_t *out, size_t cap, size_t *olen)
+{ return impl_brc43_derive(oneshot(w), lvl, proto, kid, klen, cpm, cppub, cplen, fs, wp, priv, out, cap, olen); }
 bendbsv_status bendbsv_brc43_derive(const char *w, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, uint8_t fs, uint8_t wp, const uint8_t priv[32], uint8_t *out, size_t cap, size_t *olen)
-{ return impl_brc43_derive(oneshot(w), lvl, proto, kid, cpm, cppub, cplen, fs, wp, priv, out, cap, olen); }
+{ return impl_brc43_derive(oneshot(w), lvl, proto, kid, kid ? strlen(kid) : 0, cpm, cppub, cplen, fs, wp, priv, out, cap, olen); }
 bendbsv_status bendbsv_brc77_sign(const char *w, uint8_t desig, const uint8_t priv[32], const uint8_t *vpub, size_t vlen, const uint8_t kid[32], const uint8_t *msg, size_t mlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_brc77_sign(oneshot(w), desig, priv, vpub, vlen, kid, msg, mlen, out, cap, olen); }
 bendbsv_status bendbsv_brc77_verify(const char *w, const uint8_t *env, size_t elen, const uint8_t *msg, size_t mlen, const uint8_t *rpriv, size_t rlen, uint8_t out[33])
@@ -1909,8 +1911,10 @@ bendbsv_status bendbsv_session_beef_source_outputs(bendbsv_session *s, const uin
 
 bendbsv_status bendbsv_session_build_tx(bendbsv_session *s, const bendbsv_build_tx_request *req, bendbsv_build_tx_result *meta, uint8_t *out, size_t cap, size_t *olen)
 { return impl_build_tx(sess_t(s), 0, 0, req, meta, out, cap, olen); }
+bendbsv_status bendbsv_session_brc43_derive_bytes(bendbsv_session *s, uint8_t lvl, const char *proto, const char *kid, size_t klen, uint8_t cpm, const uint8_t *cppub, size_t cplen, uint8_t fs, uint8_t wp, const uint8_t priv[32], uint8_t *out, size_t cap, size_t *olen)
+{ return impl_brc43_derive(sess_t(s), lvl, proto, kid, klen, cpm, cppub, cplen, fs, wp, priv, out, cap, olen); }
 bendbsv_status bendbsv_session_brc43_derive(bendbsv_session *s, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, uint8_t fs, uint8_t wp, const uint8_t priv[32], uint8_t *out, size_t cap, size_t *olen)
-{ return impl_brc43_derive(sess_t(s), lvl, proto, kid, cpm, cppub, cplen, fs, wp, priv, out, cap, olen); }
+{ return impl_brc43_derive(sess_t(s), lvl, proto, kid, kid ? strlen(kid) : 0, cpm, cppub, cplen, fs, wp, priv, out, cap, olen); }
 bendbsv_status bendbsv_session_brc77_sign(bendbsv_session *s, uint8_t desig, const uint8_t priv[32], const uint8_t *vpub, size_t vlen, const uint8_t kid[32], const uint8_t *msg, size_t mlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_brc77_sign(sess_t(s), desig, priv, vpub, vlen, kid, msg, mlen, out, cap, olen); }
 bendbsv_status bendbsv_session_brc77_verify(bendbsv_session *s, const uint8_t *env, size_t elen, const uint8_t *msg, size_t mlen, const uint8_t *rpriv, size_t rlen, uint8_t out[33])

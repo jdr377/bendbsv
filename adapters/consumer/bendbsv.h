@@ -417,6 +417,20 @@ enum {
     BENDBSV_CP_EXPLICIT = 2
 };
 
+/* UTF-8 key ID with explicit byte length, including embedded NUL. */
+bendbsv_status bendbsv_brc43_derive_bytes(const char *wallet_worker,
+                                    uint8_t security_level,
+                                    const char *protocol_name,
+                                    const char *key_id, size_t key_id_len,
+                                    uint8_t counterparty_mode,
+                                    const uint8_t *counterparty_pub,
+                                    size_t counterparty_pub_len,
+                                    uint8_t for_self,
+                                    uint8_t want_private,
+                                    const uint8_t priv[32],
+                                    uint8_t *out, size_t out_cap,
+                                    size_t *out_len);
+
 bendbsv_status bendbsv_brc43_derive(const char *wallet_worker,
                                     uint8_t security_level,
                                     const char *protocol_name,
@@ -740,6 +754,20 @@ bendbsv_status bendbsv_session_build_tx(bendbsv_session *session,
                                         bendbsv_build_tx_result *meta_out,
                                         uint8_t *raw_tx_out, size_t raw_tx_cap,
                                         size_t *raw_tx_len);
+/* UTF-8 key ID with explicit byte length, including embedded NUL. */
+bendbsv_status bendbsv_session_brc43_derive_bytes(bendbsv_session *session,
+                                            uint8_t security_level,
+                                            const char *protocol_name,
+                                            const char *key_id, size_t key_id_len,
+                                            uint8_t counterparty_mode,
+                                            const uint8_t *counterparty_pub,
+                                            size_t counterparty_pub_len,
+                                            uint8_t for_self,
+                                            uint8_t want_private,
+                                            const uint8_t priv[32],
+                                            uint8_t *out, size_t out_cap,
+                                            size_t *out_len);
+
 bendbsv_status bendbsv_session_brc43_derive(bendbsv_session *session,
                                             uint8_t security_level,
                                             const char *protocol_name,

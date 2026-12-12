@@ -57,13 +57,6 @@ def list_len_u32(xs: +List<U32>) -> U32:
 def enc_blob(+bs: +List<U32>) -> +List<U32>:
   app(u16_le(list_len_u32(bs)), bs)
 
-def bytes_to_string(bs: +List<U32>) -> String:
-  match bs:
-    case Nil{}:
-      SNil{}
-    case h <> t:
-      SCon{Chr{h}, bytes_to_string(t)}
-
 # ==============================================================================
 # Simple binary reader over +List<U32> (strictly non-mutual recursion)
 # ==============================================================================
@@ -1260,8 +1253,8 @@ def op_brc43(args: +List<+List<U32>>) -> +List<U32>:
       op_brc43.inv(
         brc43_level(U32.is_eq(lvl, 0), U32.is_eq(lvl, 1), U32.is_eq(lvl, 2)),
         brc43_cp(U32.is_eq(cpm, 0), U32.is_eq(cpm, 1), U32.is_eq(cpm, 2), cp_pub),
-        Brc43.make_protocol_name(bytes_to_string(proto)),
-        Brc43.make_key_id(bytes_to_string(kid)),
+        Brc43.protocol_utf8(proto),
+        Common.key_id_or_invalid(kid),
         U32.is_eq(fs, 1),
         U32.is_eq(wp, 1),
         priv
@@ -1666,19 +1659,29 @@ def read_int_specs.wp_sender(rev: +List<Actions.InternalizeOutputSpec>, idx: U32
     case Some{ReadBytes{sender, rest}}:
       Some{ReadIntSpecs{Actions.InternalizeOutputSpec{idx, Actions.WalletPayment{pref, suff, sender}} <> rev, rest}}
 
+def read_int_specs.wp_suff_decoded(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, pref: String, rest: +List<U32>, decoded: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> Maybe<&2, ReadIntSpecs>:
+  match decoded:
+    case Fail{_}: None{}
+    case Done{xs}: read_int_specs.wp_sender(rev, idx, pref, Brc43.from_points(xs), read_blob(rest))
+
 def read_int_specs.wp_suff(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, pref: String, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadIntSpecs>:
   match r:
     case None{}:
       None{}
     case Some{ReadBytes{suff, rest}}:
-      read_int_specs.wp_sender(rev, idx, pref, bytes_to_string(suff), read_blob(rest))
+      read_int_specs.wp_suff_decoded(rev, idx, pref, rest, Common.utf8_decode(suff))
+
+def read_int_specs.wp_pref_decoded(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, rest: +List<U32>, decoded: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> Maybe<&2, ReadIntSpecs>:
+  match decoded:
+    case Fail{_}: None{}
+    case Done{xs}: read_int_specs.wp_suff(rev, idx, Brc43.from_points(xs), read_blob(rest))
 
 def read_int_specs.wp_pref(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadIntSpecs>:
   match r:
     case None{}:
       None{}
     case Some{ReadBytes{pref, rest}}:
-      read_int_specs.wp_suff(rev, idx, bytes_to_string(pref), read_blob(rest))
+      read_int_specs.wp_pref_decoded(rev, idx, rest, Common.utf8_decode(pref))
 
 def read_int_specs.bi_tags(rev: +List<Actions.InternalizeOutputSpec>, idx: U32, basket: +List<U32>, ci: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadIntSpecs>:
   match r:

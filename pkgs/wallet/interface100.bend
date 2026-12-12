@@ -24,6 +24,7 @@ import ./method_types.bend as Methods
 import ./permissions.bend as WP
 import ../protocols/permissions.bend as Perms
 import ./queries100.bend as WQ
+import ../transactions/beef_ops.bend as BeefOps
 import ./actions100.bend as Actions100
 
 # ==============================================================================
@@ -2912,10 +2913,17 @@ def opt_signable_transaction_ok(+v: Maybe<&2, SignableTransaction>) -> Bool:
     case Some{s}:
       signable_transaction_ok(s)
 
+# BRC-100 681-738. Successful creation is either deferred or completed.
+def create_result_shape(id: Maybe<&2, String>, tx: Maybe<&2, +List<U32>>, pending: Maybe<&2, SignableTransaction>) -> Bool:
+  match id tx pending:
+    case None{} None{} Some{_}: True{}
+    case Some{_} _ None{}: True{}
+    case _ _ _: False{}
+
 def create_action_result_ok(+r: CreateActionResult) -> Bool:
   match r:
     case CreateActionResult{+txid, +tx, +noSendChange, +sendWithResults, +signableTransaction}:
-      (opt_txid_ok(txid) && opt_atomic_beef_ok(tx) && opt_outpoint_list_in(noSendChange) && opt_send_with_results_ok(sendWithResults) && opt_signable_transaction_ok(signableTransaction))
+      (create_result_shape(txid, tx, signableTransaction) && opt_txid_ok(txid) && opt_atomic_beef_ok(tx) && opt_outpoint_list_in(noSendChange) && opt_send_with_results_ok(sendWithResults) && opt_signable_transaction_ok(signableTransaction))
 
 def sign_action_result_ok(+r: SignActionResult) -> Bool:
   match r:
@@ -3284,6 +3292,8 @@ type ActionDraftContext is Data:
     reserved: +List<Prevout.Outpoint>,
     new_outputs: +List<Actions100.DraftOutputSpec>
   }
+
+  SigningEvidence{input_beef: +List<U32>}
 
 type WalletEngineContext is Data:
   WalletEngineContext{
@@ -3785,48 +3795,249 @@ def sign_opts_sendwith(+opt: Maybe<&2, SignActionOptions>) -> +List<+List<U32>>:
     case Some{SignActionOptions{_, _, _, sw}}:
       opt_hex_list(sw)
 
-def exec_create_action.res(r: Result<&2, &2, Actions100.ActionError, Actions100.CreateOutcome>, +st: Actions100.WalletState) -> EngineOutcome:
-  match r:
-    case Fail{_}:
-      engine_err(st, "ERR_CREATE_ACTION", "actions100 create_action rejected the draft")
-    case Done{Actions100.CreateOutcome{st2, Actions100.CreateResult{_, evs}}}:
-      engine_ok(st2, RespCreateAction{CreateActionResult{None{}, None{}, None{}, None{}, None{}}}, evs)
+def u32_dec_digit(+d: U32) -> Char:
+  Chr{U32.add(48, d)}
 
-def exec_create_action(+ctx: WalletEngineContext, +args: CreateActionArgs) -> EngineOutcome:
+def u32_to_dec.step(is_zero: Bool, +acc: String, +next_res: String) -> String:
+  match is_zero:
+    case True{}:
+      acc
+    case False{}:
+      next_res
+
+def u32_to_dec.go(fuel: Nat, +n: U32, +acc: String) -> String:
+  match fuel:
+    case 0n:
+      acc
+    case 1n+p:
+      u32_to_dec.step(U32.is_eq(n, 0), acc, u32_to_dec.go(p, U32.div(n, 10), SCon{u32_dec_digit(U32.mod(n, 10)), acc}))
+
+def u32_to_dec.check(is_zero: Bool, +n: U32) -> String:
+  match is_zero:
+    case True{}:
+      "0"
+    case False{}:
+      u32_to_dec.go(12n, n, SNil{})
+
+def u32_to_dec(+n: U32) -> String:
+  u32_to_dec.check(U32.is_eq(n, 0), n)
+
+def fmt_outpoint(+txid: +List<U32>, +idx: U32) -> String:
+  String.append(bytes_to_hex(txid), String.append(".", u32_to_dec(idx)))
+
+# BRC-100 createAction. Check supplied requirements before reserving any
+# inputs. The wallet still owns additional funding inputs and change.
+def requested_word(expected: Maybe<&2, U32>, actual: U32) -> Bool:
+  match expected:
+    case None{}: True{}
+    case Some{n}: U32.is_eq(n, actual)
+
+def requested_script(hex: String, actual: +List<U32>) -> Bool:
+  Actions100.bytes_eq(decode_hex_or_empty(Common.hex_decode(hex)), actual)
+
+def requested_unlock(hex: Maybe<&2, String>, actual: +List<U32>) -> Bool:
+  match hex:
+    case None{}: True{}
+    case Some{h}: requested_script(h, actual)
+
+def requested_input(req: CreateActionInput, row: TxBytes.TxInBytes) -> Bool:
+  match req row:
+    case CreateActionInput{op, _, unlock, _, seq} TxBytes.TxInBytes{Prevout.Outpoint{id, idx}, script, actual}:
+      str_eq(String.to_lower(op), fmt_outpoint(List.reverse(&2, U32, id), idx), True{}) && requested_word(seq, actual) && requested_unlock(unlock, script)
+
+def requested_output(req: CreateActionOutput, row: TxBytes.TxOutBytes) -> Bool:
+  match req row:
+    case CreateActionOutput{hex, amount, _, _, _, _} TxBytes.TxOutBytes{sats, script}:
+      Actions100.bytes_eq(U64.to_le_bytes(amount), sats) && requested_script(hex, script)
+
+# A match consumes one occurrence. An ordered search skips wallet change.
+def take_input(+req: CreateActionInput, rows: +List<TxBytes.TxInBytes>, ordered: Bool, prev: +List<TxBytes.TxInBytes>, hit: Bool) -> Maybe<&2, +List<TxBytes.TxInBytes>>:
+  match rows ordered prev hit:
+    case _ True{} _ True{}: Some{rows}
+    case _ False{} _ <> p True{}: Some{List.reverse.go(&2, TxBytes.TxInBytes, p, rows)}
+    case +x <> t _ _ False{}: take_input(req, t, ordered, x <> prev, requested_input(req, x))
+    case _ _ _ _: None{}
+
+def match_inputs(reqs: +List<CreateActionInput>, rows: Maybe<&2, +List<TxBytes.TxInBytes>>, +ordered: Bool) -> Bool:
+  match reqs rows:
+    case _ None{}: False{}
+    case Nil{} Some{_}: True{}
+    case _ <> _ Some{Nil{}}: False{}
+    case h <> t Some{xs}: match_inputs(t, take_input(h, xs, ordered, [], False{}), ordered)
+
+# A match consumes one occurrence. An ordered search skips wallet change.
+def take_output(+req: CreateActionOutput, rows: +List<TxBytes.TxOutBytes>, ordered: Bool, prev: +List<TxBytes.TxOutBytes>, hit: Bool) -> Maybe<&2, +List<TxBytes.TxOutBytes>>:
+  match rows ordered prev hit:
+    case _ True{} _ True{}: Some{rows}
+    case _ False{} _ <> p True{}: Some{List.reverse.go(&2, TxBytes.TxOutBytes, p, rows)}
+    case +x <> t _ _ False{}: take_output(req, t, ordered, x <> prev, requested_output(req, x))
+    case _ _ _ _: None{}
+
+def match_outputs(reqs: +List<CreateActionOutput>, rows: Maybe<&2, +List<TxBytes.TxOutBytes>>, +ordered: Bool) -> Bool:
+  match reqs rows:
+    case _ None{}: False{}
+    case Nil{} Some{_}: True{}
+    case _ <> _ Some{Nil{}}: False{}
+    case h <> t Some{xs}: match_outputs(t, take_output(h, xs, ordered, [], False{}), ordered)
+
+def keep_order(opts: Maybe<&2, CreateActionOptions>) -> Bool:
+  match opts:
+    case Some{CreateActionOptions{_, _, _, _, _, _, _, _, Some{False{}}}}: True{}
+    case _: False{}
+
+def input_requirements(reqs: Maybe<&2, +List<CreateActionInput>>, rows: +List<TxBytes.TxInBytes>) -> Bool:
+  match reqs:
+    case None{}: True{}
+    case Some{xs}: match_inputs(xs, Some{rows}, False{})
+
+def output_requirements(reqs: Maybe<&2, +List<CreateActionOutput>>, rows: +List<TxBytes.TxOutBytes>, ordered: Bool) -> Bool:
+  match reqs:
+    case None{}: True{}
+    case Some{xs}: match_outputs(xs, Some{rows}, ordered)
+
+def draft_matches(args: CreateActionArgs, tx: TxBytes.TransactionBytes) -> Bool:
+  match args tx:
+    case CreateActionArgs{_, _, ins, outs, lock, version, _, opts} TxBytes.TransactionBytes{v, inputs, outputs, lt}:
+      requested_word(version, v) && requested_word(lock, lt) && input_requirements(ins, inputs) && output_requirements(outs, outputs, keep_order(opts))
+
+# For signAction the host reloads the verified parent package retained with
+# the draft. Rebuild the subject from the actual signed bytes and recheck SPV
+# before releasing a result, state or publication events.
+def funding(ctx: Maybe<&2, ActionDraftContext>) -> Maybe<&2, +List<U32>>:
+  match ctx:
+    case Some{SigningEvidence{bytes}}: Some{bytes}
+    case _: None{}
+
+def package_selected(+id: +List<U32>, r: Result<&2, &2, BeefOps.MergeError, BeefWire.BeefV2>) -> Maybe<&2, +List<U32>>:
+  match r:
+    case Fail{_}: None{}
+    case Done{selected}: Some{AtomicBeef.atomic_serialize(id, selected)}
+
+def package_parents(+id: +List<U32>, tx: TxBytes.TransactionBytes, view: Spv.ChainView, r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> Maybe<&2, +List<U32>>:
+  match r:
+    case Fail{_}: None{}
+    case Done{BeefWire.BeefV2{bumps, records}}:
+      all = List.append(&2, BeefWire.BeefV2Record, records, [BeefWire.RawBeefV2{tx, BeefWire.NoBump{}}])
+      package_selected(id, BeefOps.extract_roots(BeefWire.BeefV2{bumps, all}, [id], [], view))
+
+def action_package(id: +List<U32>, tx: TxBytes.TransactionBytes, view: Spv.ChainView, parents: Maybe<&2, +List<U32>>) -> Maybe<&2, +List<U32>>:
+  match parents:
+    case None{}:
+      Some{AtomicBeef.atomic_serialize(id, BeefWire.BeefV2{[], [BeefWire.RawBeefV2{tx, BeefWire.NoBump{}}]})}
+    case Some{bytes}:
+      package_parents(id, tx, view, BeefWire.deserialize_v2_checked(bytes))
+
+def signed_response(create: Bool, id: String, tx: Maybe<&2, +List<U32>>) -> Response:
+  match create:
+    case True{}: RespCreateAction{CreateActionResult{Some{id}, tx, None{}, None{}, None{}}}
+    case False{}: RespSignAction{SignActionResult{Some{id}, tx, None{}}}
+
+def signed_verified(st: Actions100.WalletState, next: EngineOutcome, r: Result<&2, &2, SpvPackage.PackageError, SpvPackage.PackageResult>) -> EngineOutcome:
+  match r:
+    case Fail{_}: engine_err(st, "ERR_INVALID_FUNDING", "signed transaction failed atomic verification")
+    case Done{_}: next
+
+def signed_package(st: Actions100.WalletState, st2: Actions100.WalletState, events: +List<Actions100.AdapterEvent>, id: String, create: Bool, view: Spv.ChainView, policy: SpvPackage.PackagePolicy, packet: Maybe<&2, +List<U32>>) -> EngineOutcome:
+  match packet:
+    case None{}: engine_err(st, "ERR_MISSING_FUNDING", "cannot construct the signed Atomic BEEF")
+    case Some{+bytes}:
+      signed_verified(st, engine_ok(st2, signed_response(create, id, Some{bytes}), events), SpvPackage.verify_atomic_spv(bytes, view, policy))
+
+def signed_result(st: Actions100.WalletState, +view: Spv.ChainView, policy: SpvPackage.PackagePolicy, parents: Maybe<&2, +List<U32>>, create: Bool, only: Bool, r: Result<&2, &2, Actions100.ActionError, Actions100.SignOutcome>) -> EngineOutcome:
+  match only r:
+    case _ Fail{_}: engine_err(st, "ERR_SIGN_ACTION", "actions100 sign_action rejected signature or draft")
+    case True{} Done{Actions100.SignOutcome{st2, Actions100.SignResult{_, id, _, _, evs}}}:
+      engine_ok(st2, signed_response(create, bytes_to_hex(List.reverse(&2, U32, id)), None{}), evs)
+    case False{} Done{Actions100.SignOutcome{st2, Actions100.SignResult{_, +id, tx, _, evs}}}:
+      signed_package(st, st2, evs, bytes_to_hex(List.reverse(&2, U32, id)), create, view, policy, action_package(id, tx, view, parents))
+
+def create_only(opt: Maybe<&2, CreateActionOptions>) -> Bool:
+  match opt:
+    case Some{CreateActionOptions{_, _, _, _, Some{True{}}, _, _, _, _}}: True{}
+    case _: False{}
+
+def sign_only(opt: Maybe<&2, SignActionOptions>) -> Bool:
+  match opt:
+    case Some{SignActionOptions{_, Some{True{}}, _, _}}: True{}
+    case _: False{}
+
+def draft_ready(inputs: +List<TxBytes.TxInBytes>) -> Bool:
+  match inputs:
+    case Nil{}: True{}
+    case TxBytes.TxInBytes{_, Nil{}, _} <> _: False{}
+    case _ <> tail: draft_ready(tail)
+
+def length_requested(ins: +List<CreateActionInput>) -> Bool:
+  match ins:
+    case Nil{}: False{}
+    case CreateActionInput{_, _, _, Some{_}, _} <> _: True{}
+    case _ <> rest: length_requested(rest)
+
+def defer_inputs(ins: Maybe<&2, +List<CreateActionInput>>) -> Bool:
+  match ins:
+    case None{}: False{}
+    case Some{xs}: length_requested(xs)
+
+def defer_create(tx: TxBytes.TransactionBytes, opts: Maybe<&2, CreateActionOptions>) -> Bool:
+  match tx opts:
+    case _ Some{CreateActionOptions{Some{False{}}, _, _, _, _, _, _, _, _}}: True{}
+    case TxBytes.TransactionBytes{_, inputs, _, _} _: Bool.not(draft_ready(inputs))
+
+def signable_result(st: Actions100.WalletState, st2: Actions100.WalletState, events: +List<Actions100.AdapterEvent>, reference: String, valid: Bool, packet: Maybe<&2, +List<U32>>) -> EngineOutcome:
+  match valid packet:
+    case True{} Some{bytes}:
+      engine_ok(st2, RespCreateAction{CreateActionResult{None{}, None{}, None{}, None{}, Some{SignableTransaction{bytes, reference}}}}, events)
+    case _ _: engine_err(st, "ERR_INVALID_DRAFT", "cannot construct a signable transaction")
+
+def exec_create_action.res(st: Actions100.WalletState, +tx: TxBytes.TransactionBytes, view: Spv.ChainView, +policy: SpvPackage.PackagePolicy, parents: Maybe<&2, +List<U32>>, +opts: Maybe<&2, CreateActionOptions>, defer: Bool, r: Result<&2, &2, Actions100.ActionError, Actions100.CreateOutcome>) -> EngineOutcome:
+  match defer r:
+    case _ Fail{_}: engine_err(st, "ERR_CREATE_ACTION", "actions100 create_action rejected the draft")
+    case True{} Done{Actions100.CreateOutcome{st2, Actions100.CreateResult{ref, evs}}}:
+      +encoded = Common.b64_encode(ref)
+      signable_result(st, st2, evs, encoded, base64_in(encoded, 4n, 1024n), action_package(TxBytes.txid(tx), tx, view, parents))
+    case False{} Done{Actions100.CreateOutcome{+st2, Actions100.CreateResult{ref, _}}}:
+      signed_result(st, view, policy, parents, True{}, create_only(opts), Actions100.sign_action(st2, ref, [], policy, create_opts_nosend(opts), create_opts_sendwith(opts)))
+
+def exec_create_action.matched(+ctx: WalletEngineContext, +args: CreateActionArgs) -> EngineOutcome:
   match ctx:
     case WalletEngineContext{_, _, +st, +view, +policy, +draft_opt, _, _, _}:
       match draft_opt:
         case None{}:
           engine_err(st, "ERR_MISSING_DRAFT", "createAction execution requires an ActionDraftContext")
-        case Some{ActionDraftContext{ref, draft_tx, sources, reserved, new_outs}}:
+        case Some{SigningEvidence{_}}: engine_err(st, "ERR_MISSING_DRAFT", "createAction requires a prepared draft")
+        case Some{ActionDraftContext{ref, +draft_tx, sources, reserved, new_outs}}:
           match args:
-            case CreateActionArgs{_, +input_beef, _, _, _, _, _, +opts}:
-              exec_create_action.res(
-                Actions100.create_action(st, ref, draft_tx, sources, reserved, new_outs, input_beef, view, policy, create_opts_nosend(opts), create_opts_sendwith(opts)),
-                st)
+            case CreateActionArgs{_, +input_beef, ins, _, _, _, _, +opts}:
+              exec_create_action.res(st, draft_tx, view, policy, input_beef, opts, defer_inputs(ins) || defer_create(draft_tx, opts),
+                Actions100.create_action(st, ref, draft_tx, sources, reserved, new_outs, input_beef, view, policy, create_opts_nosend(opts), create_opts_sendwith(opts)))
 
-def exec_sign_action.res(r: Result<&2, &2, Actions100.ActionError, Actions100.SignOutcome>, +st: Actions100.WalletState) -> EngineOutcome:
-  match r:
-    case Fail{_}:
-      engine_err(st, "ERR_SIGN_ACTION", "actions100 sign_action rejected signature or draft")
-    case Done{Actions100.SignOutcome{st2, Actions100.SignResult{_, txid, _, _, evs}}}:
-      engine_ok(st2, RespSignAction{SignActionResult{Some{bytes_to_hex(txid)}, None{}, None{}}}, evs)
+def exec_create_action.gate(ok: Bool, +ctx: WalletEngineContext, args: CreateActionArgs) -> EngineOutcome:
+  match ok ctx:
+    case False{} WalletEngineContext{_, _, st, _, _, _, _, _, _}:
+      engine_err(st, "ERR_DRAFT_MISMATCH", "prepared transaction differs from requested action")
+    case True{} _:
+      exec_create_action.matched(ctx, args)
 
-def exec_sign_action.ref(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, +args: SignActionArgs, +st: Actions100.WalletState, +policy: SpvPackage.PackagePolicy) -> EngineOutcome:
+def exec_create_action(+ctx: WalletEngineContext, +args: CreateActionArgs) -> EngineOutcome:
+  match ctx:
+    case WalletEngineContext{_, _, _, _, _, Some{ActionDraftContext{_, tx, _, _, _}}, _, _, _}:
+      exec_create_action.gate(draft_matches(args, tx), ctx, args)
+    case _: exec_create_action.matched(ctx, args)
+
+def exec_sign_action.ref(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, +args: SignActionArgs, +st: Actions100.WalletState, +policy: SpvPackage.PackagePolicy, view: Spv.ChainView, parents: Maybe<&2, +List<U32>>) -> EngineOutcome:
   match r:
     case Fail{_}:
       engine_err(st, "ERR_INVALID_REF", "signAction reference failed base64 decoding")
     case Done{ref_bs}:
       match args:
         case SignActionArgs{+spends, _, +opts}:
-          exec_sign_action.res(
-            Actions100.sign_action(st, ref_bs, map_spends(spends), policy, sign_opts_nosend(opts), sign_opts_sendwith(opts)),
-            st)
+          signed_result(st, view, policy, parents, False{}, sign_only(opts),
+            Actions100.sign_action(st, ref_bs, map_spends(spends), policy, sign_opts_nosend(opts), sign_opts_sendwith(opts)))
 
-def exec_sign_action(+args: SignActionArgs, +st: Actions100.WalletState, +policy: SpvPackage.PackagePolicy) -> EngineOutcome:
+def exec_sign_action(+args: SignActionArgs, +st: Actions100.WalletState, +policy: SpvPackage.PackagePolicy, view: Spv.ChainView, parents: Maybe<&2, +List<U32>>) -> EngineOutcome:
   match args:
     case SignActionArgs{_, +ref_b64, _}:
-      exec_sign_action.ref(Common.b64_decode(ref_b64), args, st, policy)
+      exec_sign_action.ref(Common.b64_decode(ref_b64), args, st, policy, view, parents)
 
 def exec_abort_action.res(r: Result<&2, &2, Actions100.ActionError, Actions100.WalletState>, +st: Actions100.WalletState) -> EngineOutcome:
   match r:
@@ -3892,36 +4103,6 @@ def list_offset_u32(+opt: Maybe<&2, ListOffset>) -> U32:
       n
     case None{}:
       0
-
-def u32_dec_digit(+d: U32) -> Char:
-  Chr{U32.add(48, d)}
-
-def u32_to_dec.step(is_zero: Bool, +acc: String, +next_res: String) -> String:
-  match is_zero:
-    case True{}:
-      acc
-    case False{}:
-      next_res
-
-def u32_to_dec.go(fuel: Nat, +n: U32, +acc: String) -> String:
-  match fuel:
-    case 0n:
-      acc
-    case 1n+p:
-      u32_to_dec.step(U32.is_eq(n, 0), acc, u32_to_dec.go(p, U32.div(n, 10), SCon{u32_dec_digit(U32.mod(n, 10)), acc}))
-
-def u32_to_dec.check(is_zero: Bool, +n: U32) -> String:
-  match is_zero:
-    case True{}:
-      "0"
-    case False{}:
-      u32_to_dec.go(12n, n, SNil{})
-
-def u32_to_dec(+n: U32) -> String:
-  u32_to_dec.check(U32.is_eq(n, 0), n)
-
-def fmt_outpoint(+txid: +List<U32>, +idx: U32) -> String:
-  String.append(bytes_to_hex(txid), String.append(".", u32_to_dec(idx)))
 
 def map_output_row(+r: WQ.OutputRow) -> WalletOutput:
   match r:
@@ -4013,7 +4194,7 @@ def exec_list_actions(+args: ListActionsArgs, +rows: +List<WQ.ActionRow>, +perm:
 
 def execute_engine.authorized(+ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
   match ctx:
-    case WalletEngineContext{+priv, +iv, +st, +view, +policy, _, +out_rows, +act_rows, +perm}:
+    case WalletEngineContext{+priv, +iv, +st, +view, +policy, +fund, +out_rows, +act_rows, +perm}:
       match req:
         case ReqGetPublicKey{args}:
           exec_get_public_key(args, priv, st)
@@ -4032,7 +4213,7 @@ def execute_engine.authorized(+ctx: WalletEngineContext, +req: Request) -> Engin
         case ReqCreateAction{args}:
           exec_create_action(ctx, args)
         case ReqSignAction{args}:
-          exec_sign_action(args, st, policy)
+          exec_sign_action(args, st, policy, view, funding(fund))
         case ReqAbortAction{args}:
           exec_abort_action(args, st)
         case ReqInternalizeAction{args}:
@@ -4105,10 +4286,15 @@ def policy_peer(cp: Maybe<&2, Counterparty>, fallback: Perms.Counterparty) -> Pe
     case Some{Explicit{key}}: Perms.CpKey{key}
     case None{}: fallback
 
+def policy_protocol(level: U32, peer: Perms.Counterparty, r: Result<&2, &2, Common.Diagnostic, Brc43.ProtocolName>) -> RequestScope:
+  match r:
+    case Fail{_}: InvalidScope{}
+    case Done{pn}: Scoped{WP.CryptoOp{Perms.ProtocolId{level, Brc43.protocol_name_bytes(pn)}, peer}}
+
 def policy_crypto(protocol: WalletProtocol, peer: Maybe<&2, Counterparty>, fallback: Perms.Counterparty) -> RequestScope:
   match protocol:
     case WalletProtocol{level, name}:
-      Scoped{WP.CryptoOp{Perms.ProtocolId{level, name}, policy_peer(peer, fallback)}}
+      policy_protocol(level, policy_peer(peer, fallback), Brc43.protocol_utf8(name))
 
 # Local conservative debit bound: sum the inputs resolved for the actual
 # draft, including fees and change. Do not trust a caller-provided amount.
@@ -4143,7 +4329,7 @@ def policy_create(pending: Maybe<&2, ActionDraftContext>) -> RequestScope:
   match pending:
     case Some{ActionDraftContext{_, tx, sources, _, _}}:
       policy_draft(tx, sources)
-    case None{}: InvalidScope{}
+    case _: InvalidScope{}
 
 def policy_scope(ctx: WalletEngineContext, req: Request) -> RequestScope:
   match ctx:
@@ -4180,10 +4366,11 @@ def policy_scope(ctx: WalletEngineContext, req: Request) -> RequestScope:
 type PolicyOutcome is Data:
   PolicyOutcome{decision: WP.WalletDecision, outcome: EngineOutcome, spent_ledger: +List<WP.OriginatorSpend>}
 
-# createAction only reserves inputs in this engine. Charge exactly once on
-# successful signAction, never for a prompt, rejection, or failed execution.
+# Charge a completed create or deferred sign once, never a pending draft.
 def policy_finish(origin: +List<U32>, ledger: +List<WP.OriginatorSpend>, scope: RequestScope, decision: WP.WalletDecision, +result: EngineOutcome) -> PolicyOutcome:
   match scope result:
+    case Scoped{WP.SpendOp{amount}} EngineOutcome{_, RespCreateAction{CreateActionResult{Some{_}, _, _, _, _}}, _}:
+      PolicyOutcome{decision, result, Con{WP.OriginatorSpend{origin, amount}, ledger}}
     case Scoped{WP.SpendOp{amount}} EngineOutcome{_, RespSignAction{_}, _}:
       PolicyOutcome{decision, result, Con{WP.OriginatorSpend{origin, amount}, ledger}}
     case _ _:

@@ -10,9 +10,9 @@ Baseline on 12 December 2026 at BendBSV `25fe912e166729a89cf7931c95bfa462fbd1276
 
 | Review | Current judgment | First unresolved question |
 |---|---|---|
-| [100](0100.md) | Contradictions in the typed engine | Can a caller sign the requested payment using only the returned result? |
+| [100](0100.md) | Typed creation and signing repaired in tested cases. History and pagination still contradict the pin. | Can independent clients complete the same lifecycle across a restart? |
 | [42](0042.md) | Construction aligns in the inspected paths. Containment and general agreement remain open. | What guarantees that both parties obtain the same child public key and only a protected signer sees the private key? |
-| [43](0043.md) | Contradictions across entry points | Do authorization and derivation use one protocol identity and exactly the same key ID bytes? |
+| [43](0043.md) | Policy and derivation share normalization. Key ID vectors pass in C and JS. | How will wallets recover outputs derived with the former encoding? |
 
 ## How to judge a clause
 

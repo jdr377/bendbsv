@@ -15811,3 +15811,54 @@ law bsv_plan_cat_airgap_decimal_overflow:
 
 law bsv_plan_cat_recovery_no_shares:
   {Rr.reconstruct_shares(Nil{}) == Fail{Rr.TooFewShares{}} : Result<&2, &2, Rr.ShareError, +List<U32>>}
+
+# BRC-43 encoded key ID example agrees with the text constructor.
+law bsv_plan_brc43_utf8_transport:
+  {Common.key_id_or_invalid([195, 169]) == Brc43Contract.make_key_id("é") : Result<&2, &2, Common.Diagnostic, Common.KeyId>}
+
+# BRC-43 normalized protocol example retains level and peer across permission routing.
+law bsv_plan_brc43_policy_normalized:
+  for level: U32
+  for peer: Perms.Counterparty
+  {Interface100.policy_crypto(Interface100.WalletProtocol{level, [32, 72, 101, 108, 108, 111, 32]}, None{}, peer) == Interface100.Scoped{WP.CryptoOp{Perms.ProtocolId{level, [104, 101, 108, 108, 111]}, peer}} : Interface100.RequestScope}
+
+# BRC-100 local integrity rule. No reservations or events after a failed draft comparison.
+law bsv_plan_wallet_brc100_engine_draft_mismatch:
+  for +st: Actions100.WalletState
+  for +args: Interface100.CreateActionArgs
+  for +view: Spv.ChainView
+  for +policy: SpvPackage.PackagePolicy
+  for +pd: Maybe<&2, Interface100.ActionDraftContext>
+  for +perm: WP.WalletDecision
+  {Interface100.exec_create_action.gate(False{}, Interface100.WalletEngineContext{[], [], st, view, policy, pd, [], [], perm}, args) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_DRAFT_MISMATCH", "prepared transaction differs from requested action", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+# BRC-100 createAction cannot satisfy a required output with an empty output list.
+law bsv_plan_wallet_brc100_engine_missing_output:
+  for head: Interface100.CreateActionOutput
+  for tail: +List<Interface100.CreateActionOutput>
+  for ordered: Bool
+  {Interface100.match_outputs(Con{head, tail}, Some{Nil{}}, ordered) == False{} : Bool}
+
+# BRC-100 createAction success cannot omit both a TXID and a signable transaction.
+law bsv_av1e_brc100_empty_create:
+  {Interface100.create_result_shape(None{}, None{}, None{}) == False{} : Bool}
+
+# BRC-100 a deferred branch selects a signable payload without completed transaction fields. Payload validation is separate.
+law bsv_av1e_brc100_deferred:
+  for ref: String
+  for tx: +List<U32>
+  {Interface100.create_result_shape(None{}, None{}, Some{Interface100.SignableTransaction{tx, ref}}) == True{} : Bool}
+
+# BRC-100 a pending result cannot include an already completed TXID.
+law bsv_av1e_brc100_exclusive:
+  for id: String
+  for ref: String
+  for tx: +List<U32>
+  {Interface100.create_result_shape(Some{id}, None{}, Some{Interface100.SignableTransaction{tx, ref}}) == False{} : Bool}
+
+# BRC-42 local representation rule. A leading non-byte 256 cannot be accepted for any keys or invoice suffix.
+law bsv_av1e_brc42_invalid_octet:
+  for priv: +List<U32>
+  for pub: +List<U32>
+  for tail: +List<U32>
+  {Brc42Limb.brc42_tweak(priv, pub, Con{256, tail}) == Fail{Brc42Limb.BadInvoice{}} : Result<&2, &2, Brc42Limb.Brc42Error, Scalar.Scalar256>}

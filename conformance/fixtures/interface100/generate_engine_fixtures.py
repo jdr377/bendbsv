@@ -558,8 +558,6 @@ def main():
         "draft1": d1,
         "draft2": d2,
         "input_beef_bytes": list(fund_beef),
-        "ref1_b64": base64.b64encode(ref1).decode("ascii"),
-        "ref2_b64": base64.b64encode(ref2).decode("ascii"),
         "unlock_hex": unlock_ok.hex(),
         "mode": "conflict",
     }, "error:ERR_CREATE_ACTION")
@@ -569,19 +567,15 @@ def main():
         "draft1": d1,
         "draft2": d2,
         "input_beef_bytes": list(fund_beef),
-        "ref1_b64": base64.b64encode(ref1).decode("ascii"),
-        "ref2_b64": base64.b64encode(ref2).decode("ascii"),
         "unlock_hex": unlock_ok.hex(),
         "mode": "abort-and-sign",
-    }, f"signed:{signed_txid.hex()}")
+    }, f"signed:{signed_txid[::-1].hex()}")
 
     add("engine-actions-sign-tampered-rejected", "actions", "engine_action_lifecycle", {
         "chain_view": chain_view,
         "draft1": d1,
         "draft2": d2,
         "input_beef_bytes": list(fund_beef),
-        "ref1_b64": base64.b64encode(ref1).decode("ascii"),
-        "ref2_b64": base64.b64encode(ref2).decode("ascii"),
         "unlock_hex": unlock_bad.hex(),
         "mode": "abort-and-sign",
     }, "error:ERR_SIGN_ACTION")
@@ -758,6 +752,15 @@ def main():
         original = next(f for f in added if f["id"] == fid)
         add(fid + "-denied", "crypto", "engine_call", original["input"],
             "error:ERR_PERMISSION_DENIED", ctx=dict(original["ctx"], perm="denied"))
+    # Vary only the spelling on the request. Keep canonical grants and
+    # independent public-key expectations unchanged.
+    for suffix in ("level1", "level2", "wrong-peer", "partial-pact", "complete-pact"):
+        row = next(r for r in added if r["id"] == "engine-policy-" + suffix)
+        variant = json.loads(json.dumps(row))
+        variant["id"] += "-normalized"
+        name = variant["input"]["args"]["protocolID"]["value"]["name"]
+        name[:] = list(b"  " + bytes(name).upper() + b" ")
+        added.append(variant)
     merged = base + added
     fx_path.write_text("\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in merged) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(merged)} fixtures ({len(base)} baseline + {len(added)} engine) to {fx_path}")

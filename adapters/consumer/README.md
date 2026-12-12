@@ -230,3 +230,9 @@ See [CAPABILITIES.md](CAPABILITIES.md) and [capabilities.json](capabilities.json
 
 - **Limits:** `rawBytes`: `65,536`; `receiptBytes`: `131,072`; `dataBytes`: `64,512`; `replyBytes`: `65,024`; `headers`: `256`; `sequences`: `1,024`; `scriptWork`: `4,096`; `buildSources` / `buildRecipients`: `64`.
 - **Host responsibilities:** Networking, persistent state storage (CAS + outbox), OS/WebCrypto CSPRNG entropy, authenticated chain anchors/headers, clocks, and key custody remain caller inputs. See [planning/CONSUMER-ARTIFACTS.md](../../planning/CONSUMER-ARTIFACTS.md) and [planning/WALLET-ARCHITECTURE.md](../../planning/WALLET-ARCHITECTURE.md) for the delivery architecture.
+
+### BRC-43 key IDs and restore compatibility
+
+Use `bendbsv_brc43_derive_bytes` or `bendbsv_session_brc43_derive_bytes` for explicit UTF-8 lengths including embedded NUL. The C string APIs stop at the first NUL. JS callers supply well-formed Unicode. Keep the original key ID unchanged, including case, spaces and composition. Only the protocol name is normalized.
+
+Before upgrading a wallet with historical non-ASCII key IDs, retain backups, derivation metadata and known output scripts. Earlier structured exports encoded each UTF-8 octet again as a Unicode character. In an isolated signer, compare the corrected public script with the recorded script. For legacy recovery, reproduce the old input by mapping each original octet to the corresponding U+0000 through U+00FF character before UTF-8 encoding. Account for truncation in old C string calls. Verify the script before recording the derivation version per output. There is no automatic migration. Restrict raw private derivation to the protected signer.

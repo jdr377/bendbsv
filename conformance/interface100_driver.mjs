@@ -197,7 +197,8 @@ const buildEngineCtx = (spec, stateOverride = null) => ({
   action_state: stateOverride || emptyWalletState(),
   chain_view: buildChainView(spec.chain_view),
   spv_policy: defaultPolicy(),
-  pending_draft: buildDraftCtx(spec.pending_draft),
+  pending_draft: spec.funding ? { $: 'Some', value: { $: 'SigningEvidence', input_beef: cons(spec.funding) } }
+    : buildDraftCtx(spec.pending_draft),
   output_rows: buildOutputRows(spec.output_rows),
   action_rows: buildActionRows(spec.action_rows),
   perm_decision: buildPerm(spec.perm),
@@ -343,8 +344,15 @@ const handleBrc3Roundtrip = (fx) => {
   return formatEngineResp(verifyOut.response)
 }
 
+const signableReference = response => {
+  if (response.$ !== 'RespCreateAction' || lib.validate_response(response).$ !== 'Done' ||
+      response.result.signableTransaction.$ !== 'Some' || response.result.txid.$ !== 'None' ||
+      response.result.tx.$ !== 'None') throw Error('expected a signable result, got ' + formatEngineResp(response))
+  return response.result.signableTransaction.value.reference
+}
+
 const handleActionLifecycle = (fx) => {
-  const { chain_view, draft1, draft2, input_beef_bytes, ref1_b64, ref2_b64, unlock_hex, mode } = fx.input
+  const { chain_view, draft1, draft2, input_beef_bytes, unlock_hex, mode } = fx.input
   const mkCreateReq = () => convert({
     $: 'ReqCreateAction',
     args: {
@@ -360,6 +368,82 @@ const handleActionLifecycle = (fx) => {
     },
   })
 
+  // Explicit request binding against the fixed 4500-satoshi fixture.
+  // Keep expected destinations independent of the transaction under test.
+  if (mode !== 'conflict') {
+    const expected = {
+      $: 'CreateActionOutput', satoshis: u64(4500),
+      lockingScript: '76a914d7fd5d1ba18e281d71b4ff69ffa065b75d8c548b88ac',
+      outputDescription: 'recipient', basket: { $: 'None' },
+      customInstructions: { $: 'None' }, tags: { $: 'None' },
+    }
+    const some = value => ({ $: 'Some', value })
+    const check = (outputs, version, lockTime, shouldMatch, configure = () => {}) => {
+      const req = mkCreateReq()
+      req.args.outputs = some(cons(outputs))
+      req.args.version = some(version)
+      req.args.lockTime = some(lockTime)
+      const ctx = buildEngineCtx({ chain_view, pending_draft: draft2 })
+      configure(req, ctx)
+      const out = lib.execute_engine(ctx, req)
+      if (shouldMatch) {
+        if (out.response.$ !== 'RespCreateAction') throw Error('matching draft refused')
+      } else if (out.response.error?.code !== 'ERR_DRAFT_MISMATCH' ||
+          uncons(out.events).length || JSON.stringify(out.action_state) !== JSON.stringify(ctx.action_state)) {
+        throw Error('request mismatch was not rejected atomically')
+      }
+    }
+    check([expected], 2, 0, true)
+    check([{ ...expected, lockingScript: '51' }], 2, 0, false)
+    check([{ ...expected, satoshis: u64(4501) }], 2, 0, false)
+    check([expected, expected], 2, 0, false)
+    check([expected], 1, 0, false)
+    check([expected], 2, 1, false)
+    const op = Buffer.from(draft2.draft_tx_hex, 'hex').subarray(5, 37).reverse().toString('hex')
+    for (const [outpoint, sequence, valid] of [
+      [op + '.0', 4294967295, true], [op + '.1', 4294967295, false], [op + '.0', 1, false],
+    ]) {
+      check([expected], 2, 0, valid, req => {
+        req.args.inputs = some(cons([{ $: 'CreateActionInput', outpoint,
+          inputDescription: 'fixture source', unlockingScript: { $: 'None' },
+          unlockingScriptLength: some(106), sequenceNumber: some(sequence) }]))
+      })
+    }
+    const other = { ...expected, satoshis: u64(1), lockingScript: '51' }
+    for (const ordered of [false, true]) {
+      check([other, expected], 2, 0, !ordered, (req, ctx) => {
+        const draft = ctx.pending_draft.value.draft_tx
+        draft.outputs = cons([...uncons(draft.outputs),
+          { $: 'TxOutBytes', satoshis: hexToCons('0100000000000000'), script_pubkey: cons([81]) }])
+        req.args.options = some({ $: 'CreateActionOptions', signAndProcess: some(false),
+          randomizeOutputs: some(!ordered), ...Object.fromEntries(['acceptDelayedBroadcast',
+            'trustSelf', 'knownTxids', 'returnTXIDOnly', 'noSend', 'noSendChange', 'sendWith']
+            .map(k => [k, { $: 'None' }])) })
+      })
+    }
+  }
+
+  if (fx.id === 'engine-actions-abort-resign-verified') {
+    // Replace the empty script in this one-input vector with its valid unlock.
+    const raw = draft2.draft_tx_hex
+    const size = unlock_hex.length / 2
+    if (raw.slice(82, 84) !== '00' || size >= 253) throw Error('unexpected vector')
+    const signed = { ...draft2, draft_tx_hex: raw.slice(0, 82) +
+      size.toString(16).padStart(2, '0') + unlock_hex + raw.slice(84) }
+    const ctx = () => buildEngineCtx({ chain_view, pending_draft: signed })
+    const ready = lib.execute_engine(ctx(), mkCreateReq()).response
+    if (ready.result?.txid.$ !== 'Some' || ready.result.tx.$ !== 'Some' ||
+        ready.result.signableTransaction.$ !== 'None' || lib.validate_response(ready).$ !== 'Done')
+      throw Error('fully signed create failed: ' + formatEngineResp(ready))
+    const deferred = mkCreateReq()
+    const none = { $: 'None' }
+    deferred.args.options = { $: 'Some', value: { $: 'CreateActionOptions',
+      signAndProcess: { $: 'Some', value: false }, acceptDelayedBroadcast: none,
+      trustSelf: none, knownTxids: none, returnTXIDOnly: none, noSend: none,
+      noSendChange: none, sendWith: none, randomizeOutputs: none } }
+    signableReference(lib.execute_engine(ctx(), deferred).response)
+  }
+
   // Step 1: createAction for draft1
   const out1 = lib['execute_engine'](buildEngineCtx({ chain_view, pending_draft: draft1 }), mkCreateReq())
   if (out1.response.$ !== 'RespCreateAction') return `step1-${formatEngineResp(out1.response)}`
@@ -371,7 +455,7 @@ const handleActionLifecycle = (fx) => {
   }
 
   // Step 2b: abort draft1 -> must succeed with aborted=true and release reservation
-  const abortReq = convert({ $: 'ReqAbortAction', args: { $: 'AbortActionArgs', reference: ref1_b64 } })
+  const abortReq = convert({ $: 'ReqAbortAction', args: { $: 'AbortActionArgs', reference: signableReference(out1.response) } })
   const outAbort = lib['execute_engine'](buildEngineCtx({ chain_view }, out1.action_state), abortReq)
   if (outAbort.response.$ !== 'RespAbortAction' || lib['validate_response'](outAbort.response).$ !== 'Done') {
     return `abort-${formatEngineResp(outAbort.response)}`
@@ -387,11 +471,28 @@ const handleActionLifecycle = (fx) => {
     args: {
       $: 'SignActionArgs',
       spends: [{ $: 'SpendsEntry', index: 0, spend: { $: 'SignActionSpend', unlockingScript: unlock_hex, sequenceNumber: { $: 'None' } } }],
-      reference: ref2_b64,
+      reference: signableReference(outCreate2.response),
       options: { $: 'None' },
     },
   })
-  const outSign = lib['execute_engine'](buildEngineCtx({ chain_view }, outCreate2.action_state), signReq)
+  const outSign = lib['execute_engine'](buildEngineCtx({ chain_view, funding: input_beef_bytes }, outCreate2.action_state), signReq)
+  if (outSign.response.$ === 'RespSignAction') {
+    const { txid, tx } = outSign.response.result
+    if (lib.validate_response(outSign.response).$ !== 'Done' || tx.$ !== 'Some' ||
+        Buffer.from(uncons(tx.value)).subarray(4, 36).reverse().toString('hex') !== txid.value)
+      throw Error('signed Atomic BEEF does not match TXID')
+    const missing = lib.execute_engine(buildEngineCtx({ chain_view }, outCreate2.action_state), signReq)
+    if (missing.response.$ !== 'RespError' || uncons(missing.events).length ||
+        JSON.stringify(missing.action_state) !== JSON.stringify(outCreate2.action_state))
+      throw Error('missing parent evidence changed wallet state')
+    const only = structuredClone(signReq)
+    only.args.options = { $: 'Some', value: { $: 'SignActionOptions',
+      acceptDelayedBroadcast: { $: 'None' }, noSend: { $: 'None' }, sendWith: { $: 'None' },
+      returnTXIDOnly: { $: 'Some', value: true } } }
+    const short = lib.execute_engine(buildEngineCtx({ chain_view }, outCreate2.action_state), only)
+    if (short.response.result?.txid.value !== txid.value || short.response.result.tx.$ !== 'None')
+      throw Error('returnTXIDOnly mismatch')
+  }
   return formatEngineResp(outSign.response)
 }
 
@@ -426,11 +527,11 @@ const allowance = (fx) => {
     if (made.outcome.response.$ !== 'RespCreateAction') throw Error('draft missing')
     auth.spent_ledger = made.spent_ledger
     const sign = convert({ $: 'ReqSignAction', args: {
-      $: 'SignActionArgs', reference: Buffer.from(draft.reference_hex, 'hex').toString('base64'),
+      $: 'SignActionArgs', reference: signableReference(made.outcome.response),
       spends: [{ $: 'SpendsEntry', index: 0, spend: { $: 'SignActionSpend', unlockingScript: unlock, sequenceNumber: { $: 'None' } } }],
       options: { $: 'None' },
     } })
-    const signed = policyCall(buildEngineCtx({ chain_view }, made.outcome.action_state), sign, auth)
+    const signed = policyCall(buildEngineCtx({ chain_view, funding: beef }, made.outcome.action_state), sign, auth)
     auth.spent_ledger = signed.spent_ledger
     state = signed.outcome.action_state
     statuses.push(signed.outcome.response.$ === 'RespSignAction' ? 'signed' : signed.outcome.response.error.code)
