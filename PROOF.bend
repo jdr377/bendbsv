@@ -11382,3 +11382,21 @@ def Laws.bsv_av1e_brc100_page_missing_output(amount):
 
 def Laws.bsv_av1e_brc100_page_txid_only(id, idx, amount, key, rest):
   {==}
+
+def Laws.bsv_av1e_brc42_child_infinity():
+  {==}
+
+def Laws.bsv_av1e_brc42_shared_infinity(invoice):
+  {==}
+
+def Laws.bsv_av1e_brc43_invoice_fields(level, text, name, key):
+  {==}
+
+def Laws.bsv_av1e_brc43_open_scope(origin, token, name, peer):
+  {==}
+
+def Laws.bsv_av1e_brc43_protocol_scope(granted, requested, stored, a, b):
+  {==}
+
+def Laws.bsv_av1e_brc43_peer_scope(granted, requested, stored, peer):
+  {==}

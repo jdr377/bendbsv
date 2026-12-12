@@ -476,10 +476,16 @@ def brc42_pub_lane_priv(+pub_hex: String, +inv_hex: String, +id: String, +ekind:
     case None{}:
       verdict_go(id, False{}, "bad-private-hex")
 
-def brc42_tweak_sum_lane(key: Maybe<+List<U32>>, tweak: Maybe<+List<U32>>, +id: String, +ekind: String, evalue: String) -> (String & Bool):
+# Inject the digest only in this fixture lane. This reaches cancellation
+# deterministically without searching for an invoice with a chosen HMAC.
+def brc42_tweak_sum_lane(key: Maybe<+List<U32>>, tweak: Maybe<+List<U32>>, is_public: Bool, +id: String, +ekind: String, evalue: String) -> (String & Bool):
   match key tweak:
-    case Some{sk} Some{t}:
-      brc42_lane_out(Brc42.brc42_child_private.enc(Scalar.secret_from_bytes(sk), Scalar.digest_to_scalar(t)), id, ekind, evalue)
+    case Some{k} Some{t}:
+      match is_public:
+        case True{}:
+          brc42_lane_out(Brc42.brc42_child_public.add(Scalar.digest_to_scalar(t), PubKey.decode_sec_pubkey(k)), id, ekind, evalue)
+        case False{}:
+          brc42_lane_out(Brc42.brc42_child_private.enc(Scalar.secret_from_bytes(k), Scalar.digest_to_scalar(t)), id, ekind, evalue)
     case _ _:
       verdict_go(id, False{}, "bad-input-hex")
 
@@ -1087,7 +1093,7 @@ def route_brc42_tweak_sum(is_tweak_sum: Bool, +id: String, +cap: String, +fields
     case True{}:
       match fields:
         case key <> tweak <> +ekind <> evalue <> Nil{}:
-          brc42_tweak_sum_lane(hex_to_bytes(key), hex_to_bytes(tweak), id, ekind, evalue)
+          brc42_tweak_sum_lane(hex_to_bytes(key), hex_to_bytes(tweak), String.eq(cap, "brc42-child-public-tweak-sum"), id, ekind, evalue)
         case _:
           verdict_go(id, False{}, "wrong-field-count")
     case False{}:
@@ -1102,7 +1108,7 @@ def route_sign_verify_digest(is_svd: Bool, +id: String, +cap: String, +fields: +
         case _:
           verdict_go(id, False{}, "wrong-field-count")
     case False{}:
-      route_brc42_tweak_sum(String.eq(cap, "brc42-child-private-tweak-sum"), id, cap, fields)
+      route_brc42_tweak_sum(Bool.or(String.eq(cap, "brc42-child-private-tweak-sum"), String.eq(cap, "brc42-child-public-tweak-sum")), id, cap, fields)
 
 def route_sign_and_verify_hex(is_svh: Bool, +id: String, +cap: String, +fields: +List<String>) -> (String & Bool):
   match is_svh:

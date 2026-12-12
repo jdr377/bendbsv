@@ -28,6 +28,8 @@ const OP_WALLET_BALANCE_BREAKDOWN = 46;
 const OP_WALLET_NOSEND = 47;
 const OP_WALLET_COLOR207 = 48;
 const OP_WALLET_PAGE_BEEF = 49;
+const OP_WALLET_LIST_ACTIONS = 50;
+const OP_WALLET_ATOMIC_SUBJECT = 51;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -684,6 +686,63 @@ export function pageBeef({ rows, beef, spv } = {}) {
   }
   const r = callWallet(OP_WALLET_PAGE_BEEF, fields);
   return r.ok ? { status: 'ok', beef: r.payload } : r.res;
+}
+
+// Extract only after independently verifying the Atomic BEEF.
+export function atomicSubject(atomicBeef) {
+  if (!isBytes(atomicBeef) || !atomicBeef.length) return failed(1);
+  if (atomicBeef.length > MAX_RECEIPT_BYTES) return failed(17);
+  const r = callWallet(OP_WALLET_ATOMIC_SUBJECT, [atomicBeef]);
+  return r.ok ? { status: 'ok', rawTx: r.payload } : r.res;
+}
+
+// The host owns the authorized history snapshot. Bend selects its IDs.
+export function listActions({ permission, labels = [], labelQueryMode = 'any', limit = 10, offset = 0, rows } = {}) {
+  if (!Array.isArray(rows) || !isU32(offset) || !isU32(limit) || !limit || limit > 10000 ||
+      !['any', 'all'].includes(labelQueryMode) ||
+      !['authorized', 'prompt-required', 'denied'].includes(permission)) return failed(1);
+  let remaining = MAX_REPLY_BYTES - 14 - 42 * rows.length;
+  if (remaining < 0) return failed(17);
+  const w = new Writer();
+  function terms(values) {
+    if (!Array.isArray(values)) return 1;
+    if (values.length * 2 > remaining) return 17;
+    w.u16(values.length);
+    for (const label of values) {
+      if (typeof label !== 'string' || !label || /[\uD800-\uDFFF]/u.test(label)) return 1;
+      if (label.length > remaining) return 17;
+      const bytes = utf8Enc.encode(label);
+      remaining -= 2 + bytes.length;
+      if (remaining < 0) return 17;
+      w.blob(bytes);
+    }
+    return 0;
+  }
+  w.u8(permission === 'authorized' ? 0 : permission === 'prompt-required' ? 1 : 2);
+  w.u8(labelQueryMode === 'all' ? 1 : 0);
+  w.u32(limit);
+  w.u32(offset);
+  const error = terms(labels);
+  if (error) return failed(error);
+  w.u16(rows.length);
+  for (const row of rows) {
+    if (!row || !isBytes(row.txid, 32) || !isU64(row.satoshis)) return failed(1);
+    w.raw(row.txid);
+    w.u64(row.satoshis);
+    const err = terms(row.labels);
+    if (err) return failed(err);
+  }
+  const r = callWallet(OP_WALLET_LIST_ACTIONS, [w.finish()]);
+  if (!r.ok) return r.res;
+  try {
+    const rd = new Reader(r.payload);
+    const total = rd.u32();
+    const selected = rd.txids().map(txid => ({ txid }));
+    if (!rd.done()) return runtimeFailed();
+    return { status: 'ok', total, rows: selected };
+  } catch {
+    return runtimeFailed();
+  }
 }
 
 export function listOutputs(request) {

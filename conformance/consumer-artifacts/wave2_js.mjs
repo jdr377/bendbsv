@@ -65,6 +65,12 @@ for (const [keyId, expected] of [
   assert.equal(toHex(consumer.brc42DerivePublic(priv1, pub1, '2-payments-' + keyId).publicKey), expected);
   console.log('invoice_utf8', expected);
 }
+// BRC-43 rules apply the alphabet after trimming and lowercasing.
+// Python brc42_child_pub(1, 1, b'2-keyring-A-a', False) fixes the expected key.
+assert.equal(toHex(wallet.brc43Derive({ ...invoiceOptions, protocolName: '\u00a0\u212aEYRING\u3000', keyId: 'A-a' }).publicKey), '03f17f1e5e978482b831b881b8a4a933bde216fa5c9e570d3640df978a70416423');
+for (const protocolName of ['pay\u00a0ments', '\u200bpayments', '\u00a0AdMiN data', '\u3000P scheme']) {
+  assert.notEqual(wallet.brc43Derive({ ...invoiceOptions, protocolName, keyId: 'A-a' }).status, 'ok');
+}
 // Normalized protocol boundaries. Key ID stays byte-for-byte unchanged.
 assert.equal(toHex(wallet.brc43Derive({ ...invoiceOptions, protocolName: 'abcde', keyId: 'A-a' }).publicKey), '03ec4c477454b7c3733fe7f235aee577bc23874641e116d70001350f995da3a71f');
 assert.notEqual(wallet.brc43Derive({ ...invoiceOptions, protocolName: 'abcd', keyId: 'A-a' }).status, 'ok');
@@ -329,6 +335,23 @@ assert.equal(wallet.internalizeAction({
   }],
   spv: spvAtomic,
 }).status, 'brc29-mismatch');
+
+assert.deepEqual(wallet.atomicSubject(atomicBeef).rawTx, atomicBeef.slice(205));
+assert.equal(wallet.atomicSubject(atomicBeef.slice(0, -1)).status, 'bad-argument');
+const historyRows = Array.from({ length: 11 }, (_, i) => ({
+  txid: Uint8Array.of(i, ...new Uint8Array(31)), satoshis: BigInt(i + 1), labels: i % 2 ? ['pay', 'odd'] : ['pay'],
+}));
+const historyRequest = { permission: 'authorized', rows: historyRows, labels: ['pay', 'odd'] };
+for (const [offset, labelQueryMode, total, ids] of [
+  [0, 'any', 11, [0,1,2,3,4,5,6,7,8,9]], [10, 'any', 11, [10]], [0, 'all', 5, [1,3,5,7,9]],
+]) {
+  const page = wallet.listActions({ ...historyRequest, offset, labelQueryMode });
+  assert.equal(page.total, total);
+  assert.deepEqual(page.rows.map(row => row.txid[0]), ids);
+}
+assert.equal(wallet.listActions({ ...historyRequest, labels: [] }).total, 11);
+assert.equal(wallet.listActions({ ...historyRequest, permission: 'denied' }).status, 'permission-denied');
+assert.equal(wallet.listActions({ ...historyRequest, offset: -1 }).status, 'bad-argument');
 
 /* 4d. listOutputs */
 const rows = [

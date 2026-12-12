@@ -32,10 +32,8 @@ import ../primitives/fe256.bend as Fe256
 #                            wire bytes are invoice43_bytes.
 #
 # Normalization and checks (in evaluation order, deterministic):
-#   1. trim leading/trailing whitespace (Char.is_space: space, tab, LF, CR,
-#      9..13) and lowercase A-Z (a-z pass through). Non-ASCII whitespace and
-#      non-ASCII letters fail the charset check in step 2 - the rejection
-#      direction is deliberate and documented.
+#   1. remove boundary whitespace and lowercase before testing the alphabet.
+#      The exact whitespace set is a wallet interoperability choice below.
 #   2. protocol name may only contain a-z, 0-9 and single spaces (32).
 #   3. no consecutive spaces.
 #   4. UTF-8 bytes encode (strict WHATWG boundary from Common.utf8_encode;
@@ -229,8 +227,42 @@ def protocol_name_go(+normalized: String, charset: Bool, spacing: Bool) -> Resul
     case False{}:
       Fail{Common.Invalid{"protocol name may only contain lowercase letters, digits and single spaces"}}
 
+# BRC-43 Rules specify trimming and lowercasing before validation. For
+# whitespace use ECMAScript trim (the wallet string profile). Keep interior
+# whitespace unchanged so only literal single ASCII spaces can pass.
+def protocol_space(+x: U32) -> Bool:
+  ((U32.is_ge(x, 9) && U32.is_le(x, 13)) || U32.is_eq(x, 32) || U32.is_eq(x, 160) ||
+    U32.is_eq(x, 5760) || (U32.is_ge(x, 8192) && U32.is_le(x, 8202)) ||
+    U32.is_eq(x, 8232) || U32.is_eq(x, 8233) || U32.is_eq(x, 8239) ||
+    U32.is_eq(x, 8287) || U32.is_eq(x, 12288) || U32.is_eq(x, 65279))
+
+def protocol_head_space(s: String) -> Bool:
+  match s:
+    case SNil{}: False{}
+    case SCon{Chr{x}, _}: protocol_space(x)
+
+def drop_protocol_space(s: String, space: Bool) -> String:
+  match s space:
+    case SCon{_, +tail} True{}: drop_protocol_space(tail, protocol_head_space(tail))
+    case _ _: s
+
+def protocol_letter(kelvin: Bool, x: U32) -> U32:
+  match kelvin:
+    case True{}: 107
+    case False{}: x
+
+# U+212A KELVIN SIGN lowercases to ASCII k. Other non-ASCII lowercase
+# results retain non-ASCII characters and cannot pass the BRC-43 alphabet.
+# Do not perform compatibility folding or apply this to Key IDs.
+def protocol_letters(s: String) -> String:
+  match s:
+    case SNil{}: SNil{}
+    case SCon{Chr{+x}, tail}: SCon{Chr{protocol_letter(U32.is_eq(x, 8490), x)}, protocol_letters(tail)}
+
 def make_protocol_name(+raw: String) -> Result<&2, &2, Common.Diagnostic, ProtocolName>:
-  +normalized = String.to_lower(String.trim(raw))
+  +reversed = String.reverse(drop_protocol_space(raw, protocol_head_space(raw)))
+  trimmed = String.reverse(drop_protocol_space(reversed, protocol_head_space(reversed)))
+  +normalized = String.to_lower(protocol_letters(trimmed))
   +charset = name_charset_go(normalized)
   +spacing = name_no_double_spaces(normalized, False{})
   protocol_name_go(normalized, charset, spacing)

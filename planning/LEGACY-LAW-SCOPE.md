@@ -414,3 +414,9 @@ stub outcome assertions. The triage inventory recomputes these numbers.
 | 2026-12-12 | bsv-av1e.9 | `bsv_av1e_brc100_omit_proof` | CORRECTED | Move proof selection to the shared listing module used by the typed engine and consumer worker. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
 | 2026-12-12 | bsv-av1e.9 | `bsv_av1e_brc100_page_missing_output` | ADDED | BRC-100 page binding rejects a missing output at every requested amount. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
 | 2026-12-12 | bsv-av1e.9 | `bsv_av1e_brc100_page_txid_only` | ADDED | BRC-100 a TXID-only record supplies no evidence of an output or amount. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-13 | bsv-av1e.2 | `bsv_av1e_brc42_child_infinity` | ADDED | A public sum at infinity fails before SEC encoding. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-13 | bsv-av1e.2 | `bsv_av1e_brc42_shared_infinity` | ADDED | A shared infinity fails before HMAC for every invoice. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-13 | bsv-av1e.3 | `bsv_av1e_brc43_invoice_fields` | ADDED | BRC-43 invoice assembly keeps arbitrary key bytes after the second delimiter. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-13 | bsv-av1e.3 | `bsv_av1e_brc43_open_scope` | ADDED | BRC-43 level zero does not require a protocol token at the scope gate. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-13 | bsv-av1e.3 | `bsv_av1e_brc43_protocol_scope` | ADDED | BRC-43 level one token matching is independent of the requested peer. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-13 | bsv-av1e.3 | `bsv_av1e_brc43_peer_scope` | ADDED | BRC-43 level two token matching requires canonical protocol and peer equality. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |

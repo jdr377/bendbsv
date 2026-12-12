@@ -249,7 +249,11 @@ For a nonempty authorized page, call JS `pageBeef({ rows, beef, spv })` or C `be
 
 The host must authorize the page before fetching evidence and maintain a consistent wallet snapshot through delivery. The extractor verifies the selected outputs against supplied evidence. It cannot establish ownership, permission or the freshness of host-supplied anchors.
 
-The typed listActions engine expects the host to supply ActionHistory for each row, including full stored details. It projects optional fields according to the request. The lower-level wallet bridge offers listOutputs only.
+The typed listActions engine expects the host to supply ActionHistory for each row, including full stored details. It projects optional fields according to the request. For index selection use JS `listActions` or C `bendbsv_wallet_list_actions` with an explicitly authorized, ordered snapshot of unique transaction IDs, unsigned amounts and labels. The host retains real action records and projects fields for the selected IDs from the same snapshot. Time and status predicates are disabled. The bridge returns no synthetic transaction details.
+
+Operation 50 encodes permission (0 authorized, 1 prompt required, 2 denied), label mode (0 any, 1 all), U32 limit (default 10), U32 nonnegative offset, filter labels and a U16 row count. Each row carries 32 wire-order txid bytes, U64 satoshis and labels. Each label list starts with a U16 count and each UTF-8 label with a U16 byte length. All integers are little endian. The reply contains U32 total matches, U16 page count and the corresponding 32-byte IDs. Keep each query within MAX_REPLY_BYTES. Hosts splitting a larger snapshot must preserve global offset, limit and totals.
+
+Operation 51 (`atomicSubject` or `bendbsv_wallet_atomic_subject`) extracts the serialized subject transaction from Atomic BEEF. Use only for presentation after verification. Extraction alone establishes neither chain inclusion nor ownership.
 
 ### BRC-43 key IDs and restore compatibility
 

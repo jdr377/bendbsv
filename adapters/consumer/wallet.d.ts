@@ -248,6 +248,16 @@ export declare function pageBeef(request: {
   spv: WalletSpvOptions;
 }): WalletResult<{ beef: Uint8Array }>;
 
+export declare function atomicSubject(atomicBeef: Uint8Array): WalletResult<{ rawTx: Uint8Array }>;
+export declare function listActions(request: {
+  permission: 'authorized' | 'prompt-required' | 'denied';
+  labels?: string[];
+  labelQueryMode?: 'any' | 'all';
+  limit?: number;
+  offset?: number;
+  rows: Array<{ txid: Uint8Array; satoshis: bigint; labels: string[] }>;
+}): WalletResult<{ total: number; rows: Array<{ txid: Uint8Array }> }>;
+
 export declare function listOutputs(request: {
   permission?: 'authorized' | 'prompt-required' | 'denied';
   tagMode?: 'any' | 'all';

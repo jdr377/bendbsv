@@ -1659,14 +1659,14 @@ static bendbsv_status impl_wallet_page_beef(exec_target t, const uint8_t *page, 
     return execute_raw(t, OP_WALLET_PAGE_BEEF, fields, 6 + o->header_count, (size_t)-1, out, cap, len);
 }
 
-static bendbsv_status impl_wallet_list_outputs(exec_target t,
+static bendbsv_status impl_wallet_query(exec_target t, uint8_t op,
                                                const uint8_t *query_payload, size_t query_len,
                                                uint8_t *out, size_t out_cap, size_t *out_len) {
     if (!valid_target(t) || !valid_buf(query_payload, query_len) ||
         (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
-    if (query_len > BENDBSV_MAX_REPLY_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    if (query_len > (op == OP_WALLET_ATOMIC_SUBJECT ? BENDBSV_MAX_RECEIPT_BYTES : BENDBSV_MAX_REPLY_BYTES)) return BENDBSV_RESOURCE_LIMIT;
     field fields[1] = {{query_payload, query_len}};
-    return execute_raw(t, OP_WALLET_LIST_OUTPUTS, fields, 1, (size_t)-1,
+    return execute_raw(t, op, fields, 1, (size_t)-1,
                        out, out_cap, out_len);
 }
 
@@ -1834,7 +1834,11 @@ bendbsv_status bendbsv_wallet_page_beef(const char *worker, const uint8_t *page,
 { return impl_wallet_page_beef(oneshot(worker), page, plen, beef, blen, options, out, cap, len); }
 
 bendbsv_status bendbsv_wallet_list_outputs(const char *w, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
-{ return impl_wallet_list_outputs(oneshot(w), q, qlen, out, cap, olen); }
+{ return impl_wallet_query(oneshot(w), OP_WALLET_LIST_OUTPUTS, q, qlen, out, cap, olen); }
+bendbsv_status bendbsv_wallet_list_actions(const char *w, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_wallet_query(oneshot(w), OP_WALLET_LIST_ACTIONS, q, qlen, out, cap, olen); }
+bendbsv_status bendbsv_wallet_atomic_subject(const char *w, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_wallet_query(oneshot(w), OP_WALLET_ATOMIC_SUBJECT, q, qlen, out, cap, olen); }
 
 /* --- Public Persistent-Session Entrypoints (36 symbols) --- */
 
@@ -1997,4 +2001,8 @@ bendbsv_status bendbsv_session_wallet_page_beef(bendbsv_session *session, const 
 { return impl_wallet_page_beef(sess_t(session), page, plen, beef, blen, options, out, cap, len); }
 
 bendbsv_status bendbsv_session_wallet_list_outputs(bendbsv_session *s, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
-{ return impl_wallet_list_outputs(sess_t(s), q, qlen, out, cap, olen); }
+{ return impl_wallet_query(sess_t(s), OP_WALLET_LIST_OUTPUTS, q, qlen, out, cap, olen); }
+bendbsv_status bendbsv_session_wallet_list_actions(bendbsv_session *s, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_wallet_query(sess_t(s), OP_WALLET_LIST_ACTIONS, q, qlen, out, cap, olen); }
+bendbsv_status bendbsv_session_wallet_atomic_subject(bendbsv_session *s, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_wallet_query(sess_t(s), OP_WALLET_ATOMIC_SUBJECT, q, qlen, out, cap, olen); }

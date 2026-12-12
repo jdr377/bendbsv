@@ -3082,7 +3082,7 @@
               "file": "conformance/fixtures/crypto/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "1b8d86ef752a4339ee7031c7ded291ecb0c7aea37ce8d94ef1274f21ab937e11"
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
             },
             {
               "type": "fixture",
@@ -3090,7 +3090,7 @@
               "file": "conformance/fixtures/crypto/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "1b8d86ef752a4339ee7031c7ded291ecb0c7aea37ce8d94ef1274f21ab937e11"
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
             },
             {
               "type": "fixture",
@@ -3098,7 +3098,7 @@
               "file": "conformance/fixtures/crypto/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "1b8d86ef752a4339ee7031c7ded291ecb0c7aea37ce8d94ef1274f21ab937e11"
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
             },
             {
               "type": "fixture",
@@ -3106,7 +3106,7 @@
               "file": "conformance/fixtures/crypto/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "1b8d86ef752a4339ee7031c7ded291ecb0c7aea37ce8d94ef1274f21ab937e11"
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
             },
             {
               "type": "law",
@@ -3139,6 +3139,94 @@
               "statement_sha256": "471b3a656abced0df3c3fd62d5f05a8b088aac30153b43a32135901f19f52305",
               "statement_bytes": 485,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc42_identity_denied"
+            },
+            {
+              "type": "fixture",
+              "id": "brc42-pair-leading-zero-public",
+              "file": "conformance/fixtures/crypto/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
+            },
+            {
+              "type": "fixture",
+              "id": "brc42-pair-leading-zero-private",
+              "file": "conformance/fixtures/crypto/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
+            },
+            {
+              "type": "fixture",
+              "id": "brc42-pair-changed-invoice-public",
+              "file": "conformance/fixtures/crypto/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
+            },
+            {
+              "type": "fixture",
+              "id": "brc42-pair-changed-invoice-private",
+              "file": "conformance/fixtures/crypto/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
+            },
+            {
+              "type": "fixture",
+              "id": "brc42-pair-changed-sender-public",
+              "file": "conformance/fixtures/crypto/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
+            },
+            {
+              "type": "fixture",
+              "id": "brc42-pair-changed-sender-private",
+              "file": "conformance/fixtures/crypto/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
+            },
+            {
+              "type": "fixture",
+              "id": "brc42-public-tweak-reversed",
+              "file": "conformance/fixtures/crypto/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
+            },
+            {
+              "type": "fixture",
+              "id": "brc42-public-tweak-infinity",
+              "file": "conformance/fixtures/crypto/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
+            },
+            {
+              "type": "fixture",
+              "id": "brc42-public-tweak-zero-mod-n",
+              "file": "conformance/fixtures/crypto/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a25d5228d601b279b31ff516d8fbf920f2a18eb13a4b5079b69314562bd62fd4"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc42_child_infinity",
+              "scope": "validation",
+              "statement_sha256": "52bce22ef4380fa100864726fcfee0ba510fadcd593b5525ecd82b209763581a",
+              "statement_bytes": 263,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc42_child_infinity"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc42_shared_infinity",
+              "scope": "validation",
+              "statement_sha256": "5b18db2af9ef823b87368e9aa94e14ebcf63085a3df005193355d249ed48007f",
+              "statement_bytes": 366,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc42_shared_infinity"
             }
           ],
           "assumptions": [
@@ -3250,7 +3338,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3258,7 +3346,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3266,7 +3354,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3274,7 +3362,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3282,7 +3370,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "law",
@@ -3298,7 +3386,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3306,7 +3394,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3314,7 +3402,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3322,7 +3410,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3330,7 +3418,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3338,7 +3426,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3346,7 +3434,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3354,7 +3442,55 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
+            },
+            {
+              "type": "fixture",
+              "id": "engine-policy-unicode-boundary",
+              "file": "conformance/fixtures/interface100/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
+            },
+            {
+              "type": "fixture",
+              "id": "engine-policy-unicode-wrong-peer",
+              "file": "conformance/fixtures/interface100/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc43_invoice_fields",
+              "scope": "validation",
+              "statement_sha256": "efef61e7f6896c00e98d4738922e242313877a1e3b62d647a3359877d256b1c2",
+              "statement_bytes": 446,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc43_invoice_fields"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc43_open_scope",
+              "scope": "validation",
+              "statement_sha256": "ff40f862b6b33170f0371eb572b03c154ac83a6e32bdb383583e0df45db0256f",
+              "statement_bytes": 315,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc43_open_scope"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc43_protocol_scope",
+              "scope": "validation",
+              "statement_sha256": "8ee8b418a207b41d9ca1bb469faf6684a547131beb0e5c9ab060b6eedde6fa62",
+              "statement_bytes": 514,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc43_protocol_scope"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc43_peer_scope",
+              "scope": "validation",
+              "statement_sha256": "09664dfa5b185e94c31bfc87e38b72e20f015fe82bae9ca0d3397ebed47037e2",
+              "statement_bytes": 329,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc43_peer_scope"
             }
           ],
           "assumptions": [
@@ -3556,7 +3692,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3564,7 +3700,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3572,7 +3708,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3580,7 +3716,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3588,7 +3724,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3596,7 +3732,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3604,7 +3740,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3612,7 +3748,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3620,7 +3756,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3628,7 +3764,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3636,7 +3772,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3644,7 +3780,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3652,7 +3788,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3660,7 +3796,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3668,7 +3804,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3676,7 +3812,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3844,7 +3980,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3852,7 +3988,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3860,7 +3996,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3868,7 +4004,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3876,7 +4012,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3884,7 +4020,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -3892,7 +4028,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "law",
@@ -3988,7 +4124,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "law",
@@ -4042,8 +4178,8 @@
               "type": "law",
               "id": "bsv_av1e_brc100_page_txid_only",
               "scope": "validation",
-              "statement_sha256": "4fadfcbb25c4640ffbdc20935cfc08c70d9466e709676175f664a895b6c0e994",
-              "statement_bytes": 324,
+              "statement_sha256": "0dabce931008fe07e5ee90bf5fc79e0dcf19051a9da62f222b4cea8e9c2d17bf",
+              "statement_bytes": 411,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc100_page_txid_only"
             }
           ],
@@ -4353,7 +4489,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -4361,7 +4497,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -4369,7 +4505,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -4377,7 +4513,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -4385,7 +4521,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -4393,7 +4529,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -4401,7 +4537,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             }
           ]
         }
@@ -6980,7 +7116,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "law",
@@ -12817,7 +12953,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -12825,7 +12961,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -12833,7 +12969,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "law",
@@ -12881,7 +13017,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -12889,7 +13025,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -12897,7 +13033,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -12905,7 +13041,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -12913,7 +13049,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "fixture",
@@ -12921,7 +13057,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "bad1affb63852d75c640eaff9cfdc6f1d24895a4775bb9dcbdc5cc9a5bfa4f77"
+              "file_sha256": "7ebf70b18093c7678a92e0ebfb691c89978c872e4b4580d34ab342a8bfeb0c1e"
             },
             {
               "type": "law",

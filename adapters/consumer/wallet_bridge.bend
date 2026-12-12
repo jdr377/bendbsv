@@ -1,4 +1,6 @@
 import Base
+import ../../pkgs/transactions/atomic_beef.bend as Atomic
+import ../../pkgs/wallet/method_types.bend as Methods
 import ../../pkgs/wallet/listing100.bend as Listing100
 import ../../pkgs/wallet/color207.bend as Color207
 import ./canonical_headers.bend as Canonical
@@ -1954,6 +1956,98 @@ def opt_tags(xs: +List<+List<U32>>) -> Maybe<&2, +List<+List<U32>>>:
     case _:
       Some{xs}
 
+# Operation 50 selects IDs from an authorized history index. No time or
+# status predicates are enabled and no synthetic history leaves this query.
+def action_ids(rows: +List<WQ.ActionRow>) -> +List<+List<U32>>:
+  match rows:
+    case Nil{}: Nil{}
+    case WQ.ActionRow{id, _, _, _, _, _} <> rest: Con{id, action_ids(rest)}
+
+def action_reply(result: WQ.ActionOutcome) -> +List<U32>:
+  match result:
+    case WQ.OutcomeOkA{rows, total, _}: ok_bytes(app(u32_le(nat_to_u32(total, 0)), enc_txids(action_ids(rows))))
+    case WQ.QueryDeniedA{_}: [37]
+    case WQ.QueryErrorA{_}: [1]
+
+type ActionIndex is Data:
+  ActionIndex{rev: +List<WQ.ActionRow>, rest: +List<U32>}
+
+def action_labels(rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, ActionIndex>:
+  match r:
+    case None{}: None{}
+    case Some{ReadBlobs{labels, rest}}:
+      Some{ActionIndex{Con{WQ.ActionRow{id, labels, sat, U64.U64{0, 0}, Methods.ActionUnprocessed{}, WQ.ActionHistory{False{}, "", 0, 0, Nil{}, Nil{}}}, rev}, rest}}
+
+def action_count(rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, r: Maybe<&2, ReadU32>) -> Maybe<&2, ActionIndex>:
+  match r:
+    case None{}: None{}
+    case Some{ReadU32{count, zs}}:
+      action_labels(rev, id, sat, read_blobs(U32.to_nat(count), zs))
+
+def action_sat(rev: +List<WQ.ActionRow>, id: +List<U32>, r: Maybe<&2, ReadU64>) -> Maybe<&2, ActionIndex>:
+  match r:
+    case None{}: None{}
+    case Some{ReadU64{sat, ys}}:
+      action_count(rev, id, sat, read_u16(ys))
+
+def action_id(rev: +List<WQ.ActionRow>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ActionIndex>:
+  match r:
+    case None{}: None{}
+    case Some{ReadBytes{id, xs}}:
+      action_sat(rev, id, read_u64(xs))
+
+
+def action_step(r: Maybe<&2, ActionIndex>) -> Maybe<&2, ActionIndex>:
+  match r:
+    case None{}: None{}
+    case Some{ActionIndex{rev, xs}}: action_id(rev, read_exact(32n, xs))
+
+def action_index(q: WQ.ListActionsQuery, n: Nat, r: Maybe<&2, ActionIndex>) -> +List<U32>:
+  match n:
+    case 0n:
+      match r:
+        case Some{ActionIndex{rev, Nil{}}}: action_reply(WQ.query_100_actions(q, List.reverse(&2, WQ.ActionRow, rev)))
+        case _: [1]
+    case 1n+k: action_index(q, k, action_step(r))
+
+def action_start(q: WQ.ListActionsQuery, r: Maybe<&2, ReadU32>) -> +List<U32>:
+  match r:
+    case None{}: [1]
+    case Some{ReadU32{n, rest}}:
+      action_index(q, U32.to_nat(n), Some{ActionIndex{Nil{}, rest}})
+
+def action_read(perm: WP.WalletDecision, mode: WQ.TagMode, lim: U32, off: U32, r: Maybe<&2, ReadBlobs>) -> +List<U32>:
+  match r:
+    case None{}: [1]
+    case Some{ReadBlobs{labels, ys}}:
+      action_start(WQ.QueryA100{WQ.ActFilter{opt_tags(labels), mode, None{}, None{}, None{}}, lim, off, perm}, read_u16(ys))
+
+def action_terms(perm: WP.WalletDecision, mode: WQ.TagMode, lim: U32, off: U32, r: Maybe<&2, ReadU32>) -> +List<U32>:
+  match r:
+    case None{}: [1]
+    case Some{ReadU32{count, xs}}:
+      action_read(perm, mode, lim, off, read_blobs(U32.to_nat(count), xs))
+
+def action_filter(valid: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, lim: U32, off: U32, bytes: +List<U32>) -> +List<U32>:
+  match valid:
+    case False{}: [1]
+    case True{}: action_terms(perm, mode, lim, off, read_u16(bytes))
+
+def op_list_actions(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [+tag <> +mode <> l0 <> l1 <> l2 <> l3 <> o0 <> o1 <> o2 <> o3 <> rest]:
+      perm = decode_perm(U32.is_eq(tag, 0), U32.is_eq(tag, 1))
+      +lim = U64.reasm_word(l0, l1, l2, l3)
+      off = U64.reasm_word(o0, o1, o2, o3)
+      action_filter(U32.is_lt(mode, 2) && U32.is_ge(lim, 1) && U32.is_le(lim, 10000), perm, decode_tag_mode(U32.is_eq(mode, 1)), lim, off, rest)
+    case _: [1]
+
+
+def subject_bytes(subject: Maybe<&2, Tx.TransactionBytes>) -> +List<U32>:
+  match subject:
+    case None{}: [1]
+    case Some{tx}: ok_bytes(Tx.serialize(tx))
+
 def op_list_outputs.res(o: WQ.QueryOutcome) -> +List<U32>:
   match o:
     case WQ.OutcomeOk{rows, total, sat}:
@@ -3211,6 +3305,8 @@ def page_call(args: +List<+List<U32>>) -> +List<U32>:
 
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [[66, 83, 86, 51], bytes]: subject_bytes(Actions.extract_atomic_subject(Atomic.atomic_parse(bytes)))
+    case [66, 83, 86, 50] <> args: op_list_actions(args)
     case [66, 83, 86, 49] <> args: page_call(args)
     case [66, 83, 86, 48] <> args:
       color_call(args)

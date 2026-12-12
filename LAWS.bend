@@ -15943,3 +15943,47 @@ law bsv_av1e_brc100_page_txid_only:
   for key: +List<U32>
   for +rest: +List<BeefWireS.BeefV2Record>
   {Listing100.listing_record(id, idx, amount, Con{BeefWireS.TxidOnlyV2{key}, rest}, False{}) == Listing100.listing_record(id, idx, amount, rest, False{}) : Bool}
+
+# BRC-42 lines 41-46, local fail-closed rule. Infinity cannot encode a child SEC key.
+law bsv_av1e_brc42_child_infinity:
+  {Brc42Limb.brc42_child_public.sum(SecpLimb.Infinity{}) == Fail{Brc42Limb.Internal{}} : Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>}
+
+# BRC-42 lines 41 and 50, local fail-closed rule. No invoice rescues a shared infinity.
+law bsv_av1e_brc42_shared_infinity:
+  for invoice: +List<U32>
+  {Brc42Limb.brc42_tweak.shared(Done{SecpLimb.Infinity{}}, invoice) == Fail{Brc42Limb.Internal{}} : Result<&2, &2, Brc42Limb.Brc42Error, Scalar.Scalar256>}
+
+# BRC-43 invoice grammar. The caller supplies validated fields. Even a key
+# containing extra hyphens, whitespace or NUL remains an opaque suffix.
+law bsv_av1e_brc43_invoice_fields:
+  for +level: Brc43Contract.SecurityLevel
+  for text: String
+  for +name: +List<U32>
+  for +key: +List<U32>
+  {Brc43Contract.invoice43_bytes(Brc43Contract.Invoice43{level, Brc43Contract.ProtocolName{text, name}, Common.KeyId{key}}) == Con{Brc43Contract.level_byte(level), Con{45, List.append(&2, U32, name, Con{45, key})}} : +List<U32>}
+
+# BRC-43 level 0 is independent of the protocol token at the scope gate.
+law bsv_av1e_brc43_open_scope:
+  for origin: +List<U32>
+  for token: Perms.TokenScope
+  for name: +List<U32>
+  for peer: Perms.Counterparty
+  {WP.crypto_scope_matches(origin, token, Perms.ProtocolId{0, name}, peer) == True{} : Bool}
+
+# BRC-43 a level 1 protocol token's scope does not depend on the requested peer.
+law bsv_av1e_brc43_protocol_scope:
+  for +granted: +List<U32>
+  for +requested: +List<U32>
+  for +stored: Perms.Counterparty
+  for a: Perms.Counterparty
+  for b: Perms.Counterparty
+  {WP.protocol_token_matches(Perms.ProtocolToken{1, granted, stored}, 1, requested, a) == WP.protocol_token_matches(Perms.ProtocolToken{1, granted, stored}, 1, requested, b) : Bool}
+
+# BRC-43 level 2 requires both canonical name and peer equality. Origin,
+# revocation and validity are separate gates around protocol token matching.
+law bsv_av1e_brc43_peer_scope:
+  for +granted: +List<U32>
+  for +requested: +List<U32>
+  for +stored: Perms.Counterparty
+  for +peer: Perms.Counterparty
+  {WP.protocol_token_matches(Perms.ProtocolToken{2, granted, stored}, 2, requested, peer) == WP.andb(WP.bytes_eq(granted, requested), WP.counterparty_eq(stored, peer)) : Bool}

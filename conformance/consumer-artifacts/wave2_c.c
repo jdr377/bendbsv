@@ -96,6 +96,16 @@ int main(int argc, char **argv) {
         REQ(written == 33 && memcmp(target, observed, 33) == 0);
         print_hex("invoice_utf8", observed, 33);
     }
+    /* U+00A0 U+212A EYRING U+3000 normalizes to keyring.
+       Python brc42_child_pub(1, 1, b'2-keyring-A-a', False). */
+    REQ(bendbsv_brc43_derive(w2, 2, "\xc2\xa0\xe2\x84\xaa" "EYRING\xe3\x80\x80", "A-a",
+        BENDBSV_CP_SELF, NULL, 0, 0, 0, priv1, observed, 33, &written) == BENDBSV_OK);
+    REQ(from_hex("03f17f1e5e978482b831b881b8a4a933bde216fa5c9e570d3640df978a70416423", target, 33) == 33 && written == 33 && !memcmp(target, observed, 33));
+    const char *bad_names[] = {"pay\xc2\xa0ments", "\xe2\x80\x8bpayments", ("\xc2\xa0" "AdMiN data"), "\xe3\x80\x80P scheme"};
+    for (size_t i = 0; i < sizeof bad_names / sizeof bad_names[0]; ++i) {
+        REQ(bendbsv_brc43_derive(w2, 2, bad_names[i], "A-a", BENDBSV_CP_SELF,
+            NULL, 0, 0, 0, priv1, observed, 33, &written) != BENDBSV_OK);
+    }
     /* Normalized protocol lengths and the exact BRC-72 prefix. */
     char protocol[432];
     strcpy(protocol, "abcde");
@@ -466,6 +476,32 @@ int main(int argc, char **argv) {
                                           atomic_beef, atomic_len, priv42,
                                           w_specs_bad.buf, w_specs_bad.pos, &spv_atomic,
                                           resp, sizeof resp, &resp_len) == BENDBSV_BRC29_MISMATCH);
+
+    /* The published worker fixture's Atomic BEEF ends with its 201-byte subject. */
+    REQ(bendbsv_wallet_atomic_subject(w2, atomic_beef, atomic_len, resp, sizeof resp, &resp_len) == BENDBSV_OK);
+    REQ(resp_len == 201 && !memcmp(resp, atomic_beef + 205, resp_len));
+    REQ(bendbsv_wallet_atomic_subject(w2, atomic_beef, atomic_len - 1, resp, sizeof resp, &resp_len) == BENDBSV_BAD_ARGUMENT);
+    for (unsigned pass = 0; pass < 3; ++pass) {
+        writer hist = { .pos = 0 };
+        w_u8(&hist, 0); w_u8(&hist, pass == 2);
+        w_u32(&hist, 10); w_u32(&hist, pass == 1 ? 10 : 0);
+        w_u16(&hist, 2); w_str(&hist, "pay"); w_str(&hist, "odd");
+        w_u16(&hist, 11);
+        for (unsigned i = 0; i < 11; ++i) {
+            uint8_t id[32] = { (uint8_t)i };
+            w_raw(&hist, id, 32); w_u64(&hist, i + 1);
+            w_u16(&hist, 1 + i % 2); w_str(&hist, "pay");
+            if (i % 2) w_str(&hist, "odd");
+        }
+        REQ(bendbsv_wallet_list_actions(w2, hist.buf, hist.pos, resp, sizeof resp, &resp_len) == BENDBSV_OK);
+        unsigned n = pass == 2 ? 5 : pass == 1 ? 1 : 10;
+        REQ(resp_len == 6 + 32*n && resp[0] == (pass == 2 ? 5 : 11) && r_u16(resp+4) == n);
+        for (unsigned i = 0; i < n; ++i)
+            REQ(resp[6+32*i] == (pass == 2 ? 2*i+1 : pass == 1 ? 10 : i));
+        hist.buf[0] = 2;
+        REQ(bendbsv_wallet_list_actions(w2, hist.buf, hist.pos, resp, sizeof resp, &resp_len) == BENDBSV_PERMISSION_DENIED);
+        REQ(bendbsv_wallet_list_actions(w2, hist.buf, hist.pos-1, resp, sizeof resp, &resp_len) == BENDBSV_BAD_ARGUMENT);
+    }
 
     /* 4d. listOutputs (authorized + permission-denied) */
     writer w_q = { .pos = 0 };

@@ -574,6 +574,12 @@ bendbsv_status bendbsv_wallet_page_beef(const char *worker, const uint8_t *page,
 bendbsv_status bendbsv_wallet_list_outputs(const char *wallet_worker,
                                            const uint8_t *query_payload, size_t query_len,
                                            uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_list_actions(const char *wallet_worker,
+                                           const uint8_t *query_payload, size_t query_len,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_atomic_subject(const char *wallet_worker,
+                                           const uint8_t *atomic_beef, size_t atomic_len,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
 
 /* --- Wave 4: Persistent C99 Worker Session Handle (Linux x86-64) ---
  * Optional reusable handle that amortizes POSIX worker spawn overhead across
@@ -880,6 +886,12 @@ bendbsv_status bendbsv_session_wallet_page_beef(bendbsv_session *session, const 
 
 bendbsv_status bendbsv_session_wallet_list_outputs(bendbsv_session *session,
                                                    const uint8_t *query_payload, size_t query_len,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_list_actions(bendbsv_session *session,
+                                                   const uint8_t *query_payload, size_t query_len,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_atomic_subject(bendbsv_session *session,
+                                                   const uint8_t *atomic_beef, size_t atomic_len,
                                                    uint8_t *out, size_t out_cap, size_t *out_len);
 
 #ifdef __cplusplus

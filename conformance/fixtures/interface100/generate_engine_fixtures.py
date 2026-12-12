@@ -779,6 +779,13 @@ def main():
         name = variant["input"]["args"]["protocolID"]["value"]["name"]
         name[:] = list(b"  " + bytes(name).upper() + b" ")
         added.append(variant)
+    # BRC-43 trim profile must agree at authorization and derivation.
+    # Hold a canonical stored level-2 grant and key ID fixed.
+    unicode_name = json.loads(json.dumps(pub))
+    unicode_name["args"]["protocolID"]["value"] = wp(2, "\u00a0SECURE CHAT\u3000")
+    lane("unicode-boundary", "crypto", unicode_name, policy([grant(token())]),
+         "PermitAuthorized/pubkey:" + want_cp_pub, ctx)
+    lane("unicode-wrong-peer", "crypto", unicode_name, policy([grant(token(cp={"$": "CpSelf"}))]), denied, ctx)
     merged = base + added
     fx_path.write_text("\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in merged) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(merged)} fixtures ({len(base)} baseline + {len(added)} engine) to {fx_path}")
