@@ -63,7 +63,7 @@
       "subpath": "./consumer",
       "worker": "libexec/bendbsv-worker",
       "opcodes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
-      "brcs": ["BRC-2", "BRC-3", "BRC-9", "BRC-12", "BRC-16", "BRC-32", "BRC-42", "BRC-62", "BRC-67", "BRC-75", "BRC-106", "BRC-221"],
+      "brcs": ["BRC-2", "BRC-3", "BRC-9", "BRC-12", "BRC-16", "BRC-32", "BRC-42", "BRC-62", "BRC-67", "BRC-75", "BRC-106", "BRC-157", "BRC-221"],
       "c_symbols": [
         "bendbsv_inspect_raw_tx", "bendbsv_verify_receipt", "bendbsv_verify_spv",
         "bendbsv_header_chain_verify_batch", "bendbsv_header_chain_compare_fork",
@@ -73,7 +73,7 @@
         "bendbsv_brc42_derive_private", "bendbsv_brc42_derive_public",
         "bendbsv_hmac_sha256", "bendbsv_aes_gcm_encrypt", "bendbsv_aes_gcm_decrypt",
         "bendbsv_hd_master", "bendbsv_hd_derive_child", "bendbsv_hd_neuter",
-        "bendbsv_mnemonic_from_entropy", "bendbsv_seed_from_mnemonic", "bendbsv_brc75_key_from_mnemonic",
+        "bendbsv_mnemonic_from_entropy", "bendbsv_seed_from_mnemonic", "bendbsv_brc157_seed_from_mnemonic", "bendbsv_brc75_key_from_mnemonic",
         "bendbsv_p2pkh_lock_script", "bendbsv_p2pkh_unlock_script",
         "bendbsv_asm_encode", "bendbsv_asm_decode",
         "bendbsv_sighash_digest", "bendbsv_build_tx", "bendbsv_build_distribution",

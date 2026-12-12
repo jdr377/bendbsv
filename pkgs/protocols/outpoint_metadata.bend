@@ -787,14 +787,21 @@ def opened_envelope(opened: Result<&2, &2, Aes.GcmError, +List<U32>>) -> Result<
     case Fail{error}: Fail{EnvelopeCryptoFailure{error}}
     case Done{plaintext}: Done{plaintext}
 
-def open_parsed_envelope(parsed: Result<&2, &2, OutpointMetaError, EnvelopeHeader>, +key: +List<U32>) -> Result<&2, &2, EnvelopeOpenError, +List<U32>>:
-  match parsed:
-    case Fail{error}: Fail{InvalidEnvelope{error}}
-    case Done{EnvelopeHeader{_, _, _, _, _, _, _, _, _, _, nonce, tail}}:
+# BRC-39 §4.4 fixes the supplied content key to AES-256.
+def open_content(valid_width: Bool, tail: +List<U32>, nonce: +List<U32>, key: +List<U32>) -> Result<&2, &2, EnvelopeOpenError, +List<U32>>:
+  match valid_width:
+    case False{}: Fail{EnvelopeCryptoFailure{Aes.BadKeyLength{}}}
+    case True{}:
       +reversed = List.reverse(&2, U32, tail)
       +tag = List.reverse(&2, U32, List.take(&2, U32, reversed, 16n))
       +ciphertext = List.reverse(&2, U32, List.drop(&2, U32, reversed, 16n))
       opened_envelope(Aes.aes_gcm_decrypt(ciphertext, tag, nonce, key, []))
+
+def open_parsed_envelope(parsed: Result<&2, &2, OutpointMetaError, EnvelopeHeader>, +key: +List<U32>) -> Result<&2, &2, EnvelopeOpenError, +List<U32>>:
+  match parsed:
+    case Fail{error}: Fail{InvalidEnvelope{error}}
+    case Done{EnvelopeHeader{_, _, _, _, _, _, _, _, _, _, nonce, tail}}:
+      open_content(Validated.exactly_32(key), tail, nonce, key)
 
 # BRC-39 §§8 and 11. The caller supplies the Argon2id key derived from the
 # checked header and validates the authenticated plaintext as BRC-38.

@@ -19,7 +19,7 @@ Both foreign consumers execute the exact same Bend implementations and pass byte
 | **Keys & ECDSA** | `publicKeyFromPrivate`, `ecdsaSign`, `ecdsaVerify` | `bendbsv_public_key_from_private`, `bendbsv_ecdsa_sign`, `bendbsv_ecdsa_verify` | secp256k1, RFC 6979, low-S DER, BRC-3 |
 | **BRC-42 Derivation** | `brc42DerivePrivate`, `brc42DerivePublic` | `bendbsv_brc42_derive_private`, `bendbsv_brc42_derive_public` | BRC-42 |
 | **MAC & Encryption** | `hmacSha256`, `aesGcmEncrypt`, `aesGcmDecrypt` | `bendbsv_hmac_sha256`, `bendbsv_aes_gcm_encrypt`, `bendbsv_aes_gcm_decrypt` | RFC 4231, BRC-2 |
-| **HD & Mnemonics** | `hdMaster`, `hdDeriveChild`, `hdNeuter`, `mnemonicFromEntropy`, `seedFromMnemonic`, `brc75KeyFromMnemonic` | `bendbsv_hd_master`, `bendbsv_hd_derive_child`, `bendbsv_hd_neuter`, `bendbsv_mnemonic_from_entropy`, `bendbsv_seed_from_mnemonic`, `bendbsv_brc75_key_from_mnemonic` | BRC-32 / BIP-32, BRC-75 / BIP-39 |
+| **HD & Mnemonics** | `hdMaster`, `hdDeriveChild`, `hdNeuter`, `mnemonicFromEntropy`, `seedFromMnemonic`, `brc157SeedFromMnemonic`, `brc75KeyFromMnemonic` | `bendbsv_hd_master`, `bendbsv_hd_derive_child`, `bendbsv_hd_neuter`, `bendbsv_mnemonic_from_entropy`, `bendbsv_seed_from_mnemonic`, `bendbsv_brc157_seed_from_mnemonic`, `bendbsv_brc75_key_from_mnemonic` | BRC-32 / BIP-32, BRC-75 / BIP-39, BRC-157 mnemonic import |
 | **Scripts & ASM** | `p2pkhLockScript`, `p2pkhUnlockScript`, `asmEncode`, `asmDecode` | `bendbsv_p2pkh_lock_script`, `bendbsv_p2pkh_unlock_script`, `bendbsv_asm_encode`, `bendbsv_asm_decode` | BRC-16, BRC-106 |
 | **Sighash & Tx Builder** | `sighashDigest`, `buildTx` | `bendbsv_sighash_digest`, `bendbsv_build_tx` | BIP-143 / FORKID, BRC-221 |
 

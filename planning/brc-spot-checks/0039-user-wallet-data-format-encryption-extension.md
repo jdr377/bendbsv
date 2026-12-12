@@ -40,18 +40,18 @@ validation, or file emission.
 | Requirement | Bend definition (`file:line`) | Notes |
 |---|---|---|
 | §11/§11.1 header validation (all zero-rules, bounds, reserved, truncation) | `parse_envelope` → `parse_envelope_header` (`:755-779`, verified): magic/version/protector/inner/KDF/flags, salt≥8, nonce≥1, zero-params, hashLen==32, mem≥8·par, iter≤14/mem≤262144/par≤4, reserved zero, total length (`:690-771` per research) | Pure — no KDF/GCM reachable inside, so "before derivation" holds by construction |
-| §8 authenticated opening (GCM, empty AAD) | `open_envelope(bytes, key)` (`:801-802`, verified): re-parse, split tag, `aes_gcm_decrypt(…, [])`; comment: caller supplies Argon2id key + validates plaintext as BRC-38 (`:799-800`) | Primitive releases plaintext only on tag match (`aes_gcm.bend:3093-3098`) |
+| §8 authenticated opening (GCM, empty AAD) | `open_envelope(bytes, key)` (`:790-809`, verified): re-parse, require a 32-byte key, split tag, `aes_gcm_decrypt(…, [])`; comment: caller supplies Argon2id key + validates plaintext as BRC-38 (`:799-800`) | Primitive releases plaintext only on tag match (`aes_gcm.bend:3093-3098`) |
 | Export (build header, encrypt, emit file) | **Absent** — no envelope serializer/encrypt wired (generic AES-GCM encrypt exists unconnected) | Adapter |
 | Password NFC | **Absent** (only disclaimer mentions; adapter NFKD for BIP39 is a different path) | Adapter |
-| Argon2id derivation | **Port:** `argon2id_port_availability() = Unavailable{}` (`:959-960`, verified); no Argon2 in adapters (grep) | Adapter (external lib only used to *produce fixtures*) |
+| Argon2id derivation | **Port:** `argon2id_port_availability() = Unavailable{}` (`:966-967`, verified); no Argon2 in adapters (grep) | Adapter (external lib only used to *produce fixtures*) |
 | Random salt/nonce | **Absent** (no RNG in module; lengths only) | Adapter |
 | Plaintext UTF-8/JSON + BRC-38 validation | **Absent** — opening returns raw bytes; only typed header-triple slice exists (BRC-38 doc) | Wallet dependency |
 | Privacy warnings (§12), filename | Absent (declared adapter) | Host |
 
 Import accepts any salt 8–255 / nonzero nonce (spec rejection rules);
-canonical 32B widths are exporter duty. Key↔header binding (salt/params/
-hashLength vs supplied key) is caller-assumed — wrong-size key fails as
-`BadKeyLength` at GCM layer, not header mismatch.
+canonical 32B widths are exporter duty. Bend checks the supplied key is
+exactly 32 bytes after header validation. The caller derives it from the
+encoded salt and parameters.
 
 ## 3. Correctness argument
 
@@ -86,8 +86,8 @@ key; BRC-38 validation separate). Accurate.
    emission, plaintext BRC-38 validation all adapter/absent.
 2. **NFC/NFD equivalence untested**: spec V1 promises either password
    form opens the file; fixtures supply derived keys, no passwords.
-3. **Key–header binding caller-assumed** (§2): any key of accepted GCM
-   length is tried; mismatch surfaces only as auth failure.
+3. **Key derivation remains caller-supplied.** The opener rejects 16- and
+   24-byte AES keys, and verifies the tag with the supplied 32-byte key.
 4. **No quantified header/opening proof** (§4).
 5. §12 weak-password/privacy guidance entirely host.
 6. Module outside public `library.bend` graph.

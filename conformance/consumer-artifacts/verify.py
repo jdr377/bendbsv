@@ -304,6 +304,7 @@ def main():
             "hd_master", "hd_derive_child", "hd_neuter",
             "mnemonic_from_entropy", "seed_from_mnemonic",
             "brc75_key_from_mnemonic",
+            "brc157_seed_from_mnemonic",
             "p2pkh_lock_script", "p2pkh_unlock_script",
             "asm_encode", "asm_decode",
             "sighash_digest", "build_tx", "build_distribution", "build_tx_with_required", "beef_source_outputs",

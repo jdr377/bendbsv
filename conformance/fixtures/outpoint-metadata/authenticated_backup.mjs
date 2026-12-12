@@ -70,6 +70,8 @@ export function brc39Cases(bend, { list, items }) {
     ['brc39-ciphertext-tampered', open(edit(file, 97)), 'EnvelopeCryptoFailure/AuthenticationFailed'],
     ['brc39-nonce-tampered', open(edit(file, 65)), 'EnvelopeCryptoFailure/AuthenticationFailed'],
     ['brc39-wrong-key', open(file, toolboxKey), 'EnvelopeCryptoFailure/AuthenticationFailed'],
+    ['brc39-reject-aes128-key', open(file, key.subarray(0, 16)), 'EnvelopeCryptoFailure/BadKeyLength'],
+    ['brc39-reject-aes192-key', open(file, key.subarray(0, 24)), 'EnvelopeCryptoFailure/BadKeyLength'],
     ['brc39-short-key', open(file, key.subarray(0, 31)), 'EnvelopeCryptoFailure/BadKeyLength'],
     ['brc39-nonbyte-key', open(file, [256, ...key.subarray(1)]), 'EnvelopeCryptoFailure/BadByte'],
     ['brc39-header-is-not-aad', open(wrongAad), 'EnvelopeCryptoFailure/AuthenticationFailed'],

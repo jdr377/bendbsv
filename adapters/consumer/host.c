@@ -1025,7 +1025,7 @@ static bendbsv_status impl_mnemonic_from_entropy(exec_target t,
     return execute_cstr(t, OP_HD, fields, 2, mnemonic_out, mnemonic_cap, mnemonic_len);
 }
 
-static bendbsv_status impl_seed_from_mnemonic(exec_target t,
+static bendbsv_status impl_seed_from_mnemonic(exec_target t, uint8_t sub,
                                               const char *mnemonic,
                                               const uint8_t *passphrase,
                                               size_t passphrase_len,
@@ -1035,7 +1035,6 @@ static bendbsv_status impl_seed_from_mnemonic(exec_target t,
     size_t mlen = strlen(mnemonic);
     if (mlen > BENDBSV_MAX_DATA_BYTES || passphrase_len > BENDBSV_MAX_DATA_BYTES)
         return BENDBSV_RESOURCE_LIMIT;
-    uint8_t sub = 4;
     field fields[3] = {{&sub, 1}, {(const uint8_t *)mnemonic, mlen}, {passphrase, passphrase_len}};
     return execute_raw(t, OP_HD, fields, 3, 64, seed_out, 64, NULL);
 }
@@ -1703,7 +1702,9 @@ bendbsv_status bendbsv_hd_neuter(const char *w, const char *xprv, char *out, siz
 bendbsv_status bendbsv_mnemonic_from_entropy(const char *w, const uint8_t *ent, size_t elen, char *out, size_t cap, size_t *olen)
 { return impl_mnemonic_from_entropy(oneshot(w), ent, elen, out, cap, olen); }
 bendbsv_status bendbsv_seed_from_mnemonic(const char *w, const char *m, const uint8_t *pp, size_t pplen, uint8_t out[64])
-{ return impl_seed_from_mnemonic(oneshot(w), m, pp, pplen, out); }
+{ return impl_seed_from_mnemonic(oneshot(w), 4, m, pp, pplen, out); }
+bendbsv_status bendbsv_brc157_seed_from_mnemonic(const char *w, const char *m, const uint8_t *pp, size_t pplen, uint8_t out[64])
+{ return impl_seed_from_mnemonic(oneshot(w), 6, m, pp, pplen, out); }
 bendbsv_status bendbsv_brc75_key_from_mnemonic(const char *w, const char *m, const uint8_t *pp, size_t pplen, uint8_t out[32])
 { return impl_brc75_key_from_mnemonic(oneshot(w), m, pp, pplen, out); }
 bendbsv_status bendbsv_p2pkh_lock_script(const char *w, const uint8_t h160[20], uint8_t out[25])
@@ -1853,7 +1854,9 @@ bendbsv_status bendbsv_session_hd_neuter(bendbsv_session *s, const char *xprv, c
 bendbsv_status bendbsv_session_mnemonic_from_entropy(bendbsv_session *s, const uint8_t *ent, size_t elen, char *out, size_t cap, size_t *olen)
 { return impl_mnemonic_from_entropy(sess_t(s), ent, elen, out, cap, olen); }
 bendbsv_status bendbsv_session_seed_from_mnemonic(bendbsv_session *s, const char *m, const uint8_t *pp, size_t pplen, uint8_t out[64])
-{ return impl_seed_from_mnemonic(sess_t(s), m, pp, pplen, out); }
+{ return impl_seed_from_mnemonic(sess_t(s), 4, m, pp, pplen, out); }
+bendbsv_status bendbsv_session_brc157_seed_from_mnemonic(bendbsv_session *s, const char *m, const uint8_t *pp, size_t pplen, uint8_t out[64])
+{ return impl_seed_from_mnemonic(sess_t(s), 6, m, pp, pplen, out); }
 bendbsv_status bendbsv_session_brc75_key_from_mnemonic(bendbsv_session *s, const char *m, const uint8_t *pp, size_t pplen, uint8_t out[32])
 { return impl_brc75_key_from_mnemonic(sess_t(s), m, pp, pplen, out); }
 bendbsv_status bendbsv_session_p2pkh_lock_script(bendbsv_session *s, const uint8_t h160[20], uint8_t out[25])

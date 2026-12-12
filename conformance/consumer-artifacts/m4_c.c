@@ -1340,6 +1340,16 @@ static int check_desktop_spend(bendbsv_session *session, const uint8_t *state, s
           child_ref, sizeof child_ref - 1, held_child_draft, sizeof held_child_draft, create_empty, sizeof create_empty,
           held_child_beef, sizeof held_child_beef, &spv, next, sizeof next, &next_len) == BENDBSV_OK);
     CHECK(next_len >= 2 && blob_len(next) <= next_len - 2);
+    /* Publishing the child requires the held parent in sendWith. */
+    uint8_t publish[sizeof held_child_signPayload + 32];
+    memcpy(publish, held_child_signPayload, sizeof held_child_signPayload);
+    publish[0] = 0;
+    CHECK(bendbsv_session_wallet_sign_action(session, next + 2, blob_len(next), child_ref, sizeof child_ref - 1,
+          publish, sizeof held_child_signPayload, &sign, signed_result, sizeof signed_result, &signed_len) == BENDBSV_BAD_ARGUMENT);
+    publish[sizeof held_child_signPayload - 2] = 1;
+    memcpy(publish + sizeof held_child_signPayload, desktop_txid, 32);
+    CHECK(bendbsv_session_wallet_sign_action(session, next + 2, blob_len(next), child_ref, sizeof child_ref - 1,
+          publish, sizeof publish, &sign, signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK);
     CHECK(bendbsv_session_wallet_sign_action(session, next + 2, blob_len(next), child_ref, sizeof child_ref - 1,
           held_child_signPayload, sizeof held_child_signPayload, &sign, signed_result, sizeof signed_result, &signed_len) == BENDBSV_OK);
     size_t raw_len_child = blob_len(signed_result + 40);

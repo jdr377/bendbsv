@@ -257,11 +257,29 @@ const heldChild = wallet.createAction({
   inputBeef: bytes(held.beef), spv: { mode: 'beef', canonicalHeaders: [proof(importVector.header)] },
 });
 assert.equal(heldChild.status, 'ok');
+const publishChild = (sendWith) => wallet.signAction({
+  state: heldChild.nextStateBytes, reference: 'held-child', sendWith: sendWith.map(bytes),
+  spends: [{ inputIndex: 0, unlockingScript: bytes(held.unlock) }],
+});
+assert.equal(publishChild([]).status, 'bad-argument');
+assert.equal(publishChild([desktop.txid, desktop.txid]).status, 'bad-argument');
+assert.equal(publishChild([desktop.txid]).status, 'ok');
 const signedHeldChild = wallet.signAction({
   state: heldChild.nextStateBytes, reference: 'held-child', noSend: true,
   spends: [{ inputIndex: 0, unlockingScript: bytes(held.unlock) }],
 });
 assert.equal(signedHeldChild.status, 'ok');
+// Signing an unrelated draft must also enforce closure of the held batch.
+const combined = {
+  ...signedHeldChild.nextState,
+  drafts: [...signedHeldChild.nextState.drafts, ...created.nextState.drafts],
+  outputs: [...signedHeldChild.nextState.outputs, ...created.nextState.outputs],
+};
+const signWithBatch = (ids) => wallet.signAction({
+  state: combined, reference: 'm4', spends, spv, sendWith: ids.map(bytes),
+});
+assert.equal(signWithBatch([held.txid]).status, 'bad-argument');
+assert.equal(signWithBatch([held.txid, desktop.txid]).status, 'ok');
 const release = (txids) => wallet.releaseHeldActions({ state: signedHeldChild.nextStateBytes, txids: txids.map(bytes) });
 assert.equal(release([held.txid]).status, 'bad-argument');
 assert.equal(release([desktop.txid, desktop.txid]).status, 'bad-argument');

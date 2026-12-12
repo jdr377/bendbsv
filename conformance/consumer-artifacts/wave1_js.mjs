@@ -100,6 +100,14 @@ assert.equal(seed.status, 'ok');
 assert.equal(toHex(seed.seed), 'c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04');
 console.log('bip39_seed', toHex(seed.seed));
 
+// BRC-157 rejects the checksum-valid BIP-39 zero vector above.
+assert.equal(consumer.brc157SeedFromMnemonic(mn.mnemonic).status, 'invalid-format');
+const imported = 'legal winner thank year wave sausage worth useful legal winner thank yellow';
+const recovered = consumer.brc157SeedFromMnemonic(imported);
+assert.equal(recovered.status, 'ok');
+assert.deepEqual(recovered.seed, consumer.seedFromMnemonic(imported).seed);
+console.log('brc157_seed', toHex(recovered.seed));
+
 const brc75 = consumer.brc75KeyFromMnemonic(mn.mnemonic, '');
 assert.equal(brc75.status, 'ok');
 console.log('brc75_key', toHex(brc75.privateKey));

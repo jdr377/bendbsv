@@ -11,6 +11,7 @@ import ../../pkgs/crypto/scalar256.bend as Scalar
 import ../../pkgs/crypto/ecdsa_limb.bend as Ecdsa
 import ../../pkgs/crypto/brc42_limb.bend as Brc42
 import ../../pkgs/protocols/hd.bend as HdProfile
+import ../../pkgs/protocols/recovery.bend as Recovery
 import ../../pkgs/crypto/hd.bend as Hd
 import ../../pkgs/protocols/common.bend as Common
 import ../../pkgs/protocols/asm.bend as Asm
@@ -564,10 +565,19 @@ def op_hd.two(s1: Bool, s4: Bool, s5: Bool, a: +List<U32>, b: +List<U32>) -> +Li
     case _ _ _:
       [1]
 
+# BRC-157 imports additionally require scalar-valid entropy, including short mnemonics.
+def op_hd.recovery(validated: Result<&2, &2, Recovery.RecoveryError, Recovery.RecoveryEntropy>, words: +List<String>, passphrase: +List<U32>) -> +List<U32>:
+  match validated:
+    case Fail{_}: [29]
+    case Done{_}: op_hd.bytes(Hd.seed_from_mnemonic_nfkd(words, passphrase))
+
 def op_hd(args: +List<+List<U32>>) -> +List<U32>:
   match args:
     case [[+subop], a]:
       op_hd.one(U32.is_eq(subop, 0), U32.is_eq(subop, 2), U32.is_eq(subop, 3), a)
+    case [[6], a, b]:
+      +words = split_spaces(a)
+      op_hd.recovery(Recovery.import_mnemonic(words), words, b)
     case [[+subop], a, b]:
       op_hd.two(U32.is_eq(subop, 1), U32.is_eq(subop, 4), U32.is_eq(subop, 5), a, b)
     case _:

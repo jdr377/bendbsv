@@ -614,6 +614,18 @@ def held_batch_closed(+drafts: +List<Draft>, +held: +List<+List<U32>>, +batch: +
     case _ <> rest:
       held_batch_closed(rest, held, batch)
 
+def publication_valid(drafts: +List<Draft>, +held: +List<+List<U32>>, +batch: +List<+List<U32>>) -> Bool:
+  match batch:
+    case Nil{}: True{}
+    case _ <> _:
+      distinct_send_with(batch) && all_send_with_known(batch, held) && held_batch_closed(drafts, held, batch)
+
+def draft_publication_valid(state: WalletState, tx: Tx.TransactionBytes, no_send: Bool, +batch: +List<+List<U32>>) -> Bool:
+  match state tx no_send:
+    case _ _ True{}: send_with_valid(True{}, batch, [])
+    case WalletState{drafts, _, _, +held} Tx.TransactionBytes{_, inputs, _, _} False{}:
+      publication_valid(drafts, held, batch) && held_parents_in_batch(inputs, held, batch)
+
 def release_held.checked(ok: Bool, +drafts: +List<Draft>, +released: +List<+List<U32>>, +outputs: +List<TrackedOutput>, +held: +List<+List<U32>>, +batch: +List<+List<U32>>) -> Result<&2, &2, ActionError, WalletState>:
   match ok:
     case False{}:
@@ -626,7 +638,7 @@ def release_held(+state: WalletState, +batch: +List<+List<U32>>) -> Result<&2, &
     case _ Nil{}:
       Fail{InvalidSendWith{}}
     case WalletState{+drafts, released, outputs, +held} _:
-      +ok = andb(andb(distinct_send_with(batch), all_send_with_known(batch, held)), held_batch_closed(drafts, held, batch))
+      +ok = publication_valid(drafts, held, batch)
       release_held.checked(ok, drafts, released, outputs, held, batch)
 
 def sign_delivery_events(+no_send: Bool, +send_with: +List<+List<U32>>, +txid: +List<U32>) -> +List<AdapterEvent>:
@@ -939,11 +951,13 @@ def sign_action.applied(tx_res: Result<&2, &2, ActionError, Tx.TransactionBytes>
     case Done{+signed_tx}:
       sign_action.verified(SpvPackage.verify_unmined(signed_tx, sources, policy), state, ref, signed_tx, reserved, new_outputs, no_send, send_with)
 
-def sign_action.chain_gate(conflict: Bool, state: WalletState, ref: +List<U32>, tx: Tx.TransactionBytes, spends: +List<InputSpend>, sources: +List<Value.SourceOutput>, reserved: +List<Prevout.Outpoint>, outputs: +List<DraftOutputSpec>, policy: SpvPackage.PackagePolicy, no_send: Bool, send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, SignOutcome>:
-  match conflict:
-    case True{}:
+def sign_action.chain_gate(conflict: Bool, valid: Bool, state: WalletState, ref: +List<U32>, tx: Tx.TransactionBytes, spends: +List<InputSpend>, sources: +List<Value.SourceOutput>, reserved: +List<Prevout.Outpoint>, outputs: +List<DraftOutputSpec>, policy: SpvPackage.PackagePolicy, no_send: Bool, send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, SignOutcome>:
+  match conflict valid:
+    case True{} _:
       Fail{OutpointNotSpendable{}}
-    case False{}:
+    case False{} False{}:
+      Fail{InvalidSendWith{}}
+    case False{} True{}:
       sign_action.applied(apply_spends(tx, spends), state, ref, sources, reserved, outputs, policy, no_send, send_with)
 
 def sign_action.found(+state: WalletState, +ref: +List<U32>, +spends: +List<InputSpend>, +policy: SpvPackage.PackagePolicy, +no_send: Bool, +send_with: +List<+List<U32>>, +d: Draft) -> Result<&2, &2, ActionError, SignOutcome>:
@@ -955,7 +969,7 @@ def sign_action.found(+state: WalletState, +ref: +List<U32>, +spends: +List<Inpu
         case Signed{}:
           Fail{InvalidTransition{}}
         case Pending{}:
-          sign_action.chain_gate(draft_conflicts_with_chain(state, tx), state, ref, tx, spends, sources, reserved, new_outputs, policy, no_send, send_with)
+          sign_action.chain_gate(draft_conflicts_with_chain(state, tx), draft_publication_valid(state, tx, no_send, send_with), state, ref, tx, spends, sources, reserved, new_outputs, policy, no_send, send_with)
 
 def sign_action.lookup(+state: WalletState, +ref: +List<U32>, +spends: +List<InputSpend>, +policy: SpvPackage.PackagePolicy, +no_send: Bool, +send_with: +List<+List<U32>>, +md: Maybe<&2, Draft>) -> Result<&2, &2, ActionError, SignOutcome>:
   match md:

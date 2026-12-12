@@ -134,7 +134,7 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
                fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len == 16 &&
                fields[4].len <= BENDBSV_MAX_DATA_BYTES;
     if (op == OP_HD) {
-        if (fields[0].len != 1 || fields[0].bytes[0] > 5) return false;
+        if (fields[0].len != 1 || fields[0].bytes[0] > 6) return false;
         for (size_t i = 1; i < count; ++i)
             if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
         return true;

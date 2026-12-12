@@ -224,6 +224,7 @@ export declare function hdDeriveChild(keyB58: string, index: number): ConsumerRe
 export declare function hdNeuter(xprvB58: string): ConsumerResult<{ xpub: string }>;
 export declare function mnemonicFromEntropy(entropy: Uint8Array): ConsumerResult<{ mnemonic: string }>;
 export declare function seedFromMnemonic(mnemonic: string, passphrase?: Uint8Array | string): ConsumerResult<{ seed: Uint8Array }>;
+export declare function brc157SeedFromMnemonic(mnemonic: string, passphrase?: Uint8Array | string): ConsumerResult<{ seed: Uint8Array }>;
 export declare function brc75KeyFromMnemonic(mnemonic: string, passphrase?: Uint8Array | string): ConsumerResult<{ privateKey: Uint8Array }>;
 
 export declare function p2pkhLockScript(pubKeyHash: Uint8Array): ConsumerResult<{ script: Uint8Array }>;

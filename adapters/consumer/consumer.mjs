@@ -515,13 +515,21 @@ export function mnemonicFromEntropy(entropy) {
   return mnemonic !== null ? { status: 'ok', mnemonic } : runtimeFailed();
 }
 
-export function seedFromMnemonic(mnemonic, passphrase = new Uint8Array(0)) {
+function mnemonicSeed(operation, mnemonic, passphrase) {
   const pass = typeof passphrase === 'string' ? utf8Enc.encode(passphrase.normalize('NFKD')) : passphrase;
   if (typeof mnemonic !== 'string' || !isBytes(pass)) return failed(1);
   const mnBytes = utf8Enc.encode(mnemonic);
   if (mnBytes.length > limits.dataBytes || pass.length > limits.dataBytes) return failed(17);
-  const r = callBridge(OP_HD, [new Uint8Array([4]), mnBytes, pass], 64);
+  const r = callBridge(OP_HD, [new Uint8Array([operation]), mnBytes, pass], 64);
   return r.ok ? { status: 'ok', seed: r.payload } : r.res;
+}
+
+export function seedFromMnemonic(mnemonic, passphrase = new Uint8Array(0)) {
+  return mnemonicSeed(4, mnemonic, passphrase);
+}
+
+export function brc157SeedFromMnemonic(mnemonic, passphrase = new Uint8Array(0)) {
+  return mnemonicSeed(6, mnemonic, passphrase);
 }
 
 export function brc75KeyFromMnemonic(mnemonic, passphrase = new Uint8Array(0)) {

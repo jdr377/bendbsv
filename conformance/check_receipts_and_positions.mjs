@@ -141,8 +141,8 @@ const suites = {
   },
   outpoint_metadata: {
     cases: (bend, api) => [...brc39Cases(bend, api), ...brc36Cases(bend, api)],
-    controls: ['brc39-vector1-authenticated', 'brc39-tag-tampered', 'brc39-header-before-decrypt', 'outpoint-mined-genesis', 'outpoint-subject-mismatch-parent-present', 'outpoint-ancestry-rejects-failed-script'],
-    count: 36,
+    controls: ['brc39-vector1-authenticated', 'brc39-tag-tampered', 'brc39-reject-aes128-key', 'brc39-reject-aes192-key', 'brc39-header-before-decrypt', 'outpoint-mined-genesis', 'outpoint-subject-mismatch-parent-present', 'outpoint-ancestry-rejects-failed-script'],
+    count: 38,
   },
   large_base64: { entry: 'pkgs/protocols/common.bend', cases: largeBase64Cases, controls: ['large-base64-decode'], count: 7 },
   large_raw: { entry: 'adapters/consumer/bridge.bend', cases: largeRawCases, controls: ['large-raw-txid-and-amount'], count: 4 },

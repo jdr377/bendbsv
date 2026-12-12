@@ -137,6 +137,11 @@ int main(int argc, char **argv) {
     REQ(bendbsv_seed_from_mnemonic(w, mn, pass, sizeof(pass) - 1, seed64) == BENDBSV_OK);
     print_hex("bip39_seed", seed64, 64);
     REQ(bendbsv_brc75_key_from_mnemonic(w, mn, NULL, 0, brc75_key) == BENDBSV_OK);
+    uint8_t imported_seed[64];
+    REQ(bendbsv_brc157_seed_from_mnemonic(w, mn, NULL, 0, imported_seed) == BENDBSV_INVALID_FORMAT);
+    const char *imported = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+    REQ(bendbsv_brc157_seed_from_mnemonic(w, imported, NULL, 0, imported_seed) == BENDBSV_OK);
+    print_hex("brc157_seed", imported_seed, 64);
     print_hex("brc75_key", brc75_key, 32);
 
     char xprv[160], child_xprv[160], child_xpub[160], pub_child[160];

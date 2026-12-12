@@ -350,6 +350,11 @@ bendbsv_status bendbsv_seed_from_mnemonic(const char *worker,
                                           const uint8_t *passphrase,
                                           size_t passphrase_len,
                                           uint8_t seed_out[64]);
+bendbsv_status bendbsv_brc157_seed_from_mnemonic(const char *worker,
+                                          const char *mnemonic,
+                                          const uint8_t *passphrase,
+                                          size_t passphrase_len,
+                                          uint8_t seed_out[64]);
 bendbsv_status bendbsv_brc75_key_from_mnemonic(const char *worker,
                                                const char *mnemonic,
                                                const uint8_t *passphrase,
@@ -674,6 +679,11 @@ bendbsv_status bendbsv_session_mnemonic_from_entropy(bendbsv_session *session,
                                                      size_t mnemonic_cap,
                                                      size_t *mnemonic_len);
 bendbsv_status bendbsv_session_seed_from_mnemonic(bendbsv_session *session,
+                                                  const char *mnemonic,
+                                                  const uint8_t *passphrase,
+                                                  size_t passphrase_len,
+                                                  uint8_t seed_out[64]);
+bendbsv_status bendbsv_session_brc157_seed_from_mnemonic(bendbsv_session *session,
                                                   const char *mnemonic,
                                                   const uint8_t *passphrase,
                                                   size_t passphrase_len,
