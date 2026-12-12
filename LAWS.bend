@@ -7613,17 +7613,19 @@ law bsv_plan_wallet_brc100_queries_paginate_go_preserves_all_spendable:
   {WQ.imp_bool(WQ.andb(WQ.all_spendable(rows), WQ.all_spendable(acc)), WQ.all_spendable(WQ.paginate_outputs_go(rows, room, skip, offset, limit, index, emitted, acc))) == True{} : Bool}
 
 law bsv_plan_wallet_brc100_queries_answer_rows_match_imp_spendable:
+  for +newest: Bool
   for +limit: U32
   for +offset: U32
   for +picked: WQ.OutputSelect
-  {WQ.imp_bool(WQ.all_spendable(WQ.select_rows(picked)), WQ.outcome_rows_spendable(WQ.answer_rows_match(limit, offset, picked))) == True{} : Bool}
+  {WQ.imp_bool(WQ.all_spendable(WQ.select_rows(picked)), WQ.outcome_rows_spendable(WQ.answer_rows_match(newest, limit, offset, picked))) == True{} : Bool}
 
 law bsv_plan_wallet_brc100_queries_query_rows_spendable:
+  for +newest: Bool
   for +filter: WQ.OutputFilter
   for +limit: U32
   for +offset: U32
   for +rows: +List<WQ.OutputRow>
-  {WQ.outcome_rows_spendable(WQ.query_rows(filter, limit, offset, rows)) == True{} : Bool}
+  {WQ.outcome_rows_spendable(WQ.query_rows(newest, filter, limit, offset, rows)) == True{} : Bool}
 
 law bsv_plan_wallet_brc100_queries_answer_balance_match_spendable:
   for +picked: WQ.OutputSelect
@@ -7637,13 +7639,14 @@ law bsv_plan_wallet_brc100_queries_query_balance_spendable:
   {WQ.outcome_rows_spendable(WQ.query_balance(filter, b, rows, is_module)) == True{} : Bool}
 
 law bsv_plan_wallet_brc100_queries_query_with_basket_spendable:
+  for +newest: Bool
   for +filter: WQ.OutputFilter
   for +limit: U32
   for +offset: U32
   for +rows: +List<WQ.OutputRow>
   for +b: +List<U32>
   for +is_balance: Bool
-  {WQ.outcome_rows_spendable(WQ.query_with_basket(filter, limit, offset, rows, b, is_balance)) == True{} : Bool}
+  {WQ.outcome_rows_spendable(WQ.query_with_basket(newest, filter, limit, offset, rows, b, is_balance)) == True{} : Bool}
 
 law bsv_plan_wallet_brc100_queries_list_outputs_only_spendable:
   for +q: WQ.ListOutputsQuery
@@ -7682,13 +7685,14 @@ law bsv_plan_wallet_brc100_queries_query_balance_ignores_nonspendable:
   {WQ.query_balance(filter, b, rows, is_module) == WQ.query_balance(filter, b, WQ.filter_spendable(rows), is_module) : WQ.QueryOutcome}
 
 law bsv_plan_wallet_brc100_queries_query_with_basket_ignores_nonspendable:
+  for +newest: Bool
   for +filter: WQ.OutputFilter
   for +limit: U32
   for +offset: U32
   for +rows: +List<WQ.OutputRow>
   for +b: +List<U32>
   for +is_balance: Bool
-  {WQ.query_with_basket(filter, limit, offset, rows, b, is_balance) == WQ.query_with_basket(filter, limit, offset, WQ.filter_spendable(rows), b, is_balance) : WQ.QueryOutcome}
+  {WQ.query_with_basket(newest, filter, limit, offset, rows, b, is_balance) == WQ.query_with_basket(newest, filter, limit, offset, WQ.filter_spendable(rows), b, is_balance) : WQ.QueryOutcome}
 
 law bsv_plan_wallet_brc100_queries_query_100_outputs_ignores_nonspendable:
   for +q: WQ.ListOutputsQuery
@@ -15897,3 +15901,30 @@ law bsv_av1e_brc43_scope_congruence:
   for +fallback: Perms.Counterparty
   for same: {Brc43Contract.protocol_utf8(a) == Brc43Contract.protocol_utf8(b) : Result<&2, &2, Common.Diagnostic, Brc43Contract.ProtocolName>}
   {Interface100.policy_crypto(Interface100.WalletProtocol{level, a}, peer, fallback) == Interface100.policy_crypto(Interface100.WalletProtocol{level, b}, peer, fallback) : Interface100.RequestScope}
+
+# BRC-100 negative offsets select newest-first order for every skip count.
+law bsv_av1e_brc100_newest_offset:
+  for n: U32
+  {Interface100.newest_first(Some{Interface100.OffsetFromNewest{n}}) == True{} : Bool}
+
+# BRC-100 newest-first reverses the complete selected sequence before slicing.
+law bsv_av1e_brc100_newest_order:
+  for +rows: +List<WQ.OutputRow>
+  {WQ.output_order(True{}, rows) == List.reverse(&2, WQ.OutputRow, rows) : +List<WQ.OutputRow>}
+
+# BRC-100 local integrity rule. Missing required output BEEF fails without events or mutation.
+law bsv_av1e_brc100_missing_beef:
+  for rows: Maybe<&2, +List<Interface100.WalletOutput>>
+  for total: Nat
+  for st: Actions100.WalletState
+  {Interface100.listing_required(rows, total, None{}, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_OUTPUT_BEEF", "missing or inconsistent output transactions", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+# BRC-100 local disclosure rule. An unused proof cannot enter the retained proof list.
+law bsv_av1e_brc100_omit_proof:
+  for proof: BumpWire.Bump
+  for +rest: +List<BumpWire.Bump>
+  {Interface100.take_proof(False{}, proof, rest) == rest : +List<BumpWire.Bump>}
+
+# BRC-100 zero wire tags represent no filter.
+law bsv_av1e_brc100_empty_tags:
+  {Interface100.opt_tags_filter(Some{Nil{}}) == None{} : Maybe<&2, +List<+List<U32>>>}

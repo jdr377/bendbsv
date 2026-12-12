@@ -262,6 +262,31 @@ const handleEngineCall = (fx) => {
     const page = run({ output_rows }, req.args).result
     if (u64ToBigInt(page.totalOutputs) !== 11n || uncons(page.outputs).length !== 10)
       throw Error('output limit or total')
+    const offset = n => some({ $: 'OffsetFromNewest', n })
+    const slice = n => uncons(run({ output_rows }, { ...req.args, limit: some(2), offset: offset(n) }).result.outputs)
+    if (!slice(0)[0].outpoint.endsWith('.10') || !slice(1)[0].outpoint.endsWith('.9') || slice(11).length)
+      throw Error('negative offset must skip from newest')
+    const id = '01' + '02'.repeat(31)
+    const row = { ...output_rows[0], txid_hex: id }
+    const action = { ...row, labels: ['shop'], outgoing: false, description: 'received', version: 2, lock_time: 0 }
+    const detail = buildEngineCtx({ output_rows: [row], action_rows: [action] })
+    detail.action_state.outputs = cons([{
+      $: 'TrackedOutput', outpoint: { $: 'Outpoint', txid: hexToCons(id), vout: 0 },
+      satoshis: u64(1200), locking_script: cons([81]), basket: some(utf8ToCons('savings')),
+      tags: cons([utf8ToCons('t1')]), custom_instructions: some(utf8ToCons('café')), status: { $: 'Unspent' },
+    }])
+    const extras = { ...req.args, include: some({ $: 'LockingScripts' }),
+      includeCustomInstructions: yes, includeLabels: yes, includeTags: yes }
+    const full = lib.execute_engine(detail, { ...req, args: extras }).response
+    if (lib.validate_response(full).$ !== 'Done' || full.$ !== 'RespListOutputs') throw Error('missing output details')
+    const [shown] = uncons(full.result.outputs)
+    if (shown.lockingScript.value !== '51' || shown.customInstructions.value !== 'café' ||
+        uncons(shown.tags.value)[0] !== 't1' || uncons(shown.labels.value)[0] !== 'shop' ||
+        shown.outpoint !== '02'.repeat(31) + '01.0') throw Error('incorrect output details')
+    const [hidden] = uncons(lib.execute_engine(detail, req).response.result.outputs)
+    if (['lockingScript', 'customInstructions', 'tags', 'labels'].some(k => hidden[k].$ !== 'None'))
+      throw Error('unrequested output details')
+    if (run({ output_rows: [row] }, extras).$ !== 'RespError') throw Error('missing script accepted')
   }
   if (fx.id === 'engine-queries-list-actions-filtered') {
     const first = fx.ctx.action_rows[0]
@@ -479,6 +504,28 @@ const handleActionLifecycle = (fx) => {
   }
 
   if (fx.id === 'engine-actions-abort-resign-verified') {
+    // A mined parent appears on this page. The unmined transaction
+    // packed beside it belongs to another page and must not be returned.
+    const some = value => ({ $: 'Some', value })
+    const absent = { $: 'None' }
+    const args = { $: 'ListOutputsArgs', basket: 'funding', tags: absent, tagQueryMode: absent,
+      include: some({ $: 'EntireTransactions' }), includeEntireTransactions: absent, includeCustomInstructions: absent,
+      includeTags: absent, includeLabels: absent, limit: some(1), offset: absent, seekPermission: absent }
+    const source = draft1.source_txs_hex[0]
+    const row = { txid_hex: source.txid_hex, satoshis: 5000, vout: 0, basket: 'funding', spendable: true }
+    const lookup = (change, bytes) => {
+      const context = buildEngineCtx({ chain_view, output_rows: [{ ...row, ...change }, { ...row, txid_hex: 'ab'.repeat(32) }] })
+      if (bytes) context.pending_draft = some({ $: 'ListingEvidence', transactions: cons(bytes) })
+      return lib.execute_engine(context, { $: 'ReqListOutputs', args }).response
+    }
+    const listed = lookup({}, fx.input.listing_beef)
+    if (listed.$ !== 'RespListOutputs' || lib.validate_response(listed).$ !== 'Done' ||
+        JSON.stringify(uncons(listed.result.beef.value)) !== JSON.stringify(input_beef_bytes))
+      throw Error('wrong page BEEF ' + formatEngineResp(listed))
+    for (const item of [lookup({}, null), lookup({ satoshis: 4999 }, input_beef_bytes),
+      lookup({ vout: 1 }, input_beef_bytes), lookup({ txid_hex: '12'.repeat(32) }, input_beef_bytes)])
+      if (item.$ !== 'RespError') throw Error('inconsistent output BEEF accepted')
+
     // Replace the empty script in this one-input vector with its valid unlock.
     const raw = draft2.draft_tx_hex
     const size = unlock_hex.length / 2

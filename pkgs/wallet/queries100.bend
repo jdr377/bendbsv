@@ -182,6 +182,12 @@ type ActionFilter is Data:
 
 type ListOutputsQuery is Data:
   Query100{filter: OutputFilter, limit: U32, offset: U32, perm: WP.WalletDecision}
+  QueryNewest{filter: OutputFilter, limit: U32, offset: U32, perm: WP.WalletDecision}
+
+def output_query(newest: Bool, filter: OutputFilter, limit: U32, offset: U32, perm: WP.WalletDecision) -> ListOutputsQuery:
+  match newest:
+    case True{}: QueryNewest{filter, limit, offset, perm}
+    case False{}: Query100{filter, limit, offset, perm}
 
 type ListActionsQuery is Data:
   QueryA100{filter: ActionFilter, limit: U32, offset: U32, perm: WP.WalletDecision}
@@ -799,18 +805,25 @@ def answer_actions_total(+selected: +List<ActionRow>, +satoshis: U64.U64, limit:
     case False{}:
       OutcomeOkA{paginate_actions(selected, offset, limit), total, satoshis}
 
-def answer_rows_match(limit: U32, offset: U32, +picked: OutputSelect) -> QueryOutcome:
+# The host supplies stable oldest-first storage order. Reverse only the
+# selected rows so duplicate resolution and totals never depend on direction.
+def output_order(newest: Bool, rows: +List<OutputRow>) -> +List<OutputRow>:
+  match newest:
+    case False{}: rows
+    case True{}: List.reverse(&2, OutputRow, rows)
+
+def answer_rows_match(newest: Bool, limit: U32, offset: U32, +picked: OutputSelect) -> QueryOutcome:
   match picked:
     case OutputSelect{selected, sum_v, ovf}:
-      answer_rows_total(selected, sum_v, limit, offset, ovf, List.length(&2, OutputRow, selected))
+      answer_rows_total(output_order(newest, selected), sum_v, limit, offset, ovf, List.length(&2, OutputRow, selected))
 
 def answer_actions_after(+picked: ActionSelect, limit: U32, offset: U32) -> ActionOutcome:
   match picked:
     case ActionSelect{selected, sum_v, ovf}:
       answer_actions_total(selected, sum_v, limit, offset, ovf, List.length(&2, ActionRow, selected))
 
-def query_rows(+filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>) -> QueryOutcome:
-  answer_rows_match(limit, offset, select_outputs(rows, filter))
+def query_rows(newest: Bool, +filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>) -> QueryOutcome:
+  answer_rows_match(newest, limit, offset, select_outputs(rows, filter))
 
 def query_actions_gate(+filter: ActionFilter, limit: U32, offset: U32, +rows: +List<ActionRow>, +perm: WP.WalletDecision, allowed: Bool, +reason: String) -> ActionOutcome:
   match allowed:
@@ -839,33 +852,35 @@ def query_balance(+filter: OutputFilter, +b: +List<U32>, +rows: +List<OutputRow>
     case False{}:
       query_balance_go(filter, strip_balance(b), rows)
 
-def query_with_basket(+filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>, +b: +List<U32>, is_balance: Bool) -> QueryOutcome:
+def query_with_basket(newest: Bool, +filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>, +b: +List<U32>, is_balance: Bool) -> QueryOutcome:
   match is_balance:
     case True{}:
       query_balance(filter, b, rows, p_space_starts(strip_balance(b)))
     case False{}:
-      query_rows(filter, limit, offset, rows)
+      query_rows(newest, filter, limit, offset, rows)
 
-def query_outputs_basket2(+filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>, +basket: Maybe<&2, +List<U32>>, basket_set: Bool) -> QueryOutcome:
+def query_outputs_basket2(newest: Bool, +filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>, +basket: Maybe<&2, +List<U32>>, basket_set: Bool) -> QueryOutcome:
   match basket_set:
     case True{}:
-      query_with_basket(filter, limit, offset, rows, basket_val(basket), has_balance_prefix(basket_val(basket)))
+      query_with_basket(newest, filter, limit, offset, rows, basket_val(basket), has_balance_prefix(basket_val(basket)))
     case False{}:
-      query_rows(filter, limit, offset, rows)
+      query_rows(newest, filter, limit, offset, rows)
 
-def query_outputs_basket(+filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>) -> QueryOutcome:
+def query_outputs_basket(newest: Bool, +filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>) -> QueryOutcome:
   match filter:
     case OutFilter{basket, _, _, _, _}:
-      query_outputs_basket2(filter, limit, offset, rows, basket, basket_is_some(basket))
+      query_outputs_basket2(newest, filter, limit, offset, rows, basket, basket_is_some(basket))
 
-def query_outputs_gate(+filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>, +perm: WP.WalletDecision, allowed: Bool, +reason: String) -> QueryOutcome:
+def query_outputs_gate(newest: Bool, +filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>, +perm: WP.WalletDecision, allowed: Bool, +reason: String) -> QueryOutcome:
   match allowed:
     case True{}:
-      query_outputs_basket(filter, limit, offset, rows)
+      query_outputs_basket(newest, filter, limit, offset, rows)
     case False{}:
       QueryDenied{reason}
 
 def query_100_outputs(+query: ListOutputsQuery, +rows: +List<OutputRow>) -> QueryOutcome:
   match query:
     case Query100{filter, limit, offset, perm}:
-      query_outputs_gate(filter, limit, offset, rows, perm, perm_is_authorized(perm), perm_reason(perm))
+      query_outputs_gate(False{}, filter, limit, offset, rows, perm, perm_is_authorized(perm), perm_reason(perm))
+    case QueryNewest{filter, limit, offset, perm}:
+      query_outputs_gate(True{}, filter, limit, offset, rows, perm, perm_is_authorized(perm), perm_reason(perm))

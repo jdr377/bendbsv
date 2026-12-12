@@ -239,7 +239,13 @@ Pass well-formed UTF-8 invoice bytes, with explicit length in C. JS also accepts
 
 ### BRC-100 listing
 
-The typed engine and JS listOutputs helper default to ten results. C query packets always carry a limit and offset. Encode 10 and 0 when omitted by the application. The typed listActions engine expects the host to supply ActionHistory for each row, including full stored details. It projects optional fields according to the request. The lower-level wallet bridge offers listOutputs only.
+The typed engine and JS listOutputs helper default to ten results. Pass rows in stable oldest-first order. Bend filters and deduplicates before applying direction and slicing. JS offset -1 starts with the newest result and -2 skips one from that end. The supported skip count is a U32.
+
+The low-level C query packet has a permission byte followed by a mode byte, little-endian U32 limit and little-endian U32 skip count. Mode bit 0 selects all tags instead of any. Bit 1 selects newest-first. Other bits are invalid. For negative offsets set bit 1 and encode the skip count as -(offset + 1). Encode limit 10 and skip 0 by default. Use a matching worker build because older workers interpret the mode differently. This packet format is internal to the bridge.
+
+For typed Bend listOutputs, supply wire-order transaction IDs in output and action rows. Scripts and custom instructions come from tracked wallet outputs, labels from the corresponding action, and tags from the selected row. Set the method context to ListingEvidence containing BEEF v2 and supply a trusted chain view when requesting entire transactions. A nonempty page without the required transactions fails. The returned aggregate contains the page subjects and their dependency closure, with proof indices remapped. A retained Merkle proof can still contain sibling hashes.
+
+The typed listActions engine expects the host to supply ActionHistory for each row, including full stored details. It projects optional fields according to the request. The lower-level wallet bridge offers listOutputs only.
 
 ### BRC-43 key IDs and restore compatibility
 

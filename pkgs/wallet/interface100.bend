@@ -1,4 +1,5 @@
 import Base
+import ../merkle/bump_wire.bend as BumpWire
 import ../protocols/common.bend as Common
 import ../primitives/validated.bend as Validated
 import ../primitives/hash.bend as Hash
@@ -2969,7 +2970,7 @@ def wallet_output_list_ok(+xs: +List<WalletOutput>) -> Bool:
 def list_outputs_result_ok(+r: ListOutputsResult) -> Bool:
   match r:
     case ListOutputsResult{totalOutputs, beef, +outputs}:
-      (opt_atomic_beef_ok(beef) && wallet_output_list_ok(outputs))
+      (opt_beef_v2_ok(beef) && wallet_output_list_ok(outputs))
 
 def key_linkage_result_ok(+encryptedLinkage: +List<U32>, +encryptedLinkageProof: +List<U32>, +prover: String, +verifier: String, +counterparty: String) -> Bool:
   (Validated.bytes_ok(encryptedLinkage) && Validated.bytes_ok(encryptedLinkageProof) && pubkey_in(prover) && pubkey_in(verifier) && pubkey_in(counterparty))
@@ -3303,6 +3304,7 @@ type ActionDraftContext is Data:
   }
 
   SigningEvidence{input_beef: +List<U32>}
+  ListingEvidence{transactions: +List<U32>}
 
 type WalletEngineContext is Data:
   WalletEngineContext{
@@ -4020,6 +4022,7 @@ def exec_create_action.matched(+ctx: WalletEngineContext, +args: CreateActionArg
       match draft_opt:
         case None{}:
           engine_err(st, "ERR_MISSING_DRAFT", "createAction execution requires an ActionDraftContext")
+        case Some{ListingEvidence{_}}: engine_err(st, "ERR_MISSING_DRAFT", "createAction requires a prepared draft")
         case Some{SigningEvidence{_}}: engine_err(st, "ERR_MISSING_DRAFT", "createAction requires a prepared draft")
         case Some{ActionDraftContext{ref, +draft_tx, sources, reserved, new_outs}}:
           match args:
@@ -4120,17 +4123,10 @@ def list_offset_u32(+opt: Maybe<&2, ListOffset>) -> U32:
     case None{}:
       0
 
-def map_output_row(+r: WQ.OutputRow) -> WalletOutput:
-  match r:
-    case WQ.OutputRow{txid, idx, _, _, sats, spendable, _}:
-      WalletOutput{sats, None{}, spendable, None{}, None{}, fmt_outpoint(txid, idx), None{}}
-
-def map_output_rows(+rows: +List<WQ.OutputRow>) -> +List<WalletOutput>:
-  match rows:
-    case Nil{}:
-      Nil{}
-    case h <> t:
-      Con{map_output_row(h), map_output_rows(t)}
+def newest_first(offset: Maybe<&2, ListOffset>) -> Bool:
+  match offset:
+    case Some{OffsetFromNewest{_}}: True{}
+    case _: False{}
 
 # History comes from the host. Only project requested fields, and reject
 # malformed projected rows before returning a successful response.
@@ -4178,7 +4174,7 @@ def selected_labels(show: Bool, xs: +List<+List<U32>>) -> Maybe<&2, +List<String
 def map_action_row(r: WQ.ActionRow, fields: HistoryFields) -> WalletAction:
   match r fields:
     case WQ.ActionRow{id_bs, labels, sats, _, status, WQ.ActionHistory{outgoing, desc, version, lt, ins, outs}} HistoryFields{l, i, src, sig, o, lock}:
-      WalletAction{bytes_to_hex(id_bs), sats, status, outgoing, desc, selected_labels(l, labels), version, lt, selected_inputs(i, ins, src, sig), selected_outputs(o, outs, lock)}
+      WalletAction{bytes_to_hex(List.reverse(&2, U32, id_bs)), sats, status, outgoing, desc, selected_labels(l, labels), version, lt, selected_inputs(i, ins, src, sig), selected_outputs(o, outs, lock)}
 
 def map_action_rows(rows: +List<WQ.ActionRow>, +fields: HistoryFields) -> +List<WalletAction>:
   match rows:
@@ -4187,15 +4183,200 @@ def map_action_rows(rows: +List<WQ.ActionRow>, +fields: HistoryFields) -> +List<
 
 def opt_tags_filter(+opt: Maybe<&2, +List<String>>) -> Maybe<&2, +List<+List<U32>>>:
   match opt:
+    case Some{Nil{}}: None{}
     case None{}:
       None{}
     case Some{xs}:
       Some{str_list_to_utf8(xs)}
 
-def exec_list_outputs.res(out: WQ.QueryOutcome, +st: Actions100.WalletState) -> EngineOutcome:
+# BRC-100. Join only the selected page to host metadata by wire-order
+# outpoint or transaction ID. The typed response uses display-order IDs.
+type OutputFields is Data:
+  OutputFields{script: Bool, custom: Bool, tags: Bool, labels: Bool}
+
+def want_script(mode: Maybe<&2, IncludeMode>) -> Bool:
+  match mode:
+    case Some{LockingScripts{}}: True{}
+    case _: False{}
+
+def want_transactions(mode: Maybe<&2, IncludeMode>) -> Bool:
+  match mode:
+    case Some{EntireTransactions{}}: True{}
+    case _: False{}
+
+def tracked_pick(hit: Bool, h: Actions100.TrackedOutput, rest: Maybe<&2, Actions100.TrackedOutput>) -> Maybe<&2, Actions100.TrackedOutput>:
+  match hit:
+    case True{}: Some{h}
+    case False{}: rest
+
+def tracked_for(+id: +List<U32>, +idx: U32, +sats: U64.U64, rows: +List<Actions100.TrackedOutput>) -> Maybe<&2, Actions100.TrackedOutput>:
+  match rows:
+    case Nil{}: None{}
+    case +h <> t:
+      match h:
+        case Actions100.TrackedOutput{op, amount, _, _, _, _, _}:
+          tracked_pick(Actions100.outpoint_eq(op, Prevout.Outpoint{id, idx}) && Actions100.bytes_eq(U64.to_le_bytes(amount), U64.to_le_bytes(sats)), h, tracked_for(id, idx, sats, t))
+
+def transaction_pick(hit: Bool, labels: +List<+List<U32>>, rest: Maybe<&2, +List<String>>) -> Maybe<&2, +List<String>>:
+  match hit:
+    case True{}: Some{history_labels(labels)}
+    case False{}: rest
+
+def transaction_labels(+id: +List<U32>, rows: +List<WQ.ActionRow>) -> Maybe<&2, +List<String>>:
+  match rows:
+    case Nil{}: None{}
+    case WQ.ActionRow{key, labels, _, _, _, _} <> t:
+      transaction_pick(Actions100.bytes_eq(id, key), labels, transaction_labels(id, t))
+
+def listing_labels(show: Bool, id: +List<U32>, rows: +List<WQ.ActionRow>) -> Maybe<&2, +List<String>>:
+  match show:
+    case True{}: transaction_labels(id, rows)
+    case False{}: None{}
+
+def include_custom(show: Bool, bs: Maybe<&2, +List<U32>>) -> Maybe<&2, String>:
+  match show bs:
+    case True{} Some{data}: Some{codepoints_to_string(decode_hex_or_empty(Common.utf8_decode(data)))}
+    case _ _: None{}
+
+def map_output_details(script: Bool, custom: Bool, detail: Maybe<&2, Actions100.TrackedOutput>, sats: U64.U64, spend: Bool, tags: Maybe<&2, +List<String>>, pt: String, labels: Maybe<&2, +List<String>>) -> Maybe<&2, WalletOutput>:
+  match detail:
+    case None{}: None{}
+    case Some{Actions100.TrackedOutput{_, _, lock, _, _, ci, _}}:
+      Some{WalletOutput{sats, history_script(script, Some{bytes_to_hex(lock)}), spend, include_custom(custom, ci), tags, pt, labels}}
+
+def output_details(+script: Bool, +custom: Bool, +id: +List<U32>, +idx: U32, +sats: U64.U64, spend: Bool, tags: Maybe<&2, +List<String>>, labels: Maybe<&2, +List<String>>, tracked: +List<Actions100.TrackedOutput>) -> Maybe<&2, WalletOutput>:
+  match script custom:
+    case False{} False{}: Some{WalletOutput{sats, None{}, spend, None{}, tags, fmt_outpoint(List.reverse(&2, U32, id), idx), labels}}
+    case _ _: map_output_details(script, custom, tracked_for(id, idx, sats, tracked), sats, spend, tags, fmt_outpoint(List.reverse(&2, U32, id), idx), labels)
+
+def map_output_row(fields: OutputFields, r: WQ.OutputRow, tracked: +List<Actions100.TrackedOutput>, actions: +List<WQ.ActionRow>) -> Maybe<&2, WalletOutput>:
+  match fields r:
+    case OutputFields{script, custom, tags, labels} WQ.OutputRow{+id, idx, _, ts, sats, spend, _}:
+      output_details(script, custom, id, idx, sats, spend, selected_labels(tags, ts), listing_labels(labels, id, actions), tracked)
+
+def prepend_output(h: Maybe<&2, WalletOutput>, t: Maybe<&2, +List<WalletOutput>>) -> Maybe<&2, +List<WalletOutput>>:
+  match h t:
+    case Some{row} Some{tail}: Some{Con{row, tail}}
+    case _ _: None{}
+
+def map_output_rows(+fields: OutputFields, rows: +List<WQ.OutputRow>, +tracked: +List<Actions100.TrackedOutput>, +actions: +List<WQ.ActionRow>) -> Maybe<&2, +List<WalletOutput>>:
+  match rows:
+    case Nil{}: Some{Nil{}}
+    case h <> t: prepend_output(map_output_row(fields, h, tracked, actions), map_output_rows(fields, t, tracked, actions))
+
+def listing_verified(valid: Bool, result: ListOutputsResult, st: Actions100.WalletState) -> EngineOutcome:
+  match valid:
+    case False{}: engine_err(st, "ERR_INVALID_OUTPUTS", "invalid output metadata")
+    case True{}: engine_ok(st, RespListOutputs{result}, Nil{})
+
+def listing_finish(+result: ListOutputsResult, st: Actions100.WalletState) -> EngineOutcome:
+  listing_verified(list_outputs_result_ok(result), result, st)
+
+def listing_result(rows: Maybe<&2, +List<WalletOutput>>, total: Nat, packet: Maybe<&2, +List<U32>>, st: Actions100.WalletState) -> EngineOutcome:
+  match rows:
+    case None{}: engine_err(st, "ERR_MISSING_OUTPUT", "missing matching output metadata")
+    case Some{xs}: listing_finish(ListOutputsResult{U64.U64{U32.from_nat(total), 0}, packet, xs}, st)
+
+# A listing returns ordinary multi-root BEEF. Bind each row to an
+# actual raw output, then retain only the closure of the requested page.
+def listing_roots(rows: +List<WQ.OutputRow>) -> +List<+List<U32>>:
+  match rows:
+    case Nil{}: Nil{}
+    case WQ.OutputRow{id, _, _, _, _, _, _} <> t: Con{id, listing_roots(t)}
+
+def listing_amount(sats: U64.U64, output: Maybe<&2, TxBytes.TxOutBytes>) -> Bool:
+  match output:
+    case None{}: False{}
+    case Some{TxBytes.TxOutBytes{amount, _}}: Actions100.bytes_eq(amount, U64.to_le_bytes(sats))
+
+def listing_tx(id: +List<U32>, idx: U32, sats: U64.U64, +tx: TxBytes.TransactionBytes) -> Bool:
+  match tx:
+    case TxBytes.TransactionBytes{_, _, outs, _}:
+      Actions100.bytes_eq(id, TxBytes.txid(tx)) && listing_amount(sats, Actions100.nth_tx_output(outs, idx))
+
+def listing_record(+id: +List<U32>, +idx: U32, +sats: U64.U64, records: +List<BeefWire.BeefV2Record>, found: Bool) -> Bool:
+  match records found:
+    case _ True{}: True{}
+    case Nil{} False{}: False{}
+    case BeefWire.TxidOnlyV2{_} <> rest False{}: listing_record(id, idx, sats, rest, False{})
+    case BeefWire.RawBeefV2{+tx, _} <> rest False{}:
+      listing_record(id, idx, sats, rest, listing_tx(id, idx, sats, tx))
+
+def listing_bound(rows: +List<WQ.OutputRow>, +records: +List<BeefWire.BeefV2Record>) -> Bool:
+  match rows:
+    case Nil{}: True{}
+    case WQ.OutputRow{id, idx, _, _, sats, _, _} <> t:
+      listing_record(id, idx, sats, records, False{}) && listing_bound(t, records)
+
+# extract_roots keeps the original proof table. Remove proofs outside
+# the requested closure and renumber every retained record before export.
+def proof_used(+i: Nat, rows: +List<BeefWire.BeefV2Record>) -> Bool:
+  match rows:
+    case Nil{}: False{}
+    case BeefWire.RawBeefV2{_, BeefWire.BumpAt{idx}} <> t:
+      Nat.is_eq(i, idx) || proof_used(i, t)
+    case _ <> t: proof_used(i, t)
+
+def take_proof(keep: Bool, proof: BumpWire.Bump, rest: +List<BumpWire.Bump>) -> +List<BumpWire.Bump>:
+  match keep:
+    case True{}: Con{proof, rest}
+    case False{}: rest
+
+def page_proofs(proofs: +List<BumpWire.Bump>, +i: Nat, +rows: +List<BeefWire.BeefV2Record>) -> +List<BumpWire.Bump>:
+  match proofs:
+    case Nil{}: Nil{}
+    case h <> t: take_proof(proof_used(i, rows), h, page_proofs(t, (i + 1n : Nat), rows))
+
+def listing_remapped(proofs: +List<BumpWire.Bump>, r: Result<&2, &2, BeefOps.MergeError, +List<BeefWire.BeefV2Record>>) -> Maybe<&2, +List<U32>>:
+  match r:
+    case Fail{_}: None{}
+    case Done{records}: Some{BeefWire.serialize_v2(BeefWire.BeefV2{proofs, records})}
+
+def listing_compact(+proofs: +List<BumpWire.Bump>, packet: BeefWire.BeefV2) -> Maybe<&2, +List<U32>>:
+  match packet:
+    case BeefWire.BeefV2{old, records}: listing_remapped(proofs, BeefOps.remap_records(records, old, proofs))
+
+def listing_packet(valid: Bool, +packet: BeefWire.BeefV2) -> Maybe<&2, +List<U32>>:
+  match valid:
+    case False{}: None{}
+    case True{}:
+      match packet:
+        case BeefWire.BeefV2{proofs, records}: listing_compact(page_proofs(proofs, 0n, records), packet)
+
+def listing_extracted(rows: +List<WQ.OutputRow>, result: Result<&2, &2, BeefOps.MergeError, BeefWire.BeefV2>) -> Maybe<&2, +List<U32>>:
+  match result:
+    case Fail{_}: None{}
+    case Done{+packet}:
+      match packet:
+        case BeefWire.BeefV2{_, records}:
+          listing_packet(listing_bound(rows, records), packet)
+
+def listing_parsed(+rows: +List<WQ.OutputRow>, view: Spv.ChainView, result: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> Maybe<&2, +List<U32>>:
+  match result:
+    case Fail{_}: None{}
+    case Done{packet}: listing_extracted(rows, BeefOps.extract_roots(packet, listing_roots(rows), Nil{}, view))
+
+def listing_aggregate(rows: +List<WQ.OutputRow>, view: Spv.ChainView, evidence: Maybe<&2, ActionDraftContext>) -> Maybe<&2, +List<U32>>:
+  match evidence:
+    case Some{ListingEvidence{bytes}}: listing_parsed(rows, view, BeefWire.deserialize_v2_checked(bytes))
+    case _: None{}
+
+def listing_required(rows: Maybe<&2, +List<WalletOutput>>, total: Nat, packet: Maybe<&2, +List<U32>>, st: Actions100.WalletState) -> EngineOutcome:
+  match packet:
+    case None{}: engine_err(st, "ERR_OUTPUT_BEEF", "missing or inconsistent output transactions")
+    case Some{bytes}: listing_result(rows, total, Some{bytes}, st)
+
+def listing_page(entire: Bool, +rows: +List<WQ.OutputRow>, total: Nat, mapped: Maybe<&2, +List<WalletOutput>>, view: Spv.ChainView, evidence: Maybe<&2, ActionDraftContext>, st: Actions100.WalletState) -> EngineOutcome:
+  match entire rows:
+    case True{} _ <> _: listing_required(mapped, total, listing_aggregate(rows, view, evidence), st)
+    case _ _: listing_result(mapped, total, None{}, st)
+
+def exec_list_outputs.res(view: Spv.ChainView, evidence: Maybe<&2, ActionDraftContext>, fields: OutputFields, entire: Bool, actions: +List<WQ.ActionRow>, out: WQ.QueryOutcome, +st: Actions100.WalletState) -> EngineOutcome:
   match out:
-    case WQ.OutcomeOk{rows, total, _}:
-      engine_ok(st, RespListOutputs{ListOutputsResult{U64.U64{U32.from_nat(total), 0}, None{}, map_output_rows(rows)}}, Nil{})
+    case WQ.OutcomeOk{+rows, total, _}:
+      match st:
+        case Actions100.WalletState{_, _, tracked, _}:
+          listing_page(entire, rows, total, map_output_rows(fields, rows, tracked, actions), view, evidence, st)
     case WQ.BalanceOk{sats}:
       engine_ok(st, RespListOutputs{ListOutputsResult{sats, None{}, Nil{}}}, Nil{})
     case WQ.QueryDenied{_}:
@@ -4203,17 +4384,19 @@ def exec_list_outputs.res(out: WQ.QueryOutcome, +st: Actions100.WalletState) -> 
     case WQ.QueryError{_}:
       engine_err(st, "ERR_QUERY_FAILED", "listOutputs rejected by queries100 policy")
 
-def exec_list_outputs(+args: ListOutputsArgs, +rows: +List<WQ.OutputRow>, +perm: WP.WalletDecision, +st: Actions100.WalletState) -> EngineOutcome:
+def exec_list_outputs(+args: ListOutputsArgs, view: Spv.ChainView, evidence: Maybe<&2, ActionDraftContext>, actions: +List<WQ.ActionRow>, +rows: +List<WQ.OutputRow>, +perm: WP.WalletDecision, +st: Actions100.WalletState) -> EngineOutcome:
   match args:
-    case ListOutputsArgs{basket, +tags, +tag_mode, _, _, _, _, _, +limit, +offset, _}:
-      exec_list_outputs.res(
+    case ListOutputsArgs{basket, +tags, +tag_mode, +mode, entire, custom, show_tags, labels, +limit, +offset, _}:
+      exec_list_outputs.res(view, evidence,
+        OutputFields{want_script(mode), bool_is_true(custom), bool_is_true(show_tags), bool_is_true(labels)},
+        want_transactions(mode) || bool_is_true(entire), actions,
         WQ.query_100_outputs(
-          WQ.Query100{
+          WQ.output_query(newest_first(offset),
             WQ.OutFilter{Some{str_to_utf8(basket)}, opt_tags_filter(tags), map_tag_mode(tag_mode), None{}, None{}},
             page_limit(limit),
             list_offset_u32(offset),
             perm
-          },
+          ),
           rows),
         st)
 
@@ -4285,7 +4468,7 @@ def execute_engine.authorized(+ctx: WalletEngineContext, +req: Request) -> Engin
         case ReqInternalizeAction{args}:
           exec_internalize_action(args, st, view, policy, priv)
         case ReqListOutputs{args}:
-          exec_list_outputs(args, out_rows, perm, st)
+          exec_list_outputs(args, view, fund, act_rows, out_rows, perm, st)
         case ReqListActions{args}:
           exec_list_actions(args, act_rows, perm, st)
         case _:

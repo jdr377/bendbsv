@@ -566,6 +566,10 @@ def main():
         "chain_view": chain_view,
         "draft1": d1,
         "draft2": d2,
+        # First proof and second record do not belong to this page.
+        "listing_beef": list(bytes([2, 0, 190, 239, 2]) + bump_single(draft_tx, sibling, 1001)
+                             + bump_single(fund_tx, sibling, 1000) + bytes([2, 1, 1])
+                             + fund_tx + bytes([0]) + draft_tx),
         "input_beef_bytes": list(fund_beef),
         "unlock_hex": unlock_ok.hex(),
         "mode": "abort-and-sign",

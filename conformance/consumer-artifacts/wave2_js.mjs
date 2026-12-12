@@ -340,6 +340,20 @@ for (const offset of [0, 10]) {
   console.log('list_page_' + offset, toHex(encodeListResult(page)));
 }
 
+const directional = Array.from({ length: 6 }, (_, i) => ({
+  ...rows[0], vout: i === 5 ? 0 : i, spendable: i !== 4, createdAt: BigInt(100 + i),
+  tags: [i === 3 ? 'other' : 'pay'], satoshis: BigInt(3000 + i),
+}));
+for (const offset of [-1, -2]) {
+  const page = wallet.listOutputs({ basket: 'default', tagMode: 'all', tags: ['pay'], rows: directional, offset, limit: 2 });
+  assert.equal(page.total, 3);
+  assert.equal(page.satoshis, 9003n);
+  assert.deepEqual(page.rows.map(r => r.vout), offset === -1 ? [2, 1] : [1, 0]);
+  console.log(offset === -1 ? 'list_minus_one' : 'list_minus_two', toHex(encodeListResult(page)));
+}
+for (const offset of [4294967296, -4294967297, 0.5])
+  assert.equal(wallet.listOutputs({ rows, offset }).status, 'bad-argument');
+
 assert.equal(wallet.listOutputs({
   permission: 'denied', tagMode: 'any', limit: 100, offset: 0, basket: 'default', tags: [], rows,
 }).status, 'permission-denied');

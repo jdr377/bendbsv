@@ -1964,49 +1964,56 @@ def op_list_outputs.res(o: WQ.QueryOutcome) -> +List<U32>:
     case WQ.QueryError{_}:
       [1]
 
-def op_list_outputs.run(perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, tags: Maybe<&2, +List<+List<U32>>>, r: Maybe<&2, ReadOutRows>) -> +List<U32>:
+def op_list_outputs.run(newest: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, tags: Maybe<&2, +List<+List<U32>>>, r: Maybe<&2, ReadOutRows>) -> +List<U32>:
   match r:
     case Some{ReadOutRows{rows, Nil{}}}:
-      op_list_outputs.res(WQ.query_100_outputs(WQ.Query100{WQ.OutFilter{basket, tags, mode, None{}, None{}}, limit, offset, perm}, rows))
+      op_list_outputs.res(WQ.query_100_outputs(WQ.output_query(newest, WQ.OutFilter{basket, tags, mode, None{}, None{}}, limit, offset, perm), rows))
     case _:
       [1]
 
-def op_list_outputs.rcnt(perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, tags: Maybe<&2, +List<+List<U32>>>, r: Maybe<&2, ReadU32>) -> +List<U32>:
+def op_list_outputs.rcnt(newest: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, tags: Maybe<&2, +List<+List<U32>>>, r: Maybe<&2, ReadU32>) -> +List<U32>:
   match r:
     case None{}:
       [1]
     case Some{ReadU32{nr, rest}}:
-      op_list_outputs.run(perm, mode, limit, offset, basket, tags, read_out_rows(U32.to_nat(nr), rest))
+      op_list_outputs.run(newest, perm, mode, limit, offset, basket, tags, read_out_rows(U32.to_nat(nr), rest))
 
-def op_list_outputs.tags(perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadBlobs>) -> +List<U32>:
+def op_list_outputs.tags(newest: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadBlobs>) -> +List<U32>:
   match r:
     case None{}:
       [1]
     case Some{ReadBlobs{tags, rest}}:
-      op_list_outputs.rcnt(perm, mode, limit, offset, basket, opt_tags(tags), read_u16(rest))
+      op_list_outputs.rcnt(newest, perm, mode, limit, offset, basket, opt_tags(tags), read_u16(rest))
 
-def op_list_outputs.tcnt(perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadU32>) -> +List<U32>:
+def op_list_outputs.tcnt(newest: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, basket: Maybe<&2, +List<U32>>, r: Maybe<&2, ReadU32>) -> +List<U32>:
   match r:
     case None{}:
       [1]
     case Some{ReadU32{nt, rest}}:
-      op_list_outputs.tags(perm, mode, limit, offset, basket, read_blobs(U32.to_nat(nt), rest))
+      op_list_outputs.tags(newest, perm, mode, limit, offset, basket, read_blobs(U32.to_nat(nt), rest))
 
-def op_list_outputs.bask(perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, r: Maybe<&2, ReadOptBlob>) -> +List<U32>:
+def op_list_outputs.bask(newest: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, limit: U32, offset: U32, r: Maybe<&2, ReadOptBlob>) -> +List<U32>:
   match r:
     case None{}:
       [1]
     case Some{ReadOptBlob{basket, rest}}:
-      op_list_outputs.tcnt(perm, mode, limit, offset, basket, read_u16(rest))
+      op_list_outputs.tcnt(newest, perm, mode, limit, offset, basket, read_u16(rest))
+
+# Consumer query mode bits encode tag matching (bit 0) and direction
+# (bit 1). The unsigned offset is a skip count in the chosen direction.
+def op_list_outputs.header(valid: Bool, perm: WP.WalletDecision, +flags: U32, lim: U32, off: U32, rest: +List<U32>) -> +List<U32>:
+  match valid:
+    case False{}: [1]
+    case True{}:
+      op_list_outputs.bask(U32.is_ge(flags, 2), perm, decode_tag_mode(U32.is_eq(flags, 1) || U32.is_eq(flags, 3)), lim, off, read_opt_blob(rest))
 
 def op_list_outputs(args: +List<+List<U32>>) -> +List<U32>:
   match args:
     case [+perm_tag <> +tmode <> l0 <> l1 <> l2 <> l3 <> o0 <> o1 <> o2 <> o3 <> rest]:
       perm = decode_perm(U32.is_eq(perm_tag, 0), U32.is_eq(perm_tag, 1))
-      mode = decode_tag_mode(U32.is_eq(tmode, 1))
-      lim = U64.reasm_word(l0, l1, l2, l3)
+      +lim = U64.reasm_word(l0, l1, l2, l3)
       off = U64.reasm_word(o0, o1, o2, o3)
-      op_list_outputs.bask(perm, mode, lim, off, read_opt_blob(rest))
+      op_list_outputs.header(U32.is_lt(tmode, 4) && U32.is_ge(lim, 1) && U32.is_le(lim, 10000), perm, tmode, lim, off, rest)
     case _:
       [1]
 

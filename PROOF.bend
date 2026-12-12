@@ -14,6 +14,7 @@ import ./pkgs/merkle/spv_package.bend as SpvPackage
 import ./pkgs/merkle/header_chain.bend as HeaderChain
 import ./pkgs/merkle/header_chain_proofs.bend as HeaderChainProofs
 import ./pkgs/wallet/interface100.bend as Interface100
+import ./pkgs/wallet/queries100_proofs.bend as WQProofs
 import ./pkgs/wallet/queries100.bend as WQ
 import ./pkgs/wallet/actions100.bend as Actions100
 import ./pkgs/wallet/coin_proofs.bend as CoinProofs
@@ -5517,42 +5518,49 @@ def Laws.bsv_plan_wallet_brc100_queries_paginate_go_preserves_all_spendable(rows
                           t, U32.is_lt(U32.add(emitted, 1), limit), U32.is_lt(U32.add(index, 1), offset), offset, limit, U32.add(index, 1), U32.add(emitted, 1),
                           List.append(&2, WQ.OutputRow, acc, [WQ.OutputRow{txid, idx, basket, tags, sats, True{}, created}])))
 
-def Laws.bsv_plan_wallet_brc100_queries_answer_rows_match_imp_spendable(limit, offset, picked):
+def Laws.bsv_plan_wallet_brc100_queries_answer_rows_match_imp_spendable(newest, limit, offset, picked):
   match picked:
     case WQ.OutputSelect{+selected, sum_v, ovf}:
       match ovf:
         case True{}:
           Laws.bsv_plan_wallet_brc100_queries_imp_true_right(WQ.all_spendable(selected))
         case False{}:
+          %Equal.trans(Bool,
+            WQ.all_spendable(WQ.output_order(newest, selected)),
+            WQ.andb(WQ.all_spendable(selected), True{}),
+            WQ.all_spendable(selected),
+            WQProofs.order_spendable(newest, selected),
+            Laws.bsv_plan_wallet_brc100_queries_andb_true_right(WQ.all_spendable(selected))) :
+            {WQ.imp_bool(_, WQ.all_spendable(WQ.paginate_outputs(WQ.output_order(newest, selected), offset, limit))) == True{} : Bool}
           Equal.trans(Bool,
-            WQ.imp_bool(WQ.all_spendable(selected), WQ.all_spendable(WQ.paginate_outputs(selected, offset, limit))),
-            WQ.imp_bool(WQ.andb(WQ.all_spendable(selected), True{}), WQ.all_spendable(WQ.paginate_outputs(selected, offset, limit))),
+            WQ.imp_bool(WQ.all_spendable(WQ.output_order(newest, selected)), WQ.all_spendable(WQ.paginate_outputs(WQ.output_order(newest, selected), offset, limit))),
+            WQ.imp_bool(WQ.andb(WQ.all_spendable(WQ.output_order(newest, selected)), True{}), WQ.all_spendable(WQ.paginate_outputs(WQ.output_order(newest, selected), offset, limit))),
             True{},
             Equal.cong(Bool, Bool,
-              c => WQ.imp_bool(c, WQ.all_spendable(WQ.paginate_outputs(selected, offset, limit))),
-              WQ.all_spendable(selected),
-              WQ.andb(WQ.all_spendable(selected), True{}),
+              c => WQ.imp_bool(c, WQ.all_spendable(WQ.paginate_outputs(WQ.output_order(newest, selected), offset, limit))),
+              WQ.all_spendable(WQ.output_order(newest, selected)),
+              WQ.andb(WQ.all_spendable(WQ.output_order(newest, selected)), True{}),
               Equal.sym(Bool,
-                WQ.andb(WQ.all_spendable(selected), True{}),
-                WQ.all_spendable(selected),
-                Laws.bsv_plan_wallet_brc100_queries_andb_true_right(WQ.all_spendable(selected)))),
+                WQ.andb(WQ.all_spendable(WQ.output_order(newest, selected)), True{}),
+                WQ.all_spendable(WQ.output_order(newest, selected)),
+                Laws.bsv_plan_wallet_brc100_queries_andb_true_right(WQ.all_spendable(WQ.output_order(newest, selected))))),
             Laws.bsv_plan_wallet_brc100_queries_paginate_go_preserves_all_spendable(
-              selected, U32.is_lt(0, limit), U32.is_lt(0, offset), offset, limit, 0, 0, Nil{}))
+              WQ.output_order(newest, selected), U32.is_lt(0, limit), U32.is_lt(0, offset), offset, limit, 0, 0, Nil{}))
 
-def Laws.bsv_plan_wallet_brc100_queries_query_rows_spendable(filter, limit, offset, rows):
+def Laws.bsv_plan_wallet_brc100_queries_query_rows_spendable(newest, filter, limit, offset, rows):
   Equal.trans(Bool,
-    WQ.outcome_rows_spendable(WQ.query_rows(filter, limit, offset, rows)),
-    WQ.imp_bool(WQ.all_spendable(WQ.select_rows(WQ.select_outputs(rows, filter))), WQ.outcome_rows_spendable(WQ.answer_rows_match(limit, offset, WQ.select_outputs(rows, filter)))),
+    WQ.outcome_rows_spendable(WQ.query_rows(newest, filter, limit, offset, rows)),
+    WQ.imp_bool(WQ.all_spendable(WQ.select_rows(WQ.select_outputs(rows, filter))), WQ.outcome_rows_spendable(WQ.answer_rows_match(newest, limit, offset, WQ.select_outputs(rows, filter)))),
     True{},
     Equal.cong(Bool, Bool,
-      c => WQ.imp_bool(c, WQ.outcome_rows_spendable(WQ.answer_rows_match(limit, offset, WQ.select_outputs(rows, filter)))),
+      c => WQ.imp_bool(c, WQ.outcome_rows_spendable(WQ.answer_rows_match(newest, limit, offset, WQ.select_outputs(rows, filter)))),
       True{},
       WQ.all_spendable(WQ.select_rows(WQ.select_outputs(rows, filter))),
       Equal.sym(Bool,
         WQ.all_spendable(WQ.select_rows(WQ.select_outputs(rows, filter))),
         True{},
         Laws.bsv_plan_wallet_brc100_queries_select_outputs_all_spendable(rows, filter))),
-    Laws.bsv_plan_wallet_brc100_queries_answer_rows_match_imp_spendable(limit, offset, WQ.select_outputs(rows, filter)))
+    Laws.bsv_plan_wallet_brc100_queries_answer_rows_match_imp_spendable(newest, limit, offset, WQ.select_outputs(rows, filter)))
 
 def Laws.bsv_plan_wallet_brc100_queries_answer_balance_match_spendable(picked):
   match picked:
@@ -5571,12 +5579,12 @@ def Laws.bsv_plan_wallet_brc100_queries_query_balance_spendable(filter, b, rows,
       Laws.bsv_plan_wallet_brc100_queries_answer_balance_match_spendable(
         WQ.select_outputs(rows, WQ.filter_balance_target(filter, WQ.strip_balance(b))))
 
-def Laws.bsv_plan_wallet_brc100_queries_query_with_basket_spendable(filter, limit, offset, rows, b, is_balance):
+def Laws.bsv_plan_wallet_brc100_queries_query_with_basket_spendable(newest, filter, limit, offset, rows, b, is_balance):
   match is_balance:
     case True{}:
       Laws.bsv_plan_wallet_brc100_queries_query_balance_spendable(filter, b, rows, WQ.p_space_starts(WQ.strip_balance(b)))
     case False{}:
-      Laws.bsv_plan_wallet_brc100_queries_query_rows_spendable(filter, limit, offset, rows)
+      Laws.bsv_plan_wallet_brc100_queries_query_rows_spendable(newest, filter, limit, offset, rows)
 
 def Laws.bsv_plan_wallet_brc100_queries_list_outputs_only_spendable(q, rows):
   match q:
@@ -5587,7 +5595,7 @@ def Laws.bsv_plan_wallet_brc100_queries_list_outputs_only_spendable(q, rows):
             case None{}:
               match perm:
                 case WP.PermitAuthorized{reason}:
-                  Laws.bsv_plan_wallet_brc100_queries_query_rows_spendable(
+                  Laws.bsv_plan_wallet_brc100_queries_query_rows_spendable(False{},
                     WQ.OutFilter{None{}, tags, mode, min_time, max_time}, limit, offset, rows)
                 case WP.PermitDenied{reason}:
                   {==}
@@ -5598,7 +5606,33 @@ def Laws.bsv_plan_wallet_brc100_queries_list_outputs_only_spendable(q, rows):
             case Some{+b}:
               match perm:
                 case WP.PermitAuthorized{reason}:
-                  Laws.bsv_plan_wallet_brc100_queries_query_with_basket_spendable(
+                  Laws.bsv_plan_wallet_brc100_queries_query_with_basket_spendable(False{},
+                    WQ.OutFilter{Some{b}, tags, mode, min_time, max_time}, limit, offset, rows, b, WQ.has_balance_prefix(b))
+                case WP.PermitDenied{reason}:
+                  {==}
+                case WP.PermitPromptRequired{reason}:
+                  {==}
+                case WP.PermitUnknownExtension{reason}:
+                  {==}
+    case WQ.QueryNewest{filter, +limit, +offset, perm}:
+      match filter:
+        case WQ.OutFilter{basket, +tags, +mode, +min_time, +max_time}:
+          match basket:
+            case None{}:
+              match perm:
+                case WP.PermitAuthorized{reason}:
+                  Laws.bsv_plan_wallet_brc100_queries_query_rows_spendable(True{},
+                    WQ.OutFilter{None{}, tags, mode, min_time, max_time}, limit, offset, rows)
+                case WP.PermitDenied{reason}:
+                  {==}
+                case WP.PermitPromptRequired{reason}:
+                  {==}
+                case WP.PermitUnknownExtension{reason}:
+                  {==}
+            case Some{+b}:
+              match perm:
+                case WP.PermitAuthorized{reason}:
+                  Laws.bsv_plan_wallet_brc100_queries_query_with_basket_spendable(True{},
                     WQ.OutFilter{Some{b}, tags, mode, min_time, max_time}, limit, offset, rows, b, WQ.has_balance_prefix(b))
                 case WP.PermitDenied{reason}:
                   {==}
@@ -5643,13 +5677,13 @@ def Laws.bsv_plan_wallet_brc100_queries_query_balance_ignores_nonspendable(filte
         WQ.select_outputs(WQ.filter_spendable(rows), WQ.filter_balance_target(filter, WQ.strip_balance(b))),
         Laws.bsv_plan_wallet_brc100_queries_select_outputs_ignores_nonspendable(rows, WQ.filter_balance_target(filter, WQ.strip_balance(b))))
 
-def Laws.bsv_plan_wallet_brc100_queries_query_with_basket_ignores_nonspendable(filter, limit, offset, rows, b, is_balance):
+def Laws.bsv_plan_wallet_brc100_queries_query_with_basket_ignores_nonspendable(newest, filter, limit, offset, rows, b, is_balance):
   match is_balance:
     case True{}:
       Laws.bsv_plan_wallet_brc100_queries_query_balance_ignores_nonspendable(filter, b, rows, WQ.p_space_starts(WQ.strip_balance(b)))
     case False{}:
       Equal.cong(WQ.OutputSelect, WQ.QueryOutcome,
-        s => WQ.answer_rows_match(limit, offset, s),
+        s => WQ.answer_rows_match(newest, limit, offset, s),
         WQ.select_outputs(rows, filter),
         WQ.select_outputs(WQ.filter_spendable(rows), filter),
         Laws.bsv_plan_wallet_brc100_queries_select_outputs_ignores_nonspendable(rows, filter))
@@ -5664,7 +5698,7 @@ def Laws.bsv_plan_wallet_brc100_queries_query_100_outputs_ignores_nonspendable(q
               match perm:
                 case WP.PermitAuthorized{reason}:
                   Equal.cong(WQ.OutputSelect, WQ.QueryOutcome,
-                    s => WQ.answer_rows_match(limit, offset, s),
+                    s => WQ.answer_rows_match(False{}, limit, offset, s),
                     WQ.select_outputs(rows, WQ.OutFilter{None{}, tags, mode, min_time, max_time}),
                     WQ.select_outputs(WQ.filter_spendable(rows), WQ.OutFilter{None{}, tags, mode, min_time, max_time}),
                     Laws.bsv_plan_wallet_brc100_queries_select_outputs_ignores_nonspendable(rows, WQ.OutFilter{None{}, tags, mode, min_time, max_time}))
@@ -5677,7 +5711,36 @@ def Laws.bsv_plan_wallet_brc100_queries_query_100_outputs_ignores_nonspendable(q
             case Some{+b}:
               match perm:
                 case WP.PermitAuthorized{reason}:
-                  Laws.bsv_plan_wallet_brc100_queries_query_with_basket_ignores_nonspendable(
+                  Laws.bsv_plan_wallet_brc100_queries_query_with_basket_ignores_nonspendable(False{},
+                    WQ.OutFilter{Some{b}, tags, mode, min_time, max_time}, limit, offset, rows, b, WQ.has_balance_prefix(b))
+                case WP.PermitDenied{reason}:
+                  {==}
+                case WP.PermitPromptRequired{reason}:
+                  {==}
+                case WP.PermitUnknownExtension{reason}:
+                  {==}
+    case WQ.QueryNewest{filter, +limit, +offset, perm}:
+      match filter:
+        case WQ.OutFilter{basket, +tags, +mode, +min_time, +max_time}:
+          match basket:
+            case None{}:
+              match perm:
+                case WP.PermitAuthorized{reason}:
+                  Equal.cong(WQ.OutputSelect, WQ.QueryOutcome,
+                    s => WQ.answer_rows_match(True{}, limit, offset, s),
+                    WQ.select_outputs(rows, WQ.OutFilter{None{}, tags, mode, min_time, max_time}),
+                    WQ.select_outputs(WQ.filter_spendable(rows), WQ.OutFilter{None{}, tags, mode, min_time, max_time}),
+                    Laws.bsv_plan_wallet_brc100_queries_select_outputs_ignores_nonspendable(rows, WQ.OutFilter{None{}, tags, mode, min_time, max_time}))
+                case WP.PermitDenied{reason}:
+                  {==}
+                case WP.PermitPromptRequired{reason}:
+                  {==}
+                case WP.PermitUnknownExtension{reason}:
+                  {==}
+            case Some{+b}:
+              match perm:
+                case WP.PermitAuthorized{reason}:
+                  Laws.bsv_plan_wallet_brc100_queries_query_with_basket_ignores_nonspendable(True{},
                     WQ.OutFilter{Some{b}, tags, mode, min_time, max_time}, limit, offset, rows, b, WQ.has_balance_prefix(b))
                 case WP.PermitDenied{reason}:
                   {==}
@@ -11297,4 +11360,19 @@ def Laws.bsv_av1e_brc42_identity_denied(child, digest, st):
 
 def Laws.bsv_av1e_brc43_scope_congruence(a, b, level, peer, fallback, same):
   %same : {Interface100.policy_crypto(Interface100.WalletProtocol{level, a}, peer, fallback) == Interface100.policy_protocol(level, Interface100.policy_peer(peer, fallback), _) : Interface100.RequestScope}
+  {==}
+
+def Laws.bsv_av1e_brc100_newest_offset(n):
+  {==}
+
+def Laws.bsv_av1e_brc100_newest_order(rows):
+  {==}
+
+def Laws.bsv_av1e_brc100_missing_beef(rows, total, st):
+  {==}
+
+def Laws.bsv_av1e_brc100_omit_proof(proof, rest):
+  {==}
+
+def Laws.bsv_av1e_brc100_empty_tags():
   {==}

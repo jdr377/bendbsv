@@ -498,6 +498,32 @@ int main(int argc, char **argv) {
         print_hex(offset ? "list_page_10" : "list_page_0", resp, resp_len);
     }
 
+    /* -1 starts at the newest, -2 skips one. The later duplicate must
+       never displace the original row when changing page direction. */
+    for (unsigned skip = 0; skip <= 1; ++skip) {
+        writer page = { .pos = 0 };
+        w_u8(&page, 0);
+        w_u8(&page, 3);
+        w_u32(&page, 2);
+        w_u32(&page, skip);
+        w_opt_str(&page, "default");
+        w_u16(&page, 1);
+        w_str(&page, "pay");
+        w_u16(&page, 6);
+        for (unsigned i = 0; i < 6; ++i) {
+            w_raw(&page, intern_txid, 32);
+            w_u32(&page, i == 5 ? 0 : i);
+            w_str(&page, "default");
+            w_u16(&page, 1);
+            w_str(&page, i == 3 ? "other" : "pay");
+            w_u64(&page, 3000 + i);
+            w_u8(&page, i != 4);
+            w_u64(&page, 100 + i);
+        }
+        REQ(bendbsv_wallet_list_outputs(w2, page.buf, page.pos, resp, sizeof resp, &resp_len) == BENDBSV_OK);
+        print_hex(skip ? "list_minus_two" : "list_minus_one", resp, resp_len);
+    }
+
     writer w_q_denied = w_q;
     w_q_denied.buf[0] = 2; /* denied */
     REQ(bendbsv_wallet_list_outputs(w2, w_q_denied.buf, w_q_denied.pos, resp, sizeof resp, &resp_len) == BENDBSV_PERMISSION_DENIED);

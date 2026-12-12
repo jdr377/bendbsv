@@ -526,9 +526,9 @@ export function encodeListOutputsQuery({
 }) {
   const w = new Writer();
   w.u8(permission === 'authorized' ? 0 : permission === 'prompt-required' ? 1 : 2);
-  w.u8(tagMode === 'all' ? 1 : 0);
+  w.u8((tagMode === 'all' ? 1 : 0) | (offset < 0 ? 2 : 0));
   w.u32(limit);
-  w.u32(offset);
+  w.u32(offset < 0 ? -offset - 1 : offset);
   w.optBlob(basket == null ? null : toBytes(basket));
   w.blobs(tags.map(toBytes));
   w.u16(rows.length);
@@ -656,6 +656,10 @@ export function internalizeAction(request) {
 
 export function listOutputs(request) {
   if (!request || typeof request !== 'object') return failed(1);
+  const { limit = 10, offset = 0, tagMode = 'any' } = request;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 10000 ||
+      !Number.isInteger(offset) || offset < -4294967296 || offset > 4294967295 ||
+      (tagMode !== 'any' && tagMode !== 'all')) return failed(1);
   const q = encodeListOutputsQuery(request);
   if (q.length > MAX_REPLY_BYTES) return failed(17);
   const r = callWallet(OP_WALLET_LIST_OUTPUTS, [q]);

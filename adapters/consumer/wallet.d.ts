@@ -178,6 +178,7 @@ export declare function encodeListOutputsQuery(args: {
   permission?: 'authorized' | 'prompt-required' | 'denied';
   tagMode?: 'any' | 'all';
   limit?: number;
+  /** -1 starts newest-first, -2 skips the newest. Defaults to 0 (oldest first). */
   offset?: number;
   basket?: Uint8Array | string | null;
   tags?: Array<Uint8Array | string>;
@@ -245,6 +246,7 @@ export declare function listOutputs(request: {
   permission?: 'authorized' | 'prompt-required' | 'denied';
   tagMode?: 'any' | 'all';
   limit?: number;
+  /** -1 starts newest-first, -2 skips the newest. Defaults to 0 (oldest first). */
   offset?: number;
   basket?: Uint8Array | string | null;
   tags?: Array<Uint8Array | string>;
