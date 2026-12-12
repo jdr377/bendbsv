@@ -4018,17 +4018,33 @@
               "type": "law",
               "id": "bsv_av1e_brc100_omit_proof",
               "scope": "validation",
-              "statement_sha256": "efa0fd87d0f9bb4370029d19c376408944f0e089e33344b8d11d535e5f011aeb",
-              "statement_bytes": 221,
+              "statement_sha256": "1b81540c787dcdbc8682a40f2707241fdd4915fc1e29fe633cc04c62ef67ee90",
+              "statement_bytes": 219,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc100_omit_proof"
             },
             {
               "type": "law",
               "id": "bsv_av1e_brc100_empty_tags",
               "scope": "validation",
-              "statement_sha256": "6dceb47fd122b5ac2cd3dbfa65f87309325a78dc118946d9516f6421b1a1ee11",
-              "statement_bytes": 119,
+              "statement_sha256": "a8b51025702180b17df53290384034b97f457fd8276f87e9c67b1abadc0fc1db",
+              "statement_bytes": 195,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc100_empty_tags"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_page_missing_output",
+              "scope": "validation",
+              "statement_sha256": "2b318ee8c2d06010803fcb1d96ba1061e5af4406a69fecc505c7224c648435e0",
+              "statement_bytes": 202,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc100_page_missing_output"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_page_txid_only",
+              "scope": "validation",
+              "statement_sha256": "4fadfcbb25c4640ffbdc20935cfc08c70d9466e709676175f664a895b6c0e994",
+              "statement_bytes": 324,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc100_page_txid_only"
             }
           ],
           "assumptions": [

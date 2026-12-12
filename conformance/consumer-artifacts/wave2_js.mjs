@@ -222,6 +222,16 @@ const spvBeef = {
   headers: [header], flags: 25, scriptWork: 4096, minimumFee: 0n, finality: null,
 };
 const spvAtomic = { ...spvBeef, mode: 'atomic' };
+const subject = { txid: parentTxid, vout: 0, satoshis: 5000n };
+const pageFor = (row, spv = spvBeef) => wallet.pageBeef({ rows: [row], beef: inputBeef, spv });
+const packet = pageFor(subject);
+assert.equal(packet.status, 'ok');
+assert.deepEqual(packet.beef, inputBeef);
+console.log('page_beef', toHex(packet.beef));
+assert.deepEqual(pageFor(subject, { canonicalHeaders: [{ height: 1000n, id: anchorId, header }] }).beef, inputBeef);
+for (const patch of [{ satoshis: 5001n }, { vout: 1 }, { txid: new Uint8Array(32) }])
+  assert.equal(pageFor({ ...subject, ...patch }).status, 'invalid-receipt');
+assert.notEqual(pageFor(subject, { ...spvBeef, anchor: null }).status, 'ok');
 
 const initState = {
   ...wallet.emptyWalletState(),

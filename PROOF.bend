@@ -11376,3 +11376,9 @@ def Laws.bsv_av1e_brc100_omit_proof(proof, rest):
 
 def Laws.bsv_av1e_brc100_empty_tags():
   {==}
+
+def Laws.bsv_av1e_brc100_page_missing_output(amount):
+  {==}
+
+def Laws.bsv_av1e_brc100_page_txid_only(id, idx, amount, key, rest):
+  {==}

@@ -27,6 +27,7 @@ const OP_WALLET_RECONCILE_CHAIN = 45;
 const OP_WALLET_BALANCE_BREAKDOWN = 46;
 const OP_WALLET_NOSEND = 47;
 const OP_WALLET_COLOR207 = 48;
+const OP_WALLET_PAGE_BEEF = 49;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -652,6 +653,37 @@ export function internalizeAction(request) {
   } catch {
     return runtimeFailed();
   }
+}
+
+// Supply only authorized page rows. The Bend operation binds outpoints and
+// amounts to the package, then trims the transaction and proof tables.
+export function pageBeef({ rows, beef, spv } = {}) {
+  if (!Array.isArray(rows) || !rows.length || !isBytes(beef) || !beef.length || !spv) return failed(1);
+  if (beef.length > MAX_RECEIPT_BYTES || rows.length > Math.floor((MAX_REPLY_BYTES - 2) / 57)) return failed(17);
+  const w = new Writer();
+  w.u16(rows.length);
+  for (const row of rows) {
+    if (!row || !isBytes(row.txid, 32) || !isU32(row.vout) || !isU64(row.satoshis)) return failed(1);
+    w.raw(row.txid);
+    w.u32(row.vout);
+    w.u16(0);
+    w.u16(0);
+    w.u64(row.satoshis);
+    w.u8(1);
+    w.u64(0n);
+  }
+  const fields = [w.finish(), beef];
+  if (spv.canonicalHeaders) {
+    const entries = encodeCanonicalHeaders(spv.canonicalHeaders);
+    if (!entries) return failed(1);
+    fields.push(Uint8Array.of(1), ...entries);
+  } else {
+    const view = encodeSpvFields(spv);
+    if (!view) return failed(1);
+    fields.push(Uint8Array.of(0, view.meta[1]), view.base, view.anchorH, view.anchorId, ...view.headers);
+  }
+  const r = callWallet(OP_WALLET_PAGE_BEEF, fields);
+  return r.ok ? { status: 'ok', beef: r.payload } : r.res;
 }
 
 export function listOutputs(request) {

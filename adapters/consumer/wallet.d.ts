@@ -242,6 +242,12 @@ export declare function internalizeAction(request: {
   events: AdapterEvent[];
 }>;
 
+export declare function pageBeef(request: {
+  rows: Array<Pick<OutputQueryRow, 'txid' | 'vout' | 'satoshis'>>;
+  beef: Uint8Array;
+  spv: WalletSpvOptions;
+}): WalletResult<{ beef: Uint8Array }>;
+
 export declare function listOutputs(request: {
   permission?: 'authorized' | 'prompt-required' | 'denied';
   tagMode?: 'any' | 'all';

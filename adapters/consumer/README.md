@@ -245,6 +245,10 @@ The low-level C query packet has a permission byte followed by a mode byte, litt
 
 For typed Bend listOutputs, supply wire-order transaction IDs in output and action rows. Scripts and custom instructions come from tracked wallet outputs, labels from the corresponding action, and tags from the selected row. Set the method context to ListingEvidence containing BEEF v2 and supply a trusted chain view when requesting entire transactions. A nonempty page without the required transactions fails. The returned aggregate contains the page subjects and their dependency closure, with proof indices remapped. A retained Merkle proof can still contain sibling hashes.
 
+For a nonempty authorized page, call JS `pageBeef({ rows, beef, spv })` or C `bendbsv_wallet_page_beef` with the matching worker. Operation 49 takes packed rows (the listOutputs reply from byte offset 12, including the row count), BEEF v2 and the chain view. JS supports dense headers or sparse canonical entries. C takes dense headers. The usual receipt and response size limits apply. The result is a single BEEF package. Skip this operation for an empty page or when entire transactions were omitted.
+
+The host must authorize the page before fetching evidence and maintain a consistent wallet snapshot through delivery. The extractor verifies the selected outputs against supplied evidence. It cannot establish ownership, permission or the freshness of host-supplied anchors.
+
 The typed listActions engine expects the host to supply ActionHistory for each row, including full stored details. It projects optional fields according to the request. The lower-level wallet bridge offers listOutputs only.
 
 ### BRC-43 key IDs and restore compatibility

@@ -36,6 +36,7 @@ import ./pkgs/script/covenants.bend as Covenants
 import ./pkgs/transactions/beef_validate.bend as GraphValidate
 import ./pkgs/transactions/atomic_beef.bend as AtomicBeef
 import ./pkgs/wallet/method_types.bend as MethodTypes
+import ./pkgs/wallet/listing100.bend as Listing100
 import ./pkgs/wallet/interface100.bend as Interface100
 import ./pkgs/wallet/queries100.bend as WQ
 import ./pkgs/wallet/actions100.bend as Actions100
@@ -15923,8 +15924,22 @@ law bsv_av1e_brc100_missing_beef:
 law bsv_av1e_brc100_omit_proof:
   for proof: BumpWire.Bump
   for +rest: +List<BumpWire.Bump>
-  {Interface100.take_proof(False{}, proof, rest) == rest : +List<BumpWire.Bump>}
+  {Listing100.take_proof(False{}, proof, rest) == rest : +List<BumpWire.Bump>}
 
 # BRC-100 zero wire tags represent no filter.
 law bsv_av1e_brc100_empty_tags:
   {Interface100.opt_tags_filter(Some{Nil{}}) == None{} : Maybe<&2, +List<+List<U32>>>}
+
+# BRC-100 page binding rejects a missing output at every requested amount.
+law bsv_av1e_brc100_page_missing_output:
+  for amount: U64.U64
+  {Listing100.listing_amount(amount, None{}) == False{} : Bool}
+
+# BRC-100 a TXID-only record supplies no evidence of an output or amount.
+law bsv_av1e_brc100_page_txid_only:
+  for +id: +List<U32>
+  for +idx: U32
+  for +amount: U64.U64
+  for key: +List<U32>
+  for +rest: +List<BeefWireS.BeefV2Record>
+  {Listing100.listing_record(id, idx, amount, Con{BeefWireS.TxidOnlyV2{key}, rest}, False{}) == Listing100.listing_record(id, idx, amount, rest, False{}) : Bool}

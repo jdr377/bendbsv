@@ -1,4 +1,5 @@
 import Base
+import ../../pkgs/wallet/listing100.bend as Listing100
 import ../../pkgs/wallet/color207.bend as Color207
 import ./canonical_headers.bend as Canonical
 import ../../pkgs/primitives/validated.bend as Validated
@@ -3177,8 +3178,40 @@ def color_call(fields: +List<+List<U32>>) -> +List<U32>:
       color_guard(Color207.discover(version), method, approved, args)
     case _: [1]
 
+# Page records have the same encoding as the rows of listOutputs.
+def page_result(result: Maybe<&2, +List<U32>>) -> +List<U32>:
+  match result:
+    case None{}: [9]
+    case Some{bytes}: ok_bytes(bytes)
+
+def page_run(parsed: Maybe<&2, ReadOutRows>, beef: +List<U32>, view: Maybe<Spv.ChainView>) -> +List<U32>:
+  match parsed view:
+    case Some{ReadOutRows{+rows, Nil{}}} Some{chain}:
+      page_result(Listing100.page_beef(rows, chain, beef))
+    case _ _: [1]
+
+def page_read(count: Maybe<&2, ReadU32>, beef: +List<U32>, view: Maybe<Spv.ChainView>) -> +List<U32>:
+  match count:
+    case Some{ReadU32{n, rest}}: page_run(read_out_rows(U32.to_nat(n), rest), beef, view)
+    case None{}: [1]
+
+def page_dense(rows: +List<U32>, beef: +List<U32>, anchor: U32, base: Maybe<U64.U64>, height: Maybe<U64.U64>, id: +List<U32>, headers: +List<+List<U32>>) -> +List<U32>:
+  match base height:
+    case Some{b} Some{h}:
+      page_read(read_u16(rows), beef, Verify.wrap_view(U32.is_eq(anchor, 1), b, h, id, headers))
+    case _ _: [1]
+
+def page_call(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case rows <> beef <> [0, anchored] <> base <> height <> id <> headers:
+      page_dense(rows, beef, anchored, U64.from_le_bytes(base), U64.from_le_bytes(height), id, headers)
+    case rows <> beef <> [1] <> records:
+      page_read(read_u16(rows), beef, sparse_wallet_view(Canonical.canonical_records(records)))
+    case _: [1]
+
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 49] <> args: page_call(args)
     case [66, 83, 86, 48] <> args:
       color_call(args)
     case [66, 83, 86, +op] <> args:

@@ -565,6 +565,12 @@ bendbsv_status bendbsv_wallet_internalize_action(const char *wallet_worker,
                                                  const uint8_t *specs_payload, size_t specs_len,
                                                  const bendbsv_spv_options *spv,
                                                  uint8_t *out, size_t out_cap, size_t *out_len);
+/* Aggregate BEEF for an authorized listOutputs page. Pass the count and
+ * rows from the listOutputs response (skip its first 12 bytes). */
+bendbsv_status bendbsv_wallet_page_beef(const char *worker, const uint8_t *page, size_t plen,
+    const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
+    uint8_t *out, size_t cap, size_t *len);
+
 bendbsv_status bendbsv_wallet_list_outputs(const char *wallet_worker,
                                            const uint8_t *query_payload, size_t query_len,
                                            uint8_t *out, size_t out_cap, size_t *out_len);
@@ -866,6 +872,12 @@ bendbsv_status bendbsv_session_wallet_internalize_action(bendbsv_session *sessio
                                                          const uint8_t *specs_payload, size_t specs_len,
                                                          const bendbsv_spv_options *spv,
                                                          uint8_t *out, size_t out_cap, size_t *out_len);
+/* Aggregate BEEF for an authorized listOutputs page. Pass the count and
+ * rows from the listOutputs response (skip its first 12 bytes). */
+bendbsv_status bendbsv_session_wallet_page_beef(bendbsv_session *session, const uint8_t *page, size_t plen,
+    const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
+    uint8_t *out, size_t cap, size_t *len);
+
 bendbsv_status bendbsv_session_wallet_list_outputs(bendbsv_session *session,
                                                    const uint8_t *query_payload, size_t query_len,
                                                    uint8_t *out, size_t out_cap, size_t *out_len);

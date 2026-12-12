@@ -273,6 +273,28 @@ int main(int argc, char **argv) {
     bendbsv_spv_options spv_atomic = spv_beef;
     spv_atomic.mode = 1;
 
+    /* BRC-100 page containing the funding outpoint. The same package
+       with a different amount must not be returned. */
+    writer selected = { .pos = 0 };
+    w_u16(&selected, 1);
+    w_raw(&selected, parent_txid, 32);
+    w_u32(&selected, 0);
+    w_str(&selected, "default");
+    w_u16(&selected, 0);
+    size_t amount_pos = selected.pos;
+    w_u64(&selected, 5000);
+    w_u8(&selected, 1);
+    w_u64(&selected, 1);
+    uint8_t page_beef[512];
+    size_t page_len = 0;
+    REQ(bendbsv_wallet_page_beef(w2, selected.buf, selected.pos, input_beef, input_beef_len,
+        &spv_beef, page_beef, sizeof page_beef, &page_len) == BENDBSV_OK);
+    REQ(page_len == input_beef_len && !memcmp(page_beef, input_beef, page_len));
+    print_hex("page_beef", page_beef, page_len);
+    selected.buf[amount_pos] ^= 1;
+    REQ(bendbsv_wallet_page_beef(w2, selected.buf, selected.pos, input_beef, input_beef_len,
+        &spv_beef, page_beef, sizeof page_beef, &page_len) == BENDBSV_INVALID_RECEIPT);
+
     /* Build initial WST1 state tracking parent_tx:0 (5000 sats, Unspent) */
     writer w_init = { .pos = 0 };
     w_raw(&w_init, (const uint8_t *)"WST\x01", 4);
