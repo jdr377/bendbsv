@@ -127,10 +127,10 @@ def A5() -> Q.OutputRow:
   Q.OutputRow{txid_a(), 4, savings(), tags_1_only(), U64.U64{900000000, 0}, True{}, U64.U64{1000000, 0}}
 
 def a_row_a() -> Q.ActionRow:
-  Q.ActionRow{[1, 1, 1], Con{tag_1(), Nil{}}, U64.U64{100000, 0}, U64.U64{1000000, 0}, Methods.ActionCompleted{}}
+  Q.ActionRow{[1, 1, 1], Con{tag_1(), Nil{}}, U64.U64{100000, 0}, U64.U64{1000000, 0}, Methods.ActionCompleted{}, Q.ActionHistory{False{}, "query fixture", 2, 0, Nil{}, Nil{}}}
 
 def a_row_b() -> Q.ActionRow:
-  Q.ActionRow{[2, 2, 2], Con{tag_2(), Nil{}}, U64.U64{200000, 0}, U64.U64{2000000, 0}, Methods.ActionUnproven{}}
+  Q.ActionRow{[2, 2, 2], Con{tag_2(), Nil{}}, U64.U64{200000, 0}, U64.U64{2000000, 0}, Methods.ActionUnproven{}, Q.ActionHistory{False{}, "query fixture", 2, 0, Nil{}, Nil{}}}
 
 def verdict_go(+id: String, ok: Bool, +reason: String) -> (String & Bool):
   match ok:

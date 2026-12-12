@@ -95,7 +95,17 @@ int main(int argc, char **argv) {
     REQ(bendbsv_brc42_derive_public(w, priv1, pub2, 33, inv, sizeof(inv) - 1, child_pub_from_alice) == BENDBSV_OK);
     REQ(bendbsv_public_key_from_private(w, child_priv, child_pub_from_bob) == BENDBSV_OK);
     REQ(memcmp(child_pub_from_alice, child_pub_from_bob, 33) == 0);
-    print_hex("brc42_priv", child_priv, 32);
+    /* Independent affine oracle in generate_engine_fixtures.py, scalars 1 and 2. */
+    const uint8_t text[] = {195, 169, 0, 97}, broken[] = {192, 128};
+    uint8_t sender[33], recipient[33], oracle[33];
+    REQ(parse_hex("03905700940f78447d53c1494c33d4033d85ec173fbd1ed280f3c18e461ac6c83d", oracle, sizeof oracle));
+    REQ(bendbsv_brc42_derive_public(w, priv1, pub2, 33, text, sizeof text, sender) == BENDBSV_OK);
+    REQ(bendbsv_brc42_derive_private(w, priv2, pub1, 33, text, sizeof text, child_priv) == BENDBSV_OK);
+    REQ(bendbsv_public_key_from_private(w, child_priv, recipient) == BENDBSV_OK);
+    REQ(!memcmp(oracle, sender, 33) && !memcmp(sender, recipient, 33));
+    REQ(bendbsv_brc42_derive_public(w, priv1, pub2, 33, broken, 2, sender) == BENDBSV_BAD_ARGUMENT);
+    REQ(bendbsv_brc42_derive_private(w, priv2, pub1, 33, broken, 2, child_priv) == BENDBSV_BAD_ARGUMENT);
+    print_hex("brc42_utf8_pub", recipient, 33);
     print_hex("brc42_pub", child_pub_from_alice, 33);
     uint8_t bad_pub[33] = {0};
     REQ(bendbsv_brc42_derive_public(w, priv1, bad_pub, 33, inv, sizeof(inv) - 1, child_pub_from_bob) == BENDBSV_CRYPTO_INVALID);

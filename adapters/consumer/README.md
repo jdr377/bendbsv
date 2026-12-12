@@ -231,6 +231,16 @@ See [CAPABILITIES.md](CAPABILITIES.md) and [capabilities.json](capabilities.json
 - **Limits:** `rawBytes`: `65,536`; `receiptBytes`: `131,072`; `dataBytes`: `64,512`; `replyBytes`: `65,024`; `headers`: `256`; `sequences`: `1,024`; `scriptWork`: `4,096`; `buildSources` / `buildRecipients`: `64`.
 - **Host responsibilities:** Networking, persistent state storage (CAS + outbox), OS/WebCrypto CSPRNG entropy, authenticated chain anchors/headers, clocks, and key custody remain caller inputs. See [planning/CONSUMER-ARTIFACTS.md](../../planning/CONSUMER-ARTIFACTS.md) and [planning/WALLET-ARCHITECTURE.md](../../planning/WALLET-ARCHITECTURE.md) for the delivery architecture.
 
+### BRC-42 signer boundary
+
+The low-level C and JS packages are trusted signer components. A caller that can import them and access secret material can derive private scalars or sign directly. Isolate the key store, worker transport and raw cryptographic functions from applications. Authenticate the application, authorize its protocol and counterparty, and return only the requested public result. Never sign a transaction or message directly with the master identity key. With the public counterparty `anyone`, a single exposed child scalar and its public tweak reveal the master key. Identify the signing child and confirm separation before accepting funds.
+
+Pass well-formed UTF-8 invoice bytes, with explicit length in C. JS also accepts strings and rejects lone surrogates. Embedded NUL is data. The typed Bend signature guard rejects a derived scalar equal to the identity. Hosts using the lower-level signing primitives must enforce separation themselves.
+
+### BRC-100 listing
+
+The typed engine and JS listOutputs helper default to ten results. C query packets always carry a limit and offset. Encode 10 and 0 when omitted by the application. The typed listActions engine expects the host to supply ActionHistory for each row, including full stored details. It projects optional fields according to the request. The lower-level wallet bridge offers listOutputs only.
+
 ### BRC-43 key IDs and restore compatibility
 
 Use `bendbsv_brc43_derive_bytes` or `bendbsv_session_brc43_derive_bytes` for explicit UTF-8 lengths including embedded NUL. The C string APIs stop at the first NUL. JS callers supply well-formed Unicode. Keep the original key ID unchanged, including case, spaces and composition. Only the protocol name is normalized.

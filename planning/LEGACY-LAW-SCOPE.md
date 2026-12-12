@@ -394,3 +394,9 @@ stub outcome assertions. The triage inventory recomputes these numbers.
 | 2026-12-12 | bsv-av1e | `bsv_av1e_brc100_deferred` | ADDED | BRC-100 a deferred branch selects a signable payload without completed transaction fields. Payload validation is separate. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
 | 2026-12-12 | bsv-av1e | `bsv_av1e_brc100_exclusive` | ADDED | BRC-100 a pending result cannot include an already completed TXID. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
 | 2026-12-12 | bsv-av1e | `bsv_av1e_brc42_invalid_octet` | ADDED | BRC-42 local representation rule. A leading non-byte 256 cannot be accepted for any keys or invoice suffix. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_av1e_brc100_default_page` | ADDED | BRC-100 listActions and listOutputs default to ten rows. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_av1e_brc100_explicit_page` | ADDED | BRC-100 preserve an explicit page limit after validation. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_av1e_brc100_hidden_script` | ADDED | BRC-100 an unrequested history script is absent for every stored value. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_av1e_brc100_description_short` | ADDED | BRC-100 four multibyte characters cannot meet the five-character minimum. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_av1e_brc42_identity_denied` | ADDED | BRC-42 once identity equality is detected, reject signing without state change or events. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |
+| 2026-12-12 | bsv-av1e | `bsv_av1e_brc43_scope_congruence` | ADDED | BRC-43 equal normalization results give identical protocol scope with level and counterparty fixed. | [Statement](../LAWS.bend) and [proof](../PROOF.bend) |

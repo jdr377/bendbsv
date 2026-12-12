@@ -427,10 +427,15 @@ def op_brc42.sel(m0: Bool, m1: Bool, priv: +List<U32>, pub_sec: +List<U32>, invo
     case _ _:
       [1]
 
+def op_brc42.text(valid: Bool, +mode: U32, priv: +List<U32>, pub_sec: +List<U32>, invoice: +List<U32>) -> +List<U32>:
+  match valid:
+    case False{}: [1]
+    case True{}: op_brc42.sel(U32.is_eq(mode, 0), U32.is_eq(mode, 1), priv, pub_sec, invoice)
+
 def op_brc42(args: +List<+List<U32>>) -> +List<U32>:
   match args:
-    case [[+mode], priv, pub_sec, invoice]:
-      op_brc42.sel(U32.is_eq(mode, 0), U32.is_eq(mode, 1), priv, pub_sec, invoice)
+    case [[+mode], priv, pub_sec, +invoice]:
+      op_brc42.text(Common.utf8_validate(invoice), mode, priv, pub_sec, invoice)
     case _:
       [1]
 

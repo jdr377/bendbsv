@@ -11279,3 +11279,22 @@ def Laws.bsv_av1e_brc42_invalid_octet(priv, pub, tail):
   match tail:
     case Nil{}: {==}
     case h <> t: {==}
+
+def Laws.bsv_av1e_brc100_default_page():
+  {==}
+
+def Laws.bsv_av1e_brc100_explicit_page(n):
+  {==}
+
+def Laws.bsv_av1e_brc100_hidden_script(script):
+  {==}
+
+def Laws.bsv_av1e_brc100_description_short():
+  {==}
+
+def Laws.bsv_av1e_brc42_identity_denied(child, digest, st):
+  {==}
+
+def Laws.bsv_av1e_brc43_scope_congruence(a, b, level, peer, fallback, same):
+  %same : {Interface100.policy_crypto(Interface100.WalletProtocol{level, a}, peer, fallback) == Interface100.policy_protocol(level, Interface100.policy_peer(peer, fallback), _) : Interface100.RequestScope}
+  {==}

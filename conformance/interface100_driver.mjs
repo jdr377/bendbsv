@@ -182,6 +182,11 @@ const buildActionRows = (rows) => cons((rows || []).map((r) => ({
   satoshis: u64(r.satoshis),
   created_at_s: u64(r.created_at_s ?? 1000),
   status: { $: r.status || 'ActionCompleted' },
+  history: {
+    $: 'ActionHistory', outgoing: r.outgoing, description: r.description,
+    version: r.version, lock_time: r.lock_time,
+    inputs: cons(r.inputs || []), outputs: cons(r.outputs || []),
+  },
 })))
 
 const buildPerm = (p) => {
@@ -249,6 +254,48 @@ const formatEngineResp = (resp) => {
 const handleEngineCall = (fx) => {
   const ctx = buildEngineCtx(fx.ctx || {})
   const req = convert(fx.input)
+  const some = value => ({ $: 'Some', value })
+  const yes = some(true)
+  const run = (context, args) => lib.execute_engine(buildEngineCtx(context), { ...req, args }).response
+  if (fx.id === 'engine-queries-list-outputs-spendable-only') {
+    const output_rows = Array.from({ length: 11 }, (_, vout) => ({ ...fx.ctx.output_rows[0], vout }))
+    const page = run({ output_rows }, req.args).result
+    if (u64ToBigInt(page.totalOutputs) !== 11n || uncons(page.outputs).length !== 10)
+      throw Error('output limit or total')
+  }
+  if (fx.id === 'engine-queries-list-actions-filtered') {
+    const first = fx.ctx.action_rows[0]
+    const rows = Array.from({ length: 11 }, (_, i) => ({
+      ...first, txid_hex: (i + 1).toString(16).padStart(64, '0'),
+      inputs: [{ $: 'HistoryInput', sourceOutpoint: first.txid_hex + '.0', sourceSatoshis: u64(5000),
+        sourceLockingScript: some('51'), unlockingScript: some('00'), inputDescription: 'input source', sequenceNumber: 42 }],
+      outputs: [{ $: 'HistoryOutput', satoshis: u64(4500), lockingScript: some('52'), spendable: true,
+        customInstructions: { $: 'None' }, tags: cons(['tag']), outputIndex: 0, outputDescription: 'payment output', basket: 'savings' }],
+    }))
+    const select = opts => run({ action_rows: rows }, { ...req.args, ...opts })
+    const page = select({}).result
+    const acts = uncons(page.actions)
+    if (page.totalActions !== 11 || acts.length !== 10 || acts.some(a =>
+      !a.isOutgoing || a.description !== 'Payment to merchant' || a.version !== 2 || a.lockTime !== 37 ||
+      a.labels.$ !== 'None' || a.inputs.$ !== 'None' || a.outputs.$ !== 'None')) throw Error('history projection')
+    const details = { offset: some(10), includeInputs: yes, includeOutputs: yes, includeLabels: yes }
+    const second = select(details).result
+    const [last] = uncons(second.actions)
+    if (second.totalActions !== 11 || uncons(second.actions).length !== 1 || acts.some(a => a.txid === last.txid) ||
+        uncons(last.labels.value)[0] !== 'pay' || uncons(last.inputs.value)[0].sourceLockingScript.$ !== 'None' ||
+        uncons(last.inputs.value)[0].unlockingScript.$ !== 'None' || uncons(last.outputs.value)[0].lockingScript.$ !== 'None')
+      throw Error('history offset or detail visibility')
+    const [full] = uncons(select({ ...details, includeInputSourceLockingScripts: yes,
+      includeInputUnlockingScripts: yes, includeOutputLockingScripts: yes }).result.actions)
+    if (uncons(full.inputs.value)[0].sourceLockingScript.value !== '51' ||
+        uncons(full.inputs.value)[0].unlockingScript.value !== '00' ||
+        uncons(full.outputs.value)[0].lockingScript.value !== '52') throw Error('requested history scripts')
+    rows[0].description = 'é'.repeat(4)
+    if (select({}).$ !== 'RespError') throw Error('short history description accepted')
+    for (const n of [4, 5, 2000, 2001]) {
+      if (lib.action_description_ok('é'.repeat(n)) !== (n === 5 || n === 2000)) throw Error('description bound ' + n)
+    }
+  }
   const outcome = lib['execute_engine'](ctx, req)
   if (fx.check_response_valid) {
     const vr = lib['validate_response'](outcome.response)
@@ -318,6 +365,14 @@ const handleBrc3Roundtrip = (fx) => {
   if (signOut.response.$ !== 'RespCreateSignature') return `sign-${formatEngineResp(signOut.response)}`
   if (lib['validate_response'](signOut.response).$ !== 'Done') return 'sign-resp-invalid'
   const sigBytes = uncons(signOut.response.result.signature)
+  if (Object.keys(signOut.response.result).sort().join(',') !== '$,signature')
+    throw Error('unexpected signer response fields')
+  const identity = hexToCons(alice_priv_hex)
+  const blocked = lib['exec_create_sig.key'](identity,
+    { $: 'Done', value: { $: 'ChildPrivate', scalar_bytes: identity } }, hexToCons('00'.repeat(32)), ctxAlice.action_state)
+  if (blocked.response.$ !== 'RespError' || formatEngineResp(blocked.response) !== 'error:ERR_IDENTITY_SIGNING' ||
+      uncons(blocked.events).length || JSON.stringify(blocked.action_state) !== JSON.stringify(ctxAlice.action_state))
+    throw Error('direct identity signing guard')
 
   const verifierCtx = mode === 'bob' || mode === 'bob-tamper' ? ctxBob : ctxAlice
   const cpPubHex = mode === 'bob' || mode === 'bob-tamper' ? alice_pub_hex : bob_pub_hex

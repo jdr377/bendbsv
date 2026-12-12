@@ -431,6 +431,7 @@ export function ecdsaVerify(digest, derSig, pubSec, options = {}) {
 }
 
 export function brc42DerivePrivate(priv, counterpartyPubSec, invoice) {
+  if (typeof invoice === 'string' && /[\uD800-\uDFFF]/u.test(invoice)) return failed(1);
   const inv = typeof invoice === 'string' ? utf8Enc.encode(invoice) : invoice;
   if (!isBytes(priv, 32) || !isPubSec(counterpartyPubSec) || !isBytes(inv)) return failed(1);
   if (inv.length > limits.dataBytes) return failed(17);
@@ -439,6 +440,7 @@ export function brc42DerivePrivate(priv, counterpartyPubSec, invoice) {
 }
 
 export function brc42DerivePublic(priv, counterpartyPubSec, invoice) {
+  if (typeof invoice === 'string' && /[\uD800-\uDFFF]/u.test(invoice)) return failed(1);
   const inv = typeof invoice === 'string' ? utf8Enc.encode(invoice) : invoice;
   if (!isBytes(priv, 32) || !isPubSec(counterpartyPubSec) || !isBytes(inv)) return failed(1);
   if (inv.length > limits.dataBytes) return failed(17);

@@ -830,6 +830,15 @@ def utf8_byte_len_m(+m: Maybe<&2, Nat>, +min_b: Nat, +max_b: Nat) -> Bool:
 def utf8_byte_len_ok(+s: String, +min_b: Nat, +max_b: Nat) -> Bool:
   utf8_byte_len_m(utf8_byte_len(s), min_b, max_b)
 
+# BRC-100 ActionDescriptionString5to2000Characters counts Unicode scalars.
+def action_description_ok(+s: String) -> Bool:
+  nat_between_m(list_len_u32(codepoints(s)), 5n, 2000n) && utf8_byte_len_ok(s, 5n, 8000n)
+
+def page_limit(n: Maybe<&2, U32>) -> U32:
+  match n:
+    case None{}: 10
+    case Some{v}: v
+
 def str_len_in(+s: String, +min_b: Nat, +max_b: Nat) -> Bool:
   utf8_byte_len_ok(s, min_b, max_b)
 
@@ -1810,7 +1819,7 @@ def exactly_one_of(+a: Bool, +b: Bool) -> Bool:
   ((a && notb(b)) || (notb(a) && b))
 
 def action_input_checked(+outpoint: String, +inputDescription: String, +us: Maybe<&2, String>, +usl: Maybe<&2, U32>, +seq: Maybe<&2, U32>) -> Bool:
-  (outpoint_in(outpoint) && utf8_byte_len_ok(inputDescription, 5n, 2000n) && (has_some_s(us) || has_some_u32(usl)) && unlocking_len_consistent(us, usl) && opt_hex_in(us, 0n, 1000000000n) && opt_u32_bool(usl, 0, 4294967295) && opt_u32_bool(seq, 0, 4294967295))
+  (outpoint_in(outpoint) && action_description_ok(inputDescription) && (has_some_s(us) || has_some_u32(usl)) && unlocking_len_consistent(us, usl) && opt_hex_in(us, 0n, 1000000000n) && opt_u32_bool(usl, 0, 4294967295) && opt_u32_bool(seq, 0, 4294967295))
 
 def action_input_ok(+i: CreateActionInput) -> Bool:
   match i:
@@ -1818,7 +1827,7 @@ def action_input_ok(+i: CreateActionInput) -> Bool:
       action_input_checked(outpoint, inputDescription, unlockingScript, unlockingScriptLength, sequenceNumber)
 
 def action_output_checked(+lockingScript: String, +satoshis: U64.U64, +outputDescription: String, +basket: Maybe<&2, String>, +custom: Maybe<&2, String>, +tags: Maybe<&2, +List<String>>) -> Bool:
-  (hex_str_in(lockingScript, 0n, 1000000000n) && satoshis_in(satoshis) && utf8_byte_len_ok(outputDescription, 5n, 2000n) && opt_basket_in(basket) && opt_str_len_in(custom, 0n, 1073741824n) && opt_str_list_in(tags))
+  (hex_str_in(lockingScript, 0n, 1000000000n) && satoshis_in(satoshis) && action_description_ok(outputDescription) && opt_basket_in(basket) && opt_str_len_in(custom, 0n, 1073741824n) && opt_str_list_in(tags))
 
 def action_output_ok(+o: CreateActionOutput) -> Bool:
   match o:
@@ -2092,7 +2101,7 @@ def basket_or_empty(+basket: String) -> Bool:
   (str_eq(basket, SNil{}, True{}) || basket_in(basket))
 
 def wallet_action_input_checked(+sourceOutpoint: String, +sourceSatoshis: U64.U64, +sourceLockingScript: Maybe<&2, String>, +unlockingScript: Maybe<&2, String>, +inputDescription: String, sequenceNumber: U32) -> Bool:
-  (outpoint_in(sourceOutpoint) && satoshis_in(sourceSatoshis) && opt_hex_in(sourceLockingScript, 0n, 1000000000n) && opt_hex_in(unlockingScript, 0n, 1000000000n) && utf8_byte_len_ok(inputDescription, 0n, 2000n))
+  (outpoint_in(sourceOutpoint) && satoshis_in(sourceSatoshis) && opt_hex_in(sourceLockingScript, 0n, 1000000000n) && opt_hex_in(unlockingScript, 0n, 1000000000n) && action_description_ok(inputDescription))
 
 def wallet_action_input_ok(+i: WalletActionInput) -> Bool:
   match i:
@@ -2100,7 +2109,7 @@ def wallet_action_input_ok(+i: WalletActionInput) -> Bool:
       wallet_action_input_checked(sourceOutpoint, sourceSatoshis, sourceLockingScript, unlockingScript, inputDescription, sequenceNumber)
 
 def wallet_action_output_checked(+satoshis: U64.U64, +lockingScript: Maybe<&2, String>, spendable: Bool, +customInstructions: Maybe<&2, String>, +tags: +List<String>, outputIndex: U32, +outputDescription: String, +basket: String) -> Bool:
-  (satoshis_in(satoshis) && opt_hex_in(lockingScript, 0n, 1000000000n) && opt_str_len_in(customInstructions, 0n, 1073741824n) && str_list_in(tags) && utf8_byte_len_ok(outputDescription, 0n, 2000n) && basket_or_empty(basket))
+  (satoshis_in(satoshis) && opt_hex_in(lockingScript, 0n, 1000000000n) && opt_str_len_in(customInstructions, 0n, 1073741824n) && str_list_in(tags) && action_description_ok(outputDescription) && basket_or_empty(basket))
 
 def wallet_action_output_ok(+o: WalletActionOutput) -> Bool:
   match o:
@@ -2140,7 +2149,7 @@ def opt_wallet_action_output_list_ok(+v: Maybe<&2, +List<WalletActionOutput>>) -
       wallet_action_output_list_ok(xs)
 
 def wallet_action_checked(+txid: String, +satoshis: U64.U64, status: Methods.ActionStatus, isOutgoing: Bool, +description: String, +labels: Maybe<&2, +List<String>>, version: U32, lockTime: U32, +inputs: Maybe<&2, +List<WalletActionInput>>, +outputs: Maybe<&2, +List<WalletActionOutput>>) -> Bool:
-  (txid_hex_in(txid) && satoshis_in(satoshis) && utf8_byte_len_ok(description, 0n, 2000n) && opt_str_list_in(labels) && opt_wallet_action_input_list_ok(inputs) && opt_wallet_action_output_list_ok(outputs))
+  (txid_hex_in(txid) && satoshis_in(satoshis) && action_description_ok(description) && opt_str_list_in(labels) && opt_wallet_action_input_list_ok(inputs) && opt_wallet_action_output_list_ok(outputs))
 
 def wallet_action_ok(+a: WalletAction) -> Bool:
   match a:
@@ -2276,7 +2285,7 @@ def internalize_output_list_ok(+xs: +List<InternalizeOutput>) -> Bool:
       (internalize_output_ok(h) && internalize_output_list_ok(t))
 
 def internalize_action_ok(+tx: +List<U32>, +outputs: +List<InternalizeOutput>, +description: String, +labels: Maybe<&2, +List<String>>, +seekPermission: Maybe<&2, Bool>) -> Bool:
-  (atomic_bool(tx) && at_least_one(outputs) && internalize_output_list_ok(outputs) && utf8_byte_len_ok(description, 5n, 2000n) && opt_labels_ok(labels) && opt_bool_ok(seekPermission))
+  (atomic_bool(tx) && at_least_one(outputs) && internalize_output_list_ok(outputs) && action_description_ok(description) && opt_labels_ok(labels) && opt_bool_ok(seekPermission))
 
 def validate_internalize_action_args(+args: InternalizeActionArgs) -> Result<&2, &2, Common.Diagnostic, Methods.Method>:
   match args:
@@ -2555,7 +2564,7 @@ def opt_action_options_ok(+v: Maybe<&2, CreateActionOptions>) -> Bool:
       action_options_ok(o)
 
 def create_action_ok(+description: String, +inputBEEF: Maybe<&2, +List<U32>>, +inputs: Maybe<&2, +List<CreateActionInput>>, +outputs: Maybe<&2, +List<CreateActionOutput>>, +lockTime: Maybe<&2, U32>, +version: Maybe<&2, U32>, +labels: Maybe<&2, +List<String>>, +options: Maybe<&2, CreateActionOptions>) -> Bool:
-  (utf8_byte_len_ok(description, 5n, 2000n) && opt_beef_v2_ok(inputBEEF) && opt_action_inputs_ok(inputs) && opt_action_outputs_ok(outputs) && opt_u32_bool(lockTime, 0, 4294967295) && opt_u32_bool(version, 0, 4294967295) && opt_str_list_in(labels) && opt_action_options_ok(options))
+  (action_description_ok(description) && opt_beef_v2_ok(inputBEEF) && opt_action_inputs_ok(inputs) && opt_action_outputs_ok(outputs) && opt_u32_bool(lockTime, 0, 4294967295) && opt_u32_bool(version, 0, 4294967295) && opt_str_list_in(labels) && opt_action_options_ok(options))
 
 def validate_create_action_args(+args: CreateActionArgs) -> Result<&2, &2, Common.Diagnostic, Methods.Method>:
   match args:
@@ -3626,7 +3635,14 @@ def exec_create_sig.signed(r: Result<&2, &2, EcdsaLimb.EcdsaSignError, EcdsaLimb
     case Done{EcdsaLimb.EcdsaSignature{r_bs, s_bs}}:
       exec_create_sig.scalars(Scalar.secret_from_bytes(r_bs), Scalar.secret_from_bytes(s_bs), st)
 
-def exec_create_sig.key(r: Result<&2, &2, Common.Diagnostic, Brc43.DerivationResult>, +digest: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
+# BRC-42 containment. Even a degenerate zero tweak must never turn a
+# protocol signature request into direct use of the wallet identity.
+def exec_create_sig.guard(identity: Bool, child: +List<U32>, digest: +List<U32>, st: Actions100.WalletState) -> EngineOutcome:
+  match identity:
+    case True{}: engine_err(st, "ERR_IDENTITY_SIGNING", "direct identity signing forbidden")
+    case False{}: exec_create_sig.signed(EcdsaLimb.ecdsa_sign(digest, child, True{}), st)
+
+def exec_create_sig.key(master: +List<U32>, r: Result<&2, &2, Common.Diagnostic, Brc43.DerivationResult>, +digest: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
   match r:
     case Fail{_}:
       engine_err(st, "ERR_KEY_DERIVATION", "failed to derive BRC-3 signing private key")
@@ -3634,15 +3650,15 @@ def exec_create_sig.key(r: Result<&2, &2, Common.Diagnostic, Brc43.DerivationRes
       engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids application signing in this namespace")
     case Done{Brc43.ChildPublic{_}}:
       engine_err(st, "ERR_KEY_DERIVATION", "unexpected public key derivation result")
-    case Done{Brc43.ChildPrivate{cpriv}}:
-      exec_create_sig.signed(EcdsaLimb.ecdsa_sign(digest, cpriv, True{}), st)
+    case Done{Brc43.ChildPrivate{+cpriv}}:
+      exec_create_sig.guard(Actions100.bytes_eq(master, cpriv), cpriv, digest, st)
 
 def exec_create_sig.inv(inv_res: Result<&2, &2, Common.Diagnostic, Brc43.Invoice43>, +priv: +List<U32>, +cp: Brc43.Counterparty, +digest: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
   match inv_res:
     case Fail{_}:
       engine_err(st, "ERR_INVALID_PROTOCOL", "invalid BRC-43 protocolID or keyID")
     case Done{inv}:
-      exec_create_sig.key(Brc43.derive_child(priv, inv, cp, Brc43.Private{}), digest, st)
+      exec_create_sig.key(priv, Brc43.derive_child(priv, inv, cp, Brc43.Private{}), digest, st)
 
 def exec_create_signature(+args: CreateSignatureArgs, +priv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
   match args:
@@ -4116,17 +4132,58 @@ def map_output_rows(+rows: +List<WQ.OutputRow>) -> +List<WalletOutput>:
     case h <> t:
       Con{map_output_row(h), map_output_rows(t)}
 
-def map_action_row(+r: WQ.ActionRow) -> WalletAction:
-  match r:
-    case WQ.ActionRow{id_bs, _, sats, _, status}:
-      WalletAction{bytes_to_hex(id_bs), sats, status, False{}, SNil{}, None{}, 1, 0, None{}, None{}}
+# History comes from the host. Only project requested fields, and reject
+# malformed projected rows before returning a successful response.
+type HistoryFields is Data:
+  HistoryFields{labels: Bool, inputs: Bool, source: Bool, unlock: Bool, outputs: Bool, lock: Bool}
 
-def map_action_rows(+rows: +List<WQ.ActionRow>) -> +List<WalletAction>:
+def history_script(show: Bool, script: Maybe<&2, String>) -> Maybe<&2, String>:
+  match show:
+    case True{}: script
+    case False{}: None{}
+
+def history_inputs(rows: +List<WQ.HistoryInput>, +source: Bool, +unlock: Bool) -> +List<WalletActionInput>:
   match rows:
-    case Nil{}:
-      Nil{}
+    case Nil{}: Nil{}
+    case WQ.HistoryInput{pt, sats, lock, sig, desc, seq} <> t:
+      Con{WalletActionInput{pt, sats, history_script(source, lock), history_script(unlock, sig), desc, seq}, history_inputs(t, source, unlock)}
+
+def selected_inputs(show: Bool, rows: +List<WQ.HistoryInput>, source: Bool, unlock: Bool) -> Maybe<&2, +List<WalletActionInput>>:
+  match show:
+    case False{}: None{}
+    case True{}: Some{history_inputs(rows, source, unlock)}
+
+def history_outputs(rows: +List<WQ.HistoryOutput>, +lock: Bool) -> +List<WalletActionOutput>:
+  match rows:
+    case Nil{}: Nil{}
+    case WQ.HistoryOutput{sats, script, spend, custom, tags, idx, desc, basket} <> t:
+      Con{WalletActionOutput{sats, history_script(lock, script), spend, custom, tags, idx, desc, basket}, history_outputs(t, lock)}
+
+def selected_outputs(show: Bool, rows: +List<WQ.HistoryOutput>, lock: Bool) -> Maybe<&2, +List<WalletActionOutput>>:
+  match show:
+    case False{}: None{}
+    case True{}: Some{history_outputs(rows, lock)}
+
+def history_labels(xs: +List<+List<U32>>) -> +List<String>:
+  match xs:
+    case Nil{}: Nil{}
     case h <> t:
-      Con{map_action_row(h), map_action_rows(t)}
+      Con{codepoints_to_string(decode_hex_or_empty(Common.utf8_decode(h))), history_labels(t)}
+
+def selected_labels(show: Bool, xs: +List<+List<U32>>) -> Maybe<&2, +List<String>>:
+  match show:
+    case False{}: None{}
+    case True{}: Some{history_labels(xs)}
+
+def map_action_row(r: WQ.ActionRow, fields: HistoryFields) -> WalletAction:
+  match r fields:
+    case WQ.ActionRow{id_bs, labels, sats, _, status, WQ.ActionHistory{outgoing, desc, version, lt, ins, outs}} HistoryFields{l, i, src, sig, o, lock}:
+      WalletAction{bytes_to_hex(id_bs), sats, status, outgoing, desc, selected_labels(l, labels), version, lt, selected_inputs(i, ins, src, sig), selected_outputs(o, outs, lock)}
+
+def map_action_rows(rows: +List<WQ.ActionRow>, +fields: HistoryFields) -> +List<WalletAction>:
+  match rows:
+    case Nil{}: Nil{}
+    case h <> t: Con{map_action_row(h, fields), map_action_rows(t, fields)}
 
 def opt_tags_filter(+opt: Maybe<&2, +List<String>>) -> Maybe<&2, +List<+List<U32>>>:
   match opt:
@@ -4153,7 +4210,7 @@ def exec_list_outputs(+args: ListOutputsArgs, +rows: +List<WQ.OutputRow>, +perm:
         WQ.query_100_outputs(
           WQ.Query100{
             WQ.OutFilter{Some{str_to_utf8(basket)}, opt_tags_filter(tags), map_tag_mode(tag_mode), None{}, None{}},
-            opt_u32_or(limit, 10000),
+            page_limit(limit),
             list_offset_u32(offset),
             perm
           },
@@ -4167,10 +4224,18 @@ def labels_to_opt_filter(+xs: +List<String>) -> Maybe<&2, +List<+List<U32>>>:
     case _ <> _:
       Some{str_list_to_utf8(xs)}
 
-def exec_list_actions.res(out: WQ.ActionOutcome, +st: Actions100.WalletState) -> EngineOutcome:
+def history_result(st: Actions100.WalletState, r: ListActionsResult, valid: Bool) -> EngineOutcome:
+  match valid:
+    case False{}: engine_err(st, "ERR_INVALID_HISTORY", "invalid stored action details")
+    case True{}: engine_ok(st, RespListActions{r}, Nil{})
+
+def checked_history(st: Actions100.WalletState, +r: ListActionsResult) -> EngineOutcome:
+  history_result(st, r, list_actions_result_ok(r))
+
+def exec_list_actions.res(fields: HistoryFields, out: WQ.ActionOutcome, +st: Actions100.WalletState) -> EngineOutcome:
   match out:
     case WQ.OutcomeOkA{rows, total, _}:
-      engine_ok(st, RespListActions{ListActionsResult{U32.from_nat(total), map_action_rows(rows)}}, Nil{})
+      checked_history(st, ListActionsResult{U32.from_nat(total), map_action_rows(rows, fields)})
     case WQ.QueryDeniedA{_}:
       engine_err(st, "ERR_PERMISSION_DENIED", "listActions denied by wallet permission decision")
     case WQ.QueryErrorA{_}:
@@ -4178,12 +4243,13 @@ def exec_list_actions.res(out: WQ.ActionOutcome, +st: Actions100.WalletState) ->
 
 def exec_list_actions(+args: ListActionsArgs, +rows: +List<WQ.ActionRow>, +perm: WP.WalletDecision, +st: Actions100.WalletState) -> EngineOutcome:
   match args:
-    case ListActionsArgs{+labels, +lmode, _, _, _, _, _, _, +limit, +offset, _}:
+    case ListActionsArgs{+labels, +lmode, l, i, src, sig, o, lock, +limit, +offset, _}:
       exec_list_actions.res(
+        HistoryFields{bool_is_true(l), bool_is_true(i), bool_is_true(src), bool_is_true(sig), bool_is_true(o), bool_is_true(lock)},
         WQ.query_100_actions(
           WQ.QueryA100{
             WQ.ActFilter{labels_to_opt_filter(labels), map_label_mode(lmode), None{}, None{}, None{}},
-            opt_u32_or(limit, 10000),
+            page_limit(limit),
             opt_u32_or(offset, 0),
             perm
           },

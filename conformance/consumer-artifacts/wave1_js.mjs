@@ -62,7 +62,16 @@ assert.equal(childPubAlice.status, 'ok');
 const childPubBob = consumer.publicKeyFromPrivate(childPriv.privateKey);
 assert.equal(childPubBob.status, 'ok');
 assert.equal(toHex(childPubAlice.publicKey), toHex(childPubBob.publicKey));
-console.log('brc42_priv', toHex(childPriv.privateKey));
+// Independent affine oracle in generate_engine_fixtures.py, scalars 1 and 2.
+const bilateral = consumer.brc42DerivePublic(priv1, pub2.publicKey, 'é\0a');
+const local = consumer.brc42DerivePrivate(priv2, pub1.publicKey, Uint8Array.of(195, 169, 0, 97));
+assert.equal(toHex(bilateral.publicKey), '03905700940f78447d53c1494c33d4033d85ec173fbd1ed280f3c18e461ac6c83d');
+assert.equal(toHex(consumer.publicKeyFromPrivate(local.privateKey).publicKey), toHex(bilateral.publicKey));
+for (const bad of [Uint8Array.of(192, 128), '\ud800']) {
+  assert.equal(consumer.brc42DerivePublic(priv1, pub2.publicKey, bad).status, 'bad-argument');
+  assert.equal(consumer.brc42DerivePrivate(priv2, pub1.publicKey, bad).status, 'bad-argument');
+}
+console.log('brc42_utf8_pub', toHex(bilateral.publicKey));
 console.log('brc42_pub', toHex(childPubAlice.publicKey));
 assert.equal(consumer.brc42DerivePublic(priv1, new Uint8Array(33), '2-test-1').status, 'crypto-invalid');
 

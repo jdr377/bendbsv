@@ -162,8 +162,17 @@ type TagMode is Data:
 type OutputRow is Data:
   OutputRow{outpoint_txid: +List<U32>, out_index: U32, basket: +List<U32>, tags: +List<+List<U32>>, satoshis: U64.U64, spendable: Bool, created_at_s: U64.U64}
 
+type HistoryInput is Data:
+  HistoryInput{sourceOutpoint: String, sourceSatoshis: U64.U64, +sourceLockingScript: Maybe<&2, String>, +unlockingScript: Maybe<&2, String>, inputDescription: String, sequenceNumber: U32}
+
+type HistoryOutput is Data:
+  HistoryOutput{satoshis: U64.U64, +lockingScript: Maybe<&2, String>, spendable: Bool, +customInstructions: Maybe<&2, String>, +tags: +List<String>, outputIndex: U32, outputDescription: String, basket: String}
+
+type ActionHistory is Data:
+  ActionHistory{outgoing: Bool, description: String, version: U32, lock_time: U32, inputs: +List<HistoryInput>, outputs: +List<HistoryOutput>}
+
 type ActionRow is Data:
-  ActionRow{id: +List<U32>, labels: +List<+List<U32>>, satoshis: U64.U64, created_at_s: U64.U64, status: Methods.ActionStatus}
+  ActionRow{id: +List<U32>, labels: +List<+List<U32>>, satoshis: U64.U64, created_at_s: U64.U64, status: Methods.ActionStatus, history: ActionHistory}
 
 type OutputFilter is Data:
   OutFilter{basket: Maybe<&2, +List<U32>>, tags: Maybe<&2, +List<+List<U32>>>, mode: TagMode, min_time: Maybe<&2, U64.U64>, max_time: Maybe<&2, U64.U64>}
@@ -324,17 +333,17 @@ def outcome_rows_spendable(+o: QueryOutcome) -> Bool:
 
 def action_labels_of(+row: ActionRow) -> +List<+List<U32>>:
   match row:
-    case ActionRow{_, labels, _, _, _}:
+    case ActionRow{_, labels, _, _, _, _}:
       labels
 
 def action_time_of(+row: ActionRow) -> U64.U64:
   match row:
-    case ActionRow{_, _, _, t, _}:
+    case ActionRow{_, _, _, t, _, _}:
       t
 
 def action_status_of(+row: ActionRow) -> Methods.ActionStatus:
   match row:
-    case ActionRow{_, _, _, _, s}:
+    case ActionRow{_, _, _, _, s, _}:
       s
 
 def balance_prefix() -> +List<U32>:
@@ -376,7 +385,7 @@ def output_satoshis_of(+h: OutputRow) -> U64.U64:
 
 def action_satoshis_of(+h: ActionRow) -> U64.U64:
   match h:
-    case ActionRow{_, _, amount, _, _}:
+    case ActionRow{_, _, amount, _, _, _}:
       amount
 
 def answer_balance(+satoshis: U64.U64, ovf: Bool) -> QueryOutcome:

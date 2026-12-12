@@ -78,23 +78,55 @@ int main(int argc, char **argv) {
        key, affine multiplication of (1 + HMAC-SHA256(invoice)) by G. */
     char boundary[801];
     memset(boundary, 'a', sizeof boundary);
-    const char *ids[] = {"\xc3\xa9", "e\xcc\x81", "a\0b", boundary};
-    const size_t sizes[] = {2, 3, 3, 800};
+    const char *ids[] = {"\xc3\xa9", "e\xcc\x81", "a\0b", boundary, boundary};
+    const size_t sizes[] = {2, 3, 3, 799, 800};
     const char *expected[] = {
         "0355b39606a283754e600b0dfbd315e38ec788dc1131f524ece61b21c6a17c2fcc",
         "03a37033cd741a31f0ded23b031c5e31dd77c2f695fa2b8495464c94ed08eeb91b",
         "03517ba0fb9c240624d4663ad29c5e65280f1bee95e290b509c75bb116e076ff02",
+        "027e39c351a268a0f83950b6a6731f8e5fc91d7b5bd95ee531283dc5af08d0736f",
         "03aa8b2b5693ed8ba1fae1fa027317fb35f6e7cc65369789d4f0fd7f28a70d4bd5"
     };
     uint8_t target[33], observed[33];
     size_t written;
-    for (size_t i = 0; i < 4; ++i) {
+    for (size_t i = 0; i < sizeof sizes / sizeof sizes[0]; ++i) {
         REQ(from_hex(expected[i], target, sizeof target) == 33);
         REQ(bendbsv_brc43_derive_bytes(w2, 2, "  Payments ", ids[i], sizes[i], BENDBSV_CP_SELF,
             NULL, 0, 0, 0, priv1, observed, 33, &written) == BENDBSV_OK);
         REQ(written == 33 && memcmp(target, observed, 33) == 0);
         print_hex("invoice_utf8", observed, 33);
     }
+    /* Normalized protocol lengths and the exact BRC-72 prefix. */
+    char protocol[432];
+    strcpy(protocol, "abcde");
+    REQ(bendbsv_brc43_derive(w2, 2, protocol, "A-a", BENDBSV_CP_SELF, NULL, 0, 0, 0, priv1, observed, 33, &written) == BENDBSV_OK);
+    REQ(from_hex("03ec4c477454b7c3733fe7f235aee577bc23874641e116d70001350f995da3a71f", target, 33) == 33 && written == 33 && !memcmp(target, observed, 33));
+    strcpy(protocol, "abcd");
+    REQ(bendbsv_brc43_derive(w2, 2, protocol, "A-a", BENDBSV_CP_SELF, NULL, 0, 0, 0, priv1, observed, 33, &written) != BENDBSV_OK);
+    memset(protocol, 'a', 400);
+    protocol[400] = 0;
+    REQ(bendbsv_brc43_derive(w2, 2, protocol, "A-a", BENDBSV_CP_SELF, NULL, 0, 0, 0, priv1, observed, 33, &written) == BENDBSV_OK);
+    REQ(from_hex("0360cbc305a2b6379f62788432ffe809a661c2105281555f7178b23495f0f186c9", target, 33) == 33 && written == 33 && !memcmp(target, observed, 33));
+    memset(protocol, 'a', 401);
+    protocol[401] = 0;
+    REQ(bendbsv_brc43_derive(w2, 2, protocol, "A-a", BENDBSV_CP_SELF, NULL, 0, 0, 0, priv1, observed, 33, &written) != BENDBSV_OK);
+    memset(protocol, 'b', 430);
+    memcpy(protocol, "specific linkage revelation ", 28);
+    protocol[430] = 0;
+    REQ(bendbsv_brc43_derive(w2, 2, protocol, "A-a", BENDBSV_CP_SELF, NULL, 0, 0, 0, priv1, observed, 33, &written) == BENDBSV_OK);
+    REQ(from_hex("0392c15ef674a6100d7c680281607c20d329c6ba868464054c0da470e24d537154", target, 33) == 33 && written == 33 && !memcmp(target, observed, 33));
+    memset(protocol, 'b', 431);
+    memcpy(protocol, "specific linkage revelation ", 28);
+    protocol[431] = 0;
+    REQ(bendbsv_brc43_derive(w2, 2, protocol, "A-a", BENDBSV_CP_SELF, NULL, 0, 0, 0, priv1, observed, 33, &written) != BENDBSV_OK);
+    memset(protocol, 'a', 401);
+    memcpy(protocol, "xpecific linkage revelation ", 28);
+    protocol[401] = 0;
+    REQ(bendbsv_brc43_derive(w2, 2, protocol, "A-a", BENDBSV_CP_SELF, NULL, 0, 0, 0, priv1, observed, 33, &written) != BENDBSV_OK);
+    strcpy(protocol, "abcde protocol");
+    REQ(bendbsv_brc43_derive(w2, 2, protocol, "A-a", BENDBSV_CP_SELF, NULL, 0, 0, 0, priv1, observed, 33, &written) != BENDBSV_OK);
+    strcpy(protocol, "ab  cd");
+    REQ(bendbsv_brc43_derive(w2, 2, protocol, "A-a", BENDBSV_CP_SELF, NULL, 0, 0, 0, priv1, observed, 33, &written) != BENDBSV_OK);
     REQ(bendbsv_brc43_derive_bytes(w2, 2, "payments", boundary, 801, BENDBSV_CP_SELF,
         NULL, 0, 0, 0, priv1, observed, 33, &written) != BENDBSV_OK);
     REQ(bendbsv_brc43_derive_bytes(w2, 2, "payments", "\xc0\x80", 2, BENDBSV_CP_SELF,
@@ -117,7 +149,7 @@ int main(int argc, char **argv) {
                              priv1, brc43_pub, sizeof brc43_pub, &out_len) == BENDBSV_OK && out_len == 33);
     REQ(bendbsv_public_key_from_private(w1, brc43_priv, brc43_pub_check) == BENDBSV_OK);
     REQ(memcmp(brc43_pub, brc43_pub_check, 33) == 0);
-    print_hex("brc43_pair_priv", brc43_priv, 32);
+    print_hex("brc43_pair_local_pub", brc43_pub_check, 33);
     print_hex("brc43_pair_pub", brc43_pub, 33);
 
     /* BRC-44: BRC-29 payment namespace blocks private export, allows symmetric public derivation */
@@ -442,6 +474,29 @@ int main(int argc, char **argv) {
 
     REQ(bendbsv_wallet_list_outputs(w2, w_q.buf, w_q.pos, resp, sizeof resp, &resp_len) == BENDBSV_OK);
     print_hex("list_out", resp, resp_len);
+
+    /* The C wire requires an explicit limit. Compare with the JS default. */
+    for (unsigned offset = 0; offset <= 10; offset += 10) {
+        writer page = { .pos = 0 };
+        w_u8(&page, 0);
+        w_u8(&page, 0);
+        w_u32(&page, 10);
+        w_u32(&page, offset);
+        w_opt_str(&page, "default");
+        w_u16(&page, 0);
+        w_u16(&page, 11);
+        for (unsigned i = 0; i < 11; ++i) {
+            w_raw(&page, intern_txid, 32);
+            w_u32(&page, i);
+            w_str(&page, "default");
+            w_u16(&page, 0);
+            w_u64(&page, 3000);
+            w_u8(&page, 1);
+            w_u64(&page, 100);
+        }
+        REQ(bendbsv_wallet_list_outputs(w2, page.buf, page.pos, resp, sizeof resp, &resp_len) == BENDBSV_OK);
+        print_hex(offset ? "list_page_10" : "list_page_0", resp, resp_len);
+    }
 
     writer w_q_denied = w_q;
     w_q_denied.buf[0] = 2; /* denied */

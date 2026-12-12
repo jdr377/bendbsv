@@ -15862,3 +15862,38 @@ law bsv_av1e_brc42_invalid_octet:
   for pub: +List<U32>
   for tail: +List<U32>
   {Brc42Limb.brc42_tweak(priv, pub, Con{256, tail}) == Fail{Brc42Limb.BadInvoice{}} : Result<&2, &2, Brc42Limb.Brc42Error, Scalar.Scalar256>}
+
+# BRC-100 listActions and listOutputs default to ten rows.
+law bsv_av1e_brc100_default_page:
+  {Interface100.page_limit(None{}) == 10 : U32}
+
+# BRC-100 preserve an explicit page limit after validation.
+law bsv_av1e_brc100_explicit_page:
+  for n: U32
+  {Interface100.page_limit(Some{n}) == n : U32}
+
+# BRC-100 an unrequested history script is absent for every stored value.
+law bsv_av1e_brc100_hidden_script:
+  for script: Maybe<&2, String>
+  {Interface100.history_script(False{}, script) == None{} : Maybe<&2, String>}
+
+# BRC-100 four multibyte characters cannot meet the five-character minimum.
+law bsv_av1e_brc100_description_short:
+  {Interface100.action_description_ok("éééé") == False{} : Bool}
+
+# BRC-42 once identity equality is detected, reject signing without state change or events.
+law bsv_av1e_brc42_identity_denied:
+  for child: +List<U32>
+  for digest: +List<U32>
+  for st: Actions100.WalletState
+  {Interface100.exec_create_sig.guard(True{}, child, digest, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_IDENTITY_SIGNING", "direct identity signing forbidden", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+# BRC-43 equal normalization results give identical protocol scope with level and counterparty fixed.
+law bsv_av1e_brc43_scope_congruence:
+  for +a: +List<U32>
+  for +b: +List<U32>
+  for +level: U32
+  for +peer: Maybe<&2, Interface100.Counterparty>
+  for +fallback: Perms.Counterparty
+  for same: {Brc43Contract.protocol_utf8(a) == Brc43Contract.protocol_utf8(b) : Result<&2, &2, Common.Diagnostic, Brc43Contract.ProtocolName>}
+  {Interface100.policy_crypto(Interface100.WalletProtocol{level, a}, peer, fallback) == Interface100.policy_crypto(Interface100.WalletProtocol{level, b}, peer, fallback) : Interface100.RequestScope}

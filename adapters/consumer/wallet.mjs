@@ -521,7 +521,7 @@ export function encodeInternalizeSpecs(specs) {
 }
 
 export function encodeListOutputsQuery({
-  permission = 'authorized', tagMode = 'any', limit = 100, offset = 0,
+  permission = 'authorized', tagMode = 'any', limit = 10, offset = 0,
   basket = null, tags = [], rows = [],
 }) {
   const w = new Writer();

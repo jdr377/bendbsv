@@ -56,6 +56,7 @@ for (const [keyId, expected] of [
   ['\u00e9', '0355b39606a283754e600b0dfbd315e38ec788dc1131f524ece61b21c6a17c2fcc'],
   ['e\u0301', '03a37033cd741a31f0ded23b031c5e31dd77c2f695fa2b8495464c94ed08eeb91b'],
   ['a\0b', '03517ba0fb9c240624d4663ad29c5e65280f1bee95e290b509c75bb116e076ff02'],
+  ['a'.repeat(799), '027e39c351a268a0f83950b6a6731f8e5fc91d7b5bd95ee531283dc5af08d0736f'],
   ['a'.repeat(800), '03aa8b2b5693ed8ba1fae1fa027317fb35f6e7cc65369789d4f0fd7f28a70d4bd5'],
 ]) {
   const result = wallet.brc43Derive({ ...invoiceOptions, keyId });
@@ -64,6 +65,16 @@ for (const [keyId, expected] of [
   assert.equal(toHex(consumer.brc42DerivePublic(priv1, pub1, '2-payments-' + keyId).publicKey), expected);
   console.log('invoice_utf8', expected);
 }
+// Normalized protocol boundaries. Key ID stays byte-for-byte unchanged.
+assert.equal(toHex(wallet.brc43Derive({ ...invoiceOptions, protocolName: 'abcde', keyId: 'A-a' }).publicKey), '03ec4c477454b7c3733fe7f235aee577bc23874641e116d70001350f995da3a71f');
+assert.notEqual(wallet.brc43Derive({ ...invoiceOptions, protocolName: 'abcd', keyId: 'A-a' }).status, 'ok');
+assert.equal(toHex(wallet.brc43Derive({ ...invoiceOptions, protocolName: '' + 'a'.repeat(400), keyId: 'A-a' }).publicKey), '0360cbc305a2b6379f62788432ffe809a661c2105281555f7178b23495f0f186c9');
+assert.notEqual(wallet.brc43Derive({ ...invoiceOptions, protocolName: '' + 'a'.repeat(401), keyId: 'A-a' }).status, 'ok');
+assert.equal(toHex(wallet.brc43Derive({ ...invoiceOptions, protocolName: 'specific linkage revelation ' + 'b'.repeat(402), keyId: 'A-a' }).publicKey), '0392c15ef674a6100d7c680281607c20d329c6ba868464054c0da470e24d537154');
+assert.notEqual(wallet.brc43Derive({ ...invoiceOptions, protocolName: 'specific linkage revelation ' + 'b'.repeat(403), keyId: 'A-a' }).status, 'ok');
+assert.notEqual(wallet.brc43Derive({ ...invoiceOptions, protocolName: 'xpecific linkage revelation ' + 'a'.repeat(373), keyId: 'A-a' }).status, 'ok');
+assert.notEqual(wallet.brc43Derive({ ...invoiceOptions, protocolName: 'abcde protocol', keyId: 'A-a' }).status, 'ok');
+assert.notEqual(wallet.brc43Derive({ ...invoiceOptions, protocolName: 'ab  cd', keyId: 'A-a' }).status, 'ok');
 for (const keyId of ['\ud800', 'a'.repeat(801)]) {
   assert.notEqual(wallet.brc43Derive({ ...invoiceOptions, keyId }).status, 'ok');
 }
@@ -94,7 +105,7 @@ const rPairPub = wallet.brc43Derive({
 assert.equal(rPairPriv.status, 'ok');
 assert.equal(rPairPub.status, 'ok');
 assert.equal(toHex(consumer.publicKeyFromPrivate(rPairPriv.privateKey).publicKey), toHex(rPairPub.publicKey));
-console.log('brc43_pair_priv', toHex(rPairPriv.privateKey));
+console.log('brc43_pair_local_pub', toHex(consumer.publicKeyFromPrivate(rPairPriv.privateKey).publicKey));
 console.log('brc43_pair_pub', toHex(rPairPub.publicKey));
 
 /* BRC-44: BRC-29 payment namespace blocks private export, allows symmetric public derivation */
@@ -321,6 +332,13 @@ assert.equal(listed.status, 'ok');
 assert.equal(listed.total, 1);
 assert.equal(listed.satoshis, 3000n);
 console.log('list_out', toHex(encodeListResult(listed)));
+const eleven = Array.from({ length: 11 }, (_, vout) => ({ ...rows[0], vout }));
+for (const offset of [0, 10]) {
+  const page = wallet.listOutputs({ permission: 'authorized', basket: 'default', rows: eleven, offset });
+  assert.equal(page.total, 11);
+  assert.equal(page.rows.length, offset === 0 ? 10 : 1);
+  console.log('list_page_' + offset, toHex(encodeListResult(page)));
+}
 
 assert.equal(wallet.listOutputs({
   permission: 'denied', tagMode: 'any', limit: 100, offset: 0, basket: 'default', tags: [], rows,

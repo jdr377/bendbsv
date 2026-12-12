@@ -640,8 +640,8 @@ def main():
         ctx={"output_rows": mixed_rows, "perm": "denied"})
 
     act_rows = [
-        {"txid_hex": txa, "labels": ["pay"], "satoshis": 4500, "status": "ActionCompleted"},
-        {"txid_hex": txb, "labels": ["other"], "satoshis": 800, "status": "ActionUnproven"},
+        {"txid_hex": txa, "labels": ["pay"], "satoshis": 4500, "status": "ActionCompleted", "outgoing": True, "description": "Payment to merchant", "version": 2, "lock_time": 37},
+        {"txid_hex": txb, "labels": ["other"], "satoshis": 800, "status": "ActionUnproven", "outgoing": False, "description": "Received payment", "version": 1, "lock_time": 0},
     ]
     add("engine-queries-list-actions-filtered", "actions", "engine_call", {
         "$": "ReqListActions",
@@ -752,9 +752,23 @@ def main():
         original = next(f for f in added if f["id"] == fid)
         add(fid + "-denied", "crypto", "engine_call", original["input"],
             "error:ERR_PERMISSION_DENIED", ctx=dict(original["ctx"], perm="denied"))
+    # BRC-43 security levels. Level zero needs no protocol grant. A
+    # mismatched or revoked token alone cannot authorize level one or two.
+    zero = json.loads(json.dumps(pub))
+    zero["args"]["protocolID"]["value"] = wp(0, "secure chat")
+    want_zero = brc42_child_pub(alice_priv, bob_priv, b"0-secure chat-k1", False).hex()
+    lane("level0", "crypto", zero, policy([]), "PermitAuthorized/pubkey:" + want_zero, ctx)
+    lane("level0-unrelated", "crypto", zero, policy([grant(token(), list(b"other.example"), True)]),
+         "PermitAuthorized/pubkey:" + want_zero, ctx)
+    low = json.loads(json.dumps(one))
+    low["args"]["seekPermission"] = {"$": "Some", "value": False}
+    lane("level1-wrong-origin", "crypto", low, policy([grant(token(1), list(b"other.example"))]), denied, ctx)
+    lane("level1-revoked", "crypto", low, policy([grant(token(1), revoked=True)]), denied, ctx)
+    lane("level2-revoked", "crypto", pub, policy([grant(token(), revoked=True)]), denied, ctx)
+
     # Vary only the spelling on the request. Keep canonical grants and
     # independent public-key expectations unchanged.
-    for suffix in ("level1", "level2", "wrong-peer", "partial-pact", "complete-pact"):
+    for suffix in ("level0", "level0-unrelated", "level1", "level1-wrong-origin", "level1-revoked", "level2", "level2-revoked", "wrong-origin", "wrong-peer", "partial-pact", "complete-pact", "revoked-pact", "explicit-refusal"):
         row = next(r for r in added if r["id"] == "engine-policy-" + suffix)
         variant = json.loads(json.dumps(row))
         variant["id"] += "-normalized"
