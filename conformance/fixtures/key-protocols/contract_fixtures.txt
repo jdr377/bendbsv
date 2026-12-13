@@ -5,6 +5,17 @@ keyproto-brc29-decrypt|keyproto-brc29-decrypt|value|Brc29Payment
 keyproto-brc29-public-derivation|keyproto-brc29-public-derivation|value|ok
 keyproto-brc29-signature-verify|keyproto-brc29-signature-verify|value|ok
 keyproto-regular-protocol|keyproto-regular-protocol|value|ok
+keyproto-admin-alias-sign|keyproto-admin-alias-sign|value|AdminReserved
+keyproto-admin-alias-verify|keyproto-admin-alias-verify|value|AdminReserved
+keyproto-brc29-alias-sign|keyproto-brc29-alias-sign|value|Brc29Payment
+keyproto-brc29-alias-encrypt|keyproto-brc29-alias-encrypt|value|Brc29Payment
+keyproto-brc29-alias-hmac|keyproto-brc29-alias-hmac|value|Brc29Payment
+keyproto-brc29-alias-linkage|keyproto-brc29-alias-linkage|value|Brc29Payment
+keyproto-brc29-alias-pub|keyproto-brc29-alias-pub|value|ok
+keyproto-brc29-alias-verify|keyproto-brc29-alias-verify|value|ok
+keyproto-brc29-suffix-sign|keyproto-brc29-suffix-sign|value|ok
+keyproto-root-linkage-denied|keyproto-root-linkage-denied|value|Brc29Payment
+keyproto-root-linkage-regular-denied|keyproto-root-linkage-regular-denied|value|Brc29Payment
 keyproto-linked-public-ok|keyproto-linked-public-ok|value|ok
 keyproto-linked-public-badmaster|keyproto-linked-public-badmaster|value|BadMasterPublicKey
 keyproto-linked-public-empty-invoice|keyproto-linked-public-empty-invoice|value|BadInvoice

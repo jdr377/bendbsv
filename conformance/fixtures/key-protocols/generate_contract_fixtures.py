@@ -62,6 +62,39 @@ add("keyproto-brc29-signature-verify", "keyproto-brc29-signature-verify", "ok",
 add("keyproto-regular-protocol", "keyproto-regular-protocol", "ok",
     "BRC-44 §Fully internal namespaces (an ordinary, unreserved application protocol)",
     "unreserved protocol passes under ordinary permissions")
+add("keyproto-admin-alias-sign", "keyproto-admin-alias-sign", "AdminReserved",
+    "BRC-44 §Fully internal namespaces (normalize under BRC-43 before prefix check)",
+    "mixed-case padded admin alias rejected for signing")
+add("keyproto-admin-alias-verify", "keyproto-admin-alias-verify", "AdminReserved",
+    "BRC-44 §Fully internal namespaces (normalize under BRC-43 before prefix check)",
+    "mixed-case padded admin alias rejected for signature verification too")
+add("keyproto-brc29-alias-sign", "keyproto-brc29-alias-sign", "Brc29Payment",
+    "BRC-44 §BRC-29 payment namespace (normalize under BRC-43 before exact match)",
+    "mixed-case padded payment alias rejected for signing")
+add("keyproto-brc29-alias-encrypt", "keyproto-brc29-alias-encrypt", "Brc29Payment",
+    "BRC-44 §BRC-29 payment namespace (normalize under BRC-43 before exact match)",
+    "mixed-case padded payment alias rejected for encryption")
+add("keyproto-brc29-alias-hmac", "keyproto-brc29-alias-hmac", "Brc29Payment",
+    "BRC-44 §BRC-29 payment namespace (normalize under BRC-43 before exact match)",
+    "mixed-case padded payment alias rejected for HMAC")
+add("keyproto-brc29-alias-linkage", "keyproto-brc29-alias-linkage", "Brc29Payment",
+    "BRC-44 §BRC-29 payment namespace (normalize under BRC-43 before exact match)",
+    "mixed-case padded payment alias rejected for specific key linkage")
+add("keyproto-brc29-alias-pub", "keyproto-brc29-alias-pub", "ok",
+    "BRC-44 §BRC-29 payment namespace (public derivation carve-out after normalization)",
+    "mixed-case padded payment alias accepted for public derivation")
+add("keyproto-brc29-alias-verify", "keyproto-brc29-alias-verify", "ok",
+    "BRC-44 §BRC-29 payment namespace (signature verification carve-out after normalization)",
+    "mixed-case padded payment alias accepted for signature verification")
+add("keyproto-brc29-suffix-sign", "keyproto-brc29-suffix-sign", "ok",
+    "BRC-44 §BRC-29 payment namespace (exact match only; suffixed protocol is distinct)",
+    "suffixed protocol `3241645161d8 extra` permitted for signing")
+add("keyproto-root-linkage-denied", "keyproto-root-linkage-denied", "Brc29Payment",
+    "BRC-44 §BRC-29 payment namespace (root counterparty linkage exposes payment keys)",
+    "zero-protocol root linkage gate rejects unconditionally")
+add("keyproto-root-linkage-regular-denied", "keyproto-root-linkage-regular-denied", "Brc29Payment",
+    "BRC-44 §BRC-29 payment namespace (root counterparty linkage has no protocol scoping)",
+    "protocol_ok(_, RootLinkage) rejects even when passed an ordinary protocol string")
 add("keyproto-linked-public-ok", "keyproto-linked-public-ok", "ok",
     "BRC-84 §Public Key Derivation (masterPubKey + counterpartyPubKey + invoice; anyone may derive)",
     "valid linked public-derivation request; SEC-1 widths checked")

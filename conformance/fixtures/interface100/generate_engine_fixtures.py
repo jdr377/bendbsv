@@ -869,6 +869,103 @@ def main():
                       "scheme_id": list(b"color"), "category": {"$": "AssetScheme"}}]),
          "PermitDenied/error:ERR_INVALID_ARGS", {"output_rows": mixed_rows})
 
+    # BRC-44 normalized namespace gate matrix (bsv-av1e.27): levels 0-2, admin
+    # aliases, exact payment aliases vs suffix controls, privileged grants,
+    # symmetric ops, linkage, public derivation, and signature verification.
+    brc44_ctx = {"identity_priv_hex": be32(alice_priv).hex(), "encrypt_iv_hex": "11" * 32}
+    brc44_peer = {"$": "Some", "value": {"$": "Explicit", "sec": list(sec(bob_priv))}}
+    brc44_priv_flags = {"privileged": {"$": "Some", "value": True},
+                        "privilegedReason": {"$": "Some", "value": "audit brc44 privileged test"}}
+    brc44_no_priv = {"privileged": {"$": "None"}, "privilegedReason": {"$": "None"}}
+    brc44_msg = list(b"brc44-test-payload")
+    brc44_ct = [0] * 48  # syntactically valid >= 48-byte BRC-2 ciphertext envelope
+    brc44_mac = [0] * 32
+    brc44_ver_hex = sec(bob_priv).hex()
+
+    def brc44_grants(lvl, canon_name):
+        if lvl == 0:
+            return []
+        cp = {"$": "CpSelf"} if lvl == 1 else peer
+        return [grant(token(lvl, cp, canon_name))]
+
+    def brc44_req(kind, lvl, raw_name, priv_opts):
+        w = wp(lvl, raw_name)
+        base_fields = {"protocolID": w, "keyID": "k1", "counterparty": brc44_peer,
+                       "seekPermission": {"$": "Some", "value": False}, **priv_opts}
+        if kind == "sign":
+            return {"$": "ReqCreateSignature", "args": {"$": "CreateSignatureArgs", **base_fields,
+                    "data": {"$": "Some", "value": brc44_msg}, "hashToDirectlySign": {"$": "None"}}}
+        if kind == "encrypt":
+            return {"$": "ReqEncrypt", "args": {"$": "WalletEncryptArgs", **base_fields, "plaintext": brc44_msg}}
+        if kind == "decrypt":
+            return {"$": "ReqDecrypt", "args": {"$": "WalletDecryptArgs", **base_fields, "ciphertext": brc44_ct}}
+        if kind == "create_hmac":
+            return {"$": "ReqCreateHmac", "args": {"$": "CreateHmacArgs", **base_fields, "data": brc44_msg}}
+        if kind == "verify_hmac":
+            return {"$": "ReqVerifyHmac", "args": {"$": "VerifyHmacArgs", **base_fields, "data": brc44_msg, "hmac": brc44_mac}}
+        if kind == "specific_linkage":
+            return {"$": "ReqRevealSpecificKeyLinkage", "args": {"$": "RevealSpecificKeyLinkageArgs",
+                    "counterparty": {"$": "Explicit", "sec": list(sec(bob_priv))},
+                    "verifier": brc44_ver_hex, "protocolID": w, "keyID": "k1", **priv_opts}}
+        if kind == "get_pub":
+            return {"$": "ReqGetPublicKey", "args": {"$": "GetPublicKeyArgs",
+                    "protocolID": {"$": "Some", "value": w}, "keyID": {"$": "Some", "value": "k1"},
+                    "counterparty": brc44_peer, "seekPermission": {"$": "Some", "value": False},
+                    "identityKey": {"$": "None"}, "forSelf": {"$": "Some", "value": False}, **priv_opts}}
+        raise ValueError(kind)
+
+    # 1. Exact payment alias ("  3241645161D8 ") across levels 0, 1, 2 with grant + privileged=true
+    for lvl in (0, 1, 2):
+        pol_pay = policy(brc44_grants(lvl, "3241645161d8"))
+        for kind in ("sign", "encrypt", "decrypt", "create_hmac", "verify_hmac", "specific_linkage"):
+            lane(f"brc44-pay-alias-l{lvl}-{kind}", "crypto",
+                 brc44_req(kind, lvl, "  3241645161D8 ", brc44_priv_flags),
+                 pol_pay, "PermitAuthorized/error:ERR_NOT_PERMITTED", brc44_ctx)
+        # Public derivation carve-out remains permitted at all levels 0, 1, 2
+        want_pay_pub = brc42_child_pub(alice_priv, bob_priv, f"{lvl}-3241645161d8-k1".encode(), False).hex()
+        lane(f"brc44-pay-alias-l{lvl}-get-pub", "crypto",
+             brc44_req("get_pub", lvl, "  3241645161D8 ", brc44_no_priv),
+             pol_pay, "PermitAuthorized/pubkey:" + want_pay_pub, brc44_ctx)
+
+    # 2. Signature verification carve-out on mixed-case padded payment alias ("  3241645161D8 ")
+    pay_inv = b"2-3241645161d8-k1"
+    # Sign with Bob's BRC-42 child private key for Alice (who verifies with Bob as counterparty)
+    bob_child_priv = (bob_priv + int.from_bytes(hmac.digest(enc_pt(pt_mul(bob_priv, pt_mul(alice_priv, G))), pay_inv, "sha256"), "big")) % N
+    pay_sig = list(der_sig(bob_child_priv, hashlib.sha256(bytes(brc44_msg)).digest()))
+    pay_verify_req = {"$": "ReqVerifySignature", "args": {"$": "VerifySignatureArgs",
+        "protocolID": wp(2, "  3241645161D8 "), "keyID": "k1", "counterparty": brc44_peer,
+        "seekPermission": {"$": "Some", "value": False}, **brc44_no_priv,
+        "data": {"$": "Some", "value": brc44_msg}, "hashToDirectlyVerify": {"$": "None"},
+        "signature": pay_sig, "forSelf": {"$": "Some", "value": False}}}
+    lane("brc44-pay-alias-l2-verify-sig", "crypto", pay_verify_req,
+         policy(brc44_grants(2, "3241645161d8")), "PermitAuthorized/valid:true", brc44_ctx)
+
+    # 3. Admin alias ("  AdMiNtest ") rejected before dispatch across levels 0-2 (even public/verify/privileged)
+    for lvl in (0, 1, 2):
+        for kind in ("get_pub", "sign", "specific_linkage"):
+            lane(f"brc44-admin-alias-l{lvl}-{kind}", "crypto",
+                 brc44_req(kind, lvl, "  AdMiNtest ", brc44_priv_flags),
+                 policy(brc44_grants(lvl, "admintest")), "PermitDenied/error:ERR_INVALID_ARGS", brc44_ctx)
+
+    # 4. Root counterparty linkage rejected even when authorized and privileged=true
+    root_link_req = {"$": "ReqRevealCounterpartyKeyLinkage", "args": {"$": "RevealCounterpartyKeyLinkageArgs",
+        "counterparty": brc44_ver_hex, "verifier": brc44_ver_hex, **brc44_priv_flags}}
+    lane("brc44-root-linkage-denied", "crypto", root_link_req,
+         policy([]), "PermitAuthorized/error:ERR_NOT_PERMITTED", brc44_ctx)
+
+    # 5. Suffix control ("3241645161d8 extra") is NOT blocked as payment namespace;
+    #    signing succeeds, and specific linkage remains explicitly unsupported (not ERR_NOT_PERMITTED).
+    suf_inv = b"2-3241645161d8 extra-k1"
+    alice_suf_priv = (alice_priv + int.from_bytes(hmac.digest(enc_pt(pt_mul(alice_priv, pt_mul(bob_priv, G))), suf_inv, "sha256"), "big")) % N
+    want_suf_sig = der_sig(alice_suf_priv, hashlib.sha256(bytes(brc44_msg)).digest()).hex()
+    pol_suf = policy(brc44_grants(2, "3241645161d8 extra"))
+    lane("brc44-suffix-l2-sign-ok", "crypto",
+         brc44_req("sign", 2, "  3241645161D8 EXTRA ", brc44_no_priv),
+         pol_suf, "PermitAuthorized/sig:" + want_suf_sig, brc44_ctx)
+    lane("brc44-suffix-l2-specific-linkage-unsupported", "crypto",
+         brc44_req("specific_linkage", 2, "  3241645161D8 EXTRA ", brc44_no_priv),
+         pol_suf, "PermitAuthorized/unsupported", brc44_ctx)
+
     merged = base + added
     fx_path.write_text("\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in merged) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(merged)} fixtures ({len(base)} baseline + {len(added)} engine) to {fx_path}")

@@ -16331,3 +16331,84 @@ law bsv_av1e_brc157_share_integrity_mismatch_rejected:
   for +key: +List<U32>
   for +w: Nat
   {Rr.recover_entropy.restore(False{}, key, w) == Fail{Rr.IntegrityMismatch{}} : Result<&2, &2, Rr.RecoveryError, Rr.RecoveryEntropy>}
+
+# ==============================================================================
+# BRC-44 normalized namespace gate & operation-matrix laws (bsv-av1e.27)
+# ==============================================================================
+
+# BRC-44: counterparty root-linkage disclosure has no protocol scoping and
+# exposes the payment namespace; Kp.protocol_ok rejects RootLinkage for every string.
+law bsv_av1e_brc44_root_linkage_always_rejected:
+  for +p: String
+  {Kp.protocol_ok(p, Kp.RootLinkage{}) == Fail{Kp.Brc29Payment{}} : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+
+# BRC-44: mixed-case padded admin alias normalizes under BRC-43 and produces the
+# exact same denial as canonical admin across every ProtocolMethod.
+law bsv_av1e_brc44_admin_alias_matches_canonical:
+  for +m: Kp.ProtocolMethod
+  {Kp.protocol_ok("  AdMiNtest ", m) == Kp.protocol_ok("admin tools", m) : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+
+# BRC-44: mixed-case padded payment alias normalizes under BRC-43 and produces the
+# exact same allow/reject split as canonical 3241645161d8 across every ProtocolMethod.
+law bsv_av1e_brc44_brc29_alias_matches_canonical:
+  for +m: Kp.ProtocolMethod
+  {Kp.protocol_ok("  3241645161D8 ", m) == Kp.protocol_ok("3241645161d8", m) : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+
+# BRC-44: exact normalized payment namespace denies private derivation at all
+# security levels (0, 1, 2), for every key ID, private key, and counterparty.
+law bsv_av1e_brc44_brc29_private_all_levels_denied:
+  for +lvl: Brc43Contract.SecurityLevel
+  for +k: Common.KeyId
+  for +priv: +List<U32>
+  for +cp: Brc43Contract.Counterparty
+  {Brc43Contract.derive_child(priv, Brc43Contract.Invoice43{lvl, Brc43Contract.ProtocolName{"3241645161d8", [51, 50, 52, 49, 54, 52, 53, 49, 54, 49, 100, 56]}, k}, cp, Brc43Contract.Private{}) == Done{Brc43Contract.NotPermitted{"BRC-29 payment namespace: private-key derivation is wallet-internal; public derivation remains available"}} : Result<&2, &2, Common.Diagnostic, Brc43Contract.DerivationResult>}
+
+# BRC-44: BRC-2 symmetric key derivation (used by encrypt, decrypt, createHmac,
+# verifyHmac) denies the payment namespace at all security levels for every key,
+# key ID, and counterparty.
+law bsv_av1e_brc44_brc29_sym_key_denied:
+  for +lvl: Brc43Contract.SecurityLevel
+  for +k: Common.KeyId
+  for +priv: +List<U32>
+  for +cp: Brc43Contract.Counterparty
+  {Interface100.brc2_sym_from_inv(Done{Brc43Contract.Invoice43{lvl, Brc43Contract.ProtocolName{"3241645161d8", [51, 50, 52, 49, 54, 52, 53, 49, 54, 49, 100, 56]}, k}}, priv, cp) == Interface100.SymKeyNotPermitted{} : Interface100.SymKeyOutcome}
+
+# BRC-44: revealSpecificKeyLinkage rejects a mixed-case padded payment alias at
+# every security level and privileged flag without mutating wallet state.
+law bsv_av1e_brc44_specific_linkage_payment_alias_denied:
+  for +lvl: U32
+  for +cp: Interface100.Counterparty
+  for +ver: String
+  for +ki: String
+  for +pr: Maybe<&2, Bool>
+  for +prr: Maybe<&2, String>
+  for +st: Actions100.WalletState
+  {Interface100.exec_reveal_specific_key_linkage(Interface100.RevealSpecificKeyLinkageArgs{cp, ver, Interface100.WalletProtocol{lvl, [32, 32, 51, 50, 52, 49, 54, 52, 53, 49, 54, 49, 68, 56, 32]}, ki, pr, prr}, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids specific key linkage revelation in the payment namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+# BRC-44: revealCounterpartyKeyLinkage (root linkage) is rejected without mutating
+# wallet state even when outer/privileged authorization succeeded.
+law bsv_av1e_brc44_root_linkage_engine_denied:
+  for +priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  for +view: Spv.ChainView
+  for +pol: SpvPackage.PackagePolicy
+  for +fund: Maybe<&2, Interface100.ActionDraftContext>
+  for +outs: +List<WQ.OutputRow>
+  for +acts: +List<WQ.ActionRow>
+  for +perm: WP.WalletDecision
+  for +args: Interface100.RevealCounterpartyKeyLinkageArgs
+  {Interface100.execute_engine.authorized(Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, Interface100.ReqRevealCounterpartyKeyLinkage{args}) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids counterparty root key linkage revelation because it exposes the payment namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+# BRC-44 suffix control: a suffixed name ("3241645161d8 extra") is not the exact
+# payment namespace; pure interface100 keeps linkage explicitly unsupported
+# without misclassifying it as ERR_NOT_PERMITTED or claiming disclosure works.
+law bsv_av1e_brc44_specific_linkage_suffix_unsupported:
+  for +lvl: U32
+  for +cp: Interface100.Counterparty
+  for +ver: String
+  for +ki: String
+  for +pr: Maybe<&2, Bool>
+  for +prr: Maybe<&2, String>
+  for +st: Actions100.WalletState
+  {Interface100.exec_reveal_specific_key_linkage(Interface100.RevealSpecificKeyLinkageArgs{cp, ver, Interface100.WalletProtocol{lvl, [51, 50, 52, 49, 54, 52, 53, 49, 54, 49, 100, 56, 32, 101, 120, 116, 114, 97]}, ki, pr, prr}, st) == Interface100.EngineOutcome{st, Interface100.RespUnsupported{"method requires a wallet host adapter outside pure interface100 engine"}, Nil{}} : Interface100.EngineOutcome}

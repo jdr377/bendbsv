@@ -11598,3 +11598,59 @@ def Laws.bsv_av1e_brc157_import_zero_entropy_rejected(bs):
 
 def Laws.bsv_av1e_brc157_share_integrity_mismatch_rejected(key, w):
   {==}
+
+def Laws.bsv_av1e_brc44_root_linkage_always_rejected(p):
+  {==}
+
+def Laws.bsv_av1e_brc44_admin_alias_matches_canonical(m):
+  match m:
+    case Kp.PublicDerivation{}:
+      {==}
+    case Kp.SignatureVerify{}:
+      {==}
+    case Kp.Sign{}:
+      {==}
+    case Kp.Encrypt{}:
+      {==}
+    case Kp.Decrypt{}:
+      {==}
+    case Kp.Hmac{}:
+      {==}
+    case Kp.Linkage{}:
+      {==}
+    case Kp.RootLinkage{}:
+      {==}
+
+def Laws.bsv_av1e_brc44_brc29_alias_matches_canonical(m):
+  match m:
+    case Kp.PublicDerivation{}:
+      {==}
+    case Kp.SignatureVerify{}:
+      {==}
+    case Kp.Sign{}:
+      {==}
+    case Kp.Encrypt{}:
+      {==}
+    case Kp.Decrypt{}:
+      {==}
+    case Kp.Hmac{}:
+      {==}
+    case Kp.Linkage{}:
+      {==}
+    case Kp.RootLinkage{}:
+      {==}
+
+def Laws.bsv_av1e_brc44_brc29_private_all_levels_denied(lvl, k, priv, cp):
+  {==}
+
+def Laws.bsv_av1e_brc44_brc29_sym_key_denied(lvl, k, priv, cp):
+  {==}
+
+def Laws.bsv_av1e_brc44_specific_linkage_payment_alias_denied(lvl, cp, ver, ki, pr, prr, st):
+  {==}
+
+def Laws.bsv_av1e_brc44_root_linkage_engine_denied(priv, iv, st, view, pol, fund, outs, acts, perm, args):
+  {==}
+
+def Laws.bsv_av1e_brc44_specific_linkage_suffix_unsupported(lvl, cp, ver, ki, pr, prr, st):
+  {==}

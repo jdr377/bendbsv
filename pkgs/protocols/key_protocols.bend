@@ -116,7 +116,19 @@ type ProtocolMethod is Data:
   RootLinkage{}
 
 def brc29_namespace_ok(+p: String) -> Bool:
-  String.eq(p, "3241645161d8")
+  Brc43.is_brc29_payment_namespace(Brc43.normalize_protocol_name(p))
+
+# BRC-44: counterparty root-linkage disclosure has no protocol parameter and
+# reveals derived keys across all namespaces including 3241645161d8.
+def root_linkage_ok() -> Result<&2, &2, KeyProtocolsError, KeyProtocolsOk>:
+  Fail{Brc29Payment{}}
+
+def is_root_linkage(+m: ProtocolMethod) -> Bool:
+  match m:
+    case RootLinkage{}:
+      True{}
+    case _:
+      False{}
 
 type LinkedKeyRequest is Data:
   LinkedPub{master_pub: +List<U32>, counterparty: +List<U32>, invoice: String}
@@ -317,6 +329,13 @@ def protocol_gate(admin_reserved: Bool, brc29_reserved: Bool, method_private: Bo
     case False{}:
       protocol_gate_brc29(brc29_reserved, method_private)
 
+def protocol_gate_method(root_linkage: Bool, admin_reserved: Bool, brc29_reserved: Bool, method_private: Bool) -> Result<&2, &2, KeyProtocolsError, KeyProtocolsOk>:
+  match root_linkage:
+    case True{}:
+      root_linkage_ok()
+    case False{}:
+      protocol_gate(admin_reserved, brc29_reserved, method_private)
+
 def reserved_method_private(+m: ProtocolMethod) -> Bool:
   privacy_method_classify(m)
 
@@ -324,7 +343,7 @@ def parse_fields_join(+key: String, +nonce: String, +sig: String, +key_id_parts:
   build_record(key, nonce, sig, join_spaces(key_id_parts, SNil{}))
 
 def admin_prefix_ok(+p: String) -> Bool:
-  starts_bytes(p, [97, 100, 109, 105, 110])
+  Brc43.is_admin_reserved_namespace(Brc43.normalize_protocol_name(p))
 
 def hex_lower_ok(+s: String) -> Bool:
   hex_lower_go(s, True{})
@@ -356,8 +375,13 @@ def parse_fields_third(+key: String, +nonce: String, +rest2: +List<String>) -> M
     case Nil{}:
       None{}
 
+def protocol_name_ok(+pn: Brc43.ProtocolName, +m: ProtocolMethod) -> Result<&2, &2, KeyProtocolsError, KeyProtocolsOk>:
+  +norm = Brc43.protocol_name_normalized(pn)
+  protocol_gate_method(is_root_linkage(m), Brc43.is_admin_reserved_namespace(norm), Brc43.is_brc29_payment_namespace(norm), privacy_method_classify(m))
+
 def protocol_ok(+p: String, +m: ProtocolMethod) -> Result<&2, &2, KeyProtocolsError, KeyProtocolsOk>:
-  protocol_gate(admin_prefix_ok(p), brc29_namespace_ok(p), privacy_method_classify(m))
+  +norm = Brc43.normalize_protocol_name(p)
+  protocol_gate_method(is_root_linkage(m), Brc43.is_admin_reserved_namespace(norm), Brc43.is_brc29_payment_namespace(norm), privacy_method_classify(m))
 
 def key_ok_check(+key_hex: String) -> Bool:
   andb(hex_width_ok(key_hex, 66n), hex_lower_ok(key_hex))

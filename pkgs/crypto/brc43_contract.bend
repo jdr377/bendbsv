@@ -192,10 +192,13 @@ def protocol_name_length(+normalized: String, bytes: +List<U32>, len_ok: Bool, t
     case False{}:
       Fail{Common.Invalid{"protocol name must be 5-400 UTF-8 bytes (430 for a leading 'specific linkage revelation ')"}}
 
+def is_admin_reserved_namespace(+normalized: String) -> Bool:
+  String.starts_with(normalized, "admin")
+
 def protocol_name_bytes_done(+normalized: String, +bytes: +List<U32>, +bound: Nat) -> Result<&2, &2, Common.Diagnostic, ProtocolName>:
   +trailing = String.ends_with(normalized, " protocol")
   +p_prefix = String.starts_with(normalized, "p ")
-  +admin_prefix = String.starts_with(normalized, "admin")
+  +admin_prefix = is_admin_reserved_namespace(normalized)
   +len_ok = Common.byte_length_in(5n, bound, bytes)
   protocol_name_length(normalized, bytes, len_ok, trailing, p_prefix, admin_prefix)
 
@@ -259,10 +262,13 @@ def protocol_letters(s: String) -> String:
     case SNil{}: SNil{}
     case SCon{Chr{+x}, tail}: SCon{Chr{protocol_letter(U32.is_eq(x, 8490), x)}, protocol_letters(tail)}
 
-def make_protocol_name(+raw: String) -> Result<&2, &2, Common.Diagnostic, ProtocolName>:
+def normalize_protocol_name(+raw: String) -> String:
   +reversed = String.reverse(drop_protocol_space(raw, protocol_head_space(raw)))
   trimmed = String.reverse(drop_protocol_space(reversed, protocol_head_space(reversed)))
-  +normalized = String.to_lower(protocol_letters(trimmed))
+  String.to_lower(protocol_letters(trimmed))
+
+def make_protocol_name(+raw: String) -> Result<&2, &2, Common.Diagnostic, ProtocolName>:
+  +normalized = normalize_protocol_name(raw)
   +charset = name_charset_go(normalized)
   +spacing = name_no_double_spaces(normalized, False{})
   protocol_name_go(normalized, charset, spacing)
@@ -469,12 +475,15 @@ def notb(b: Bool) -> Bool:
     case False{}:
       True{}
 
+def is_brc29_payment_protocol_name(+name: ProtocolName) -> Bool:
+  is_brc29_payment_namespace(protocol_name_normalized(name))
+
 def namespace_permits(+name: ProtocolName, +op: DerivationOperation) -> Bool:
   match op:
     case Public{}:
       True{}
     case Private{}:
-      notb(is_brc29_payment_namespace(protocol_name_normalized(name)))
+      notb(is_brc29_payment_protocol_name(name))
 
 # --- BRC-42 derivation through the real limb backend ---
 

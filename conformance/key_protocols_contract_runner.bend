@@ -118,6 +118,28 @@ def pick_verdict(+cap: String) -> String:
       ok_str(Kp.protocol_ok("3241645161d8", Kp.SignatureVerify{}))
     case "keyproto-regular-protocol":
       ok_str(Kp.protocol_ok("my app", Kp.Sign{}))
+    case "keyproto-admin-alias-sign":
+      ok_str(Kp.protocol_ok("  AdMiNtest ", Kp.Sign{}))
+    case "keyproto-admin-alias-verify":
+      ok_str(Kp.protocol_ok("  AdMiNtest ", Kp.SignatureVerify{}))
+    case "keyproto-brc29-alias-sign":
+      ok_str(Kp.protocol_ok("  3241645161D8 ", Kp.Sign{}))
+    case "keyproto-brc29-alias-encrypt":
+      ok_str(Kp.protocol_ok("  3241645161D8 ", Kp.Encrypt{}))
+    case "keyproto-brc29-alias-hmac":
+      ok_str(Kp.protocol_ok("  3241645161D8 ", Kp.Hmac{}))
+    case "keyproto-brc29-alias-linkage":
+      ok_str(Kp.protocol_ok("  3241645161D8 ", Kp.Linkage{}))
+    case "keyproto-brc29-alias-pub":
+      ok_str(Kp.protocol_ok("  3241645161D8 ", Kp.PublicDerivation{}))
+    case "keyproto-brc29-alias-verify":
+      ok_str(Kp.protocol_ok("  3241645161D8 ", Kp.SignatureVerify{}))
+    case "keyproto-brc29-suffix-sign":
+      ok_str(Kp.protocol_ok("3241645161d8 extra", Kp.Sign{}))
+    case "keyproto-root-linkage-denied":
+      ok_str(Kp.root_linkage_ok())
+    case "keyproto-root-linkage-regular-denied":
+      ok_str(Kp.protocol_ok("my app", Kp.RootLinkage{}))
     case "keyproto-linked-public-ok":
       ok_str(Kp.linked_public_request_ok(Kp.LinkedPub{master_pub(), counterparty_pub(), "2-mental-poker-deck"}))
     case "keyproto-linked-public-badmaster":

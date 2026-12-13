@@ -3419,33 +3419,45 @@ def brc2_shared_ecdh(pub_res: Result<&2, &2, SecKey.SecError, SecKey.SecPubKey>,
     case Done{SecKey.SecPubKey{x, y}}:
       brc2_shared_norm(SecpLimb.affine_normalize(SecpLimb.ScalarMulBits(SecKey.bytes_to_fe256(child_priv), SecpLimb.Jacobian{x, y, Fe256.one256()})))
 
-def brc2_sym_pair(priv_res: Result<&2, &2, Common.Diagnostic, Brc43.DerivationResult>, pub_res: Result<&2, &2, Common.Diagnostic, Brc43.DerivationResult>) -> Result<&2, &2, Common.Diagnostic, +List<U32>>:
+type SymKeyOutcome is Data:
+  SymKeyOk{key: +List<U32>}
+  SymKeyNotPermitted{}
+  SymKeyFailed{}
+
+def brc2_sym_ecdh_out(r: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> SymKeyOutcome:
+  match r:
+    case Done{k}:
+      SymKeyOk{k}
+    case Fail{_}:
+      SymKeyFailed{}
+
+def brc2_sym_pair(priv_res: Result<&2, &2, Common.Diagnostic, Brc43.DerivationResult>, pub_res: Result<&2, &2, Common.Diagnostic, Brc43.DerivationResult>) -> SymKeyOutcome:
   match priv_res:
-    case Fail{d}:
-      Fail{d}
-    case Done{Brc43.NotPermitted{why}}:
-      Fail{Common.Invalid{why}}
+    case Fail{_}:
+      SymKeyFailed{}
+    case Done{Brc43.NotPermitted{_}}:
+      SymKeyNotPermitted{}
     case Done{Brc43.ChildPublic{_}}:
-      Fail{Common.Invalid{"unexpected public derivation result"}}
+      SymKeyFailed{}
     case Done{Brc43.ChildPrivate{cpriv}}:
       match pub_res:
-        case Fail{d}:
-          Fail{d}
-        case Done{Brc43.NotPermitted{why}}:
-          Fail{Common.Invalid{why}}
+        case Fail{_}:
+          SymKeyFailed{}
+        case Done{Brc43.NotPermitted{_}}:
+          SymKeyNotPermitted{}
         case Done{Brc43.ChildPrivate{_}}:
-          Fail{Common.Invalid{"unexpected private derivation result"}}
+          SymKeyFailed{}
         case Done{Brc43.ChildPublic{cpub}}:
-          brc2_shared_ecdh(SecKey.decode_sec_pubkey(cpub), cpriv)
+          brc2_sym_ecdh_out(brc2_shared_ecdh(SecKey.decode_sec_pubkey(cpub), cpriv))
 
-def brc2_sym_from_inv(inv_res: Result<&2, &2, Common.Diagnostic, Brc43.Invoice43>, +priv: +List<U32>, +cp: Brc43.Counterparty) -> Result<&2, &2, Common.Diagnostic, +List<U32>>:
+def brc2_sym_from_inv(inv_res: Result<&2, &2, Common.Diagnostic, Brc43.Invoice43>, +priv: +List<U32>, +cp: Brc43.Counterparty) -> SymKeyOutcome:
   match inv_res:
-    case Fail{d}:
-      Fail{d}
+    case Fail{_}:
+      SymKeyFailed{}
     case Done{+inv}:
       brc2_sym_pair(Brc43.derive_child(priv, inv, cp, Brc43.Private{}), Brc43.derive_child(priv, inv, cp, Brc43.Public{}))
 
-def brc2_sym_key(+priv: +List<U32>, +wp: WalletProtocol, +key_id: String, +cp: Brc43.Counterparty) -> Result<&2, &2, Common.Diagnostic, +List<U32>>:
+def brc2_sym_key(+priv: +List<U32>, +wp: WalletProtocol, +key_id: String, +cp: Brc43.Counterparty) -> SymKeyOutcome:
   brc2_sym_from_inv(build_invoice43(wp, key_id), priv, cp)
 
 def hex_nib_char_pick(lt10: Bool, +n: U32) -> Char:
@@ -3537,11 +3549,13 @@ def exec_encrypt.gcm(r: Result<&2, &2, AesGcm.GcmError, AesGcm.GcmBundle>, +iv: 
     case Done{AesGcm.GcmBundle{ct, tag}}:
       engine_ok(st, RespEncrypt{WalletEncryptResult{List.append(&2, U32, iv, List.append(&2, U32, ct, tag))}}, Nil{})
 
-def exec_encrypt.key(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, +pt: +List<U32>, +iv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
+def exec_encrypt.key(r: SymKeyOutcome, +pt: +List<U32>, +iv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
   match r:
-    case Fail{_}:
+    case SymKeyNotPermitted{}:
+      engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids application encryption in this namespace")
+    case SymKeyFailed{}:
       engine_err(st, "ERR_KEY_DERIVATION", "failed to derive BRC-2 symmetric encryption key")
-    case Done{sym_key}:
+    case SymKeyOk{sym_key}:
       exec_encrypt.gcm(AesGcm.aes_gcm_encrypt(pt, iv, sym_key, Nil{}), iv, st)
 
 def exec_encrypt.iv_ok(ok: Bool, +args: WalletEncryptArgs, +priv: +List<U32>, +iv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
@@ -3563,11 +3577,13 @@ def exec_decrypt.gcm(r: Result<&2, &2, AesGcm.GcmError, +List<U32>>, +st: Action
     case Done{pt}:
       engine_ok(st, RespDecrypt{WalletDecryptResult{pt}}, Nil{})
 
-def exec_decrypt.key(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, +packet: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
+def exec_decrypt.key(r: SymKeyOutcome, +packet: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
   match r:
-    case Fail{_}:
+    case SymKeyNotPermitted{}:
+      engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids application decryption in this namespace")
+    case SymKeyFailed{}:
       engine_err(st, "ERR_KEY_DERIVATION", "failed to derive BRC-2 symmetric decryption key")
-    case Done{sym_key}:
+    case SymKeyOk{sym_key}:
       +iv = take_n_bytes(32n, packet)
       +rest = drop_n_bytes(32n, packet)
       +ct_len = Nat.sub(list_len_u32(rest), 16n)
@@ -3582,11 +3598,13 @@ def exec_decrypt(+args: WalletDecryptArgs, +priv: +List<U32>, +st: Actions100.Wa
 
 # --- BRC-2 CreateHmac / VerifyHmac ---
 
-def exec_create_hmac.key(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, +msg: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
+def exec_create_hmac.key(r: SymKeyOutcome, +msg: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
   match r:
-    case Fail{_}:
+    case SymKeyNotPermitted{}:
+      engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids application HMAC creation in this namespace")
+    case SymKeyFailed{}:
       engine_err(st, "ERR_KEY_DERIVATION", "failed to derive BRC-2 symmetric HMAC key")
-    case Done{sym_key}:
+    case SymKeyOk{sym_key}:
       engine_ok(st, RespCreateHmac{CreateHmacResult{Hmac.hmac_sha256(sym_key, msg)}}, Nil{})
 
 def exec_create_hmac(+args: CreateHmacArgs, +priv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
@@ -3601,11 +3619,13 @@ def exec_verify_hmac.eq(ok: Bool, +st: Actions100.WalletState) -> EngineOutcome:
     case False{}:
       engine_err(st, "ERR_INVALID_HMAC", "HMAC verification failed against BRC-2 symmetric key")
 
-def exec_verify_hmac.key(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, +msg: +List<U32>, +mac: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
+def exec_verify_hmac.key(r: SymKeyOutcome, +msg: +List<U32>, +mac: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
   match r:
-    case Fail{_}:
+    case SymKeyNotPermitted{}:
+      engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids application HMAC verification in this namespace")
+    case SymKeyFailed{}:
       engine_err(st, "ERR_KEY_DERIVATION", "failed to derive BRC-2 symmetric HMAC key")
-    case Done{sym_key}:
+    case SymKeyOk{sym_key}:
       exec_verify_hmac.eq(Actions100.bytes_eq(Hmac.hmac_sha256(sym_key, msg), mac), st)
 
 def exec_verify_hmac(+args: VerifyHmacArgs, +priv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
@@ -4357,12 +4377,35 @@ def exec_list_actions(+args: ListActionsArgs, +rows: +List<WQ.ActionRow>, +perm:
 
 # --- Top-level Pure Engine Dispatcher ---
 
+def exec_reveal_specific_key_linkage.check(is_brc29: Bool, +st: Actions100.WalletState) -> EngineOutcome:
+  match is_brc29:
+    case True{}:
+      engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids specific key linkage revelation in the payment namespace")
+    case False{}:
+      engine_ok(st, RespUnsupported{"method requires a wallet host adapter outside pure interface100 engine"}, Nil{})
+
+def exec_reveal_specific_key_linkage.name(r: Result<&2, &2, Common.Diagnostic, Brc43.ProtocolName>, +st: Actions100.WalletState) -> EngineOutcome:
+  match r:
+    case Fail{_}:
+      engine_err(st, "ERR_INVALID_PROTOCOL", "invalid BRC-43 protocolID")
+    case Done{pn}:
+      exec_reveal_specific_key_linkage.check(Brc43.is_brc29_payment_protocol_name(pn), st)
+
+def exec_reveal_specific_key_linkage(+args: RevealSpecificKeyLinkageArgs, +st: Actions100.WalletState) -> EngineOutcome:
+  match args:
+    case RevealSpecificKeyLinkageArgs{_, _, WalletProtocol{_, name}, _, _, _}:
+      exec_reveal_specific_key_linkage.name(Brc43.protocol_utf8(name), st)
+
 def execute_engine.authorized(+ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
   match ctx:
     case WalletEngineContext{+priv, +iv, +st, +view, +policy, +fund, +out_rows, +act_rows, +perm}:
       match req:
         case ReqGetPublicKey{args}:
           exec_get_public_key(args, priv, st)
+        case ReqRevealCounterpartyKeyLinkage{_}:
+          engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids counterparty root key linkage revelation because it exposes the payment namespace")
+        case ReqRevealSpecificKeyLinkage{args}:
+          exec_reveal_specific_key_linkage(args, st)
         case ReqEncrypt{args}:
           exec_encrypt(args, priv, iv, st)
         case ReqDecrypt{args}:
@@ -4502,6 +4545,8 @@ def policy_scope(ctx: WalletEngineContext, req: Request) -> RequestScope:
       match req:
         case ReqGetPublicKey{GetPublicKeyArgs{Some{p}, _, peer, _, _, _, _, _}}:
           policy_crypto(p, peer, Perms.CpSelf{})
+        case ReqRevealSpecificKeyLinkage{RevealSpecificKeyLinkageArgs{peer, _, p, _, _, _}}:
+          policy_crypto(p, Some{peer}, Perms.CpSelf{})
         case ReqEncrypt{WalletEncryptArgs{p, _, peer, _, _, _, _}}:
           policy_crypto(p, peer, Perms.CpSelf{})
         case ReqDecrypt{WalletDecryptArgs{p, _, peer, _, _, _, _}}:
