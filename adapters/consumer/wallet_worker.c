@@ -43,6 +43,7 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_WALLET_LIST_ACTIONS:
         case OP_WALLET_LIST_OUTPUTS: return count == 1;
         case OP_WALLET_BALANCE_BREAKDOWN: return count == 2;
+        case OP_WALLET_WIRE100: return count == 2;
         case OP_WALLET_NOSEND: return count >= 3 && count <= 20 + 3 * BENDBSV_MAX_HEADERS;
         default: {
             size_t base = sparse_base(op);
@@ -140,6 +141,10 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         return fields[0].len <= BENDBSV_MAX_REPLY_BYTES;
     if (op == OP_WALLET_BALANCE_BREAKDOWN)
         return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len <= BENDBSV_MAX_DATA_BYTES;
+    if (op == OP_WALLET_WIRE100)
+        return ((fields[0].len == 1 && fields[0].bytes[0] == 0) ||
+                (fields[0].len == 3 && fields[0].bytes[0] == 1 && fields[0].bytes[2] <= 3)) &&
+               fields[1].len <= BENDBSV_MAX_DATA_BYTES;
     if (op == OP_WALLET_NOSEND) {
         if (fields[0].len != 1) return false;
         const uint8_t cmd = fields[0].bytes[0];

@@ -1857,6 +1857,91 @@ static bendbsv_status impl_wallet_query(exec_target t, uint8_t op,
                        out, out_cap, out_len);
 }
 
+static bendbsv_status impl_wallet_wire100_request(exec_target t,
+                                                  const uint8_t *frame, size_t frame_len,
+                                                  uint8_t *call_code_out,
+                                                  char *originator_out, size_t originator_cap,
+                                                  size_t *originator_len,
+                                                  uint8_t *canonical_out, size_t canonical_cap,
+                                                  size_t *canonical_len) {
+    if (!valid_target(t) || !valid_buf(frame, frame_len) ||
+        (!originator_out && originator_cap > 0) || (!canonical_out && canonical_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (frame_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    uint8_t *reply = (uint8_t *)malloc(BENDBSV_MAX_REPLY_BYTES);
+    if (!reply) return BENDBSV_WORKER_START_FAILED;
+    uint8_t cmd = 0;
+    field fields[2] = {{&cmd, 1}, {frame, frame_len}};
+    size_t rlen = 0;
+    bendbsv_status st = execute_raw(t, OP_WALLET_WIRE100, fields, 2, (size_t)-1,
+                                    reply, BENDBSV_MAX_REPLY_BYTES, &rlen);
+    if (st == BENDBSV_OK) {
+        if (rlen < 2) {
+            st = BENDBSV_WORKER_PROTOCOL;
+        } else {
+            uint8_t code = reply[0];
+            size_t olen = reply[1];
+            if (code < 1 || code > 28 || olen > 250 || rlen < 2 + olen) {
+                st = BENDBSV_WORKER_PROTOCOL;
+            } else {
+                size_t clen = rlen - (2 + olen);
+                if (originator_len) *originator_len = olen;
+                if (canonical_len) *canonical_len = clen;
+                if ((originator_out && originator_cap <= olen) ||
+                    (canonical_out && canonical_cap < clen)) {
+                    st = BENDBSV_BUFFER_TOO_SMALL;
+                } else {
+                    if (call_code_out) *call_code_out = code;
+                    if (originator_out) {
+                        if (olen > 0) memcpy(originator_out, reply + 2, olen);
+                        originator_out[olen] = '\0';
+                    }
+                    if (canonical_out && clen > 0) {
+                        memcpy(canonical_out, reply + 2 + olen, clen);
+                    }
+                }
+            }
+        }
+    }
+    free(reply);
+    return st;
+}
+
+static bendbsv_status impl_wallet_wire100_response(exec_target t,
+                                                   uint8_t call_code, uint8_t flags,
+                                                   const uint8_t *frame, size_t frame_len,
+                                                   uint8_t *error_code_out,
+                                                   uint8_t *canonical_out, size_t canonical_cap,
+                                                   size_t *canonical_len) {
+    if (!valid_target(t) || flags > 3 || !valid_buf(frame, frame_len) ||
+        (!canonical_out && canonical_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (frame_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    uint8_t *reply = (uint8_t *)malloc(BENDBSV_MAX_REPLY_BYTES);
+    if (!reply) return BENDBSV_WORKER_START_FAILED;
+    uint8_t cmd[3] = {1, call_code, flags};
+    field fields[2] = {{cmd, 3}, {frame, frame_len}};
+    size_t rlen = 0;
+    bendbsv_status st = execute_raw(t, OP_WALLET_WIRE100, fields, 2, (size_t)-1,
+                                    reply, BENDBSV_MAX_REPLY_BYTES, &rlen);
+    if (st == BENDBSV_OK) {
+        if (rlen < 1) {
+            st = BENDBSV_WORKER_PROTOCOL;
+        } else {
+            size_t clen = rlen - 1;
+            if (canonical_len) *canonical_len = clen;
+            if (canonical_out && canonical_cap < clen) {
+                st = BENDBSV_BUFFER_TOO_SMALL;
+            } else {
+                if (error_code_out) *error_code_out = reply[0];
+                if (canonical_out && clen > 0) memcpy(canonical_out, reply + 1, clen);
+            }
+        }
+    }
+    free(reply);
+    return st;
+}
+
 /* --- Public One-Shot Entrypoints (36 symbols) --- */
 
 static exec_target oneshot(const char *w) { return (exec_target){NULL, w}; }
@@ -2046,6 +2131,10 @@ bendbsv_status bendbsv_wallet_list_actions(const char *w, const uint8_t *q, size
 { return impl_wallet_query(oneshot(w), OP_WALLET_LIST_ACTIONS, q, qlen, out, cap, olen); }
 bendbsv_status bendbsv_wallet_atomic_subject(const char *w, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_wallet_query(oneshot(w), OP_WALLET_ATOMIC_SUBJECT, q, qlen, out, cap, olen); }
+bendbsv_status bendbsv_wallet_wire100_request(const char *w, const uint8_t *frame, size_t flen, uint8_t *code, char *orig, size_t ocap, size_t *olen, uint8_t *canon, size_t ccap, size_t *clen)
+{ return impl_wallet_wire100_request(oneshot(w), frame, flen, code, orig, ocap, olen, canon, ccap, clen); }
+bendbsv_status bendbsv_wallet_wire100_response(const char *w, uint8_t code, uint8_t flags, const uint8_t *frame, size_t flen, uint8_t *err, uint8_t *canon, size_t ccap, size_t *clen)
+{ return impl_wallet_wire100_response(oneshot(w), code, flags, frame, flen, err, canon, ccap, clen); }
 
 /* --- Public Persistent-Session Entrypoints (36 symbols) --- */
 
@@ -2233,3 +2322,7 @@ bendbsv_status bendbsv_session_wallet_list_actions(bendbsv_session *s, const uin
 { return impl_wallet_query(sess_t(s), OP_WALLET_LIST_ACTIONS, q, qlen, out, cap, olen); }
 bendbsv_status bendbsv_session_wallet_atomic_subject(bendbsv_session *s, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_wallet_query(sess_t(s), OP_WALLET_ATOMIC_SUBJECT, q, qlen, out, cap, olen); }
+bendbsv_status bendbsv_session_wallet_wire100_request(bendbsv_session *s, const uint8_t *frame, size_t flen, uint8_t *code, char *orig, size_t ocap, size_t *olen, uint8_t *canon, size_t ccap, size_t *clen)
+{ return impl_wallet_wire100_request(sess_t(s), frame, flen, code, orig, ocap, olen, canon, ccap, clen); }
+bendbsv_status bendbsv_session_wallet_wire100_response(bendbsv_session *s, uint8_t code, uint8_t flags, const uint8_t *frame, size_t flen, uint8_t *err, uint8_t *canon, size_t ccap, size_t *clen)
+{ return impl_wallet_wire100_response(sess_t(s), code, flags, frame, flen, err, canon, ccap, clen); }

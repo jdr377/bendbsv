@@ -494,3 +494,21 @@ export declare function completeProtectedPayment(request: ProtectedSigningContex
 
 /** Trusted fixed-deploy BRC-207 operations. See CAPABILITIES.md. */
 export function color207(fields: readonly Uint8Array[]): WalletResult<{ bytes: Uint8Array }>;
+
+/** Decode and canonically re-encode a BRC-100 Wallet Wire request frame (all 28 call codes). */
+export declare function walletWire100Request(frame: Uint8Array): WalletResult<{
+  callCode: number;
+  originator: string;
+  canonical: Uint8Array;
+}>;
+
+/** Decode and canonically re-encode a BRC-100 Wallet Wire response frame (success or error). */
+export declare function walletWire100Response(request: {
+  callCode: number;
+  frame: Uint8Array;
+  extSpendable?: boolean;
+  isBalance?: boolean;
+}): WalletResult<{
+  errorCode: number;
+  canonical: Uint8Array;
+}>;

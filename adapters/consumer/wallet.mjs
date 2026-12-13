@@ -32,6 +32,7 @@ const OP_WALLET_LIST_ACTIONS = 50;
 const OP_WALLET_ATOMIC_SUBJECT = 51;
 const OP_WALLET_SIGNABLE = 52;
 const OP_WALLET_ACTION_BEEF = 53;
+const OP_WALLET_WIRE100 = 54;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -48,6 +49,7 @@ const statuses = [
 ];
 
 const utf8Enc = new TextEncoder();
+const utf8Dec = new TextDecoder('utf-8', { fatal: true });
 const failed = (code) => ({ status: statuses[code] ?? 'runtime-failed' });
 const runtimeFailed = () => ({ status: 'runtime-failed' });
 const HAS_SAB = typeof SharedArrayBuffer === 'function';
@@ -1276,4 +1278,41 @@ export function color207(fields) {
   if (fields[0].length !== 2) return failed(1);
   const r = callWallet(OP_WALLET_COLOR207, fields);
   return r.ok ? { status: 'ok', bytes: r.payload } : r.res;
+}
+
+/** Decode and canonically re-encode a BRC-100 Wallet Wire request frame (all 28 call codes). */
+export function walletWire100Request(frame) {
+  if (!isBytes(frame)) return failed(1);
+  if (frame.length > MAX_DATA_BYTES) return failed(17);
+  const r = callWallet(OP_WALLET_WIRE100, [Uint8Array.of(0), frame]);
+  if (!r.ok) return r.res;
+  try {
+    if (r.payload.length < 2) return runtimeFailed();
+    const callCode = r.payload[0];
+    const origLen = r.payload[1];
+    if (callCode < 1 || callCode > 28 || origLen > 250 || r.payload.length < 2 + origLen) {
+      return runtimeFailed();
+    }
+    const originator = utf8Dec.decode(r.payload.subarray(2, 2 + origLen));
+    const canonical = r.payload.slice(2 + origLen);
+    return { status: 'ok', callCode, originator, canonical };
+  } catch {
+    return runtimeFailed();
+  }
+}
+
+/** Decode and canonically re-encode a BRC-100 Wallet Wire response frame (success or error). */
+export function walletWire100Response(request) {
+  if (!request || typeof request !== 'object') return failed(1);
+  const { callCode, frame, extSpendable = false, isBalance = false } = request;
+  if (!Number.isInteger(callCode) || callCode < 0 || callCode > 255
+      || !isBytes(frame) || typeof extSpendable !== 'boolean' || typeof isBalance !== 'boolean') {
+    return failed(1);
+  }
+  if (frame.length > MAX_DATA_BYTES) return failed(17);
+  const flags = (extSpendable ? 1 : 0) | (isBalance ? 2 : 0);
+  const r = callWallet(OP_WALLET_WIRE100, [Uint8Array.of(1, callCode, flags), frame]);
+  if (!r.ok) return r.res;
+  if (r.payload.length < 1) return runtimeFailed();
+  return { status: 'ok', errorCode: r.payload[0], canonical: r.payload.slice(1) };
 }

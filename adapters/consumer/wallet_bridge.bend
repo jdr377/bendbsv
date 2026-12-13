@@ -30,6 +30,8 @@ import ../../pkgs/wallet/nosend_tokens177.bend as Tokens
 import ../../pkgs/wallet/nosend_sync177.bend as Sync
 import ../../pkgs/wallet/nosend_fence177.bend as Fence
 import ../../pkgs/wallet/nosend_delivery177.bend as Delivery
+import ../../pkgs/wallet/wire100_base.bend as Wire100Base
+import ../../pkgs/wallet/wire100.bend as Wire100
 import ../../cli/verify_core.bend as Verify
 
 # Modular Wave 2 Consumer Bridge: BRC-43, BRC-77/78, and scoped working-set
@@ -3340,8 +3342,45 @@ def page_call(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
       project_result(op, rows, beef, sparse_wallet_view(Canonical.canonical_records(records)))
     case _: [1]
 
+def wire100_err_code(e: Wire100Base.WireError) -> U32:
+  match e:
+    case Wire100Base.WireTruncated{}: 3
+    case Wire100Base.WireTrailing{}: 4
+    case Wire100Base.WireNonMinimal{}: 5
+    case Wire100Base.WireBadByte{}: 2
+    case Wire100Base.WireResourceLimit{}: 17
+    case Wire100Base.WireUnknownCallCode{}: 7
+    case _: 29
+
+def wire100_req_res(r: Result<&2, &2, Wire100Base.WireError, Wire100.CanonicalRequestOut>) -> +List<U32>:
+  match r:
+    case Fail{e}: [wire100_err_code(e)]
+    case Done{Wire100.CanonicalRequestOut{code, +orig, canonical}}:
+      ok_bytes(code <> (list_len_u32(orig) <> app(orig, canonical)))
+
+def wire100_resp_res(r: Result<&2, &2, Wire100Base.WireError, Wire100.CanonicalResponseOut>) -> +List<U32>:
+  match r:
+    case Fail{e}: [wire100_err_code(e)]
+    case Done{Wire100.CanonicalResponseOut{err_code, canonical}}:
+      ok_bytes(err_code <> canonical)
+
+def wire100_resp_go(ok: Bool, code: U32, +flags: U32, frame: +List<U32>) -> +List<U32>:
+  match ok:
+    case False{}: [1]
+    case True{}:
+      ext = U32.is_eq(U32.and(flags, 1), 1)
+      bal = U32.is_eq(U32.and(flags, 2), 2)
+      wire100_resp_res(Wire100.canonical_roundtrip_response(code, ext, bal, frame))
+
+def op_wallet_wire100(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[0], frame]: wire100_req_res(Wire100.canonical_roundtrip_request(frame))
+    case [[1, code, +flags], frame]: wire100_resp_go(Bool.not(U32.is_gt(flags, 3)), code, flags, frame)
+    case _: [1]
+
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 54] <> args: op_wallet_wire100(args)
     case [[66, 83, 86, 51], bytes]: subject_bytes(Actions.extract_atomic_subject(Atomic.atomic_parse(bytes)))
     case [66, 83, 86, 50] <> args: op_list_actions(args)
     case [66, 83, 86, 53] <> args: page_call(53, args)

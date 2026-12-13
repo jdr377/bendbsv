@@ -1047,8 +1047,8 @@
               "type": "law",
               "id": "bsv_av1e_brc36_json_empty_tx_rejected",
               "scope": "validation",
-              "statement_sha256": "c49ff40778effdfa13a46723eb911ea5ca5a558d526d0396378e144d0ab5336b",
-              "statement_bytes": 380,
+              "statement_sha256": "f23562bacf5484278be236585e1ccd68b1494e46ee6ab0a76e8a84c35c4d3f4c",
+              "statement_bytes": 700,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc36_json_empty_tx_rejected"
             }
           ],
@@ -4114,7 +4114,8 @@
         "bsv-plan-wallet-brc100-queries",
         "bsv-plan-wallet-brc100-permissions",
         "bsv-plan-wallet-brc100-actions",
-        "bsv-plan-wallet-brc100-engine"
+        "bsv-plan-wallet-brc100-engine",
+        "bsv-av1e.23"
       ],
       "clauses": [
         {
@@ -5188,6 +5189,149 @@
             "The host supplies additional funding, change and the parent BEEF for signed package construction. SigningEvidence must be reloaded for default signAction results. The typed engine and low-level action exports have distinct contracts. Full wallet ABI coverage remains open."
           ],
           "status": "delivered-bounded"
+        },
+        {
+          "id": "wallet-wire-abi",
+          "clause": "BRC-100 Wallet Wire binary request/response framing and all 28 method codecs (calls 1..28), including UTF-8 FQDN originator bounds, canonical CompactSize, absent (-1) vs empty (0) optionals, signed pagination offsets, listOutputs extension-1 spendable and BRC-112 balance modes, and exact-consumption trailing-byte rejection",
+          "kind": "wire",
+          "required_scope": [
+            "wire",
+            "validation"
+          ],
+          "evidence": [
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_call_code_roundtrip",
+              "scope": "wire",
+              "statement_sha256": "8e61e4fb61f88d4bbbcc8fb2137e5eccffa4b286374c7c65773bd35b5873c1c5",
+              "statement_bytes": 278,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_call_code_roundtrip"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_unknown_code_zero_rejected",
+              "scope": "validation",
+              "statement_sha256": "7611a6d10aa9772815327fdfa7d9653a6cfdb3bdbe264ce71d1a7379fc99c517",
+              "statement_bytes": 265,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_unknown_code_zero_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_unknown_code_29_rejected",
+              "scope": "validation",
+              "statement_sha256": "f7eb9f0fa1822a047dafde764b39d4438a6e45a18dd0b21c113694f84349e87e",
+              "statement_bytes": 358,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_unknown_code_29_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_originator_over_250_rejected",
+              "scope": "validation",
+              "statement_sha256": "4af72972c5ea8692941c9959e6216c5557164d37045fffc324fce712da379aa0",
+              "statement_bytes": 449,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_originator_over_250_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_opt_bool_roundtrip",
+              "scope": "wire",
+              "statement_sha256": "b05b02d3946861faebd5a43baad4adc98bf5b9bad1d96ae2739cb773a89aaa32",
+              "statement_bytes": 318,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_opt_bool_roundtrip"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_opt_bool_invalid_flag_rejected",
+              "scope": "validation",
+              "statement_sha256": "184231fa0f41c89e5791fc198bc51b5fa2ebc6683b17e9e72a17bcac3b5eb945",
+              "statement_bytes": 388,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_opt_bool_invalid_flag_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_opt_bytes_absent_sentinel",
+              "scope": "wire",
+              "statement_sha256": "e4a16dfc4db4a09f9c97e91ce21231a8543ed7b6df0bb8618e48121c94eb640c",
+              "statement_bytes": 321,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_opt_bytes_absent_sentinel"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_opt_bytes_empty_zero_len",
+              "scope": "wire",
+              "statement_sha256": "6804c3e9609211f75de330dd755ee6f8a1543db8f0d044058a464f721c7a6148",
+              "statement_bytes": 359,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_opt_bytes_empty_zero_len"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_error_stack_absent",
+              "scope": "wire",
+              "statement_sha256": "faf93986d88156de85b4d18b1126459478657e5c0ffa4852fbcc142e4f85fdc8",
+              "statement_bytes": 275,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_error_stack_absent"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_error_stack_empty",
+              "scope": "wire",
+              "statement_sha256": "70caf8b4635429d0ab2031a2d486aad9b90cb2e4ffcd612bac9388f113eb164a",
+              "statement_bytes": 337,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_error_stack_empty"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_empty_success_trailing_rejected",
+              "scope": "validation",
+              "statement_sha256": "dd878ddecca3e272a85a22c4233a49582d34887a188476b842f5df99c502677a",
+              "statement_bytes": 460,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_empty_success_trailing_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_legacy_list_outputs_rejects_nonspendable",
+              "scope": "validation",
+              "statement_sha256": "49b9cfde32f615588948524c65daadd828837901878f2741dee9d6585deedf68",
+              "statement_bytes": 216,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_legacy_list_outputs_rejects_nonspendable"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_ext1_list_outputs_spendable_bool",
+              "scope": "wire",
+              "statement_sha256": "acdab453596b05cc1b28695f262e54c708fab9e4b5412f0e7d1f745c0a39b2cd",
+              "statement_bytes": 209,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_ext1_list_outputs_spendable_bool"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_list_outputs_ext1_requires_ack",
+              "scope": "validation",
+              "statement_sha256": "1999e2753264691e4d897d917bba2b09c08d4509846fa0e944c4ec405e6538b5",
+              "statement_bytes": 386,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_list_outputs_ext1_requires_ack"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_signed_offset_newest_minus1",
+              "scope": "wire",
+              "statement_sha256": "056cd37dca163dcd62dcc6cfa4b6e7f7b8dad2b569af502a0c174608c5bbaf3d",
+              "statement_bytes": 453,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_signed_offset_newest_minus1"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_wire100_get_network_hand_oracle",
+              "scope": "wire",
+              "statement_sha256": "0f5cd296d22420c314900d07e54a24b168bcf41e4587b8bc1b9d47275a59e885",
+              "statement_bytes": 320,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_wire100_get_network_hand_oracle"
+            }
+          ],
+          "assumptions": [
+            "Verified across all 28 call codes with 125 independent hand-encoded C and JS consumer cases in planning/brc-reviews/wire100_consumer_check.py (OP_WALLET_WIRE100 = 54).",
+            "Follows pinned BRC-100 text on abortAction (VarInt-prefixed reference) and getVersion (VarInt-prefixed UTF-8 string 7..30 bytes); preserves both -1 absent and 0 empty error stack traces; resolves privilegedReason uniformly as Int8 length (-1 absent, 0..127 bytes)."
+          ]
         }
       ]
     },

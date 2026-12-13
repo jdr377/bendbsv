@@ -647,6 +647,26 @@ bendbsv_status bendbsv_wallet_atomic_subject(const char *wallet_worker,
                                            const uint8_t *atomic_beef, size_t atomic_len,
                                            uint8_t *out, size_t out_cap, size_t *out_len);
 
+enum {
+    BENDBSV_WIRE100_EXT_SPENDABLE = 1,
+    BENDBSV_WIRE100_BALANCE = 2
+};
+
+bendbsv_status bendbsv_wallet_wire100_request(const char *wallet_worker,
+                                              const uint8_t *frame, size_t frame_len,
+                                              uint8_t *call_code_out,
+                                              char *originator_out, size_t originator_cap,
+                                              size_t *originator_len,
+                                              uint8_t *canonical_out, size_t canonical_cap,
+                                              size_t *canonical_len);
+
+bendbsv_status bendbsv_wallet_wire100_response(const char *wallet_worker,
+                                               uint8_t call_code, uint8_t flags,
+                                               const uint8_t *frame, size_t frame_len,
+                                               uint8_t *error_code_out,
+                                               uint8_t *canonical_out, size_t canonical_cap,
+                                               size_t *canonical_len);
+
 /* --- Wave 4: Persistent C99 Worker Session Handle (Linux x86-64) ---
  * Optional reusable handle that amortizes POSIX worker spawn overhead across
  * repeated Wave 1 + Wave 2 calls while keeping the host store authoritative,
@@ -989,6 +1009,19 @@ bendbsv_status bendbsv_session_wallet_list_actions(bendbsv_session *session,
 bendbsv_status bendbsv_session_wallet_atomic_subject(bendbsv_session *session,
                                                    const uint8_t *atomic_beef, size_t atomic_len,
                                                    uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_wire100_request(bendbsv_session *session,
+                                                      const uint8_t *frame, size_t frame_len,
+                                                      uint8_t *call_code_out,
+                                                      char *originator_out, size_t originator_cap,
+                                                      size_t *originator_len,
+                                                      uint8_t *canonical_out, size_t canonical_cap,
+                                                      size_t *canonical_len);
+bendbsv_status bendbsv_session_wallet_wire100_response(bendbsv_session *session,
+                                                       uint8_t call_code, uint8_t flags,
+                                                       const uint8_t *frame, size_t frame_len,
+                                                       uint8_t *error_code_out,
+                                                       uint8_t *canonical_out, size_t canonical_cap,
+                                                       size_t *canonical_len);
 
 #ifdef __cplusplus
 }

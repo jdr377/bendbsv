@@ -63,10 +63,6 @@ import ./pkgs/protocols/asset_permissions.bend as AP
 import ./pkgs/wallet/permissions.bend as WP
 import ./pkgs/protocols/wallet_assets.bend as WA
 import ./pkgs/protocols/actions.bend as Act
-
-
-
-
 import ./pkgs/protocols/receive_discovery.bend as Rcv
 import ./pkgs/protocols/overlay_core.bend as Ovc
 import ./pkgs/protocols/overlay_sync.bend as Osy
@@ -82,13 +78,17 @@ import ./pkgs/merkle/bump_wire.bend as BumpWire
 import ./pkgs/transactions/beef_wire.bend as BeefWireS
 import ./pkgs/transactions/beef_validate.bend as GraphValidate
 import ./pkgs/verification/batch.bend as BatchVerify
+import ./pkgs/wallet/method_types.bend as MethodTypes
+import ./pkgs/wallet/wire100_base.bend as Wire100Base
+import ./pkgs/wallet/wire100_actions.bend as Wire100Actions
+import ./pkgs/wallet/wire100_certs.bend as Wire100Certs
+import ./pkgs/wallet/wire100.bend as Wire100
 
 # ==============================================================================
 # bend-bsv: Machine Proofs
 # ==============================================================================
 # This file provides the constructive mathematical proofs satisfying every law
 # declared in LAWS.bend.
-#
 # Run `bend PROOF.bend` or `bend PROOF.bend --verdict` to verify all proofs.
 # ==============================================================================
 
@@ -11800,4 +11800,93 @@ def Laws.bsv_av1e_brc36_binary_empty_tx_rejected(txid, vout, sats, script):
   {==}
 
 def Laws.bsv_av1e_brc36_json_empty_tx_rejected(txid, vout, sats, script):
+  {==}
+
+def Laws.bsv_av1e_wire100_call_code_roundtrip(m):
+  match m:
+    case MethodTypes.CreateAction{}: {==}
+    case MethodTypes.SignAction{}: {==}
+    case MethodTypes.AbortAction{}: {==}
+    case MethodTypes.ListActions{}: {==}
+    case MethodTypes.InternalizeAction{}: {==}
+    case MethodTypes.ListOutputs{}: {==}
+    case MethodTypes.RelinquishOutput{}: {==}
+    case MethodTypes.GetPublicKey{}: {==}
+    case MethodTypes.RevealCounterpartyKeyLinkage{}: {==}
+    case MethodTypes.RevealSpecificKeyLinkage{}: {==}
+    case MethodTypes.Encrypt{}: {==}
+    case MethodTypes.Decrypt{}: {==}
+    case MethodTypes.CreateHmac{}: {==}
+    case MethodTypes.VerifyHmac{}: {==}
+    case MethodTypes.CreateSignature{}: {==}
+    case MethodTypes.VerifySignature{}: {==}
+    case MethodTypes.AcquireCertificate{}: {==}
+    case MethodTypes.ListCertificates{}: {==}
+    case MethodTypes.ProveCertificate{}: {==}
+    case MethodTypes.RelinquishCertificate{}: {==}
+    case MethodTypes.DiscoverByIdentityKey{}: {==}
+    case MethodTypes.DiscoverByAttributes{}: {==}
+    case MethodTypes.IsAuthenticated{}: {==}
+    case MethodTypes.WaitForAuthentication{}: {==}
+    case MethodTypes.GetHeight{}: {==}
+    case MethodTypes.GetHeaderForHeight{}: {==}
+    case MethodTypes.GetNetwork{}: {==}
+    case MethodTypes.GetVersion{}: {==}
+
+def Laws.bsv_av1e_wire100_unknown_code_zero_rejected(rest):
+  {==}
+
+def Laws.bsv_av1e_wire100_unknown_code_29_rejected(rest):
+  {==}
+
+def Laws.bsv_av1e_wire100_originator_over_250_rejected(m, rest):
+  {==}
+
+def Laws.bsv_av1e_wire100_opt_bool_roundtrip(mb, rest):
+  match mb:
+    case None{}: {==}
+    case Some{False{}}: {==}
+    case Some{True{}}: {==}
+
+def Laws.bsv_av1e_wire100_opt_bool_invalid_flag_rejected(rest):
+  {==}
+
+def Laws.bsv_av1e_wire100_opt_bytes_absent_sentinel(rest):
+  match rest:
+    case Nil{}: {==}
+    case Con{_, _}: {==}
+
+def Laws.bsv_av1e_wire100_opt_bytes_empty_zero_len(rest):
+  match rest:
+    case Nil{}: {==}
+    case Con{_, _}: {==}
+
+def Laws.bsv_av1e_wire100_error_stack_absent():
+  {==}
+
+def Laws.bsv_av1e_wire100_error_stack_empty():
+  {==}
+
+def Laws.bsv_av1e_wire100_empty_success_trailing_rejected(b, rest):
+  {==}
+
+def Laws.bsv_av1e_wire100_legacy_list_outputs_rejects_nonspendable():
+  {==}
+
+def Laws.bsv_av1e_wire100_ext1_list_outputs_spendable_bool(sp):
+  match sp:
+    case False{}: {==}
+    case True{}: {==}
+
+def Laws.bsv_av1e_wire100_list_outputs_ext1_requires_ack(is_bal, rest):
+  match rest:
+    case Nil{}: {==}
+    case Con{_, _}: {==}
+
+def Laws.bsv_av1e_wire100_signed_offset_newest_minus1(rest):
+  match rest:
+    case Nil{}: {==}
+    case Con{_, _}: {==}
+
+def Laws.bsv_av1e_wire100_get_network_hand_oracle():
   {==}

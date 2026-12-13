@@ -111,13 +111,9 @@ import ./pkgs/wallet/permissions.bend as WP
 import ./pkgs/protocols/wallet_assets.bend as WA
 import ./pkgs/protocols/actions.bend as Act
 import ./pkgs/protocols/proof_tokens.bend as ProofTokens
-
 import ./pkgs/protocols/onboarding.bend as Onboarding
-
 import ./pkgs/protocols/token_markets.bend as TokenMarkets
-
 import ./pkgs/protocols/licensed_content.bend as LicensedContent
-
 import ./pkgs/protocols/receive_discovery.bend as Rcv
 import ./pkgs/protocols/overlay_core.bend as Ovc
 import ./pkgs/protocols/overlay_sync.bend as Osy
@@ -176,6 +172,10 @@ import ./pkgs/protocols/offline_swaps.bend as Swaps
 import ./pkgs/crypto/key_linkage.bend as KeyLink
 import ./pkgs/protocols/native_assets_validate.bend as NativeAssetsValidate
 import ./pkgs/verification/batch.bend as BatchVerify
+import ./pkgs/wallet/wire100_base.bend as Wire100Base
+import ./pkgs/wallet/wire100_actions.bend as Wire100Actions
+import ./pkgs/wallet/wire100_certs.bend as Wire100Certs
+import ./pkgs/wallet/wire100.bend as Wire100
 
 # ==============================================================================
 # bend-bsv: Canonical Protocol Laws & Invariants
@@ -16640,3 +16640,85 @@ law bsv_av1e_brc36_json_empty_tx_rejected:
   for +sats: U64.U64
   for +script: Maybe<&2, +List<U32>>
   {OutpointMetadata.brc36_encode_json(OutpointMetadata.Brc36Record{Prevout.Outpoint{txid, vout}, sats, script, Nil{}}) == Fail{OutpointMetadata.OutpointEvidenceBadClaim{}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, String>}
+
+# ==============================================================================
+# BRC-100 Wallet Wire 28-method frame & codec laws (bsv-av1e.23)
+# ==============================================================================
+
+# BRC-100 lines 1578-1607: all 28 wallet methods roundtrip through their 1..28 call codes.
+law bsv_av1e_wire100_call_code_roundtrip:
+  for +m: MethodTypes.Method
+  {Wire100Base.code_to_method(Wire100Base.method_to_code(m)) == Some{m} : Maybe<&2, MethodTypes.Method>}
+
+# BRC-100 lines 1578-1607: call codes outside 1..28 (0 and 29) always fail with WireUnknownCallCode.
+law bsv_av1e_wire100_unknown_code_zero_rejected:
+  for +rest: +List<U32>
+  {Wire100Base.decode_req_code(Wire100Base.read_u8(Cursor.Cursor{0 <> rest})) == Fail{Wire100Base.WireUnknownCallCode{}} : Result<&2, &2, Wire100Base.WireError, Wire100Base.WireRequestFrame>}
+
+law bsv_av1e_wire100_unknown_code_29_rejected:
+  for +rest: +List<U32>
+  {Wire100Base.decode_req_code(Wire100Base.read_u8(Cursor.Cursor{29 <> rest})) == Fail{Wire100Base.WireUnknownCallCode{}} : Result<&2, &2, Wire100Base.WireError, Wire100Base.WireRequestFrame>}
+
+# BRC-100 lines 1564-1565: originator byte length > 250 always fails with WireBadOriginator.
+law bsv_av1e_wire100_originator_over_250_rejected:
+  for +m: MethodTypes.Method
+  for +rest: +List<U32>
+  {Wire100Base.decode_req_olen(Wire100Base.read_u8(Cursor.Cursor{251 <> rest}), m) == Fail{Wire100Base.WireBadOriginator{}} : Result<&2, &2, Wire100Base.WireError, Wire100Base.WireRequestFrame>}
+
+# BRC-100 lines 1647-1648: optional Int8 boolean (-1/0/1) roundtrips for every suffix,
+# and any non-flag byte (such as 2) rejects with WireBadFlag.
+law bsv_av1e_wire100_opt_bool_roundtrip:
+  for +mb: Maybe<&2, Bool>
+  for +rest: +List<U32>
+  {Wire100Base.read_opt_bool(Cursor.Cursor{List.append(&2, U32, Wire100Base.write_opt_bool(mb), rest)}) == Done{Wire100Base.OutOptBool{mb, Cursor.Cursor{rest}}} : Result<&2, &2, Wire100Base.WireError, Wire100Base.OutOptBool>}
+
+law bsv_av1e_wire100_opt_bool_invalid_flag_rejected:
+  for +rest: +List<U32>
+  {Wire100Base.read_opt_bool(Cursor.Cursor{2 <> rest}) == Fail{Wire100Base.WireBadFlag{}} : Result<&2, &2, Wire100Base.WireError, Wire100Base.OutOptBool>}
+
+# BRC-100 lines 1643-1646: optional VarInt bytes distinguish -1 absent sentinel (None)
+# from zero-length empty byte array (Some{Nil{}}) for every suffix.
+law bsv_av1e_wire100_opt_bytes_absent_sentinel:
+  for +rest: +List<U32>
+  {Wire100Base.read_opt_varint_bytes(Cursor.Cursor{255 <> 255 <> 255 <> 255 <> 255 <> 255 <> 255 <> 255 <> 255 <> rest}) == Done{Wire100Base.OutOptBytes{None{}, Cursor.Cursor{rest}}} : Result<&2, &2, Wire100Base.WireError, Wire100Base.OutOptBytes>}
+
+law bsv_av1e_wire100_opt_bytes_empty_zero_len:
+  for +rest: +List<U32>
+  {Wire100Base.read_opt_varint_bytes(Cursor.Cursor{0 <> rest}) == Done{Wire100Base.OutOptBytes{Some{Nil{}}, Cursor.Cursor{rest}}} : Result<&2, &2, Wire100Base.WireError, Wire100Base.OutOptBytes>}
+
+# BRC-100 lines 1630-1635: error frame distinguishes absent (-1) vs empty (0) stack trace.
+law bsv_av1e_wire100_error_stack_absent:
+  {Wire100Base.decode_response_frame([5, 3, 98, 97, 100, 255, 255, 255, 255, 255, 255, 255, 255, 255]) == Done{Wire100Base.WireRespErr{5, [98, 97, 100], None{}}} : Result<&2, &2, Wire100Base.WireError, Wire100Base.WireResponseFrame>}
+
+law bsv_av1e_wire100_error_stack_empty:
+  {Wire100Base.decode_response_frame([5, 3, 98, 97, 100, 0]) == Done{Wire100Base.WireRespErr{5, [98, 97, 100], Some{Nil{}}}} : Result<&2, &2, Wire100Base.WireError, Wire100Base.WireResponseFrame>}
+
+# BRC-100 empty-payload methods (requests and empty success responses): any trailing byte rejects.
+law bsv_av1e_wire100_empty_success_trailing_rejected:
+  for +b: U32
+  for +rest: +List<U32>
+  {Wire100Certs.decode_empty(Cursor.Cursor{b <> rest}) == Fail{Wire100Base.WireTrailing{}} : Result<&2, &2, Wire100Base.WireError, Unit>}
+
+# BRC-100 listOutputs + extension 1 (spendable): legacy mode refuses non-spendable rows
+# rather than silently losing spendable=false; extension 1 encodes explicit 0/1 boolean
+# and requires the -1 VarInt acknowledgement prefix.
+law bsv_av1e_wire100_legacy_list_outputs_rejects_nonspendable:
+  {Wire100Actions.write_or_spendable(False{}, False{}) == Fail{Wire100Base.WireAmbiguousEncoding{}} : Result<&2, &2, Wire100Base.WireError, +List<U32>>}
+
+law bsv_av1e_wire100_ext1_list_outputs_spendable_bool:
+  for +sp: Bool
+  {Wire100Actions.write_or_spendable(True{}, sp) == Done{Wire100Base.write_bool(sp)} : Result<&2, &2, Wire100Base.WireError, +List<U32>>}
+
+law bsv_av1e_wire100_list_outputs_ext1_requires_ack:
+  for +is_bal: Bool
+  for +rest: +List<U32>
+  {Wire100Actions.decode_list_outputs_resp(True{}, is_bal, Cursor.Cursor{0 <> rest}) == Fail{Wire100Base.WireBadFlag{}} : Result<&2, &2, Wire100Base.WireError, Wire100Actions.WireListOutputsResp>}
+
+# BRC-100 signed pagination offset: -1 VarInt decodes to OffsetNewest{0} for every suffix.
+law bsv_av1e_wire100_signed_offset_newest_minus1:
+  for +rest: +List<U32>
+  {Wire100Base.read_signed_offset(Cursor.Cursor{255 <> 255 <> 255 <> 255 <> 255 <> 255 <> 255 <> 255 <> 255 <> rest}) == Done{Wire100Base.OutSignedOffset{Wire100Base.OffsetNewest{0}, Cursor.Cursor{rest}}} : Result<&2, &2, Wire100Base.WireError, Wire100Base.OutSignedOffset>}
+
+# BRC-100 lines 2536-2545: hand-computed getNetwork request frame (code 27, originator "app.example").
+law bsv_av1e_wire100_get_network_hand_oracle:
+  {Wire100.decode_request([27, 11, 97, 112, 112, 46, 101, 120, 97, 109, 112, 108, 101]) == Done{Wire100.WireRequestEnvelope{[97, 112, 112, 46, 101, 120, 97, 109, 112, 108, 101], Wire100.ReqGetNetwork{}}} : Result<&2, &2, Wire100Base.WireError, Wire100.WireRequestEnvelope>}

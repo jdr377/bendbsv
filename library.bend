@@ -62,6 +62,7 @@ import ./pkgs/wallet/method_types.bend as MethodTypes
 import ./pkgs/wallet/interface100.bend as Interface100
 import ./pkgs/wallet/permissions.bend as Permissions
 import ./pkgs/wallet/queries100.bend as Queries100
+import ./pkgs/wallet/wire100.bend as Wire100
 import ./pkgs/protocols/messages_real.bend as Messages
 import ./pkgs/protocols/certificates_real.bend as Certificates
 import ./pkgs/protocols/inscriptions.bend as Inscriptions
