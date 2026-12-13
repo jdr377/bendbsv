@@ -16412,3 +16412,64 @@ law bsv_av1e_brc44_specific_linkage_suffix_unsupported:
   for +prr: Maybe<&2, String>
   for +st: Actions100.WalletState
   {Interface100.exec_reveal_specific_key_linkage(Interface100.RevealSpecificKeyLinkageArgs{cp, ver, Interface100.WalletProtocol{lvl, [51, 50, 52, 49, 54, 52, 53, 49, 54, 49, 100, 56, 32, 101, 120, 116, 114, 97]}, ki, pr, prr}, st) == Interface100.EngineOutcome{st, Interface100.RespUnsupported{"method requires a wallet host adapter outside pure interface100 engine"}, Nil{}} : Interface100.EngineOutcome}
+
+# ==============================================================================
+# BRC-100 discovery seekPermission default & host dispatch laws (bsv-av1e.25)
+# ==============================================================================
+
+# BRC-100 lines 1398, 1407, 2402: omitted seekPermission on discoverByIdentityKey
+# defaults to false and suppresses prompting into PermitDenied.
+law bsv_av1e_brc100_discover_id_omitted_seek_no_prompt:
+  for +ik: String
+  for +lim: Maybe<&2, U32>
+  for +off: Maybe<&2, U32>
+  for +reason: String
+  {WP.respect_seek(WP.PermitPromptRequired{reason}, Interface100.request_seek(Interface100.ReqDiscoverByIdentityKey{Interface100.DiscoverByIdentityKeyArgs{ik, lim, off, None{}}})) == WP.PermitDenied{"permission required and seeking disabled"} : WP.WalletDecision}
+
+# BRC-100 lines 1441, 1450, 2443: omitted seekPermission on discoverByAttributes
+# defaults to false and suppresses prompting into PermitDenied.
+law bsv_av1e_brc100_discover_attr_omitted_seek_no_prompt:
+  for +attrs: +List<Interface100.CertificateField>
+  for +lim: Maybe<&2, U32>
+  for +off: Maybe<&2, U32>
+  for +reason: String
+  {WP.respect_seek(WP.PermitPromptRequired{reason}, Interface100.request_seek(Interface100.ReqDiscoverByAttributes{Interface100.DiscoverByAttributesArgs{attrs, lim, off, None{}}})) == WP.PermitDenied{"permission required and seeking disabled"} : WP.WalletDecision}
+
+# BRC-100 discovery seekPermission: explicit false suppresses prompting into PermitDenied.
+law bsv_av1e_brc100_discover_false_seek_no_prompt:
+  for +reason: String
+  {WP.respect_seek(WP.PermitPromptRequired{reason}, Interface100.discovery_seek(Some{False{}})) == WP.PermitDenied{"permission required and seeking disabled"} : WP.WalletDecision}
+
+# BRC-100 discovery seekPermission: explicit true permits prompting without granting access.
+law bsv_av1e_brc100_discover_true_seek_preserves_prompt:
+  for +reason: String
+  {WP.respect_seek(WP.PermitPromptRequired{reason}, Interface100.discovery_seek(Some{True{}})) == WP.PermitPromptRequired{reason} : WP.WalletDecision}
+
+# BRC-100 discovery seekPermission: explicit true never overrides an explicit denial.
+law bsv_av1e_brc100_discover_true_seek_preserves_denial:
+  for +reason: String
+  {WP.respect_seek(WP.PermitDenied{reason}, Interface100.discovery_seek(Some{True{}})) == WP.PermitDenied{reason} : WP.WalletDecision}
+
+# BRC-100 privileged-key routing: privileged=true with no host privileged key
+# returns RespUnsupported with state unchanged and zero effects (never substitutes primary key).
+law bsv_av1e_brc100_privileged_without_host_key_unsupported:
+  for +req: Interface100.Request
+  for +priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_crypto_route(False{}, True{}, None{}, req, priv, iv, st) == Interface100.EngineOutcome{st, Interface100.RespUnsupported{"privileged key operation requires a wallet host privileged key manager"}, Nil{}} : Interface100.EngineOutcome}
+
+# BRC-100 host dispatch: absent host reply yields RespUnsupported with state
+# unchanged and zero effects; host fallback is never a certificate service.
+law bsv_av1e_brc100_host_fallback_unsupported_no_effects:
+  for +req: Interface100.Request
+  for +st: Actions100.WalletState
+  {Interface100.dispatch_host_reply(req, None{}, st) == Interface100.EngineOutcome{st, Interface100.RespUnsupported{"method requires a wallet host adapter outside pure interface100 engine"}, Nil{}} : Interface100.EngineOutcome}
+
+# BRC-100 host dispatch: a host response mismatched to the requested method fails
+# closed with ERR_HOST_RESPONSE, unchanged state, and zero effects.
+law bsv_av1e_brc100_host_mismatched_reply_rejected:
+  for +valid: Result<&2, &2, Common.Diagnostic, Bool>
+  for +resp: Interface100.Response
+  for +st: Actions100.WalletState
+  {Interface100.host_reply_checked(valid, False{}, resp, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_HOST_RESPONSE", "wallet host returned invalid or mismatched response", None{}}}, Nil{}} : Interface100.EngineOutcome}

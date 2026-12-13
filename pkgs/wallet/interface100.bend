@@ -4377,47 +4377,167 @@ def exec_list_actions(+args: ListActionsArgs, +rows: +List<WQ.ActionRow>, +perm:
 
 # --- Top-level Pure Engine Dispatcher ---
 
-def exec_reveal_specific_key_linkage.check(is_brc29: Bool, +st: Actions100.WalletState) -> EngineOutcome:
+# --- Host adapter & privileged-key routing (bsv-av1e.25) ---
+
+type HostAdapter is Data:
+  HostAdapter{
+    privileged_priv: Maybe<&2, +List<U32>>,
+    host_reply: Maybe<&2, Response>
+  }
+
+def no_host_adapter() -> HostAdapter:
+  HostAdapter{None{}, None{}}
+
+def request_privileged(req: Request) -> Bool:
+  match req:
+    case ReqGetPublicKey{GetPublicKeyArgs{_, _, _, p, _, _, _, _}}: bool_is_true(p)
+    case ReqEncrypt{WalletEncryptArgs{_, _, _, p, _, _, _}}: bool_is_true(p)
+    case ReqDecrypt{WalletDecryptArgs{_, _, _, p, _, _, _}}: bool_is_true(p)
+    case ReqCreateHmac{CreateHmacArgs{_, _, _, p, _, _, _}}: bool_is_true(p)
+    case ReqVerifyHmac{VerifyHmacArgs{_, _, _, p, _, _, _, _}}: bool_is_true(p)
+    case ReqCreateSignature{CreateSignatureArgs{_, _, _, p, _, _, _, _}}: bool_is_true(p)
+    case ReqVerifySignature{VerifySignatureArgs{_, _, _, p, _, _, _, _, _, _}}: bool_is_true(p)
+    case _: False{}
+
+def request_is_brc29_payment_wp.res(r: Result<&2, &2, Common.Diagnostic, Brc43.ProtocolName>) -> Bool:
+  match r:
+    case Done{pn}: Brc43.is_brc29_payment_protocol_name(pn)
+    case Fail{_}: False{}
+
+def request_is_brc29_payment_wp(wp: WalletProtocol) -> Bool:
+  match wp:
+    case WalletProtocol{_, name}:
+      request_is_brc29_payment_wp.res(Brc43.protocol_utf8(name))
+
+def request_brc44_private_forbidden(req: Request) -> Bool:
+  match req:
+    case ReqEncrypt{WalletEncryptArgs{wp, _, _, _, _, _, _}}: request_is_brc29_payment_wp(wp)
+    case ReqDecrypt{WalletDecryptArgs{wp, _, _, _, _, _, _}}: request_is_brc29_payment_wp(wp)
+    case ReqCreateHmac{CreateHmacArgs{wp, _, _, _, _, _, _}}: request_is_brc29_payment_wp(wp)
+    case ReqVerifyHmac{VerifyHmacArgs{wp, _, _, _, _, _, _, _}}: request_is_brc29_payment_wp(wp)
+    case ReqCreateSignature{CreateSignatureArgs{wp, _, _, _, _, _, _, _}}: request_is_brc29_payment_wp(wp)
+    case _: False{}
+
+def response_matches_request(req: Request, resp: Response) -> Bool:
+  match req resp:
+    case ReqRevealSpecificKeyLinkage{_} RespRevealSpecificKeyLinkage{_}: True{}
+    case ReqAcquireCertificate{_} RespAcquireCertificate{_}: True{}
+    case ReqListCertificates{_} RespListCertificates{_}: True{}
+    case ReqProveCertificate{_} RespProveCertificate{_}: True{}
+    case ReqRelinquishCertificate{_} RespRelinquishCertificate{_}: True{}
+    case ReqDiscoverByIdentityKey{_} RespDiscoverByIdentityKey{_}: True{}
+    case ReqDiscoverByAttributes{_} RespDiscoverByAttributes{_}: True{}
+    case ReqIsAuthenticated{} RespIsAuthenticated{_}: True{}
+    case ReqWaitForAuthentication{} RespWaitForAuthentication{_}: True{}
+    case ReqGetHeight{} RespGetHeight{_}: True{}
+    case ReqGetHeaderForHeight{_} RespGetHeaderForHeight{_}: True{}
+    case ReqGetNetwork{} RespGetNetwork{_}: True{}
+    case ReqGetVersion{} RespGetVersion{_}: True{}
+    case _ _: False{}
+
+def host_reply_checked(valid: Result<&2, &2, Common.Diagnostic, Bool>, matched: Bool, +resp: Response, +st: Actions100.WalletState) -> EngineOutcome:
+  match valid matched:
+    case Done{True{}} True{}:
+      engine_ok(st, resp, Nil{})
+    case _ _:
+      engine_err(st, "ERR_HOST_RESPONSE", "wallet host returned invalid or mismatched response")
+
+def host_reply_err_checked(ok: Bool, +resp: Response, +st: Actions100.WalletState) -> EngineOutcome:
+  match ok:
+    case True{}:
+      engine_ok(st, resp, Nil{})
+    case False{}:
+      engine_err(st, "ERR_HOST_RESPONSE", "wallet host returned invalid error response object")
+
+def dispatch_host_reply(req: Request, reply: Maybe<&2, Response>, +st: Actions100.WalletState) -> EngineOutcome:
+  match reply:
+    case None{}:
+      engine_ok(st, RespUnsupported{"method requires a wallet host adapter outside pure interface100 engine"}, Nil{})
+    case Some{+resp}:
+      match resp:
+        case RespUnsupported{_}:
+          engine_ok(st, resp, Nil{})
+        case RespError{err}:
+          host_reply_err_checked(wallet_error_ok(err), resp, st)
+        case _:
+          host_reply_checked(validate_response(resp), response_matches_request(req, resp), resp, st)
+
+def exec_reveal_specific_key_linkage.check(is_brc29: Bool, req: Request, reply: Maybe<&2, Response>, +st: Actions100.WalletState) -> EngineOutcome:
   match is_brc29:
     case True{}:
       engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids specific key linkage revelation in the payment namespace")
     case False{}:
-      engine_ok(st, RespUnsupported{"method requires a wallet host adapter outside pure interface100 engine"}, Nil{})
+      dispatch_host_reply(req, reply, st)
 
-def exec_reveal_specific_key_linkage.name(r: Result<&2, &2, Common.Diagnostic, Brc43.ProtocolName>, +st: Actions100.WalletState) -> EngineOutcome:
+def exec_reveal_specific_key_linkage.name(r: Result<&2, &2, Common.Diagnostic, Brc43.ProtocolName>, req: Request, reply: Maybe<&2, Response>, +st: Actions100.WalletState) -> EngineOutcome:
   match r:
     case Fail{_}:
       engine_err(st, "ERR_INVALID_PROTOCOL", "invalid BRC-43 protocolID")
     case Done{pn}:
-      exec_reveal_specific_key_linkage.check(Brc43.is_brc29_payment_protocol_name(pn), st)
+      exec_reveal_specific_key_linkage.check(Brc43.is_brc29_payment_protocol_name(pn), req, reply, st)
 
 def exec_reveal_specific_key_linkage(+args: RevealSpecificKeyLinkageArgs, +st: Actions100.WalletState) -> EngineOutcome:
   match args:
     case RevealSpecificKeyLinkageArgs{_, _, WalletProtocol{_, name}, _, _, _}:
-      exec_reveal_specific_key_linkage.name(Brc43.protocol_utf8(name), st)
+      exec_reveal_specific_key_linkage.name(Brc43.protocol_utf8(name), ReqRevealSpecificKeyLinkage{args}, None{}, st)
 
-def execute_engine.authorized(+ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
-  match ctx:
-    case WalletEngineContext{+priv, +iv, +st, +view, +policy, +fund, +out_rows, +act_rows, +perm}:
+def exec_reveal_specific_key_linkage_with_host(+args: RevealSpecificKeyLinkageArgs, reply: Maybe<&2, Response>, +st: Actions100.WalletState) -> EngineOutcome:
+  match args:
+    case RevealSpecificKeyLinkageArgs{_, _, WalletProtocol{_, name}, _, _, _}:
+      exec_reveal_specific_key_linkage.name(Brc43.protocol_utf8(name), ReqRevealSpecificKeyLinkage{args}, reply, st)
+
+def exec_crypto_with_key(+req: Request, +active_priv: +List<U32>, +iv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
+  match req:
+    case ReqGetPublicKey{args}:
+      exec_get_public_key(args, active_priv, st)
+    case ReqEncrypt{args}:
+      exec_encrypt(args, active_priv, iv, st)
+    case ReqDecrypt{args}:
+      exec_decrypt(args, active_priv, st)
+    case ReqCreateHmac{args}:
+      exec_create_hmac(args, active_priv, st)
+    case ReqVerifyHmac{args}:
+      exec_verify_hmac(args, active_priv, st)
+    case ReqCreateSignature{args}:
+      exec_create_signature(args, active_priv, st)
+    case ReqVerifySignature{args}:
+      exec_verify_signature(args, active_priv, st)
+    case _:
+      engine_ok(st, RespUnsupported{"method requires a wallet host adapter outside pure interface100 engine"}, Nil{})
+
+def exec_crypto_route(brc44_denied: Bool, is_priv: Bool, ppriv: Maybe<&2, +List<U32>>, +req: Request, +primary_priv: +List<U32>, +iv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
+  match brc44_denied is_priv ppriv:
+    case True{} _ _:
+      engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids private-key operations in the payment namespace")
+    case False{} True{} None{}:
+      engine_ok(st, RespUnsupported{"privileged key operation requires a wallet host privileged key manager"}, Nil{})
+    case False{} True{} Some{sec_priv}:
+      exec_crypto_with_key(req, sec_priv, iv, st)
+    case False{} False{} _:
+      exec_crypto_with_key(req, primary_priv, iv, st)
+
+def execute_engine_with_host.authorized(+ctx: WalletEngineContext, +host: HostAdapter, +req: Request) -> EngineOutcome:
+  match ctx host:
+    case WalletEngineContext{+priv, +iv, +st, +view, +policy, +fund, +out_rows, +act_rows, +perm} HostAdapter{+ppriv, +reply}:
       match req:
-        case ReqGetPublicKey{args}:
-          exec_get_public_key(args, priv, st)
+        case ReqGetPublicKey{_}:
+          exec_crypto_route(False{}, request_privileged(req), ppriv, req, priv, iv, st)
+        case ReqEncrypt{_}:
+          exec_crypto_route(request_brc44_private_forbidden(req), request_privileged(req), ppriv, req, priv, iv, st)
+        case ReqDecrypt{_}:
+          exec_crypto_route(request_brc44_private_forbidden(req), request_privileged(req), ppriv, req, priv, iv, st)
+        case ReqCreateHmac{_}:
+          exec_crypto_route(request_brc44_private_forbidden(req), request_privileged(req), ppriv, req, priv, iv, st)
+        case ReqVerifyHmac{_}:
+          exec_crypto_route(request_brc44_private_forbidden(req), request_privileged(req), ppriv, req, priv, iv, st)
+        case ReqCreateSignature{_}:
+          exec_crypto_route(request_brc44_private_forbidden(req), request_privileged(req), ppriv, req, priv, iv, st)
+        case ReqVerifySignature{_}:
+          exec_crypto_route(False{}, request_privileged(req), ppriv, req, priv, iv, st)
         case ReqRevealCounterpartyKeyLinkage{_}:
           engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids counterparty root key linkage revelation because it exposes the payment namespace")
         case ReqRevealSpecificKeyLinkage{args}:
-          exec_reveal_specific_key_linkage(args, st)
-        case ReqEncrypt{args}:
-          exec_encrypt(args, priv, iv, st)
-        case ReqDecrypt{args}:
-          exec_decrypt(args, priv, st)
-        case ReqCreateHmac{args}:
-          exec_create_hmac(args, priv, st)
-        case ReqVerifyHmac{args}:
-          exec_verify_hmac(args, priv, st)
-        case ReqCreateSignature{args}:
-          exec_create_signature(args, priv, st)
-        case ReqVerifySignature{args}:
-          exec_verify_signature(args, priv, st)
+          exec_reveal_specific_key_linkage_with_host(args, reply, st)
         case ReqCreateAction{args}:
           exec_create_action(ctx, args)
         case ReqSignAction{args}:
@@ -4431,10 +4551,20 @@ def execute_engine.authorized(+ctx: WalletEngineContext, +req: Request) -> Engin
         case ReqListActions{args}:
           exec_list_actions(args, act_rows, perm, st)
         case _:
-          engine_ok(st, RespUnsupported{"method requires a wallet host adapter outside pure interface100 engine"}, Nil{})
+          dispatch_host_reply(req, reply, st)
 
-# BRC-100 seekPermission defaults to true. A false flag never confers
-# access. Host-only methods cross the same gate before returning Unsupported.
+def execute_engine.authorized(+ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
+  execute_engine_with_host.authorized(ctx, no_host_adapter(), req)
+
+# BRC-100 lines 1398, 1407, 1441, 1450, 2402, 2443:
+# Discovery methods default seekPermission to false when omitted, unlike other
+# methods which default to true. Explicit true permits prompting without
+# granting access; omitted or false suppresses prompting into denial.
+def discovery_seek(seek: Maybe<&2, Bool>) -> Maybe<&2, Bool>:
+  match seek:
+    case Some{True{}}: Some{True{}}
+    case _: Some{False{}}
+
 def request_seek(req: Request) -> Maybe<&2, Bool>:
   match req:
     case ReqListActions{ListActionsArgs{_, _, _, _, _, _, _, _, _, _, seek}}: seek
@@ -4447,18 +4577,21 @@ def request_seek(req: Request) -> Maybe<&2, Bool>:
     case ReqVerifyHmac{VerifyHmacArgs{_, _, _, _, _, seek, _, _}}: seek
     case ReqCreateSignature{CreateSignatureArgs{_, _, _, _, _, seek, _, _}}: seek
     case ReqVerifySignature{VerifySignatureArgs{_, _, _, _, _, seek, _, _, _, _}}: seek
-    case ReqDiscoverByIdentityKey{DiscoverByIdentityKeyArgs{_, _, _, seek}}: seek
-    case ReqDiscoverByAttributes{DiscoverByAttributesArgs{_, _, _, seek}}: seek
+    case ReqDiscoverByIdentityKey{DiscoverByIdentityKeyArgs{_, _, _, seek}}: discovery_seek(seek)
+    case ReqDiscoverByAttributes{DiscoverByAttributesArgs{_, _, _, seek}}: discovery_seek(seek)
     case _: None{}
 
-def execute_engine.gate(decision: WP.WalletDecision, +ctx: WalletEngineContext, req: Request) -> EngineOutcome:
+def execute_engine_with_host.gate(decision: WP.WalletDecision, +ctx: WalletEngineContext, req: Request, host: HostAdapter) -> EngineOutcome:
   match decision ctx:
     case WP.PermitAuthorized{_} _:
-      execute_engine.authorized(ctx, req)
+      execute_engine_with_host.authorized(ctx, host, req)
     case WP.PermitPromptRequired{reason} WalletEngineContext{_, _, st, _, _, _, _, _, _}:
       engine_err(st, "ERR_PERMISSION_REQUIRED", reason)
     case _ WalletEngineContext{_, _, st, _, _, _, _, _, _}:
       engine_err(st, "ERR_PERMISSION_DENIED", "permission refused")
+
+def execute_engine.gate(decision: WP.WalletDecision, +ctx: WalletEngineContext, req: Request) -> EngineOutcome:
+  execute_engine_with_host.gate(decision, ctx, req, no_host_adapter())
 
 # Compatibility entrypoint: the host must supply the decision for this
 # exact origin and validated request. No protected operation runs on refusal.
@@ -4478,6 +4611,23 @@ def execute_engine.validated(v: Result<&2, &2, Common.Diagnostic, Methods.Method
 
 def execute_engine(+ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
   execute_engine.validated(validate_request(req), ctx, req)
+
+def execute_engine_with_host.dispatch(+ctx: WalletEngineContext, +req: Request, host: HostAdapter) -> EngineOutcome:
+  match ctx:
+    case WalletEngineContext{_, _, _, _, _, _, _, _, decision}:
+      execute_engine_with_host.gate(WP.respect_seek(decision, request_seek(req)), ctx, req, host)
+
+def execute_engine_with_host.validated(v: Result<&2, &2, Common.Diagnostic, Methods.Method>, +ctx: WalletEngineContext, +req: Request, host: HostAdapter) -> EngineOutcome:
+  match v:
+    case Fail{_}:
+      match ctx:
+        case WalletEngineContext{_, _, +st, _, _, _, _, _, _}:
+          engine_err(st, "ERR_INVALID_ARGS", "request failed BRC-100 interface validation")
+    case Done{_}:
+      execute_engine_with_host.dispatch(ctx, req, host)
+
+def execute_engine_with_host(+ctx: WalletEngineContext, +req: Request, host: HostAdapter) -> EngineOutcome:
+  execute_engine_with_host.validated(validate_request(req), ctx, req, host)
 
 # A method-specific decision must use the actual validated arguments.
 # The host supplies an authenticated, normalized origin, per-origin drafts
@@ -4586,10 +4736,13 @@ def policy_finish(origin: +List<U32>, ledger: +List<WP.OriginatorSpend>, scope: 
     case _ _:
       PolicyOutcome{decision, result, ledger}
 
-def policy_dispatch(ctx: WalletEngineContext, req: Request, policy: WP.RequestPolicy, scope: RequestScope, +decision: WP.WalletDecision) -> PolicyOutcome:
+def policy_dispatch_with_host(ctx: WalletEngineContext, req: Request, policy: WP.RequestPolicy, scope: RequestScope, +decision: WP.WalletDecision, host: HostAdapter) -> PolicyOutcome:
   match policy:
     case WP.RequestPolicy{origin, _, _, _, _, ledger, _}:
-      policy_finish(origin, ledger, scope, decision, execute_engine.gate(decision, ctx, req))
+      policy_finish(origin, ledger, scope, decision, execute_engine_with_host.gate(decision, ctx, req, host))
+
+def policy_dispatch(ctx: WalletEngineContext, req: Request, policy: WP.RequestPolicy, scope: RequestScope, +decision: WP.WalletDecision) -> PolicyOutcome:
+  policy_dispatch_with_host(ctx, req, policy, scope, decision, no_host_adapter())
 
 def policy_decision(outer: WP.WalletDecision, policy: WP.RequestPolicy, method: Methods.Method, scope: RequestScope) -> WP.WalletDecision:
   match outer scope:
@@ -4676,24 +4829,35 @@ def resource_permissions(+policy: WP.RequestPolicy, req: Request, decision: WP.W
       insertion_permissions(policy, outputs, apply_labels(policy, labels, decision))
     case _: decision
 
-def policy_scoped(+ctx: WalletEngineContext, +req: Request, +policy: WP.RequestPolicy, method: Methods.Method, +scope: RequestScope) -> PolicyOutcome:
+def policy_scoped_with_host(+ctx: WalletEngineContext, +req: Request, +policy: WP.RequestPolicy, method: Methods.Method, +scope: RequestScope, host: HostAdapter) -> PolicyOutcome:
   match ctx:
     case WalletEngineContext{_, _, _, _, _, _, _, _, outer}:
-      policy_dispatch(ctx, req, policy, scope, WP.respect_seek(resource_permissions(policy, req, policy_decision(outer, policy, method, scope)), request_seek(req)))
+      policy_dispatch_with_host(ctx, req, policy, scope, WP.respect_seek(resource_permissions(policy, req, policy_decision(outer, policy, method, scope)), request_seek(req)), host)
 
-def policy_validated(valid: Result<&2, &2, Common.Diagnostic, Methods.Method>, +ctx: WalletEngineContext, +req: Request, policy: WP.RequestPolicy) -> PolicyOutcome:
+def policy_validated_with_host(valid: Result<&2, &2, Common.Diagnostic, Methods.Method>, +ctx: WalletEngineContext, +req: Request, policy: WP.RequestPolicy, host: HostAdapter) -> PolicyOutcome:
   match valid:
     case Fail{diagnostic}:
       match policy:
         case WP.RequestPolicy{_, _, _, _, _, ledger, _}:
           PolicyOutcome{WP.PermitDenied{"invalid request"}, execute_engine.validated(Fail{diagnostic}, ctx, req), ledger}
     case Done{method}:
-      policy_scoped(ctx, req, policy, method, policy_scope(ctx, req))
+      policy_scoped_with_host(ctx, req, policy, method, policy_scope(ctx, req), host)
+
+# Stateful public entrypoint with explicit host adapters (privileged key +
+# host-only method responses). Absent host adapters fail closed to Unsupported.
+def execute_with_host(ctx: WalletEngineContext, +req: Request, policy: WP.RequestPolicy, host: HostAdapter) -> PolicyOutcome:
+  policy_validated_with_host(validate_request(req), ctx, req, policy, host)
+
+def policy_scoped(+ctx: WalletEngineContext, +req: Request, +policy: WP.RequestPolicy, method: Methods.Method, +scope: RequestScope) -> PolicyOutcome:
+  policy_scoped_with_host(ctx, req, policy, method, scope, no_host_adapter())
+
+def policy_validated(valid: Result<&2, &2, Common.Diagnostic, Methods.Method>, +ctx: WalletEngineContext, +req: Request, policy: WP.RequestPolicy) -> PolicyOutcome:
+  policy_validated_with_host(valid, ctx, req, policy, no_host_adapter())
 
 # Stateful public entrypoint. Commit returned wallet state and ledger
 # atomically, before publishing events. A prompt is a request to the host.
 def execute_with_policy(ctx: WalletEngineContext, +req: Request, policy: WP.RequestPolicy) -> PolicyOutcome:
-  policy_validated(validate_request(req), ctx, req, policy)
+  execute_with_host(ctx, req, policy, no_host_adapter())
 
 def parse_header_bytes(+bs: +List<U32>) -> Result<&2, &2, Spv.SpvError, Spv.BlockHeader>:
   Spv.parse_header(bs)

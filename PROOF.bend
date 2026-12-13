@@ -11654,3 +11654,35 @@ def Laws.bsv_av1e_brc44_root_linkage_engine_denied(priv, iv, st, view, pol, fund
 
 def Laws.bsv_av1e_brc44_specific_linkage_suffix_unsupported(lvl, cp, ver, ki, pr, prr, st):
   {==}
+
+def Laws.bsv_av1e_brc100_discover_id_omitted_seek_no_prompt(ik, lim, off, reason):
+  {==}
+
+def Laws.bsv_av1e_brc100_discover_attr_omitted_seek_no_prompt(attrs, lim, off, reason):
+  {==}
+
+def Laws.bsv_av1e_brc100_discover_false_seek_no_prompt(reason):
+  {==}
+
+def Laws.bsv_av1e_brc100_discover_true_seek_preserves_prompt(reason):
+  {==}
+
+def Laws.bsv_av1e_brc100_discover_true_seek_preserves_denial(reason):
+  {==}
+
+def Laws.bsv_av1e_brc100_privileged_without_host_key_unsupported(req, priv, iv, st):
+  {==}
+
+def Laws.bsv_av1e_brc100_host_fallback_unsupported_no_effects(req, st):
+  {==}
+
+def Laws.bsv_av1e_brc100_host_mismatched_reply_rejected(valid, resp, st):
+  match valid:
+    case Done{b}:
+      match b:
+        case True{}:
+          {==}
+        case False{}:
+          {==}
+    case Fail{_}:
+      {==}

@@ -966,6 +966,90 @@ def main():
          brc44_req("specific_linkage", 2, "  3241645161D8 EXTRA ", brc44_no_priv),
          pol_suf, "PermitAuthorized/unsupported", brc44_ctx)
 
+    # BRC-100 discovery seekPermission default (BooleanDefaultFalse) + host dispatch
+    # + privileged-key routing + unsupported/invalid response mapping (bsv-av1e.25).
+    def host_lane(name, group, req, pol, host_spec, expected, context):
+        added.append({
+            "id": "engine-host-" + name, "group": group, "capability": "engine_host",
+            "input": req, "expected": {"value": expected},
+            "ctx": context, "policy": pol, "host": host_spec,
+        })
+
+    def disc_id_req(seek):
+        return {"$": "ReqDiscoverByIdentityKey", "args": {"$": "DiscoverByIdentityKeyArgs",
+            "identityKey": sec(bob_priv).hex(), "limit": {"$": "Some", "value": 10},
+            "offset": {"$": "Some", "value": 0}, "seekPermission": seek}}
+
+    def disc_attr_req(seek):
+        return {"$": "ReqDiscoverByAttributes", "args": {"$": "DiscoverByAttributesArgs",
+            "attributes": [{"$": "CertificateField", "name": "name", "value": "Alice"}],
+            "limit": {"$": "Some", "value": 10}, "offset": {"$": "Some", "value": 0},
+            "seekPermission": seek}}
+
+    disc_id_ok_resp = {"$": "RespDiscoverByIdentityKey", "result": {"$": "DiscoverCertificatesResult",
+        "totalCertificates": 0, "certificates": []}}
+    disc_attr_ok_resp = {"$": "RespDiscoverByAttributes", "result": {"$": "DiscoverCertificatesResult",
+        "totalCertificates": 0, "certificates": []}}
+    disc_bad_resp = {"$": "RespGetHeight", "result": {"$": "GetHeightResult", "height": 100}}
+    disc_invalid_resp = {"$": "RespGetHeight", "result": {"$": "GetHeightResult", "height": 0}}
+    disc_unsup_resp = {"$": "RespUnsupported", "why": "discovery service disabled on this host"}
+
+    for tag, mk_req, ok_resp in [
+        ("discover-id", disc_id_req, disc_id_ok_resp),
+        ("discover-attr", disc_attr_req, disc_attr_ok_resp),
+    ]:
+        # Omitted (None) and explicit False NEVER cause a prompt (even when host reply exists)
+        host_lane(f"{tag}-omitted-no-prompt", "certificates", mk_req({"$": "None"}), policy([]),
+                  {"host_reply": ok_resp}, "PermitDenied/error:ERR_PERMISSION_DENIED", {"perm": "prompt"})
+        host_lane(f"{tag}-false-no-prompt", "certificates", mk_req({"$": "Some", "value": False}), policy([]),
+                  {"host_reply": ok_resp}, "PermitDenied/error:ERR_PERMISSION_DENIED", {"perm": "prompt"})
+        # Explicit True permits prompting WITHOUT granting access
+        host_lane(f"{tag}-true-prompts-no-grant", "certificates", mk_req({"$": "Some", "value": True}), policy([]),
+                  {"host_reply": ok_resp}, "PermitPromptRequired/error:ERR_PERMISSION_REQUIRED", {"perm": "prompt"})
+        host_lane(f"{tag}-true-respects-denial", "certificates", mk_req({"$": "Some", "value": True}), policy([]),
+                  {"host_reply": ok_resp}, "PermitDenied/error:ERR_PERMISSION_DENIED", {"perm": "denied"})
+        # Preauthorized caller: no host -> Unsupported (host fallback is NOT a certificate service)
+        host_lane(f"{tag}-preauth-no-host-unsupported", "certificates", mk_req({"$": "None"}), policy([]),
+                  {}, "PermitAuthorized/unsupported", {"perm": "authorized"})
+        # Preauthorized caller: valid host reply -> succeeds with zero state mutation/effects
+        host_lane(f"{tag}-preauth-with-host-ok", "certificates", mk_req({"$": "None"}), policy([]),
+                  {"host_reply": ok_resp}, "PermitAuthorized/discover:0", {"perm": "authorized"})
+        # Host returning RespUnsupported -> mapped cleanly as unsupported
+        host_lane(f"{tag}-host-unsupported-mapped", "certificates", mk_req({"$": "None"}), policy([]),
+                  {"host_reply": disc_unsup_resp}, "PermitAuthorized/unsupported", {"perm": "authorized"})
+        # Host returning wrong response variant -> fails closed with ERR_HOST_RESPONSE
+        host_lane(f"{tag}-host-mismatched-reply-rejected", "certificates", mk_req({"$": "None"}), policy([]),
+                  {"host_reply": disc_bad_resp}, "PermitAuthorized/error:ERR_HOST_RESPONSE", {"perm": "authorized"})
+
+    # Host returning invalid response for matching method -> ERR_HOST_RESPONSE
+    host_lane("getheight-host-invalid-resp-rejected", "status", {"$": "ReqGetHeight"}, policy([]),
+              {"host_reply": disc_invalid_resp}, "PermitAuthorized/error:ERR_HOST_RESPONSE", {"perm": "authorized"})
+
+    # Privileged-key routing: distinct secondary key vs missing privileged key vs origin denial
+    sec_priv = 0x33
+    assert sec_priv != alice_priv
+    priv_chat_req = brc44_req("get_pub", 2, "secure chat", brc44_priv_flags)
+    want_primary_chat = brc42_child_pub(alice_priv, bob_priv, b"2-secure chat-k1", False).hex()
+    want_priv_chat = brc42_child_pub(sec_priv, bob_priv, b"2-secure chat-k1", False).hex()
+    assert want_priv_chat != want_primary_chat
+    pol_chat = policy(brc44_grants(2, "secure chat"))
+    # Without privileged_priv, engine MUST NOT substitute primary identity_priv
+    host_lane("privileged-no-key-unsupported", "crypto", priv_chat_req, pol_chat,
+              {}, "PermitAuthorized/unsupported", brc44_ctx)
+    # With secondary privileged_priv, engine routes to secondary key (distinct from primary)
+    host_lane("privileged-secondary-key-getpub", "crypto", priv_chat_req, pol_chat,
+              {"privileged_priv_hex": be32(sec_priv).hex()}, "PermitAuthorized/pubkey:" + want_priv_chat, brc44_ctx)
+    # Secondary privileged signing routes to secondary key
+    priv_sig_req = brc44_req("sign", 2, "secure chat", brc44_priv_flags)
+    sec_child_priv = (sec_priv + int.from_bytes(hmac.digest(enc_pt(pt_mul(sec_priv, pt_mul(bob_priv, G))), b"2-secure chat-k1", "sha256"), "big")) % N
+    want_priv_sig = der_sig(sec_child_priv, hashlib.sha256(bytes(brc44_msg)).digest()).hex()
+    host_lane("privileged-secondary-key-sign", "crypto", priv_sig_req, pol_chat,
+              {"privileged_priv_hex": be32(sec_priv).hex()}, "PermitAuthorized/sig:" + want_priv_sig, brc44_ctx)
+    # Wrong-origin grant denies privileged request even when secondary key is available
+    host_lane("privileged-wrong-origin-denied", "crypto", priv_chat_req,
+              policy([grant(token(2, peer, "secure chat"), list(b"other.example"))]),
+              {"privileged_priv_hex": be32(sec_priv).hex()}, "PermitDenied/error:ERR_PERMISSION_DENIED", brc44_ctx)
+
     merged = base + added
     fx_path.write_text("\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in merged) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(merged)} fixtures ({len(base)} baseline + {len(added)} engine) to {fx_path}")

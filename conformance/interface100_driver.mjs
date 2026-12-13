@@ -246,6 +246,9 @@ const formatEngineResp = (resp) => {
       const acts = uncons(resp.result.actions).map((a) => `${a.txid}:${u64ToBigInt(a.satoshis)}`)
       return `actions:${resp.result.totalActions}:[${acts.join(',')}]`
     }
+    case 'RespDiscoverByIdentityKey':
+    case 'RespDiscoverByAttributes':
+      return `discover:${resp.result.totalCertificates}`
     default:
       return `resp:${resp.$}`
   }
@@ -629,6 +632,26 @@ const handleActionLifecycle = (fx) => {
 }
 
 // The fixture supplies policy inputs, never an expected decision to Bend.
+const hostCall = (ctx, request, policy, hostSpec) => {
+  const host = {
+    $: 'HostAdapter',
+    privileged_priv: hostSpec?.privileged_priv_hex
+      ? { $: 'Some', value: hexToCons(hostSpec.privileged_priv_hex) }
+      : { $: 'None' },
+    host_reply: hostSpec?.host_reply
+      ? { $: 'Some', value: convert(hostSpec.host_reply) }
+      : { $: 'None' },
+  }
+  const result = lib.execute_with_host(ctx, request, policy, host)
+  const unchanged = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  if (!unchanged(result.outcome.action_state, ctx.action_state) ||
+      !unchanged(result.spent_ledger, policy.spent_ledger) ||
+      uncons(result.outcome.events).length) {
+    throw Error('host-dispatched or refused operation mutated wallet state or emitted effects')
+  }
+  return result
+}
+
 const policyCall = (ctx, request, policy) => {
   const result = lib.execute_with_policy(ctx, request, policy)
   if (result.outcome.response.$ === 'RespError') {
@@ -704,6 +727,10 @@ const handleLane = (fx) => {
       return String(Number(lib['call_code'](convert(fx.input))))
     case 'engine_policy': {
       const result = policyCall(buildEngineCtx(fx.ctx), convert(fx.input), convert(fx.policy))
+      return result.decision.$ + '/' + formatEngineResp(result.outcome.response)
+    }
+    case 'engine_host': {
+      const result = hostCall(buildEngineCtx(fx.ctx), convert(fx.input), convert(fx.policy), fx.host || {})
       return result.decision.$ + '/' + formatEngineResp(result.outcome.response)
     }
     case 'engine_allowance':
