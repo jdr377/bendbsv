@@ -11477,3 +11477,21 @@ def Laws.bsv_av1e_atomic_absent_agreement_rejected(h, rest, known, visited, na, 
 
 def Laws.bsv_av1e_spv_known_assumed_rejected(beef, view, policy, subject):
   {==}
+
+def Laws.bsv_av1e_brc155_unsee_resurrects_pruned(i, seen, op):
+  {==}
+
+def Laws.bsv_av1e_brc155_unsee_absent_preserves_pruned(i, seen, op):
+  {==}
+
+def Laws.bsv_av1e_brc155_discover_ineligible_unchanged(state, index, op, change):
+  {==}
+
+def Laws.bsv_av1e_brc29_internalize_duplicate_rejected(txid, tx_outs, idx, protocol, wallet_priv):
+  {==}
+
+def Laws.bsv_av1e_brc29_internalize_brc29_fail_no_output(err, op, sats, script):
+  {==}
+
+def Laws.bsv_av1e_brc29_internalize_commit_fail_preserves(err, state, txid):
+  {==}

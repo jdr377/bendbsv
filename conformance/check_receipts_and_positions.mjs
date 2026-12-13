@@ -120,7 +120,7 @@ const suites = {
   modules: { cases: moduleBoundaryCases, controls: ['modules-extension-nonbyte'], count: 2 },
   permissions: { cases: permissionBoundaryCases, controls: ['permissions-admin-field-nonbyte', 'permissions-incomplete-pact', 'permissions-monthly-over', 'permissions-denied-peer-level-one'], count: 14 },
   prompt_errors: { cases: promptBoundaryCases, controls: ['prompt-errors-extension-nonbyte'], count: 3 },
-  receive_discovery: { cases: receiveDiscoveryBoundaryCases, controls: ['receive-discovery-nonbyte-outpoint', 'delivery-storage-failure', 'discovery-retry-credit-once', 'discovery-replay', 'discovery-rediscover'], count: 20 },
+  receive_discovery: { cases: receiveDiscoveryBoundaryCases, controls: ['receive-discovery-nonbyte-outpoint', 'delivery-storage-failure', 'discovery-retry-credit-once', 'discovery-replay', 'discovery-rediscover', 'discovery-unsee-pruned-resurrects', 'discovery-unsee-pruned-absent-stays-pruned'], count: 23 },
   substrates: { cases: substrateBoundaryCases, controls: ['substrates-surrogate-echo'], count: 3 },
   wallet_assets: { cases: walletAssetBoundaryCases, controls: ['wallet-assets-profile-nonbyte', 'wallet-assets-aggregate', 'wallet-assets-descriptor'], count: 14 },
   wallet_discovery: { cases: walletDiscoveryBoundaryCases, controls: ['wallet-discovery-browser-origin-nonbyte'], count: 6 },

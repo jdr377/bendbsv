@@ -697,6 +697,30 @@
               "kind": "validation",
               "scope": "validation",
               "file_sha256": "82f72a72ee44bd14d7e90fd83dc89e66bd7dece91fc112c516a361aa92aba016"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc29_internalize_duplicate_rejected",
+              "scope": "validation",
+              "statement_sha256": "58d4cadafa525b17a0a55e9f13b3eb2405ee9516025a76ab914d83372ca77466",
+              "statement_bytes": 572,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc29_internalize_duplicate_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc29_internalize_brc29_fail_no_output",
+              "scope": "validation",
+              "statement_sha256": "c5dec503be7a88c3a04ed31a34fb2f1f0a578ee4e45ab4444da8cac77f499d30",
+              "statement_bytes": 477,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc29_internalize_brc29_fail_no_output"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc29_internalize_commit_fail_preserves",
+              "scope": "validation",
+              "statement_sha256": "cdbefa1639d7f10b9bea81d96a5341cba0ee0fbe1edba81fe6db820797a2e0d2",
+              "statement_bytes": 300,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc29_internalize_commit_fail_preserves"
             }
           ],
           "assumptions": [
@@ -3336,8 +3360,8 @@
               "type": "law",
               "id": "bsv_av1e_spv_known_assumed_rejected",
               "scope": "validation",
-              "statement_sha256": "3157e4345715df4d2a14b7d5a0206825b9fb77c78818f303343aa730eea1a1cb",
-              "statement_bytes": 381,
+              "statement_sha256": "e8286acd97d630706487148d7df3cb14cffc52e4a23d41987e948742b4e3ec9f",
+              "statement_bytes": 565,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_spv_known_assumed_rejected"
             }
           ],
@@ -5626,6 +5650,30 @@
               "scope": "validation",
               "statement_bytes": 293,
               "statement_sha256": "3b64aa2a9fa4c97f3917459bd16d654dcfa607713260d63b893197990ac8647f"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc155_unsee_resurrects_pruned",
+              "scope": "validation",
+              "statement_sha256": "b6094a46d9a9790615528219daaa1869da88292e6c7fc924ae96a8f987889011",
+              "statement_bytes": 399,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc155_unsee_resurrects_pruned"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc155_unsee_absent_preserves_pruned",
+              "scope": "validation",
+              "statement_sha256": "af8865a2ddd75a436a65213efa1098e808299b9ba04a51f7528d23da168e8b5d",
+              "statement_bytes": 409,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc155_unsee_absent_preserves_pruned"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc155_discover_ineligible_unchanged",
+              "scope": "validation",
+              "statement_sha256": "eafdb4f8d8803e486b4ea8d0c60b47cec90d46639d6aa48a82857adf67ec3c8a",
+              "statement_bytes": 414,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc155_discover_ineligible_unchanged"
             }
           ]
         }

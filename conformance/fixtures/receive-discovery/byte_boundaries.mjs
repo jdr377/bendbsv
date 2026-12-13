@@ -22,6 +22,11 @@ export function receiveDiscoveryBoundaryCases(bend, { list, u64 }) {
   const retry = ingest(ingest(original, failed), lost)
   const credited = ingest(retry, verified)
   const detached = bend.unsee(credited, u64(1), op)
+  const prunedWithSeen = { $: 'ReceiptState', next_index: u64(3),
+    entries: list([entry(0, true), entry(1, true), entry(2, false, [op])]) }
+  const resurrected = bend.unsee(prunedWithSeen, u64(2), op)
+  const expectedResurrected = { $: 'ReceiptState', next_index: u64(3),
+    entries: list([entry(0, true), entry(1, true), entry(2, true, [])]) }
   return [
     ['delivery-pending-only', pending, { $: 'Accept', pending: event }],
     ['delivery-verification-failure', finish(state, failed), state],
@@ -40,6 +45,9 @@ export function receiveDiscoveryBoundaryCases(bend, { list, u64 }) {
     ['discovery-unsee-other', bend.unsee(credited, u64(0), op), snapshot([op])],
     ['discovery-detach', detached, original],
     ['discovery-rediscover', ingest(detached, verified), snapshot([op])],
+    ['discovery-unsee-pruned-resurrects', resurrected, expectedResurrected],
+    ['discovery-unsee-pruned-rediscover', bend.can_discover(resurrected, u64(2), op), true],
+    ['discovery-unsee-pruned-absent-stays-pruned', bend.unsee(original, u64(2), op), original],
     ['receive-discovery-valid-event', decide({}), 'accept'],
     ['receive-discovery-matching-nonbyte-source', decide({ source_id: list([256]) }, { source_id: list([256]) }), 'reject:malformed-event'],
     ['receive-discovery-nonbyte-outpoint', decide({ outpoint: list([256]) }), 'reject:malformed-event'],

@@ -16142,3 +16142,55 @@ law bsv_av1e_spv_known_assumed_rejected:
   for +policy: SpvPackage.PackagePolicy
   for +subject: +List<U32>
   {SpvPackage.verify_atomic_graph.status(GraphValidate.GraphKnownAssumed{}, beef, view, policy, subject) == Fail{SpvPackage.MissingParentOutput{}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.PackageResult>}
+
+# BRC-155 unsee / reorg reversal (line 119): unseeing an observed outpoint on a pruned entry
+# clears it from seen and resurrects the entry to active=True so it can be re-discovered.
+law bsv_av1e_brc155_unsee_resurrects_pruned:
+  for +i: U64.U64
+  for +seen: +List<+List<U32>>
+  for +op: +List<U32>
+  {Rcv.unsee_entry(True{}, i, False{}, seen, op) == Rcv.ReceiptEntry{i, True{}, Rcv.remove_seen(seen, op)} : Rcv.ReceiptEntry}
+
+# BRC-155 unsee / reorg reversal (line 119): unseeing an outpoint absent from a pruned entry's
+# seen list leaves the pruned entry inactive and untouched.
+law bsv_av1e_brc155_unsee_absent_preserves_pruned:
+  for +i: U64.U64
+  for +seen: +List<+List<U32>>
+  for +op: +List<U32>
+  {Rcv.unsee_entry(False{}, i, False{}, seen, op) == Rcv.ReceiptEntry{i, False{}, seen} : Rcv.ReceiptEntry}
+
+# BRC-155 discover (lines 118-119): ineligible deliveries (already seen, pruned, or out-of-range
+# index) leave ReceiptState untouched, preventing duplicate crediting on replay.
+law bsv_av1e_brc155_discover_ineligible_unchanged:
+  for +state: Rcv.ReceiptState
+  for +index: U64.U64
+  for +op: +List<U32>
+  for +change: Rcv.ReceiptChange
+  {Rcv.update_receipts(False{}, state, index, op, change) == state : Rcv.ReceiptState}
+
+# BRC-29 / BRC-100 internalizeAction replay protection: already-tracked outpoint rejects
+# with DuplicateReservedInput instead of double-crediting the wallet balance.
+law bsv_av1e_brc29_internalize_duplicate_rejected:
+  for +txid: +List<U32>
+  for +tx_outs: +List<TBytes.TxOutBytes>
+  for +idx: U32
+  for +protocol: Actions100.InternalizeProtocol
+  for +wallet_priv: +List<U32>
+  {Actions100.internalize_one_dup(True{}, txid, tx_outs, idx, protocol, wallet_priv) == Fail{Actions100.DuplicateReservedInput{}} : Result<&2, &2, Actions100.ActionError, Actions100.TrackedOutput>}
+
+# BRC-29 receiver derivation gate: any failed BRC-29 check produces no TrackedOutput and
+# propagates the exact failure (e.g. Brc29Mismatch / InvalidRemittance).
+law bsv_av1e_brc29_internalize_brc29_fail_no_output:
+  for +err: Actions100.ActionError
+  for +op: Prevout.Outpoint
+  for +sats: U64.U64
+  for +script: +List<U32>
+  {Actions100.internalize_brc29_checked(Fail{err}, op, sats, script) == Fail{err} : Result<&2, &2, Actions100.ActionError, Actions100.TrackedOutput>}
+
+# BRC-29 / BRC-100 atomic internalization: any staging failure rejects without mutating
+# WalletState or emitting StoreInternalized, leaving the import retryable.
+law bsv_av1e_brc29_internalize_commit_fail_preserves:
+  for +err: Actions100.ActionError
+  for +state: Actions100.WalletState
+  for +txid: +List<U32>
+  {Actions100.internalize_action.commit(Fail{err}, state, txid) == Fail{err} : Result<&2, &2, Actions100.ActionError, Actions100.InternalizeOutcome>}

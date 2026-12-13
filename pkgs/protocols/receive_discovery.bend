@@ -378,10 +378,17 @@ def can_discover(state: ReceiptState, +index: U64.U64, +op: +List<U32>) -> Bool:
     case ReceiptState{next, entries}:
       u64_lt(index, next) && Common.bytes_ok(op) && notb(bytes_eq(op, [])) && receipt_eligible(entries, index, op)
 
-def change_entry(hit: Bool, change: ReceiptChange, +entry: ReceiptEntry, op: +List<U32>) -> ReceiptEntry:
+def unsee_entry(present: Bool, +i: U64.U64, active: Bool, +seen: +List<+List<U32>>, +op: +List<U32>) -> ReceiptEntry:
+  match present:
+    case True{}:
+      ReceiptEntry{i, True{}, remove_seen(seen, op)}
+    case False{}:
+      ReceiptEntry{i, active, seen}
+
+def change_entry(hit: Bool, change: ReceiptChange, +entry: ReceiptEntry, +op: +List<U32>) -> ReceiptEntry:
   match hit change entry:
-    case True{} Unsee{} ReceiptEntry{i, active, seen}:
-      ReceiptEntry{i, active, remove_seen(seen, op)}
+    case True{} Unsee{} ReceiptEntry{i, active, +seen}:
+      unsee_entry(member_bytes(seen, op), i, active, seen, op)
     case True{} Ingest{InternalizedDurably{}} ReceiptEntry{i, True{}, +seen}:
       ReceiptEntry{i, True{}, Con{op, seen}}
     case _ _ _:
