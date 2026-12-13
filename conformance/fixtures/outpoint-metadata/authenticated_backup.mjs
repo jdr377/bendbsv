@@ -48,6 +48,11 @@ export function brc39Cases(bend, { list, items }) {
   const alternate = Buffer.concat([alternatePrefix, encrypt(key, alternateNonce, plain)])
   const wrongAad = Buffer.concat([header, salt, nonce, encrypt(key, nonce, plain, header)])
   const empty = Buffer.concat([alternatePrefix, encrypt(key, alternateNonce, Buffer.alloc(0))])
+  const editBytes = (bytes, offset, patch) => {
+    const changed = Buffer.from(bytes)
+    Buffer.from(patch).copy(changed, offset)
+    return changed
+  }
   const digestAndLength = bytes => [bytes.length, digest(bytes)]
   function open(bytes = file, supplied = key) {
     const result = bend.open_envelope(list(bytes), list(supplied))
@@ -63,6 +68,11 @@ export function brc39Cases(bend, { list, items }) {
     ['brc39-alternate-widths', open(alternate), plaintext],
     ['brc39-authenticated-empty-bytes', open(empty), digestAndLength(Buffer.alloc(0))],
     ['brc39-header-before-decrypt', open(edit(file, 14, 15), []), 'InvalidEnvelope/Argon2ParamsOutOfBounds'],
+    ['brc39-iterations-u32max', open(editBytes(file, 11, [0xff, 0xff, 0xff, 0xff]), []), 'InvalidEnvelope/Argon2ParamsOutOfBounds'],
+    ['brc39-memory-u32max', open(editBytes(file, 15, [0xff, 0xff, 0xff, 0xff]), []), 'InvalidEnvelope/Argon2ParamsOutOfBounds'],
+    ['brc39-memory-below-8x-par', open(editBytes(file, 15, [0, 0, 0, 0x1f, 0x04]), []), 'InvalidEnvelope/BadArgon2Params'],
+    ['brc39-salt-len-7', open(edit(file, 9, 7), []), 'InvalidEnvelope/BadSaltLength'],
+    ['brc39-iterations-8-auth-fail', open(edit(file, 14, 8), toolboxKey), 'EnvelopeCryptoFailure/AuthenticationFailed'],
     ['brc39-invalid-reserved-header', open(edit(file, 21)), 'InvalidEnvelope/ReservedBytesNonZero'],
     ['brc39-short-tag', open(file.subarray(0, 112)), 'InvalidEnvelope/TruncatedEnvelope'],
     ['brc39-nonbyte-at-end', open([...file.subarray(0, -1), 256]), 'InvalidEnvelope/BadEnvelopeByte'],

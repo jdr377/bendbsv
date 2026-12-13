@@ -16249,3 +16249,85 @@ law bsv_av1e_brc116_require_both_denial_dominates:
   for +r1: String
   for +r2: String
   {Interface100.require_both(WP.PermitPromptRequired{r1}, WP.PermitDenied{r2}) == WP.PermitDenied{r2} : WP.WalletDecision}
+
+# BRC-32 / BIP-32: a hardened child step on any depth-0 xpub rejects with HardenedFromPublic.
+law bsv_av1e_brc32_xpub_hardened_rejected:
+  for +fp: +List<U32>
+  for +ci: U32
+  for +cc: +List<U32>
+  for +kd: +List<U32>
+  for +idx: U32
+  {Hd.derivation_request(Hd.ExtendedKey{Hd.version_xpub(), 0, fp, ci, cc, kd}, Hd.DerivationPath{Con{Hd.PathComponent{idx, True{}}, Nil{}}}) == Fail{Hd.HardenedFromPublic{}} : Result<&2, &2, Hd.HdError, +List<Hd.DerivationStep>>}
+
+# BRC-32 decimal path profile: 2147483648 (2^31) and any longer suffix reject before arithmetic.
+law bsv_av1e_brc32_parse_path_limit_overflow_rejected:
+  for +tail: +List<U32>
+  {Hd.digits_fold(50 <> 49 <> 52 <> 55 <> 52 <> 56 <> 51 <> 54 <> 52 <> 56 <> tail, 0, True{}) == (0, False{}) : (U32 & Bool)}
+
+# BRC-38 §7.7: an output-row update whose outpoint mismatches the row always fails closed
+# with OutpointMismatch without rewriting any row fields.
+law bsv_av1e_brc38_row_update_mismatch_rejected:
+  for +oid: U64.U64
+  for +uid: U64.U64
+  for +tid: U64.U64
+  for +bid: U64.U64
+  for +vout: U32
+  for +sats: U64.U64
+  for +txid: +List<U32>
+  for +change: Bool
+  for +spendable: Bool
+  for +ci: Maybe<&2, String>
+  for +spent_by: Maybe<&2, U64.U64>
+  {OutpointMetadata.row_update.gates(True{}, False{}, oid, uid, tid, bid, vout, sats, txid, change, spendable, ci, spent_by) == Fail{OutpointMetadata.OutpointMismatch{}} : Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.WalletOutputRow>}
+
+# BRC-39 §§11, 11.1: any header or parameter failure in parse_envelope rejects before key
+# width checks or AES-256-GCM decryption, for every caller-supplied key list.
+law bsv_av1e_brc39_open_invalid_header_before_key:
+  for +err: OutpointMetadata.OutpointMetaError
+  for +key: +List<U32>
+  {OutpointMetadata.open_parsed_envelope(Fail{err}, key) == Fail{OutpointMetadata.InvalidEnvelope{err}} : Result<&2, &2, OutpointMetadata.EnvelopeOpenError, +List<U32>>}
+
+# BRC-39 §11.1: iterations above the interoperability bound (15 > 14) reject with
+# Argon2ParamsOutOfBounds regardless of memoryKiB and parallelism.
+law bsv_av1e_brc39_bounds_reject_excess_iterations:
+  for +mem: U32
+  for +par: U32
+  {OutpointMetadata.envelope.bounds_gate(15, mem, par) == Fail{OutpointMetadata.Argon2ParamsOutOfBounds{}} : Result<&2, &2, OutpointMetadata.OutpointMetaError, Unit>}
+
+# BRC-140 §Backup serialization: shares with mismatched threshold or integrity tag reject
+# with MixedShares regardless of coordinate freshness.
+law bsv_av1e_brc140_mixed_shares_rejected:
+  for +fresh: Bool
+  for +pt: Rr.Point140
+  for +pts: +List<Rr.Point140>
+  for +n: Nat
+  for +tag: String
+  {Rr.include_point(False{}, fresh, pt, pts, n, tag) == Fail{Rr.MixedShares{}} : Result<&2, &2, Rr.ShareError, Rr.Quorum>}
+
+# BRC-140 §Reconstruction step 2: duplicate or zero x-coordinates reject with
+# RepeatedCoordinate before Lagrange interpolation.
+law bsv_av1e_brc140_duplicate_coordinate_rejected:
+  for +pt: Rr.Point140
+  for +pts: +List<Rr.Point140>
+  for +n: Nat
+  for +tag: String
+  {Rr.include_point(True{}, False{}, pt, pts, n, tag) == Fail{Rr.RepeatedCoordinate{}} : Result<&2, &2, Rr.ShareError, Rr.Quorum>}
+
+# BRC-140 §Reconstruction step 4: a reconstructed secret whose compressed public-key
+# HASH160 tag disagrees with the shares' integrity tag aborts with WrongIntegrity.
+law bsv_av1e_brc140_wrong_integrity_rejected:
+  for +key: +List<U32>
+  {Rr.confirm_match(False{}, key) == Fail{Rr.WrongIntegrity{}} : Result<&2, &2, Rr.ShareError, +List<U32>>}
+
+# BRC-157 §Validation rule 4: zero entropy rejects on mnemonic import without producing
+# RecoveryEntropy.
+law bsv_av1e_brc157_import_zero_entropy_rejected:
+  for +bs: +List<U32>
+  {Rr.import_mnemonic.entropy(Rr.EntropyZero{}, bs) == Fail{Rr.InvalidEntropy{Rr.EntropyZero{}}} : Result<&2, &2, Rr.RecoveryError, Rr.RecoveryEntropy>}
+
+# BRC-157 §Backup shares / §Recovery: share recovery with a mismatched integrity tag
+# aborts with IntegrityMismatch for every candidate 32-byte key and width.
+law bsv_av1e_brc157_share_integrity_mismatch_rejected:
+  for +key: +List<U32>
+  for +w: Nat
+  {Rr.recover_entropy.restore(False{}, key, w) == Fail{Rr.IntegrityMismatch{}} : Result<&2, &2, Rr.RecoveryError, Rr.RecoveryEntropy>}

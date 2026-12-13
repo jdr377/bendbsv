@@ -11560,3 +11560,41 @@ def Laws.bsv_av1e_brc99_p_basket_reaches_registry(tail):
 
 def Laws.bsv_av1e_brc116_require_both_denial_dominates(r1, r2):
   {==}
+
+def Laws.bsv_av1e_brc32_xpub_hardened_rejected(fp, ci, cc, kd, idx):
+  {==}
+
+def Laws.bsv_av1e_brc32_parse_path_limit_overflow_rejected(tail):
+  match tail:
+    case Nil{}:
+      {==}
+    case Con{_, _}:
+      {==}
+
+def Laws.bsv_av1e_brc38_row_update_mismatch_rejected(oid, uid, tid, bid, vout, sats, txid, change, spendable, ci, spent_by):
+  {==}
+
+def Laws.bsv_av1e_brc39_open_invalid_header_before_key(err, key):
+  {==}
+
+def Laws.bsv_av1e_brc39_bounds_reject_excess_iterations(mem, par):
+  {==}
+
+def Laws.bsv_av1e_brc140_mixed_shares_rejected(fresh, pt, pts, n, tag):
+  match fresh:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def Laws.bsv_av1e_brc140_duplicate_coordinate_rejected(pt, pts, n, tag):
+  {==}
+
+def Laws.bsv_av1e_brc140_wrong_integrity_rejected(key):
+  {==}
+
+def Laws.bsv_av1e_brc157_import_zero_entropy_rejected(bs):
+  {==}
+
+def Laws.bsv_av1e_brc157_share_integrity_mismatch_rejected(key, w):
+  {==}

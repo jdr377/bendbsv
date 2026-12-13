@@ -58,8 +58,26 @@ export function thresholdCases(b, { list, items }) {
   }
   const [x,y,z] = shares
   const badTag = s => s.slice(0,-8) + '12345678'
+  const partsZ = z.split('.')
+  const tamperedY = [partsZ[0], partsZ[1].slice(0, -1) + (partsZ[1].endsWith('2') ? '3' : '2'), partsZ[2], partsZ[3]].join('.')
+  // BRC-157 worked example: 12-word padded entropyKey -> 2-of-3 BRC-140 shares -> exact 12 words
+  const ent157Key = Buffer.from(vectors.mnemonic.key, 'hex')
+  const ent157Shares = generate(2, 3, tape.slice(0, 5), ent157Key)
+  const ent157Roundtrip = Array.isArray(ent157Shares) && ent157Shares.length === 3
+    ? [[0, 1], [0, 2], [1, 2]].every(([a, c]) => {
+        const rec = b.reconstruct_shares(list([ent157Shares[a], ent157Shares[c]]))
+        if (rec.$ !== 'Done') return false
+        const wRec = b.recover_mnemonic(vectors.mnemonic.tag, rec.value, { $: 'Some', value: 16 })
+        const wFb = b.recover_mnemonic(vectors.mnemonic.tag, rec.value, { $: 'None' })
+        return wRec.$ === 'Done' && wFb.$ === 'Done'
+          && JSON.stringify(items(wRec.value)) === JSON.stringify(vectors.mnemonic.words)
+          && JSON.stringify(items(wFb.value)) === JSON.stringify(vectors.mnemonic.words)
+      })
+    : false
   return [...rows,
     ['threshold-extra', restore([...shares,expected[0]]), key],
+    ['threshold-tampered-y', restore([x, y, tamperedY]), 'WrongIntegrity'],
+    ['threshold-brc157-12word-roundtrip', ent157Roundtrip, true],
     ['threshold-short', restore([x,y]), 'TooFewShares'],
     ['threshold-duplicate', restore([x,y,x]), 'RepeatedCoordinate'],
     ['threshold-mixed', restore([x,y,badTag(z)]), 'MixedShares'],
