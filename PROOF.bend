@@ -11448,3 +11448,32 @@ def Laws.bsv_av1e_spv_payment_no_double_count(sats_bytes, lock, exp_script, exp_
 
 def Laws.bsv_av1e_spv_payment_inclusion_failure_preserved(err, outputs, expected):
   {==}
+
+def Laws.bsv_av1e_atomic_missing_subject_rejected(view, known, subject, bumps, vertices, recs, strict):
+  {==}
+
+def Laws.bsv_av1e_atomic_all_visited_false_sticky(vertices, visited):
+  match vertices:
+    case Nil{}:
+      {==}
+    case Con{v, rest}:
+      match v:
+        case AtomicBeef.VertexRaw{_, _, _, _}:
+          Laws.bsv_av1e_atomic_all_visited_false_sticky(rest, visited)
+        case AtomicBeef.VertexAgreement{_}:
+          Laws.bsv_av1e_atomic_all_visited_false_sticky(rest, visited)
+
+def Laws.bsv_av1e_atomic_unrelated_rejected(subject, vertices, n_anchored, n_agreement, any_unverified, any_agreement):
+  {==}
+
+def Laws.bsv_av1e_atomic_agreement_never_verified(n_anchored):
+  {==}
+
+def Laws.bsv_av1e_atomic_untrusted_dominates_status(n_anchored, any_agreement):
+  {==}
+
+def Laws.bsv_av1e_atomic_absent_agreement_rejected(h, rest, known, visited, na, ag, au):
+  {==}
+
+def Laws.bsv_av1e_spv_known_assumed_rejected(beef, view, policy, subject):
+  {==}

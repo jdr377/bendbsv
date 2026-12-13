@@ -458,7 +458,7 @@ def extract_roots.one_walk(+known: +List<+List<U32>>, +union: +List<+List<U32>>,
   match r:
     case Atomic.WalkFail{error}:
       ExtractFail{Beef{error}}
-    case Atomic.WalkOk{visited, n_anchored, n_agreement, any_unverified}:
+    case Atomic.WalkOk{visited, n_anchored, n_agreement, any_unverified, _}:
       ExtractOk{List.append(&2, +List<U32>, visited, union)}
 
 def extract_roots.one(+subject: +List<U32>, +bumps: +List<BumpWire.Bump>, +vertices: +List<Atomic.Vertex>, +view: Spv.ChainView, +known: +List<+List<U32>>, +union: +List<+List<U32>>, strict: Bool, +found: Atomic.VertexFind) -> ExtractStep:
@@ -466,7 +466,7 @@ def extract_roots.one(+subject: +List<U32>, +bumps: +List<BumpWire.Bump>, +verti
     case Atomic.VertexMissing{}:
       ExtractFail{MissingSubject{}}
     case _:
-      extract_roots.one_walk(known, union, Atomic.closure.go_mode((Atomic.count_inputs(vertices) + List.length(&2, Atomic.Vertex, vertices) + 2n : Nat), Atomic.WalkStepOk{Con{subject, Nil{}}, Nil{}, 0n, 0n, False{}}, vertices, bumps, view, known, strict))
+      extract_roots.one_walk(known, union, Atomic.closure.go_mode((Atomic.count_inputs(vertices) + List.length(&2, Atomic.Vertex, vertices) + 2n : Nat), Atomic.WalkStepOk{Con{subject, Nil{}}, Nil{}, 0n, 0n, False{}, False{}}, vertices, bumps, view, known, strict))
 
 def extract_roots.go(+subjects: +List<+List<U32>>, +step: ExtractStep, +txs: +List<BeefWire.BeefV2Record>, +vertices: +List<Atomic.Vertex>, +bumps: +List<BumpWire.Bump>, +known: +List<+List<U32>>, +view: Spv.ChainView, +strict: Bool) -> Result<&2, &2, MergeError, BeefWire.BeefV2>:
   match subjects:

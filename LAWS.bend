@@ -16082,3 +16082,63 @@ law bsv_av1e_spv_payment_inclusion_failure_preserved:
   for +outputs: +List<TBytes.TxOutBytes>
   for +expected: +List<SpvPackage.ExpectedOutput>
   {SpvPackage.check_payment_subject.receipt(Fail{err}, outputs, expected) == Fail{err} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.PaymentResult>}
+
+# BRC-95 / BRC-96 Atomic BEEF closure, unrelated-record, and agreement-status invariants (bsv-av1e.12)
+# BRC-95 Error Condition 1 (line 68): missing subject transaction always rejects with MissingSubject.
+law bsv_av1e_atomic_missing_subject_rejected:
+  for +view: Spv.ChainView
+  for +known: +List<+List<U32>>
+  for +subject: +List<U32>
+  for +bumps: +List<BumpWire.Bump>
+  for +vertices: +List<AtomicBeef.Vertex>
+  for +recs: +List<BeefWireS.BeefV2Record>
+  for +strict: Bool
+  {AtomicBeef.verify_atomic.subject.seed(view, known, subject, bumps, vertices, recs, strict, AtomicBeef.VertexMissing{}) == Fail{AtomicBeef.MissingSubject{}} : Result<&2, &2, AtomicBeef.AtomicError, AtomicBeef.AtomicOk>}
+
+# BRC-95 Error Condition 2 (line 69): any record outside the subject closure causes all_visited.go
+# to stay False across all remaining vertices.
+law bsv_av1e_atomic_all_visited_false_sticky:
+  for +vertices: +List<AtomicBeef.Vertex>
+  for +visited: +List<+List<U32>>
+  {AtomicBeef.all_visited.go(vertices, visited, False{}) == False{} : Bool}
+
+# BRC-95 Error Condition 2 (line 69): when all_visited is False, verification rejects with UnrelatedTransaction.
+law bsv_av1e_atomic_unrelated_rejected:
+  for +subject: +List<U32>
+  for +vertices: +List<AtomicBeef.Vertex>
+  for +n_anchored: Nat
+  for +n_agreement: Nat
+  for +any_unverified: Bool
+  for +any_agreement: Bool
+  {AtomicBeef.verify_atomic.walk.visited(subject, vertices, n_anchored, n_agreement, any_unverified, any_agreement, False{}) == Fail{AtomicBeef.UnrelatedTransaction{}} : Result<&2, &2, AtomicBeef.AtomicError, AtomicBeef.AtomicOk>}
+
+# BRC-95 / BRC-96 local soundness policy: any Atomic closure relying on a txid-only or omitted-known
+# agreement ancestor never reports AtomicVerified, even when another branch is BUMP-anchored.
+law bsv_av1e_atomic_agreement_never_verified:
+  for +n_anchored: Nat
+  {AtomicBeef.atomic_status(False{}, n_anchored, True{}) == AtomicBeef.AtomicStructural{} : AtomicBeef.AtomicStatus}
+
+# BRC-95 / BRC-9 local soundness policy: any unverified anchor dominates Atomic status.
+law bsv_av1e_atomic_untrusted_dominates_status:
+  for +n_anchored: Nat
+  for +any_agreement: Bool
+  {AtomicBeef.atomic_status(True{}, n_anchored, any_agreement) == AtomicBeef.AtomicUntrustedAnchor{} : AtomicBeef.AtomicStatus}
+
+# BRC-96 local agreement policy: visiting a txid-only vertex absent from caller known rejects with MissingDependency.
+law bsv_av1e_atomic_absent_agreement_rejected:
+  for +h: +List<U32>
+  for +rest: +List<+List<U32>>
+  for +known: +List<+List<U32>>
+  for +visited: +List<+List<U32>>
+  for +na: Nat
+  for +ag: Nat
+  for +au: Bool
+  {AtomicBeef.closure.visit.agr(h, rest, known, visited, na, ag, au, False{}) == AtomicBeef.WalkStepFail{AtomicBeef.MissingDependency{}} : AtomicBeef.WalkStep}
+
+# BRC-96 / BRC-67 production SPV gate: GraphKnownAssumed never reaches FullSpvVerified.
+law bsv_av1e_spv_known_assumed_rejected:
+  for +beef: BeefWireS.BeefV2
+  for +view: Spv.ChainView
+  for +policy: SpvPackage.PackagePolicy
+  for +subject: +List<U32>
+  {SpvPackage.verify_atomic_graph.status(GraphValidate.GraphKnownAssumed{}, beef, view, policy, subject) == Fail{SpvPackage.MissingParentOutput{}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.PackageResult>}

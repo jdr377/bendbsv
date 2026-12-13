@@ -89,19 +89,19 @@ type VertexFind is Data:
 
 type WalkOut is Data:
   WalkFail{error: AtomicError}
-  WalkOk{visited: +List<+List<U32>>, n_anchored: Nat, n_agreement: Nat, any_unverified: Bool}
+  WalkOk{visited: +List<+List<U32>>, n_anchored: Nat, n_agreement: Nat, any_unverified: Bool, any_agreement: Bool}
 
 type Step is Data:
   StepFail{}
   StepOk{vertex: Vertex, txid: +List<U32>}
 
 type ExpandStep is Data:
-  ExpandReady{stack: +List<+List<U32>>}
+  ExpandReady{stack: +List<+List<U32>>, any_agreement: Bool}
   ExpandFail{error: AtomicError}
 
 type WalkStep is Data:
   WalkStepFail{error: AtomicError}
-  WalkStepOk{stack: +List<+List<U32>>, visited: +List<+List<U32>>, n_anchored: Nat, n_agreement: Nat, any_unverified: Bool}
+  WalkStepOk{stack: +List<+List<U32>>, visited: +List<+List<U32>>, n_anchored: Nat, n_agreement: Nat, any_unverified: Bool, any_agreement: Bool}
 
 # --- local list helpers ---
 
@@ -261,92 +261,92 @@ def find_vertex(+vertices: +List<Vertex>, +find: +List<U32>) -> VertexFind:
 
 # --- closure walk (fuel-bounded self-recursion; state lives in the carrier) ---
 
-def closure.expand.range.go(+stack: +List<+List<U32>>, +ptxid: +List<U32>, ok: Bool) -> ExpandStep:
+def closure.expand.range.go(+stack: +List<+List<U32>>, +ptxid: +List<U32>, aa: Bool, ok: Bool) -> ExpandStep:
   match ok:
     case True{}:
-      ExpandReady{Con{ptxid, stack}}
+      ExpandReady{Con{ptxid, stack}, aa}
     case False{}:
       ExpandFail{OutOfRangeVout{}}
 
-def closure.expand.range(+stack: +List<+List<U32>>, +ptxid: +List<U32>, vout: U32, parent_outs: Nat) -> ExpandStep:
-  closure.expand.range.go(stack, ptxid, Graph.outputs_in_range(vout, parent_outs))
+def closure.expand.range(+stack: +List<+List<U32>>, +ptxid: +List<U32>, vout: U32, parent_outs: Nat, aa: Bool) -> ExpandStep:
+  closure.expand.range.go(stack, ptxid, aa, Graph.outputs_in_range(vout, parent_outs))
 
 def closure.expand.absent(+stack: +List<+List<U32>>, ok: Bool) -> ExpandStep:
   match ok:
     case True{}:
-      ExpandReady{stack}
+      ExpandReady{stack, True{}}
     case False{}:
       ExpandFail{MissingDependency{}}
 
-def closure.expand.found(+stack: +List<+List<U32>>, +known: +List<+List<U32>>, +ptxid: +List<U32>, +vout: U32, +found: VertexFind) -> ExpandStep:
+def closure.expand.found(+stack: +List<+List<U32>>, +known: +List<+List<U32>>, +ptxid: +List<U32>, +vout: U32, aa: Bool, +found: VertexFind) -> ExpandStep:
   match found:
     case VertexMissing{}:
       closure.expand.absent(stack, txid_listed(ptxid, known))
     case VertexAgreementFound{}:
-      ExpandReady{Con{ptxid, stack}}
+      ExpandReady{Con{ptxid, stack}, True{}}
     case VertexRawFound{n_outputs, inputs, bump_index}:
-      closure.expand.range(stack, ptxid, vout, n_outputs)
+      closure.expand.range(stack, ptxid, vout, n_outputs, aa)
 
-def closure.expand.one(+h: InputRef, +stack: +List<+List<U32>>, +vertices: +List<Vertex>, +known: +List<+List<U32>>) -> ExpandStep:
+def closure.expand.one(+h: InputRef, +stack: +List<+List<U32>>, +vertices: +List<Vertex>, +known: +List<+List<U32>>, aa: Bool) -> ExpandStep:
   match h:
     case InputRef{txid, vout}:
-      closure.expand.found(stack, known, txid, vout, find_vertex(vertices, txid))
+      closure.expand.found(stack, known, txid, vout, aa, find_vertex(vertices, txid))
 
 def closure.expand.go(+inputs: +List<InputRef>, +stack: +List<+List<U32>>, +vertices: +List<Vertex>, +known: +List<+List<U32>>, +na: Nat, +ag: Nat, +au: Bool, +visited: +List<+List<U32>>, +step: ExpandStep) -> WalkStep:
   match inputs:
     case Nil{}:
       match step:
-        case ExpandReady{s}:
-          WalkStepOk{s, visited, na, ag, au}
+        case ExpandReady{s, aa}:
+          WalkStepOk{s, visited, na, ag, au, aa}
         case ExpandFail{error}:
           WalkStepFail{error}
     case Con{h, t}:
       match step:
         case ExpandFail{error}:
           WalkStepFail{error}
-        case ExpandReady{s}:
-          closure.expand.go(t, s, vertices, known, na, ag, au, visited, closure.expand.one(h, s, vertices, known))
+        case ExpandReady{s, aa}:
+          closure.expand.go(t, s, vertices, known, na, ag, au, visited, closure.expand.one(h, s, vertices, known, aa))
 
-def closure.expand(+inputs: +List<InputRef>, +stack: +List<+List<U32>>, +vertices: +List<Vertex>, +known: +List<+List<U32>>, +na: Nat, +ag: Nat, +au: Bool, +visited: +List<+List<U32>>) -> WalkStep:
-  closure.expand.go(inputs, stack, vertices, known, na, ag, au, visited, ExpandReady{stack})
+def closure.expand(+inputs: +List<InputRef>, +stack: +List<+List<U32>>, +vertices: +List<Vertex>, +known: +List<+List<U32>>, +na: Nat, +ag: Nat, +au: Bool, aa: Bool, +visited: +List<+List<U32>>) -> WalkStep:
+  closure.expand.go(inputs, stack, vertices, known, na, ag, au, visited, ExpandReady{stack, aa})
 
 def closure.visit.agr(+h: +List<U32>, +rest: +List<+List<U32>>, +known: +List<+List<U32>>, +visited: +List<+List<U32>>, +na: Nat, +ag: Nat, +au: Bool, ok: Bool) -> WalkStep:
   match ok:
     case True{}:
-      WalkStepOk{rest, visited, na, (ag + 1n : Nat), au}
+      WalkStepOk{rest, visited, na, (ag + 1n : Nat), au, True{}}
     case False{}:
       WalkStepFail{MissingDependency{}}
 
-def closure.visit.raw.check(+rest: +List<+List<U32>>, +vertices: +List<Vertex>, +known: +List<+List<U32>>, +visited: +List<+List<U32>>, na: Nat, n2: Nat, ag: Nat, au2: Bool, +inputs: +List<InputRef>, member_verified: Bool) -> WalkStep:
+def closure.visit.raw.check(+rest: +List<+List<U32>>, +vertices: +List<Vertex>, +known: +List<+List<U32>>, +visited: +List<+List<U32>>, na: Nat, n2: Nat, ag: Nat, au2: Bool, aa: Bool, +inputs: +List<InputRef>, member_verified: Bool) -> WalkStep:
   match member_verified:
     case True{}:
       # bump-verified mined ancestor: its ancestry is covered by the root
-      WalkStepOk{rest, visited, n2, ag, au2}
+      WalkStepOk{rest, visited, n2, ag, au2, aa}
     case False{}:
-      closure.expand(inputs, rest, vertices, known, n2, ag, au2, visited)
+      closure.expand(inputs, rest, vertices, known, n2, ag, au2, aa, visited)
 
-def closure.visit.raw(+rest: +List<+List<U32>>, +h: +List<U32>, +vertices: +List<Vertex>, +bumps: +List<BumpWire.Bump>, +view: Spv.ChainView, +known: +List<+List<U32>>, +visited: +List<+List<U32>>, +na: Nat, +ag: Nat, +au: Bool, +inputs: +List<InputRef>, bump_index: BeefWire.BumpIndex, +outcome: Graph.BumpOutcome) -> WalkStep:
+def closure.visit.raw(+rest: +List<+List<U32>>, +h: +List<U32>, +vertices: +List<Vertex>, +bumps: +List<BumpWire.Bump>, +view: Spv.ChainView, +known: +List<+List<U32>>, +visited: +List<+List<U32>>, +na: Nat, +ag: Nat, +au: Bool, aa: Bool, +inputs: +List<InputRef>, bump_index: BeefWire.BumpIndex, +outcome: Graph.BumpOutcome) -> WalkStep:
   match outcome:
     case Graph.BumpFail{error}:
       WalkStepFail{Graph{error}}
     case Graph.BumpOk{n_anchored, any_unverified}:
-      closure.visit.raw.check(rest, vertices, known, visited, na, n_anchored, ag, any_unverified, inputs, Nat.is_lt(na, n_anchored))
+      closure.visit.raw.check(rest, vertices, known, visited, na, n_anchored, ag, any_unverified, aa, inputs, Nat.is_lt(na, n_anchored))
 
-def closure.visit.visit(+h: +List<U32>, +rest: +List<+List<U32>>, +vertices: +List<Vertex>, +bumps: +List<BumpWire.Bump>, +view: Spv.ChainView, +known: +List<+List<U32>>, +visited: +List<+List<U32>>, +na: Nat, +ag: Nat, +au: Bool, strict: Bool, +found: VertexFind) -> WalkStep:
+def closure.visit.visit(+h: +List<U32>, +rest: +List<+List<U32>>, +vertices: +List<Vertex>, +bumps: +List<BumpWire.Bump>, +view: Spv.ChainView, +known: +List<+List<U32>>, +visited: +List<+List<U32>>, +na: Nat, +ag: Nat, +au: Bool, aa: Bool, strict: Bool, +found: VertexFind) -> WalkStep:
   match found:
     case VertexMissing{}:
       WalkStepFail{MissingDependency{}}
     case VertexAgreementFound{}:
       closure.visit.agr(h, rest, known, visited, na, ag, au, txid_listed(h, known))
     case VertexRawFound{n_outputs, inputs, bump_index}:
-      closure.visit.raw(rest, h, vertices, bumps, view, known, visited, na, ag, au, inputs, bump_index, Graph.graph_bump_mode(bump_index, h, bumps, view, na, au, strict))
+      closure.visit.raw(rest, h, vertices, bumps, view, known, visited, na, ag, au, aa, inputs, bump_index, Graph.graph_bump_mode(bump_index, h, bumps, view, na, au, strict))
 
-def closure.visit(+h: +List<U32>, +rest: +List<+List<U32>>, +vertices: +List<Vertex>, +bumps: +List<BumpWire.Bump>, +view: Spv.ChainView, +known: +List<+List<U32>>, +visited: +List<+List<U32>>, +na: Nat, +ag: Nat, +au: Bool, strict: Bool, already: Bool) -> WalkStep:
+def closure.visit(+h: +List<U32>, +rest: +List<+List<U32>>, +vertices: +List<Vertex>, +bumps: +List<BumpWire.Bump>, +view: Spv.ChainView, +known: +List<+List<U32>>, +visited: +List<+List<U32>>, +na: Nat, +ag: Nat, +au: Bool, aa: Bool, strict: Bool, already: Bool) -> WalkStep:
   match already:
     case True{}:
-      WalkStepOk{rest, visited, na, ag, au}
+      WalkStepOk{rest, visited, na, ag, au, aa}
     case False{}:
-      closure.visit.visit(h, rest, vertices, bumps, view, known, Con{h, visited}, na, ag, au, strict, find_vertex(vertices, h))
+      closure.visit.visit(h, rest, vertices, bumps, view, known, Con{h, visited}, na, ag, au, aa, strict, find_vertex(vertices, h))
 
 def closure.go_mode(fuel: Nat, +step: WalkStep, +vertices: +List<Vertex>, +bumps: +List<BumpWire.Bump>, +view: Spv.ChainView, +known: +List<+List<U32>>, +strict: Bool) -> WalkOut:
   match fuel:
@@ -356,12 +356,12 @@ def closure.go_mode(fuel: Nat, +step: WalkStep, +vertices: +List<Vertex>, +bumps
       match step:
         case WalkStepFail{error}:
           WalkFail{error}
-        case WalkStepOk{stack, visited, n_anchored, n_agreement, any_unverified}:
+        case WalkStepOk{stack, visited, n_anchored, n_agreement, any_unverified, any_agreement}:
           match stack:
             case Nil{}:
-              WalkOk{visited, n_anchored, n_agreement, any_unverified}
+              WalkOk{visited, n_anchored, n_agreement, any_unverified, any_agreement}
             case Con{h, rest}:
-              closure.go_mode(q, closure.visit(h, rest, vertices, bumps, view, known, visited, n_anchored, n_agreement, any_unverified, strict, txid_listed(h, visited)), vertices, bumps, view, known, strict)
+              closure.go_mode(q, closure.visit(h, rest, vertices, bumps, view, known, visited, n_anchored, n_agreement, any_unverified, any_agreement, strict, txid_listed(h, visited)), vertices, bumps, view, known, strict)
 
 def closure.go(fuel: Nat, step: WalkStep, vertices: +List<Vertex>, bumps: +List<BumpWire.Bump>, view: Spv.ChainView, known: +List<+List<U32>>) -> WalkOut:
   closure.go_mode(fuel, step, vertices, bumps, view, known, True{})
@@ -464,12 +464,19 @@ def atomic_status.bumped(none: Bool) -> AtomicStatus:
     case False{}:
       AtomicVerified{}
 
-def atomic_status(any_unverified: Bool, n_anchored: Nat) -> AtomicStatus:
+def atomic_status.agreement(n_anchored: Nat, any_agreement: Bool) -> AtomicStatus:
+  match any_agreement:
+    case True{}:
+      AtomicStructural{}
+    case False{}:
+      atomic_status.bumped(Nat.is_eq(n_anchored, 0n))
+
+def atomic_status(any_unverified: Bool, n_anchored: Nat, any_agreement: Bool) -> AtomicStatus:
   match any_unverified:
     case True{}:
       AtomicUntrustedAnchor{}
     case False{}:
-      atomic_status.bumped(Nat.is_eq(n_anchored, 0n))
+      atomic_status.agreement(n_anchored, any_agreement)
 
 def all_visited.and(a: Bool, b: Bool) -> Bool:
   match a:
@@ -492,13 +499,13 @@ def all_visited.go(+vertices: +List<Vertex>, +visited: +List<+List<U32>>, acc: B
 def all_visited(+vertices: +List<Vertex>, +visited: +List<+List<U32>>) -> Bool:
   all_visited.go(vertices, visited, True{})
 
-def mk_atomic_ok(+subject_txid: +List<U32>, +vertices: +List<Vertex>, +n_anchored: Nat, +n_agreement: Nat, any_unverified: Bool) -> AtomicOk:
-  AtomicOk{subject_txid, List.length(&2, Vertex, vertices), n_anchored, n_agreement, atomic_status(any_unverified, n_anchored)}
+def mk_atomic_ok(+subject_txid: +List<U32>, +vertices: +List<Vertex>, +n_anchored: Nat, +n_agreement: Nat, any_unverified: Bool, any_agreement: Bool) -> AtomicOk:
+  AtomicOk{subject_txid, List.length(&2, Vertex, vertices), n_anchored, n_agreement, atomic_status(any_unverified, n_anchored, any_agreement)}
 
-def verify_atomic.walk.visited(+subject_txid: +List<U32>, +vertices: +List<Vertex>, +n_anchored: Nat, +n_agreement: Nat, any_unverified: Bool, ok: Bool) -> Result<&2, &2, AtomicError, AtomicOk>:
+def verify_atomic.walk.visited(+subject_txid: +List<U32>, +vertices: +List<Vertex>, +n_anchored: Nat, +n_agreement: Nat, any_unverified: Bool, any_agreement: Bool, ok: Bool) -> Result<&2, &2, AtomicError, AtomicOk>:
   match ok:
     case True{}:
-      Done{mk_atomic_ok(subject_txid, vertices, n_anchored, n_agreement, any_unverified)}
+      Done{mk_atomic_ok(subject_txid, vertices, n_anchored, n_agreement, any_unverified, any_agreement)}
     case False{}:
       Fail{UnrelatedTransaction{}}
 
@@ -506,8 +513,8 @@ def verify_atomic.walk(+view: Spv.ChainView, +known: +List<+List<U32>>, +subject
   match r:
     case WalkFail{error}:
       Fail{error}
-    case WalkOk{visited, n_anchored, n_agreement, any_unverified}:
-      verify_atomic.walk.visited(subject_txid, vertices, n_anchored, n_agreement, any_unverified, all_visited(vertices, visited))
+    case WalkOk{visited, n_anchored, n_agreement, any_unverified, any_agreement}:
+      verify_atomic.walk.visited(subject_txid, vertices, n_anchored, n_agreement, any_unverified, any_agreement, all_visited(vertices, visited))
 
 def inputs_follow_order(+inputs: +List<InputRef>, +remaining: +List<+List<U32>>) -> Bool:
   match inputs:
@@ -564,7 +571,7 @@ def ordered_spends.go(+recs: +List<BeefWire.BeefV2Record>, +step: Graph.InputsOu
     case Con{rec, rest}:
       match step:
         case Graph.InputsFail{e}:
-          Fail{Graph{e}}
+          ordered_spends.error(e)
         case Graph.InputsOk{spent}:
           match vertices:
             case Nil{}:
@@ -582,7 +589,7 @@ def verify_atomic.subject.walk(+view: Spv.ChainView, +known: +List<+List<U32>>, 
       Fail{e}
     case Done{_}:
       +fuel = (count_inputs(vertices) + List.length(&2, Vertex, vertices) + 2n : Nat)
-      initial : WalkStep = WalkStepOk{Con{subject_txid, Nil{}}, Nil{}, 0n, 0n, False{}}
+      initial : WalkStep = WalkStepOk{Con{subject_txid, Nil{}}, Nil{}, 0n, 0n, False{}, False{}}
       verify_atomic.walk(view, known, subject_txid, vertices, bumps, closure.go_mode(fuel, initial, vertices, bumps, view, known, strict))
 
 def verify_atomic.subject.seed(+view: Spv.ChainView, +known: +List<+List<U32>>, +subject_txid: +List<U32>, +bumps: +List<BumpWire.Bump>, +vertices: +List<Vertex>, +recs: +List<BeefWire.BeefV2Record>, strict: Bool, found: VertexFind) -> Result<&2, &2, AtomicError, AtomicOk>:
