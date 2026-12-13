@@ -11418,3 +11418,33 @@ def Laws.bsv_av1e_brc100_held_batch(head, tail):
 
 def Laws.bsv_av1e_brc100_zero_unlock_length():
   {==}
+
+def Laws.bsv_av1e_spv_payment_empty_expectation_rejected(outputs):
+  {==}
+
+def Laws.bsv_av1e_spv_payment_fail_sticky(expected, err, idx):
+  match expected:
+    case Nil{}:
+      {==}
+    case Con{_, rest}:
+      Laws.bsv_av1e_spv_payment_fail_sticky(rest, err, U32.add(idx, 1))
+
+def Laws.bsv_av1e_spv_payment_absent_script_rejected(exp_script, exp_sats, rest):
+  Laws.bsv_av1e_spv_payment_fail_sticky(rest, SpvPackage.PaymentScriptMismatch{0}, 1)
+
+def Laws.bsv_av1e_spv_payment_short_amount_distinct(sats_bytes, lock, exp_script, exp_sats, actual, hscript, hsat, hlt):
+  %hlt : {SpvPackage.verify_payment_outputs([TBytes.TxOutBytes{sats_bytes, lock}], [SpvPackage.ExpectedOutput{exp_script, exp_sats}]) == SpvPackage.verify_payment_outputs.done(SpvPackage.verify_payment_one.res(SpvPackage.finish_scan(SpvPackage.scan_step(SpvPackage.ScanSearching{Nil{}, False{}}, TBytes.TxOutBytes{sats_bytes, lock}, SpvPackage.classify_output.go(True{}, SpvPackage.fee_allowed(_)))), 0)) : Result<&2, &2, SpvPackage.PackageError, Unit>}
+  %hsat : {SpvPackage.verify_payment_outputs([TBytes.TxOutBytes{sats_bytes, lock}], [SpvPackage.ExpectedOutput{exp_script, exp_sats}]) == SpvPackage.verify_payment_outputs.done(SpvPackage.verify_payment_one.res(SpvPackage.finish_scan(SpvPackage.scan_step(SpvPackage.ScanSearching{Nil{}, False{}}, TBytes.TxOutBytes{sats_bytes, lock}, SpvPackage.classify_output.go(True{}, SpvPackage.match_output.amount(_, exp_sats)))), 0)) : Result<&2, &2, SpvPackage.PackageError, Unit>}
+  %hscript : {SpvPackage.verify_payment_outputs([TBytes.TxOutBytes{sats_bytes, lock}], [SpvPackage.ExpectedOutput{exp_script, exp_sats}]) == SpvPackage.verify_payment_outputs.done(SpvPackage.verify_payment_one.res(SpvPackage.finish_scan(SpvPackage.scan_step(SpvPackage.ScanSearching{Nil{}, False{}}, TBytes.TxOutBytes{sats_bytes, lock}, SpvPackage.classify_output.go(_, SpvPackage.match_output.amount(TValidate.sat_u64(TBytes.TxOutBytes{sats_bytes, lock}), exp_sats)))), 0)) : Result<&2, &2, SpvPackage.PackageError, Unit>}
+  {==}
+
+def Laws.bsv_av1e_spv_payment_no_double_count(sats_bytes, lock, exp_script, exp_sats, actual, second, hscript, hsat, hge):
+  match second:
+    case SpvPackage.ExpectedOutput{s2, a2}:
+      %hge : {SpvPackage.verify_payment_outputs([TBytes.TxOutBytes{sats_bytes, lock}], [SpvPackage.ExpectedOutput{exp_script, exp_sats}, SpvPackage.ExpectedOutput{s2, a2}]) == SpvPackage.verify_payment_outputs.go([SpvPackage.ExpectedOutput{s2, a2}], SpvPackage.verify_payment_one.res(SpvPackage.finish_scan(SpvPackage.scan_step(SpvPackage.ScanSearching{Nil{}, False{}}, TBytes.TxOutBytes{sats_bytes, lock}, SpvPackage.classify_output.go(True{}, _))), 0), 1) : Result<&2, &2, SpvPackage.PackageError, Unit>}
+      %hsat : {SpvPackage.verify_payment_outputs([TBytes.TxOutBytes{sats_bytes, lock}], [SpvPackage.ExpectedOutput{exp_script, exp_sats}, SpvPackage.ExpectedOutput{s2, a2}]) == SpvPackage.verify_payment_outputs.go([SpvPackage.ExpectedOutput{s2, a2}], SpvPackage.verify_payment_one.res(SpvPackage.finish_scan(SpvPackage.scan_step(SpvPackage.ScanSearching{Nil{}, False{}}, TBytes.TxOutBytes{sats_bytes, lock}, SpvPackage.classify_output.go(True{}, SpvPackage.match_output.amount(_, exp_sats)))), 0), 1) : Result<&2, &2, SpvPackage.PackageError, Unit>}
+      %hscript : {SpvPackage.verify_payment_outputs([TBytes.TxOutBytes{sats_bytes, lock}], [SpvPackage.ExpectedOutput{exp_script, exp_sats}, SpvPackage.ExpectedOutput{s2, a2}]) == SpvPackage.verify_payment_outputs.go([SpvPackage.ExpectedOutput{s2, a2}], SpvPackage.verify_payment_one.res(SpvPackage.finish_scan(SpvPackage.scan_step(SpvPackage.ScanSearching{Nil{}, False{}}, TBytes.TxOutBytes{sats_bytes, lock}, SpvPackage.classify_output.go(_, SpvPackage.match_output.amount(TValidate.sat_u64(TBytes.TxOutBytes{sats_bytes, lock}), exp_sats)))), 0), 1) : Result<&2, &2, SpvPackage.PackageError, Unit>}
+      {==}
+
+def Laws.bsv_av1e_spv_payment_inclusion_failure_preserved(err, outputs, expected):
+  {==}

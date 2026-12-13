@@ -296,7 +296,7 @@ def main():
         archive = native / "lib/libbendbsv.a"
         symbols = run(app, "consumer-archive-symbols", "nm", "-g", "--defined-only", archive)
         base_ops = (
-            "inspect_raw_tx", "verify_receipt", "verify_spv",
+            "inspect_raw_tx", "verify_receipt", "verify_payment", "verify_spv",
             "verify_spv_at_heights", "beef_required_heights", "beef_merge",
             "atomic_beef_decode", "atomic_beef_encode",
             "header_chain_verify_batch", "header_chain_compare_fork", "header_chain_verify_mainnet_batch", "tx_input_outpoints",

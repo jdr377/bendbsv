@@ -25,3 +25,10 @@ def verify_receipt(atomic: Bool, bytes: +List<U32>, view: Spv.ChainView, policy:
       Package.verify_beef_receipt(bytes, view, policy, terms)
     case True{}:
       Package.verify_atomic_receipt(bytes, view, policy, terms)
+
+def verify_payment(atomic: Bool, bytes: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy, terms: Package.PaymentTerms, expected: +List<Package.ExpectedOutput>) -> Result<&2, &2, Package.PackageError, Package.PaymentResult>:
+  match atomic:
+    case False{}:
+      Package.verify_beef_payment(bytes, view, policy, terms, expected)
+    case True{}:
+      Package.verify_atomic_payment(bytes, view, policy, terms, expected)

@@ -32,6 +32,7 @@ enum {
     OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH = 23,
     OP_TX_INPUT_OUTPOINTS = 24,
     OP_BEEF_SOURCE_OUTPUTS = 25,
+    OP_VERIFY_PAYMENT = 26,
     OP_BRC43 = 32,
     OP_BRC77_SIGN = 33,
     OP_BRC77_VERIFY = 34,
@@ -115,7 +116,7 @@ static inline int frame_valid(const uint8_t *in, uint8_t op) {
 }
 
 static inline int valid_op(uint8_t op) {
-    return op >= RAW && op <= OP_BEEF_SOURCE_OUTPUTS;
+    return op >= RAW && op <= OP_VERIFY_PAYMENT;
 }
 
 static inline int valid_wallet_op(uint8_t op) {
@@ -130,6 +131,10 @@ static inline int domain_status(uint8_t op, uint8_t code) {
         return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_NO_OUTPUT;
     if (op == RECEIPT || op == OP_SPV || op == OP_SPV_AT_HEIGHTS || op == OP_BEEF_HEIGHTS)
         return code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY;
+    if (op == OP_VERIFY_PAYMENT)
+        return (code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY)
+            || code == BENDBSV_PAYMENT_SCRIPT_MISMATCH
+            || code == BENDBSV_PAYMENT_AMOUNT_SHORT;
     if (op >= OP_BEEF_MERGE && op <= OP_ATOMIC_ENCODE)
         return code == BENDBSV_INVALID_RECEIPT;
     if (op == OP_HASH || op == OP_HMAC)

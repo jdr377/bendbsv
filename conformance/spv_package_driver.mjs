@@ -134,7 +134,19 @@ function errorDetail(error) {
   if (error.$ === 'PaymentTermsSequenceMismatch') {
     return 'PaymentTermsSequenceMismatch/' + error.input_index
   }
+  if (error.$ === 'PaymentScriptMismatch' || error.$ === 'PaymentAmountShort') {
+    return error.$ + '/' + error.expected_index
+  }
   return error.$
+}
+
+function expectedOutputs(rows) {
+  if (!Array.isArray(rows)) throw new Error('expected_outputs must be an array')
+  return list(rows.map((item) => ({
+    $: 'ExpectedOutput',
+    locking_script: hexBytes(item.locking_script_hex),
+    satoshis: u64(item.satoshis),
+  })))
 }
 
 function outcome(row) {
@@ -165,6 +177,26 @@ function outcome(row) {
     if (checked.$ === 'Fail') return { error: errorDetail(checked.error) }
     if (checked.$ !== 'Done' || checked.value.$ !== 'ReceiptVerified') {
       throw new Error('unknown compiled receipt verification result')
+    }
+    const result = checked.value
+    const subjectFee = (BigInt(result.subject_fee.hi) << 32n) | BigInt(result.subject_fee.lo)
+    const totalFee = (BigInt(result.total_fee.hi) << 32n) | BigInt(result.total_fee.lo)
+    return { txid: listHex(result.txid), subject_fee: subjectFee.toString(), total_fee: totalFee.toString() }
+  }
+  if (profile === 'brc9-payment') {
+    const view = chainView(row.view)
+    if (view === null) return { error: 'InvalidCanonicalView' }
+    const checked = library.verify_payment(
+      row.mode === 'atomic',
+      hexBytes(row.bytes),
+      view,
+      policy(row.policy),
+      paymentTerms(row.payment_terms),
+      expectedOutputs(row.expected_outputs),
+    )
+    if (checked.$ === 'Fail') return { error: errorDetail(checked.error) }
+    if (checked.$ !== 'Done' || checked.value.$ !== 'PaymentFulfilled') {
+      throw new Error('unknown compiled payment verification result')
     }
     const result = checked.value
     const subjectFee = (BigInt(result.subject_fee.hi) << 32n) | BigInt(result.subject_fee.lo)

@@ -2,7 +2,7 @@
 
 A **zero-dependency** JS/TS ESM (`@bendbsv/core` with `consumer.d.ts` + `wallet.d.ts`) and pure C99 (`bendbsv.h` + `libbendbsv.a` + modular worker binaries) consumer surface backed by two checked Bend cores:
 
-- **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..24`).
+- **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..26`).
 - **BRC-100 wallet engine & protocols ([wallet_bridge.bend](wallet_bridge.bend)):** `esm/wallet.mjs` (`wallet_core.mjs`) and `libexec/bendbsv-wallet-worker` (opcodes `32..47`).
 
 Both foreign consumers execute the exact same Bend implementations and pass byte-for-byte C/JS parity, fault-injection, and headless two-wallet acceptance gates.
@@ -14,7 +14,7 @@ Both foreign consumers execute the exact same Bend implementations and pass byte
 | Domain | JS/TS (`consumer.*`) | C99 (`bendbsv_*`) | Standards |
 |---|---|---|---|
 | **Mainnet header difficulty** | `headerChainVerifyMainnetBatch` | `bendbsv_header_chain_verify_mainnet_batch` | Genesis, legacy retarget, EDA, CW-144 |
-| **Raw Tx & SPV** | `inspectRawTx`, `verifyReceipt`, `verifySpv`, `headerChainVerifyBatch`, `headerChainCompareFork` | `bendbsv_inspect_raw_tx`, `bendbsv_verify_receipt`, `bendbsv_verify_spv`, `bendbsv_header_chain_verify_batch`, `bendbsv_header_chain_compare_fork` | BRC-9, BRC-12, BRC-62, BRC-67 |
+| **Raw Tx & SPV** | `inspectRawTx`, `verifyReceipt`, `verifySpv`, `verifyPayment`, `headerChainVerifyBatch`, `headerChainCompareFork` | `bendbsv_inspect_raw_tx`, `bendbsv_verify_receipt`, `bendbsv_verify_spv`, `bendbsv_verify_payment`, `bendbsv_header_chain_verify_batch`, `bendbsv_header_chain_compare_fork` | BRC-9, BRC-12, BRC-62, BRC-67, BRC-74 |
 | **Hashing** | `hash`, `sha256`, `hash256`, `hash160`, `ripemd160` | `bendbsv_hash` (`SHA256`, `HASH256`, `HASH160`, `RIPEMD160`) | Bitcoin / BRC |
 | **Keys & ECDSA** | `publicKeyFromPrivate`, `ecdsaSign`, `ecdsaVerify` | `bendbsv_public_key_from_private`, `bendbsv_ecdsa_sign`, `bendbsv_ecdsa_verify` | secp256k1, RFC 6979, low-S DER, BRC-3 |
 | **BRC-42 Derivation** | `brc42DerivePrivate`, `brc42DerivePublic` | `bendbsv_brc42_derive_private`, `bendbsv_brc42_derive_public` | BRC-42 |

@@ -1142,6 +1142,12 @@ def spv_err_code(e: Package.PackageError) -> +List<U32>:
       [17]
     case Package.FeeBelowPolicy{}:
       [18]
+    case Package.EmptyPaymentExpectation{}:
+      [1]
+    case Package.PaymentScriptMismatch{_}:
+      [40]
+    case Package.PaymentAmountShort{_}:
+      [41]
     case _:
       [9]
 

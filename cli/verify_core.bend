@@ -480,6 +480,12 @@ def spv_spend_error_of(e: SpvPackage.PackageError, +scope: String) -> VerifyOutc
       outcome("invalid", scope, "PaymentTermsSequenceMismatch")
     case SpvPackage.PaymentTermsSequenceCountMismatch{}:
       outcome("invalid", scope, "PaymentTermsSequenceCountMismatch")
+    case SpvPackage.EmptyPaymentExpectation{}:
+      outcome("invalid", scope, "EmptyPaymentExpectation")
+    case SpvPackage.PaymentScriptMismatch{_}:
+      outcome("invalid", scope, "PaymentScriptMismatch")
+    case SpvPackage.PaymentAmountShort{_}:
+      outcome("invalid", scope, "PaymentAmountShort")
 
 def spv_spend_result_of(r: Result<&2, &2, SpvPackage.PackageError, SpvPackage.PackageResult>, scope: String) -> VerifyOutcome:
   match r:

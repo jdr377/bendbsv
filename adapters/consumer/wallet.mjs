@@ -43,7 +43,8 @@ const statuses = [
   'insufficient-funds', 'invalid-format',
   'duplicate-reference', 'unknown-reference', 'released-reference',
   'outpoint-reserved', 'outpoint-not-spendable', 'invalid-transition',
-  'brc29-mismatch', 'permission-denied', 'wrong-recipient',
+  'brc29-mismatch', 'permission-denied', 'wrong-recipient', 'invalid-difficulty',
+  'payment-script-mismatch', 'payment-amount-short',
 ];
 
 const utf8Enc = new TextEncoder();

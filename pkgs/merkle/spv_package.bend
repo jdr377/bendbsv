@@ -55,6 +55,21 @@ type PackageError is Data:
   PaymentTermsLocktimeMismatch{}
   PaymentTermsSequenceMismatch{input_index: U32}
   PaymentTermsSequenceCountMismatch{}
+  EmptyPaymentExpectation{}
+  PaymentScriptMismatch{expected_index: U32}
+  PaymentAmountShort{expected_index: U32}
+
+type ExpectedOutput is Data:
+  ExpectedOutput{locking_script: +List<U32>, satoshis: U64.U64}
+
+type PaymentResult is Data:
+  PaymentFulfilled{txid: +List<U32>, subject_fee: U64.U64, total_fee: U64.U64}
+  ConfirmedPaymentFulfilled{txid: +List<U32>, total_fee: U64.U64}
+
+type MatchOutputState is Data:
+  MatchFound{remaining: +List<Tx.TxOutBytes>}
+  MatchShort{}
+  MatchAbsent{}
 
 type PackageResult is Data:
   FullSpvVerified{txid: +List<U32>, total_fee: U64.U64}
@@ -844,3 +859,253 @@ def verify_atomic_receipt(bytes: +List<U32>, view: Spv.ChainView, policy: Packag
 # FullSpvVerified).
 def verify_atomic_internalize_default(bytes: +List<U32>, view: Spv.ChainView, policy: PackagePolicy) -> Result<&2, &2, PackageError, ReceiptResult>:
   verify_atomic_receipt.wire(Atomic.atomic_parse(bytes), view, policy, default_payment_terms(), True{})
+
+# ------------------------------------------------------------------------------
+# BRC-9 step 12 payment fulfillment over BRC-67 receipt verification
+#
+# Separates funded inclusion / spend validity (ReceiptVerified /
+# ConfirmedInclusionVerified) from invoice fulfillment (PaymentFulfilled /
+# ConfirmedPaymentFulfilled). Each ExpectedOutput must match a distinct subject
+# transaction output with exact locking_script bytes and satoshis >= requested.
+# ------------------------------------------------------------------------------
+
+type OneOutputMatch is Data:
+  OneMatched{}
+  OneScriptShort{}
+  OneDifferentScript{}
+
+type ScanAcc is Data:
+  ScanSearching{prefix_rev: +List<Tx.TxOutBytes>, saw_script: Bool}
+  ScanMatched{remaining_rev: +List<Tx.TxOutBytes>}
+
+def match_output.amount(amount: Result<&2, &2, Value.TxValueError, U64.U64>, exp_sats: U64.U64) -> Bool:
+  match amount:
+    case Fail{_}:
+      False{}
+    case Done{actual}:
+      fee_allowed(U64.cmp_u64(actual, exp_sats))
+
+def classify_output.go(script_ok: Bool, amount_ok: Bool) -> OneOutputMatch:
+  match script_ok amount_ok:
+    case True{} True{}:
+      OneMatched{}
+    case True{} False{}:
+      OneScriptShort{}
+    case False{} _:
+      OneDifferentScript{}
+
+def classify_output(+out: Tx.TxOutBytes, exp_script: +List<U32>, exp_sats: U64.U64) -> OneOutputMatch:
+  match out:
+    case Tx.TxOutBytes{_, lock}:
+      classify_output.go(receipt_bytes_eq(lock, exp_script), match_output.amount(Value.sat_u64(out), exp_sats))
+
+def scan_step(acc: ScanAcc, out: Tx.TxOutBytes, kind: OneOutputMatch) -> ScanAcc:
+  match acc kind:
+    case ScanMatched{rem_rev} _:
+      ScanMatched{Con{out, rem_rev}}
+    case ScanSearching{prev, _} OneMatched{}:
+      ScanMatched{prev}
+    case ScanSearching{prev, _} OneScriptShort{}:
+      ScanSearching{Con{out, prev}, True{}}
+    case ScanSearching{prev, saw} OneDifferentScript{}:
+      ScanSearching{Con{out, prev}, saw}
+
+def scan_outputs(outputs: +List<Tx.TxOutBytes>, +exp_script: +List<U32>, +exp_sats: U64.U64, acc: ScanAcc) -> ScanAcc:
+  match outputs:
+    case Nil{}:
+      acc
+    case Con{+out, rest}:
+      scan_outputs(rest, exp_script, exp_sats, scan_step(acc, out, classify_output(out, exp_script, exp_sats)))
+
+def finish_scan(acc: ScanAcc) -> MatchOutputState:
+  match acc:
+    case ScanMatched{rem_rev}:
+      MatchFound{List.reverse(&2, Tx.TxOutBytes, rem_rev)}
+    case ScanSearching{_, True{}}:
+      MatchShort{}
+    case ScanSearching{_, False{}}:
+      MatchAbsent{}
+
+def consume_matching_output(outputs: +List<Tx.TxOutBytes>, exp_script: +List<U32>, exp_sats: U64.U64) -> MatchOutputState:
+  finish_scan(scan_outputs(outputs, exp_script, exp_sats, ScanSearching{Nil{}, False{}}))
+
+def verify_payment_one.res(found: MatchOutputState, index: U32) -> Result<&2, &2, PackageError, +List<Tx.TxOutBytes>>:
+  match found:
+    case MatchAbsent{}:
+      Fail{PaymentScriptMismatch{index}}
+    case MatchShort{}:
+      Fail{PaymentAmountShort{index}}
+    case MatchFound{remaining}:
+      Done{remaining}
+
+def verify_payment_one(so_far: Result<&2, &2, PackageError, +List<Tx.TxOutBytes>>, item: ExpectedOutput, index: U32) -> Result<&2, &2, PackageError, +List<Tx.TxOutBytes>>:
+  match so_far:
+    case Fail{err}:
+      Fail{err}
+    case Done{outputs}:
+      match item:
+        case ExpectedOutput{exp_script, exp_sats}:
+          verify_payment_one.res(consume_matching_output(outputs, exp_script, exp_sats), index)
+
+def verify_payment_outputs.done(so_far: Result<&2, &2, PackageError, +List<Tx.TxOutBytes>>) -> Result<&2, &2, PackageError, Unit>:
+  match so_far:
+    case Fail{err}:
+      Fail{err}
+    case Done{_}:
+      Done{Unit{}}
+
+def verify_payment_outputs.go(expected: +List<ExpectedOutput>, so_far: Result<&2, &2, PackageError, +List<Tx.TxOutBytes>>, +index: U32) -> Result<&2, &2, PackageError, Unit>:
+  match expected:
+    case Nil{}:
+      verify_payment_outputs.done(so_far)
+    case Con{item, rest_exp}:
+      verify_payment_outputs.go(rest_exp, verify_payment_one(so_far, item, index), U32.add(index, 1))
+
+def verify_payment_outputs(outputs: +List<Tx.TxOutBytes>, expected: +List<ExpectedOutput>) -> Result<&2, &2, PackageError, Unit>:
+  match expected:
+    case Nil{}:
+      Fail{EmptyPaymentExpectation{}}
+    case Con{item, rest_exp}:
+      verify_payment_outputs.go(rest_exp, verify_payment_one(Done{outputs}, item, 0), 1)
+
+def subject_tx_outputs(status: SubjectStatus) -> +List<Tx.TxOutBytes>:
+  match status:
+    case SubjectUnmined{Tx.TransactionBytes{_, _, outputs, _}, _}:
+      outputs
+    case SubjectMined{Tx.TransactionBytes{_, _, outputs, _}}:
+      outputs
+
+def payment_from_receipt(receipt: ReceiptResult, matched: Result<&2, &2, PackageError, Unit>) -> Result<&2, &2, PackageError, PaymentResult>:
+  match receipt matched:
+    case _ Fail{error}:
+      Fail{error}
+    case ReceiptVerified{txid, subject_fee, total_fee} Done{_}:
+      Done{PaymentFulfilled{txid, subject_fee, total_fee}}
+    case ConfirmedInclusionVerified{txid, total_fee} Done{_}:
+      Done{ConfirmedPaymentFulfilled{txid, total_fee}}
+
+def check_payment_subject.receipt(res: Result<&2, &2, PackageError, ReceiptResult>, outputs: +List<Tx.TxOutBytes>, expected: +List<ExpectedOutput>) -> Result<&2, &2, PackageError, PaymentResult>:
+  match res:
+    case Fail{error}:
+      Fail{error}
+    case Done{receipt}:
+      payment_from_receipt(receipt, verify_payment_outputs(outputs, expected))
+
+def check_payment_subject(txid: +List<U32>, +status: SubjectStatus, total: U64.U64, terms: PaymentTerms, expected: +List<ExpectedOutput>, allow_mined: Bool) -> Result<&2, &2, PackageError, PaymentResult>:
+  check_payment_subject.receipt(check_receipt_subject(txid, status, total, terms, allow_mined), subject_tx_outputs(status), expected)
+
+def finalize_payment_beef(prefix: Result<&2, &2, PackageError, ReceiptPrefix>, terms: PaymentTerms, expected: +List<ExpectedOutput>, allow_mined: Bool) -> Result<&2, &2, PackageError, PaymentResult>:
+  match prefix:
+    case Fail{error}:
+      Fail{error}
+    case Done{ReceiptPrefix{_, total, m_txid, m_sub, _}}:
+      match m_txid:
+        case None{}:
+          Fail{MissingRecords{}}
+        case Some{txid}:
+          match m_sub:
+            case None{}:
+              Fail{MissingRecords{}}
+            case Some{sub}:
+              check_payment_subject(txid, sub, total, terms, expected, allow_mined)
+
+def finalize_payment_atomic(prefix: Result<&2, &2, PackageError, ReceiptPrefix>, subject: +List<U32>, terms: PaymentTerms, expected: +List<ExpectedOutput>, allow_mined: Bool) -> Result<&2, &2, PackageError, PaymentResult>:
+  match prefix:
+    case Fail{error}:
+      Fail{error}
+    case Done{ReceiptPrefix{_, total, _, _, m_sub}}:
+      match m_sub:
+        case None{}:
+          Fail{MissingRecords{}}
+        case Some{sub}:
+          check_payment_subject(subject, sub, total, terms, expected, allow_mined)
+
+def verify_beef_payment_records(beef: Wire.BeefV2, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>) -> Result<&2, &2, PackageError, PaymentResult>:
+  match beef:
+    case Wire.BeefV2{_, records}:
+      finalize_payment_beef(verify_receipt_records(records, Done{ReceiptPrefix{Nil{}, U64.U64{0, 0}, None{}, None{}, None{}}}, policy, None{}), terms, expected, False{})
+
+def verify_beef_payment.status(status: Graph.GraphStatus, beef: Wire.BeefV2, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>) -> Result<&2, &2, PackageError, PaymentResult>:
+  match status:
+    case Graph.GraphVerified{}:
+      verify_beef_payment_records(beef, policy, terms, expected)
+    case Graph.GraphKnownAssumed{}:
+      Fail{MissingParentOutput{}}
+    case Graph.GraphStructural{}:
+      Fail{UntrustedAnchor{}}
+    case Graph.GraphUntrustedAnchor{}:
+      Fail{UntrustedAnchor{}}
+
+def verify_beef_payment.graph(checked: Result<&2, &2, Graph.GraphError, Graph.GraphOk>, beef: Wire.BeefV2, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>) -> Result<&2, &2, PackageError, PaymentResult>:
+  match checked:
+    case Fail{error}:
+      Fail{graph_error(error)}
+    case Done{Graph.GraphOk{_, _, _, status}}:
+      verify_beef_payment.status(status, beef, policy, terms, expected)
+
+def verify_beef_v2_payment(+beef: Wire.BeefV2, view: Spv.ChainView, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>) -> Result<&2, &2, PackageError, PaymentResult>:
+  verify_beef_payment.graph(Graph.graph_verify(beef, view, Nil{}), beef, policy, terms, expected)
+
+def verify_v2_payment_wire(parsed: Result<&2, &2, Wire.BeefWireError, Wire.BeefV2>, view: Spv.ChainView, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>) -> Result<&2, &2, PackageError, PaymentResult>:
+  match parsed:
+    case Fail{error}:
+      Fail{WireFailure{error}}
+    case Done{beef}:
+      verify_beef_v2_payment(beef, view, policy, terms, expected)
+
+def verify_v1_payment_wire(parsed: Result<&2, &2, Wire.BeefWireError, Wire.BeefV1>, view: Spv.ChainView, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>) -> Result<&2, &2, PackageError, PaymentResult>:
+  match parsed:
+    case Fail{error}:
+      Fail{WireFailure{error}}
+    case Done{beef}:
+      verify_beef_v2_payment(Graph.project_v1(beef), view, policy, terms, expected)
+
+def verify_beef_payment(+bytes: +List<U32>, view: Spv.ChainView, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>) -> Result<&2, &2, PackageError, PaymentResult>:
+  match bytes:
+    case Con{1, Con{0, Con{190, Con{239, _}}}}:
+      verify_v1_payment_wire(Wire.deserialize_checked(bytes), view, policy, terms, expected)
+    case _:
+      verify_v2_payment_wire(Wire.deserialize_v2_checked(bytes), view, policy, terms, expected)
+
+def verify_atomic_payment_records(beef: Wire.BeefV2, policy: PackagePolicy, +subject: +List<U32>, terms: PaymentTerms, expected: +List<ExpectedOutput>, allow_mined: Bool) -> Result<&2, &2, PackageError, PaymentResult>:
+  match beef:
+    case Wire.BeefV2{_, records}:
+      finalize_payment_atomic(verify_receipt_records(records, Done{ReceiptPrefix{Nil{}, U64.U64{0, 0}, None{}, None{}, None{}}}, policy, Some{subject}), subject, terms, expected, allow_mined)
+
+def verify_atomic_payment.closed(atomic: Result<&2, &2, Atomic.AtomicError, Atomic.AtomicOk>, beef: Wire.BeefV2, policy: PackagePolicy, subject: +List<U32>, terms: PaymentTerms, expected: +List<ExpectedOutput>, allow_mined: Bool) -> Result<&2, &2, PackageError, PaymentResult>:
+  match atomic:
+    case Fail{error}:
+      Fail{atomic_error(error)}
+    case Done{_}:
+      verify_atomic_payment_records(beef, policy, subject, terms, expected, allow_mined)
+
+def verify_atomic_payment.status(status: Graph.GraphStatus, +beef: Wire.BeefV2, view: Spv.ChainView, policy: PackagePolicy, +subject: +List<U32>, terms: PaymentTerms, expected: +List<ExpectedOutput>, allow_mined: Bool) -> Result<&2, &2, PackageError, PaymentResult>:
+  match status:
+    case Graph.GraphVerified{}:
+      verify_atomic_payment.closed(Atomic.verify_atomic.inner(view, Nil{}, subject, beef, True{}), beef, policy, subject, terms, expected, allow_mined)
+    case Graph.GraphKnownAssumed{}:
+      Fail{MissingParentOutput{}}
+    case Graph.GraphStructural{}:
+      Fail{UntrustedAnchor{}}
+    case Graph.GraphUntrustedAnchor{}:
+      Fail{UntrustedAnchor{}}
+
+def verify_atomic_payment.graph(checked: Result<&2, &2, Graph.GraphError, Graph.GraphOk>, beef: Wire.BeefV2, view: Spv.ChainView, policy: PackagePolicy, subject: +List<U32>, terms: PaymentTerms, expected: +List<ExpectedOutput>, allow_mined: Bool) -> Result<&2, &2, PackageError, PaymentResult>:
+  match checked:
+    case Fail{error}:
+      Fail{graph_error(error)}
+    case Done{Graph.GraphOk{_, _, _, status}}:
+      verify_atomic_payment.status(status, beef, view, policy, subject, terms, expected, allow_mined)
+
+def verify_atomic_payment.wire(parsed: Result<&2, &2, Atomic.AtomicError, Atomic.AtomicParts>, +view: Spv.ChainView, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>, allow_mined: Bool) -> Result<&2, &2, PackageError, PaymentResult>:
+  match parsed:
+    case Fail{error}:
+      Fail{AtomicFailure{error}}
+    case Done{Atomic.AtomicParts{subject, +beef}}:
+      verify_atomic_payment.graph(Graph.graph_verify(beef, view, Nil{}), beef, view, policy, subject, terms, expected, allow_mined)
+
+def verify_atomic_payment(bytes: +List<U32>, view: Spv.ChainView, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>) -> Result<&2, &2, PackageError, PaymentResult>:
+  verify_atomic_payment.wire(Atomic.atomic_parse(bytes), view, policy, terms, expected, False{})
+
+def verify_atomic_payment_with_mined(bytes: +List<U32>, view: Spv.ChainView, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>, allow_mined: Bool) -> Result<&2, &2, PackageError, PaymentResult>:
+  verify_atomic_payment.wire(Atomic.atomic_parse(bytes), view, policy, terms, expected, allow_mined)

@@ -61,7 +61,9 @@ enum {
     BENDBSV_BRC29_MISMATCH = 36,
     BENDBSV_PERMISSION_DENIED = 37,
     BENDBSV_WRONG_RECIPIENT = 38,
-    BENDBSV_INVALID_DIFFICULTY = 39
+    BENDBSV_INVALID_DIFFICULTY = 39,
+    BENDBSV_PAYMENT_SCRIPT_MISMATCH = 40,
+    BENDBSV_PAYMENT_AMOUNT_SHORT = 41
 };
 
 enum { BENDBSV_BEEF = 0, BENDBSV_ATOMIC_BEEF = 1 };
@@ -238,6 +240,12 @@ bendbsv_status bendbsv_inspect_raw_tx(const char *worker, const uint8_t *raw,
 bendbsv_status bendbsv_verify_receipt(const char *worker, const uint8_t *receipt,
                                       size_t receipt_len,
                                       const bendbsv_receipt_options *options,
+                                      bendbsv_result *result);
+bendbsv_status bendbsv_verify_payment(const char *worker, const uint8_t *receipt,
+                                      size_t receipt_len,
+                                      const bendbsv_receipt_options *options,
+                                      const bendbsv_recipient *expected_outputs,
+                                      size_t expected_count,
                                       bendbsv_result *result);
 
 /* --- BRC-9 / BRC-62 general SPV package & header-chain verification --- */
@@ -629,6 +637,12 @@ bendbsv_status bendbsv_session_inspect_raw_tx(bendbsv_session *session,
 bendbsv_status bendbsv_session_verify_receipt(bendbsv_session *session,
                                               const uint8_t *receipt, size_t receipt_len,
                                               const bendbsv_receipt_options *options,
+                                              bendbsv_result *result);
+bendbsv_status bendbsv_session_verify_payment(bendbsv_session *session,
+                                              const uint8_t *receipt, size_t receipt_len,
+                                              const bendbsv_receipt_options *options,
+                                              const bendbsv_recipient *expected_outputs,
+                                              size_t expected_count,
                                               bendbsv_result *result);
 bendbsv_status bendbsv_session_verify_spv(bendbsv_session *session,
                                           const uint8_t *pkg, size_t pkg_len,

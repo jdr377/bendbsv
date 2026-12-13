@@ -262,6 +262,12 @@ def spv_err_str(e: SpvPackage.PackageError) -> String:
       "PaymentTermsSequenceMismatch"
     case SpvPackage.PaymentTermsSequenceCountMismatch{}:
       "PaymentTermsSequenceCountMismatch"
+    case SpvPackage.EmptyPaymentExpectation{}:
+      "EmptyPaymentExpectation"
+    case SpvPackage.PaymentScriptMismatch{_}:
+      "PaymentScriptMismatch"
+    case SpvPackage.PaymentAmountShort{_}:
+      "PaymentAmountShort"
 
 # ==============================================================================
 # 2. Scenario 1: Signed Tx -> Raw (BRC-12) -> EF (BRC-30) -> Atomic/BEEF ->

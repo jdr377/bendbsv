@@ -41,7 +41,7 @@ const statuses = [
   'insufficient-funds', 'invalid-format',
   'duplicate-reference', 'unknown-reference', 'released-reference', 'outpoint-reserved',
   'outpoint-not-spendable', 'invalid-transition', 'brc29-mismatch', 'permission-denied',
-  'wrong-recipient', 'invalid-difficulty',
+  'wrong-recipient', 'invalid-difficulty', 'payment-script-mismatch', 'payment-amount-short',
 ];
 
 const OP_HASH = 3;
@@ -67,6 +67,7 @@ const OP_ATOMIC_ENCODE = 22;
 const OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH = 23;
 const OP_TX_INPUT_OUTPOINTS = 24;
 const OP_BEEF_SOURCE_OUTPUTS = 25;
+const OP_VERIFY_PAYMENT = 26;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -117,6 +118,9 @@ function domainStatusAllowed(op, code) {
   if (op === 1) return code >= 2 && code <= 8;
   if (op === 2 || op === OP_SPV || op === OP_SPV_AT_HEIGHTS || op === OP_BEEF_HEIGHTS) {
     return code >= 9 && code <= 18;
+  }
+  if (op === OP_VERIFY_PAYMENT) {
+    return (code >= 9 && code <= 18) || code === 40 || code === 41;
   }
   if (op >= OP_BEEF_MERGE && op <= OP_ATOMIC_ENCODE) return code === 9;
   if (op === OP_HASH || op === OP_HMAC) return code === 2;
@@ -221,6 +225,54 @@ export function verifyReceipt(bytes, options) {
     bytes, meta, u64Bytes(baseHeight), u64Bytes(anchor?.height ?? 0n),
     anchor?.id ?? new Uint8Array(32), u64Bytes(minimumFee), u64Bytes(finality?.height ?? 0n),
     u64Bytes(finality?.medianTimePast ?? 0n), sequenceBytes, ...headers,
+  ], 40);
+  if (!r.ok) return r.res;
+  return { status: 'ok', txid: r.payload.slice(0, 32), subjectFeeLE: r.payload.slice(32) };
+}
+
+export function verifyPayment(bytes, options) {
+  if (!isBytes(bytes) || !options || typeof options !== 'object') return failed(1);
+  const { mode, baseHeight, anchor = null, headers, flags, scriptWork, minimumFee,
+    finality = null, terms = null, expectedOutputs } = options;
+  const locktime = terms?.locktime ?? 0;
+  const sequences = terms?.sequences ?? null;
+  if ((mode !== 'beef' && mode !== 'atomic') || !isU64(baseHeight)
+      || (anchor !== null && (!isU64(anchor.height) || !isBytes(anchor.id, 32)))
+      || !Array.isArray(headers) || !isU32(flags) || flags > 63
+      || !isU32(scriptWork) || !isU64(minimumFee)
+      || (finality !== null && (!isU64(finality.height) || !isU64(finality.medianTimePast)))
+      || (terms !== null && typeof terms !== 'object') || !isU32(locktime)
+      || (sequences !== null && !Array.isArray(sequences))
+      || !Array.isArray(expectedOutputs)) return failed(1);
+  if (bytes.length > limits.receiptBytes || headers.length > limits.headers
+      || (sequences !== null && sequences.length > limits.sequences)
+      || scriptWork > limits.scriptWork
+      || expectedOutputs.length > limits.buildRecipients) return failed(17);
+
+  for (const header of headers) if (!isBytes(header, 80)) return failed(1);
+  if (sequences !== null) {
+    for (const sequence of sequences) if (!isU32(sequence)) return failed(1);
+  }
+  const expectedFields = [];
+  for (const item of expectedOutputs) {
+    if (!item || typeof item !== 'object' || !isU64(item.satoshis) || !isBytes(item.lockingScript)) return failed(1);
+    if (item.lockingScript.length > limits.dataBytes) return failed(17);
+    expectedFields.push(u64Bytes(item.satoshis), item.lockingScript);
+  }
+  const meta = new Uint8Array(13);
+  meta.set([Number(mode === 'atomic'), Number(anchor !== null), Number(finality !== null),
+    Number(sequences !== null), flags]);
+  const metaView = new DataView(meta.buffer);
+  metaView.setUint16(5, scriptWork, true);
+  metaView.setUint32(7, locktime, true);
+  metaView.setUint16(11, expectedOutputs.length, true);
+  const sequenceBytes = new Uint8Array((sequences?.length ?? 0) * 4);
+  const sequenceView = new DataView(sequenceBytes.buffer);
+  sequences?.forEach((sequence, i) => sequenceView.setUint32(i * 4, sequence, true));
+  const r = callBridge(OP_VERIFY_PAYMENT, [
+    bytes, meta, u64Bytes(baseHeight), u64Bytes(anchor?.height ?? 0n),
+    anchor?.id ?? new Uint8Array(32), u64Bytes(minimumFee), u64Bytes(finality?.height ?? 0n),
+    u64Bytes(finality?.medianTimePast ?? 0n), sequenceBytes, ...expectedFields, ...headers,
   ], 40);
   if (!r.ok) return r.res;
   return { status: 'ok', txid: r.payload.slice(0, 32), subjectFeeLE: r.payload.slice(32) };

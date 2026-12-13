@@ -16023,3 +16023,62 @@ law bsv_av1e_brc100_held_batch:
 # BRC-100 lines 669 and 700. A declared unlockingScriptLength is a PositiveInteger.
 law bsv_av1e_brc100_zero_unlock_length:
   {Interface100.action_input_checked("abababababababababababababababababababababababababababababababab.0", "input", None{}, Some{0}, None{}) == False{} : Bool}
+
+# BRC-9 step 12 (line 34) payment fulfillment over BRC-67 receipt verification (bsv-av1e.11)
+# Local fail-closed policy: an empty expectation list never vacuously fulfills payment.
+law bsv_av1e_spv_payment_empty_expectation_rejected:
+  for +outputs: +List<TBytes.TxOutBytes>
+  {SpvPackage.verify_payment_outputs(outputs, Nil{}) == Fail{SpvPackage.EmptyPaymentExpectation{}} : Result<&2, &2, SpvPackage.PackageError, Unit>}
+
+# Supporting structural lemma: once any expected output fails, verify_payment_outputs.go
+# preserves that exact failure across all remaining invoice expectations.
+law bsv_av1e_spv_payment_fail_sticky:
+  for +expected: +List<SpvPackage.ExpectedOutput>
+  for +err: SpvPackage.PackageError
+  for +idx: U32
+  {SpvPackage.verify_payment_outputs.go(expected, Fail{err}, idx) == Fail{err} : Result<&2, &2, SpvPackage.PackageError, Unit>}
+
+# BRC-9 step 12 (line 34): when no transaction output carries the requested
+# locking script, verification fails with PaymentScriptMismatch at index 0.
+law bsv_av1e_spv_payment_absent_script_rejected:
+  for +exp_script: +List<U32>
+  for +exp_sats: U64.U64
+  for +rest: +List<SpvPackage.ExpectedOutput>
+  {SpvPackage.verify_payment_outputs(Nil{}, Con{SpvPackage.ExpectedOutput{exp_script, exp_sats}, rest}) == Fail{SpvPackage.PaymentScriptMismatch{0}} : Result<&2, &2, SpvPackage.PackageError, Unit>}
+
+# BRC-9 step 12 (line 34): a single output matching the requested locking script
+# with satoshis strictly below the requested amount fails with PaymentAmountShort
+# (distinct from PaymentScriptMismatch and inclusion errors).
+law bsv_av1e_spv_payment_short_amount_distinct:
+  for +sats_bytes: +List<U32>
+  for +lock: +List<U32>
+  for +exp_script: +List<U32>
+  for +exp_sats: U64.U64
+  for +actual: U64.U64
+  for hscript: {SpvPackage.receipt_bytes_eq(lock, exp_script) == True{} : Bool}
+  for hsat: {TValidate.sat_u64(TBytes.TxOutBytes{sats_bytes, lock}) == Done{actual} : Result<&2, &2, TValidate.TxValueError, U64.U64>}
+  for hlt: {U64.cmp_u64(actual, exp_sats) == LT{} : Cmp}
+  {SpvPackage.verify_payment_outputs([TBytes.TxOutBytes{sats_bytes, lock}], [SpvPackage.ExpectedOutput{exp_script, exp_sats}]) == Fail{SpvPackage.PaymentAmountShort{0}} : Result<&2, &2, SpvPackage.PackageError, Unit>}
+
+# BRC-9 step 12 (line 34): a single matched output is consumed and cannot satisfy
+# a second expected output line in the same invoice.
+law bsv_av1e_spv_payment_no_double_count:
+  for +sats_bytes: +List<U32>
+  for +lock: +List<U32>
+  for +exp_script: +List<U32>
+  for +exp_sats: U64.U64
+  for +actual: U64.U64
+  for +second: SpvPackage.ExpectedOutput
+  for hscript: {SpvPackage.receipt_bytes_eq(lock, exp_script) == True{} : Bool}
+  for hsat: {TValidate.sat_u64(TBytes.TxOutBytes{sats_bytes, lock}) == Done{actual} : Result<&2, &2, TValidate.TxValueError, U64.U64>}
+  for hge: {SpvPackage.fee_allowed(U64.cmp_u64(actual, exp_sats)) == True{} : Bool}
+  {SpvPackage.verify_payment_outputs([TBytes.TxOutBytes{sats_bytes, lock}], [SpvPackage.ExpectedOutput{exp_script, exp_sats}, second]) == Fail{SpvPackage.PaymentScriptMismatch{1}} : Result<&2, &2, SpvPackage.PackageError, Unit>}
+
+# BRC-9 / BRC-67 separation: any inclusion, anchor, root, height, fee, script, or
+# terms failure from receipt verification propagates unchanged without collapsing
+# into payment-output mismatch or success.
+law bsv_av1e_spv_payment_inclusion_failure_preserved:
+  for +err: SpvPackage.PackageError
+  for +outputs: +List<TBytes.TxOutBytes>
+  for +expected: +List<SpvPackage.ExpectedOutput>
+  {SpvPackage.check_payment_subject.receipt(Fail{err}, outputs, expected) == Fail{err} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.PaymentResult>}

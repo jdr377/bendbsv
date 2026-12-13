@@ -68,7 +68,9 @@ export type ConsumerErrorStatus =
   | 'buffer-too-small'
   | 'insufficient-funds'
   | 'invalid-format'
-  | 'invalid-difficulty';
+  | 'invalid-difficulty'
+  | 'payment-script-mismatch'
+  | 'payment-amount-short';
 
 export type ConsumerFailure = { status: ConsumerErrorStatus };
 
@@ -137,6 +139,10 @@ export interface ReceiptOptions extends SpvOptions {
   terms?: PaymentTerms | null;
 }
 
+export interface PaymentOptions extends ReceiptOptions {
+  expectedOutputs: Recipient[];
+}
+
 export type HashAlgorithm = 'sha256' | 'hash256' | 'hash160' | 'ripemd160' | 0 | 1 | 2 | 3;
 
 export interface EcdsaOptions {
@@ -179,6 +185,7 @@ export interface BuildTxRequest {
 
 export declare function inspectRawTx(raw: Uint8Array): ConsumerResult<{ txid: Uint8Array; amountLE: Uint8Array }>;
 export declare function verifyReceipt(bytes: Uint8Array, options: ReceiptOptions): ConsumerResult<{ txid: Uint8Array; subjectFeeLE: Uint8Array }>;
+export declare function verifyPayment(bytes: Uint8Array, options: PaymentOptions): ConsumerResult<{ txid: Uint8Array; subjectFeeLE: Uint8Array }>;
 export declare function verifySpv(bytes: Uint8Array, options: SpvOptions): ConsumerResult<{ txid: Uint8Array; totalFeeLE: Uint8Array }>;
 export declare function verifySpvAtHeights(bytes: Uint8Array, options: SparseSpvOptions): ConsumerResult<{ txid: Uint8Array; totalFeeLE: Uint8Array }>;
 export declare function beefRequiredHeights(bytes: Uint8Array): ConsumerResult<{ heights: bigint[] }>;

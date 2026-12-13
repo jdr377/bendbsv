@@ -216,6 +216,12 @@ def receipt_error(e: Package.PackageError) -> +List<U32>:
       [17]
     case Package.FeeBelowPolicy{}:
       [18]
+    case Package.EmptyPaymentExpectation{}:
+      [1]
+    case Package.PaymentScriptMismatch{_}:
+      [40]
+    case Package.PaymentAmountShort{_}:
+      [41]
     case _:
       [9]
 
@@ -279,6 +285,69 @@ def spv_fields(bytes: +List<U32>, meta: +List<U32>, base: Maybe<U64.U64>, anchor
       policy = Verify.spv_spend_policy(flags, budget, min_fee, U32.is_eq(has_finality, 1), final_height, final_mtp)
       spv_view(U32.is_eq(mode, 1), bytes, view, policy)
     case _ _ _ _ _ _:
+      [1]
+
+def payment_result(r: Result<&2, &2, Package.PackageError, Package.PaymentResult>) -> +List<U32>:
+  match r:
+    case Done{Package.PaymentFulfilled{id, fee, _}}:
+      success(id, U64.to_le_bytes(fee))
+    case Done{Package.ConfirmedPaymentFulfilled{_, _}}:
+      [12]
+    case Fail{e}:
+      receipt_error(e)
+
+type SplitExpected is Data:
+  SplitExpected{expected: +List<Package.ExpectedOutput>, headers: +List<+List<U32>>}
+
+def split_expected.join(sats: Maybe<U64.U64>, script: +List<U32>, rest: Maybe<&2, SplitExpected>) -> Maybe<&2, SplitExpected>:
+  match sats rest:
+    case Some{amount} Some{SplitExpected{items, headers}}:
+      Some{SplitExpected{Con{Package.ExpectedOutput{script, amount}, items}, headers}}
+    case _ _:
+      None{}
+
+def split_expected(n: Nat, fields: +List<+List<U32>>) -> Maybe<&2, SplitExpected>:
+  match n fields:
+    case 0n rest:
+      Some{SplitExpected{Nil{}, rest}}
+    case 1n+more sats_bs <> script <> rest:
+      split_expected.join(U64.from_le_bytes(sats_bs), script, split_expected(more, rest))
+    case _ _:
+      None{}
+
+def payment_view(atomic: Bool, bytes: +List<U32>, view: Maybe<Spv.ChainView>, policy: Package.PackagePolicy, terms: Package.PaymentTerms, expected: +List<Package.ExpectedOutput>) -> +List<U32>:
+  match atomic view:
+    case _ None{}:
+      [9]
+    case True{} Some{chain}:
+      payment_result(Package.verify_atomic_payment(bytes, chain, policy, terms, expected))
+    case False{} Some{chain}:
+      payment_result(Package.verify_beef_payment(bytes, chain, policy, terms, expected))
+
+def payment_fields.split(split: Maybe<&2, SplitExpected>, bytes: +List<U32>, mode: U32, has_anchor: U32, base_value: U64.U64, anchor_value: U64.U64, anchor_id: +List<U32>, policy: Package.PackagePolicy, terms: Package.PaymentTerms) -> +List<U32>:
+  match split:
+    case None{}:
+      [1]
+    case Some{SplitExpected{expected, headers}}:
+      view = Verify.wrap_view(U32.is_eq(has_anchor, 1), base_value, anchor_value, anchor_id, headers)
+      payment_view(U32.is_eq(mode, 1), bytes, view, policy, terms, expected)
+
+def payment_fields(bytes: +List<U32>, meta: +List<U32>, base: Maybe<U64.U64>, anchor: Maybe<U64.U64>, anchor_id: +List<U32>, fee: Maybe<U64.U64>, height: Maybe<U64.U64>, mtp: Maybe<U64.U64>, sequences: +List<U32>, rest: +List<+List<U32>>) -> +List<U32>:
+  match meta base anchor fee height mtp:
+    case [mode, has_anchor, has_finality, exact, flags, budget_lo, budget_hi, a, b, c, d, exp_lo, exp_hi] Some{base_value} Some{anchor_value} Some{min_fee} Some{final_height} Some{final_mtp}:
+      budget = U32.to_nat(U64.reasm_word(budget_lo, budget_hi, 0, 0))
+      exp_count = U32.to_nat(U64.reasm_word(exp_lo, exp_hi, 0, 0))
+      policy = Verify.spv_spend_policy(flags, budget, min_fee, U32.is_eq(has_finality, 1), final_height, final_mtp)
+      terms = Verify.spv_terms_of(U64.reasm_word(a, b, c, d), U32.is_eq(exact, 1), unpack_sequences(sequences))
+      payment_fields.split(split_expected(exp_count, rest), bytes, mode, has_anchor, base_value, anchor_value, anchor_id, policy, terms)
+    case _ _ _ _ _ _:
+      [1]
+
+def op_verify_payment(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case bytes <> meta <> base <> anchor <> anchor_id <> fee <> height <> mtp <> sequences <> rest:
+      payment_fields(bytes, meta, U64.from_le_bytes(base), U64.from_le_bytes(anchor), anchor_id, U64.from_le_bytes(fee), U64.from_le_bytes(height), U64.from_le_bytes(mtp), sequences, rest)
+    case _:
       [1]
 
 # ==============================================================================
@@ -1370,19 +1439,21 @@ def op_source_outputs(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
-def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: Bool, source_outputs: Bool) -> +List<U32>:
-  match mainnet inputs source_outputs:
-    case True{} _ _:
+def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: Bool, source_outputs: Bool, payment: Bool) -> +List<U32>:
+  match mainnet inputs source_outputs payment:
+    case True{} _ _ _:
       op_mainnet_difficulty(args)
-    case _ True{} _:
+    case _ True{} _ _:
       op_tx_input_outpoints(args)
-    case _ _ True{}:
+    case _ _ True{} _:
       op_source_outputs(args)
-    case _ _ _:
+    case _ _ _ True{}:
+      op_verify_payment(args)
+    case _ _ _ _:
       dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
 
 def dispatch_op(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
-  dispatch_op.extra(op, args, U32.is_eq(op, 23), U32.is_eq(op, 24), U32.is_eq(op, 25))
+  dispatch_op.extra(op, args, U32.is_eq(op, 23), U32.is_eq(op, 24), U32.is_eq(op, 25), U32.is_eq(op, 26))
 
 def consumer_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:

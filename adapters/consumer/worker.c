@@ -18,6 +18,9 @@ static bool valid_count(uint8_t op, size_t count) {
     switch (op) {
         case RAW: case OP_TX_INPUT_OUTPOINTS: return count == 1;
         case RECEIPT: return count >= RECEIPT_FIELDS && count <= RECEIPT_FIELDS + BENDBSV_MAX_HEADERS;
+        case OP_VERIFY_PAYMENT:
+            return count >= RECEIPT_FIELDS
+                && count <= RECEIPT_FIELDS + BENDBSV_MAX_BUILD_RECIPIENTS * 2 + BENDBSV_MAX_HEADERS;
         case OP_HASH: return count == 2;
         case OP_PUBKEY: return count == 1;
         case OP_ECDSA_SIGN: return count == 3;
@@ -86,6 +89,28 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
             read_le(meta + 5, 2) > BENDBSV_MAX_SCRIPT_WORK ||
             (!meta[3] && fields[8].len != 0)) return false;
         for (size_t i = RECEIPT_FIELDS; i < count; ++i)
+            if (fields[i].len != 80) return false;
+        return true;
+    }
+    if (op == OP_VERIFY_PAYMENT) {
+        if (fields[0].len > BENDBSV_MAX_RECEIPT_BYTES || fields[1].len != 13 ||
+            fields[2].len != 8 || fields[3].len != 8 || fields[4].len != 32 ||
+            fields[5].len != 8 || fields[6].len != 8 || fields[7].len != 8 ||
+            fields[8].len > BENDBSV_MAX_SEQUENCES * 4 || fields[8].len % 4 != 0) return false;
+        const uint8_t *meta = fields[1].bytes;
+        size_t exp_count = read_le(meta + 11, 2);
+        if (meta[0] > 1 || meta[1] > 1 || meta[2] > 1 || meta[3] > 1 || meta[4] > 63 ||
+            read_le(meta + 5, 2) > BENDBSV_MAX_SCRIPT_WORK ||
+            (!meta[3] && fields[8].len != 0) ||
+            exp_count > BENDBSV_MAX_BUILD_RECIPIENTS) return false;
+        if (count < RECEIPT_FIELDS + exp_count * 2) return false;
+        size_t header_count = count - RECEIPT_FIELDS - exp_count * 2;
+        if (header_count > BENDBSV_MAX_HEADERS) return false;
+        for (size_t i = 0; i < exp_count; ++i) {
+            if (fields[RECEIPT_FIELDS + i * 2].len != 8 ||
+                fields[RECEIPT_FIELDS + i * 2 + 1].len > BENDBSV_MAX_DATA_BYTES) return false;
+        }
+        for (size_t i = RECEIPT_FIELDS + exp_count * 2; i < count; ++i)
             if (fields[i].len != 80) return false;
         return true;
     }
