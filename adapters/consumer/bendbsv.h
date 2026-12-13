@@ -248,6 +248,54 @@ bendbsv_status bendbsv_verify_payment(const char *worker, const uint8_t *receipt
                                       size_t expected_count,
                                       bendbsv_result *result);
 
+/* --- BRC-36 Portable Outpoint Metadata & Verified Output Binding --- */
+enum {
+    BENDBSV_BRC36_BINARY = 0,
+    BENDBSV_BRC36_JSON = 1
+};
+
+typedef struct {
+    uint8_t txid[32];             /* Internal byte order. */
+    uint32_t vout;
+    uint64_t satoshis;
+    uint8_t has_locking_script;   /* 0 = absent (-1 / omitted), 1 = present (may be empty). */
+    const uint8_t *locking_script;
+    size_t locking_script_len;
+    const uint8_t *tx;            /* Mandatory non-empty Atomic BEEF bytes. */
+    size_t tx_len;
+} bendbsv_brc36_record;
+
+typedef struct {
+    uint8_t txid[32];             /* Internal byte order. */
+    uint32_t vout;
+    uint64_t satoshis;
+    uint8_t has_locking_script;   /* 0 = absent, 1 = present (may be empty). */
+    size_t locking_script_len;
+    size_t tx_len;
+} bendbsv_brc36_decoded;
+
+typedef struct {
+    uint8_t txid[32];             /* Internal byte order. */
+    uint32_t vout;
+    uint64_t satoshis;
+    size_t locking_script_len;
+} bendbsv_verified_outpoint;
+
+bendbsv_status bendbsv_brc36_encode(const char *worker, uint8_t format,
+                                    const bendbsv_brc36_record *record,
+                                    uint8_t *out, size_t out_cap,
+                                    size_t *out_len);
+bendbsv_status bendbsv_brc36_decode(const char *worker, uint8_t format,
+                                    const uint8_t *payload, size_t payload_len,
+                                    bendbsv_brc36_decoded *meta_out,
+                                    uint8_t *script_out, size_t script_cap,
+                                    uint8_t *tx_out, size_t tx_cap);
+bendbsv_status bendbsv_brc36_verify(const char *worker, uint8_t format,
+                                    const uint8_t *payload, size_t payload_len,
+                                    const bendbsv_spv_options *options,
+                                    bendbsv_verified_outpoint *outpoint_out,
+                                    uint8_t *script_out, size_t script_cap);
+
 /* --- BRC-9 / BRC-62 general SPV package & header-chain verification --- */
 bendbsv_status bendbsv_verify_spv(const char *worker, const uint8_t *pkg,
                                   size_t pkg_len,
@@ -644,6 +692,20 @@ bendbsv_status bendbsv_session_verify_payment(bendbsv_session *session,
                                               const bendbsv_recipient *expected_outputs,
                                               size_t expected_count,
                                               bendbsv_result *result);
+bendbsv_status bendbsv_session_brc36_encode(bendbsv_session *session, uint8_t format,
+                                            const bendbsv_brc36_record *record,
+                                            uint8_t *out, size_t out_cap,
+                                            size_t *out_len);
+bendbsv_status bendbsv_session_brc36_decode(bendbsv_session *session, uint8_t format,
+                                            const uint8_t *payload, size_t payload_len,
+                                            bendbsv_brc36_decoded *meta_out,
+                                            uint8_t *script_out, size_t script_cap,
+                                            uint8_t *tx_out, size_t tx_cap);
+bendbsv_status bendbsv_session_brc36_verify(bendbsv_session *session, uint8_t format,
+                                            const uint8_t *payload, size_t payload_len,
+                                            const bendbsv_spv_options *options,
+                                            bendbsv_verified_outpoint *outpoint_out,
+                                            uint8_t *script_out, size_t script_cap);
 bendbsv_status bendbsv_session_verify_spv(bendbsv_session *session,
                                           const uint8_t *pkg, size_t pkg_len,
                                           const bendbsv_spv_options *options,

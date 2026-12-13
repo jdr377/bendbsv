@@ -653,6 +653,142 @@ static bendbsv_status impl_verify_payment(exec_target t, const uint8_t *receipt,
     return execute_result(t, OP_VERIFY_PAYMENT, fields, count, result);
 }
 
+static bendbsv_status impl_brc36_encode(exec_target t, uint8_t format,
+                                        const bendbsv_brc36_record *rec,
+                                        uint8_t *out, size_t out_cap,
+                                        size_t *out_len) {
+    if (!valid_target(t) || format > BENDBSV_BRC36_JSON || !rec ||
+        rec->has_locking_script > 1 ||
+        (!rec->has_locking_script && rec->locking_script_len != 0) ||
+        !valid_buf(rec->locking_script, rec->locking_script_len) ||
+        !valid_buf(rec->tx, rec->tx_len) ||
+        !valid_buf(out, out_cap) || !out_len)
+        return BENDBSV_BAD_ARGUMENT;
+    if (rec->locking_script_len > BENDBSV_MAX_DATA_BYTES ||
+        rec->tx_len > BENDBSV_MAX_RECEIPT_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+
+    uint8_t sub = (format == BENDBSV_BRC36_BINARY) ? 0u : 2u;
+    uint8_t vout_le[4], sats_le[8], has_sc = rec->has_locking_script;
+    le(vout_le, 4, rec->vout);
+    le(sats_le, 8, rec->satoshis);
+    field fields[7] = {
+        {&sub, 1}, {rec->txid, 32}, {vout_le, 4}, {sats_le, 8},
+        {&has_sc, 1}, {rec->locking_script, rec->locking_script_len},
+        {rec->tx, rec->tx_len}
+    };
+    return execute_raw(t, OP_BRC36_CODEC, fields, 7, (size_t)-1, out, out_cap, out_len);
+}
+
+static bendbsv_status impl_brc36_decode(exec_target t, uint8_t format,
+                                        const uint8_t *payload, size_t payload_len,
+                                        bendbsv_brc36_decoded *meta_out,
+                                        uint8_t *script_out, size_t script_cap,
+                                        uint8_t *tx_out, size_t tx_cap) {
+    if (!valid_target(t) || format > BENDBSV_BRC36_JSON ||
+        !valid_buf(payload, payload_len) || !meta_out ||
+        !valid_buf(script_out, script_cap) || !valid_buf(tx_out, tx_cap))
+        return BENDBSV_BAD_ARGUMENT;
+    if (payload_len > BENDBSV_MAX_RECEIPT_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+
+    uint8_t *reply = (uint8_t *)malloc(BENDBSV_MAX_REPLY_BYTES);
+    if (!reply) return BENDBSV_WORKER_START_FAILED;
+    uint8_t sub = (format == BENDBSV_BRC36_BINARY) ? 1u : 3u;
+    field fields[2] = {{&sub, 1}, {payload, payload_len}};
+    size_t n = 0;
+    bendbsv_status st = execute_raw(t, OP_BRC36_CODEC, fields, 2, (size_t)-1,
+                                    reply, BENDBSV_MAX_REPLY_BYTES, &n);
+    if (st == BENDBSV_OK) {
+        if (n < 53) {
+            st = BENDBSV_WORKER_PROTOCOL;
+        } else {
+            uint8_t has_sc = reply[44];
+            size_t sc_len = read_le(reply + 45, 4);
+            if (has_sc > 1 || (!has_sc && sc_len != 0) || sc_len > n - 53) {
+                st = BENDBSV_WORKER_PROTOCOL;
+            } else {
+                size_t tx_len = read_le(reply + 49 + sc_len, 4);
+                if (tx_len != n - 53 - sc_len) {
+                    st = BENDBSV_WORKER_PROTOCOL;
+                } else if (sc_len > script_cap || tx_len > tx_cap) {
+                    meta_out->locking_script_len = sc_len;
+                    meta_out->tx_len = tx_len;
+                    st = BENDBSV_BUFFER_TOO_SMALL;
+                } else {
+                    memcpy(meta_out->txid, reply, 32);
+                    meta_out->vout = read_le(reply + 32, 4);
+                    meta_out->satoshis = read_le64(reply + 36);
+                    meta_out->has_locking_script = has_sc;
+                    meta_out->locking_script_len = sc_len;
+                    meta_out->tx_len = tx_len;
+                    if (sc_len > 0) memcpy(script_out, reply + 49, sc_len);
+                    if (tx_len > 0) memcpy(tx_out, reply + 53 + sc_len, tx_len);
+                }
+            }
+        }
+    }
+    free(reply);
+    return st;
+}
+
+static bendbsv_status impl_brc36_verify(exec_target t, uint8_t format,
+                                        const uint8_t *payload, size_t payload_len,
+                                        const bendbsv_spv_options *o,
+                                        bendbsv_verified_outpoint *outpoint_out,
+                                        uint8_t *script_out, size_t script_cap) {
+    if (!valid_target(t) || format > BENDBSV_BRC36_JSON ||
+        !valid_buf(payload, payload_len) || !o || !outpoint_out ||
+        !valid_buf(script_out, script_cap) ||
+        o->mode > BENDBSV_ATOMIC_BEEF || o->script_flags > 63 ||
+        o->has_anchor > 1 || o->has_finality > 1 ||
+        (!o->headers && o->header_count))
+        return BENDBSV_BAD_ARGUMENT;
+    if (payload_len > BENDBSV_MAX_RECEIPT_BYTES || o->header_count > BENDBSV_MAX_HEADERS ||
+        o->script_work > BENDBSV_MAX_SCRIPT_WORK)
+        return BENDBSV_RESOURCE_LIMIT;
+
+    uint8_t *reply = (uint8_t *)malloc(BENDBSV_MAX_REPLY_BYTES);
+    if (!reply) return BENDBSV_WORKER_START_FAILED;
+    uint8_t meta[6] = {o->mode, o->has_anchor, o->has_finality, o->script_flags};
+    le(meta + 4, 2, o->script_work);
+    uint8_t heights_fees[5][8];
+    le(heights_fees[0], 8, o->base_height);
+    le(heights_fees[1], 8, o->anchor_height);
+    le(heights_fees[2], 8, o->minimum_fee);
+    le(heights_fees[3], 8, o->finality_height);
+    le(heights_fees[4], 8, o->finality_mtp);
+    field fields[1 + SPV_FIELDS + BENDBSV_MAX_HEADERS] = {
+        {&format, 1}, {payload, payload_len}, {meta, sizeof meta}, {heights_fees[0], 8},
+        {heights_fees[1], 8}, {o->anchor_id, 32}, {heights_fees[2], 8},
+        {heights_fees[3], 8}, {heights_fees[4], 8}
+    };
+    for (size_t i = 0; i < o->header_count; ++i)
+        fields[1 + SPV_FIELDS + i] = (field){o->headers[i], 80};
+    size_t n = 0;
+    bendbsv_status st = execute_raw(t, OP_BRC36_VERIFY, fields, 1 + SPV_FIELDS + o->header_count,
+                                    (size_t)-1, reply, BENDBSV_MAX_REPLY_BYTES, &n);
+    if (st == BENDBSV_OK) {
+        if (n < 44) {
+            st = BENDBSV_WORKER_PROTOCOL;
+        } else {
+            size_t sc_len = n - 44;
+            if (sc_len > script_cap) {
+                outpoint_out->locking_script_len = sc_len;
+                st = BENDBSV_BUFFER_TOO_SMALL;
+            } else {
+                memcpy(outpoint_out->txid, reply, 32);
+                outpoint_out->vout = read_le(reply + 32, 4);
+                outpoint_out->satoshis = read_le64(reply + 36);
+                outpoint_out->locking_script_len = sc_len;
+                if (sc_len > 0) memcpy(script_out, reply + 44, sc_len);
+            }
+        }
+    }
+    free(reply);
+    return st;
+}
+
 static bendbsv_status impl_verify_spv(exec_target t, const uint8_t *pkg,
                                       size_t pkg_len,
                                       const bendbsv_spv_options *o,
@@ -1732,6 +1868,12 @@ bendbsv_status bendbsv_verify_receipt(const char *w, const uint8_t *rcpt, size_t
 { return impl_verify_receipt(oneshot(w), rcpt, len, o, r); }
 bendbsv_status bendbsv_verify_payment(const char *w, const uint8_t *rcpt, size_t len, const bendbsv_receipt_options *o, const bendbsv_recipient *exp, size_t exp_n, bendbsv_result *r)
 { return impl_verify_payment(oneshot(w), rcpt, len, o, exp, exp_n, r); }
+bendbsv_status bendbsv_brc36_encode(const char *w, uint8_t fmt, const bendbsv_brc36_record *rec, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_brc36_encode(oneshot(w), fmt, rec, out, cap, olen); }
+bendbsv_status bendbsv_brc36_decode(const char *w, uint8_t fmt, const uint8_t *p, size_t plen, bendbsv_brc36_decoded *meta, uint8_t *sc, size_t scap, uint8_t *tx, size_t tcap)
+{ return impl_brc36_decode(oneshot(w), fmt, p, plen, meta, sc, scap, tx, tcap); }
+bendbsv_status bendbsv_brc36_verify(const char *w, uint8_t fmt, const uint8_t *p, size_t plen, const bendbsv_spv_options *o, bendbsv_verified_outpoint *out, uint8_t *sc, size_t scap)
+{ return impl_brc36_verify(oneshot(w), fmt, p, plen, o, out, sc, scap); }
 bendbsv_status bendbsv_verify_spv(const char *w, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv(oneshot(w), pkg, len, o, r); }
 bendbsv_status bendbsv_verify_spv_at_heights(const char *w, const uint8_t *pkg, size_t len,
@@ -1913,6 +2055,12 @@ bendbsv_status bendbsv_session_verify_receipt(bendbsv_session *s, const uint8_t 
 { return impl_verify_receipt(sess_t(s), rcpt, len, o, r); }
 bendbsv_status bendbsv_session_verify_payment(bendbsv_session *s, const uint8_t *rcpt, size_t len, const bendbsv_receipt_options *o, const bendbsv_recipient *exp, size_t exp_n, bendbsv_result *r)
 { return impl_verify_payment(sess_t(s), rcpt, len, o, exp, exp_n, r); }
+bendbsv_status bendbsv_session_brc36_encode(bendbsv_session *s, uint8_t fmt, const bendbsv_brc36_record *rec, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_brc36_encode(sess_t(s), fmt, rec, out, cap, olen); }
+bendbsv_status bendbsv_session_brc36_decode(bendbsv_session *s, uint8_t fmt, const uint8_t *p, size_t plen, bendbsv_brc36_decoded *meta, uint8_t *sc, size_t scap, uint8_t *tx, size_t tcap)
+{ return impl_brc36_decode(sess_t(s), fmt, p, plen, meta, sc, scap, tx, tcap); }
+bendbsv_status bendbsv_session_brc36_verify(bendbsv_session *s, uint8_t fmt, const uint8_t *p, size_t plen, const bendbsv_spv_options *o, bendbsv_verified_outpoint *out, uint8_t *sc, size_t scap)
+{ return impl_brc36_verify(sess_t(s), fmt, p, plen, o, out, sc, scap); }
 bendbsv_status bendbsv_session_verify_spv(bendbsv_session *s, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv(sess_t(s), pkg, len, o, r); }
 bendbsv_status bendbsv_session_verify_spv_at_heights(bendbsv_session *s, const uint8_t *pkg, size_t len,

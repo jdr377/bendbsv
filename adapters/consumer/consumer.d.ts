@@ -263,3 +263,33 @@ export interface BuildDistributionRequest extends Omit<BuildTxRequest, 'recipien
 }
 
 export declare function buildDistribution(request: BuildDistributionRequest): ReturnType<typeof buildTx>;
+
+export interface Brc36Record {
+  txid: Uint8Array;
+  vout: number;
+  satoshis: bigint;
+  lockingScript?: Uint8Array | null;
+  tx: Uint8Array;
+}
+
+export interface Brc36DecodedRecord {
+  txid: Uint8Array;
+  vout: number;
+  satoshis: bigint;
+  lockingScript: Uint8Array | null;
+  tx: Uint8Array;
+}
+
+export interface Brc36VerifiedOutpoint {
+  txid: Uint8Array;
+  vout: number;
+  satoshis: bigint;
+  lockingScript: Uint8Array;
+}
+
+export declare function brc36EncodeBinary(record: Brc36Record): ConsumerResult<{ bytes: Uint8Array }>;
+export declare function brc36EncodeJson(record: Brc36Record): ConsumerResult<{ json: string }>;
+export declare function brc36DecodeBinary(bytes: Uint8Array): ConsumerResult<{ record: Brc36DecodedRecord }>;
+export declare function brc36DecodeJson(json: string | Uint8Array): ConsumerResult<{ record: Brc36DecodedRecord }>;
+export declare function brc36VerifyBinary(bytes: Uint8Array, options: SpvOptions): ConsumerResult<{ outpoint: Brc36VerifiedOutpoint }>;
+export declare function brc36VerifyJson(json: string | Uint8Array, options: SpvOptions): ConsumerResult<{ outpoint: Brc36VerifiedOutpoint }>;

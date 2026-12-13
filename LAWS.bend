@@ -16555,3 +16555,88 @@ law bsv_av1e_brc100_invalid_policy_no_state_change:
 law bsv_av1e_brc100_version_empty_vendor_all_rejected:
   for +tail: String
   {Interface100.ver_final_ok_of(Interface100.ver_go(SCon{Chr{45}, tail}, Interface100.VerStart{}, 0n, 0n, 0n)) == False{} : Bool}
+
+# ==============================================================================
+# BRC-36 portable binary/JSON record & verified-output binding laws (bsv-av1e.28)
+# ==============================================================================
+
+# BRC-36 lines 111-112 & 121: absent lockingScript encodes as the BRC-100 -1 sentinel
+# (0xff + 8*0xff), strictly distinct from an empty script (length 0 -> [0]).
+law bsv_av1e_brc36_absent_script_sentinel:
+  {OutpointMetadata.brc36_encode_script(None{}) == [255, 255, 255, 255, 255, 255, 255, 255, 255] : +List<U32>}
+
+law bsv_av1e_brc36_empty_script_zero_len:
+  {OutpointMetadata.brc36_encode_script(Some{Nil{}}) == [0] : +List<U32>}
+
+# BRC-36 lines 111-112 & 121: decoding the -1 sentinel yields None{} for every suffix.
+law bsv_av1e_brc36_decode_absent_script_roundtrip:
+  for +rest: +List<U32>
+  {OutpointMetadata.brc36_decode_script(Cursor.Cursor{255 <> 255 <> 255 <> 255 <> 255 <> 255 <> 255 <> 255 <> 255 <> rest}) == Done{OutpointMetadata.Brc36ScriptOut{None{}, Cursor.Cursor{rest}}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, OutpointMetadata.Brc36ScriptOut>}
+
+# BRC-36 lines 111-112 & 121: decoding length 0 yields Some{Nil{}} for every suffix.
+law bsv_av1e_brc36_decode_empty_script_roundtrip:
+  for +rest: +List<U32>
+  {OutpointMetadata.brc36_decode_script(Cursor.Cursor{0 <> rest}) == Done{OutpointMetadata.Brc36ScriptOut{Some{Nil{}}, Cursor.Cursor{rest}}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, OutpointMetadata.Brc36ScriptOut>}
+
+# BRC-36 lines 59-64: a subject TXID mismatch always rejects with OutpointEvidenceWrongSubject.
+law bsv_av1e_brc36_subject_mismatch_rejected:
+  for +parts: AtomicBeef.AtomicParts
+  for +claim: OutpointMetadata.OutpointClaim
+  for +view: Spv.ChainView
+  for +policy: SpvPackage.PackagePolicy
+  {OutpointMetadata.outpoint_evidence_subject(False{}, parts, claim, view, policy) == Fail{OutpointMetadata.OutpointEvidenceWrongSubject{}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, OutpointMetadata.VerifiedOutpoint>}
+
+# BRC-36 output index binding: a missing output index always rejects with OutpointEvidenceMissingOutput.
+law bsv_av1e_brc36_missing_output_rejected:
+  for +claim: OutpointMetadata.OutpointClaim
+  {OutpointMetadata.outpoint_evidence_output(None{}, claim) == Fail{OutpointMetadata.OutpointEvidenceMissingOutput{}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, OutpointMetadata.VerifiedOutpoint>}
+
+# BRC-36 amount binding: any satoshis mismatch always rejects with OutpointEvidenceWrongSatoshis.
+law bsv_av1e_brc36_amount_mismatch_rejected:
+  for +script_ok: Bool
+  for +point: Prevout.Outpoint
+  for +amount: U64.U64
+  for +script: +List<U32>
+  {OutpointMetadata.outpoint_evidence_match(False{}, script_ok, point, amount, script) == Fail{OutpointMetadata.OutpointEvidenceWrongSatoshis{}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, OutpointMetadata.VerifiedOutpoint>}
+
+# BRC-36 script binding: a supplied script that differs from the verified output always rejects.
+law bsv_av1e_brc36_script_mismatch_rejected:
+  for +point: Prevout.Outpoint
+  for +amount: U64.U64
+  for +script: +List<U32>
+  {OutpointMetadata.outpoint_evidence_match(True{}, False{}, point, amount, script) == Fail{OutpointMetadata.OutpointEvidenceWrongScript{}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, OutpointMetadata.VerifiedOutpoint>}
+
+# BRC-36 SPV/ancestry/anchor binding: any package verification failure propagates unchanged.
+law bsv_av1e_brc36_package_error_preserved:
+  for +err: SpvPackage.PackageError
+  for +beef: BeefWireS.BeefV2
+  for +claim: OutpointMetadata.OutpointClaim
+  {OutpointMetadata.outpoint_evidence_verified(Fail{err}, beef, claim) == Fail{OutpointMetadata.OutpointEvidencePackage{err}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, OutpointMetadata.VerifiedOutpoint>}
+
+# BRC-36 verified-output binding: when amount and optional script match the verified
+# subject output, outpoint_evidence_amount returns VerifiedOutpoint bound to the
+# exact outpoint, verified amount, and actual locking script (even when script was omitted).
+law bsv_av1e_brc36_verified_output_binding:
+  for +point: Prevout.Outpoint
+  for +claimed_sats: U64.U64
+  for +actual_sats: U64.U64
+  for +claimed_script: Maybe<&2, +List<U32>>
+  for +actual_script: +List<U32>
+  for hsat: {Common.u64_eq(actual_sats, claimed_sats) == True{} : Bool}
+  for hscr: {OutpointMetadata.outpoint_script_matches(claimed_script, actual_script) == True{} : Bool}
+  {OutpointMetadata.outpoint_evidence_amount(Done{actual_sats}, OutpointMetadata.OutpointClaim{point, claimed_sats, claimed_script}, actual_script) == Done{OutpointMetadata.VerifiedOutpoint{point, actual_sats, actual_script}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, OutpointMetadata.VerifiedOutpoint>}
+
+# BRC-36 lines 57 & 122: mandatory Atomic BEEF tx cannot be empty in binary or JSON encoding.
+law bsv_av1e_brc36_binary_empty_tx_rejected:
+  for +txid: +List<U32>
+  for +vout: U32
+  for +sats: U64.U64
+  for +script: Maybe<&2, +List<U32>>
+  {OutpointMetadata.brc36_encode_binary(OutpointMetadata.Brc36Record{Prevout.Outpoint{txid, vout}, sats, script, Nil{}}) == Fail{OutpointMetadata.OutpointEvidenceBadClaim{}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, +List<U32>>}
+
+law bsv_av1e_brc36_json_empty_tx_rejected:
+  for +txid: +List<U32>
+  for +vout: U32
+  for +sats: U64.U64
+  for +script: Maybe<&2, +List<U32>>
+  {OutpointMetadata.brc36_encode_json(OutpointMetadata.Brc36Record{Prevout.Outpoint{txid, vout}, sats, script, Nil{}}) == Fail{OutpointMetadata.OutpointEvidenceBadClaim{}} : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, String>}

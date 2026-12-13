@@ -68,6 +68,8 @@ const OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH = 23;
 const OP_TX_INPUT_OUTPOINTS = 24;
 const OP_BEEF_SOURCE_OUTPUTS = 25;
 const OP_VERIFY_PAYMENT = 26;
+const OP_BRC36_CODEC = 27;
+const OP_BRC36_VERIFY = 28;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -121,6 +123,12 @@ function domainStatusAllowed(op, code) {
   }
   if (op === OP_VERIFY_PAYMENT) {
     return (code >= 9 && code <= 18) || code === 40 || code === 41;
+  }
+  if (op === OP_BRC36_CODEC) {
+    return code === 29;
+  }
+  if (op === OP_BRC36_VERIFY) {
+    return (code >= 8 && code <= 18) || code === 29 || code === 40 || code === 41;
   }
   if (op >= OP_BEEF_MERGE && op <= OP_ATOMIC_ENCODE) return code === 9;
   if (op === OP_HASH || op === OP_HMAC) return code === 2;
@@ -779,4 +787,116 @@ export function buildDistribution(request) {
     secret: new Uint8Array(0),
     recipients: request.outputScripts.map((lockingScript) => ({ satoshis: 0n, lockingScript })),
   }, mode);
+}
+
+/* --- BRC-36 Portable Outpoint Metadata & Verified Output Binding --- */
+
+function unpackBrc36Record(payload) {
+  if (payload.length < 53) return null;
+  const hasScript = payload[44];
+  if (hasScript > 1) return null;
+  const scriptLen = readU32LE(payload, 45);
+  if ((hasScript === 0 && scriptLen !== 0) || scriptLen > payload.length - 53) return null;
+  const txLen = readU32LE(payload, 49 + scriptLen);
+  if (txLen !== payload.length - 53 - scriptLen) return null;
+  return {
+    txid: payload.slice(0, 32),
+    vout: readU32LE(payload, 32),
+    satoshis: readU64LE(payload, 36),
+    lockingScript: hasScript === 1 ? payload.slice(49, 49 + scriptLen) : null,
+    tx: payload.slice(53 + scriptLen),
+  };
+}
+
+function brc36Encode(sub, record) {
+  if (!record || typeof record !== 'object') return failed(1);
+  const { txid, vout, satoshis, lockingScript = null, tx } = record;
+  if (!isBytes(txid, 32) || !isU32(vout) || !isU64(satoshis)
+      || (lockingScript !== null && !isBytes(lockingScript)) || !isBytes(tx)) return failed(1);
+  if ((lockingScript !== null && lockingScript.length > limits.dataBytes)
+      || tx.length > limits.receiptBytes) return failed(17);
+  const hasScript = lockingScript !== null ? 1 : 0;
+  return callBridge(OP_BRC36_CODEC, [
+    new Uint8Array([sub]),
+    txid,
+    u32Bytes(vout),
+    u64Bytes(satoshis),
+    new Uint8Array([hasScript]),
+    lockingScript ?? new Uint8Array(0),
+    tx,
+  ]);
+}
+
+export function brc36EncodeBinary(record) {
+  const r = brc36Encode(0, record);
+  return r.ok ? { status: 'ok', bytes: r.payload } : r.res;
+}
+
+export function brc36EncodeJson(record) {
+  const r = brc36Encode(2, record);
+  if (!r.ok) return r.res;
+  const json = decodeUtf8(r.payload);
+  return json !== null ? { status: 'ok', json } : runtimeFailed();
+}
+
+export function brc36DecodeBinary(bytes) {
+  if (!isBytes(bytes)) return failed(1);
+  if (bytes.length > limits.receiptBytes) return failed(17);
+  const r = callBridge(OP_BRC36_CODEC, [new Uint8Array([1]), bytes]);
+  if (!r.ok) return r.res;
+  const record = unpackBrc36Record(r.payload);
+  return record !== null ? { status: 'ok', record } : runtimeFailed();
+}
+
+export function brc36DecodeJson(json) {
+  const bytes = typeof json === 'string' ? utf8Enc.encode(json) : json;
+  if (!isBytes(bytes)) return failed(1);
+  if (bytes.length > limits.receiptBytes) return failed(17);
+  const r = callBridge(OP_BRC36_CODEC, [new Uint8Array([3]), bytes]);
+  if (!r.ok) return r.res;
+  const record = unpackBrc36Record(r.payload);
+  return record !== null ? { status: 'ok', record } : runtimeFailed();
+}
+
+function brc36Verify(format, payload, options) {
+  if (!isBytes(payload) || !options || typeof options !== 'object') return failed(1);
+  const { mode = 'atomic', baseHeight, anchor = null, headers, flags, scriptWork, minimumFee,
+    finality = null } = options;
+  if ((mode !== 'beef' && mode !== 'atomic') || !isU64(baseHeight)
+      || (anchor !== null && (!isU64(anchor.height) || !isBytes(anchor.id, 32)))
+      || !Array.isArray(headers) || !isU32(flags) || flags > 63
+      || !isU32(scriptWork) || !isU64(minimumFee)
+      || (finality !== null && (!isU64(finality.height) || !isU64(finality.medianTimePast)))) return failed(1);
+  if (payload.length > limits.receiptBytes || headers.length > limits.headers
+      || scriptWork > limits.scriptWork) return failed(17);
+  for (const header of headers) if (!isBytes(header, 80)) return failed(1);
+
+  const meta = new Uint8Array(6);
+  meta.set([Number(mode === 'atomic'), Number(anchor !== null), Number(finality !== null), flags]);
+  new DataView(meta.buffer).setUint16(4, scriptWork, true);
+  const r = callBridge(OP_BRC36_VERIFY, [
+    new Uint8Array([format]), payload, meta, u64Bytes(baseHeight), u64Bytes(anchor?.height ?? 0n),
+    anchor?.id ?? new Uint8Array(32), u64Bytes(minimumFee), u64Bytes(finality?.height ?? 0n),
+    u64Bytes(finality?.medianTimePast ?? 0n), ...headers,
+  ]);
+  if (!r.ok) return r.res;
+  if (r.payload.length < 44) return runtimeFailed();
+  return {
+    status: 'ok',
+    outpoint: {
+      txid: r.payload.slice(0, 32),
+      vout: readU32LE(r.payload, 32),
+      satoshis: readU64LE(r.payload, 36),
+      lockingScript: r.payload.slice(44),
+    },
+  };
+}
+
+export function brc36VerifyBinary(bytes, options) {
+  return brc36Verify(0, bytes, options);
+}
+
+export function brc36VerifyJson(json, options) {
+  const bytes = typeof json === 'string' ? utf8Enc.encode(json) : json;
+  return brc36Verify(1, bytes, options);
 }

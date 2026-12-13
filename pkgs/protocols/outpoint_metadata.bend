@@ -2,6 +2,8 @@ import Base
 import ../wallet/amounts.bend as Amounts
 import ../primitives/u64.bend as U64
 import ../primitives/validated.bend as Validated
+import ../primitives/cursor.bend as Cursor
+import ../primitives/compactsize.bend as CompactSize
 import ../crypto/aes_gcm.bend as Aes
 import ../merkle/spv.bend as Spv
 import ../merkle/spv_package.bend as Package
@@ -478,6 +480,591 @@ def verify_outpoint_evidence(+claim: OutpointClaim, +bytes: +List<U32>, view: Sp
   match claim:
     case OutpointClaim{Prevout.Outpoint{txid, vout}, _, script}:
       outpoint_evidence_checked(Common.outpoint_ok(txid, vout) && outpoint_script_bytes(script), Validated.bytes_ok(bytes), claim, bytes, view, policy)
+
+# ==============================================================================
+# 1b. BRC-36 — Portable Binary & Canonical JSON Records (bsv-av1e.28)
+#
+# Reference: ReferenceRepos/BRCs/outpoints/0036.md (lines 35-173)
+# Aligned with BRC-100 lines 1685 & 1980:
+#   * TXID orientation: `Prevout.Outpoint.txid` and Atomic BEEF subjects use
+#     32-byte internal wire order (SHA-256d). BRC-36 JSON (`<txid>.<vout>`) and
+#     the BRC-36 binary `outpoint` field carry the 32-byte TXID in display byte
+#     order (reversed internal wire order), matching BRC-100 Wallet Wire.
+#   * Absent `lockingScript` uses the BRC-100 `-1` sentinel (`0xff` + 8*`0xff`),
+#     strictly distinct from an empty script (`0x00`, length 0).
+#   * `tx` is mandatory and non-empty (Atomic BEEF).
+# ==============================================================================
+
+type Brc36Record is Data:
+  Brc36Record{outpoint: Prevout.Outpoint, satoshis: U64.U64, locking_script: Maybe<&2, +List<U32>>, tx: +List<U32>}
+
+type Brc36ScriptOut is Data:
+  Brc36ScriptOut{script: Maybe<&2, +List<U32>>, rest: Cursor.Cursor}
+
+def brc36_rev_go(+xs: +List<U32>, acc: +List<U32>) -> +List<U32>:
+  match xs:
+    case Nil{}: acc
+    case h <> t: brc36_rev_go(t, h <> acc)
+
+def brc36_rev_bytes(+xs: +List<U32>) -> +List<U32>:
+  brc36_rev_go(xs, [])
+
+def brc36_max_satoshis() -> U64.U64:
+  U64.U64{1510424576, 488944}
+
+def brc36_absent_sentinel() -> U64.U64:
+  U64.U64{4294967295, 4294967295}
+
+def brc36_satoshis_ok(+sats: U64.U64) -> Bool:
+  Common.u64_le(sats, brc36_max_satoshis())
+
+def brc36_encode_script(script: Maybe<&2, +List<U32>>) -> +List<U32>:
+  match script:
+    case None{}:
+      CompactSize.encode(brc36_absent_sentinel())
+    case Some{+bs}:
+      List.append(&2, U32, CompactSize.encode(U64.U64{U32.from_nat(List.length(&2, U32, bs)), 0}), bs)
+
+def brc36_encode_binary.checked(ok: Bool, +txid: +List<U32>, +vout: U32, +sats: U64.U64, script: Maybe<&2, +List<U32>>, +tx: +List<U32>) -> Result<&2, &2, OutpointEvidenceError, +List<U32>>:
+  match ok:
+    case False{}:
+      Fail{OutpointEvidenceBadClaim{}}
+    case True{}:
+      tx_len = CompactSize.encode(U64.U64{U32.from_nat(List.length(&2, U32, tx)), 0})
+      part4 = List.append(&2, U32, tx_len, tx)
+      part3 = List.append(&2, U32, brc36_encode_script(script), part4)
+      part2 = List.append(&2, U32, CompactSize.encode(sats), part3)
+      part1 = List.append(&2, U32, CompactSize.encode(U64.U64{vout, 0}), part2)
+      Done{List.append(&2, U32, brc36_rev_bytes(txid), part1)}
+
+def brc36_encode_binary(+rec: Brc36Record) -> Result<&2, &2, OutpointEvidenceError, +List<U32>>:
+  match rec:
+    case Brc36Record{Prevout.Outpoint{txid, vout}, sats, script, tx}:
+      brc36_encode_binary.checked(
+        nonempty(tx) && Common.outpoint_ok(txid, vout) && brc36_satoshis_ok(sats) && outpoint_script_bytes(script) && Validated.bytes_ok(tx),
+        txid, vout, sats, script, tx)
+
+def brc36_decode_tx_eof(tx: +List<U32>, rest: Cursor.Cursor, txid: +List<U32>, vout: U32, sats: U64.U64, script: Maybe<&2, +List<U32>>) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match rest:
+    case Cursor.Cursor{Nil{}}:
+      Done{Brc36Record{Prevout.Outpoint{txid, vout}, sats, script, tx}}
+    case Cursor.Cursor{Con{_, _}}:
+      Fail{OutpointEvidenceBadBytes{}}
+
+def brc36_decode_tx_bytes(r: Result<&2, &2, Cursor.ParseError, Cursor.CursorExact>, txid: +List<U32>, vout: U32, sats: U64.U64, script: Maybe<&2, +List<U32>>) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match r:
+    case Fail{_}: Fail{OutpointEvidenceBadBytes{}}
+    case Done{Cursor.CursorExact{tx, rest}}:
+      brc36_decode_tx_eof(tx, rest, txid, vout, sats, script)
+
+def brc36_decode_tx_len_ok(non_zero: Bool, +n: U32, rest: Cursor.Cursor, txid: +List<U32>, vout: U32, sats: U64.U64, script: Maybe<&2, +List<U32>>) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match non_zero:
+    case False{}: Fail{OutpointEvidenceBadBytes{}}
+    case True{}:
+      brc36_decode_tx_bytes(Cursor.read_exact(1048576, n, rest), txid, vout, sats, script)
+
+def brc36_decode_tx_count(r: Result<&2, &2, CompactSize.CompactError, U32>, rest: Cursor.Cursor, txid: +List<U32>, vout: U32, sats: U64.U64, script: Maybe<&2, +List<U32>>) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match r:
+    case Fail{_}: Fail{OutpointEvidenceBadBytes{}}
+    case Done{+n}:
+      brc36_decode_tx_len_ok(U32.is_gt(n, 0), n, rest, txid, vout, sats, script)
+
+def brc36_decode_tx(r: Result<&2, &2, CompactSize.CompactError, CompactSize.CompactOut>, txid: +List<U32>, vout: U32, sats: U64.U64, script: Maybe<&2, +List<U32>>) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match r:
+    case Fail{_}: Fail{OutpointEvidenceBadBytes{}}
+    case Done{CompactSize.CompactOut{len, rest}}:
+      brc36_decode_tx_count(CompactSize.to_count(len, 1048576), rest, txid, vout, sats, script)
+
+def brc36_decode_script_bytes(r: Result<&2, &2, Cursor.ParseError, Cursor.CursorExact>) -> Result<&2, &2, OutpointEvidenceError, Brc36ScriptOut>:
+  match r:
+    case Fail{_}: Fail{OutpointEvidenceBadBytes{}}
+    case Done{Cursor.CursorExact{bs, rest}}:
+      Done{Brc36ScriptOut{Some{bs}, rest}}
+
+def brc36_decode_script_count(r: Result<&2, &2, CompactSize.CompactError, U32>, rest: Cursor.Cursor) -> Result<&2, &2, OutpointEvidenceError, Brc36ScriptOut>:
+  match r:
+    case Fail{_}: Fail{OutpointEvidenceBadBytes{}}
+    case Done{n}:
+      brc36_decode_script_bytes(Cursor.read_exact(1048576, n, rest))
+
+def brc36_decode_script_pick(is_absent: Bool, len: U64.U64, rest: Cursor.Cursor) -> Result<&2, &2, OutpointEvidenceError, Brc36ScriptOut>:
+  match is_absent:
+    case True{}: Done{Brc36ScriptOut{None{}, rest}}
+    case False{}: brc36_decode_script_count(CompactSize.to_count(len, 1048576), rest)
+
+def brc36_decode_script_out(r: Result<&2, &2, CompactSize.CompactError, CompactSize.CompactOut>) -> Result<&2, &2, OutpointEvidenceError, Brc36ScriptOut>:
+  match r:
+    case Fail{_}: Fail{OutpointEvidenceBadBytes{}}
+    case Done{CompactSize.CompactOut{+len, rest}}:
+      brc36_decode_script_pick(Common.u64_eq(len, brc36_absent_sentinel()), len, rest)
+
+def brc36_decode_script(c: Cursor.Cursor) -> Result<&2, &2, OutpointEvidenceError, Brc36ScriptOut>:
+  brc36_decode_script_out(CompactSize.decode(c))
+
+def brc36_decode_after_script(r: Result<&2, &2, OutpointEvidenceError, Brc36ScriptOut>, txid: +List<U32>, vout: U32, sats: U64.U64) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match r:
+    case Fail{e}: Fail{e}
+    case Done{Brc36ScriptOut{script, rest}}:
+      brc36_decode_tx(CompactSize.decode(rest), txid, vout, sats, script)
+
+def brc36_decode_sats_ok(ok: Bool, sats: U64.U64, rest: Cursor.Cursor, txid: +List<U32>, vout: U32) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match ok:
+    case False{}: Fail{OutpointEvidenceBadBytes{}}
+    case True{}:
+      brc36_decode_after_script(brc36_decode_script(rest), txid, vout, sats)
+
+def brc36_decode_sats(r: Result<&2, &2, CompactSize.CompactError, CompactSize.CompactOut>, txid: +List<U32>, vout: U32) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match r:
+    case Fail{_}: Fail{OutpointEvidenceBadBytes{}}
+    case Done{CompactSize.CompactOut{+sats, rest}}:
+      brc36_decode_sats_ok(brc36_satoshis_ok(sats), sats, rest, txid, vout)
+
+def brc36_decode_vout_u32(hi_zero: Bool, lo: U32, rest: Cursor.Cursor, txid: +List<U32>) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match hi_zero:
+    case False{}: Fail{OutpointEvidenceBadBytes{}}
+    case True{}:
+      brc36_decode_sats(CompactSize.decode(rest), txid, lo)
+
+def brc36_decode_vout(r: Result<&2, &2, CompactSize.CompactError, CompactSize.CompactOut>, txid: +List<U32>) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match r:
+    case Fail{_}: Fail{OutpointEvidenceBadBytes{}}
+    case Done{CompactSize.CompactOut{U64.U64{lo, hi}, rest}}:
+      brc36_decode_vout_u32(U32.is_eq(hi, 0), lo, rest, txid)
+
+def brc36_decode_txid(r: Result<&2, &2, Cursor.ParseError, Cursor.CursorExact>) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match r:
+    case Fail{_}: Fail{OutpointEvidenceBadBytes{}}
+    case Done{Cursor.CursorExact{disp_txid, rest}}:
+      brc36_decode_vout(CompactSize.decode(rest), brc36_rev_bytes(disp_txid))
+
+def brc36_decode_cursor(mc: Maybe<Cursor.Cursor>) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match mc:
+    case None{}: Fail{OutpointEvidenceBadBytes{}}
+    case Some{c}: brc36_decode_txid(Cursor.read_exact(32, 32, c))
+
+def brc36_decode_binary(+bytes: +List<U32>) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  brc36_decode_cursor(Cursor.new_cursor(bytes))
+
+# --- Exact U64 / U32 decimal formatting and strict JSON codec (no Nat magnitudes) ---
+
+def brc36_u64_dec_go(fuel: Nat, done_z: Bool, +lo: U32, +hi: U32, +acc: String) -> String:
+  match fuel done_z:
+    case _ True{}: acc
+    case 0n False{}: acc
+    case 1n+p False{}:
+      +r_hi = (hi % 10 : U32)
+      +q_hi = (hi / 10 : U32)
+      +rem = ((r_hi * 6) + (lo % 10) : U32)
+      digit = (rem % 10 : U32)
+      carry = (rem / 10 : U32)
+      +q_lo = (((r_hi * 429496729) + (lo / 10)) + carry : U32)
+      brc36_u64_dec_go(p, U32.is_eq(q_hi, 0) && U32.is_eq(q_lo, 0), q_lo, q_hi, SCon{Chr{(48 + digit : U32)}, acc})
+
+def brc36_u64_to_decimal(+v: U64.U64) -> String:
+  match v:
+    case U64.U64{+lo, +hi}:
+      brc36_u64_dec_go(21n, False{}, lo, hi, SNil{})
+
+def brc36_str_app(+a: String, b: String) -> String:
+  match a:
+    case SNil{}: b
+    case SCon{h, t}: SCon{h, brc36_str_app(t, b)}
+
+def brc36_hex_nibble_hi(is_letter: Bool, +n: U32) -> U32:
+  match is_letter:
+    case True{}: (87 + n : U32)
+    case False{}: (48 + n : U32)
+
+def brc36_hex_nibble(+n: U32) -> U32:
+  brc36_hex_nibble_hi(U32.is_ge(n, 10), n)
+
+def brc36_hex_encode(+bs: +List<U32>) -> String:
+  match bs:
+    case Nil{}: SNil{}
+    case +b <> t:
+      SCon{Chr{brc36_hex_nibble((b / 16 : U32))}, SCon{Chr{brc36_hex_nibble((b % 16 : U32))}, brc36_hex_encode(t)}}
+
+def brc36_json_script_part(script: Maybe<&2, +List<U32>>) -> String:
+  match script:
+    case None{}: ""
+    case Some{bs}:
+      brc36_str_app(",\"lockingScript\":\"", brc36_str_app(brc36_hex_encode(bs), "\""))
+
+def brc36_encode_json.checked(ok: Bool, +txid: +List<U32>, +vout: U32, +sats: U64.U64, script: Maybe<&2, +List<U32>>, +tx: +List<U32>) -> Result<&2, &2, OutpointEvidenceError, String>:
+  match ok:
+    case False{}:
+      Fail{OutpointEvidenceBadClaim{}}
+    case True{}:
+      op_str = brc36_str_app(brc36_hex_encode(brc36_rev_bytes(txid)), brc36_str_app(".", brc36_u64_to_decimal(U64.U64{vout, 0})))
+      sat_str = brc36_u64_to_decimal(sats)
+      scr_part = brc36_json_script_part(script)
+      tx_part = brc36_str_app(",\"tx\":\"", brc36_str_app(brc36_hex_encode(tx), "\"}"))
+      Done{brc36_str_app("{\"outpoint\":\"", brc36_str_app(op_str, brc36_str_app("\",\"satoshis\":", brc36_str_app(sat_str, brc36_str_app(scr_part, tx_part)))))}
+
+def brc36_encode_json(+rec: Brc36Record) -> Result<&2, &2, OutpointEvidenceError, String>:
+  match rec:
+    case Brc36Record{Prevout.Outpoint{txid, vout}, sats, script, tx}:
+      brc36_encode_json.checked(
+        nonempty(tx) && Common.outpoint_ok(txid, vout) && brc36_satoshis_ok(sats) && outpoint_script_bytes(script) && Validated.bytes_ok(tx),
+        txid, vout, sats, script, tx)
+
+# --- Strict BRC-36 JSON object decoder ---
+
+type Brc36JsonTok is Data:
+  JTokStr{val: String, rest: String}
+  JTokU64{val: U64.U64, rest: String}
+
+type Brc36JStrSt is Data:
+  JStrRun{acc: String}
+  JStrDone{val: String, rest: String}
+  JStrBad{}
+
+type Brc36JU64St is Data:
+  JU64Run{acc: U64.U64}
+  JU64Done{val: U64.U64, rest: String}
+  JU64Bad{}
+
+type Brc36JsonAcc is Data:
+  Brc36JsonAcc{
+    outpoint: Maybe<&2, Prevout.Outpoint>,
+    satoshis: Maybe<&2, U64.U64>,
+    script: Maybe<&2, +List<U32>>,
+    tx: Maybe<&2, +List<U32>>
+  }
+
+type Brc36JsonPairOut is Data:
+  Brc36JsonPairOut{acc: Brc36JsonAcc, rest: String}
+
+type Brc36JLoopSt is Data:
+  JLoopNext{s: String, acc: Brc36JsonAcc}
+  JLoopDone{rec: Brc36Record}
+  JLoopBad{}
+
+def brc36_is_ws(+c: U32) -> Bool:
+  (U32.is_eq(c, 32) || U32.is_eq(c, 9) || U32.is_eq(c, 10) || U32.is_eq(c, 13))
+
+def brc36_skip_ws_go(+s: String, keep: Bool, h: Char) -> String:
+  match s keep:
+    case rest True{}: SCon{h, rest}
+    case SNil{} False{}: SNil{}
+    case SCon{Chr{+c}, t} False{}:
+      brc36_skip_ws_go(t, Bool.not(brc36_is_ws(c)), Chr{c})
+
+def brc36_skip_ws(+s: String) -> String:
+  brc36_skip_ws_go(s, False{}, Chr{0})
+
+def brc36_str_rev_go(+s: String, acc: String) -> String:
+  match s:
+    case SNil{}: acc
+    case SCon{h, t}: brc36_str_rev_go(t, SCon{h, acc})
+
+def brc36_str_eq(+a: String, +b: String) -> Bool:
+  match a b:
+    case SNil{} SNil{}: True{}
+    case SCon{Chr{x}, ta} SCon{Chr{y}, tb}:
+      (U32.is_eq(x, y) && brc36_str_eq(ta, tb))
+    case _ _: False{}
+
+def brc36_jstr_step(is_q: Bool, is_bad: Bool, +c: U32, t: String, acc: String) -> Brc36JStrSt:
+  match is_q is_bad:
+    case True{} _: JStrDone{brc36_str_rev_go(acc, SNil{}), t}
+    case False{} True{}: JStrBad{}
+    case False{} False{}: JStrRun{SCon{Chr{c}, acc}}
+
+def brc36_read_jstr_go(+s: String, st: Brc36JStrSt) -> Maybe<&2, Brc36JsonTok>:
+  match s st:
+    case _ JStrDone{val, rest}: Some{JTokStr{val, rest}}
+    case _ JStrBad{}: None{}
+    case SNil{} JStrRun{_}: None{}
+    case SCon{Chr{+c}, +t} JStrRun{acc}:
+      brc36_read_jstr_go(t, brc36_jstr_step(U32.is_eq(c, 34), U32.is_lt(c, 32) || U32.is_eq(c, 92), c, t, acc))
+
+def brc36_read_jstr_start(is_q: Bool, t: String) -> Maybe<&2, Brc36JsonTok>:
+  match is_q:
+    case True{}: brc36_read_jstr_go(t, JStrRun{SNil{}})
+    case False{}: None{}
+
+def brc36_read_jstr(+s: String) -> Maybe<&2, Brc36JsonTok>:
+  match s:
+    case SCon{Chr{c}, t}: brc36_read_jstr_start(U32.is_eq(c, 34), t)
+    case SNil{}: None{}
+
+def brc36_u64_mul10_add_ok(ok: Bool, v: U64.U64) -> Maybe<&2, U64.U64>:
+  match ok:
+    case True{}: Some{v}
+    case False{}: None{}
+
+def brc36_u64_mul10_add5(a: Result<&2, &2, U64.AmountError, U64.U64>) -> Maybe<&2, U64.U64>:
+  match a:
+    case Fail{_}: None{}
+    case Done{+res}:
+      brc36_u64_mul10_add_ok(brc36_satoshis_ok(res), res)
+
+def brc36_u64_mul10_add4(a: Result<&2, &2, U64.AmountError, U64.U64>, +d: U32) -> Maybe<&2, U64.U64>:
+  match a:
+    case Fail{_}: None{}
+    case Done{x10}:
+      brc36_u64_mul10_add5(U64.add(x10, U64.U64{d, 0}))
+
+def brc36_u64_mul10_add3(a: Result<&2, &2, U64.AmountError, U64.U64>, x2: U64.U64, +d: U32) -> Maybe<&2, U64.U64>:
+  match a:
+    case Fail{_}: None{}
+    case Done{x8}:
+      brc36_u64_mul10_add4(U64.add(x8, x2), d)
+
+def brc36_u64_mul10_add2(a: Result<&2, &2, U64.AmountError, U64.U64>, x2: U64.U64, +d: U32) -> Maybe<&2, U64.U64>:
+  match a:
+    case Fail{_}: None{}
+    case Done{+x4}:
+      brc36_u64_mul10_add3(U64.add(x4, x4), x2, d)
+
+def brc36_u64_mul10_add1(a: Result<&2, &2, U64.AmountError, U64.U64>, +d: U32) -> Maybe<&2, U64.U64>:
+  match a:
+    case Fail{_}: None{}
+    case Done{+x2}:
+      brc36_u64_mul10_add2(U64.add(x2, x2), x2, d)
+
+def brc36_u64_mul10_add(+acc: U64.U64, +d: U32) -> Maybe<&2, U64.U64>:
+  brc36_u64_mul10_add1(U64.add(acc, acc), d)
+
+def brc36_ju64_cont(mv: Maybe<&2, U64.U64>) -> Brc36JU64St:
+  match mv:
+    case None{}: JU64Bad{}
+    case Some{v}: JU64Run{v}
+
+def brc36_ju64_step(is_dig: Bool, +c: U32, t: String, acc: U64.U64) -> Brc36JU64St:
+  match is_dig:
+    case True{}: brc36_ju64_cont(brc36_u64_mul10_add(acc, (c - 48 : U32)))
+    case False{}: JU64Done{acc, SCon{Chr{c}, t}}
+
+def brc36_read_ju64_go(+s: String, st: Brc36JU64St) -> Maybe<&2, Brc36JsonTok>:
+  match s st:
+    case _ JU64Done{val, rest}: Some{JTokU64{val, rest}}
+    case _ JU64Bad{}: None{}
+    case SNil{} JU64Run{acc}: Some{JTokU64{acc, SNil{}}}
+    case SCon{Chr{+c}, +t} JU64Run{acc}:
+      brc36_read_ju64_go(t, brc36_ju64_step(U32.is_ge(c, 48) && U32.is_le(c, 57), c, t, acc))
+
+def brc36_read_ju64_zero_next(is_dig: Bool, h: Char, t: String) -> Maybe<&2, Brc36JsonTok>:
+  match is_dig:
+    case True{}: None{}
+    case False{}: Some{JTokU64{U64.U64{0, 0}, SCon{h, t}}}
+
+def brc36_read_ju64_zero(+t: String) -> Maybe<&2, Brc36JsonTok>:
+  match t:
+    case SNil{}: Some{JTokU64{U64.U64{0, 0}, SNil{}}}
+    case SCon{Chr{+c}, t2}:
+      brc36_read_ju64_zero_next(U32.is_ge(c, 48) && U32.is_le(c, 57), Chr{c}, t2)
+
+def brc36_read_ju64_first(is_z: Bool, is_nz: Bool, +c: U32, t: String) -> Maybe<&2, Brc36JsonTok>:
+  match is_z is_nz:
+    case True{} _: brc36_read_ju64_zero(t)
+    case False{} True{}: brc36_read_ju64_go(t, JU64Run{U64.U64{(c - 48 : U32), 0}})
+    case False{} False{}: None{}
+
+def brc36_read_ju64(+s: String) -> Maybe<&2, Brc36JsonTok>:
+  match s:
+    case SNil{}: None{}
+    case SCon{Chr{+c}, t}:
+      brc36_read_ju64_first(U32.is_eq(c, 48), U32.is_ge(c, 49) && U32.is_le(c, 57), c, t)
+
+def brc36_parse_vout_fin(ok: Bool, lo: U32) -> Maybe<&2, U32>:
+  match ok:
+    case True{}: Some{lo}
+    case False{}: None{}
+
+def brc36_parse_vout_tok(mt: Maybe<&2, Brc36JsonTok>) -> Maybe<&2, U32>:
+  match mt:
+    case Some{JTokU64{U64.U64{lo, hi}, SNil{}}}:
+      brc36_parse_vout_fin(U32.is_eq(hi, 0), lo)
+    case _: None{}
+
+def brc36_parse_outpoint_len(ok: Bool, disp: +List<U32>, vout: U32) -> Maybe<&2, Prevout.Outpoint>:
+  match ok:
+    case True{}: Some{Prevout.Outpoint{brc36_rev_bytes(disp), vout}}
+    case False{}: None{}
+
+def brc36_parse_outpoint_join(tx_r: Result<&2, &2, Common.Diagnostic, +List<U32>>, mv: Maybe<&2, U32>) -> Maybe<&2, Prevout.Outpoint>:
+  match tx_r mv:
+    case Done{+disp} Some{vout}:
+      brc36_parse_outpoint_len(exactly(32n, disp), disp, vout)
+    case _ _: None{}
+
+def brc36_parse_outpoint_dot(is_dot: Bool, tx_hex: String, vout_str: String) -> Maybe<&2, Prevout.Outpoint>:
+  match is_dot:
+    case False{}: None{}
+    case True{}:
+      brc36_parse_outpoint_join(Common.hex_decode(tx_hex), brc36_parse_vout_tok(brc36_read_ju64(vout_str)))
+
+def brc36_parse_outpoint_split(+n: Nat, +s: String, acc: String) -> Maybe<&2, Prevout.Outpoint>:
+  match n s:
+    case 0n SCon{Chr{c}, rest}:
+      brc36_parse_outpoint_dot(U32.is_eq(c, 46), brc36_str_rev_go(acc, SNil{}), rest)
+    case 1n+p SCon{h, rest}:
+      brc36_parse_outpoint_split(p, rest, SCon{h, acc})
+    case _ _: None{}
+
+def brc36_parse_outpoint(+s: String) -> Maybe<&2, Prevout.Outpoint>:
+  brc36_parse_outpoint_split(64n, s, SNil{})
+
+def brc36_json_expect_colon(is_col: Bool, t: String) -> Maybe<&2, String>:
+  match is_col:
+    case True{}: Some{brc36_skip_ws(t)}
+    case False{}: None{}
+
+def brc36_json_colon_go(s: String) -> Maybe<&2, String>:
+  match s:
+    case SCon{Chr{c}, t}: brc36_json_expect_colon(U32.is_eq(c, 58), t)
+    case SNil{}: None{}
+
+def brc36_json_colon(+s: String) -> Maybe<&2, String>:
+  brc36_json_colon_go(brc36_skip_ws(s))
+
+def brc36_json_set_outpoint(mp: Maybe<&2, Prevout.Outpoint>, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonAcc>:
+  match mp acc:
+    case Some{p} Brc36JsonAcc{None{}, sa, sc, tx}:
+      Some{Brc36JsonAcc{Some{p}, sa, sc, tx}}
+    case _ _: None{}
+
+def brc36_json_set_sats(v: U64.U64, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonAcc>:
+  match acc:
+    case Brc36JsonAcc{op, None{}, sc, tx}:
+      Some{Brc36JsonAcc{op, Some{v}, sc, tx}}
+    case _: None{}
+
+def brc36_json_set_script(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonAcc>:
+  match r acc:
+    case Done{bs} Brc36JsonAcc{op, sa, None{}, tx}:
+      Some{Brc36JsonAcc{op, sa, Some{bs}, tx}}
+    case _ _: None{}
+
+def brc36_json_set_tx_ne(ne: Bool, bs: +List<U32>, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonAcc>:
+  match ne acc:
+    case True{} Brc36JsonAcc{op, sa, sc, None{}}:
+      Some{Brc36JsonAcc{op, sa, sc, Some{bs}}}
+    case _ _: None{}
+
+def brc36_json_set_tx(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonAcc>:
+  match r:
+    case Done{+bs}: brc36_json_set_tx_ne(nonempty(bs), bs, acc)
+    case Fail{_}: None{}
+
+def brc36_json_pair_wrap(ma: Maybe<&2, Brc36JsonAcc>, rest: String) -> Maybe<&2, Brc36JsonPairOut>:
+  match ma:
+    case None{}: None{}
+    case Some{a}: Some{Brc36JsonPairOut{a, rest}}
+
+def brc36_json_val_outpoint(mt: Maybe<&2, Brc36JsonTok>, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonPairOut>:
+  match mt:
+    case Some{JTokStr{v, rest}}: brc36_json_pair_wrap(brc36_json_set_outpoint(brc36_parse_outpoint(v), acc), rest)
+    case _: None{}
+
+def brc36_json_val_sats(mt: Maybe<&2, Brc36JsonTok>, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonPairOut>:
+  match mt:
+    case Some{JTokU64{v, rest}}: brc36_json_pair_wrap(brc36_json_set_sats(v, acc), rest)
+    case _: None{}
+
+def brc36_json_val_script(mt: Maybe<&2, Brc36JsonTok>, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonPairOut>:
+  match mt:
+    case Some{JTokStr{v, rest}}: brc36_json_pair_wrap(brc36_json_set_script(Common.hex_decode(v), acc), rest)
+    case _: None{}
+
+def brc36_json_val_tx(mt: Maybe<&2, Brc36JsonTok>, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonPairOut>:
+  match mt:
+    case Some{JTokStr{v, rest}}: brc36_json_pair_wrap(brc36_json_set_tx(Common.hex_decode(v), acc), rest)
+    case _: None{}
+
+def brc36_json_dispatch_key(k1: Bool, k2: Bool, k3: Bool, k4: Bool, val_s: String, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonPairOut>:
+  match k1 k2 k3 k4:
+    case True{} _ _ _: brc36_json_val_outpoint(brc36_read_jstr(val_s), acc)
+    case False{} True{} _ _: brc36_json_val_sats(brc36_read_ju64(val_s), acc)
+    case False{} False{} True{} _: brc36_json_val_script(brc36_read_jstr(val_s), acc)
+    case False{} False{} False{} True{}: brc36_json_val_tx(brc36_read_jstr(val_s), acc)
+    case False{} False{} False{} False{}: None{}
+
+def brc36_json_after_colon(+key: String, mv: Maybe<&2, String>, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonPairOut>:
+  match mv:
+    case None{}: None{}
+    case Some{vs}:
+      brc36_json_dispatch_key(
+        brc36_str_eq(key, "outpoint"),
+        brc36_str_eq(key, "satoshis"),
+        brc36_str_eq(key, "lockingScript"),
+        brc36_str_eq(key, "tx"),
+        vs, acc)
+
+def brc36_json_read_pair_tok(mt: Maybe<&2, Brc36JsonTok>, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonPairOut>:
+  match mt:
+    case Some{JTokStr{key, rest}}:
+      brc36_json_after_colon(key, brc36_json_colon(rest), acc)
+    case _: None{}
+
+def brc36_json_read_pair(s: String, acc: Brc36JsonAcc) -> Maybe<&2, Brc36JsonPairOut>:
+  brc36_json_read_pair_tok(brc36_read_jstr(brc36_skip_ws(s)), acc)
+
+def brc36_json_finish_eof_go(s: String, acc: Brc36JsonAcc) -> Brc36JLoopSt:
+  match s acc:
+    case SNil{} Brc36JsonAcc{Some{op}, Some{sa}, sc, Some{tx}}:
+      JLoopDone{Brc36Record{op, sa, sc, tx}}
+    case _ _:
+      JLoopBad{}
+
+def brc36_json_after_pair_char(is_comma: Bool, is_close: Bool, t: String, acc: Brc36JsonAcc) -> Brc36JLoopSt:
+  match is_comma is_close:
+    case True{} _: JLoopNext{t, acc}
+    case False{} True{}: brc36_json_finish_eof_go(brc36_skip_ws(t), acc)
+    case False{} False{}: JLoopBad{}
+
+def brc36_json_after_pair_ws(s: String, acc: Brc36JsonAcc) -> Brc36JLoopSt:
+  match s:
+    case SCon{Chr{+c}, t}:
+      brc36_json_after_pair_char(U32.is_eq(c, 44), U32.is_eq(c, 125), t, acc)
+    case SNil{}:
+      JLoopBad{}
+
+def brc36_json_after_pair(mp: Maybe<&2, Brc36JsonPairOut>) -> Brc36JLoopSt:
+  match mp:
+    case None{}: JLoopBad{}
+    case Some{Brc36JsonPairOut{acc, rest}}:
+      brc36_json_after_pair_ws(brc36_skip_ws(rest), acc)
+
+def brc36_json_loop(fuel: Nat, st: Brc36JLoopSt) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match fuel st:
+    case _ JLoopDone{rec}: Done{rec}
+    case _ JLoopBad{}: Fail{OutpointEvidenceBadBytes{}}
+    case 0n JLoopNext{_, _}: Fail{OutpointEvidenceBadBytes{}}
+    case 1n+p JLoopNext{s, acc}:
+      brc36_json_loop(p, brc36_json_after_pair(brc36_json_read_pair(s, acc)))
+
+def brc36_json_open(is_open: Bool, t: String) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match is_open:
+    case False{}: Fail{OutpointEvidenceBadBytes{}}
+    case True{}:
+      brc36_json_loop(5n, JLoopNext{t, Brc36JsonAcc{None{}, None{}, None{}, None{}}})
+
+def brc36_decode_json_go(s: String) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  match s:
+    case SCon{Chr{c}, t}: brc36_json_open(U32.is_eq(c, 123), t)
+    case SNil{}: Fail{OutpointEvidenceBadBytes{}}
+
+def brc36_decode_json(+json: String) -> Result<&2, &2, OutpointEvidenceError, Brc36Record>:
+  brc36_decode_json_go(brc36_skip_ws(json))
+
+def verify_brc36_record(+rec: Brc36Record, view: Spv.ChainView, policy: Package.PackagePolicy) -> Result<&2, &2, OutpointEvidenceError, VerifiedOutpoint>:
+  match rec:
+    case Brc36Record{op, sats, script, tx}:
+      verify_outpoint_evidence(OutpointClaim{op, sats, script}, tx, view, policy)
+
+def verify_brc36_decoded(r: Result<&2, &2, OutpointEvidenceError, Brc36Record>, view: Spv.ChainView, policy: Package.PackagePolicy) -> Result<&2, &2, OutpointEvidenceError, VerifiedOutpoint>:
+  match r:
+    case Fail{e}: Fail{e}
+    case Done{rec}: verify_brc36_record(rec, view, policy)
+
+def verify_brc36_binary(+bytes: +List<U32>, view: Spv.ChainView, policy: Package.PackagePolicy) -> Result<&2, &2, OutpointEvidenceError, VerifiedOutpoint>:
+  verify_brc36_decoded(brc36_decode_binary(bytes), view, policy)
+
+def verify_brc36_json(+json: String, view: Spv.ChainView, policy: Package.PackagePolicy) -> Result<&2, &2, OutpointEvidenceError, VerifiedOutpoint>:
+  verify_brc36_decoded(brc36_decode_json(json), view, policy)
 
 # ==============================================================================
 # 2. BRC-38 — user-wallet outputs rows and the export header

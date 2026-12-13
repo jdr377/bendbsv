@@ -46,6 +46,9 @@ static bool valid_count(uint8_t op, size_t count) {
             return count >= HC_BATCH_BASE_FIELDS && count <= HC_BATCH_BASE_FIELDS + BENDBSV_MAX_HEADERS;
         case OP_HEADER_CHAIN_COMPARE_FORK:
             return count >= HC_FORK_BASE_FIELDS && count <= HC_FORK_BASE_FIELDS + 2 * BENDBSV_MAX_HEADERS;
+        case OP_BRC36_CODEC: return count == 2 || count == 7;
+        case OP_BRC36_VERIFY:
+            return count >= 1 + SPV_FIELDS && count <= 1 + SPV_FIELDS + BENDBSV_MAX_HEADERS;
         default: return false;
     }
 }
@@ -208,6 +211,34 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         if (n_cur > BENDBSV_MAX_HEADERS || n_cand > BENDBSV_MAX_HEADERS) return false;
         if (count != HC_FORK_BASE_FIELDS + n_cur + n_cand) return false;
         for (size_t i = HC_FORK_BASE_FIELDS; i < count; ++i)
+            if (fields[i].len != 80) return false;
+        return true;
+    }
+    if (op == OP_BRC36_CODEC) {
+        if (fields[0].len != 1) return false;
+        uint8_t sub = fields[0].bytes[0];
+        if (sub == 0 || sub == 2) {
+            if (count != 7 || fields[1].len != 32 || fields[2].len != 4 ||
+                fields[3].len != 8 || fields[4].len != 1 || fields[4].bytes[0] > 1 ||
+                (!fields[4].bytes[0] && fields[5].len != 0) ||
+                fields[5].len > BENDBSV_MAX_DATA_BYTES ||
+                fields[6].len > BENDBSV_MAX_RECEIPT_BYTES) return false;
+            return true;
+        }
+        if (sub == 1 || sub == 3) {
+            return count == 2 && fields[1].len <= BENDBSV_MAX_RECEIPT_BYTES;
+        }
+        return false;
+    }
+    if (op == OP_BRC36_VERIFY) {
+        if (fields[0].len != 1 || fields[0].bytes[0] > 1 ||
+            fields[1].len > BENDBSV_MAX_RECEIPT_BYTES || fields[2].len != 6 ||
+            fields[3].len != 8 || fields[4].len != 8 || fields[5].len != 32 ||
+            fields[6].len != 8 || fields[7].len != 8 || fields[8].len != 8) return false;
+        const uint8_t *meta = fields[2].bytes;
+        if (meta[0] > 1 || meta[1] > 1 || meta[2] > 1 || meta[3] > 63 ||
+            read_le(meta + 4, 2) > BENDBSV_MAX_SCRIPT_WORK) return false;
+        for (size_t i = 1 + SPV_FIELDS; i < count; ++i)
             if (fields[i].len != 80) return false;
         return true;
     }

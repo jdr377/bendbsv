@@ -345,7 +345,7 @@ DELIVERED = {
     48: {"beads": ["bsv-plan-script-templates"], "wire": True},
     29: {"beads": ["bsv-plan-p2pkh"], "wire": True},
     30: {"beads": ["bsv-plan-ef-wire", "bsv-tx-ef", "bsv-plan-checked-tx-count-bounds"], "wire": True},
-    36: {"beads": ["bsv-plan-tx-values"], "wire": True},
+    36: {"beads": ["bsv-plan-tx-values", "bsv-plan-cat-outpoint-metadata"], "wire": True},
     9: {"beads": ["bsv-plan-spv", "bsv-plan-spv-package-engine"], "wire": False},
     67: {"beads": ["bsv-plan-spv", "bsv-plan-spv-package-engine"], "wire": False},
     10: {"beads": ["bsv-plan-tsc-wire", "bsv-merkle-tsc"], "wire": True},

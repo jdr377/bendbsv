@@ -15,6 +15,7 @@ import ../../pkgs/protocols/recovery.bend as Recovery
 import ../../pkgs/crypto/hd.bend as Hd
 import ../../pkgs/protocols/common.bend as Common
 import ../../pkgs/protocols/asm.bend as Asm
+import ../../pkgs/protocols/outpoint_metadata.bend as OutpointMeta
 import ../../pkgs/script/templates.bend as Templates
 import ../../pkgs/script/sighash.bend as Sighash
 import ../../pkgs/script/interpreter.bend as Engine
@@ -1439,6 +1440,194 @@ def op_source_outputs(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
+# ==============================================================================
+# OP 27 & OP 28: BRC-36 Portable Binary/JSON Record Codec & Verified Output
+# ==============================================================================
+
+def brc36_str_to_ascii(+s: String) -> +List<U32>:
+  match s:
+    case SNil{}: []
+    case SCon{Chr{c}, t}: c <> brc36_str_to_ascii(t)
+
+def brc36_ascii_to_str(+bs: +List<U32>) -> String:
+  match bs:
+    case Nil{}: SNil{}
+    case b <> t: SCon{Chr{b}, brc36_ascii_to_str(t)}
+
+def brc36_evidence_err(e: OutpointMeta.OutpointEvidenceError) -> +List<U32>:
+  match e:
+    case OutpointMeta.OutpointEvidenceBadClaim{}: [29]
+    case OutpointMeta.OutpointEvidenceBadBytes{}: [29]
+    case OutpointMeta.OutpointEvidenceWrongSubject{}: [9]
+    case OutpointMeta.OutpointEvidenceMissingOutput{}: [8]
+    case OutpointMeta.OutpointEvidenceWrongSatoshis{}: [41]
+    case OutpointMeta.OutpointEvidenceWrongScript{}: [40]
+    case OutpointMeta.OutpointEvidencePackage{pe}: receipt_error(pe)
+
+def brc36_pack_script(sc: Maybe<&2, +List<U32>>) -> +List<U32>:
+  match sc:
+    case None{}: [0, 0, 0, 0, 0]
+    case Some{+bs}:
+      List.append(&2, U32, [1], List.append(&2, U32, u32_le(U32.from_nat(List.length(&2, U32, bs))), bs))
+
+def brc36_pack_record(rec: OutpointMeta.Brc36Record) -> +List<U32>:
+  match rec:
+    case OutpointMeta.Brc36Record{Outpoint.Outpoint{txid, vout}, sats, sc, +tx}:
+      tail = List.append(&2, U32, u32_le(U32.from_nat(List.length(&2, U32, tx))), tx)
+      mid = List.append(&2, U32, brc36_pack_script(sc), tail)
+      head = List.append(&2, U32, txid, List.append(&2, U32, u32_le(vout), U64.to_le_bytes(sats)))
+      ok_bytes(List.append(&2, U32, head, mid))
+
+def brc36_codec_bin_res(r: Result<&2, &2, OutpointMeta.OutpointEvidenceError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Fail{e}: brc36_evidence_err(e)
+    case Done{bs}: ok_bytes(bs)
+
+def brc36_codec_json_res(r: Result<&2, &2, OutpointMeta.OutpointEvidenceError, String>) -> +List<U32>:
+  match r:
+    case Fail{e}: brc36_evidence_err(e)
+    case Done{s}: ok_bytes(brc36_str_to_ascii(s))
+
+def brc36_codec_dec_res(r: Result<&2, &2, OutpointMeta.OutpointEvidenceError, OutpointMeta.Brc36Record>) -> +List<U32>:
+  match r:
+    case Fail{e}: brc36_evidence_err(e)
+    case Done{rec}: brc36_pack_record(rec)
+
+def brc36_make_record_dispatch(is_json: Bool, is0: Bool, is1: Bool, txid: +List<U32>, vout: U32, sats: U64.U64, sc: +List<U32>, tx: +List<U32>) -> +List<U32>:
+  match is_json is0 is1:
+    case False{} True{} _:
+      brc36_codec_bin_res(OutpointMeta.brc36_encode_binary(OutpointMeta.Brc36Record{Outpoint.Outpoint{txid, vout}, sats, None{}, tx}))
+    case True{} True{} _:
+      brc36_codec_json_res(OutpointMeta.brc36_encode_json(OutpointMeta.Brc36Record{Outpoint.Outpoint{txid, vout}, sats, None{}, tx}))
+    case False{} False{} True{}:
+      brc36_codec_bin_res(OutpointMeta.brc36_encode_binary(OutpointMeta.Brc36Record{Outpoint.Outpoint{txid, vout}, sats, Some{sc}, tx}))
+    case True{} False{} True{}:
+      brc36_codec_json_res(OutpointMeta.brc36_encode_json(OutpointMeta.Brc36Record{Outpoint.Outpoint{txid, vout}, sats, Some{sc}, tx}))
+    case _ _ _:
+      [1]
+
+def brc36_make_record_hs(is_json: Bool, +hs: U32, txid: +List<U32>, vout: U32, sats: U64.U64, sc: +List<U32>, tx: +List<U32>) -> +List<U32>:
+  brc36_make_record_dispatch(is_json, U32.is_eq(hs, 0), U32.is_eq(hs, 1), txid, vout, sats, sc, tx)
+
+def brc36_make_record_sats(is_json: Bool, txid: +List<U32>, vout: U32, sats_m: Maybe<U64.U64>, has_sc: +List<U32>, sc: +List<U32>, tx: +List<U32>) -> +List<U32>:
+  match sats_m:
+    case Some{sats}:
+      match has_sc:
+        case [hs]:
+          brc36_make_record_hs(is_json, hs, txid, vout, sats, sc, tx)
+        case _:
+          [1]
+    case None{}:
+      [1]
+
+def brc36_make_record(is_json: Bool, txid: +List<U32>, vout_bs: +List<U32>, sats_m: Maybe<U64.U64>, has_sc: +List<U32>, sc: +List<U32>, tx: +List<U32>) -> +List<U32>:
+  match vout_bs:
+    case [v0, v1, v2, v3]:
+      brc36_make_record_sats(is_json, txid, U64.reasm_word(v0, v1, v2, v3), sats_m, has_sc, sc, tx)
+    case _:
+      [1]
+
+def brc36_decode_json_checked(ok: Bool, bs: +List<U32>) -> +List<U32>:
+  match ok:
+    case False{}: [29]
+    case True{}: brc36_codec_dec_res(OutpointMeta.brc36_decode_json(brc36_ascii_to_str(bs)))
+
+def op_brc36_codec_enc(is0: Bool, is2: Bool, txid: +List<U32>, vout_bs: +List<U32>, sats_bs: +List<U32>, has_sc: +List<U32>, sc: +List<U32>, tx: +List<U32>) -> +List<U32>:
+  match is0 is2:
+    case True{} _:
+      brc36_make_record(False{}, txid, vout_bs, U64.from_le_bytes(sats_bs), has_sc, sc, tx)
+    case False{} True{}:
+      brc36_make_record(True{}, txid, vout_bs, U64.from_le_bytes(sats_bs), has_sc, sc, tx)
+    case False{} False{}:
+      [1]
+
+def op_brc36_codec_enc_sub(+sub: U32, txid: +List<U32>, vout_bs: +List<U32>, sats_bs: +List<U32>, has_sc: +List<U32>, sc: +List<U32>, tx: +List<U32>) -> +List<U32>:
+  op_brc36_codec_enc(U32.is_eq(sub, 0), U32.is_eq(sub, 2), txid, vout_bs, sats_bs, has_sc, sc, tx)
+
+def op_brc36_codec_dec(is1: Bool, is3: Bool, +payload: +List<U32>) -> +List<U32>:
+  match is1 is3:
+    case True{} _:
+      brc36_codec_dec_res(OutpointMeta.brc36_decode_binary(payload))
+    case False{} True{}:
+      brc36_decode_json_checked(Validated.bytes_ok(payload), payload)
+    case False{} False{}:
+      [1]
+
+def op_brc36_codec_dec_sub(+sub: U32, payload: +List<U32>) -> +List<U32>:
+  op_brc36_codec_dec(U32.is_eq(sub, 1), U32.is_eq(sub, 3), payload)
+
+def op_brc36_codec(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[sub], txid, vout_bs, sats_bs, has_sc, sc, tx]:
+      op_brc36_codec_enc_sub(sub, txid, vout_bs, sats_bs, has_sc, sc, tx)
+    case [[sub], payload]:
+      op_brc36_codec_dec_sub(sub, payload)
+    case _:
+      [1]
+
+def brc36_verify_res(r: Result<&2, &2, OutpointMeta.OutpointEvidenceError, OutpointMeta.VerifiedOutpoint>) -> +List<U32>:
+  match r:
+    case Fail{e}: brc36_evidence_err(e)
+    case Done{OutpointMeta.VerifiedOutpoint{Outpoint.Outpoint{txid, vout}, sats, sc}}:
+      ok_bytes(List.append(&2, U32, txid, List.append(&2, U32, u32_le(vout), List.append(&2, U32, U64.to_le_bytes(sats), sc))))
+
+def brc36_verify_json_checked(ok: Bool, payload: +List<U32>, chain: Spv.ChainView, policy: Package.PackagePolicy) -> +List<U32>:
+  match ok:
+    case False{}: [29]
+    case True{}: brc36_verify_res(OutpointMeta.verify_brc36_json(brc36_ascii_to_str(payload), chain, policy))
+
+def brc36_verify_view(is0: Bool, is1: Bool, +payload: +List<U32>, view: Maybe<Spv.ChainView>, policy: Package.PackagePolicy) -> +List<U32>:
+  match is0 is1 view:
+    case _ _ None{}: [9]
+    case True{} _ Some{chain}:
+      brc36_verify_res(OutpointMeta.verify_brc36_binary(payload, chain, policy))
+    case False{} True{} Some{chain}:
+      brc36_verify_json_checked(Validated.bytes_ok(payload), payload, chain, policy)
+    case _ _ _: [1]
+
+def brc36_verify_fmt(+f: U32, payload: +List<U32>, view: Maybe<Spv.ChainView>, policy: Package.PackagePolicy) -> +List<U32>:
+  brc36_verify_view(U32.is_eq(f, 0), U32.is_eq(f, 1), payload, view, policy)
+
+def brc36_verify_opts(f: U32, has_anchor: U32, has_finality: U32, flags: U32, budget_lo: U32, budget_hi: U32, payload: +List<U32>, base: Maybe<U64.U64>, anchor: Maybe<U64.U64>, anchor_id: +List<U32>, fee: Maybe<U64.U64>, height: Maybe<U64.U64>, mtp: Maybe<U64.U64>, headers: +List<+List<U32>>) -> +List<U32>:
+  match base anchor fee height mtp:
+    case Some{base_v} Some{anchor_v} Some{min_fee} Some{final_h} Some{final_mtp}:
+      budget = U32.to_nat(U64.reasm_word(budget_lo, budget_hi, 0, 0))
+      policy = Verify.spv_spend_policy(flags, budget, min_fee, U32.is_eq(has_finality, 1), final_h, final_mtp)
+      view = Verify.wrap_view(U32.is_eq(has_anchor, 1), base_v, anchor_v, anchor_id, headers)
+      brc36_verify_fmt(f, payload, view, policy)
+    case _ _ _ _ _:
+      [1]
+
+def brc36_verify_meta(f: U32, payload: +List<U32>, meta: +List<U32>, base: Maybe<U64.U64>, anchor: Maybe<U64.U64>, anchor_id: +List<U32>, fee: Maybe<U64.U64>, height: Maybe<U64.U64>, mtp: Maybe<U64.U64>, headers: +List<+List<U32>>) -> +List<U32>:
+  match meta:
+    case [_, has_anchor, has_finality, flags, budget_lo, budget_hi]:
+      brc36_verify_opts(f, has_anchor, has_finality, flags, budget_lo, budget_hi, payload, base, anchor, anchor_id, fee, height, mtp, headers)
+    case _:
+      [1]
+
+def brc36_verify_fields(fmt: +List<U32>, payload: +List<U32>, meta: +List<U32>, base: Maybe<U64.U64>, anchor: Maybe<U64.U64>, anchor_id: +List<U32>, fee: Maybe<U64.U64>, height: Maybe<U64.U64>, mtp: Maybe<U64.U64>, headers: +List<+List<U32>>) -> +List<U32>:
+  match fmt:
+    case [f]:
+      brc36_verify_meta(f, payload, meta, base, anchor, anchor_id, fee, height, mtp, headers)
+    case _:
+      [1]
+
+def op_brc36_verify(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case fmt <> payload <> meta <> base <> anchor <> anchor_id <> fee <> height <> mtp <> headers:
+      brc36_verify_fields(fmt, payload, meta, U64.from_le_bytes(base), U64.from_le_bytes(anchor), anchor_id, U64.from_le_bytes(fee), U64.from_le_bytes(height), U64.from_le_bytes(mtp), headers)
+    case _:
+      [1]
+
+def dispatch_op.brc36(+op: U32, args: +List<+List<U32>>, b27: Bool, b28: Bool) -> +List<U32>:
+  match b27 b28:
+    case True{} _:
+      op_brc36_codec(args)
+    case _ True{}:
+      op_brc36_verify(args)
+    case _ _:
+      dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
+
 def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: Bool, source_outputs: Bool, payment: Bool) -> +List<U32>:
   match mainnet inputs source_outputs payment:
     case True{} _ _ _:
@@ -1450,7 +1639,7 @@ def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: 
     case _ _ _ True{}:
       op_verify_payment(args)
     case _ _ _ _:
-      dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
+      dispatch_op.brc36(op, args, U32.is_eq(op, 27), U32.is_eq(op, 28))
 
 def dispatch_op(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
   dispatch_op.extra(op, args, U32.is_eq(op, 23), U32.is_eq(op, 24), U32.is_eq(op, 25), U32.is_eq(op, 26))

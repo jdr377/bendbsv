@@ -74,6 +74,7 @@ import ./pkgs/protocols/bsv21_validate.bend as Bsv21Validate
 import ./pkgs/protocols/hd.bend as HdProfile
 import ./pkgs/crypto/hd.bend as Hd
 import ./pkgs/protocols/asm.bend as Asm
+import ./pkgs/protocols/outpoint_metadata.bend as OutpointMetadata
 
 
 # ==============================================================================
@@ -163,7 +164,7 @@ def capabilities() -> +List<Capability>:
     Capability{36, 75, "Mnemonic For Master Private Key (BRC-75 / BIP-39)", Scope{1, 1, 1, 0}, True{}, "HdProfile, Hd; chunked 2048-word English wordlist, checksum validation, NFKD PBKDF2-HMAC-SHA512 seed derivation, and BRC-75 SHA-256 key"},
     Capability{1001, 12, "Raw transaction format (BRC-12)", Scope{1, 1, 1, 1}, True{}, "TxBytes: checked two-word U64 limb codec; quantified soundness proof and Lean --verdict release profile (raw-transaction-payload-decoder)"},
     Capability{1002, 30, "Extended Format transactions (BRC-30)", Scope{1, 1, 2, 0}, True{}, "EfBytes rides TxBytes checked bytes; exact roundtrip and projection bytes"},
-    Capability{1003, 36, "Outpoint wire format (BRC-36)", Scope{1, 1, 2, 0}, True{}, "Outpoint and TxBytes.TxInBytes use a 32-byte internal-order txid and U32 vout"},
+    Capability{1003, 36, "Portable outpoints and output evidence (BRC-36)", Scope{1, 1, 2, 0}, True{}, "OutpointMetadata: BRC-36 portable binary/JSON codecs, display/wire TXID orientation, -1 absent-script sentinel, and verified Atomic BEEF output binding (distinct from BRC-12 Outpoint input pairs)"},
     Capability{1004, 46, "Output baskets (BRC-46)", Scope{1, 1, 2, 0}, True{}, "Amounts: checked two-word U64 wide balances, dedup, conflicting-outpoint rejection, and BRC-46 name normalization"},
     Capability{1005, 62, "BEEF (BRC-62/95/96)", Scope{1, 1, 2, 0}, True{}, "BeefWire, BeefValidate, BeefOps, SpvPackage: checked V1/V2 envelopes, graph validation, and SPV/Script spend verification"},
     Capability{1006, 95, "Atomic BEEF (BRC-95)", Scope{1, 1, 2, 0}, True{}, "AtomicBeef and SpvPackage.verify_atomic_spv; anchored view yields Verified only through caller-trusted anchor"},

@@ -11755,3 +11755,49 @@ def Laws.bsv_av1e_brc100_version_empty_vendor_all_rejected(tail):
       {==}
     case SCon{Chr{_}, rest}:
       Laws.bsv_av1e_brc100_version_empty_vendor_all_rejected(rest)
+
+def Laws.bsv_av1e_brc36_absent_script_sentinel():
+  {==}
+
+def Laws.bsv_av1e_brc36_empty_script_zero_len():
+  {==}
+
+def Laws.bsv_av1e_brc36_decode_absent_script_roundtrip(rest):
+  match rest:
+    case Nil{}:
+      {==}
+    case Con{_, _}:
+      {==}
+
+def Laws.bsv_av1e_brc36_decode_empty_script_roundtrip(rest):
+  match rest:
+    case Nil{}:
+      {==}
+    case Con{_, _}:
+      {==}
+
+def Laws.bsv_av1e_brc36_subject_mismatch_rejected(parts, claim, view, policy):
+  {==}
+
+def Laws.bsv_av1e_brc36_missing_output_rejected(claim):
+  {==}
+
+def Laws.bsv_av1e_brc36_amount_mismatch_rejected(script_ok, point, amount, script):
+  {==}
+
+def Laws.bsv_av1e_brc36_script_mismatch_rejected(point, amount, script):
+  {==}
+
+def Laws.bsv_av1e_brc36_package_error_preserved(err, beef, claim):
+  {==}
+
+def Laws.bsv_av1e_brc36_verified_output_binding(point, claimed_sats, actual_sats, claimed_script, actual_script, hsat, hscr):
+  %hsat : {OutpointMetadata.outpoint_evidence_amount(Done{actual_sats}, OutpointMetadata.OutpointClaim{point, claimed_sats, claimed_script}, actual_script) == OutpointMetadata.outpoint_evidence_match(_, True{}, point, actual_sats, actual_script) : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, OutpointMetadata.VerifiedOutpoint>}
+  %hscr : {OutpointMetadata.outpoint_evidence_amount(Done{actual_sats}, OutpointMetadata.OutpointClaim{point, claimed_sats, claimed_script}, actual_script) == OutpointMetadata.outpoint_evidence_match(Common.u64_eq(actual_sats, claimed_sats), _, point, actual_sats, actual_script) : Result<&2, &2, OutpointMetadata.OutpointEvidenceError, OutpointMetadata.VerifiedOutpoint>}
+  {==}
+
+def Laws.bsv_av1e_brc36_binary_empty_tx_rejected(txid, vout, sats, script):
+  {==}
+
+def Laws.bsv_av1e_brc36_json_empty_tx_rejected(txid, vout, sats, script):
+  {==}
