@@ -154,7 +154,10 @@ print('BUMP3 root', BUMP_ROOT_3.hex())
 assert BUMP_ROOT_3.hex() == 'd8eb39c447c0c9f6f5a341ae713bf45c6a71ed655028adb65c3d5be252e592a9', \
     'BUMP3 fold drifted from the pinned root'
 
-H3 = header(1, H1_PREV, BUMP_ROOT_3, 1763000000, 504365055, 333)
+H3_UNMINED = header(1, H1_PREV, BUMP_ROOT_3, 1763000000, 504365055, 333)
+H3_UNMINED_ID = dsha(H3_UNMINED)
+H3_TARGET = 0x7fffff << (8 * (0x20 - 3))
+H3 = next(h for n in range(100000) for h in (header(1, H1_PREV, BUMP_ROOT_3, 1763000000, 0x207fffff, n),) if int.from_bytes(dsha(h), 'little') <= H3_TARGET)
 H3_ID = dsha(H3)
 BRC62_HEIGHT = 814435
 # Raw header fields from the retained BRC-62 example's BSV mainnet block.
@@ -287,7 +290,7 @@ add('bump-verified', 'bump',
 add('bump-corrupt-sibling', 'bump',
     {'id': 'bump-corrupt-sibling', 'op': 'bump', 'bump_hex': PINS['BUMP3C'],
      'view': bump_view(True, 1000, 1000, H3_ID, [H3])},
-    {'outcome': 'invalid', 'scope': 'spv', 'detail': 'spv-failure'},
+    {'outcome': 'invalid', 'scope': 'spv', 'detail': 'RootMismatch'},
     {'fixture_id': 'bump3-corrupt-sibling',
      'revision': 'conformance/fixtures/wire/pins.json BUMP3C',
      'note': 'same tree with one corrupted sibling hash; computed root binds to nothing'})

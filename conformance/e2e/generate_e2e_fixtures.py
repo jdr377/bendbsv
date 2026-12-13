@@ -1040,7 +1040,7 @@ def main() -> None:
     )
     add_cli(
         {"id": "cli-bump-mutated-sibling", "op": "bump", "bump_hex": bump_bad.hex(), "view": cli_view_100_anchored},
-        "invalid", "spv", "spv-failure",
+        "invalid", "spv", "RootMismatch",
     )
     # 4. beef: atomic valid, graph valid, missing-dependency
     add_cli(

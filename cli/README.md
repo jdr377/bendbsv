@@ -118,7 +118,10 @@ the double-SHA256 transaction id. Result `detail` carries the computed id hex;
 }
 ```
 
-Verifies an inclusion proof under the caller-supplied view (`scope: spv`).
+Verifies an inclusion proof and declared header PoW (`Spv.spv_verify_pow`) under
+the caller-supplied view (`scope: spv`), reporting specific `SpvError` detail
+tags (`RootMismatch`, `UnknownHeight`, `AnchorMismatch`, `BrokenLink`,
+`InsufficientWork`, `MalformedHeader`, `Truncated`, `Trailing`, `Bump`).
 
 ### Operation: `beef`
 
@@ -208,7 +211,7 @@ topological ancestry, value conservation, caller `minimum_tx_fee` floor,
 absolute finality, and every unmined input's unlocking/locking Script
 execution. No `known` txid agreement substitutes for raw parent outputs.
 
-Two explicit profiles are supported via `profile`:
+Three explicit profiles are supported via `profile`:
 
 - **`"brc67-receipt"` (default, `scope: spv-spend`):** Calls
   `SpvPackage.verify_atomic_receipt` / `SpvPackage.verify_beef_receipt`.
@@ -225,27 +228,38 @@ Two explicit profiles are supported via `profile`:
      finality (`locktime == 0` or all `UINT_MAX` sequences) never authorizes a
      `payment_terms` mismatch, and a matched active locktime still requires
      authenticated `policy.finality` strictly above `locktime`.
+- **`"brc9-payment"` (`scope: spv-payment`):** Calls
+  `SpvPackage.verify_atomic_payment` / `SpvPackage.verify_beef_payment`.
+  Enforces all `"brc67-receipt"` rules plus caller-supplied `expected_outputs`
+  (`[{"satoshis_le_hex": "...", "script_hex": "..."}, ...]`), consuming each
+  matched output once so duplicate expectations never double-count one output.
+  Returns `EmptyPaymentExpectation`, `PaymentScriptMismatch`, or
+  `PaymentAmountShort` on expectation failures.
 - **`"generic-package"` (`scope: spv-package`):** Calls
   `SpvPackage.verify_atomic_spv` / `SpvPackage.verify_beef_spv` under the
   caller's bounded conservation (`inputs >= outputs`) + `minimum_tx_fee` floor
   and absolute finality policy (scoped to package verification, not strict
-  BRC-67 receipt approval). `payment_terms` is rejected under this profile.
+  BRC-67 receipt approval). `payment_terms` and `expected_outputs` are rejected
+  under this profile.
 
 Host-adapter and protocol boundaries: network difficulty schedule, cumulative
 work, best-chain selection, authenticated finality clocks, fee-rate models,
-relative sequence locks, BRC-9 invoice output matching / payment-channel
-exceptions, and legacy BRC-8/mAPI checks remain outside this pure verifier.
+relative sequence locks, payment-channel exceptions, and legacy BRC-8/mAPI
+checks remain outside this pure verifier.
 
 - `valid`: `detail` is the verified subject txid hex (`scope` is `spv-spend`
-  for `brc67-receipt` or `spv-package` for `generic-package`).
+  for `brc67-receipt`, `spv-payment` for `brc9-payment`, or `spv-package` for
+  `generic-package`).
 - `missing-context`: `untrusted-anchor`, `missing-finality-context`, or
   `mined-subject-missing-spend-evidence`.
 - `missing-dependency`: `MissingParentOutput`.
 - `resource-limit`: `work-budget-exhausted`.
-- `invalid`: typed package/receipt/script error tag (`WireFailure`,
-  `AtomicFailure`, `InsufficientInputValue`, `FeeBelowPolicy`,
+- `invalid`: typed package/receipt/payment/SPV/script error tag (`WireFailure`,
+  `AtomicFailure`, `RootMismatch`, `UnknownHeight`, `AnchorMismatch`,
+  `BrokenLink`, `InsufficientWork`, `InsufficientInputValue`, `FeeBelowPolicy`,
   `SubjectFeeNotPositive`, `PaymentTermsLocktimeMismatch`,
   `PaymentTermsSequenceMismatch`, `PaymentTermsSequenceCountMismatch`,
+  `EmptyPaymentExpectation`, `PaymentScriptMismatch`, `PaymentAmountShort`,
   `NonFinal`, `Signature`, `FalseFinalTop`, etc.).
 
 ### Operation: `message`
@@ -396,7 +410,7 @@ One line per request, in input order:
 | `id` | the request's `id` (string) or `null` |
 | `operation` | the request's `op` (string) or `null` |
 | `outcome` | `parsed` \| `valid` \| `invalid` \| `unsupported` \| `missing-context` \| `missing-dependency` \| `resource-limit` \| `error` |
-| `scope` | `syntax` \| `txid` \| `spv` \| `atomic-beef` \| `beef-graph` \| `script` \| `spv-spend` \| `spv-package` \| `message` \| `certificate` \| `bsv21` \| `auth` \| `null` (only for `error`) |
+| `scope` | `syntax` \| `txid` \| `spv` \| `atomic-beef` \| `beef-graph` \| `script` \| `spv-spend` \| `spv-package` \| `spv-payment` \| `message` \| `certificate` \| `bsv21` \| `auth` \| `null` (only for `error`) |
 | `detail` | short machine tag or computed hex; never a desired verdict |
 
 ## Trust boundaries

@@ -39,7 +39,7 @@
     "operation": "bump",
     "outcome": "invalid",
     "scope": "spv",
-    "detail": "spv-failure"
+    "detail": "RootMismatch"
   },
   "cli-beef-atomic-valid": {
     "id": "cli-beef-atomic-valid",

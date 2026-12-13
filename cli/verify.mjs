@@ -278,6 +278,30 @@ function parseSpvSpendPolicy(pol) {
   return { ok: true, flags, budget, minFee, hasFinality, finHeight, finMtp };
 }
 
+function parseExpectedOutputs(arr) {
+  if (!Array.isArray(arr)) return { ok: false, reason: 'expected_outputs: expected an array of {satoshis_le_hex, script_hex}' };
+  const scripts = [];
+  const satoshis = [];
+  for (let i = 0; i < arr.length; i++) {
+    const entry = arr[i];
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+      return { ok: false, reason: `expected_outputs[${i}]: expected an object` };
+    }
+    for (const k of Object.keys(entry)) {
+      if (k !== 'satoshis_le_hex' && k !== 'script_hex') {
+        return { ok: false, reason: `expected_outputs[${i}].${k}: unknown field` };
+      }
+    }
+    const sats = parseHex(entry.satoshis_le_hex, `expected_outputs[${i}].satoshis_le_hex`, 8);
+    if (!sats) return { ok: false, reason: `expected_outputs[${i}].satoshis_le_hex: expected exactly 8-byte hex` };
+    const script = parseHex(entry.script_hex, `expected_outputs[${i}].script_hex`, null);
+    if (script === null) return { ok: false, reason: `expected_outputs[${i}].script_hex: expected hex (even length)` };
+    scripts.push(bytesToList(script));
+    satoshis.push(leU64FromBytes(sats));
+  }
+  return { ok: true, scripts: listsToList(scripts), satoshis: listsToList(satoshis) };
+}
+
 function parsePaymentTerms(terms) {
   if (terms === undefined || terms === null) {
     return { ok: true, locktime: 0, hasSequences: false, sequences: nil };
@@ -437,8 +461,8 @@ async function callOp(core, req) {
     if (mode !== 'atomic' && mode !== 'beef') return { ok: false, reason: 'mode: expected "atomic" or "beef"' };
     const profile = Object.prototype.hasOwnProperty.call(req, 'profile') && req.profile !== null
       ? req.profile : 'brc67-receipt';
-    if (profile !== 'brc67-receipt' && profile !== 'generic-package') {
-      return { ok: false, reason: 'profile: expected "brc67-receipt" or "generic-package"' };
+    if (profile !== 'brc67-receipt' && profile !== 'generic-package' && profile !== 'brc9-payment') {
+      return { ok: false, reason: 'profile: expected "brc67-receipt", "brc9-payment", or "generic-package"' };
     }
     const field = mode === 'beef' ? 'beef_hex' : 'atomic_hex';
     const raw = parseHex(req[field], field, null);
@@ -447,9 +471,12 @@ async function callOp(core, req) {
     if (!view.ok) return { ok: false, reason: view.reason };
     const pol = parseSpvSpendPolicy(req.policy);
     if (!pol.ok) return { ok: false, reason: pol.reason };
+    if (profile !== 'brc9-payment' && Object.prototype.hasOwnProperty.call(req, 'expected_outputs') && req.expected_outputs !== null) {
+      return { ok: false, reason: 'expected_outputs: only supported with profile "brc9-payment"' };
+    }
     if (profile === 'generic-package') {
       if (Object.prototype.hasOwnProperty.call(req, 'payment_terms') && req.payment_terms !== null) {
-        return { ok: false, reason: 'payment_terms: only supported with profile "brc67-receipt"' };
+        return { ok: false, reason: 'payment_terms: only supported with profile "brc67-receipt" or "brc9-payment"' };
       }
       return { ok: true, result: bendResultToJson(core.verify_spv_spend(
         mode === 'atomic', bytesToList(raw),
@@ -458,6 +485,15 @@ async function callOp(core, req) {
     }
     const terms = parsePaymentTerms(req.payment_terms);
     if (!terms.ok) return { ok: false, reason: terms.reason };
+    if (profile === 'brc9-payment') {
+      const exp = parseExpectedOutputs(req.expected_outputs);
+      if (!exp.ok) return { ok: false, reason: exp.reason };
+      return { ok: true, result: bendResultToJson(core.verify_spv_payment(
+        mode === 'atomic', bytesToList(raw),
+        view.base, view.anchorHeight, bytesToList(view.anchorId), view.anchored, listsToList(view.rawHeaders),
+        pol.flags, pol.budget, pol.minFee, pol.hasFinality, pol.finHeight, pol.finMtp,
+        terms.locktime, terms.hasSequences, terms.sequences, exp.scripts, exp.satoshis)) };
+    }
     return { ok: true, result: bendResultToJson(core.verify_spv_receipt(
       mode === 'atomic', bytesToList(raw),
       view.base, view.anchorHeight, bytesToList(view.anchorId), view.anchored, listsToList(view.rawHeaders),

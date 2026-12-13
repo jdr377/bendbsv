@@ -31,7 +31,7 @@ import ../pkgs/protocols/bsv21_validate.bend as Bsv21Validate
 #   outcome = parsed | valid | invalid | unsupported
 #           | missing-context | missing-dependency | resource-limit
 #   scope   = syntax | txid | spv | atomic-beef | beef-graph | script
-#           | spv-spend | spv-package | message | certificate | auth | bsv21
+#           | spv-spend | spv-package | spv-payment | message | certificate | auth | bsv21
 #   detail  = short machine tag (never a desired verdict; "" when empty)
 #
 # Caller-supplied context is the only trust anchor. Parsed bytes are never
@@ -149,6 +149,27 @@ def verify_txid(+tx_bytes: +List<U32>) -> VerifyOutcome:
 
 # --- bump lane ----------------------------------------------------------------
 
+def spv_error_detail(e: Spv.SpvError) -> String:
+  match e:
+    case Spv.Truncated{}:
+      "Truncated"
+    case Spv.Trailing{}:
+      "Trailing"
+    case Spv.RootMismatch{}:
+      "RootMismatch"
+    case Spv.AnchorMismatch{}:
+      "AnchorMismatch"
+    case Spv.BrokenLink{}:
+      "BrokenLink"
+    case Spv.UnknownHeight{}:
+      "UnknownHeight"
+    case Spv.MalformedHeader{}:
+      "MalformedHeader"
+    case Spv.InsufficientWork{}:
+      "InsufficientWork"
+    case Spv.Bump{_}:
+      "Bump"
+
 def bump_outcome(r: Result<&2, &2, Spv.SpvError, Spv.SpvStatus>) -> VerifyOutcome:
   match r:
     case Done{status}:
@@ -157,13 +178,13 @@ def bump_outcome(r: Result<&2, &2, Spv.SpvError, Spv.SpvStatus>) -> VerifyOutcom
           outcome("valid", "spv", "")
         case Spv.UntrustedAnchor{}:
           outcome("missing-context", "spv", "untrusted-anchor")
-    case Fail{_}:
-      outcome("invalid", "spv", "spv-failure")
+    case Fail{e}:
+      outcome("invalid", "spv", spv_error_detail(e))
 
 def bump_outcome_on_parse(bump: Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>, view: Spv.ChainView) -> VerifyOutcome:
   match bump:
     case Done{b}:
-      bump_outcome(Spv.spv_verify(b, view))
+      bump_outcome(Spv.spv_verify_pow(b, view))
     case Fail{_}:
       outcome("invalid", "spv", "bump-parse")
 
@@ -198,8 +219,8 @@ def beef_graph_error_of(e: BeefValidate.GraphError, +scope: String) -> VerifyOut
       outcome("invalid", scope, "BumpMissingTxid")
     case BeefValidate.Bump{_}:
       outcome("invalid", scope, "Bump")
-    case BeefValidate.Spv{_}:
-      outcome("invalid", scope, "Spv")
+    case BeefValidate.Spv{se}:
+      outcome("invalid", scope, spv_error_detail(se))
 
 def graph_status_of(status: BeefValidate.GraphStatus) -> VerifyOutcome:
   match status:
@@ -554,6 +575,49 @@ def verify_spv_receipt(is_atomic: Bool, +bytes: +List<U32>, +base_height: U64.U6
     is_atomic, bytes,
     spv_spend_policy(flags, budget, min_fee, has_finality, fin_height, fin_mtp),
     spv_terms_of(terms_locktime, has_terms_sequences, terms_sequences))
+
+def spv_expected_outputs_of(scripts: +List<+List<U32>>, sats: +List<U64.U64>) -> +List<SpvPackage.ExpectedOutput>:
+  match scripts sats:
+    case Con{sc, scs} Con{sa, sas}:
+      Con{SpvPackage.ExpectedOutput{sc, sa}, spv_expected_outputs_of(scs, sas)}
+    case _ _:
+      Nil{}
+
+def spv_payment_result_of(r: Result<&2, &2, SpvPackage.PackageError, SpvPackage.PaymentResult>, scope: String) -> VerifyOutcome:
+  match r:
+    case Done{SpvPackage.PaymentFulfilled{txid, _, _}}:
+      outcome("valid", scope, txid_hex(txid))
+    case Done{SpvPackage.ConfirmedPaymentFulfilled{_, _}}:
+      spv_spend_error_of(SpvPackage.MinedSubjectMissingSpendEvidence{}, scope)
+    case Fail{e}:
+      spv_spend_error_of(e, scope)
+
+def spv_payment_dispatch(is_atomic: Bool, +bytes: +List<U32>, view: Spv.ChainView, policy: SpvPackage.PackagePolicy, terms: SpvPackage.PaymentTerms, expected: +List<SpvPackage.ExpectedOutput>) -> VerifyOutcome:
+  match is_atomic:
+    case True{}:
+      spv_payment_result_of(SpvPackage.verify_atomic_payment(bytes, view, policy, terms, expected), "spv-payment")
+    case False{}:
+      spv_payment_result_of(SpvPackage.verify_beef_payment(bytes, view, policy, terms, expected), "spv-payment")
+
+def spv_payment_of_view(r: Maybe<Spv.ChainView>, is_atomic: Bool, +bytes: +List<U32>, policy: SpvPackage.PackagePolicy, terms: SpvPackage.PaymentTerms, expected: +List<SpvPackage.ExpectedOutput>) -> VerifyOutcome:
+  match r:
+    case Some{view}:
+      spv_payment_dispatch(is_atomic, bytes, view, policy, terms, expected)
+    case None{}:
+      outcome("invalid", "spv-payment", "bad-header-hex")
+
+def verify_spv_payment(is_atomic: Bool, +bytes: +List<U32>, +base_height: U64.U64, +anchor_height: U64.U64,
+                       +anchor_id: +List<U32>, anchored: Bool, raw_headers: +List<+List<U32>>,
+                       +flags: U32, budget: Nat, min_fee: U64.U64,
+                       has_finality: Bool, fin_height: U64.U64, fin_mtp: U64.U64,
+                       terms_locktime: U32, has_terms_sequences: Bool, terms_sequences: +List<U32>,
+                       expected_scripts: +List<+List<U32>>, expected_satoshis: +List<U64.U64>) -> VerifyOutcome:
+  spv_payment_of_view(
+    wrap_view(anchored, base_height, anchor_height, anchor_id, raw_headers),
+    is_atomic, bytes,
+    spv_spend_policy(flags, budget, min_fee, has_finality, fin_height, fin_mtp),
+    spv_terms_of(terms_locktime, has_terms_sequences, terms_sequences),
+    spv_expected_outputs_of(expected_scripts, expected_satoshis))
 
 # --- message lane (BRC-77 signed & BRC-78 encrypted) --------------------------
 
