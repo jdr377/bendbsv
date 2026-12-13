@@ -118,7 +118,7 @@ const suites = {
   features: { cases: featureBoundaryCases, controls: ['features-registry-publisher-nonbyte', 'features-full-version', 'features-version-encoding'], count: 9 },
   labels: { cases: labelBoundaryCases, controls: ['labels-brc114-exact-endpoints', 'labels-id-nonbyte'], count: 9 },
   modules: { cases: moduleBoundaryCases, controls: ['modules-extension-nonbyte'], count: 2 },
-  permissions: { cases: permissionBoundaryCases, controls: ['permissions-admin-field-nonbyte', 'permissions-incomplete-pact', 'permissions-monthly-over', 'permissions-denied-peer-level-one'], count: 14 },
+  permissions: { cases: permissionBoundaryCases, controls: ['permissions-admin-field-nonbyte', 'permissions-incomplete-pact', 'permissions-monthly-over', 'permissions-denied-peer-level-one', 'permissions-p-protocol-level0-denied', 'permissions-admin-basket-denied', 'permissions-default-basket-denied', 'permissions-whitelist-rejects-self'], count: 20 },
   prompt_errors: { cases: promptBoundaryCases, controls: ['prompt-errors-extension-nonbyte'], count: 3 },
   receive_discovery: { cases: receiveDiscoveryBoundaryCases, controls: ['receive-discovery-nonbyte-outpoint', 'delivery-storage-failure', 'discovery-retry-credit-once', 'discovery-replay', 'discovery-rediscover', 'discovery-unsee-pruned-resurrects', 'discovery-unsee-pruned-absent-stays-pruned'], count: 23 },
   substrates: { cases: substrateBoundaryCases, controls: ['substrates-surrogate-echo'], count: 3 },

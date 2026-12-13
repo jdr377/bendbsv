@@ -401,6 +401,9 @@ def pact_missing(origin: +List<U32>, kind: RequestKind, policy: CounterpartyPoli
     case _ _:
       False{}
 
+def is_reserved_prefix(+bs: +List<U32>) -> Bool:
+  bytes_starts_with(bs, [97, 100, 109, 105, 110]) || bytes_starts_with(bs, [112, 32])
+
 def admin_reserved_protocol(+id: ProtocolId) -> Bool:
   match id:
     case ProtocolId{_, n}:
@@ -408,10 +411,10 @@ def admin_reserved_protocol(+id: ProtocolId) -> Bool:
 
 def admin_reserved_request(+kind: RequestKind) -> Bool:
   match kind:
-    case ProtocolRequest{protocol_id, _}:
-      admin_reserved_protocol(protocol_id)
-    case BasketRequest{basket}:
-      bytes_starts_with(basket, [112, 32])
+    case ProtocolRequest{ProtocolId{_, n}, _}:
+      is_reserved_prefix(n)
+    case BasketRequest{+basket}:
+      is_reserved_prefix(basket) || bytes_eq(basket, [100, 101, 102, 97, 117, 108, 116])
     case CertificateRequest{_, _, _}:
       False{}
     case SpendingRequest{_}:
@@ -462,8 +465,16 @@ def decide_whitelist_protocol2(+originator: +List<U32>, +protocol_id: ProtocolId
     case False{}:
       decide_pact(originator, ProtocolRequest{protocol_id, counterparty}, counterparty_policy, now, whitelist, pact_set)
 
+def is_explicit_key(+c: Counterparty) -> Bool:
+  match c:
+    case CpKey{_}:
+      True{}
+    case _:
+      False{}
+
 def decide_whitelist_protocol(+originator: +List<U32>, +protocol_id: ProtocolId, +counterparty: Counterparty, +counterparty_policy: CounterpartyPolicy, +tokens: +List<Token>, +now: Nat, +whitelist: +List<WhitelistEntry>, +pact_set: +List<ProtocolId>) -> Decision:
-  decide_whitelist_protocol2(originator, protocol_id, counterparty, counterparty_policy, now, whitelist, pact_set, whitelist_name_of(whitelist, counterparty, protocol_name_of(protocol_id)))
+  decide_whitelist_protocol2(originator, protocol_id, counterparty, counterparty_policy, now, whitelist, pact_set,
+    is_explicit_key(counterparty) && protocol_level_eq(protocol_id, 2) && whitelist_name_of(whitelist, counterparty, protocol_name_of(protocol_id)))
 
 def decide_whitelist(+originator: +List<U32>, +kind: RequestKind, +counterparty_policy: CounterpartyPolicy, +tokens: +List<Token>, +now: Nat, +whitelist: +List<WhitelistEntry>, +pact_set: +List<ProtocolId>) -> Decision:
   match kind:

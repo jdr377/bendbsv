@@ -4607,12 +4607,26 @@ def insertion_permissions(+policy: WP.RequestPolicy, outputs: +List<InternalizeO
     case _ <> tail:
       insertion_permissions(policy, tail, decision)
 
+def create_output_basket_list(+policy: WP.RequestPolicy, outputs: +List<CreateActionOutput>, decision: WP.WalletDecision) -> WP.WalletDecision:
+  match outputs:
+    case Nil{}: decision
+    case CreateActionOutput{_, _, _, Some{basket}, _, _} <> tail:
+      grant = WP.decide_request(policy, Methods.InternalizeAction{}, WP.BasketOp{str_to_utf8(basket)})
+      create_output_basket_list(policy, tail, require_both(decision, grant))
+    case _ <> tail:
+      create_output_basket_list(policy, tail, decision)
+
+def create_output_baskets(+policy: WP.RequestPolicy, outputs: Maybe<&2, +List<CreateActionOutput>>, decision: WP.WalletDecision) -> WP.WalletDecision:
+  match outputs:
+    case None{}: decision
+    case Some{xs}: create_output_basket_list(policy, xs, decision)
+
 def resource_permissions(+policy: WP.RequestPolicy, req: Request, decision: WP.WalletDecision) -> WP.WalletDecision:
   match req:
     case ReqListActions{ListActionsArgs{labels, _, _, _, _, _, _, _, _, _, _}}:
       label_permissions(policy, labels, "admin label list ", decision)
-    case ReqCreateAction{CreateActionArgs{_, _, _, _, _, _, labels, _}}:
-      apply_labels(policy, labels, decision)
+    case ReqCreateAction{CreateActionArgs{_, _, _, outputs, _, _, labels, _}}:
+      create_output_baskets(policy, outputs, apply_labels(policy, labels, decision))
     case ReqInternalizeAction{InternalizeActionArgs{_, outputs, _, labels, _}}:
       insertion_permissions(policy, outputs, apply_labels(policy, labels, decision))
     case _: decision

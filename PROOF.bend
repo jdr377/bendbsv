@@ -11495,3 +11495,68 @@ def Laws.bsv_av1e_brc29_internalize_brc29_fail_no_output(err, op, sats, script):
 
 def Laws.bsv_av1e_brc29_internalize_commit_fail_preserves(err, state, txid):
   {==}
+
+def Laws.bsv_av1e_brc98_p_protocol_reserved(lvl, tail, cp):
+  match tail:
+    case Nil{}:
+      {==}
+    case Con{_, t1}:
+      match t1:
+        case Nil{}:
+          {==}
+        case Con{_, t2}:
+          match t2:
+            case Nil{}:
+              {==}
+            case Con{_, t3}:
+              match t3:
+                case Nil{}:
+                  {==}
+                case Con{_, _}:
+                  {==}
+
+def Laws.bsv_av1e_brc116_admin_basket_reserved(tail):
+  match tail:
+    case Nil{}:
+      {==}
+    case Con{_, _}:
+      {==}
+
+def Laws.bsv_av1e_brc116_default_basket_reserved(d):
+  {==}
+
+def Laws.bsv_av1e_brc116_whitelist_excludes_self(orig, pid, cpol, toks, now, wl, pset):
+  {==}
+
+def Laws.bsv_av1e_brc116_whitelist_excludes_anyone(orig, pid, cpol, toks, now, wl, pset):
+  {==}
+
+def Laws.bsv_av1e_brc99_p_basket_reaches_registry(tail):
+  match tail:
+    case Nil{}:
+      {==}
+    case Con{_, t1}:
+      match t1:
+        case Nil{}:
+          {==}
+        case Con{_, t2}:
+          match t2:
+            case Nil{}:
+              {==}
+            case Con{_, t3}:
+              match t3:
+                case Nil{}:
+                  {==}
+                case Con{_, t4}:
+                  match t4:
+                    case Nil{}:
+                      {==}
+                    case Con{_, t5}:
+                      match t5:
+                        case Nil{}:
+                          {==}
+                        case Con{_, _}:
+                          {==}
+
+def Laws.bsv_av1e_brc116_require_both_denial_dominates(r1, r2):
+  {==}

@@ -16194,3 +16194,58 @@ law bsv_av1e_brc29_internalize_commit_fail_preserves:
   for +state: Actions100.WalletState
   for +txid: +List<U32>
   {Actions100.internalize_action.commit(Fail{err}, state, txid) == Fail{err} : Result<&2, &2, Actions100.ActionError, Actions100.InternalizeOutcome>}
+
+# BRC-98 / BRC-116 §6.2: every protocol ID starting with `p ` is reserved in the
+# standalone permission evaluator regardless of security level or counterparty.
+law bsv_av1e_brc98_p_protocol_reserved:
+  for +lvl: U32
+  for +tail: +List<U32>
+  for +cp: Perms.Counterparty
+  {Perms.admin_reserved_request(Perms.ProtocolRequest{Perms.ProtocolId{lvl, Con{112, Con{32, tail}}}, cp}) == True{} : Bool}
+
+# BRC-116 §6.2 / §9.2: every basket name starting with `admin` is reserved for
+# non-admin originators in the standalone permission evaluator.
+law bsv_av1e_brc116_admin_basket_reserved:
+  for +tail: +List<U32>
+  {Perms.admin_reserved_request(Perms.BasketRequest{Con{97, Con{100, Con{109, Con{105, Con{110, tail}}}}}}) == True{} : Bool}
+
+# BRC-116 §9.2 / BRC-46: the `default` basket is reserved for internal wallet
+# operations and denied by WP.request_guard for every underlying decision.
+law bsv_av1e_brc116_default_basket_reserved:
+  for +d: WP.WalletDecision
+  {WP.request_guard(WP.resource_reserved(WP.BasketOp{[100, 101, 102, 97, 117, 108, 116]}), d) == WP.PermitDenied{"missing origin or reserved resource"} : WP.WalletDecision}
+
+# BRC-116 §5.7: counterparty whitelists MUST NOT treat `self` as a whitelist target.
+law bsv_av1e_brc116_whitelist_excludes_self:
+  for +orig: +List<U32>
+  for +pid: Perms.ProtocolId
+  for +cpol: Perms.CounterpartyPolicy
+  for +toks: +List<Perms.Token>
+  for +now: Nat
+  for +wl: +List<Perms.WhitelistEntry>
+  for +pset: +List<Perms.ProtocolId>
+  {Perms.decide_whitelist_protocol(orig, pid, Perms.CpSelf{}, cpol, toks, now, wl, pset) == Perms.PromptNeeded{"individual"} : Perms.Decision}
+
+# BRC-116 §5.7: counterparty whitelists MUST NOT treat `anyone` as a whitelist target.
+law bsv_av1e_brc116_whitelist_excludes_anyone:
+  for +orig: +List<U32>
+  for +pid: Perms.ProtocolId
+  for +cpol: Perms.CounterpartyPolicy
+  for +toks: +List<Perms.Token>
+  for +now: Nat
+  for +wl: +List<Perms.WhitelistEntry>
+  for +pset: +List<Perms.ProtocolId>
+  {Perms.decide_whitelist_protocol(orig, pid, Perms.CpAnyone{}, cpol, toks, now, wl, pset) == Perms.PromptNeeded{"individual"} : Perms.Decision}
+
+# BRC-99 / BRC-123: `p `-prefixed baskets are not unconditionally blocked as admin-reserved
+# in wallet/permissions.bend; they proceed to the supplied registry check (unknown_extension).
+law bsv_av1e_brc99_p_basket_reaches_registry:
+  for +tail: +List<U32>
+  {WP.resource_reserved(WP.BasketOp{Con{112, Con{32, tail}}}) == False{} : Bool}
+
+# BRC-116 §§4.1.1, 4.3, 6.1: multi-resource action authorization never downgrades a
+# denial to a prompt when composing spend, label, and output basket decisions.
+law bsv_av1e_brc116_require_both_denial_dominates:
+  for +r1: String
+  for +r2: String
+  {Interface100.require_both(WP.PermitPromptRequired{r1}, WP.PermitDenied{r2}) == WP.PermitDenied{r2} : WP.WalletDecision}

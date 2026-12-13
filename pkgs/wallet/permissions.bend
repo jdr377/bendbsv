@@ -1068,7 +1068,7 @@ def require_pact(+decision: WalletDecision, missing: Bool) -> WalletDecision:
 def resource_reserved(op: OperationScope) -> Bool:
   match op:
     case BasketOp{+basket}:
-      Perms.bytes_starts_with(basket, [97, 100, 109, 105, 110]) || Perms.bytes_starts_with(basket, [112, 32])
+      Perms.bytes_starts_with(basket, [97, 100, 109, 105, 110]) || bytes_eq(basket, [100, 101, 102, 97, 117, 108, 116])
     case CryptoOp{id, _}:
       Perms.admin_reserved_protocol(id)
     case _: False{}

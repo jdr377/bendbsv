@@ -817,6 +817,58 @@ def main():
         item["unlockingScriptLength"] = {"$": "Some", "value": size}
         add(f"engine-create-unlock-length-{size}", "actions", "validate_request", req,
             "ok" if size else "fail:Invalid")
+    # BRC-98/99/116 dispatched resource checks: createAction output baskets,
+    # reserved default/admin baskets, and registered vs unregistered `p ` protocols.
+    def policy_reg(grants, registry):
+        p = policy(grants)
+        p["registry"] = registry
+        return p
+    create_with_basket = lambda basket: {
+        "$": "ReqCreateAction",
+        "args": {
+            "$": "CreateActionArgs",
+            "description": "create action with basketed output",
+            "inputBEEF": {"$": "Some", "value": list(fund_beef)},
+            "inputs": {"$": "None"},
+            "outputs": {"$": "Some", "value": [{
+                "$": "CreateActionOutput",
+                "lockingScript": p2pkh_lock(sec(bob_priv)).hex(),
+                "satoshis": {"$": "U64", "lo": 4500, "hi": 0},
+                "outputDescription": "basketed payment output",
+                "basket": {"$": "Some", "value": basket},
+                "customInstructions": {"$": "None"},
+                "tags": {"$": "None"},
+            }]},
+            "lockTime": {"$": "None"},
+            "version": {"$": "Some", "value": 2},
+            "labels": {"$": "None"},
+            "options": {"$": "None"},
+        },
+    }
+    spend_grant = grant({"$": "SpendingToken", "authorized_satoshis": {"$": "U64", "lo": 10000, "hi": 0}})
+    vault_grant = grant({"$": "BasketToken", "basket": list(b"vault")})
+    create_ctx = {"chain_view": chain_view, "pending_draft": d1}
+    lane("create-output-ungranted-basket", "actions", create_with_basket("vault"), policy([spend_grant]), prompt, create_ctx)
+    lane("create-output-admin-basket-denied", "actions", create_with_basket("admin protocol-permission"),
+         policy([spend_grant, grant({"$": "BasketToken", "basket": list(b"admin protocol-permission")})]), denied, create_ctx)
+    lane("create-output-default-basket-denied", "actions", create_with_basket("default"),
+         policy([spend_grant, grant({"$": "BasketToken", "basket": list(b"default")})]), denied, create_ctx)
+    lane("create-output-granted-basket", "actions", create_with_basket("vault"),
+         policy([spend_grant, vault_grant]), "PermitAuthorized/create-ok", create_ctx)
+    lane("list-outputs-default-denied", "outputs", list_out_req("default"),
+         policy([grant({"$": "BasketToken", "basket": list(b"default")})]), denied, {"output_rows": mixed_rows})
+    p_proto_req = json.loads(json.dumps(zero))
+    p_proto_req["args"]["protocolID"]["value"] = wp(0, "p demo bar")
+    lane("p-protocol-rejected-before-dispatch", "crypto", p_proto_req,
+         policy_reg([], [{"$": "RegistryEntry", "namespace": {"$": "ProtocolScheme"},
+                          "scheme_id": list(b"demo"), "category": {"$": "AssetScheme"}}]),
+         "PermitDenied/error:ERR_INVALID_ARGS", ctx)
+    lane("p-basket-rejected-before-dispatch", "outputs", list_out_req("p color asset"),
+         policy_reg([grant({"$": "BasketToken", "basket": list(b"p color asset")})],
+                    [{"$": "RegistryEntry", "namespace": {"$": "BasketScheme"},
+                      "scheme_id": list(b"color"), "category": {"$": "AssetScheme"}}]),
+         "PermitDenied/error:ERR_INVALID_ARGS", {"output_rows": mixed_rows})
+
     merged = base + added
     fx_path.write_text("\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in merged) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(merged)} fixtures ({len(base)} baseline + {len(added)} engine) to {fx_path}")
