@@ -16722,3 +16722,43 @@ law bsv_av1e_wire100_signed_offset_newest_minus1:
 # BRC-100 lines 2536-2545: hand-computed getNetwork request frame (code 27, originator "app.example").
 law bsv_av1e_wire100_get_network_hand_oracle:
   {Wire100.decode_request([27, 11, 97, 112, 112, 46, 101, 120, 97, 109, 112, 108, 101]) == Done{Wire100.WireRequestEnvelope{[97, 112, 112, 46, 101, 120, 97, 109, 112, 108, 101], Wire100.ReqGetNetwork{}}} : Result<&2, &2, Wire100Base.WireError, Wire100.WireRequestEnvelope>}
+
+# ==============================================================================
+# BRC-2, BRC-3, BRC-77, BRC-78 encryption & signature laws (bsv-av1e.17)
+# ==============================================================================
+
+# BRC-77 line 36: designated verifier signing rejects any non-33-byte or off-curve
+# verifier (such as 65-byte uncompressed SEC keys) with BadIdentityKey.
+law bsv_av1e_brc77_designated_rejects_noncompressed_verifier:
+  for +msg: +List<U32>
+  for +priv: +List<U32>
+  for +ver: +List<U32>
+  for +kid: +List<U32>
+  for hbad: {MessagesReal.valid_compressed(ver) == False{} : Bool}
+  {MessagesReal.sign_message_designated(msg, priv, ver, kid) == Fail{MessagesReal.BadIdentityKey{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}
+
+# BRC-77 verification soundness gate: a false ECDSA verdict never produces AuthenticatedSigned.
+law bsv_av1e_brc77_verify_false_never_authenticates:
+  for +msg: +List<U32>
+  for +env: MessagesReal.SignedEnvelope
+  {MessagesReal.verify_signed.verdict(msg, False{}, env) == Fail{MessagesReal.BadSignature{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.AuthenticatedSigned>}
+
+# BRC-78 recipient binding: a mismatched recipient public key always fails with WrongRecipient.
+law bsv_av1e_brc78_wrong_recipient_rejected:
+  for +ver: +List<U32>
+  for +sender: +List<U32>
+  for +kid: +List<U32>
+  for +ct: +List<U32>
+  for +rpriv: +List<U32>
+  for +env: MessagesReal.EncryptedEnvelope
+  {MessagesReal.decrypt_encrypted.recip_gate(False{}, ver, sender, kid, ct, rpriv, env) == Fail{MessagesReal.WrongRecipient{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.DecryptedEnvelope>}
+
+# BRC-2 HMAC verification failure leaves wallet state unchanged and emits no events.
+law bsv_av1e_brc2_verify_hmac_mismatch_errors:
+  for +st: Actions100.WalletState
+  {Interface100.exec_verify_hmac.eq(False{}, st) == Interface100.engine_err(st, "ERR_INVALID_HMAC", "HMAC verification failed against BRC-2 symmetric key") : Interface100.EngineOutcome}
+
+# BRC-3 signature verification failure leaves wallet state unchanged and emits no events.
+law bsv_av1e_brc3_verify_sig_false_errors:
+  for +st: Actions100.WalletState
+  {Interface100.exec_verify_sig.checked(Done{False{}}, st) == Interface100.engine_err(st, "ERR_INVALID_SIGNATURE", "ECDSA signature verification failed") : Interface100.EngineOutcome}

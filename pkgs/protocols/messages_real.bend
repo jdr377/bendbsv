@@ -770,10 +770,18 @@ def encrypt_encrypted.invoice(+plaintext: +List<U32>, +sender_priv: +List<U32>, 
     case Done{invoice}:
       encrypt_encrypted.child_priv(plaintext, sender_priv, recipient_pub_sec, key_id, iv, invoice)
 
+def sign_message_designated.gate(ok: Bool, +message: +List<U32>, +signer_priv: +List<U32>, +verifier_sec: +List<U32>, +key_id: +List<U32>) -> Result<&2, &2, MsgError, SignedEnvelope>:
+  match ok:
+    case False{}:
+      Fail{BadIdentityKey{}}
+    case True{}:
+      sign_message(message, signer_priv, verifier_sec, key_id, verifier_sec)
+
 def sign_message_designated(+message: +List<U32>, +signer_priv: +List<U32>, +verifier_sec: +List<U32>, +key_id: +List<U32>) -> Result<&2, &2, MsgError, SignedEnvelope>:
-  # Designated-verifier BRC-77 signature. verifier_sec is the recipient's
-  # compressed public key; the envelope carries it verbatim.
-  sign_message(message, signer_priv, verifier_sec, key_id, verifier_sec)
+  # Designated-verifier BRC-77 signature. BRC-77 line 36 requires a 33-byte
+  # compressed on-curve verifier public key (rejecting 65-byte uncompressed,
+  # 0x00, and off-curve inputs before derivation or serialization).
+  sign_message_designated.gate(valid_compressed(verifier_sec), message, signer_priv, verifier_sec, key_id)
 
 def sign_message_anyone.go(+message: +List<U32>, +signer_priv: +List<U32>, +key_id: +List<U32>, r: Result<&2, &2, MsgError, +List<U32>>) -> Result<&2, &2, MsgError, SignedEnvelope>:
   match r:

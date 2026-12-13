@@ -11890,3 +11890,19 @@ def Laws.bsv_av1e_wire100_signed_offset_newest_minus1(rest):
 
 def Laws.bsv_av1e_wire100_get_network_hand_oracle():
   {==}
+
+def Laws.bsv_av1e_brc77_designated_rejects_noncompressed_verifier(msg, priv, ver, kid, hbad):
+  %hbad : {MessagesReal.sign_message_designated(msg, priv, ver, kid) == MessagesReal.sign_message_designated.gate(_, msg, priv, ver, kid) : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}
+  {==}
+
+def Laws.bsv_av1e_brc77_verify_false_never_authenticates(msg, env):
+  {==}
+
+def Laws.bsv_av1e_brc78_wrong_recipient_rejected(ver, sender, kid, ct, rpriv, env):
+  {==}
+
+def Laws.bsv_av1e_brc2_verify_hmac_mismatch_errors(st):
+  {==}
+
+def Laws.bsv_av1e_brc3_verify_sig_false_errors(st):
+  {==}
