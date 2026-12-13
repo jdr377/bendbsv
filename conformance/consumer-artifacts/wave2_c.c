@@ -354,10 +354,23 @@ int main(int argc, char **argv) {
     REQ(2u + st_abort_len <= resp_len);
     static uint8_t st_after_create_abort[16384];
     memcpy(st_after_create_abort, resp + 2, st_abort_len);
+    uint8_t abort_result[2048], abort_raw[1024];
+    size_t abort_len, abort_raw_len;
+    REQ(bendbsv_wallet_signable_transaction(w2, st_after_create_abort, st_abort_len, input_beef, input_beef_len, &spv_beef,
+        abort_result, sizeof abort_result, &abort_len) == BENDBSV_OK);
+    REQ(abort_len > 2);
+    size_t abort_ref_len = r_u16(abort_result);
+    REQ(abort_ref_len && abort_ref_len + 2 < abort_len);
+    const uint8_t *abort_ref = abort_result + 2;
+    const uint8_t *abort_packet = abort_ref + abort_ref_len;
+    size_t abort_packet_len = abort_len - 2 - abort_ref_len;
+    REQ(bendbsv_wallet_atomic_subject(w2, abort_packet, abort_packet_len, abort_raw, sizeof abort_raw, &abort_raw_len) == BENDBSV_OK);
+    REQ(abort_raw_len == draft_len && !memcmp(abort_raw, draft_tx, draft_len));
+    print_hex("abort_partial", abort_packet, abort_packet_len);
     print_hex("create_abort_state", st_after_create_abort, st_abort_len);
     print_hex("create_abort_events", resp + 2 + st_abort_len, resp_len - 2 - st_abort_len);
 
-    REQ(bendbsv_wallet_create_action(w2, st_after_create_abort, st_abort_len, ref_abort, sizeof(ref_abort) - 1,
+    REQ(bendbsv_wallet_create_action(w2, st_after_create_abort, st_abort_len, abort_ref, abort_ref_len,
                                      draft_tx, draft_len, w_cp.buf, w_cp.pos,
                                      input_beef, input_beef_len, &spv_beef,
                                      resp, sizeof resp, &resp_len) == BENDBSV_DUPLICATE_REFERENCE);
@@ -368,7 +381,7 @@ int main(int argc, char **argv) {
 
     static uint8_t st_after_abort[16384];
     size_t st_after_abort_len = 0;
-    REQ(bendbsv_wallet_abort_action(w2, st_after_create_abort, st_abort_len, ref_abort, sizeof(ref_abort) - 1,
+    REQ(bendbsv_wallet_abort_action(w2, st_after_create_abort, st_abort_len, abort_ref, abort_ref_len,
                                     st_after_abort, sizeof st_after_abort, &st_after_abort_len) == BENDBSV_OK);
     print_hex("abort_state", st_after_abort, st_after_abort_len);
 
@@ -381,7 +394,7 @@ int main(int argc, char **argv) {
     w_u8(&w_sp, 0); /* no seq override */
     w_u16(&w_sp, 0); /* 0 sendWith */
 
-    REQ(bendbsv_wallet_sign_action(w2, st_after_abort, st_after_abort_len, ref_abort, sizeof(ref_abort) - 1,
+    REQ(bendbsv_wallet_sign_action(w2, st_after_abort, st_after_abort_len, abort_ref, abort_ref_len,
                                    w_sp.buf, w_sp.pos, &spv_beef,
                                    resp, sizeof resp, &resp_len) == BENDBSV_RELEASED_REFERENCE);
 
@@ -394,16 +407,29 @@ int main(int argc, char **argv) {
     uint16_t st_alpha_len = r_u16(resp);
     static uint8_t st_after_alpha[16384];
     memcpy(st_after_alpha, resp + 2, st_alpha_len);
+    uint8_t alpha_result[2048], alpha_raw[1024];
+    size_t alpha_len, alpha_raw_len;
+    REQ(bendbsv_wallet_signable_transaction(w2, st_after_alpha, st_alpha_len, input_beef, input_beef_len, &spv_beef,
+        alpha_result, sizeof alpha_result, &alpha_len) == BENDBSV_OK);
+    REQ(alpha_len > 2);
+    size_t alpha_ref_len = r_u16(alpha_result);
+    REQ(alpha_ref_len && alpha_ref_len + 2 < alpha_len);
+    const uint8_t *alpha_ref = alpha_result + 2;
+    const uint8_t *alpha_packet = alpha_ref + alpha_ref_len;
+    size_t alpha_packet_len = alpha_len - 2 - alpha_ref_len;
+    REQ(bendbsv_wallet_atomic_subject(w2, alpha_packet, alpha_packet_len, alpha_raw, sizeof alpha_raw, &alpha_raw_len) == BENDBSV_OK);
+    REQ(alpha_raw_len == draft_len && !memcmp(alpha_raw, draft_tx, draft_len));
+    print_hex("alpha_partial", alpha_packet, alpha_packet_len);
     print_hex("create_alpha_state", st_after_alpha, st_alpha_len);
 
     /* Negative: 1-bit tampered unlocking script */
     writer w_sp_bad = w_sp;
     w_sp_bad.buf[16] ^= 0x01;
-    REQ(bendbsv_wallet_sign_action(w2, st_after_alpha, st_alpha_len, ref_alpha, sizeof(ref_alpha) - 1,
+    REQ(bendbsv_wallet_sign_action(w2, st_after_alpha, st_alpha_len, alpha_ref, alpha_ref_len,
                                    w_sp_bad.buf, w_sp_bad.pos, &spv_beef,
                                    resp, sizeof resp, &resp_len) == BENDBSV_SCRIPT_INVALID);
 
-    REQ(bendbsv_wallet_sign_action(w2, st_after_alpha, st_alpha_len, ref_alpha, sizeof(ref_alpha) - 1,
+    REQ(bendbsv_wallet_sign_action(w2, st_after_alpha, st_alpha_len, alpha_ref, alpha_ref_len,
                                    w_sp.buf, w_sp.pos, &spv_beef,
                                    resp, sizeof resp, &resp_len) == BENDBSV_OK);
     REQ(resp_len > 42);
@@ -420,10 +446,20 @@ int main(int argc, char **argv) {
     print_hex("sign_tx", signed_tx_ptr, signed_tx_len);
     print_hex("sign_state", st_signed_ptr, st_signed_len);
     print_hex("sign_events", sign_evs_ptr, sign_evs_len);
+    uint8_t delivered[2048];
+    size_t delivered_len;
+    REQ(bendbsv_wallet_action_beef(w2, signed_tx_ptr, signed_tx_len, input_beef, input_beef_len, &spv_beef,
+        delivered, sizeof delivered, &delivered_len) == BENDBSV_OK);
+    REQ(delivered_len > 36 && !memcmp(delivered + 4, resp, 32));
+    REQ(bendbsv_wallet_atomic_subject(w2, delivered, delivered_len, alpha_raw, sizeof alpha_raw, &alpha_raw_len) == BENDBSV_OK);
+    REQ(alpha_raw_len == signed_tx_len && !memcmp(alpha_raw, signed_tx_ptr, signed_tx_len));
+    print_hex("sign_atomic", delivered, delivered_len);
+    REQ(bendbsv_wallet_signable_transaction(w2, st_signed_ptr, st_signed_len, input_beef, input_beef_len, &spv_beef,
+        delivered, sizeof delivered, &delivered_len) == BENDBSV_BAD_ARGUMENT);
 
     static uint8_t st_signed_copy[16384];
     memcpy(st_signed_copy, st_signed_ptr, st_signed_len);
-    REQ(bendbsv_wallet_sign_action(w2, st_signed_copy, st_signed_len, ref_alpha, sizeof(ref_alpha) - 1,
+    REQ(bendbsv_wallet_sign_action(w2, st_signed_copy, st_signed_len, alpha_ref, alpha_ref_len,
                                    w_sp.buf, w_sp.pos, &spv_beef,
                                    resp, sizeof resp, &resp_len) == BENDBSV_INVALID_TRANSITION);
 

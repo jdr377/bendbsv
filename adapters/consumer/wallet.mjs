@@ -30,6 +30,8 @@ const OP_WALLET_COLOR207 = 48;
 const OP_WALLET_PAGE_BEEF = 49;
 const OP_WALLET_LIST_ACTIONS = 50;
 const OP_WALLET_ATOMIC_SUBJECT = 51;
+const OP_WALLET_SIGNABLE = 52;
+const OP_WALLET_ACTION_BEEF = 53;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -674,7 +676,13 @@ export function pageBeef({ rows, beef, spv } = {}) {
     w.u8(1);
     w.u64(0n);
   }
-  const fields = [w.finish(), beef];
+  return projectPacket(OP_WALLET_PAGE_BEEF, w.finish(), beef, spv);
+}
+
+function projectPacket(op, subject, beef, spv) {
+  if (!isBytes(subject) || !subject.length || !isBytes(beef) || !beef.length || !spv) return failed(1);
+  if (subject.length > MAX_REPLY_BYTES || beef.length > MAX_RECEIPT_BYTES) return failed(17);
+  const fields = [subject, beef];
   if (spv.canonicalHeaders) {
     const entries = encodeCanonicalHeaders(spv.canonicalHeaders);
     if (!entries) return failed(1);
@@ -684,8 +692,29 @@ export function pageBeef({ rows, beef, spv } = {}) {
     if (!view) return failed(1);
     fields.push(Uint8Array.of(0, view.meta[1]), view.base, view.anchorH, view.anchorId, ...view.headers);
   }
-  const r = callWallet(OP_WALLET_PAGE_BEEF, fields);
-  return r.ok ? { status: 'ok', beef: r.payload } : r.res;
+  const r = callWallet(op, fields);
+  if (!r.ok) return r.res;
+  if (op === OP_WALLET_PAGE_BEEF) return { status: 'ok', beef: r.payload };
+  if (op === OP_WALLET_ACTION_BEEF) return { status: 'ok', tx: r.payload };
+  try {
+    const reader = new Reader(r.payload);
+    const reference = reader.blob();
+    const tx = r.payload.slice(reader.pos);
+    if (!reference.length || !tx.length) return runtimeFailed();
+    return { status: 'ok', signableTransaction: { reference, tx } };
+  } catch {
+    return runtimeFailed();
+  }
+}
+
+// Use the state from the successful create call, before another transition.
+export function signableTransaction({ state, inputBeef, spv } = {}) {
+  return projectPacket(OP_WALLET_SIGNABLE, state, inputBeef, spv);
+}
+
+// Packaging a raw transaction does not establish script validity.
+export function actionBeef({ rawTx, inputBeef, spv } = {}) {
+  return projectPacket(OP_WALLET_ACTION_BEEF, rawTx, inputBeef, spv);
 }
 
 // Extract only after independently verifying the Atomic BEEF.

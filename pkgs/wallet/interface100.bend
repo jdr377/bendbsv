@@ -25,7 +25,7 @@ import ./method_types.bend as Methods
 import ./permissions.bend as WP
 import ../protocols/permissions.bend as Perms
 import ./queries100.bend as WQ
-import ../transactions/beef_ops.bend as BeefOps
+import ./action_package100.bend as ActionPackage100
 import ./actions100.bend as Actions100
 
 # ==============================================================================
@@ -1820,7 +1820,7 @@ def exactly_one_of(+a: Bool, +b: Bool) -> Bool:
   ((a && notb(b)) || (notb(a) && b))
 
 def action_input_checked(+outpoint: String, +inputDescription: String, +us: Maybe<&2, String>, +usl: Maybe<&2, U32>, +seq: Maybe<&2, U32>) -> Bool:
-  (outpoint_in(outpoint) && action_description_ok(inputDescription) && (has_some_s(us) || has_some_u32(usl)) && unlocking_len_consistent(us, usl) && opt_hex_in(us, 0n, 1000000000n) && opt_u32_bool(usl, 0, 4294967295) && opt_u32_bool(seq, 0, 4294967295))
+  (outpoint_in(outpoint) && action_description_ok(inputDescription) && (has_some_s(us) || has_some_u32(usl)) && unlocking_len_consistent(us, usl) && opt_hex_in(us, 0n, 1000000000n) && opt_u32_bool(usl, 1, 4294967295) && opt_u32_bool(seq, 0, 4294967295))
 
 def action_input_ok(+i: CreateActionInput) -> Bool:
   match i:
@@ -2547,8 +2547,22 @@ def opt_unique_txid_list_in(+v: Maybe<&2, +List<String>>) -> Bool:
     case Some{xs}:
       unique_txid_list_in(xs)
 
+# BRC-100 line 687. The field itself is conditional, even when empty.
+def change_option_ok(held: Maybe<&2, Bool>, change: Maybe<&2, +List<String>>) -> Bool:
+  match held change:
+    case _ None{}: True{}
+    case Some{True{}} _: True{}
+    case _ _: False{}
+
+# Match Actions100.send_with_valid at the request boundary. Holding a
+# transaction and requesting publication of a nonempty batch conflict.
+def publication_options_ok(held: Maybe<&2, Bool>, batch: Maybe<&2, +List<String>>) -> Bool:
+  match held batch:
+    case Some{True{}} Some{_ <> _}: False{}
+    case _ _: True{}
+
 def action_options_checked(+signAndProcess: Maybe<&2, Bool>, +acceptDelayedBroadcast: Maybe<&2, Bool>, +trustSelf: Maybe<&2, TrustSelf>, +knownTxids: Maybe<&2, +List<String>>, +returnTXIDOnly: Maybe<&2, Bool>, +noSend: Maybe<&2, Bool>, +noSendChange: Maybe<&2, +List<String>>, +sendWith: Maybe<&2, +List<String>>, +randomizeOutputs: Maybe<&2, Bool>) -> Bool:
-  (opt_bool_ok(signAndProcess) && opt_bool_ok(acceptDelayedBroadcast) && opt_bool_ok(returnTXIDOnly) && opt_bool_ok(noSend) && opt_bool_ok(randomizeOutputs) && opt_unique_txid_list_in(sendWith) && opt_txid_list_in(knownTxids) && opt_outpoint_list_in(noSendChange))
+  (opt_bool_ok(signAndProcess) && opt_bool_ok(acceptDelayedBroadcast) && opt_bool_ok(returnTXIDOnly) && opt_bool_ok(noSend) && opt_bool_ok(randomizeOutputs) && publication_options_ok(noSend, sendWith) && change_option_ok(noSend, noSendChange) && opt_unique_txid_list_in(sendWith) && opt_txid_list_in(knownTxids) && opt_outpoint_list_in(noSendChange))
 
 # Options records re-boxed by-value for the checked chain
 
@@ -2575,7 +2589,7 @@ def validate_create_action_args(+args: CreateActionArgs) -> Result<&2, &2, Commo
 def sign_action_options_ok(+o: SignActionOptions) -> Bool:
   match o:
     case SignActionOptions{acceptDelayedBroadcast, returnTXIDOnly, noSend, sendWith}:
-      (opt_bool_ok(acceptDelayedBroadcast) && opt_bool_ok(returnTXIDOnly) && opt_bool_ok(noSend) && opt_unique_txid_list_in(sendWith))
+      (opt_bool_ok(acceptDelayedBroadcast) && opt_bool_ok(returnTXIDOnly) && opt_bool_ok(noSend) && publication_options_ok(noSend, sendWith) && opt_unique_txid_list_in(sendWith))
 
 def opt_sign_action_options_ok(+v: Maybe<&2, SignActionOptions>) -> Bool:
   match v:
@@ -3926,25 +3940,6 @@ def funding(ctx: Maybe<&2, ActionDraftContext>) -> Maybe<&2, +List<U32>>:
     case Some{SigningEvidence{bytes}}: Some{bytes}
     case _: None{}
 
-def package_selected(+id: +List<U32>, r: Result<&2, &2, BeefOps.MergeError, BeefWire.BeefV2>) -> Maybe<&2, +List<U32>>:
-  match r:
-    case Fail{_}: None{}
-    case Done{selected}: Some{AtomicBeef.atomic_serialize(id, selected)}
-
-def package_parents(+id: +List<U32>, tx: TxBytes.TransactionBytes, view: Spv.ChainView, r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> Maybe<&2, +List<U32>>:
-  match r:
-    case Fail{_}: None{}
-    case Done{BeefWire.BeefV2{bumps, records}}:
-      all = List.append(&2, BeefWire.BeefV2Record, records, [BeefWire.RawBeefV2{tx, BeefWire.NoBump{}}])
-      package_selected(id, BeefOps.extract_roots(BeefWire.BeefV2{bumps, all}, [id], [], view))
-
-def action_package(id: +List<U32>, tx: TxBytes.TransactionBytes, view: Spv.ChainView, parents: Maybe<&2, +List<U32>>) -> Maybe<&2, +List<U32>>:
-  match parents:
-    case None{}:
-      Some{AtomicBeef.atomic_serialize(id, BeefWire.BeefV2{[], [BeefWire.RawBeefV2{tx, BeefWire.NoBump{}}]})}
-    case Some{bytes}:
-      package_parents(id, tx, view, BeefWire.deserialize_v2_checked(bytes))
-
 def signed_response(create: Bool, id: String, tx: Maybe<&2, +List<U32>>) -> Response:
   match create:
     case True{}: RespCreateAction{CreateActionResult{Some{id}, tx, None{}, None{}, None{}}}
@@ -3967,7 +3962,7 @@ def signed_result(st: Actions100.WalletState, +view: Spv.ChainView, policy: SpvP
     case True{} Done{Actions100.SignOutcome{st2, Actions100.SignResult{_, id, _, _, evs}}}:
       engine_ok(st2, signed_response(create, bytes_to_hex(List.reverse(&2, U32, id)), None{}), evs)
     case False{} Done{Actions100.SignOutcome{st2, Actions100.SignResult{_, +id, tx, _, evs}}}:
-      signed_package(st, st2, evs, bytes_to_hex(List.reverse(&2, U32, id)), create, view, policy, action_package(id, tx, view, parents))
+      signed_package(st, st2, evs, bytes_to_hex(List.reverse(&2, U32, id)), create, view, policy, ActionPackage100.action_package(id, tx, view, parents))
 
 def create_only(opt: Maybe<&2, CreateActionOptions>) -> Bool:
   match opt:
@@ -4012,7 +4007,7 @@ def exec_create_action.res(st: Actions100.WalletState, +tx: TxBytes.TransactionB
     case _ Fail{_}: engine_err(st, "ERR_CREATE_ACTION", "actions100 create_action rejected the draft")
     case True{} Done{Actions100.CreateOutcome{st2, Actions100.CreateResult{ref, evs}}}:
       +encoded = Common.b64_encode(ref)
-      signable_result(st, st2, evs, encoded, base64_in(encoded, 4n, 1024n), action_package(TxBytes.txid(tx), tx, view, parents))
+      signable_result(st, st2, evs, encoded, base64_in(encoded, 4n, 1024n), ActionPackage100.action_package(TxBytes.txid(tx), tx, view, parents))
     case False{} Done{Actions100.CreateOutcome{+st2, Actions100.CreateResult{ref, _}}}:
       signed_result(st, view, policy, parents, True{}, create_only(opts), Actions100.sign_action(st2, ref, [], policy, create_opts_nosend(opts), create_opts_sendwith(opts)))
 

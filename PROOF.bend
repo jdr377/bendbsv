@@ -11406,3 +11406,15 @@ def Laws.bsv_av1e_brc42_message_guard(msg, root, peer, key, child):
 
 def Laws.bsv_av1e_brc42_message_equal(msg, peer, key):
   {==}
+
+def Laws.bsv_av1e_brc100_change_default(items):
+  {==}
+
+def Laws.bsv_av1e_brc100_change_false(items):
+  {==}
+
+def Laws.bsv_av1e_brc100_held_batch(head, tail):
+  {==}
+
+def Laws.bsv_av1e_brc100_zero_unlock_length():
+  {==}

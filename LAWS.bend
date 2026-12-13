@@ -16003,3 +16003,23 @@ law bsv_av1e_brc42_message_equal:
   for peer: +List<U32>
   for key: +List<U32>
   {MessagesReal.sign_message.child2(msg, [7], peer, key, Done{[7]}) == Fail{MessagesReal.BadIdentityKey{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}
+
+# BRC-100 line 687. Implicit noSend defaults to false, so the noSendChange field must be absent.
+law bsv_av1e_brc100_change_default:
+  for items: +List<String>
+  {Interface100.change_option_ok(None{}, Some{items}) == False{} : Bool}
+
+# BRC-100 line 687. Explicit noSend=false also excludes noSendChange, including an empty list.
+law bsv_av1e_brc100_change_false:
+  for items: +List<String>
+  {Interface100.change_option_ok(Some{False{}}, Some{items}) == False{} : Bool}
+
+# Local publication policy for BRC-100 lines 686-688 and 753-754. Reject noSend with a nonempty publication batch before either transition.
+law bsv_av1e_brc100_held_batch:
+  for head: String
+  for tail: +List<String>
+  {Interface100.publication_options_ok(Some{True{}}, Some{Con{head, tail}}) == False{} : Bool}
+
+# BRC-100 lines 669 and 700. A declared unlockingScriptLength is a PositiveInteger.
+law bsv_av1e_brc100_zero_unlock_length:
+  {Interface100.action_input_checked("abababababababababababababababababababababababababababababababab.0", "input", None{}, Some{0}, None{}) == False{} : Bool}

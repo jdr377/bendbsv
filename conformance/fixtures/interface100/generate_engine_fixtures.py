@@ -786,6 +786,37 @@ def main():
     lane("unicode-boundary", "crypto", unicode_name, policy([grant(token())]),
          "PermitAuthorized/pubkey:" + want_cp_pub, ctx)
     lane("unicode-wrong-peer", "crypto", unicode_name, policy([grant(token(cp={"$": "CpSelf"}))]), denied, ctx)
+    # BRC-100 lines 686-688 and 753-754. Exercise presence separately
+    # from emptiness. Nonempty sendWith + noSend is local wallet policy.
+    for kind in ("create", "sign"):
+        template = next(row["input"] for row in base if row["id"] == f"actions-{kind}-valid")
+        for held in (None, False, True):
+            for batch in (None, [], ["ab" * 32]):
+                for change in ((None, [], ["ab" * 32 + ".0"]) if kind == "create" else (None,)):
+                    opts = {"$": "CreateActionOptions" if kind == "create" else "SignActionOptions",
+                            "acceptDelayedBroadcast": None, "returnTXIDOnly": None,
+                            "noSend": held, "sendWith": batch}
+                    if kind == "create":
+                        opts.update(signAndProcess=None, trustSelf=None, knownTxids=None,
+                                    noSendChange=change, randomizeOutputs=None)
+                    def optional(value):
+                        return {"$": "None"} if value is None else {"$": "Some", "value": value}
+                    req = json.loads(json.dumps(template))
+                    req["args"]["options"] = optional({key: (value if key == "$" else optional(value))
+                                                       for key, value in opts.items()})
+                    invalid = (change is not None and held is not True) or (held is True and bool(batch))
+                    def mode(items):
+                        return "absent" if items is None else "one" if items else "empty"
+                    fid = f"engine-{kind}-hold-{str(held).lower()}-batch-{mode(batch)}-change-{mode(change)}"
+                    add(fid, "actions", "validate_request", req, "fail:Invalid" if invalid else "ok")
+    # BRC-100 lines 669 and 700. A declared length excludes zero.
+    for size in (0, 1, 4294967295):
+        req = json.loads(json.dumps(next(row["input"] for row in base if row["id"] == "actions-create-valid")))
+        item = req["args"]["inputs"]["value"][0]
+        item["unlockingScript"] = {"$": "None"}
+        item["unlockingScriptLength"] = {"$": "Some", "value": size}
+        add(f"engine-create-unlock-length-{size}", "actions", "validate_request", req,
+            "ok" if size else "fail:Invalid")
     merged = base + added
     fx_path.write_text("\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in merged) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(merged)} fixtures ({len(base)} baseline + {len(added)} engine) to {fx_path}")

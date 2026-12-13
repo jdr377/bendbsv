@@ -51,7 +51,9 @@ enum {
     OP_WALLET_COLOR207 = 48,
     OP_WALLET_PAGE_BEEF = 49,
     OP_WALLET_LIST_ACTIONS = 50,
-    OP_WALLET_ATOMIC_SUBJECT = 51
+    OP_WALLET_ATOMIC_SUBJECT = 51,
+    OP_WALLET_SIGNABLE = 52,
+    OP_WALLET_ACTION_BEEF = 53
 };
 
 enum {
@@ -117,7 +119,7 @@ static inline int valid_op(uint8_t op) {
 }
 
 static inline int valid_wallet_op(uint8_t op) {
-    return op >= OP_BRC43 && op <= OP_WALLET_ATOMIC_SUBJECT;
+    return op >= OP_BRC43 && op <= OP_WALLET_ACTION_BEEF;
 }
 
 static inline int domain_status(uint8_t op, uint8_t code) {
@@ -166,7 +168,7 @@ static inline int domain_status(uint8_t op, uint8_t code) {
             || (code >= BENDBSV_DUPLICATE_REFERENCE && code <= BENDBSV_BRC29_MISMATCH);
     if (op == OP_WALLET_COLOR207)
         return code == BENDBSV_PERMISSION_DENIED || code == BENDBSV_MISSING_DEPENDENCY || code == BENDBSV_INVALID_FORMAT;
-    if (op == OP_WALLET_PAGE_BEEF) return code == BENDBSV_INVALID_RECEIPT;
+    if (op == OP_WALLET_PAGE_BEEF || op == OP_WALLET_SIGNABLE || op == OP_WALLET_ACTION_BEEF) return code == BENDBSV_INVALID_RECEIPT;
     if (op == OP_WALLET_LIST_OUTPUTS || op == OP_WALLET_LIST_ACTIONS)
         return code == BENDBSV_PERMISSION_DENIED;
     return 0;

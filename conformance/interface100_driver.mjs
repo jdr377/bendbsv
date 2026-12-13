@@ -544,6 +544,15 @@ const handleActionLifecycle = (fx) => {
       trustSelf: none, knownTxids: none, returnTXIDOnly: none, noSend: none,
       noSendChange: none, sendWith: none, randomizeOutputs: none } }
     signableReference(lib.execute_engine(ctx(), deferred).response)
+    // An explicit request for only the completed TXID cannot replace the
+    // reference needed to finish a deferred transaction (line 681).
+    deferred.args.options.value.returnTXIDOnly = { $: 'Some', value: true }
+    signableReference(lib.execute_engine(ctx(), deferred).response)
+    deferred.args.options.value.signAndProcess = { $: 'Some', value: true }
+    const short = lib.execute_engine(ctx(), deferred).response
+    if (short.result?.txid.value !== ready.result.txid.value || short.result.tx.$ !== 'None' ||
+        short.result.signableTransaction.$ !== 'None' || lib.validate_response(short).$ !== 'Done')
+      throw Error('immediate TXID-only response mismatch')
   }
 
   // Step 1: createAction for draft1
@@ -567,6 +576,24 @@ const handleActionLifecycle = (fx) => {
   const outCreate2 = lib['execute_engine'](buildEngineCtx({ chain_view, pending_draft: draft2 }, outAbort.action_state), mkCreateReq())
   if (outCreate2.response.$ !== 'RespCreateAction') return `create2-${formatEngineResp(outCreate2.response)}`
 
+  // A conflicting request fails before effects and cannot consume the reference.
+  const rejected = (context, request) => {
+    const out = lib.execute_engine(context, request)
+    if (out.response.$ !== 'RespError' || uncons(out.events).length ||
+        JSON.stringify(out.action_state) !== JSON.stringify(context.action_state))
+      throw Error('invalid publication options changed wallet state')
+  }
+  const none = { $: 'None' }
+  const some = value => ({ $: 'Some', value })
+  const conflictOptions = { noSend: some(true), sendWith: some(cons(['ab'.repeat(32)])),
+    acceptDelayedBroadcast: none, returnTXIDOnly: none }
+  const invalid = mkCreateReq()
+  invalid.args.options = some({ $: 'CreateActionOptions', ...conflictOptions,
+    signAndProcess: none, knownTxids: none, trustSelf: none, noSendChange: none, randomizeOutputs: none })
+  rejected(buildEngineCtx({ chain_view, pending_draft: draft2 }, outAbort.action_state), invalid)
+  invalid.args.options.value = { ...invalid.args.options.value, noSend: none, sendWith: none, noSendChange: some(cons([])) }
+  rejected(buildEngineCtx({ chain_view, pending_draft: draft2 }, outAbort.action_state), invalid)
+
   // Step 4: sign draft2 with unlocking script (valid or tampered)
   const signReq = convert({
     $: 'ReqSignAction',
@@ -576,6 +603,9 @@ const handleActionLifecycle = (fx) => {
       reference: signableReference(outCreate2.response),
       options: { $: 'None' },
     },
+  })
+  rejected(buildEngineCtx({ chain_view, funding: input_beef_bytes }, outCreate2.action_state), {
+    ...signReq, args: { ...signReq.args, options: some({ $: 'SignActionOptions', ...conflictOptions }) },
   })
   const outSign = lib['execute_engine'](buildEngineCtx({ chain_view, funding: input_beef_bytes }, outCreate2.action_state), signReq)
   if (outSign.response.$ === 'RespSignAction') {

@@ -1,4 +1,5 @@
 import Base
+import ../../pkgs/wallet/action_package100.bend as ActionPackage100
 import ../../pkgs/transactions/atomic_beef.bend as Atomic
 import ../../pkgs/wallet/method_types.bend as Methods
 import ../../pkgs/wallet/listing100.bend as Listing100
@@ -3289,25 +3290,57 @@ def page_read(count: Maybe<&2, ReadU32>, beef: +List<U32>, view: Maybe<Spv.Chain
     case Some{ReadU32{n, rest}}: page_run(read_out_rows(U32.to_nat(n), rest), beef, view)
     case None{}: [1]
 
-def page_dense(rows: +List<U32>, beef: +List<U32>, anchor: U32, base: Maybe<U64.U64>, height: Maybe<U64.U64>, id: +List<U32>, headers: +List<+List<U32>>) -> +List<U32>:
-  match base height:
-    case Some{b} Some{h}:
-      page_read(read_u16(rows), beef, Verify.wrap_view(U32.is_eq(anchor, 1), b, h, id, headers))
+# A successful create appends its pending draft. This operation consumes
+# the exact post-create snapshot, before any subsequent wallet transition.
+def signable_packet(ref: +List<U32>, result: Maybe<&2, +List<U32>>) -> +List<U32>:
+  match result:
+    case Some{packet}: ok_bytes(app(enc_blob(ref), packet))
+    case None{}: [9]
+
+def signable_draft(rows: +List<Actions.Draft>, beef: +List<U32>, view: Spv.ChainView) -> +List<U32>:
+  match rows:
+    case Actions.Draft{ref, +tx, _, _, _, Actions.Pending{}} <> Nil{}:
+      signable_packet(ref, ActionPackage100.action_package(Tx.txid(tx), tx, view, Some{beef}))
+    case _ <> tail: signable_draft(tail, beef, view)
+    case Nil{}: [1]
+
+def signable_state(state: Maybe<&2, Actions.WalletState>, beef: +List<U32>, view: Maybe<Spv.ChainView>) -> +List<U32>:
+  match state view:
+    case Some{Actions.WalletState{drafts, _, _, _}} Some{chain}: signable_draft(drafts, beef, chain)
     case _ _: [1]
 
-def page_call(args: +List<+List<U32>>) -> +List<U32>:
+def packaged_subject(result: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, beef: +List<U32>, view: Maybe<Spv.ChainView>) -> +List<U32>:
+  match result view:
+    case Done{+tx} Some{chain}: page_result(ActionPackage100.action_package(Tx.txid(tx), tx, chain, Some{beef}))
+    case _ _: [1]
+
+def project_result(op: U32, rows: +List<U32>, beef: +List<U32>, view: Maybe<Spv.ChainView>) -> +List<U32>:
+  match op:
+    case 52: signable_state(decode_wallet_state(rows), beef, view)
+    case 53: packaged_subject(Tx.deserialize_checked(rows), beef, view)
+    case _: page_read(read_u16(rows), beef, view)
+
+def page_dense(op: U32, rows: +List<U32>, beef: +List<U32>, anchor: U32, base: Maybe<U64.U64>, height: Maybe<U64.U64>, id: +List<U32>, headers: +List<+List<U32>>) -> +List<U32>:
+  match base height:
+    case Some{b} Some{h}:
+      project_result(op, rows, beef, Verify.wrap_view(U32.is_eq(anchor, 1), b, h, id, headers))
+    case _ _: [1]
+
+def page_call(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
   match args:
     case rows <> beef <> [0, anchored] <> base <> height <> id <> headers:
-      page_dense(rows, beef, anchored, U64.from_le_bytes(base), U64.from_le_bytes(height), id, headers)
+      page_dense(op, rows, beef, anchored, U64.from_le_bytes(base), U64.from_le_bytes(height), id, headers)
     case rows <> beef <> [1] <> records:
-      page_read(read_u16(rows), beef, sparse_wallet_view(Canonical.canonical_records(records)))
+      project_result(op, rows, beef, sparse_wallet_view(Canonical.canonical_records(records)))
     case _: [1]
 
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
     case [[66, 83, 86, 51], bytes]: subject_bytes(Actions.extract_atomic_subject(Atomic.atomic_parse(bytes)))
     case [66, 83, 86, 50] <> args: op_list_actions(args)
-    case [66, 83, 86, 49] <> args: page_call(args)
+    case [66, 83, 86, 53] <> args: page_call(53, args)
+    case [66, 83, 86, 52] <> args: page_call(52, args)
+    case [66, 83, 86, 49] <> args: page_call(49, args)
     case [66, 83, 86, 48] <> args:
       color_call(args)
     case [66, 83, 86, +op] <> args:

@@ -571,6 +571,16 @@ bendbsv_status bendbsv_wallet_page_beef(const char *worker, const uint8_t *page,
     const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
     uint8_t *out, size_t cap, size_t *len);
 
+/* Pass the exact post-create state. Result is u16 LE reference length, raw reference, then partial Atomic BEEF. */
+bendbsv_status bendbsv_wallet_signable_transaction(const char *worker, const uint8_t *state, size_t state_len,
+    const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
+    uint8_t *out, size_t cap, size_t *len);
+
+/* Package a transaction with its parents. Verify the result before treating it as a signed payment. */
+bendbsv_status bendbsv_wallet_action_beef(const char *worker, const uint8_t *raw_tx, size_t raw_tx_len,
+    const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
+    uint8_t *out, size_t cap, size_t *len);
+
 bendbsv_status bendbsv_wallet_list_outputs(const char *wallet_worker,
                                            const uint8_t *query_payload, size_t query_len,
                                            uint8_t *out, size_t out_cap, size_t *out_len);
@@ -881,6 +891,16 @@ bendbsv_status bendbsv_session_wallet_internalize_action(bendbsv_session *sessio
 /* Aggregate BEEF for an authorized listOutputs page. Pass the count and
  * rows from the listOutputs response (skip its first 12 bytes). */
 bendbsv_status bendbsv_session_wallet_page_beef(bendbsv_session *session, const uint8_t *page, size_t plen,
+    const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
+    uint8_t *out, size_t cap, size_t *len);
+
+/* Pass the exact post-create state. Result is u16 LE reference length, raw reference, then partial Atomic BEEF. */
+bendbsv_status bendbsv_session_wallet_signable_transaction(bendbsv_session *session, const uint8_t *state, size_t state_len,
+    const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
+    uint8_t *out, size_t cap, size_t *len);
+
+/* Package a transaction with its parents. Verify the result before treating it as a signed payment. */
+bendbsv_status bendbsv_session_wallet_action_beef(bendbsv_session *session, const uint8_t *raw_tx, size_t raw_tx_len,
     const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
     uint8_t *out, size_t cap, size_t *len);
 

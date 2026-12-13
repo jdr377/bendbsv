@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 /**
  * Wave 2 Acceptance Harness: Headless Two-Wallet Send -> Atomic CAS Commit ->
  * Crash/Restart -> Broadcast Retry -> Recipient internalizeAction + listOutputs
@@ -249,7 +250,7 @@ class HeadlessWalletRuntime {
     this.receivePriv = receivePriv;
   }
 
-  prepareAndSignSend({ reference, recipientPub, amountSatoshis, feeSatoshis, prefix, suffix, changeScript }) {
+  prepareAndSignSend({ recipientPub, amountSatoshis, feeSatoshis, prefix, suffix, changeScript }) {
     // 1. Derive recipient BRC-29 P2PKH locking script
     const derivedPub = this.signer.deriveBrc29Pub(recipientPub, prefix, suffix);
     const derivedH160 = consumer.hash160(derivedPub);
@@ -285,7 +286,7 @@ class HeadlessWalletRuntime {
     // 4. Transition 1: wallet.createAction + atomic CAS commit
     const created = wallet.createAction({
       state: snap1.stateBytes,
-      reference,
+      reference: crypto.randomBytes(24),
       draftTx: built.rawTx,
       inputBeef: INPUT_BEEF,
       spv: SPV_BEEF,
@@ -296,10 +297,23 @@ class HeadlessWalletRuntime {
     assert.equal(created.status, 'ok');
     this.store.commitCas(snap1.version, created.nextStateBytes);
 
-    // 5. Sign input (local or isolated delegated signer — BendBSV core never sees private key)
+    // The signer receives only the public draft reply and its own source data.
+    const reply = wallet.signableTransaction({ state: created.nextStateBytes, inputBeef: INPUT_BEEF, spv: SPV_BEEF });
+    assert.equal(reply.status, 'ok');
+    const returned = structuredClone(reply.signableTransaction);
+    const partial = wallet.atomicSubject(returned.tx);
+    assert.equal(partial.status, 'ok');
+    const parentPackage = consumer.decodeAtomicBeef(returned.tx);
+    assert.equal(parentPackage.status, 'ok');
+    const prevouts = consumer.txInputOutpoints(partial.rawTx);
+    assert.equal(prevouts.status, 'ok');
+    const sources = consumer.beefSourceOutputs(parentPackage.beef, prevouts.outpoints);
+    assert.equal(sources.status, 'ok');
+    assert.equal(sources.outputs.length, 1);
+    const [source] = sources.outputs;
     const sigRes = this.signer.signInput({
-      draftTx: built.rawTx, inputIndex: 0,
-      sourceSatoshis: spendable.satoshis, sourceLockingScript: spendable.lockingScript,
+      draftTx: partial.rawTx, inputIndex: 0,
+      sourceSatoshis: source.satoshis, sourceLockingScript: source.lockingScript,
     });
     assert.equal(sigRes.status, 'ok');
 
@@ -307,18 +321,20 @@ class HeadlessWalletRuntime {
     const snap2 = this.store.load();
     const signed = wallet.signAction({
       state: snap2.stateBytes,
-      reference,
+      reference: returned.reference,
       spends: [{ inputIndex: 0, unlockingScript: sigRes.unlockingScript }],
       spv: SPV_BEEF,
     });
     assert.equal(signed.status, 'ok');
+    const packet = wallet.actionBeef({ rawTx: signed.signedTx, inputBeef: INPUT_BEEF, spv: SPV_BEEF });
+    assert.equal(packet.status, 'ok');
     const outboxEntries = signed.events
       .filter((e) => e.kind === 'broadcast')
       .map((e) => ({ kind: 'broadcast', txidHex: toHex(e.txid), txid: e.txid, signedTx: signed.signedTx }));
     assert.equal(outboxEntries.length, 1);
     this.store.commitCas(snap2.version, signed.nextStateBytes, outboxEntries);
 
-    return { txid: signed.txid, fee: signed.fee, signedTx: signed.signedTx };
+    return { txid: signed.txid, fee: signed.fee, signedTx: signed.signedTx, tx: packet.tx };
   }
 
   drainOutbox() {
@@ -388,7 +404,6 @@ function runEndToEndScenario(label, makeAliceSigner) {
   // Step 1: Alice prepares, signs, and atomically commits to CAS store
   let alice = new HeadlessWalletRuntime({ store: aliceStore, signer: makeAliceSigner(), network });
   const sendRes = alice.prepareAndSignSend({
-    reference: `send-${label}-01`,
     recipientPub: bobPub,
     amountSatoshis: 3000n,
     feeSatoshis: 1000n, // 1000 sat/KB -> deterministic positive fee (< 2000 sats)
@@ -416,7 +431,8 @@ function runEndToEndScenario(label, makeAliceSigner) {
   assert.equal(aliceRestarted.drainOutbox().length, 0);
 
   // Step 5: Package Atomic BEEF & deliver to Bob -> Bob internalizes + verifies SPV & BRC-29
-  const atomicBeef = network.packageAtomicBeef(sendRes.txid, sendRes.signedTx);
+  const atomicBeef = sendRes.tx;
+  assert.deepEqual(atomicBeef, network.packageAtomicBeef(sendRes.txid, sendRes.signedTx));
   const bob = new HeadlessWalletRuntime({ store: bobStore, signer: null, network, receivePriv: BOB_ID_PRIV });
   const internRes = bob.internalizePayment({
     atomicBeef, prefix: 'inv2026', suffix: label, senderIdentityKey: makeAliceSigner().identityPub,
@@ -560,10 +576,11 @@ assert.equal(localRun.bob.listOutputs({ permission: 'denied', basket: 'default' 
     newOutputs: [],
   });
   assert.equal(bobCreate.status, 'ok');
-  const bobAborted = wallet.abortAction(bobCreate.nextStateBytes, 'bob-abort-1');
+  const bobRef = bobCreate.nextState.drafts.at(-1).reference;
+  const bobAborted = wallet.abortAction(bobCreate.nextStateBytes, bobRef);
   assert.equal(bobAborted.status, 'ok');
   assert.equal(wallet.signAction({
-    state: bobAborted.nextStateBytes, reference: 'bob-abort-1', spends: [], spv: SPV_BEEF,
+    state: bobAborted.nextStateBytes, reference: bobRef, spends: [], spv: SPV_BEEF,
   }).status, 'released-reference');
   const bobReCreate = wallet.createAction({
     state: bobAborted.nextStateBytes, reference: 'bob-fresh-2', draftTx: draftBob.rawTx,

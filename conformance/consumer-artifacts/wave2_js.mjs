@@ -257,50 +257,68 @@ const commonCreate = {
 /* 4a. create -> dup/conflict negatives -> abort -> sign rejected */
 const cAbort = wallet.createAction({ ...commonCreate, state: initState, reference: 'ref-abort-01' });
 assert.equal(cAbort.status, 'ok');
+const abortResult = wallet.signableTransaction({ state: cAbort.nextStateBytes, inputBeef, spv: spvBeef });
+assert.equal(abortResult.status, 'ok');
+const abortDraft = abortResult.signableTransaction;
+assert.deepEqual(wallet.atomicSubject(abortDraft.tx).rawTx, draftTx);
+console.log('abort_partial', toHex(abortDraft.tx));
 console.log('create_abort_state', toHex(cAbort.nextStateBytes));
 console.log('create_abort_events', toHex(encodeEvents(cAbort.events)));
 
 assert.equal(wallet.createAction({
-  ...commonCreate, state: cAbort.nextStateBytes, reference: 'ref-abort-01',
+  ...commonCreate, state: cAbort.nextStateBytes, reference: abortDraft.reference,
 }).status, 'duplicate-reference');
 assert.equal(wallet.createAction({
   ...commonCreate, state: cAbort.nextStateBytes, reference: 'ref-conflict-02',
 }).status, 'outpoint-reserved');
 
-const ab = wallet.abortAction(cAbort.nextStateBytes, 'ref-abort-01');
+const ab = wallet.abortAction(cAbort.nextStateBytes, abortDraft.reference);
 assert.equal(ab.status, 'ok');
+assert.equal(wallet.signableTransaction({ state: ab.nextStateBytes, inputBeef, spv: spvBeef }).status, 'bad-argument');
 console.log('abort_state', toHex(ab.nextStateBytes));
 
 assert.equal(wallet.signAction({
-  state: ab.nextStateBytes, reference: 'ref-abort-01',
+  state: ab.nextStateBytes, reference: abortDraft.reference,
   spends: [{ inputIndex: 0, unlockingScript: unlockSig }], spv: spvBeef,
 }).status, 'released-reference');
 
 /* 4b. create -> tampered sig rejected -> signAction ok -> re-sign rejected */
 const cAlpha = wallet.createAction({ ...commonCreate, state: ab.nextStateBytes, reference: 'ref-alpha-01' });
 assert.equal(cAlpha.status, 'ok');
+const alphaResult = wallet.signableTransaction({ state: cAlpha.nextStateBytes, inputBeef, spv: spvBeef });
+assert.equal(alphaResult.status, 'ok');
+const alphaDraft = alphaResult.signableTransaction;
+assert.deepEqual(wallet.atomicSubject(alphaDraft.tx).rawTx, draftTx);
+console.log('alpha_partial', toHex(alphaDraft.tx));
 console.log('create_alpha_state', toHex(cAlpha.nextStateBytes));
 
 const badUnlock = unlockSig.slice(); badUnlock[7] ^= 0x01;
 assert.equal(wallet.signAction({
-  state: cAlpha.nextStateBytes, reference: 'ref-alpha-01',
+  state: cAlpha.nextStateBytes, reference: alphaDraft.reference,
   spends: [{ inputIndex: 0, unlockingScript: badUnlock }], spv: spvBeef,
 }).status, 'script-invalid');
 
 const signed = wallet.signAction({
-  state: cAlpha.nextStateBytes, reference: 'ref-alpha-01',
+  state: cAlpha.nextStateBytes, reference: alphaDraft.reference,
   spends: [{ inputIndex: 0, unlockingScript: unlockSig }], spv: spvBeef,
 });
 assert.equal(signed.status, 'ok');
+assert.equal(wallet.signableTransaction({ state: signed.nextStateBytes, inputBeef, spv: spvBeef }).status, 'bad-argument');
 assert.equal(signed.fee, 500n);
 console.log('sign_txid', toHex(signed.txid));
 console.log('sign_fee', signed.fee.toString());
 console.log('sign_tx', toHex(signed.signedTx));
 console.log('sign_state', toHex(signed.nextStateBytes));
 console.log('sign_events', toHex(encodeEvents(signed.events)));
+const delivered = wallet.actionBeef({ rawTx: signed.signedTx, inputBeef, spv: spvBeef });
+assert.equal(delivered.status, 'ok');
+assert.deepEqual(delivered.tx.slice(4, 36), signed.txid);
+assert.deepEqual(wallet.atomicSubject(delivered.tx).rawTx, signed.signedTx);
+assert.notDeepEqual(delivered.tx, alphaDraft.tx);
+console.log('sign_atomic', toHex(delivered.tx));
 
 assert.equal(wallet.signAction({
-  state: signed.nextStateBytes, reference: 'ref-alpha-01',
+  state: signed.nextStateBytes, reference: alphaDraft.reference,
   spends: [{ inputIndex: 0, unlockingScript: unlockSig }], spv: spvBeef,
 }).status, 'invalid-transition');
 

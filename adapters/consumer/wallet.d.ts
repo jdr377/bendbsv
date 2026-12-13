@@ -248,6 +248,20 @@ export declare function pageBeef(request: {
   spv: WalletSpvOptions;
 }): WalletResult<{ beef: Uint8Array }>;
 
+/** Use createAction.nextStateBytes immediately. Encode the binary reference as base64 at the application boundary. */
+export declare function signableTransaction(request: {
+  state: Uint8Array;
+  inputBeef: Uint8Array;
+  spv: WalletSpvOptions;
+}): WalletResult<{ signableTransaction: { reference: Uint8Array; tx: Uint8Array } }>;
+
+/** Construct Atomic BEEF. Verify separately before accepting a signed payment. */
+export declare function actionBeef(request: {
+  rawTx: Uint8Array;
+  inputBeef: Uint8Array;
+  spv: WalletSpvOptions;
+}): WalletResult<{ tx: Uint8Array }>;
+
 export declare function atomicSubject(atomicBeef: Uint8Array): WalletResult<{ rawTx: Uint8Array }>;
 export declare function listActions(request: {
   permission: 'authorized' | 'prompt-required' | 'denied';

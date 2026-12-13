@@ -315,7 +315,7 @@ def main():
             "brc78_encrypt", "brc78_decrypt",
             "wallet_create_action", "wallet_sign_action",
             "wallet_abort_action", "wallet_internalize_action",
-            "wallet_list_outputs", "wallet_list_actions", "wallet_atomic_subject", "wallet_page_beef", "wallet_create_action_at_heights", "wallet_internalize_action_at_heights",
+            "wallet_list_outputs", "wallet_list_actions", "wallet_atomic_subject", "wallet_page_beef", "wallet_signable_transaction", "wallet_action_beef", "wallet_create_action_at_heights", "wallet_internalize_action_at_heights",
             "wallet_observe_mined", "wallet_reconcile_chain", "wallet_balance_breakdown", "wallet_nosend", "wallet_color207",
         )
         expected_symbols = (

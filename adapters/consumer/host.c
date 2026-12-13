@@ -1643,7 +1643,7 @@ static bendbsv_status impl_wallet_internalize_action(exec_target t,
                        out, out_cap, out_len);
 }
 
-static bendbsv_status impl_wallet_page_beef(exec_target t, const uint8_t *page, size_t plen,
+static bendbsv_status impl_wallet_package(exec_target t, uint8_t op, const uint8_t *page, size_t plen,
     const uint8_t *beef, size_t blen, const bendbsv_spv_options *o, uint8_t *out, size_t cap, size_t *len) {
     if (!valid_target(t) || !page || plen < 2 || !beef || !blen || !valid_spv_opts(o) ||
         !valid_buf(out, cap) || !len) return BENDBSV_BAD_ARGUMENT;
@@ -1656,7 +1656,7 @@ static bendbsv_status impl_wallet_page_beef(exec_target t, const uint8_t *page, 
         {page, plen}, {beef, blen}, {mode, 2}, {base, 8}, {height, 8}, {o->anchor_id, 32}
     };
     for (size_t i = 0; i < o->header_count; ++i) fields[6+i] = (field){o->headers[i], 80};
-    return execute_raw(t, OP_WALLET_PAGE_BEEF, fields, 6 + o->header_count, (size_t)-1, out, cap, len);
+    return execute_raw(t, op, fields, 6 + o->header_count, (size_t)-1, out, cap, len);
 }
 
 static bendbsv_status impl_wallet_query(exec_target t, uint8_t op,
@@ -1831,7 +1831,19 @@ bendbsv_status bendbsv_wallet_internalize_action(const char *w, const uint8_t *s
 bendbsv_status bendbsv_wallet_page_beef(const char *worker, const uint8_t *page, size_t plen,
     const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
     uint8_t *out, size_t cap, size_t *len)
-{ return impl_wallet_page_beef(oneshot(worker), page, plen, beef, blen, options, out, cap, len); }
+{ return impl_wallet_package(oneshot(worker), OP_WALLET_PAGE_BEEF, page, plen, beef, blen, options, out, cap, len); }
+
+/* Pass the exact post-create state. Result is u16 LE reference length, raw reference, then partial Atomic BEEF. */
+bendbsv_status bendbsv_wallet_signable_transaction(const char *worker, const uint8_t *state, size_t state_len,
+    const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
+    uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_package(oneshot(worker), OP_WALLET_SIGNABLE, state, state_len, beef, blen, options, out, cap, len); }
+
+/* Package a transaction with its parents. Verify the result before treating it as a signed payment. */
+bendbsv_status bendbsv_wallet_action_beef(const char *worker, const uint8_t *raw_tx, size_t raw_tx_len,
+    const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
+    uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_package(oneshot(worker), OP_WALLET_ACTION_BEEF, raw_tx, raw_tx_len, beef, blen, options, out, cap, len); }
 
 bendbsv_status bendbsv_wallet_list_outputs(const char *w, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_wallet_query(oneshot(w), OP_WALLET_LIST_OUTPUTS, q, qlen, out, cap, olen); }
@@ -1998,7 +2010,19 @@ bendbsv_status bendbsv_session_wallet_internalize_action(bendbsv_session *s, con
 bendbsv_status bendbsv_session_wallet_page_beef(bendbsv_session *session, const uint8_t *page, size_t plen,
     const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
     uint8_t *out, size_t cap, size_t *len)
-{ return impl_wallet_page_beef(sess_t(session), page, plen, beef, blen, options, out, cap, len); }
+{ return impl_wallet_package(sess_t(session), OP_WALLET_PAGE_BEEF, page, plen, beef, blen, options, out, cap, len); }
+
+/* Pass the exact post-create state. Result is u16 LE reference length, raw reference, then partial Atomic BEEF. */
+bendbsv_status bendbsv_session_wallet_signable_transaction(bendbsv_session *session, const uint8_t *state, size_t state_len,
+    const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
+    uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_package(sess_t(session), OP_WALLET_SIGNABLE, state, state_len, beef, blen, options, out, cap, len); }
+
+/* Package a transaction with its parents. Verify the result before treating it as a signed payment. */
+bendbsv_status bendbsv_session_wallet_action_beef(bendbsv_session *session, const uint8_t *raw_tx, size_t raw_tx_len,
+    const uint8_t *beef, size_t blen, const bendbsv_spv_options *options,
+    uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_package(sess_t(session), OP_WALLET_ACTION_BEEF, raw_tx, raw_tx_len, beef, blen, options, out, cap, len); }
 
 bendbsv_status bendbsv_session_wallet_list_outputs(bendbsv_session *s, const uint8_t *q, size_t qlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_wallet_query(sess_t(s), OP_WALLET_LIST_OUTPUTS, q, qlen, out, cap, olen); }
