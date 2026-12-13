@@ -724,7 +724,7 @@
             }
           ],
           "assumptions": [
-            "Binds derivation-availability evidence only; the BEEF transaction payload path is BRC 62/95\u2019s evidence, not this clause\u2019s."
+            "Binds derivation-availability evidence only; the BEEF transaction payload path is BRC 62/95’s evidence, not this clause’s."
           ],
           "status": "delivered-bounded"
         }
@@ -3216,7 +3216,7 @@
           ],
           "assumptions": [
             "Atomic lanes verify subject anchoring and extraction consistency; they do NOT execute the transactions.",
-            "SPV-input completeness is the caller\u2019s assertion; that is evidence, not code, in the retained model."
+            "SPV-input completeness is the caller’s assertion; that is evidence, not code, in the retained model."
           ],
           "status": "delivered-bounded"
         }
@@ -3664,7 +3664,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3672,7 +3672,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3680,7 +3680,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3688,7 +3688,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3696,7 +3696,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -3712,7 +3712,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3720,7 +3720,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3728,7 +3728,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3736,7 +3736,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3744,7 +3744,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3752,7 +3752,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3760,7 +3760,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3768,7 +3768,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3776,7 +3776,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -3784,7 +3784,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -4018,7 +4018,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4026,7 +4026,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4034,7 +4034,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4042,7 +4042,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4050,7 +4050,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4058,7 +4058,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4066,7 +4066,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4074,7 +4074,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4082,7 +4082,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4090,7 +4090,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4098,7 +4098,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4106,7 +4106,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4114,7 +4114,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4122,7 +4122,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4130,7 +4130,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4138,7 +4138,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4306,7 +4306,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4314,7 +4314,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4322,7 +4322,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4330,7 +4330,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4338,7 +4338,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4346,7 +4346,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4354,7 +4354,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -4369,8 +4369,8 @@
               "id": "bsv_plan_wallet_brc100_engine_denied_no_effect",
               "proof_ref": "PROOF.bend",
               "scope": "validation",
-              "statement_bytes": 715,
-              "statement_sha256": "eb1c376f674a7e41f423cebf8bf68308a9cb4c8c4ffcdd28066e3c6a8f5b31d7"
+              "statement_bytes": 731,
+              "statement_sha256": "925bd491a189554ac0594d824261f6224c03e11644ed7de6381e71133dc0e04f"
             },
             {
               "type": "law",
@@ -4450,7 +4450,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -4538,7 +4538,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4546,7 +4546,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4554,7 +4554,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4562,7 +4562,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4570,7 +4570,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4578,7 +4578,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4586,7 +4586,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4594,7 +4594,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4602,7 +4602,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4610,7 +4610,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4618,7 +4618,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4626,7 +4626,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4634,7 +4634,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4642,7 +4642,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4650,7 +4650,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4658,7 +4658,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4666,7 +4666,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4674,7 +4674,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4682,7 +4682,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4690,7 +4690,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4698,7 +4698,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4706,7 +4706,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4714,7 +4714,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4722,7 +4722,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4730,7 +4730,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4738,7 +4738,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4746,7 +4746,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4754,7 +4754,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4762,7 +4762,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4770,7 +4770,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4778,7 +4778,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4786,7 +4786,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4794,7 +4794,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4802,7 +4802,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4810,7 +4810,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4818,7 +4818,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -4834,7 +4834,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4842,7 +4842,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4850,7 +4850,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4858,7 +4858,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4866,7 +4866,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4874,7 +4874,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4882,7 +4882,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4890,7 +4890,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4898,7 +4898,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4906,7 +4906,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -4914,7 +4914,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -4976,8 +4976,96 @@
               "type": "law",
               "id": "bsv_av1e_brc100_host_mismatched_reply_rejected",
               "scope": "validation",
-              "statement_sha256": "16a92e79f9b32709e951a6f2790419cd84ac17329df4955528b97aa8fc1b1e67",
-              "statement_bytes": 450,
+              "statement_sha256": "ba792cc7bf3f223a38da8a78d7b24a7082f8e30afd7ea02248fda91567f5b35a",
+              "statement_bytes": 822,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_basket_default_app_rejected",
+              "scope": "validation",
+              "statement_sha256": "4ba2c701d049560cf5bdd8a74396fb12622c4fdebc58c994024cb9b131426a9a",
+              "statement_bytes": 105,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_host_basket_default_accepted",
+              "scope": "validation",
+              "statement_sha256": "92f86c62384fb552fe48bcb1f2b17b0defee4626c9bd09c1e01e2a5deb281209",
+              "statement_bytes": 215,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_basket_admin_prefix_all_rejected",
+              "scope": "validation",
+              "statement_sha256": "5342620c6eb0a0443b45cfbbe7d26f3e66a64d09048136a3cf43413401368b57",
+              "statement_bytes": 320,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_basket_p_prefix_all_rejected",
+              "scope": "validation",
+              "statement_sha256": "c3dc76772e995e1d5785ea1d2c31322e928a6e9d1c5084cd4faa8e1183fa00d7",
+              "statement_bytes": 240,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_basket_adjacent_space_all_rejected",
+              "scope": "validation",
+              "statement_sha256": "c7bdda0bdf541f82d10fef16d4789712311035183afaaf5b85df484e6ea06ae4",
+              "statement_bytes": 332,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_satoshis_zero_rejected",
+              "scope": "validation",
+              "statement_sha256": "798ce960bca8753e638e443afd11bf70e9a5524bc90e53196239cec28959cde5",
+              "statement_bytes": 106,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_tx_output_satoshis_zero_accepted",
+              "scope": "validation",
+              "statement_sha256": "936e7dccf77cd268fd9b2a71607c7584c270bd3308beb83246d4a1d0c4e9f2fd",
+              "statement_bytes": 125,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_satoshis_max_plus1_rejected",
+              "scope": "validation",
+              "statement_sha256": "51471d939dbf2db8501c8b131d16b1eb5f6a77d1d283584b041730b1a9cbbd9a",
+              "statement_bytes": 345,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_engine_err_wallet_error_ok",
+              "scope": "validation",
+              "statement_sha256": "d9e727ca0ae0c1cfdc7a4839d33912d9f6e67174aabd2662b4c070fcd496ed6d",
+              "statement_bytes": 588,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_invalid_policy_no_state_change",
+              "scope": "validation",
+              "statement_sha256": "00c4a217ec53eb46a8b632a47ad76c936e641fa39209f1fbbe5210f313bdcfd0",
+              "statement_bytes": 1302,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc100_version_empty_vendor_all_rejected",
+              "scope": "validation",
+              "statement_sha256": "d5a882672586547ef2b16c57c104ce85fd2f8adbe9144bfd27d122cca3a0ee47",
+              "statement_bytes": 205,
               "proof_ref": "PROOF.bend"
             }
           ],
@@ -5005,7 +5093,7 @@
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "Schemes are recognized by a supplied registry supplied at the call site (BRC-123 pattern); the pinned BRC-123 \u00a74 basket registry ships as constants but is not a remote directory; scheme metadata beyond the (namespace, scheme id) pair is not verified."
+            "Schemes are recognized by a supplied registry supplied at the call site (BRC-123 pattern); the pinned BRC-123 §4 basket registry ships as constants but is not a remote directory; scheme metadata beyond the (namespace, scheme id) pair is not verified."
           ],
           "evidence": [
             {
@@ -5046,7 +5134,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             }
           ]
         }
@@ -5060,7 +5148,7 @@
       "clauses": [
         {
           "id": "cl-99-registry",
-          "clause": "Basket-scheme registry boundary: supplied (or the pinned BRC-123 \u00a74) registry is checked for scheme registration; unknown basket schemes are rejected.",
+          "clause": "Basket-scheme registry boundary: supplied (or the pinned BRC-123 §4) registry is checked for scheme registration; unknown basket schemes are rejected.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -5100,7 +5188,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             }
           ]
         }
@@ -5160,7 +5248,7 @@
       "clauses": [
         {
           "id": "cl-123-namespace",
-          "clause": "Registry namespaces (protocol, basket, label) are strictly distinct in grammar and in supplied-registry lookup; basket registry ships the BRC-123 \u00a74 rows (color, 1sat, bntft, bntnft, iptft, iptnft; app reserved).",
+          "clause": "Registry namespaces (protocol, basket, label) are strictly distinct in grammar and in supplied-registry lookup; basket registry ships the BRC-123 §4 rows (color, 1sat, bntft, bntnft, iptft, iptnft; app reserved).",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -5319,7 +5407,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -5327,7 +5415,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -5335,7 +5423,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -5343,7 +5431,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -5351,7 +5439,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -5359,7 +5447,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -5367,7 +5455,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -5415,7 +5503,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -5423,7 +5511,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -5431,7 +5519,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -5439,7 +5527,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -5447,7 +5535,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             }
           ]
         }
@@ -5577,7 +5665,7 @@
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "Base64\u2194hex translation to the BRC-100 reference is a consumer duty (ADAPTER port `reference_decode_availability()` reports Unavailable)."
+            "Base64↔hex translation to the BRC-100 reference is a consumer duty (ADAPTER port `reference_decode_availability()` reports Unavailable)."
           ],
           "evidence": [
             {
@@ -5716,7 +5804,7 @@
       "clauses": [
         {
           "id": "cl-181-pipeline",
-          "clause": "Enforcement of the ordered first-failure-wins check table over supplied data (frozen \u2192 expiry \u2192 origin binding \u2192 per-tx cap \u2192 allowlist \u2192 per-destination cap \u2192 period cap \u2192 rate limit \u2192 total budget \u2192 circuit breaker) returns verdicts ALLOW_AUTO | ESCALATE | REJECT with the normative reason prefixes verbatim. All magnitudes are U64.",
+          "clause": "Enforcement of the ordered first-failure-wins check table over supplied data (frozen → expiry → origin binding → per-tx cap → allowlist → per-destination cap → period cap → rate limit → total budget → circuit breaker) returns verdicts ALLOW_AUTO | ESCALATE | REJECT with the normative reason prefixes verbatim. All magnitudes are U64.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -6012,7 +6100,7 @@
       ]
     },
     "159": {
-      "title": "1Sat Ordinals \u2014 Single-Satoshi Tokens and Origin Tracking",
+      "title": "1Sat Ordinals — Single-Satoshi Tokens and Origin Tracking",
       "delivered_by": [
         "bsv-plan-cat-ordinal-provenance",
         "bsv-plan-ordinals-inscriptions-real"
@@ -6154,7 +6242,7 @@
       ]
     },
     "160": {
-      "title": "1Sat Ordinals \u2014 Inscription Envelopes",
+      "title": "1Sat Ordinals — Inscription Envelopes",
       "delivered_by": [
         "bsv-plan-cat-inscriptions",
         "bsv-plan-ordinals-inscriptions-real"
@@ -6554,7 +6642,7 @@
       ]
     },
     "176": {
-      "title": "BSV-21 \u2014 Validity Proofs",
+      "title": "BSV-21 — Validity Proofs",
       "delivered_by": [
         "bsv-plan-cat-bsv21",
         "bsv-plan-bsv21-validity"
@@ -6749,7 +6837,7 @@
       "clauses": [
         {
           "id": "cl-251-bnt",
-          "clause": "BNT asset id = HASH160(txid \u2016 index); id bytes pinned by constants; assets are held by outputs (deploy, authority, capped, held); BNT `<holder> OP_CHECKSIG` exactly; IPT variants (one-key/shared m-of-n/release branches with disjointness) are structurally checked; claims ascend and unknown bits are rejected.",
+          "clause": "BNT asset id = HASH160(txid ‖ index); id bytes pinned by constants; assets are held by outputs (deploy, authority, capped, held); BNT `<holder> OP_CHECKSIG` exactly; IPT variants (one-key/shared m-of-n/release branches with disjointness) are structurally checked; claims ascend and unknown bits are rejected.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -6841,7 +6929,7 @@
       "clauses": [
         {
           "id": "cl-253-ipt",
-          "clause": "IPT output forms: one-key/shared m-of-n (1\u2264m\u2264n\u22645, 2m>n)/either release branches (secret \u222a disjoint-from-issuer keyset); issuer continuation not enforced on this boundary; the deploy order=A6 constraint recorded not enforced.",
+          "clause": "IPT output forms: one-key/shared m-of-n (1≤m≤n≤5, 2m>n)/either release branches (secret ∪ disjoint-from-issuer keyset); issuer continuation not enforced on this boundary; the deploy order=A6 constraint recorded not enforced.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -7123,7 +7211,7 @@
       "clauses": [
         {
           "id": "cl-38-export-header",
-          "clause": "BRC-38 \u00a74 checks the export version, BRC number and title; \u00a75.1 checks timestamp form and component ranges.",
+          "clause": "BRC-38 §4 checks the export version, BRC number and title; §5.1 checks timestamp form and component ranges.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -7177,7 +7265,7 @@
       "clauses": [
         {
           "id": "cl-39-envelope",
-          "clause": "BRC-39 \u00a7\u00a75\u20136 and \u00a7\u00a711\u201311.1 validate the file header, encoded KDF bounds and payload framing.",
+          "clause": "BRC-39 §§5–6 and §§11–11.1 validate the file header, encoded KDF bounds and payload framing.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -7231,7 +7319,7 @@
         },
         {
           "id": "cl-39-authenticated-opening",
-          "clause": "BRC-39 \u00a7\u00a74.4, 8 and 11 verify AES-256-GCM under the supplied derived key. The two \u00a714 published files open, and a changed authentication tag fails.",
+          "clause": "BRC-39 §§4.4, 8 and 11 verify AES-256-GCM under the supplied derived key. The two §14 published files open, and a changed authentication tag fails.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -8074,7 +8162,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -8891,7 +8979,7 @@
         },
         {
           "id": "cl-194-ordering-repair",
-          "clause": "BRC-194 \u00a73/\u00a76 ordering repair: recipients and anchors are ordered by unsigned bytewise lexicographic comparison read from the FIRST differing byte; length decides only when one list is an equal prefix; duplicates stay strictly rejected",
+          "clause": "BRC-194 §3/§6 ordering repair: recipients and anchors are ordered by unsigned bytewise lexicographic comparison read from the FIRST differing byte; length decides only when one list is an equal prefix; duplicates stay strictly rejected",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -9155,7 +9243,7 @@
       "clauses": [
         {
           "id": "cl-221-group-membership",
-          "clause": "BRC-221 \u00a74.2: candidates re-sorted by (opaque group_key, canonical outpoint bytes); equal keys fold together; finished groups sorted ascending by group sort key (least member ser); published six-candidate vector and permutations pinned",
+          "clause": "BRC-221 §4.2: candidates re-sorted by (opaque group_key, canonical outpoint bytes); equal keys fold together; finished groups sorted ascending by group sort key (least member ser); published six-candidate vector and permutations pinned",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -9209,7 +9297,7 @@
         },
         {
           "id": "cl-221-stream",
-          "clause": "BRC-221 \u00a74.3: HMAC-SHA256 counter stream with DST_stream; seamless block joins; position checked tracked; counter wrap typed; \u00a74.4 seed key K = Hmac(w, DST_seed||B); fixed-width modulo draw lanes pinned",
+          "clause": "BRC-221 §4.3: HMAC-SHA256 counter stream with DST_stream; seamless block joins; position checked tracked; counter wrap typed; §4.4 seed key K = Hmac(w, DST_seed||B); fixed-width modulo draw lanes pinned",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -9363,7 +9451,7 @@
         },
         {
           "id": "cl-221-bounded-selection",
-          "clause": "BRC-221 \u00a7\u00a74.5\u20134.6 bounded group selection and keyed tie-break match the pinned target cases.",
+          "clause": "BRC-221 §§4.5–4.6 bounded group selection and keyed tie-break match the pinned target cases.",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -9567,7 +9655,7 @@
       "clauses": [
         {
           "id": "cl-229-grammar",
-          "clause": "p ecpm request grammar: BRC-100 getPublicKey only; operation apply/remove; pointHex is 33-byte SEC-1 compressed (02/03 prefix, x-coordinate strictly less than the secp256k1 field prime \u2014 checked before any reducing parser); logical-protocol-ID grammar; identityKey:true prohibited; forSelf MUST be absent/false",
+          "clause": "p ecpm request grammar: BRC-100 getPublicKey only; operation apply/remove; pointHex is 33-byte SEC-1 compressed (02/03 prefix, x-coordinate strictly less than the secp256k1 field prime — checked before any reducing parser); logical-protocol-ID grammar; identityKey:true prohibited; forSelf MUST be absent/false",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -9958,7 +10046,7 @@
           "status": "delivered-bounded",
           "assumptions": [
             "Permission middleware ordering (parent before call, consent-before-derive) is ADAPTER; this boundary is the namespace gate, not the whole permission system.",
-            "Generic grants/privileged access/auxiliary methods must not bypass this gate: gating is ADAPTER (BRC-43 duty); no enforcement provenance is silently absent \u2014 the gate itself is enforced here."
+            "Generic grants/privileged access/auxiliary methods must not bypass this gate: gating is ADAPTER (BRC-43 duty); no enforcement provenance is silently absent — the gate itself is enforced here."
           ],
           "evidence": [
             {
@@ -10047,7 +10135,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -10055,7 +10143,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -10063,7 +10151,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -10071,7 +10159,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -10079,7 +10167,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -10087,7 +10175,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -10095,7 +10183,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -10103,7 +10191,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -10299,7 +10387,7 @@
           "status": "delivered-bounded",
           "assumptions": [
             "Destination resolution remains an adapter; the URI is the portable claim, not the wallet payment. No whole-standard claim is made here.",
-            "Distinct byte 0 sats is unspecified per the spec \u2014 pinned as `ok:unspecified`."
+            "Distinct byte 0 sats is unspecified per the spec — pinned as `ok:unspecified`."
           ],
           "evidence": [
             {
@@ -10354,7 +10442,7 @@
       "clauses": [
         {
           "id": "cl-235-profile-records",
-          "clause": "BRC-235 profile certificates: \u00a74 handle syntax; \u00a75 profile certificate enforced field-wise (type, subject == certifier, zero revocation outpoint, canonical base64 serial, `handle@domain paymail`, RFC 3339 issuedAt); supplied-record decision is delivered; destination resolution adapter typed unavailable",
+          "clause": "BRC-235 profile certificates: §4 handle syntax; §5 profile certificate enforced field-wise (type, subject == certifier, zero revocation outpoint, canonical base64 serial, `handle@domain paymail`, RFC 3339 issuedAt); supplied-record decision is delivered; destination resolution adapter typed unavailable",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -10417,7 +10505,7 @@
       "clauses": [
         {
           "id": "cl-027-payment-terms",
-          "clause": "BRC-27 payment terms: `bitcoin-sv` network, version string, paymentUrl HTTPS-only policy, memo constraint, \u22651 payment mode; hybrid modes accepted",
+          "clause": "BRC-27 payment terms: `bitcoin-sv` network, version string, paymentUrl HTTPS-only policy, memo constraint, ≥1 payment mode; hybrid modes accepted",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -13180,7 +13268,7 @@
       "clauses": [
         {
           "id": "cl-141-part",
-          "clause": "BRC-141 \u00a7\u00a72\u20137 packet layout, format and length validation, plus systematic Vector B serialization.",
+          "clause": "BRC-141 §§2–7 packet layout, format and length validation, plus systematic Vector B serialization.",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -13884,7 +13972,7 @@
       ]
     },
     "174": {
-      "title": "Consensus-Unique Name Tokens \u2014 Identity Binding and Verified Resolution",
+      "title": "Consensus-Unique Name Tokens — Identity Binding and Verified Resolution",
       "delivered_by": [
         "bsv-plan-cat-names"
       ],
@@ -14111,7 +14199,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -14119,7 +14207,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -14127,7 +14215,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -14175,7 +14263,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -14183,7 +14271,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -14191,7 +14279,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -14199,7 +14287,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -14207,7 +14295,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "fixture",
@@ -14215,7 +14303,7 @@
               "file": "conformance/fixtures/interface100/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "fe15ab504cf1c4cc1b51cfb68a93044d8b4d0cca8065b6c4462634c79e47e7c6"
+              "file_sha256": "72da574fd84ce41653083bd29dc3f4770850159a95e7aa738f1655aa8366eb70"
             },
             {
               "type": "law",
@@ -16713,7 +16801,7 @@
       ]
     },
     "170": {
-      "title": "Locked Content Header (LCH) \u2014 Licensed, Micropayment-Enabled Content",
+      "title": "Locked Content Header (LCH) — Licensed, Micropayment-Enabled Content",
       "delivered_by": [
         "bsv-plan-cat-licensed-content",
         "bsv-plan-protocol-content-evidence"
@@ -16862,7 +16950,7 @@
       ]
     },
     "173": {
-      "title": "Bitcoin Script to and from Bitcoin BASIC \u2014 a compiler and a decompiler",
+      "title": "Bitcoin Script to and from Bitcoin BASIC — a compiler and a decompiler",
       "delivered_by": [
         "bsv-plan-cat-basic",
         "bsv-plan-protocol-p2p-wire"
@@ -17711,7 +17799,7 @@
       ]
     },
     "220": {
-      "title": "NotaryHash \u2014 Privacy-Preserving Signed-Hash Notarization with SPV-Verifiable Certificates",
+      "title": "NotaryHash — Privacy-Preserving Signed-Hash Notarization with SPV-Verifiable Certificates",
       "delivered_by": [
         "bsv-plan-cat-documents",
         "bsv-plan-proto-state-docs-compute-real"
@@ -17837,7 +17925,7 @@
       ]
     },
     "224": {
-      "title": "Block Media Format (BMF) \u2014 Composable On-Chain Audio/Video",
+      "title": "Block Media Format (BMF) — Composable On-Chain Audio/Video",
       "delivered_by": [
         "bsv-plan-cat-media",
         "bsv-plan-protocol-p2p-wire"

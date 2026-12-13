@@ -292,10 +292,10 @@ def main():
     add("engine-brc43-trailing-protocol-reject", "crypto", "validate_request", mk_enc_val(wp(2, "my protocol")), "fail:Invalid")
     add("engine-brc43-double-space-reject", "crypto", "validate_request", mk_enc_val(wp(2, "bad  name")), "fail:Invalid")
 
-    # 3. Trimmed multibyte UTF-8 identifiers without control characters
-    add("engine-utf8-multibyte-basket-valid", "outputs", "validate_request", list_out_req("café-日本語", ["タグ-🚀"]), "ok")
-    add("engine-utf8-untrimmed-leading-reject", "outputs", "validate_request", list_out_req(" café"), "fail:Invalid")
-    add("engine-utf8-untrimmed-trailing-reject", "outputs", "validate_request", list_out_req("café "), "fail:Invalid")
+    # 3. Trimmed multibyte UTF-8 tags vs strict BRC-100 ASCII application basket
+    add("engine-utf8-multibyte-basket-valid", "outputs", "validate_request", list_out_req("valid savings", ["タグ-🚀"]), "ok")
+    add("engine-utf8-untrimmed-leading-reject", "outputs", "validate_request", list_out_req(" savings"), "fail:Invalid")
+    add("engine-utf8-untrimmed-trailing-reject", "outputs", "validate_request", list_out_req("savings "), "fail:Invalid")
     add("engine-utf8-control-c0-reject", "outputs", "validate_request", list_out_req("bad\nname"), "fail:Invalid")
     add("engine-utf8-control-c1-reject", "outputs", "validate_request", list_out_req("bad\u0085name"), "fail:Invalid")
 
@@ -850,13 +850,16 @@ def main():
     create_ctx = {"chain_view": chain_view, "pending_draft": d1}
     lane("create-output-ungranted-basket", "actions", create_with_basket("vault"), policy([spend_grant]), prompt, create_ctx)
     lane("create-output-admin-basket-denied", "actions", create_with_basket("admin protocol-permission"),
-         policy([spend_grant, grant({"$": "BasketToken", "basket": list(b"admin protocol-permission")})]), denied, create_ctx)
+         policy([spend_grant, grant({"$": "BasketToken", "basket": list(b"admin protocol-permission")})]),
+         "PermitDenied/error:ERR_INVALID_ARGS", create_ctx)
     lane("create-output-default-basket-denied", "actions", create_with_basket("default"),
-         policy([spend_grant, grant({"$": "BasketToken", "basket": list(b"default")})]), denied, create_ctx)
+         policy([spend_grant, grant({"$": "BasketToken", "basket": list(b"default")})]),
+         "PermitDenied/error:ERR_INVALID_ARGS", create_ctx)
     lane("create-output-granted-basket", "actions", create_with_basket("vault"),
          policy([spend_grant, vault_grant]), "PermitAuthorized/create-ok", create_ctx)
     lane("list-outputs-default-denied", "outputs", list_out_req("default"),
-         policy([grant({"$": "BasketToken", "basket": list(b"default")})]), denied, {"output_rows": mixed_rows})
+         policy([grant({"$": "BasketToken", "basket": list(b"default")})]),
+         "PermitDenied/error:ERR_INVALID_ARGS", {"output_rows": mixed_rows})
     p_proto_req = json.loads(json.dumps(zero))
     p_proto_req["args"]["protocolID"]["value"] = wp(0, "p demo bar")
     lane("p-protocol-rejected-before-dispatch", "crypto", p_proto_req,
@@ -1049,6 +1052,183 @@ def main():
     host_lane("privileged-wrong-origin-denied", "crypto", priv_chat_req,
               policy([grant(token(2, peer, "secure chat"), list(b"other.example"))]),
               {"privileged_priv_hex": be32(sec_priv).hex()}, "PermitDenied/error:ERR_PERMISSION_DENIED", brc44_ctx)
+
+    # ------------------------------------------------------------------
+    # BRC-100 basket, amount, error, and version boundary matrix (bsv-av1e.24)
+    # ------------------------------------------------------------------
+    # 1. Application basket rules: reserved names, prefixes, suffix, adjacent
+    #    spaces, charset, and 4/5/300/301/400/401 unit boundaries.
+    for tag, bname, want in [
+        ("default-reject", "default", "fail:Invalid"),
+        ("default-upper-reject", "DEFAULT", "fail:Invalid"),
+        ("admin-exact-reject", "admin", "fail:Invalid"),
+        ("admin-prefix-reject", "admin tools", "fail:Invalid"),
+        ("p-prefix-reject", "p color asset", "fail:Invalid"),
+        ("suffix-basket-reject", "valid basket", "fail:Invalid"),
+        ("adjacent-spaces-reject", "my  savings", "fail:Invalid"),
+        ("uppercase-reject", "MySavings", "fail:Invalid"),
+        ("punct-reject", "my-savings", "fail:Invalid"),
+        ("utf8-nonascii-reject", "café-日本語", "fail:Invalid"),
+        ("len-4-reject", "abcd", "fail:Invalid"),
+        ("len-5-ok", "abcde", "ok"),
+        ("len-300-ok", "a" * 300, "ok"),
+        ("len-301-reject", "a" * 301, "fail:Invalid"),
+        ("len-400-reject", "a" * 400, "fail:Invalid"),
+        ("len-401-reject", "a" * 401, "fail:Invalid"),
+    ]:
+        add(f"engine-brc100-basket-{tag}", "outputs", "validate_request", list_out_req(bname), want)
+
+    # Explicit scope separation: prose 5..400, BRC-46 1..300 UTF-8, BRC-99 p-scheme,
+    # and host-internal stored baskets (default / change / admin).
+    for tag, fn, bname, want in [
+        ("prose-4", "brc100_prose_basket_in", "abcd", "false"),
+        ("prose-5", "brc100_prose_basket_in", "abcde", "true"),
+        ("prose-300", "brc100_prose_basket_in", "a" * 300, "true"),
+        ("prose-301", "brc100_prose_basket_in", "a" * 301, "true"),
+        ("prose-400", "brc100_prose_basket_in", "a" * 400, "true"),
+        ("prose-401", "brc100_prose_basket_in", "a" * 401, "false"),
+        ("brc46-short-ok", "brc46_basket_in", "x", "true"),
+        ("brc46-utf8-ok", "brc46_basket_in", "café-日本語", "true"),
+        ("brc46-default-reject", "brc46_basket_in", "default", "false"),
+        ("brc46-admin-reject", "brc46_basket_in", "admin tools", "false"),
+        ("brc46-p-reject", "brc46_basket_in", "p color asset", "false"),
+        ("brc46-300-ok", "brc46_basket_in", "a" * 300, "true"),
+        ("brc46-301-reject", "brc46_basket_in", "a" * 301, "false"),
+        ("brc99-scheme-ok", "brc99_scheme_basket_in", "p color asset", "true"),
+        ("brc99-missing-rest", "brc99_scheme_basket_in", "p color", "false"),
+        ("brc99-empty-scheme", "brc99_scheme_basket_in", "p  asset", "false"),
+        ("brc99-plain-reject", "brc99_scheme_basket_in", "savings", "false"),
+        ("host-default-ok", "host_basket_in", "default", "true"),
+        ("host-change-ok", "host_basket_in", "change", "true"),
+        ("host-admin-ok", "host_basket_in", "admin protocol-permission", "true"),
+    ]:
+        add(f"engine-brc100-scope-{tag}", "outputs", "basket_scope", {"fn": fn, "basket": bname}, want)
+
+    # Host-internal basket names remain valid in WalletActionOutput responses
+    host_action_resp = {
+        "$": "RespListActions",
+        "result": {
+            "$": "ListActionsResult",
+            "totalActions": 1,
+            "actions": [{
+                "$": "WalletAction",
+                "txid": "ab" * 32,
+                "satoshis": {"$": "U64", "lo": 1000, "hi": 0},
+                "status": {"$": "ActionCompleted"},
+                "isOutgoing": True,
+                "description": "host internal basket action",
+                "labels": {"$": "None"},
+                "version": 1,
+                "lockTime": 0,
+                "inputs": {"$": "None"},
+                "outputs": {"$": "Some", "value": [{
+                    "$": "WalletActionOutput",
+                    "satoshis": {"$": "U64", "lo": 500, "hi": 0},
+                    "lockingScript": {"$": "None"},
+                    "spendable": True,
+                    "customInstructions": {"$": "None"},
+                    "tags": [],
+                    "outputIndex": 0,
+                    "outputDescription": "internal wallet change",
+                    "basket": "default",
+                }]},
+            }],
+        },
+    }
+    add("engine-brc100-host-default-response-ok", "actions", "validate_response", host_action_resp, "ok")
+
+    # 2. Satoshi boundaries: 0 vs 1 vs max (2.1e15) vs max+1 across BRC-100
+    #    SatoshiValue and permissive tx_output_satoshis_in.
+    u64_zero = {"$": "U64", "lo": 0, "hi": 0}
+    u64_one = {"$": "U64", "lo": 1, "hi": 0}
+    u64_max = {"$": "U64", "lo": 1510424576, "hi": 488944}
+    u64_max_plus1 = {"$": "U64", "lo": 1510424577, "hi": 488944}
+    for tag, fn, val, want in [
+        ("sats-zero-reject", "satoshis_in", u64_zero, "false"),
+        ("sats-one-ok", "satoshis_in", u64_one, "true"),
+        ("sats-max-ok", "satoshis_in", u64_max, "true"),
+        ("sats-max-plus1-reject", "satoshis_in", u64_max_plus1, "false"),
+        ("txout-zero-ok", "tx_output_satoshis_in", u64_zero, "true"),
+        ("txout-max-ok", "tx_output_satoshis_in", u64_max, "true"),
+        ("txout-max-plus1-reject", "tx_output_satoshis_in", u64_max_plus1, "false"),
+    ]:
+        add(f"engine-brc100-{tag}", "outputs", "satoshi_scope", {"fn": fn, "value": val}, want)
+
+    def create_with_sats(val, ver=1):
+        return {
+            "$": "ReqCreateAction",
+            "args": {
+                "$": "CreateActionArgs",
+                "description": "create action amount boundary test",
+                "inputBEEF": {"$": "None"},
+                "inputs": {"$": "None"},
+                "outputs": {"$": "Some", "value": [{
+                    "$": "CreateActionOutput",
+                    "lockingScript": p2pkh_lock(sec(bob_priv)).hex(),
+                    "satoshis": val,
+                    "outputDescription": "boundary satoshis output",
+                    "basket": {"$": "None"},
+                    "customInstructions": {"$": "None"},
+                    "tags": {"$": "None"},
+                }]},
+                "lockTime": {"$": "None"},
+                "version": {"$": "Some", "value": ver},
+                "labels": {"$": "None"},
+                "options": {"$": "None"},
+            },
+        }
+
+    add("engine-brc100-create-satoshis-zero-reject", "actions", "validate_request", create_with_sats(u64_zero), "fail:Invalid")
+    add("engine-brc100-create-satoshis-one-ok", "actions", "validate_request", create_with_sats(u64_one), "ok")
+    add("engine-brc100-create-satoshis-max-ok", "actions", "validate_request", create_with_sats(u64_max), "ok")
+    add("engine-brc100-create-satoshis-max-plus1-reject", "actions", "validate_request", create_with_sats(u64_max_plus1), "fail:Invalid")
+    add("engine-brc100-create-version-zero-ok", "actions", "validate_request", create_with_sats(u64_one, 0), "ok")
+    add("engine-brc100-create-version-u32max-ok", "actions", "validate_request", create_with_sats(u64_one, 4294967295), "ok")
+    # Zero-sat output rejected with zero state/ledger mutation and zero events
+    lane("create-satoshis-zero-no-state-change", "actions", create_with_sats(u64_zero),
+         policy([spend_grant]), "PermitDenied/error:ERR_INVALID_ARGS", create_ctx)
+    # 301-char basket rejected with zero state/ledger mutation and zero events
+    lane("list-outputs-301-no-state-change", "outputs", list_out_req("a" * 301),
+         policy([grant({"$": "BasketToken", "basket": list(b"a" * 301)})]),
+         "PermitDenied/error:ERR_INVALID_ARGS", {"output_rows": mixed_rows})
+
+    # 3. WalletError response boundaries (status, code 10..40, desc 20..200)
+    def resp_err(status, code, desc):
+        return {"$": "RespError", "error": {"$": "WalletError", "status": status, "code": code, "description": desc, "context": {"$": "None"}}}
+
+    for tag, err_resp, want in [
+        ("bad-status-reject", resp_err("failed", "ERR_VALID_CODE", "description with twenty chars"), "fail:Invalid"),
+        ("code-9-reject", resp_err("error", "ERR_SHORT", "description with twenty chars"), "fail:Invalid"),
+        ("code-10-ok", resp_err("error", "ERR_TEN_CH", "description with twenty chars"), "ok"),
+        ("code-40-ok", resp_err("error", "E" * 40, "description with twenty chars"), "ok"),
+        ("code-41-reject", resp_err("error", "E" * 41, "description with twenty chars"), "fail:Invalid"),
+        ("desc-18-reject", resp_err("error", "ERR_PERMISSION_DENIED", "permission refused"), "fail:Invalid"),
+        ("desc-19-reject", resp_err("error", "ERR_PERMISSION_DENIED", "d" * 19), "fail:Invalid"),
+        ("desc-20-ok", resp_err("error", "ERR_PERMISSION_DENIED", "d" * 20), "ok"),
+        ("desc-200-ok", resp_err("error", "ERR_PERMISSION_DENIED", "d" * 200), "ok"),
+        ("desc-201-reject", resp_err("error", "ERR_PERMISSION_DENIED", "d" * 201), "fail:Invalid"),
+    ]:
+        add(f"engine-brc100-error-{tag}", "status", "validate_response", err_resp, want)
+
+    # Host returning an invalid 18-byte RespError is rejected as ERR_HOST_RESPONSE (valid >= 20 bytes)
+    host_lane("host-short-error-rejected", "status", {"$": "ReqGetHeight"}, policy([]),
+              {"host_reply": resp_err("error", "ERR_PERMISSION_DENIED", "permission refused")},
+              "PermitAuthorized/error:ERR_HOST_RESPONSE", {"perm": "authorized"})
+
+    # 4. VersionString7To30Characters boundaries (6/7/30/31, empty vendor, multi-hyphen, space)
+    for tag, ver, want in [
+        ("len-6-reject", "a-1.2.", "fail:Invalid"),
+        ("len-7-ok", "a-1.2.3", "ok"),
+        ("empty-vendor-reject", "-10.2.3", "fail:Invalid"),
+        ("double-dash-reject", "a--1.2.3", "fail:Invalid"),
+        ("space-reject", "BendBSV-Native 0.1.0", "fail:Invalid"),
+        ("bendbsv-ext-ok", "bendbsv-0.1.0", "ok"),
+        ("bendbsv-native-ok", "bendbsv-native-0.1.0", "ok"),
+        ("len-30-ok", ("a" * 24) + "-1.2.3", "ok"),
+        ("len-31-reject", ("a" * 25) + "-1.2.3", "fail:Invalid"),
+    ]:
+        add(f"engine-brc100-version-{tag}", "status", "validate_response",
+            {"$": "RespGetVersion", "result": {"$": "GetVersionResult", "version": ver}}, want)
 
     merged = base + added
     fx_path.write_text("\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in merged) + "\n", encoding="utf-8", newline="\n")

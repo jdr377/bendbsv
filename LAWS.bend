@@ -15803,7 +15803,7 @@ law bsv_plan_wallet_brc100_engine_denied_no_effect:
   for +reason: String
   for +req: Interface100.Request
   {Interface100.execute_engine.dispatch(Interface100.WalletEngineContext{priv, iv, st, view, policy, pd, orows, arows, WP.PermitDenied{reason}}, req)
-    == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_PERMISSION_DENIED", "permission refused", None{}}}, Nil{}} : Interface100.EngineOutcome}
+    == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_PERMISSION_DENIED", "wallet permission denied by policy", None{}}}, Nil{}} : Interface100.EngineOutcome}
 
 law bsv_plan_cat_wallet_assets_209_at_limit:
   {WA.charge_width(WA.profile_209_instruction_limit(), 16777216) == Some{0} : Maybe<&2, U32>}
@@ -16473,3 +16473,85 @@ law bsv_av1e_brc100_host_mismatched_reply_rejected:
   for +resp: Interface100.Response
   for +st: Actions100.WalletState
   {Interface100.host_reply_checked(valid, False{}, resp, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_HOST_RESPONSE", "wallet host returned invalid or mismatched response", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+# ==============================================================================
+# BRC-100 basket, amount, error, and version boundary laws (bsv-av1e.24)
+# ==============================================================================
+
+# BRC-100 line 372: application basket_in rejects "default" while host_basket_in
+# preserves host-internal default baskets separately.
+law bsv_av1e_brc100_basket_default_app_rejected:
+  {Interface100.basket_in("default") == False{} : Bool}
+
+law bsv_av1e_brc100_host_basket_default_accepted:
+  {Interface100.host_basket_in("default") == True{} : Bool}
+
+# BRC-100 line 371: every basket name starting with "admin" is flagged reserved
+# regardless of suffix.
+law bsv_av1e_brc100_basket_admin_prefix_all_rejected:
+  for +tail: String
+  {Interface100.basket_is_admin(SCon{Chr{97}, SCon{Chr{100}, SCon{Chr{109}, SCon{Chr{105}, SCon{Chr{110}, tail}}}}}) == True{} : Bool}
+
+# BRC-100 line 373 / BRC-99: every basket name starting with "p " is flagged
+# reserved regardless of suffix.
+law bsv_av1e_brc100_basket_p_prefix_all_rejected:
+  for +tail: String
+  {Interface100.basket_p_prefixed(SCon{Chr{112}, SCon{Chr{32}, tail}}) == True{} : Bool}
+
+# BRC-100 line 370: consecutive spaces poison basket_chars_go for every suffix.
+law bsv_av1e_brc100_basket_adjacent_space_all_rejected:
+  for +tail: String
+  {Interface100.basket_chars_go(SCon{Chr{32}, tail}, Interface100.BcsSpace{}) == False{} : Bool}
+
+# BRC-100 lines 461-469: SatoshiValue rejects 0 while permissive raw consensus
+# tx_output_satoshis_in admits 0 separately; max+1 (2100000000000001) rejects.
+law bsv_av1e_brc100_satoshis_zero_rejected:
+  {Interface100.satoshis_in(U64.U64{0, 0}) == False{} : Bool}
+
+law bsv_av1e_brc100_tx_output_satoshis_zero_accepted:
+  {Interface100.tx_output_satoshis_in(U64.U64{0, 0}) == True{} : Bool}
+
+law bsv_av1e_brc100_satoshis_max_plus1_rejected:
+  {Interface100.satoshis_in(U64.U64{1510424577, 488944}) == False{} : Bool}
+
+# BRC-100 lines 303-310 & 636-649: every WalletError emitted via engine_err
+# normalization satisfies wallet_error_ok (status="error", code 10..40, desc 20..200)
+# for every caller-supplied code and description string.
+law bsv_av1e_brc100_engine_err_wallet_error_ok:
+  for +code: String
+  for +desc: String
+  for +ok_c: Bool
+  for +ok_d: Bool
+  for +hc: {Interface100.str_len_in(code, 10n, 40n) == ok_c : Bool}
+  for +hd: {Interface100.str_len_in(desc, 20n, 200n) == ok_d : Bool}
+  {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == True{} : Bool}
+
+# BRC-100 validation failure safety: any failed request validation under
+# execute_with_host preserves wallet state and spent ledger with zero events.
+law bsv_av1e_brc100_invalid_policy_no_state_change:
+  for +diag: Common.Diagnostic
+  for +priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  for +view: Spv.ChainView
+  for +spv: SpvPackage.PackagePolicy
+  for +draft: Maybe<&2, Interface100.ActionDraftContext>
+  for +outs: +List<WQ.OutputRow>
+  for +acts: +List<WQ.ActionRow>
+  for +perm: WP.WalletDecision
+  for +req: Interface100.Request
+  for +orig: +List<U32>
+  for +grants: +List<WP.WalletGrant>
+  for +evs: +List<WP.ApprovalEvent>
+  for +now: Nat
+  for +reg: +List<Modulos.RegistryEntry>
+  for +ledger: +List<WP.OriginatorSpend>
+  for +ids: +List<Perms.ProtocolId>
+  for +host: Interface100.HostAdapter
+  {Interface100.policy_validated_with_host(Fail{diag}, Interface100.WalletEngineContext{priv, iv, st, view, spv, draft, outs, acts, perm}, req, WP.RequestPolicy{orig, grants, evs, now, reg, ledger, ids}, host) == Interface100.PolicyOutcome{WP.PermitDenied{"invalid request"}, Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_INVALID_ARGS", "request failed BRC-100 interface validation", None{}}}, Nil{}}, ledger} : Interface100.PolicyOutcome}
+
+# BRC-100 lines 626-633: any version string with empty vendor (leading '-')
+# fails VerStart -> VerBad for every remaining suffix.
+law bsv_av1e_brc100_version_empty_vendor_all_rejected:
+  for +tail: String
+  {Interface100.ver_final_ok_of(Interface100.ver_go(SCon{Chr{45}, tail}, Interface100.VerStart{}, 0n, 0n, 0n)) == False{} : Bool}

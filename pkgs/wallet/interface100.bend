@@ -457,12 +457,28 @@ type FracSt is Data:
   FracPoison{}
 
 type VerSt is Data:
+  VerStart{}
   VerVendor{}
   VerMain{}
   VerMinor{}
   VerPatch{}
   VerBad{}
   VerOk{}
+
+type BasketCharSt is Data:
+  BcsStart{}
+  BcsWord{}
+  BcsSpace{}
+  BcsBad{}
+
+type Brc99St is Data:
+  B99Start{}
+  B99GotP{}
+  B99Scheme0{}
+  B99Scheme1{}
+  B99Rest0{}
+  B99Ok{}
+  B99Bad{}
 
 type Request is Data:
   ReqCreateAction{args: CreateActionArgs}
@@ -1192,11 +1208,180 @@ def basket_p_go(+s: String, +st: PrefixSt) -> Bool:
 def basket_p_prefixed(+s: String) -> Bool:
   basket_p_go(s, PrefixFirst{})
 
-# Basket identifier: BRC-46 normalized 1..300 UTF-8 bytes, no control
-# codepoints, not starting with the reserved BRC-99 "p " prefix.
+# Application basket identifiers vs BRC-46/BRC-99/host-internal scopes:
+# - BRC-100 lines 362-375 (prose): 5..400 chars, lowercase ASCII letters/digits/
+#   single spaces only, no consecutive spaces, no trailing " basket", not
+#   "default", no "admin" prefix, no "p " prefix (BRC-99).
+# - BRC-100 line 546 (BasketStringUnder300Characters) & BRC-46 line 23:
+#   max 300 UTF-8 bytes.
+# Explicit conflict resolution:
+# - `basket_in` (application request boundary) enforces the safe interoperable
+#   intersection: 5..300 ASCII chars with all BRC-100 prose charset and
+#   exclusion rules.
+# - `brc100_prose_basket_in` exposes the 5..400 prose ceiling (301..400 vs 401+).
+# - `brc46_basket_in` preserves BRC-46's 1..300 UTF-8 byte scope while still
+#   excluding "default", "admin*", and "p *".
+# - `brc99_scheme_basket_in` preserves BRC-99's `p <schemeId> <rest>` structure
+#   for permission-module dispatch.
+# - `host_basket_in` / `basket_or_empty` preserves host-internal stored/response
+#   baskets ("default", "change", "admin...", "", or 1..300 UTF-8 bytes).
+
+def is_lower_ascii(+c: U32) -> Bool:
+  (U32.is_ge(c, 97) && U32.is_le(c, 122))
+
+def to_lower_ascii_pick(is_upper: Bool, +c: U32) -> U32:
+  match is_upper:
+    case True{}:
+      (c + 32 : U32)
+    case False{}:
+      c
+
+def to_lower_ascii(+c: U32) -> U32:
+  to_lower_ascii_pick((U32.is_ge(c, 65) && U32.is_le(c, 90)), c)
+
+def str_eq_fast(+a: String, +b: String) -> Bool:
+  match a b:
+    case SNil{} SNil{}:
+      True{}
+    case SCon{Chr{x}, ta} SCon{Chr{y}, tb}:
+      (U32.is_eq(x, y) && str_eq_fast(ta, tb))
+    case _ _:
+      False{}
+
+def str_eq_ci(+a: String, +b: String) -> Bool:
+  match a b:
+    case SNil{} SNil{}:
+      True{}
+    case SCon{Chr{x}, ta} SCon{Chr{y}, tb}:
+      (U32.is_eq(to_lower_ascii(x), to_lower_ascii(y)) && str_eq_ci(ta, tb))
+    case _ _:
+      False{}
+
+def str_starts_with_ci(+s: String, +pfx: String) -> Bool:
+  match s pfx:
+    case _ SNil{}:
+      True{}
+    case SNil{} SCon{_, _}:
+      False{}
+    case SCon{Chr{c}, st} SCon{Chr{p}, pt}:
+      (U32.is_eq(to_lower_ascii(c), to_lower_ascii(p)) && str_starts_with_ci(st, pt))
+
+def str_ends_with(+s: String, +sfx: String) -> Bool:
+  match s:
+    case SNil{}:
+      str_eq_fast(SNil{}, sfx)
+    case SCon{h, t}:
+      (str_eq_fast(SCon{h, t}, sfx) || str_ends_with(t, sfx))
+
+def is_basket_ascii_char(+c: U32) -> Bool:
+  (is_lower_ascii(c) || is_digit(c))
+
+def bcs_word_or_bad(ok: Bool) -> BasketCharSt:
+  match ok:
+    case True{}:
+      BcsWord{}
+    case False{}:
+      BcsBad{}
+
+def bcs_word_next(is_sp: Bool, ok: Bool) -> BasketCharSt:
+  match is_sp:
+    case True{}:
+      BcsSpace{}
+    case False{}:
+      bcs_word_or_bad(ok)
+
+def bcs_step(st: BasketCharSt, +c: U32) -> BasketCharSt:
+  match st:
+    case BcsStart{}:
+      bcs_word_or_bad(is_basket_ascii_char(c))
+    case BcsWord{}:
+      bcs_word_next(U32.is_eq(c, 32), is_basket_ascii_char(c))
+    case BcsSpace{}:
+      bcs_word_or_bad(is_basket_ascii_char(c))
+    case BcsBad{}:
+      BcsBad{}
+
+def bcs_final(st: BasketCharSt) -> Bool:
+  match st:
+    case BcsWord{}:
+      True{}
+    case _:
+      False{}
+
+def basket_chars_go(+s: String, +st: BasketCharSt) -> Bool:
+  match s:
+    case SNil{}:
+      bcs_final(st)
+    case SCon{Chr{c}, t}:
+      basket_chars_go(t, bcs_step(st, c))
+
+def basket_chars_ok(+s: String) -> Bool:
+  basket_chars_go(s, BcsStart{})
+
+def basket_is_default(+s: String) -> Bool:
+  str_eq_ci(s, "default")
+
+def basket_is_admin(+s: String) -> Bool:
+  str_starts_with_ci(s, "admin")
+
+def basket_ends_with_basket(+s: String) -> Bool:
+  str_ends_with(s, " basket")
+
+def basket_brc100_rules(+s: String, min_n: Nat, max_n: Nat) -> Bool:
+  (utf8_byte_len_ok(s, min_n, max_n) && basket_chars_ok(s) && notb(basket_ends_with_basket(s)) && notb(basket_is_admin(s)) && notb(basket_is_default(s)) && notb(basket_p_prefixed(s)))
 
 def basket_in(+s: String) -> Bool:
-  (ident_in(s) && notb(basket_p_prefixed(s)))
+  basket_brc100_rules(s, 5n, 300n)
+
+def brc100_prose_basket_in(+s: String) -> Bool:
+  basket_brc100_rules(s, 5n, 400n)
+
+def brc46_basket_in(+s: String) -> Bool:
+  (ident_in(s) && notb(basket_is_default(s)) && notb(basket_is_admin(s)) && notb(basket_p_prefixed(s)))
+
+def b99_pick(ok: Bool, yes: Brc99St, no: Brc99St) -> Brc99St:
+  match ok:
+    case True{}:
+      yes
+    case False{}:
+      no
+
+def b99_step(st: Brc99St, +c: U32) -> Brc99St:
+  match st:
+    case B99Start{}:
+      b99_pick(U32.is_eq(c, 112), B99GotP{}, B99Bad{})
+    case B99GotP{}:
+      b99_pick(U32.is_eq(c, 32), B99Scheme0{}, B99Bad{})
+    case B99Scheme0{}:
+      b99_pick(U32.is_eq(c, 32), B99Bad{}, B99Scheme1{})
+    case B99Scheme1{}:
+      b99_pick(U32.is_eq(c, 32), B99Rest0{}, B99Scheme1{})
+    case B99Rest0{}:
+      B99Ok{}
+    case B99Ok{}:
+      B99Ok{}
+    case B99Bad{}:
+      B99Bad{}
+
+def b99_final(st: Brc99St) -> Bool:
+  match st:
+    case B99Ok{}:
+      True{}
+    case _:
+      False{}
+
+def brc99_go(+s: String, +st: Brc99St) -> Bool:
+  match s:
+    case SNil{}:
+      b99_final(st)
+    case SCon{Chr{c}, t}:
+      brc99_go(t, b99_step(st, c))
+
+def brc99_scheme_basket_in(+s: String) -> Bool:
+  (ident_in(s) && brc99_go(s, B99Start{}))
+
+def host_basket_in(+s: String) -> Bool:
+  ident_in(s)
 
 def opt_basket_in(+v: Maybe<&2, String>) -> Bool:
   match v:
@@ -1237,10 +1422,26 @@ def opt_outpoint_list_in(+v: Maybe<&2, +List<String>>) -> Bool:
     case Some{xs}:
       outpoint_list_in(xs)
 
-# 0..2.1e15 satoshis through the checked U64
+# Satoshi value bounds:
+# - BRC-100 lines 290, 461-469 (`SatoshiValue`): strictly 1..2100000000000000.
+# - Raw Bitcoin consensus transaction outputs (`tx_output_satoshis_in`):
+#   permissive 0..2100000000000000 (e.g., 0-sat OP_RETURN data outputs outside
+#   the BRC-100 application SatoshiValue domain).
+
+def u64_min_satoshis() -> U64.U64:
+  U64.U64{1, 0}
 
 def u64_max_satoshis() -> U64.U64:
   U64.U64{1510424576, 488944}
+
+def satoshis_ge_min(+c: Cmp) -> Bool:
+  match c:
+    case LT{}:
+      False{}
+    case EQ{}:
+      True{}
+    case GT{}:
+      True{}
 
 def satoshis_cmp(+c: Cmp) -> Bool:
   match c:
@@ -1251,8 +1452,11 @@ def satoshis_cmp(+c: Cmp) -> Bool:
     case LT{}:
       True{}
 
-def satoshis_in(+v: U64.U64) -> Bool:
+def tx_output_satoshis_in(+v: U64.U64) -> Bool:
   satoshis_cmp(U64.cmp_u64(v, u64_max_satoshis()))
+
+def satoshis_in(+v: U64.U64) -> Bool:
+  (satoshis_ge_min(U64.cmp_u64(v, u64_min_satoshis())) && satoshis_cmp(U64.cmp_u64(v, u64_max_satoshis())))
 
 def literal_true_in(+v: Bool) -> Bool:
   v
@@ -1915,59 +2119,80 @@ def signable_transaction_ok(+t: SignableTransaction) -> Bool:
       (atomic_bool(tx) && base64_in(reference, 4n, 1024n))
 
 # --------------------------------------------------------------------------
-# Version string: [vendor]-[major].[minor].[patch]; vendor 1..20 printable
-# a-z0-9-; suffix digit+ . digit+ . digit+. Shape only. All decisions are
-# made by the walker via matches on its own parameters/binders; classifiers
-# are pure state/count transformers that never call back into the walker.
+# Version string: [vendor]-[major].[minor].[patch]; 7..30 characters.
+# Vendor must start with a-z0-9, may contain non-consecutive internal hyphens
+# (e.g. "bendbsv-native-0.1.0"), and cannot be empty (rejects "-10.2.3").
 # --------------------------------------------------------------------------
 
 def is_lower_or_digit(+c: U32) -> Bool:
   ((U32.is_ge(c, 97) && U32.is_le(c, 122)) || (U32.is_ge(c, 48) && U32.is_le(c, 57)))
 
-def is_vendor_char(+c: U32) -> Bool:
-  (is_lower_or_digit(c) || U32.is_eq(c, 45))
-
-def ver_vendor_vc(+vc: Bool) -> VerSt:
-  match vc:
+def ver_start_next(+lod: Bool) -> VerSt:
+  match lod:
     case True{}:
       VerVendor{}
     case False{}:
       VerBad{}
 
-def ver_vendor_next(+c: U32, +vc: Bool) -> VerSt:
-  match c:
-    case 45:
-      VerMain{}
-    case _:
-      ver_vendor_vc(vc)
-
-def ver_main_dot(+c: U32) -> VerSt:
-  match c:
-    case 46:
-      VerMinor{}
-    case _:
+def ver_vendor_lod(+lod: Bool) -> VerSt:
+  match lod:
+    case True{}:
+      VerVendor{}
+    case False{}:
       VerBad{}
 
-def ver_main_next(+c: U32, +is_dig: Bool) -> VerSt:
+def ver_vendor_next(+is_dash: Bool, +lod: Bool) -> VerSt:
+  match is_dash:
+    case True{}:
+      VerMain{}
+    case False{}:
+      ver_vendor_lod(lod)
+
+def ver_main_dot(has_dig: Bool) -> VerSt:
+  match has_dig:
+    case True{}:
+      VerMinor{}
+    case False{}:
+      VerBad{}
+
+def ver_main_dash(has_dig: Bool) -> VerSt:
+  match has_dig:
+    case True{}:
+      VerMain{}
+    case False{}:
+      VerBad{}
+
+def ver_main_other(is_dot: Bool, is_dash: Bool, is_low: Bool, has_dig: Bool) -> VerSt:
+  match is_dot is_dash is_low:
+    case True{} _ _:
+      ver_main_dot(has_dig)
+    case False{} True{} _:
+      ver_main_dash(has_dig)
+    case False{} False{} True{}:
+      VerVendor{}
+    case False{} False{} False{}:
+      VerBad{}
+
+def ver_main_next(+c: U32, +is_dig: Bool, +nmajor: Nat) -> VerSt:
   match is_dig:
     case True{}:
       VerMain{}
     case False{}:
-      ver_main_dot(c)
+      ver_main_other(U32.is_eq(c, 46), U32.is_eq(c, 45), is_lower_ascii(c), Nat.is_ge(nmajor, 1n))
 
-def ver_minor_dot(+c: U32) -> VerSt:
-  match c:
-    case 46:
+def ver_minor_dot(is_dot: Bool, has_dig: Bool) -> VerSt:
+  match is_dot has_dig:
+    case True{} True{}:
       VerPatch{}
-    case _:
+    case _ _:
       VerBad{}
 
-def ver_minor_next(+c: U32, +is_dig: Bool) -> VerSt:
+def ver_minor_next(+c: U32, +is_dig: Bool, +nminor: Nat) -> VerSt:
   match is_dig:
     case True{}:
       VerMinor{}
     case False{}:
-      ver_minor_dot(c)
+      ver_minor_dot(U32.is_eq(c, 46), Nat.is_ge(nminor, 1n))
 
 def ver_patch_next(+is_dig: Bool) -> VerSt:
   match is_dig:
@@ -1976,14 +2201,16 @@ def ver_patch_next(+is_dig: Bool) -> VerSt:
     case False{}:
       VerBad{}
 
-def ver_st_next(st: VerSt, +c: U32, +is_dig: Bool, +vc: Bool) -> VerSt:
+def ver_st_next(st: VerSt, +c: U32, +is_dig: Bool, +lod: Bool, +nmajor: Nat, +nminor: Nat) -> VerSt:
   match st:
+    case VerStart{}:
+      ver_start_next(lod)
     case VerVendor{}:
-      ver_vendor_next(c, vc)
+      ver_vendor_next(U32.is_eq(c, 45), lod)
     case VerMain{}:
-      ver_main_next(c, is_dig)
+      ver_main_next(c, is_dig, nmajor)
     case VerMinor{}:
-      ver_minor_next(c, is_dig)
+      ver_minor_next(c, is_dig, nminor)
     case VerPatch{}:
       ver_patch_next(is_dig)
     case VerBad{}:
@@ -1998,10 +2225,19 @@ def ver_count_dig(+is_dig: Bool, +n: Nat) -> Nat:
     case False{}:
       n
 
-def ver_count_major(st: VerSt, +is_dig: Bool, nmajor: Nat) -> Nat:
+def ver_count_major_main(+is_dig: Bool, +is_dot: Bool, +nmajor: Nat) -> Nat:
+  match is_dig is_dot:
+    case True{} _:
+      (1n + nmajor : Nat)
+    case False{} True{}:
+      nmajor
+    case False{} False{}:
+      0n
+
+def ver_count_major(st: VerSt, +c: U32, +is_dig: Bool, nmajor: Nat) -> Nat:
   match st:
     case VerMain{}:
-      ver_count_dig(is_dig, nmajor)
+      ver_count_major_main(is_dig, U32.is_eq(c, 46), nmajor)
     case _:
       nmajor
 
@@ -2033,23 +2269,15 @@ def ver_final(st: VerSt, +nmajor: Nat, +nminor: Nat, +npatch: Nat) -> VerSt:
   match st:
     case VerPatch{}:
       ver_final_ok(nmajor, nminor, npatch)
-    case VerVendor{}:
-      VerBad{}
-    case VerMain{}:
-      VerBad{}
-    case VerMinor{}:
-      VerBad{}
-    case VerBad{}:
-      VerBad{}
-    case VerOk{}:
+    case _:
       VerBad{}
 
-def ver_go(+s: String, +st: VerSt, nmajor: Nat, nminor: Nat, npatch: Nat) -> VerSt:
+def ver_go(+s: String, +st: VerSt, +nmajor: Nat, +nminor: Nat, npatch: Nat) -> VerSt:
   match s:
     case SNil{}:
       ver_final(st, nmajor, nminor, npatch)
     case SCon{Chr{c}, t}:
-      ver_go(t, ver_st_next(st, c, is_digit(c), is_vendor_char(c)), ver_count_major(st, is_digit(c), nmajor), ver_count_minor(st, is_digit(c), nminor), ver_count_patch(st, is_digit(c), npatch))
+      ver_go(t, ver_st_next(st, c, is_digit(c), is_lower_or_digit(c), nmajor, nminor), ver_count_major(st, c, is_digit(c), nmajor), ver_count_minor(st, is_digit(c), nminor), ver_count_patch(st, is_digit(c), npatch))
 
 def ver_final_ok_of(st: VerSt) -> Bool:
   match st:
@@ -2075,7 +2303,7 @@ def version_string_checked(ok: Bool, +s: String, why: String) -> Result<&2, &2, 
     case False{}:
       Fail{Common.Invalid{why}}
     case True{}:
-      version_string_final(ver_final_ok_of(ver_go(s, VerVendor{}, 0n, 0n, 0n)), why)
+      version_string_final(ver_final_ok_of(ver_go(s, VerStart{}, 0n, 0n, 0n)), why)
 
 def version_string_in(+s: String, why: String) -> Result<&2, &2, Common.Diagnostic, Bool>:
   version_string_checked(version_shape(s), s, why)
@@ -2099,7 +2327,7 @@ def opt_action_outputs_ok(+v: Maybe<&2, +List<CreateActionOutput>>) -> Bool:
       create_action_output_list_ok(xs)
 
 def basket_or_empty(+basket: String) -> Bool:
-  (str_eq(basket, SNil{}, True{}) || basket_in(basket))
+  (str_eq(basket, SNil{}, True{}) || host_basket_in(basket))
 
 def wallet_action_input_checked(+sourceOutpoint: String, +sourceSatoshis: U64.U64, +sourceLockingScript: Maybe<&2, String>, +unlockingScript: Maybe<&2, String>, +inputDescription: String, sequenceNumber: U32) -> Bool:
   (outpoint_in(sourceOutpoint) && satoshis_in(sourceSatoshis) && opt_hex_in(sourceLockingScript, 0n, 1000000000n) && opt_hex_in(unlockingScript, 0n, 1000000000n) && action_description_ok(inputDescription))
@@ -3340,8 +3568,27 @@ type EngineOutcome is Data:
     events: +List<Actions100.AdapterEvent>
   }
 
+def normalize_error_code_pick(ok: Bool, code: String) -> String:
+  match ok:
+    case True{}: code
+    case False{}: "ERR_WALLET_FAILURE"
+
+def normalize_error_code(+code: String) -> String:
+  normalize_error_code_pick(str_len_in(code, 10n, 40n), code)
+
+def normalize_error_desc_pick(ok: Bool, desc: String, fallback: String) -> String:
+  match ok:
+    case True{}: desc
+    case False{}: fallback
+
+def normalize_error_desc(+desc: String) -> String:
+  normalize_error_desc_pick(str_len_in(desc, 20n, 200n), desc, "wallet operation failed validation or policy check")
+
+def normalize_prompt_desc(+desc: String) -> String:
+  normalize_error_desc_pick(str_len_in(desc, 20n, 200n), desc, "wallet user permission prompt is required")
+
 def engine_err(+st: Actions100.WalletState, +code: String, +desc: String) -> EngineOutcome:
-  EngineOutcome{st, RespError{WalletError{"error", code, desc, None{}}}, Nil{}}
+  EngineOutcome{st, RespError{WalletError{"error", normalize_error_code(code), normalize_error_desc(desc), None{}}}, Nil{}}
 
 def engine_ok(+st: Actions100.WalletState, +resp: Response, +evs: +List<Actions100.AdapterEvent>) -> EngineOutcome:
   EngineOutcome{st, resp, evs}
@@ -4586,9 +4833,9 @@ def execute_engine_with_host.gate(decision: WP.WalletDecision, +ctx: WalletEngin
     case WP.PermitAuthorized{_} _:
       execute_engine_with_host.authorized(ctx, host, req)
     case WP.PermitPromptRequired{reason} WalletEngineContext{_, _, st, _, _, _, _, _, _}:
-      engine_err(st, "ERR_PERMISSION_REQUIRED", reason)
+      engine_err(st, "ERR_PERMISSION_REQUIRED", normalize_prompt_desc(reason))
     case _ WalletEngineContext{_, _, st, _, _, _, _, _, _}:
-      engine_err(st, "ERR_PERMISSION_DENIED", "permission refused")
+      engine_err(st, "ERR_PERMISSION_DENIED", "wallet permission denied by policy")
 
 def execute_engine.gate(decision: WP.WalletDecision, +ctx: WalletEngineContext, req: Request) -> EngineOutcome:
   execute_engine_with_host.gate(decision, ctx, req, no_host_adapter())

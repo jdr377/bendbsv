@@ -124,7 +124,7 @@ add("actions-internalize-valid-payment", "actions", "validate_request",
     {"$": "ReqInternalizeAction", "args": {"$": "InternalizeActionArgs", "tx": ATOMIC_MINIMAL, "outputs": [internalize_output_payment], "description": "a valid internalize description", "labels": NONE, "seekPermission": NONE}}, "ok")
 
 add("actions-internalize-swapped-remittance", "actions", "validate_request",
-    {"$": "ReqInternalizeAction", "args": {"$": "InternalizeActionArgs", "tx": ATOMIC_MINIMAL, "outputs": [dict(internalize_output_payment, paymentRemittance=NONE, insertionRemittance=Some({"$": "BasketInsertion", "basket": "valid basket", "customInstructions": NONE, "tags": NONE}))], "description": "a valid internalize description", "labels": NONE, "seekPermission": NONE}}, "fail:Invalid")
+    {"$": "ReqInternalizeAction", "args": {"$": "InternalizeActionArgs", "tx": ATOMIC_MINIMAL, "outputs": [dict(internalize_output_payment, paymentRemittance=NONE, insertionRemittance=Some({"$": "BasketInsertion", "basket": "valid savings", "customInstructions": NONE, "tags": NONE}))], "description": "a valid internalize description", "labels": NONE, "seekPermission": NONE}}, "fail:Invalid")
 
 add("actions-internalize-bad-atomic", "actions", "validate_request",
     {"$": "ReqInternalizeAction", "args": {"$": "InternalizeActionArgs", "tx": BAD_ATOMIC, "outputs": [internalize_output_payment], "description": "a valid internalize description", "labels": NONE, "seekPermission": NONE}}, "fail:Invalid")
@@ -150,22 +150,22 @@ add("actions-response-internalize-false", "actions", "validate_response",
 
 # ===================== outputs group (args) =====================
 add("outputs-list-valid", "outputs", "validate_request",
-    {"$": "ReqListOutputs", "args": {"$": "ListOutputsArgs", "basket": "valid basket", "tags": NONE, "tagQueryMode": NONE, "include": NONE, "includeEntireTransactions": NONE, "includeCustomInstructions": NONE, "includeTags": NONE, "includeLabels": NONE, "limit": NONE, "offset": NONE, "seekPermission": NONE}}, "ok")
+    {"$": "ReqListOutputs", "args": {"$": "ListOutputsArgs", "basket": "valid savings", "tags": NONE, "tagQueryMode": NONE, "include": NONE, "includeEntireTransactions": NONE, "includeCustomInstructions": NONE, "includeTags": NONE, "includeLabels": NONE, "limit": NONE, "offset": NONE, "seekPermission": NONE}}, "ok")
 
 add("outputs-list-reserved-basket", "outputs", "validate_request",
     {"$": "ReqListOutputs", "args": {"$": "ListOutputsArgs", "basket": "p reserved", "tags": NONE, "tagQueryMode": NONE, "include": NONE, "includeEntireTransactions": NONE, "includeCustomInstructions": NONE, "includeTags": NONE, "includeLabels": NONE, "limit": NONE, "offset": NONE, "seekPermission": NONE}}, "fail:Invalid")
 
 add("outputs-list-offset-newest", "outputs", "validate_request",
-    {"$": "ReqListOutputs", "args": {"$": "ListOutputsArgs", "basket": "valid basket", "tags": NONE, "tagQueryMode": NONE, "include": NONE, "includeEntireTransactions": NONE, "includeCustomInstructions": NONE, "includeTags": NONE, "includeLabels": NONE, "limit": NONE, "offset": Some({"$": "OffsetFromNewest", "n": 0}), "seekPermission": NONE}}, "ok")
+    {"$": "ReqListOutputs", "args": {"$": "ListOutputsArgs", "basket": "valid savings", "tags": NONE, "tagQueryMode": NONE, "include": NONE, "includeEntireTransactions": NONE, "includeCustomInstructions": NONE, "includeTags": NONE, "includeLabels": NONE, "limit": NONE, "offset": Some({"$": "OffsetFromNewest", "n": 0}), "seekPermission": NONE}}, "ok")
 
 add("outputs-list-limit-too-big", "outputs", "validate_request",
-    {"$": "ReqListOutputs", "args": {"$": "ListOutputsArgs", "basket": "valid basket", "tags": NONE, "tagQueryMode": NONE, "include": NONE, "includeEntireTransactions": NONE, "includeCustomInstructions": NONE, "includeTags": NONE, "includeLabels": NONE, "limit": Some(10001), "offset": NONE, "seekPermission": NONE}}, "fail:Invalid")
+    {"$": "ReqListOutputs", "args": {"$": "ListOutputsArgs", "basket": "valid savings", "tags": NONE, "tagQueryMode": NONE, "include": NONE, "includeEntireTransactions": NONE, "includeCustomInstructions": NONE, "includeTags": NONE, "includeLabels": NONE, "limit": Some(10001), "offset": NONE, "seekPermission": NONE}}, "fail:Invalid")
 
 add("outputs-relinquish-valid", "outputs", "validate_request",
-    {"$": "ReqRelinquishOutput", "args": {"$": "RelinquishOutputArgs", "basket": "valid basket", "output": TXID_HEX + ".7"}}, "ok")
+    {"$": "ReqRelinquishOutput", "args": {"$": "RelinquishOutputArgs", "basket": "valid savings", "output": TXID_HEX + ".7"}}, "ok")
 
 add("outputs-relinquish-bad-outpoint", "outputs", "validate_request",
-    {"$": "ReqRelinquishOutput", "args": {"$": "RelinquishOutputArgs", "basket": "valid basket", "output": "nothex.7"}}, "fail:Invalid")
+    {"$": "ReqRelinquishOutput", "args": {"$": "RelinquishOutputArgs", "basket": "valid savings", "output": "nothex.7"}}, "fail:Invalid")
 
 # ---------- outputs result lanes
 wallet_output = {"$": "WalletOutput", "satoshis": {"$": "U64", "lo": 5, "hi": 0}, "lockingScript": NONE,

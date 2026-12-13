@@ -11686,3 +11686,72 @@ def Laws.bsv_av1e_brc100_host_mismatched_reply_rejected(valid, resp, st):
           {==}
     case Fail{_}:
       {==}
+
+def Laws.bsv_av1e_brc100_basket_default_app_rejected():
+  {==}
+
+def Laws.bsv_av1e_brc100_host_basket_default_accepted():
+  {==}
+
+def Laws.bsv_av1e_brc100_basket_admin_prefix_all_rejected(tail):
+  match tail:
+    case SNil{}:
+      {==}
+    case SCon{Chr{_}, _}:
+      {==}
+
+def Laws.bsv_av1e_brc100_basket_p_prefix_all_rejected(tail):
+  match tail:
+    case SNil{}:
+      {==}
+    case SCon{Chr{_}, rest}:
+      Laws.bsv_av1e_brc100_basket_p_prefix_all_rejected(rest)
+
+def Laws.bsv_av1e_brc100_basket_adjacent_space_all_rejected(tail):
+  match tail:
+    case SNil{}:
+      {==}
+    case SCon{Chr{_}, rest}:
+      Laws.bsv_av1e_brc100_basket_adjacent_space_all_rejected(rest)
+
+def Laws.bsv_av1e_brc100_satoshis_zero_rejected():
+  {==}
+
+def Laws.bsv_av1e_brc100_tx_output_satoshis_zero_accepted():
+  {==}
+
+def Laws.bsv_av1e_brc100_satoshis_max_plus1_rejected():
+  {==}
+
+def Laws.bsv_av1e_brc100_engine_err_wallet_error_ok(code, desc, ok_c, ok_d, hc, hd):
+  match ok_c ok_d:
+    case True{} True{}:
+      %hc : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == (True{} && _ && True{} && True{}) : Bool}
+      %hd : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == (True{} && Interface100.str_len_in(code, 10n, 40n) && _ && True{}) : Bool}
+      %hc : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code_pick(_, code), Interface100.normalize_error_desc_pick(True{}, desc, "wallet operation failed validation or policy check"), None{}}) : Bool}
+      %hd : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc_pick(_, desc, "wallet operation failed validation or policy check"), None{}}) : Bool}
+      {==}
+    case True{} False{}:
+      %hc : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == (True{} && _ && True{} && True{}) : Bool}
+      %hc : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code_pick(_, code), Interface100.normalize_error_desc_pick(False{}, desc, "wallet operation failed validation or policy check"), None{}}) : Bool}
+      %hd : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc_pick(_, desc, "wallet operation failed validation or policy check"), None{}}) : Bool}
+      {==}
+    case False{} True{}:
+      %hd : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == (True{} && True{} && _ && True{}) : Bool}
+      %hc : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code_pick(_, code), Interface100.normalize_error_desc_pick(True{}, desc, "wallet operation failed validation or policy check"), None{}}) : Bool}
+      %hd : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc_pick(_, desc, "wallet operation failed validation or policy check"), None{}}) : Bool}
+      {==}
+    case False{} False{}:
+      %hc : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code_pick(_, code), Interface100.normalize_error_desc_pick(False{}, desc, "wallet operation failed validation or policy check"), None{}}) : Bool}
+      %hd : {Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc(desc), None{}}) == Interface100.wallet_error_ok(Interface100.WalletError{"error", Interface100.normalize_error_code(code), Interface100.normalize_error_desc_pick(_, desc, "wallet operation failed validation or policy check"), None{}}) : Bool}
+      {==}
+
+def Laws.bsv_av1e_brc100_invalid_policy_no_state_change(diag, priv, iv, st, view, spv, draft, outs, acts, perm, req, orig, grants, evs, now, reg, ledger, ids, host):
+  {==}
+
+def Laws.bsv_av1e_brc100_version_empty_vendor_all_rejected(tail):
+  match tail:
+    case SNil{}:
+      {==}
+    case SCon{Chr{_}, rest}:
+      Laws.bsv_av1e_brc100_version_empty_vendor_all_rejected(rest)

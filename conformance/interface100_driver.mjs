@@ -212,8 +212,13 @@ const buildEngineCtx = (spec, stateOverride = null) => ({
 const formatEngineResp = (resp) => {
   if (!resp || typeof resp !== 'object') return 'invalid-resp'
   switch (resp.$) {
-    case 'RespError':
+    case 'RespError': {
+      const checked = lib.validate_response(resp)
+      if (checked.$ !== 'Done' || checked.value !== true) {
+        throw Error(`emitted RespError failed wallet_error_ok: code=${resp.error?.code} desc=${resp.error?.description}`)
+      }
       return `error:${resp.error.code}`
+    }
     case 'RespUnsupported':
       return 'unsupported'
     case 'RespGetPublicKey':
@@ -743,6 +748,10 @@ const handleLane = (fx) => {
       return handleBrc3Roundtrip(fx)
     case 'engine_action_lifecycle':
       return handleActionLifecycle(fx)
+    case 'basket_scope':
+      return lib[fx.input.fn](fx.input.basket) === true ? 'true' : 'false'
+    case 'satoshi_scope':
+      return lib[fx.input.fn](convert(fx.input.value)) === true ? 'true' : 'false'
     default:
       return 'unknown-capability'
   }

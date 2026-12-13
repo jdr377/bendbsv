@@ -42,9 +42,9 @@ def check():
             'Request validation cases differ from pin')
     require(re.findall(r'case Resp(\w+)\{', body('validate_response')) == variants + ['Error', 'Unsupported'],
             'Response validation cases differ from pin')
-    active = re.findall(r'case Req(\w+)\{', body('execute_engine.authorized'))
-    expected = [variants[n - 1] for n in (1, 2, 3, 4, 5, 6, 8, 11, 12, 13, 14, 15, 16)]
-    require(sorted(active) == sorted(expected) and 'RespUnsupported{' in body('execute_engine.authorized'),
+    active = re.findall(r'case Req(\w+)\{', body('execute_engine_with_host.authorized'))
+    expected = [variants[n - 1] for n in (1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16)]
+    require(sorted(active) == sorted(expected) and 'RespUnsupported{' in body('dispatch_host_reply'),
             'Implementation changed, reassess method verdicts')
     # A line number within bounds can still point to an unrelated method.
     spec_lines, bend_lines = spec.splitlines(), bend.splitlines()
@@ -57,12 +57,12 @@ def check():
                 spec_lines[decl].strip() == f'{name}: (', f'{name} stale spec links')
         require('case Req' + variant + '{' in bend_lines[req] and
                 'case Resp' + variant + '{' in bend_lines[res], f'{name} stale validation links')
-        if variant in active:
+        if variant in active and int(code) not in (9, 10):
             function = re.sub(r'(?<!^)(?=[A-Z])', '_', name).lower()
             require(bend_lines[run].startswith('def exec_' + function + '(') and
                     '[Partial ·' in row, f'{name} stale execution link or verdict')
         else:
-            require('RespUnsupported{' in bend_lines[run] and '[Host gap ·' in row,
+            require(('RespUnsupported{' in bend_lines[run] or 'dispatch_host_reply' in bend_lines[run]) and '[Host gap ·' in row,
                     f'{name} stale host boundary')
     print('PASS pinned BRC-100 table, declarations, ABI sections, Bend codes, validation cases and dispatcher inventory')
 
