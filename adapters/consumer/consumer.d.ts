@@ -293,3 +293,20 @@ export declare function brc36DecodeBinary(bytes: Uint8Array): ConsumerResult<{ r
 export declare function brc36DecodeJson(json: string | Uint8Array): ConsumerResult<{ record: Brc36DecodedRecord }>;
 export declare function brc36VerifyBinary(bytes: Uint8Array, options: SpvOptions): ConsumerResult<{ outpoint: Brc36VerifiedOutpoint }>;
 export declare function brc36VerifyJson(json: string | Uint8Array, options: SpvOptions): ConsumerResult<{ outpoint: Brc36VerifiedOutpoint }>;
+
+export interface TscVerifyOptions {
+  headers: CanonicalHeader[];
+  allowLegacyTargets?: boolean;
+  checkPow?: boolean;
+  claimedHeight?: bigint | null;
+  expectedTxid?: Uint8Array | null;
+}
+
+export interface TscVerifiedResult {
+  height: bigint;
+  blockHash: Uint8Array;
+  txid: Uint8Array;
+  merkleRoot: Uint8Array;
+}
+
+export declare function verifyTscProof(proof: Uint8Array, options: TscVerifyOptions): ConsumerResult<{ verified: TscVerifiedResult }>;

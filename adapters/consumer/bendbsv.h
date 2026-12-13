@@ -296,6 +296,30 @@ bendbsv_status bendbsv_brc36_verify(const char *worker, uint8_t format,
                                     bendbsv_verified_outpoint *outpoint_out,
                                     uint8_t *script_out, size_t script_cap);
 
+/* --- BRC-10 / BRC-11 Target- and Height-Bound TSC Merkle Proof Verification --- */
+typedef struct {
+    uint8_t allow_legacy_targets; /* 0 = BRC-11 height-only; 1 = also allow hash/header/merkleRoot. */
+    uint8_t check_pow;            /* 0 = header_id binding only; 1 = also check nBits PoW. */
+    uint8_t has_claimed_height;   /* 1 = bind proof height/target to claimed_height. */
+    uint8_t has_expected_txid;    /* 1 = require proof subject txid == expected_txid. */
+    uint64_t claimed_height;
+    uint8_t expected_txid[32];    /* Internal byte order. */
+    const bendbsv_canonical_header *headers;
+    size_t header_count;
+} bendbsv_tsc_verify_options;
+
+typedef struct {
+    uint64_t height;
+    uint8_t block_hash[32];       /* Internal byte order. */
+    uint8_t txid[32];             /* Internal byte order. */
+    uint8_t merkle_root[32];      /* Internal byte order. */
+} bendbsv_tsc_verified;
+
+bendbsv_status bendbsv_tsc_verify(const char *worker,
+                                  const uint8_t *proof, size_t proof_len,
+                                  const bendbsv_tsc_verify_options *options,
+                                  bendbsv_tsc_verified *out);
+
 /* --- BRC-9 / BRC-62 general SPV package & header-chain verification --- */
 bendbsv_status bendbsv_verify_spv(const char *worker, const uint8_t *pkg,
                                   size_t pkg_len,
@@ -726,6 +750,10 @@ bendbsv_status bendbsv_session_brc36_verify(bendbsv_session *session, uint8_t fo
                                             const bendbsv_spv_options *options,
                                             bendbsv_verified_outpoint *outpoint_out,
                                             uint8_t *script_out, size_t script_cap);
+bendbsv_status bendbsv_session_tsc_verify(bendbsv_session *session,
+                                          const uint8_t *proof, size_t proof_len,
+                                          const bendbsv_tsc_verify_options *options,
+                                          bendbsv_tsc_verified *out);
 bendbsv_status bendbsv_session_verify_spv(bendbsv_session *session,
                                           const uint8_t *pkg, size_t pkg_len,
                                           const bendbsv_spv_options *options,

@@ -58,10 +58,11 @@ import ../merkle/spv.bend as Spv
 # an adapter convenience, never a proof input.
 #
 # WHAT THIS MODULE IS NOT
-#   * It does not compute a Merkle root or verify SPV inclusion: folding the
-#     path is the checked reducer's duty (pkgs/merkle/bump_validate.bend,
-#     by dependency). Nothing here checks the target against a block header
-#     chain. Parsing signed bytes never proves authentication.
+#   * Root computation (`compute_legacy_merkle_root`) and single-header root
+#     checks (`verify_brc58_path_against_header`, `verify_brc71_binary_against_header`,
+#     `verify_brc61_compound_against_header`) are NOT full SPV inclusion:
+#     they never verify a header chain, trusted anchor, or longest-chain
+#     selection (that belongs to `pkgs/merkle/spv.bend` after converting to BUMP).
 #   * The BRC-58 "Merkle Proof" envelope (txid + block header + work + height,
 #     §Merkle Proof JSON) is NOT modeled: it is a presentation/evidence form,
 #     not a path format, and block-header validation is an SPV-boundary duty
@@ -264,7 +265,7 @@ def paths_to_bump.finish(+r: Result<&2, &2, LegacyMerkleError, Unit>, +index: U6
 
 def paths_to_bump(+index: U64.U64, +txid: +List<U32>, +path: +List<+List<U32>>, +block_height: U64.U64) -> Result<&2, &2, LegacyMerkleError, BumpWire.Bump>:
   paths_to_bump.finish(
-    paths_to_bump.gates(is_32(txid), Nat.is_ge(List.length(&2, List<&2, U32>, path), 1n), Nat.is_le(List.length(&2, List<&2, U32>, path), 65n)),
+    paths_to_bump.gates(is_32(txid) && all_32(path, True{}), Nat.is_ge(List.length(&2, List<&2, U32>, path), 1n), Nat.is_le(List.length(&2, List<&2, U32>, path), 64n)),
     index, txid, path, block_height)
 
 # ==============================================================================

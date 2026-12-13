@@ -103,6 +103,7 @@ type TscWireError is Data:
   UnsupportedNodeType{} # node type 2 (extension) or any other reserved type
   ValidateFailed{}      # the converted path did not reduce (as BUMP) cleanly
   EmptyPath{}           # zero nodes: the txid is the root itself
+  HeightMismatch{}      # TscHeight disagrees with caller-supplied block height
   Unsupported{}
 
 type NodesOut is Data:
@@ -692,11 +693,34 @@ def to_bump.input(block_height: U64.U64, txid: Maybe<+List<U32>>, index: U64.U64
     case Some{hash}:
       to_bump.txid(block_height, hash, index, nodes, target, nodes_cap(List.length(&2, TscNode, nodes)))
 
-def to_bump(tsc: TscProof, block_height: U64.U64) -> Result<&2, &2, TscWireError, BumpWire.Bump>:
+def target_height_matches(target: TscTarget, block_height: U64.U64) -> Bool:
+  match target:
+    case TscHeight{h}:
+      Spv.u64_eq(h, block_height)
+    case _:
+      True{}
+
+def effective_height(target: TscTarget, fallback: U64.U64) -> U64.U64:
+  match target:
+    case TscHeight{h}:
+      h
+    case _:
+      fallback
+
+def to_bump.height_gate(ok: Bool, block_height: U64.U64, txid: Maybe<+List<U32>>, index: U64.U64, +nodes: +List<TscNode>, target: TscTarget) -> Result<&2, &2, TscWireError, BumpWire.Bump>:
+  match ok:
+    case False{}:
+      Fail{HeightMismatch{}}
+    case True{}:
+      to_bump.input(block_height, txid, index, nodes, target)
+
+def to_bump(tsc: TscProof, +block_height: U64.U64) -> Result<&2, &2, TscWireError, BumpWire.Bump>:
   match tsc:
-    case TscProof{index, +full_tx, +tx_or_id, target, nodes}:
-      to_bump.input(block_height, transaction_id(full_tx, tx_or_id,
-        Validated.bytes_ok(tx_or_id) && (full_tx || Validated.exactly_32(tx_or_id))), index, nodes, target)
+    case TscProof{index, +full_tx, +tx_or_id, +target, nodes}:
+      to_bump.height_gate(target_height_matches(target, block_height), block_height,
+        transaction_id(full_tx, tx_or_id,
+          Validated.bytes_ok(tx_or_id) && (full_tx || Validated.exactly_32(tx_or_id))),
+        index, nodes, target)
 
 def reduce_to_root.go(r: Result<&2, &2, Validate.BumpValidateError, Validate.ValidateOk>) -> Result<&2, &2, TscWireError, +List<U32>>:
   match r:
@@ -715,9 +739,12 @@ def reduce_to_root.step(r: Result<&2, &2, TscWireError, BumpWire.Bump>) -> Resul
       reduce_to_root.go(Validate.validate_bump(b))
 
 # The proof's Merkle root: converts to a compound BUMP and runs the checked
-# BRC-74 reducer. block_height is caller-supplied (see to_bump).
+# BRC-74 reducer. For TscHeight proofs the embedded height is used so root-only
+# callers need not repeat it; for legacy targets block_height is carried through.
 def reduce_to_root(+tsc: TscProof, block_height: U64.U64) -> Result<&2, &2, TscWireError, +List<U32>>:
-  reduce_to_root.step(to_bump(tsc, block_height))
+  match tsc:
+    case TscProof{_, _, _, target, _}:
+      reduce_to_root.step(to_bump(tsc, effective_height(target, block_height)))
 # ==========================================================================
 # JSON emission (compact; an adapter convenience, not a wire-interop proof)
 # ==========================================================================
@@ -761,7 +788,7 @@ def json_target(t: TscTarget) -> Result<&2, &2, TscWireError, JsonTarget>:
     case TscBlockHash{+hash}:
       Done{JsonTarget{"\"" ++ hex_reversed(hash) ++ "\"", SNil{}}}
     case TscBlockHeader{+header}:
-      Done{JsonTarget{"\"" ++ hex_reversed(header) ++ "\"", ",\"targetType\":\"header\""}}
+      Done{JsonTarget{"\"" ++ BumpWire.hex_lower(header) ++ "\"", ",\"targetType\":\"header\""}}
     case TscMerkleRoot{+root}:
       Done{JsonTarget{"\"" ++ hex_reversed(root) ++ "\"", ",\"targetType\":\"merkleRoot\""}}
     case TscHeight{+height}:
@@ -1154,3 +1181,345 @@ def odd_index_fixture_bump.go(r: Result<&2, &2, TscWireError, BumpWire.Bump>) ->
 
 def odd_index_fixture_bump() -> BumpWire.Bump:
   odd_index_fixture_bump.go(to_bump(odd_index_fixture(), U64.U64{100, 0}))
+
+# ==============================================================================
+# Target- and height-bound TSC verification against trusted canonical headers
+# (bsv-h1wa.9 / BRC-10 & BRC-11)
+#
+# Separates pure root computation (reduce_to_root) from trusted chain inclusion:
+#   * Checks expected subject txid (when supplied).
+#   * Enforces policy on BRC-11 §2 deprecated legacy targets (hash/header/root).
+#   * Rejects TscHeight disagreement with caller's claimed_height (HeightMismatch).
+#   * Checks self-describing targets (TscMerkleRoot / TscBlockHeader) against the
+#     computed root BEFORE chain lookup so malformed/forged proofs never report
+#     UnknownChainContext.
+#   * Binds the target and computed root to a strictly ordered trusted
+#     CanonicalHeader snapshot (verifying header_id == hash256(header) and
+#     optional nBits PoW), keeping UnknownChainContext strictly distinct from
+#     invalid-proof errors (SubjectMismatch, HeightMismatch, TargetMismatch,
+#     RootMismatch, ChainError) and UntrustedChainView.
+# ==============================================================================
+
+type TscVerifyPolicy is Data:
+  TscVerifyPolicy{allow_legacy_targets: Bool, check_pow: Bool, claimed_height: Maybe<&2, U64.U64>}
+
+type TscVerified is Data:
+  TscVerified{height: U64.U64, block_hash: +List<U32>, txid: +List<U32>, merkle_root: +List<U32>}
+
+type TscVerifyError is Data:
+  TscWireErr{error: TscWireError}
+  TscSubjectMismatch{}
+  TscDeprecatedTarget{}
+  TscHeightMismatch{}
+  TscTargetMismatch{}
+  TscRootMismatch{}
+  TscUnknownChainContext{}
+  TscUntrustedChainView{}
+  TscChainError{error: Spv.SpvError}
+
+def is_height_target(t: TscTarget) -> Bool:
+  match t:
+    case TscHeight{_}:
+      True{}
+    case _:
+      False{}
+
+def header_merkle_root(+h: Spv.BlockHeader) -> +List<U32>:
+  match h:
+    case Spv.BlockHeader{_, _, mr, _, _, _}:
+      mr
+
+def header_fields_valid(+h: Spv.BlockHeader) -> Bool:
+  match h:
+    case Spv.BlockHeader{_, +prev, +mr, _, _, _}:
+      Validated.exactly_32(prev) && Validated.bytes_ok(prev)
+        && Validated.exactly_32(mr) && Validated.bytes_ok(mr)
+
+def check_canonical_header.id_eq(ok: Bool, +h: Spv.BlockHeader, +hid: +List<U32>) -> Result<&2, &2, TscVerifyError, +List<U32>>:
+  match ok:
+    case False{}:
+      Fail{TscChainError{Spv.AnchorMismatch{}}}
+    case True{}:
+      Done{hid}
+
+def check_canonical_header.pow_res(r: Result<&2, &2, Spv.SpvError, +List<U32>>, +expected_id: +List<U32>, +h: Spv.BlockHeader) -> Result<&2, &2, TscVerifyError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{TscChainError{e}}
+    case Done{+hid}:
+      check_canonical_header.id_eq(list_eq(hid, expected_id, True{}), h, hid)
+
+def check_canonical_header.plain(valid: Bool, +h: Spv.BlockHeader, +expected_id: +List<U32>) -> Result<&2, &2, TscVerifyError, +List<U32>>:
+  match valid:
+    case False{}:
+      Fail{TscChainError{Spv.MalformedHeader{}}}
+    case True{}:
+      +hid = Spv.header_id(h)
+      check_canonical_header.id_eq(list_eq(hid, expected_id, True{}), h, hid)
+
+def check_canonical_header(+entry: Spv.CanonicalHeader, check_pow: Bool) -> Result<&2, &2, TscVerifyError, +List<U32>>:
+  match entry:
+    case Spv.CanonicalHeader{_, +eid, +hdr}:
+      match check_pow:
+        case True{}:
+          check_canonical_header.pow_res(Spv.pow_header_id(hdr), eid, hdr)
+        case False{}:
+          check_canonical_header.plain(header_fields_valid(hdr), hdr, eid)
+
+def find_by_hash.eq(entries: +List<Spv.CanonicalHeader>, +want: +List<U32>) -> Bool:
+  match entries:
+    case Nil{}:
+      False{}
+    case Spv.CanonicalHeader{_, eid, _} <> _:
+      list_eq(eid, want, True{})
+
+def find_by_hash.go(entries: +List<Spv.CanonicalHeader>, +want: +List<U32>, eq: Bool) -> Maybe<Spv.CanonicalHeader>:
+  match entries eq:
+    case row <> _ True{}:
+      Some{row}
+    case _ <> +rest False{}:
+      find_by_hash.go(rest, want, find_by_hash.eq(rest, want))
+    case Nil{} _:
+      None{}
+
+def find_by_hash(+entries: +List<Spv.CanonicalHeader>, +want: +List<U32>) -> Maybe<Spv.CanonicalHeader>:
+  find_by_hash.go(entries, want, find_by_hash.eq(entries, want))
+
+def find_by_root.eq(entries: +List<Spv.CanonicalHeader>, +want: +List<U32>) -> Bool:
+  match entries:
+    case Nil{}:
+      False{}
+    case Spv.CanonicalHeader{_, _, hdr} <> _:
+      list_eq(header_merkle_root(hdr), want, True{})
+
+def find_by_root.go(entries: +List<Spv.CanonicalHeader>, +want: +List<U32>, eq: Bool) -> Maybe<Spv.CanonicalHeader>:
+  match entries eq:
+    case row <> _ True{}:
+      Some{row}
+    case _ <> +rest False{}:
+      find_by_root.go(rest, want, find_by_root.eq(rest, want))
+    case Nil{} _:
+      None{}
+
+def find_by_root(+entries: +List<Spv.CanonicalHeader>, +want: +List<U32>) -> Maybe<Spv.CanonicalHeader>:
+  find_by_root.go(entries, want, find_by_root.eq(entries, want))
+
+def verify_root_match(ok: Bool, +height: U64.U64, +hid: +List<U32>, +txid: +List<U32>, +root: +List<U32>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match ok:
+    case False{}:
+      Fail{TscRootMismatch{}}
+    case True{}:
+      Done{TscVerified{height, hid, txid, root}}
+
+def verify_entry_root.auth(r: Result<&2, &2, TscVerifyError, +List<U32>>, +height: U64.U64, +hdr: Spv.BlockHeader, +txid: +List<U32>, +root: +List<U32>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+hid}:
+      verify_root_match(list_eq(header_merkle_root(hdr), root, True{}), height, hid, txid, root)
+
+def verify_entry_root(+entry: Spv.CanonicalHeader, +txid: +List<U32>, +root: +List<U32>, check_pow: Bool) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match entry:
+    case Spv.CanonicalHeader{+eh, +eid, +ehdr}:
+      verify_entry_root.auth(check_canonical_header(Spv.CanonicalHeader{eh, eid, ehdr}, check_pow), eh, ehdr, txid, root)
+
+def verify_opt_entry(m: Maybe<Spv.CanonicalHeader>, +txid: +List<U32>, +root: +List<U32>, check_pow: Bool) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match m:
+    case None{}:
+      Fail{TscUnknownChainContext{}}
+    case Some{entry}:
+      verify_entry_root(entry, txid, root, check_pow)
+
+def verify_entry_hash_eq(ok: Bool, +entry: Spv.CanonicalHeader, +txid: +List<U32>, +root: +List<U32>, check_pow: Bool) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match ok:
+    case False{}:
+      Fail{TscTargetMismatch{}}
+    case True{}:
+      verify_entry_root(entry, txid, root, check_pow)
+
+def verify_hash_at_height(m: Maybe<Spv.CanonicalHeader>, +want_hash: +List<U32>, +txid: +List<U32>, +root: +List<U32>, check_pow: Bool) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match m:
+    case None{}:
+      Fail{TscUnknownChainContext{}}
+    case Some{Spv.CanonicalHeader{+eh, +eid, +ehdr}}:
+      verify_entry_hash_eq(list_eq(eid, want_hash, True{}), Spv.CanonicalHeader{eh, eid, ehdr}, txid, root, check_pow)
+
+def verify_header_entry_eq(ok: Bool, +entry: Spv.CanonicalHeader, +txid: +List<U32>, +root: +List<U32>, check_pow: Bool) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match ok:
+    case False{}:
+      Fail{TscTargetMismatch{}}
+    case True{}:
+      verify_entry_root(entry, txid, root, check_pow)
+
+def verify_header_entry(m: Maybe<Spv.CanonicalHeader>, +thdr_id: +List<U32>, +thdr_bs: +List<U32>, +txid: +List<U32>, +root: +List<U32>, check_pow: Bool) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match m:
+    case None{}:
+      Fail{TscUnknownChainContext{}}
+    case Some{Spv.CanonicalHeader{+eh, +eid, +ehdr}}:
+      verify_header_entry_eq(list_eq(eid, thdr_id, True{}) && list_eq(Spv.header_bytes(ehdr), thdr_bs, True{}),
+        Spv.CanonicalHeader{eh, eid, ehdr}, txid, root, check_pow)
+
+def verify_header_target.bind(+thdr_id: +List<U32>, +thdr_bs: +List<U32>, +txid: +List<U32>, +root: +List<U32>, +entries: +List<Spv.CanonicalHeader>, check_pow: Bool, claimed: Maybe<&2, U64.U64>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match claimed:
+    case Some{ch}:
+      verify_header_entry(Spv.canonical_entry(ch, entries), thdr_id, thdr_bs, txid, root, check_pow)
+    case None{}:
+      verify_header_entry(find_by_hash(entries, thdr_id), thdr_id, thdr_bs, txid, root, check_pow)
+
+def verify_header_target.root_ok(ok: Bool, +thdr: Spv.BlockHeader, +thdr_bs: +List<U32>, +txid: +List<U32>, +root: +List<U32>, +entries: +List<Spv.CanonicalHeader>, check_pow: Bool, claimed: Maybe<&2, U64.U64>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match ok:
+    case False{}:
+      Fail{TscRootMismatch{}}
+    case True{}:
+      verify_header_target.bind(Spv.header_id(thdr), thdr_bs, txid, root, entries, check_pow, claimed)
+
+def verify_header_target.parsed(r: Result<&2, &2, Spv.SpvError, Spv.BlockHeader>, +thdr_bs: +List<U32>, +txid: +List<U32>, +root: +List<U32>, +entries: +List<Spv.CanonicalHeader>, check_pow: Bool, claimed: Maybe<&2, U64.U64>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match r:
+    case Fail{_}:
+      Fail{TscTargetMismatch{}}
+    case Done{+thdr}:
+      verify_header_target.root_ok(list_eq(header_merkle_root(thdr), root, True{}), thdr, thdr_bs, txid, root, entries, check_pow, claimed)
+
+def verify_mroot_target.eq(ok: Bool, +txid: +List<U32>, +root: +List<U32>, +entries: +List<Spv.CanonicalHeader>, check_pow: Bool, claimed: Maybe<&2, U64.U64>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match ok:
+    case False{}:
+      Fail{TscTargetMismatch{}}
+    case True{}:
+      match claimed:
+        case Some{ch}:
+          verify_opt_entry(Spv.canonical_entry(ch, entries), txid, root, check_pow)
+        case None{}:
+          verify_opt_entry(find_by_root(entries, root), txid, root, check_pow)
+
+def verify_bhash_target.valid(ok: Bool, +tbh: +List<U32>, +txid: +List<U32>, +root: +List<U32>, +entries: +List<Spv.CanonicalHeader>, check_pow: Bool, claimed: Maybe<&2, U64.U64>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match ok:
+    case False{}:
+      Fail{TscTargetMismatch{}}
+    case True{}:
+      match claimed:
+        case Some{ch}:
+          verify_hash_at_height(Spv.canonical_entry(ch, entries), tbh, txid, root, check_pow)
+        case None{}:
+          verify_opt_entry(find_by_hash(entries, tbh), txid, root, check_pow)
+
+def verify_tsc.bind_target(target: TscTarget, +txid: +List<U32>, +root: +List<U32>, +entries: +List<Spv.CanonicalHeader>, check_pow: Bool, claimed: Maybe<&2, U64.U64>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match target:
+    case TscHeight{h}:
+      verify_opt_entry(Spv.canonical_entry(h, entries), txid, root, check_pow)
+    case TscBlockHash{+tbh}:
+      verify_bhash_target.valid(Validated.exactly_32(tbh) && Validated.bytes_ok(tbh), tbh, txid, root, entries, check_pow, claimed)
+    case TscBlockHeader{+thdr_bs}:
+      verify_header_target.parsed(Spv.parse_header(thdr_bs), thdr_bs, txid, root, entries, check_pow, claimed)
+    case TscMerkleRoot{+troot}:
+      verify_mroot_target.eq(list_eq(troot, root, True{}), txid, root, entries, check_pow, claimed)
+
+def verify_tsc.fold_bump(r: Result<&2, &2, Validate.BumpValidateError, Validate.ValidateOk>) -> Result<&2, &2, TscVerifyError, +List<U32>>:
+  match r:
+    case Fail{_}:
+      Fail{TscWireErr{ValidateFailed{}}}
+    case Done{Validate.ValidateOk{_, _, root}}:
+      Done{root}
+
+def verify_tsc.fold_cap(r: Result<&2, &2, TscWireError, Nat>, +index: U64.U64, +txid: +List<U32>, +n0: TscNode, +rest: +List<TscNode>) -> Result<&2, &2, TscVerifyError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{TscWireErr{e}}
+    case Done{count}:
+      level0 = BumpWire.sort_level([txid_leaf(index, txid), node_leaf(0n, n0, index)])
+      verify_tsc.fold_bump(Validate.validate_bump(BumpWire.Bump{U64.U64{0, 0}, U32.from_nat(count), level0 <> levels_of(rest, index)}))
+
+def verify_tsc.fold_nil(is_zero: Bool, +txid: +List<U32>) -> Result<&2, &2, TscVerifyError, +List<U32>>:
+  match is_zero:
+    case True{}:
+      Done{txid}
+    case False{}:
+      Fail{TscWireErr{EmptyPath{}}}
+
+def verify_tsc.fold(+index: U64.U64, +txid: +List<U32>, +nodes: +List<TscNode>) -> Result<&2, &2, TscVerifyError, +List<U32>>:
+  match nodes:
+    case Nil{}:
+      verify_tsc.fold_nil(Spv.u64_eq(index, U64.U64{0, 0}), txid)
+    case Con{n0, rest}:
+      verify_tsc.fold_cap(nodes_cap(List.length(&2, TscNode, nodes)), index, txid, n0, rest)
+
+def verify_tsc.rooted(r: Result<&2, &2, TscVerifyError, +List<U32>>, target: TscTarget, +txid: +List<U32>, +entries: +List<Spv.CanonicalHeader>, check_pow: Bool, claimed: Maybe<&2, U64.U64>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+root}:
+      verify_tsc.bind_target(target, txid, root, entries, check_pow, claimed)
+
+def verify_tsc.height_ok(ok: Bool, +index: U64.U64, +txid: +List<U32>, +nodes: +List<TscNode>, target: TscTarget, +entries: +List<Spv.CanonicalHeader>, check_pow: Bool, claimed: Maybe<&2, U64.U64>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match ok:
+    case False{}:
+      Fail{TscHeightMismatch{}}
+    case True{}:
+      verify_tsc.rooted(verify_tsc.fold(index, txid, nodes), target, txid, entries, check_pow, claimed)
+
+def verify_tsc.check_height(target: TscTarget, claimed: Maybe<&2, U64.U64>) -> Bool:
+  match target claimed:
+    case TscHeight{h} Some{ch}:
+      Spv.u64_eq(h, ch)
+    case _ _:
+      True{}
+
+def verify_tsc.policy_gate(allowed: Bool, +index: U64.U64, +txid: +List<U32>, +nodes: +List<TscNode>, +target: TscTarget, +entries: +List<Spv.CanonicalHeader>, check_pow: Bool, +claimed: Maybe<&2, U64.U64>) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match allowed:
+    case False{}:
+      Fail{TscDeprecatedTarget{}}
+    case True{}:
+      verify_tsc.height_ok(verify_tsc.check_height(target, claimed), index, txid, nodes, target, entries, check_pow, claimed)
+
+def verify_tsc.subject_ok(ok: Bool, +index: U64.U64, +txid: +List<U32>, +nodes: +List<TscNode>, +target: TscTarget, +entries: +List<Spv.CanonicalHeader>, policy: TscVerifyPolicy) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match ok:
+    case False{}:
+      Fail{TscSubjectMismatch{}}
+    case True{}:
+      match policy:
+        case TscVerifyPolicy{allow_legacy, check_pow, claimed}:
+          verify_tsc.policy_gate(allow_legacy || is_height_target(target), index, txid, nodes, target, entries, check_pow, claimed)
+
+def verify_tsc.subject_matches(expected: Maybe<&2, +List<U32>>, +txid: +List<U32>) -> Bool:
+  match expected:
+    case None{}:
+      True{}
+    case Some{+exp}:
+      Validated.exactly_32(exp) && Validated.bytes_ok(exp) && list_eq(txid, exp, True{})
+
+def verify_tsc.txid(mtx: Maybe<+List<U32>>, expected: Maybe<&2, +List<U32>>, +index: U64.U64, +nodes: +List<TscNode>, +target: TscTarget, +entries: +List<Spv.CanonicalHeader>, policy: TscVerifyPolicy) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match mtx:
+    case None{}:
+      Fail{TscWireErr{ValidateFailed{}}}
+    case Some{+txid}:
+      verify_tsc.subject_ok(verify_tsc.subject_matches(expected, txid), index, txid, nodes, target, entries, policy)
+
+def verify_tsc.ordered(ordered: Bool, proof: TscProof, expected: Maybe<&2, +List<U32>>, +entries: +List<Spv.CanonicalHeader>, policy: TscVerifyPolicy) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match ordered:
+    case False{}:
+      Fail{TscUntrustedChainView{}}
+    case True{}:
+      match proof:
+        case TscProof{index, +full_tx, +tx_or_id, target, nodes}:
+          verify_tsc.txid(
+            transaction_id(full_tx, tx_or_id, Validated.bytes_ok(tx_or_id) && (full_tx || Validated.exactly_32(tx_or_id))),
+            expected, index, nodes, target, entries, policy)
+
+def verify_tsc_canonical(proof: TscProof, expected_txid: Maybe<&2, +List<U32>>, +entries: +List<Spv.CanonicalHeader>, policy: TscVerifyPolicy) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  verify_tsc.ordered(Spv.canonical_ordered(entries, None{}, True{}), proof, expected_txid, entries, policy)
+
+def verify_tsc_view(proof: TscProof, expected_txid: Maybe<&2, +List<U32>>, view: Spv.ChainView, policy: TscVerifyPolicy) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match view:
+    case Spv.CanonicalChainView{entries}:
+      verify_tsc_canonical(proof, expected_txid, entries, policy)
+    case Spv.ChainView{_, _, _}:
+      Fail{TscUntrustedChainView{}}
+
+def verify_tsc_bytes.parsed(r: Result<&2, &2, TscWireError, TscProof>, expected_txid: Maybe<&2, +List<U32>>, +entries: +List<Spv.CanonicalHeader>, policy: TscVerifyPolicy) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  match r:
+    case Fail{e}:
+      Fail{TscWireErr{e}}
+    case Done{proof}:
+      verify_tsc_canonical(proof, expected_txid, entries, policy)
+
+def verify_tsc_bytes_canonical(+bs: +List<U32>, expected_txid: Maybe<&2, +List<U32>>, +entries: +List<Spv.CanonicalHeader>, policy: TscVerifyPolicy) -> Result<&2, &2, TscVerifyError, TscVerified>:
+  verify_tsc_bytes.parsed(deserialize_checked(bs), expected_txid, entries, policy)

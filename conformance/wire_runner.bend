@@ -262,6 +262,8 @@ def tsc_err_name(e: TscWire.TscWireError) -> String:
       "ValidateFailed"
     case TscWire.EmptyPath{}:
       "EmptyPath"
+    case TscWire.HeightMismatch{}:
+      "HeightMismatch"
     case TscWire.Unsupported{}:
       "Unsupported"
 
@@ -520,10 +522,17 @@ def tsc_reduce2(r: Result<&2, &2, TscWire.TscWireError, BumpWire.Bump>, +id: Str
     case Fail{e}:
       expect_error(id, tsc_err_name(e), ekind, evalue)
 
+def tsc_root_res(r: Result<&2, &2, TscWire.TscWireError, +List<U32>>, +id: String, +ekind: String, evalue: String) -> (String & Bool):
+  match r:
+    case Done{root}:
+      expect_success_hex(id, hex_str_go(root, SNil{}), ekind, evalue)
+    case Fail{e}:
+      expect_error(id, tsc_err_name(e), ekind, evalue)
+
 def tsc_root_out2(r: Result<&2, &2, TscWire.TscWireError, TscWire.TscProof>, +id: String, +ekind: String, evalue: String) -> (String & Bool):
   match r:
     case Done{p}:
-      tsc_reduce2(TscWire.to_bump(p, U64.U64{0, 0}), id, ekind, evalue)
+      tsc_root_res(TscWire.reduce_to_root(p, U64.U64{0, 0}), id, ekind, evalue)
     case Fail{e}:
       expect_error(id, tsc_err_name(e), ekind, evalue)
 

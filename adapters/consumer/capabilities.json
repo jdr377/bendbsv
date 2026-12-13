@@ -11,7 +11,7 @@
   },
   "exports": {
     "js": [".", "./consumer", "./wallet", "./capabilities.json"],
-    "c_symbol_count": 136,
+    "c_symbol_count": 138,
     "c_session_api": true,
     "c_workers": ["libexec/bendbsv-worker", "libexec/bendbsv-wallet-worker"]
   },
@@ -62,11 +62,11 @@
     "consumer": {
       "subpath": "./consumer",
       "worker": "libexec/bendbsv-worker",
-      "opcodes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
-      "brcs": ["BRC-2", "BRC-3", "BRC-9", "BRC-12", "BRC-16", "BRC-32", "BRC-36", "BRC-42", "BRC-62", "BRC-67", "BRC-75", "BRC-106", "BRC-157", "BRC-221"],
+      "opcodes": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
+      "brcs": ["BRC-2", "BRC-3", "BRC-9", "BRC-10", "BRC-11", "BRC-12", "BRC-16", "BRC-32", "BRC-36", "BRC-42", "BRC-62", "BRC-67", "BRC-75", "BRC-106", "BRC-157", "BRC-221"],
       "c_symbols": [
         "bendbsv_inspect_raw_tx", "bendbsv_verify_receipt", "bendbsv_verify_spv", "bendbsv_verify_payment",
-        "bendbsv_brc36_encode", "bendbsv_brc36_decode", "bendbsv_brc36_verify",
+        "bendbsv_brc36_encode", "bendbsv_brc36_decode", "bendbsv_brc36_verify", "bendbsv_tsc_verify",
         "bendbsv_header_chain_verify_batch", "bendbsv_header_chain_compare_fork",
         "bendbsv_header_chain_verify_mainnet_batch", "bendbsv_tx_input_outpoints",
         "bendbsv_hash", "bendbsv_public_key_from_private",

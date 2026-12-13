@@ -2669,10 +2669,51 @@
               "kind": "wire",
               "scope": "wire",
               "file_sha256": "3d252ed1515069da54e5004ff97eba6e77709670c31788e882990f092103c186"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_tsc_subject_mismatch_rejected",
+              "scope": "validation",
+              "statement_sha256": "1ab5d7be817db9e39749fd2b3d5c76c7fcb04bf4ba83fc737362aecb00a710c7",
+              "statement_bytes": 542,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_tsc_subject_mismatch_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_tsc_unknown_chain_context_distinct",
+              "scope": "validation",
+              "statement_sha256": "f4c582d6c49d0e09e159b1e12e2ec38d130caed886ce18cc23c0de7b499eb886",
+              "statement_bytes": 377,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_tsc_unknown_chain_context_distinct"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_tsc_untrusted_no_anchor_rejected",
+              "scope": "validation",
+              "statement_sha256": "7b9e5513a3b19b370429b1fe8389ede6ac37b3ebe61ba2457b1e1ede76b4f31c",
+              "statement_bytes": 541,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_tsc_untrusted_no_anchor_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_tsc_root_mismatch_rejected",
+              "scope": "validation",
+              "statement_sha256": "024e27cf78d43f540b3fefb73a8c25baa3666b08360cfb85a2bcadc3a8e5b2da",
+              "statement_bytes": 376,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_tsc_root_mismatch_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_tsc_header_json_wire_order",
+              "scope": "vector",
+              "statement_sha256": "4990179038666d4e2326ea81dc5170f972e1ef995e5cdd683073426b2106ea55",
+              "statement_bytes": 308,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_tsc_header_json_wire_order"
             }
           ],
           "assumptions": [
-            "TSC proof bytes are pinned for the retained vectors; the general Merkle-induction proof is bsv-plan-merkle-induction (open)."
+            "Codec and root computation (deserialize_checked / reduce_to_root) are separated from trusted inclusion (verify_tsc_canonical / verify_tsc_bytes_canonical / OP_TSC_VERIFY), which requires a caller-authenticated strictly ordered CanonicalHeader snapshot and reports absent headers as UnknownChainContext distinct from invalid proofs.",
+            "Simple branch binary proofs only: JSON ingestion, proofType tree, composite proofs, and index-node extensions are unsupported. General Merkle-induction proof remains open (bsv-plan-merkle-induction)."
           ],
           "status": "delivered-bounded"
         }
@@ -2724,10 +2765,35 @@
               "kind": "wire",
               "scope": "wire",
               "file_sha256": "3d252ed1515069da54e5004ff97eba6e77709670c31788e882990f092103c186"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_tsc_to_bump_height_mismatch_rejected",
+              "scope": "validation",
+              "statement_sha256": "4420c6c15f04f860bad8a4edb6bb35cf40980ce6a976c79e1abb394b977737c5",
+              "statement_bytes": 506,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_tsc_to_bump_height_mismatch_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_tsc_deprecated_target_rejected",
+              "scope": "validation",
+              "statement_sha256": "d02225d0be6e2fac0721afed4df8d81fe7ac698468e9b7647dab3398daa00176",
+              "statement_bytes": 566,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_tsc_deprecated_target_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_tsc_verify_height_mismatch_rejected",
+              "scope": "validation",
+              "statement_sha256": "8f15f3c0867d577e7519bb496235d9b4e138c286a0bf2ccb155ae39b0d12e485",
+              "statement_bytes": 584,
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_tsc_verify_height_mismatch_rejected"
             }
           ],
           "assumptions": [
-            "Height-bearing semantics are pinned by these vectors; no adversarial height-confusion corpus is retained."
+            "Pure root computation (reduce_to_root) stays distinct from height-bound BUMP conversion (to_bump rejects TscHeight disagreement with HeightMismatch) and canonical-header verification (verify_tsc_bytes_canonical / OP_TSC_VERIFY).",
+            "BRC-11 §2 legacy target deprecation is controlled by allow_legacy_targets (default false on consumer verification; opt-in verifies hash/header/merkleRoot targets with height and root binding). JSON ingestion remains unsupported."
           ],
           "status": "delivered-bounded"
         }
@@ -7713,7 +7779,8 @@
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "Legacy JSON is preserved bit-exactly; the boundary never normalizes formatting."
+            "Deterministic JSON emission only; JSON ingestion, external txid key binding, and the court-evidence Merkle Proof envelope are host adapter duties.",
+            "Root computation and single-header root matching do not establish trusted header-chain inclusion; callers convert via legacy_to_bump and verify through Spv."
           ],
           "evidence": [
             {
@@ -7732,7 +7799,8 @@
               "statement_bytes": 1163,
               "statement_sha256": "b4c242d6be3f046c919a19100ef3f8b2988718a8974c2a25576b098812766ab2"
             }
-          ]
+          ],
+          "description": "Legacy BRC-58 {index, path} record boundary: deterministic JSON emission (index < 2^32), 32-byte sibling validation, checked BUMP conversion (1..64 levels), and pure root fold."
         }
       ]
     },
@@ -14582,8 +14650,8 @@
               "type": "law",
               "id": "bsv_av1e_brc3_verify_sig_false_errors",
               "scope": "validation",
-              "statement_sha256": "2ec22c2f55bf205540f4c480a3ac3b38f5201c2db1e76198a82fb514dcf35523",
-              "statement_bytes": 261,
+              "statement_sha256": "41f6c0d43537fa9fbede4bb089803117e99c80f811bf2e49508bac1efa75f480",
+              "statement_bytes": 637,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc3_verify_sig_false_errors"
             }
           ]

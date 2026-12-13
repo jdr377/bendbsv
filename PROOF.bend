@@ -11906,3 +11906,28 @@ def Laws.bsv_av1e_brc2_verify_hmac_mismatch_errors(st):
 
 def Laws.bsv_av1e_brc3_verify_sig_false_errors(st):
   {==}
+
+def Laws.bsv_av1e_tsc_to_bump_height_mismatch_rejected(idx, ft, tx, h1, h2, nodes, hneq):
+  %hneq : {TscWire.to_bump(TscWire.TscProof{idx, ft, tx, TscWire.TscHeight{h1}, nodes}, h2) == TscWire.to_bump.height_gate(_, h2, TscWire.transaction_id(ft, tx, Validated.bytes_ok(tx) && (ft || Validated.exactly_32(tx))), idx, nodes, TscWire.TscHeight{h1}) : Result<&2, &2, TscWire.TscWireError, BumpWire.Bump>}
+  {==}
+
+def Laws.bsv_av1e_tsc_deprecated_target_rejected(idx, txid, nodes, target, entries, pow, claimed):
+  {==}
+
+def Laws.bsv_av1e_tsc_subject_mismatch_rejected(idx, txid, nodes, target, entries, pol):
+  {==}
+
+def Laws.bsv_av1e_tsc_verify_height_mismatch_rejected(idx, txid, nodes, target, entries, pow, claimed):
+  {==}
+
+def Laws.bsv_av1e_tsc_unknown_chain_context_distinct(txid, root, pow):
+  {==}
+
+def Laws.bsv_av1e_tsc_untrusted_no_anchor_rejected(proof, exp, anchor, base, hdrs, pol):
+  {==}
+
+def Laws.bsv_av1e_tsc_root_mismatch_rejected(h, hid, txid, root):
+  {==}
+
+def Laws.bsv_av1e_tsc_header_json_wire_order():
+  {==}

@@ -845,6 +845,50 @@ static bendbsv_status impl_verify_spv_at_heights(exec_target t, const uint8_t *p
     return execute_result(t, OP_SPV_AT_HEIGHTS, fields, count, result);
 }
 
+static bendbsv_status impl_tsc_verify(exec_target t, const uint8_t *proof, size_t proof_len,
+                                      const bendbsv_tsc_verify_options *o,
+                                      bendbsv_tsc_verified *out) {
+    if (!valid_target(t) || !valid_buf(proof, proof_len) || !o || !out ||
+        o->allow_legacy_targets > 1 || o->check_pow > 1 ||
+        o->has_claimed_height > 1 || o->has_expected_txid > 1 ||
+        (!o->headers && o->header_count))
+        return BENDBSV_BAD_ARGUMENT;
+    if (proof_len > BENDBSV_MAX_RECEIPT_BYTES || o->header_count > BENDBSV_MAX_HEADERS)
+        return BENDBSV_RESOURCE_LIMIT;
+
+    uint8_t flags = (uint8_t)((o->allow_legacy_targets ? 1u : 0u)
+        | (o->check_pow ? 2u : 0u)
+        | (o->has_claimed_height ? 4u : 0u)
+        | (o->has_expected_txid ? 8u : 0u));
+    uint8_t claimed_le[8];
+    le(claimed_le, 8, o->claimed_height);
+    field fields[TSC_VERIFY_FIELDS + SPARSE_HEADER_FIELDS * BENDBSV_MAX_HEADERS] = {
+        {proof, proof_len},
+        {&flags, 1},
+        {o->has_claimed_height ? claimed_le : NULL, o->has_claimed_height ? 8u : 0u},
+        {o->has_expected_txid ? o->expected_txid : NULL, o->has_expected_txid ? 32u : 0u}
+    };
+    uint8_t heights[BENDBSV_MAX_HEADERS][8];
+    size_t count = TSC_VERIFY_FIELDS;
+    for (size_t i = 0; i < o->header_count; ++i) {
+        le(heights[i], 8, o->headers[i].height);
+        fields[count++] = (field){heights[i], 8};
+        fields[count++] = (field){o->headers[i].id, 32};
+        fields[count++] = (field){o->headers[i].header, 80};
+    }
+    uint8_t reply[104];
+    size_t n = 0;
+    bendbsv_status st = execute_raw(t, OP_TSC_VERIFY, fields, count, 104, reply, sizeof reply, &n);
+    if (st == BENDBSV_OK) {
+        if (n != 104) return BENDBSV_WORKER_PROTOCOL;
+        out->height = read_le64(reply);
+        memcpy(out->block_hash, reply + 8, 32);
+        memcpy(out->txid, reply + 40, 32);
+        memcpy(out->merkle_root, reply + 72, 32);
+    }
+    return st;
+}
+
 static bendbsv_status impl_beef_bytes(exec_target t, uint8_t op, const field *fields,
     size_t count, uint8_t *out, size_t capacity, size_t *out_len) {
     if (!valid_target(t) || !valid_buf(out, capacity) || !out_len) return BENDBSV_BAD_ARGUMENT;
@@ -1959,6 +2003,8 @@ bendbsv_status bendbsv_brc36_decode(const char *w, uint8_t fmt, const uint8_t *p
 { return impl_brc36_decode(oneshot(w), fmt, p, plen, meta, sc, scap, tx, tcap); }
 bendbsv_status bendbsv_brc36_verify(const char *w, uint8_t fmt, const uint8_t *p, size_t plen, const bendbsv_spv_options *o, bendbsv_verified_outpoint *out, uint8_t *sc, size_t scap)
 { return impl_brc36_verify(oneshot(w), fmt, p, plen, o, out, sc, scap); }
+bendbsv_status bendbsv_tsc_verify(const char *w, const uint8_t *proof, size_t len, const bendbsv_tsc_verify_options *o, bendbsv_tsc_verified *out)
+{ return impl_tsc_verify(oneshot(w), proof, len, o, out); }
 bendbsv_status bendbsv_verify_spv(const char *w, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv(oneshot(w), pkg, len, o, r); }
 bendbsv_status bendbsv_verify_spv_at_heights(const char *w, const uint8_t *pkg, size_t len,
@@ -2150,6 +2196,8 @@ bendbsv_status bendbsv_session_brc36_decode(bendbsv_session *s, uint8_t fmt, con
 { return impl_brc36_decode(sess_t(s), fmt, p, plen, meta, sc, scap, tx, tcap); }
 bendbsv_status bendbsv_session_brc36_verify(bendbsv_session *s, uint8_t fmt, const uint8_t *p, size_t plen, const bendbsv_spv_options *o, bendbsv_verified_outpoint *out, uint8_t *sc, size_t scap)
 { return impl_brc36_verify(sess_t(s), fmt, p, plen, o, out, sc, scap); }
+bendbsv_status bendbsv_session_tsc_verify(bendbsv_session *s, const uint8_t *proof, size_t len, const bendbsv_tsc_verify_options *o, bendbsv_tsc_verified *out)
+{ return impl_tsc_verify(sess_t(s), proof, len, o, out); }
 bendbsv_status bendbsv_session_verify_spv(bendbsv_session *s, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv(sess_t(s), pkg, len, o, r); }
 bendbsv_status bendbsv_session_verify_spv_at_heights(bendbsv_session *s, const uint8_t *pkg, size_t len,

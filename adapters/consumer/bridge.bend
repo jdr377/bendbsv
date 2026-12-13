@@ -28,6 +28,7 @@ import ../../pkgs/transactions/beef_ops.bend as BeefOps
 import ../../pkgs/transactions/validate.bend as Value
 import ../../pkgs/merkle/spv.bend as Spv
 import ../../pkgs/merkle/spv_package.bend as Package
+import ../../pkgs/merkle/tsc_wire.bend as TscWire
 import ../../pkgs/merkle/header_chain.bend as HeaderChain
 import ../../pkgs/merkle/mainnet_difficulty.bend as Mainnet
 import ../../pkgs/wallet/coin_select_v1.bend as Candidates
@@ -1619,13 +1620,114 @@ def op_brc36_verify(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
-def dispatch_op.brc36(+op: U32, args: +List<+List<U32>>, b27: Bool, b28: Bool) -> +List<U32>:
-  match b27 b28:
-    case True{} _:
-      op_brc36_codec(args)
-    case _ True{}:
-      op_brc36_verify(args)
+def tsc_wire_err(e: TscWire.TscWireError) -> +List<U32>:
+  match e:
+    case TscWire.Truncated{}: [3]
+    case TscWire.Trailing{}: [4]
+    case TscWire.NonMinimal{}: [5]
+    case TscWire.TooLong{}: [6]
+    case TscWire.UnsupportedFlag{}: [7]
+    case TscWire.UnsupportedNodeType{}: [7]
+    case TscWire.Unsupported{}: [7]
+    case TscWire.HeightMismatch{}: [9]
+    case TscWire.EmptyPath{}: [29]
+    case TscWire.ValidateFailed{}: [29]
+
+def tsc_verify_err(e: TscWire.TscVerifyError) -> +List<U32>:
+  match e:
+    case TscWire.TscWireErr{we}: tsc_wire_err(we)
+    case TscWire.TscDeprecatedTarget{}: [7]
+    case TscWire.TscSubjectMismatch{}: [9]
+    case TscWire.TscHeightMismatch{}: [9]
+    case TscWire.TscTargetMismatch{}: [9]
+    case TscWire.TscRootMismatch{}: [9]
+    case TscWire.TscChainError{_}: [9]
+    case TscWire.TscUnknownChainContext{}: [16]
+    case TscWire.TscUntrustedChainView{}: [10]
+
+def tsc_verify_res(r: Result<&2, &2, TscWire.TscVerifyError, TscWire.TscVerified>) -> +List<U32>:
+  match r:
+    case Fail{e}: tsc_verify_err(e)
+    case Done{TscWire.TscVerified{height, bh, txid, mr}}:
+      ok_bytes(List.append(&2, U32, U64.to_le_bytes(height),
+        List.append(&2, U32, bh, List.append(&2, U32, txid, mr))))
+
+def tsc_verify_run(proof: +List<U32>, exp: Maybe<&2, +List<U32>>, entries: Maybe<&2, +List<Spv.CanonicalHeader>>, pol: TscWire.TscVerifyPolicy) -> +List<U32>:
+  match entries:
+    case None{}: [9]
+    case Some{rows}:
+      tsc_verify_res(TscWire.verify_tsc_bytes_canonical(proof, exp, rows, pol))
+
+def tsc_verify_opt_tx.chk(ok: Bool, tx_bs: +List<U32>) -> Maybe<&2, Maybe<&2, +List<U32>>>:
+  match ok:
+    case True{}: Some{Some{tx_bs}}
+    case False{}: None{}
+
+def tsc_verify_opt_tx(has_tx: Bool, +tx_bs: +List<U32>) -> Maybe<&2, Maybe<&2, +List<U32>>>:
+  match has_tx:
+    case False{}:
+      match tx_bs:
+        case Nil{}: Some{None{}}
+        case _: None{}
+    case True{}:
+      tsc_verify_opt_tx.chk(Validated.exactly_32(tx_bs), tx_bs)
+
+def tsc_verify_opt_h.chk(mh: Maybe<U64.U64>) -> Maybe<&2, Maybe<&2, U64.U64>>:
+  match mh:
+    case Some{h}: Some{Some{h}}
+    case None{}: None{}
+
+def tsc_verify_opt_h(has_h: Bool, +h_bs: +List<U32>) -> Maybe<&2, Maybe<&2, U64.U64>>:
+  match has_h:
+    case False{}:
+      match h_bs:
+        case Nil{}: Some{None{}}
+        case _: None{}
+    case True{}:
+      tsc_verify_opt_h.chk(U64.from_le_bytes(h_bs))
+
+def tsc_verify_parsed(proof: +List<U32>, allow_legacy: Bool, check_pow: Bool, mh: Maybe<&2, Maybe<&2, U64.U64>>, mtx: Maybe<&2, Maybe<&2, +List<U32>>>, records: +List<+List<U32>>) -> +List<U32>:
+  match mh mtx:
+    case Some{claimed} Some{exp}:
+      tsc_verify_run(proof, exp, Canonical.canonical_records(records),
+        TscWire.TscVerifyPolicy{allow_legacy, check_pow, claimed})
     case _ _:
+      [1]
+
+def tsc_verify_flags(valid: Bool, +f: U32, proof: +List<U32>, h_bs: +List<U32>, tx_bs: +List<U32>, records: +List<+List<U32>>) -> +List<U32>:
+  match valid:
+    case False{}: [1]
+    case True{}:
+      tsc_verify_parsed(proof,
+        U32.is_eq(U32.and(f, 1), 1),
+        U32.is_eq(U32.and(f, 2), 2),
+        tsc_verify_opt_h(U32.is_eq(U32.and(f, 4), 4), h_bs),
+        tsc_verify_opt_tx(U32.is_eq(U32.and(f, 8), 8), tx_bs),
+        records)
+
+def tsc_verify_meta(proof: +List<U32>, meta: +List<U32>, h_bs: +List<U32>, tx_bs: +List<U32>, records: +List<+List<U32>>) -> +List<U32>:
+  match meta:
+    case [+f]:
+      tsc_verify_flags(U32.is_le(f, 15), f, proof, h_bs, tx_bs, records)
+    case _:
+      [1]
+
+def op_tsc_verify(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case proof <> meta <> h_bs <> tx_bs <> records:
+      tsc_verify_meta(proof, meta, h_bs, tx_bs, records)
+    case _:
+      [1]
+
+def dispatch_op.brc36(+op: U32, args: +List<+List<U32>>, b27: Bool, b28: Bool, b29: Bool) -> +List<U32>:
+  match b27 b28 b29:
+    case True{} _ _:
+      op_brc36_codec(args)
+    case _ True{} _:
+      op_brc36_verify(args)
+    case _ _ True{}:
+      op_tsc_verify(args)
+    case _ _ _:
       dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
 
 def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: Bool, source_outputs: Bool, payment: Bool) -> +List<U32>:
@@ -1639,7 +1741,7 @@ def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: 
     case _ _ _ True{}:
       op_verify_payment(args)
     case _ _ _ _:
-      dispatch_op.brc36(op, args, U32.is_eq(op, 27), U32.is_eq(op, 28))
+      dispatch_op.brc36(op, args, U32.is_eq(op, 27), U32.is_eq(op, 28), U32.is_eq(op, 29))
 
 def dispatch_op(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
   dispatch_op.extra(op, args, U32.is_eq(op, 23), U32.is_eq(op, 24), U32.is_eq(op, 25), U32.is_eq(op, 26))

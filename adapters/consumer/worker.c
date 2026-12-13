@@ -49,6 +49,10 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_BRC36_CODEC: return count == 2 || count == 7;
         case OP_BRC36_VERIFY:
             return count >= 1 + SPV_FIELDS && count <= 1 + SPV_FIELDS + BENDBSV_MAX_HEADERS;
+        case OP_TSC_VERIFY:
+            return count >= TSC_VERIFY_FIELDS
+                && count <= TSC_VERIFY_FIELDS + SPARSE_HEADER_FIELDS * BENDBSV_MAX_HEADERS
+                && (count - TSC_VERIFY_FIELDS) % SPARSE_HEADER_FIELDS == 0;
         default: return false;
     }
 }
@@ -240,6 +244,18 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
             read_le(meta + 4, 2) > BENDBSV_MAX_SCRIPT_WORK) return false;
         for (size_t i = 1 + SPV_FIELDS; i < count; ++i)
             if (fields[i].len != 80) return false;
+        return true;
+    }
+    if (op == OP_TSC_VERIFY) {
+        if (fields[0].len > BENDBSV_MAX_RECEIPT_BYTES || fields[1].len != 1) return false;
+        uint8_t flags = fields[1].bytes[0];
+        if (flags > 15) return false;
+        if (fields[2].len != ((flags & 4u) ? 8u : 0u)) return false;
+        if (fields[3].len != ((flags & 8u) ? 32u : 0u)) return false;
+        for (size_t i = TSC_VERIFY_FIELDS; i < count; i += SPARSE_HEADER_FIELDS) {
+            if (fields[i].len != 8 || fields[i + 1].len != 32 || fields[i + 2].len != 80)
+                return false;
+        }
         return true;
     }
     return false;

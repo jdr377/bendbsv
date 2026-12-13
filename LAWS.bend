@@ -16762,3 +16762,81 @@ law bsv_av1e_brc2_verify_hmac_mismatch_errors:
 law bsv_av1e_brc3_verify_sig_false_errors:
   for +st: Actions100.WalletState
   {Interface100.exec_verify_sig.checked(Done{False{}}, st) == Interface100.engine_err(st, "ERR_INVALID_SIGNATURE", "ECDSA signature verification failed") : Interface100.EngineOutcome}
+
+# ==============================================================================
+# BRC-10, BRC-11, BRC-58, BRC-71, BRC-119 Merkle proof laws (bsv-av1e.18 / bsv-h1wa.9)
+# ==============================================================================
+
+# BRC-11: converting a height-bearing TSC proof to BUMP rejects any caller
+# block_height that disagrees with TscHeight{h1}.
+law bsv_av1e_tsc_to_bump_height_mismatch_rejected:
+  for +idx: U64.U64
+  for +ft: Bool
+  for +tx: +List<U32>
+  for +h1: U64.U64
+  for +h2: U64.U64
+  for +nodes: +List<TscWire.TscNode>
+  for hneq: {Spv.u64_eq(h1, h2) == False{} : Bool}
+  {TscWire.to_bump(TscWire.TscProof{idx, ft, tx, TscWire.TscHeight{h1}, nodes}, h2) == Fail{TscWire.HeightMismatch{}} : Result<&2, &2, TscWire.TscWireError, BumpWire.Bump>}
+
+# BRC-11 §2 policy gate: disallowed legacy target forms always reject with TscDeprecatedTarget.
+law bsv_av1e_tsc_deprecated_target_rejected:
+  for +idx: U64.U64
+  for +txid: +List<U32>
+  for +nodes: +List<TscWire.TscNode>
+  for +target: TscWire.TscTarget
+  for +entries: +List<Spv.CanonicalHeader>
+  for +pow: Bool
+  for +claimed: Maybe<&2, U64.U64>
+  {TscWire.verify_tsc.policy_gate(False{}, idx, txid, nodes, target, entries, pow, claimed) == Fail{TscWire.TscDeprecatedTarget{}} : Result<&2, &2, TscWire.TscVerifyError, TscWire.TscVerified>}
+
+# BRC-10/11 subject binding: a proof whose txid disagrees with expected_txid always rejects with TscSubjectMismatch.
+law bsv_av1e_tsc_subject_mismatch_rejected:
+  for +idx: U64.U64
+  for +txid: +List<U32>
+  for +nodes: +List<TscWire.TscNode>
+  for +target: TscWire.TscTarget
+  for +entries: +List<Spv.CanonicalHeader>
+  for +pol: TscWire.TscVerifyPolicy
+  {TscWire.verify_tsc.subject_ok(False{}, idx, txid, nodes, target, entries, pol) == Fail{TscWire.TscSubjectMismatch{}} : Result<&2, &2, TscWire.TscVerifyError, TscWire.TscVerified>}
+
+# BRC-11 height binding: a TscHeight disagreeing with claimed_height rejects with TscHeightMismatch before chain lookup.
+law bsv_av1e_tsc_verify_height_mismatch_rejected:
+  for +idx: U64.U64
+  for +txid: +List<U32>
+  for +nodes: +List<TscWire.TscNode>
+  for +target: TscWire.TscTarget
+  for +entries: +List<Spv.CanonicalHeader>
+  for +pow: Bool
+  for +claimed: Maybe<&2, U64.U64>
+  {TscWire.verify_tsc.height_ok(False{}, idx, txid, nodes, target, entries, pow, claimed) == Fail{TscWire.TscHeightMismatch{}} : Result<&2, &2, TscWire.TscVerifyError, TscWire.TscVerified>}
+
+# BRC-10/11 chain-context separation: an absent canonical header reports TscUnknownChainContext
+# rather than an invalid-proof error.
+law bsv_av1e_tsc_unknown_chain_context_distinct:
+  for +txid: +List<U32>
+  for +root: +List<U32>
+  for +pow: Bool
+  {TscWire.verify_opt_entry(None{}, txid, root, pow) == Fail{TscWire.TscUnknownChainContext{}} : Result<&2, &2, TscWire.TscVerifyError, TscWire.TscVerified>}
+
+# BRC-10/11 trusted-view requirement: non-canonical ChainView inputs reject with TscUntrustedChainView.
+law bsv_av1e_tsc_untrusted_no_anchor_rejected:
+  for +proof: TscWire.TscProof
+  for +exp: Maybe<&2, +List<U32>>
+  for +anchor: Spv.AnchorOption
+  for +base: U64.U64
+  for +hdrs: +List<Spv.BlockHeader>
+  for +pol: TscWire.TscVerifyPolicy
+  {TscWire.verify_tsc_view(proof, exp, Spv.ChainView{anchor, base, hdrs}, pol) == Fail{TscWire.TscUntrustedChainView{}} : Result<&2, &2, TscWire.TscVerifyError, TscWire.TscVerified>}
+
+# BRC-10/11 Merkle-root binding: root disagreement with the matched canonical header always fails with TscRootMismatch.
+law bsv_av1e_tsc_root_mismatch_rejected:
+  for +h: U64.U64
+  for +hid: +List<U32>
+  for +txid: +List<U32>
+  for +root: +List<U32>
+  {TscWire.verify_root_match(False{}, h, hid, txid, root) == Fail{TscWire.TscRootMismatch{}} : Result<&2, &2, TscWire.TscVerifyError, TscWire.TscVerified>}
+
+# BRC-10 JSON header target keeps wire byte order while 32-byte txid uses display order.
+law bsv_av1e_tsc_header_json_wire_order:
+  {TscWire.to_json(TscWire.TscProof{U64.U64{0, 0}, False{}, [1, 2], TscWire.TscBlockHeader{[1, 2, 255]}, Nil{}}) == Done{"{\"index\":0,\"txOrId\":\"0201\",\"target\":\"0102ff\",\"targetType\":\"header\",\"nodes\":[]}"} : Result<&2, &2, TscWire.TscWireError, String>}

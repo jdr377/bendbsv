@@ -70,6 +70,7 @@ const OP_BEEF_SOURCE_OUTPUTS = 25;
 const OP_VERIFY_PAYMENT = 26;
 const OP_BRC36_CODEC = 27;
 const OP_BRC36_VERIFY = 28;
+const OP_TSC_VERIFY = 29;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -129,6 +130,9 @@ function domainStatusAllowed(op, code) {
   }
   if (op === OP_BRC36_VERIFY) {
     return (code >= 8 && code <= 18) || code === 29 || code === 40 || code === 41;
+  }
+  if (op === OP_TSC_VERIFY) {
+    return (code >= 3 && code <= 6) || code === 9 || code === 10 || code === 16 || code === 29;
   }
   if (op >= OP_BEEF_MERGE && op <= OP_ATOMIC_ENCODE) return code === 9;
   if (op === OP_HASH || op === OP_HMAC) return code === 2;
@@ -899,4 +903,51 @@ export function brc36VerifyBinary(bytes, options) {
 export function brc36VerifyJson(json, options) {
   const bytes = typeof json === 'string' ? utf8Enc.encode(json) : json;
   return brc36Verify(1, bytes, options);
+}
+
+export function verifyTscProof(proof, options) {
+  if (!isBytes(proof) || !options || typeof options !== 'object') return failed(1);
+  const {
+    headers,
+    allowLegacyTargets = false,
+    checkPow = false,
+    claimedHeight = null,
+    expectedTxid = null,
+  } = options;
+  if (typeof allowLegacyTargets !== 'boolean' || typeof checkPow !== 'boolean'
+      || !Array.isArray(headers)
+      || (claimedHeight !== null && !isU64(claimedHeight))
+      || (expectedTxid !== null && !isBytes(expectedTxid, 32))) {
+    return failed(1);
+  }
+  if (proof.length > limits.receiptBytes || headers.length > limits.headers) return failed(17);
+  const records = [];
+  for (const h of headers) {
+    if (!h || typeof h !== 'object' || !isU64(h.height) || !isBytes(h.id, 32) || !isBytes(h.header, 80)) {
+      return failed(1);
+    }
+    records.push(u64Bytes(h.height), h.id, h.header);
+  }
+  const flags = (allowLegacyTargets ? 1 : 0)
+    | (checkPow ? 2 : 0)
+    | (claimedHeight !== null ? 4 : 0)
+    | (expectedTxid !== null ? 8 : 0);
+  const r = callBridge(OP_TSC_VERIFY, [
+    proof,
+    new Uint8Array([flags]),
+    claimedHeight !== null ? u64Bytes(claimedHeight) : new Uint8Array(0),
+    expectedTxid !== null ? expectedTxid : new Uint8Array(0),
+    ...records,
+  ]);
+  if (!r.ok) return r.res;
+  if (r.payload.length !== 104) return runtimeFailed();
+  return {
+    status: 'ok',
+    verified: {
+      height: readU64LE(r.payload, 0),
+      blockHash: r.payload.slice(8, 40),
+      txid: r.payload.slice(40, 72),
+      merkleRoot: r.payload.slice(72, 104),
+    },
+  };
 }
