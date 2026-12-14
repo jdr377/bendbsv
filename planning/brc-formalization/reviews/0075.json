@@ -1,0 +1,830 @@
+[
+  {
+    "brc": 75,
+    "requirement_id": "BRC-0075-R001",
+    "requirement": "A BIP39 mnemonic of words encodes entropy which is used to derive a master private key for use with derivation schemes (BRC-32/BRC-42 downstream).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0075.md",
+      "sha256": "fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871",
+      "section": "Abstract",
+      "lines": [
+        4,
+        6
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def mnemonic_from_entropy",
+        "lines": [
+          604,
+          605
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Entropy bytes (validated sizes) encode to a BIP39 word list via entropy_words checksum packing.",
+        "limitations": "Entropy bytes are a host input; no RNG in Bend (R005)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def brc75_key_from_mnemonic_nfkd",
+        "lines": [
+          551,
+          552
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Mnemonic words derive the BRC-75 master private key bytes (seed then SHA-256, R003/R004) usable as a downstream master scalar.",
+        "limitations": "Downstream BRC-42 use is assessed under BRC-42; BRC-75 stops at the master key."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "English BIP39 profile (R007); passphrase handling per R008."
+    ],
+    "host_responsibilities": [
+      "Hosts supply entropy/passphrase and custody the derived key as master material."
+    ],
+    "counterexample": {
+      "description": "No counterexample: the full pipeline entropy -> mnemonic -> seed -> SHA-256 key round-trips on retained vectors (zero entropy and published mnemonic).",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Both directions of the pipeline (entropy to words, words to master key) are implemented on reachable library/consumer/wallet paths.",
+    "confidence": "HIGH",
+    "risk": "Low; residual risks are in R002/R005/R008 details.",
+    "recommended_verification": [
+      "Retain hd runtime/contract suites in the normal gate."
+    ],
+    "related_brcs": [
+      32,
+      42,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.71"
+    ]
+  },
+  {
+    "brc": 75,
+    "requirement_id": "BRC-0075-R002",
+    "requirement": "BIP39 entropy sizing: mnemonic word counts correspond to 128-256 bits of entropy in 32-bit steps (12/15/18/21/24 words; 16/20/24/28/32 bytes).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0075.md",
+      "sha256": "fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871",
+      "section": "Abstract/Implementation",
+      "lines": [
+        4,
+        37
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/hd.bend",
+        "symbol": "def is_allowed_word_count",
+        "lines": [
+          1054,
+          1067
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Allowed word counts are exactly {12,15,18,21,24}; entropy_input accepts exactly {16,20,24,28,32} bytes (lines 1292-1317).",
+        "limitations": "The abstract's loose '12 to 24 words' could be read as the full interval; BIP39 (the referenced standard) fixes the stepped set, which the code follows."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/contract_fixtures.jsonl",
+        "symbol": "hd-mnemonic-wrong-word-count",
+        "lines": [
+          34,
+          39
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixtures: 13 words reject WrongWordCount; entropy 15 and 33 bytes reject BadEntropy; 16/20-byte entropies accept.",
+        "limitations": "Fixtures present but not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "BIP39 stepped set is the operative interpretation of the abstract's range."
+    ],
+    "host_responsibilities": [
+      "Hosts must generate entropy only in stepped sizes (16..32 bytes, multiple of 4)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical literal-range case: a 13-word mnemonic (inside '12 to 24' read literally) is rejected WrongWordCount; under the referenced BIP39 standard that rejection is correct, so the gap is documentary ambiguity in the pin, not behavior.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Behavior matches BIP39 exactly; only the pin's loose range wording is ambiguous against the stepped set, hence partial credit rather than full.",
+    "confidence": "HIGH",
+    "risk": "Low: documentary ambiguity only.",
+    "recommended_verification": [
+      "Annotate capability evidence: word counts are the BIP39 stepped set, not every integer 12..24."
+    ],
+    "related_brcs": [
+      32,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.71"
+    ]
+  },
+  {
+    "brc": 75,
+    "requirement_id": "BRC-0075-R003",
+    "requirement": "The BIP39 seed is PBKDF2-HMAC-SHA512 over the mnemonic sentence with salt 'mnemonic' + passphrase (2048 iterations, 64-byte seed).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0075.md",
+      "sha256": "fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871",
+      "section": "Implementation (Go/JS examples)",
+      "lines": [
+        39,
+        45
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def seed_from_mnemonic_nfkd",
+        "lines": [
+          534,
+          535
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "seed_from_mnemonic_nfkd validates the mnemonic (profile) then seed_from_mnemonic.passphrase (lines 517-525) runs Kdf.pbkdf2_sha512(password, 'mnemonic'+passphrase, 2048, 64) over the single-space-joined sentence.",
+        "limitations": "Passphrase must already be NFKD UTF-8 at this boundary (R008); mnemonic words are validated ASCII."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/fixtures/hd/runtime_fixtures.jsonl",
+        "symbol": "hd-runtime-bip39-trezor-seed",
+        "lines": [
+          17,
+          18
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Retained fixtures pin the BIP39 TREZOR-passphrase seed and an NFKD combining-acute seed; Python oracle this audit recomputed the BRC-75 pipeline seed->key matching the pin (see R004).",
+        "limitations": "Oracle validates fixture/pin values, not Bend PBKDF2 execution; Bend suite not run here."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "English wordlist sentence is already NFKD ASCII; passphrase normalization is a boundary duty (R008)."
+    ],
+    "host_responsibilities": [
+      "Hosts supply the passphrase (or empty) and treat the 64-byte seed as secret."
+    ],
+    "counterexample": {
+      "description": "No counterexample: PBKDF2 parameters (2048/64/SHA512, salt order) match both the Go comment (line 39) and the JS bsv example flow; TREZOR and NFKD vectors pin the construction.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Seed derivation implements the BIP39 PBKDF2 profile exactly and is pinned by published vectors plus an independently recomputed pipeline check here.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-low: PBKDF2-HMAC-SHA512 substrate trust; no quantified PBKDF2 law claimed.",
+    "recommended_verification": [
+      "Execute hd runtime suite at HEAD in a normal gate (2048-round fixtures are the expensive part)."
+    ],
+    "related_brcs": [
+      32,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.71"
+    ]
+  },
+  {
+    "brc": 75,
+    "requirement_id": "BRC-0075-R004",
+    "requirement": "The BRC-75 master private key is SHA-256(seed bytes), normalized to a 256-bit secp256k1 scalar; this is distinct from BIP32's HMAC-SHA512('Bitcoin seed') master derivation.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0075.md",
+      "sha256": "fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871",
+      "section": "Overview/Implementation",
+      "lines": [
+        17,
+        42
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def brc75_key.seed",
+        "lines": [
+          544,
+          549
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "brc75_key.seed computes Hash.sha256(seed) then Scalar.secret_from_bytes, rejecting 0 or >= n as InvalidMaster instead of reducing or truncating.",
+        "limitations": "Master derivation in crypto/hd.bend master() uses HMAC-SHA512('Bitcoin seed') separately (lines 90-96); profile marker types Bip32MasterDerivation/Brc75MasterKey have no conversion function."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/fixtures/hd/runtime_fixtures.jsonl",
+        "symbol": "hd-runtime-brc75-published",
+        "lines": [
+          16,
+          16
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Python oracle executed this audit: PBKDF2(seed) -> SHA256 == 1ad0895d...13250 and secp256k1 pubkey == 021c2361...932db, exactly the pinned Go/JS example outputs.",
+        "limitations": "Validates pin/fixture values only; Bend execution not run here."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Scalar-invalid SHA-256 outputs (probability ~2^-128) reject rather than wrap/reduce, consistent with PrivKeyFromBytes in the examples."
+    ],
+    "host_responsibilities": [
+      "Hosts must treat a BRC-75 key failure as terminal (regenerate entropy/passphrase), never fall back to BIP32 master derivation."
+    ],
+    "counterexample": {
+      "description": "No counterexample: the published example keypair is reproduced by independent recomputation, and no code path converts between BRC-75 SHA-256 keys and BIP32 HMAC masters (wallet labels schemes brc75-v1 vs brc157-v1 explicitly).",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "SHA-256(seed) master-key derivation is implemented distinctly from BIP32 master generation and reproduces the pinned example keypair under independent recomputation.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain brc75 runtime fixture and wallet recovery tests in normal gates."
+    ],
+    "related_brcs": [
+      32,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.71"
+    ]
+  },
+  {
+    "brc": 75,
+    "requirement_id": "BRC-0075-R005",
+    "requirement": "Entropy is generated from good random data (example: 128-bit GenerateEntropy) and encoded as a 12-word mnemonic; the resulting bytes form a secp256k1 private key with its compressed public key.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0075.md",
+      "sha256": "fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871",
+      "section": "Implementation (Go example)",
+      "lines": [
+        36,
+        63
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def mnemonic_from_entropy",
+        "lines": [
+          604,
+          605
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "mnemonic_from_entropy validates entropy size/bytes and emits words; bend contains no RNG (pure library), so randomness is entirely a host duty.",
+        "limitations": "Supported sizes go beyond the 128-bit example (16-32 stepped bytes, R002)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/src/runtime/root_keys.mjs",
+        "symbol": "deriveRootKeyFromMnemonic",
+        "lines": [
+          132,
+          152
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "JS wallet generation draws entropy via crypto.getRandomValues (defaultRandomBytes, lines 24-28) with scalar-valid retry, then mnemonicFromEntropy + brc75-v1 derivation.",
+        "limitations": "Native endpoint uses its own wallet_random (wallet_endpoint.c:169); RNG quality is host/OS trust."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Pure Bend cannot generate entropy; generation surfaces are host adapters in consumer wallets."
+    ],
+    "host_responsibilities": [
+      "Hosts must use a CSPRNG, wipe entropy/key buffers, and never accept caller-typed 'random' bytes as generated entropy without labeling it restore/import."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host generating 12-word mnemonics from a weak RNG (e.g. timestamp-seeded) produces valid-format but predictable keys; Bend validates format/scalar range only and cannot detect weak entropy, hence host-contract residual risk rather than a Bend defect.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Encoding and keypair formation are complete, but the randomness half of the example is necessarily host-provided; Bend-side generation is correctly absent, so satisfaction is partial by architecture.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: entropy quality is the entire security of generated wallets and is outside Bend's verifiable boundary.",
+    "recommended_verification": [
+      "Keep wallet generation tests asserting CSPRNG source and buffer wiping; document that mnemonic_from_entropy is an encoding function, not a generator."
+    ],
+    "related_brcs": [
+      32,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.71"
+    ]
+  },
+  {
+    "brc": 75,
+    "requirement_id": "BRC-0075-R006",
+    "requirement": "Mnemonic checksum validation (standard BIP39, referenced at BRC-75 line 17): the final ENT/32 bits must equal the leading SHA-256 bits of the entropy, else the mnemonic is invalid.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0075.md",
+      "sha256": "fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871",
+      "section": "Overview (standard BIP39 scheme)",
+      "lines": [
+        17,
+        17
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/hd.bend",
+        "symbol": "def checksum_ok",
+        "lines": [
+          1271,
+          1275
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "checksum_ok packs the first ENT bits as entropy, hashes with SHA-256, and compares top_bits(hash0, cs) to the trailing checksum bits; mismatch yields BadChecksum.",
+        "limitations": "cs_bits_of maps 12/15/18/21/24 words to 4/5/6/7/8 bits (lines 1214-1227); 24-word cs=8 uses the full first hash byte via top_bits fallthrough."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/contract_fixtures.jsonl",
+        "symbol": "hd-mnemonic-wrong-checksum",
+        "lines": [
+          32,
+          33
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixtures: published mnemonic with mutated final word and all-'abandon' 12 words both reject BadChecksum; zero vector accepts.",
+        "limitations": "Fixtures present but not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "English wordlist indices are the checksum domain (R007)."
+    ],
+    "host_responsibilities": [
+      "Hosts must surface BadChecksum as invalid mnemonic and never derive a key from a checksum-failing phrase."
+    ],
+    "counterexample": {
+      "description": "No counterexample: flipping the last word of the published mnemonic changes the stored checksum bits and rejects; entropy packing takes exactly ENT bits so no padding bits can smuggle a pass.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Checksum construction and validation match BIP39 for all five word counts, with positive and negative vectors retained.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain hd contract/runtime checksum fixtures in the normal gate."
+    ],
+    "related_brcs": [
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.71"
+    ]
+  },
+  {
+    "brc": 75,
+    "requirement_id": "BRC-0075-R007",
+    "requirement": "Wordlist membership (standard BIP39): every mnemonic word must belong to the pinned 2048-word English list in canonical order.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0075.md",
+      "sha256": "fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871",
+      "section": "Overview (standard BIP39 scheme)",
+      "lines": [
+        17,
+        17
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/hd.bend",
+        "symbol": "def wordlist",
+        "lines": [
+          1051,
+          1052
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "wordlist() concatenates 32 chunks of 64 words (lines 637-1019); word_index/collect_indices reject any word not found (UnknownWord) before checksum evaluation.",
+        "limitations": "English list only; other BIP39 language lists are unsupported (recorded profile scope)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/fixtures/hd/contract_fixtures.jsonl",
+        "symbol": "hd-mnemonic-zero-ok",
+        "lines": [
+          28,
+          28
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Python check executed this audit counted exactly 2048 unique words (abandon..zoo) in pkgs/protocols/hd.bend and reproduced the all-zero mnemonic index mapping.",
+        "limitations": "Counts/order spot-verified by script; full list equality vs canonical BIP39 list rests on retained zero/24-word vectors (zoo...vote)."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Callers supply words as Bend strings already split; whitespace splitting is a consumer/wallet duty (bridge split_spaces, wallet trim/collapse)."
+    ],
+    "host_responsibilities": [
+      "Hosts must split user phrases on whitespace and reject empty/unknown tokens rather than filtering them silently."
+    ],
+    "counterexample": {
+      "description": "No counterexample: an unknown word (fixture 'notaword') rejects UnknownWord, and duplicate canonical words cannot exist (2048 unique verified), so index assignment is unambiguous.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The embedded English list has exactly 2048 unique entries in canonical endpoints order, membership is enforced before checksum, and boundary vectors (abandon/about, zoo/vote) pin the ordering.",
+    "confidence": "HIGH",
+    "risk": "Low for English; other BIP39 languages are a documented non-goal.",
+    "recommended_verification": [
+      "Add a wordlist hash/count assertion to the hd fixture gate so accidental list edits fail loudly."
+    ],
+    "related_brcs": [
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.71"
+    ]
+  },
+  {
+    "brc": 75,
+    "requirement_id": "BRC-0075-R008",
+    "requirement": "NFKD normalization (standard BIP39 seed derivation): mnemonic and passphrase are NFKD-normalized before PBKDF2; equivalent composed/decomposed inputs derive the same seed.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0075.md",
+      "sha256": "fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871",
+      "section": "Overview/Implementation (BIP39 seed step)",
+      "lines": [
+        17,
+        40
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def seed_from_mnemonic.passphrase",
+        "lines": [
+          517,
+          525
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend validates passphrase UTF-8 (Common.utf8_validate) and assumes the caller supplied NFKD bytes (function names carry _nfkd; header lines 17-18 assign normalization to the Unicode adapter). Validated English words are ASCII, so the sentence needs no normalization.",
+        "limitations": "No NFKD normalizer exists in pure Bend; a caller passing composed-form bytes gets a different seed than a normalizing caller."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/consumer.mjs",
+        "symbol": "normalize('NFKD')",
+        "lines": [
+          584,
+          591
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "JS consumer applies passphrase.normalize('NFKD') for string passphrases before UTF-8 encoding (also brc75KeyFromMnemonic lines 601-608); byte passphrases pass through raw by explicit-length contract.",
+        "limitations": "C API (bendbsv.h:428-442) takes raw passphrase bytes with no NFKD documentation at the declaration; native wallet restore passes an empty passphrase, so the hazard needs a non-empty non-ASCII C passphrase."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/runtime_fixtures.jsonl",
+        "symbol": "hd-runtime-bip39-nfkd-seed",
+        "lines": [
+          18,
+          20
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixtures pin the NFKD combining-acute passphrase seed and invalid-UTF8 passphrase rejection (BadPassphrase).",
+        "limitations": "Fixtures present but not executed here; they pin the byte-boundary contract, not normalization itself."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "JS string surface normalizes; Bend library and C byte surfaces contractually require pre-normalized NFKD UTF-8 passphrase bytes."
+    ],
+    "host_responsibilities": [
+      "C/library callers must NFKD-normalize passphrases before calling; hosts must not mix composed bytes on one platform with normalized strings on another."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: passphrase 'e+COMBINING ACUTE' supplied as raw composed UTF-8 bytes through the C API vs the same logical string through JS (normalized to decomposed) derive different seeds and thus different BRC-75 keys; not observed in shipped wallets (empty passphrases), hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "NFKD is correctly discharged where a Unicode adapter exists (JS consumer; ASCII sentence in Bend) and explicitly contracted at the Bend/C byte boundaries, but the C declaration does not state the duty, leaving a cross-surface divergence hazard for non-ASCII passphrases.",
+    "confidence": "MEDIUM",
+    "risk": "Medium for non-empty non-ASCII passphrases across C/JS; negligible for the shipped empty-passphrase wallets.",
+    "recommended_verification": [
+      "Document 'passphrase must be NFKD UTF-8' at the C declarations and in CAPABILITIES.md; add a C==JS composed-passphrase parity fixture."
+    ],
+    "related_brcs": [
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.71"
+    ]
+  },
+  {
+    "brc": 75,
+    "requirement_id": "BRC-0075-R009",
+    "requirement": "Cross-implementation example: the published mnemonic derives the same private key (1ad0895d...13250) and compressed public key (021c2361...932db) in the Go and JavaScript examples.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0075.md",
+      "sha256": "fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871",
+      "section": "Implementation (Go and JavaScript examples)",
+      "lines": [
+        51,
+        83
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/fixtures/hd/runtime_fixtures.jsonl",
+        "symbol": "hd-runtime-brc75-published",
+        "lines": [
+          16,
+          16
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Retained fixture expects exactly the pinned private key for ascii mnemonic 'dial tunnel valid cry exhaust stand match purse hope since demand palace' with empty passphrase; Python oracle executed this audit reproduced both privkey and pubkey from the pin.",
+        "limitations": "Oracle validates pin/fixture correspondence; Bend suite not executed here."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/test/test_native_wallet_recovery.mjs",
+        "symbol": "hd-runtime-brc75-published",
+        "lines": [
+          32,
+          32
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Wallet recovery test loads the same fixture id for native-vs-JS restore parity (published + bad-checksum fixtures).",
+        "limitations": "Test file inspected, not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Empty passphrase in the pinned examples; non-empty passphrase path is R008."
+    ],
+    "host_responsibilities": [
+      "Hosts must use the exact example sentence bytes (single spaces) or normalize whitespace equivalently before derivation."
+    ],
+    "counterexample": {
+      "description": "No counterexample: independent recomputation from the pinned text yields both published hex values byte-for-byte.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The pinned cross-implementation vector is retained as a compiled fixture and independently reproduced here from the specification text.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain wallet native recovery parity test in normal gates."
+    ],
+    "related_brcs": [
+      32,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.71"
+    ]
+  },
+  {
+    "brc": 75,
+    "requirement_id": "BRC-0075-R010",
+    "requirement": "Scheme separation: BRC-75 master keys are a distinct scheme from BIP32/BIP44 master derivation; downstream output derivations use BRC-42, and the two master-key constructions are never convertible.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0075.md",
+      "sha256": "fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871",
+      "section": "Motivation/Implementation",
+      "lines": [
+        10,
+        20
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/hd.bend",
+        "symbol": "type Brc75MasterKey",
+        "lines": [
+          104,
+          108
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Profile defines disjoint marker types Bip32MasterDerivation{} and Brc75MasterKey{} with no conversion functions; header (lines 50-60) states the schemes are structurally distinct and never convertible in the module.",
+        "limitations": "Type-level separation in the profile; runtime functions are likewise separate (master vs brc75_key_from_mnemonic_nfkd)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/src/runtime/root_keys.mjs",
+        "symbol": "deriveRootKeyFromMnemonic",
+        "lines": [
+          47,
+          54
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Wallet labels schemes explicitly: brc75-v1 = SHA-256(BIP39 seed) vs brc157-v1 = BIP32 master + m/0'/profile' derivation, so restore can never confuse them.",
+        "limitations": "Wallet-side distinction inspected at HEAD 992d7e1; tests not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Downstream BRC-42 derivation is out of BRC-75 scope (assessed under BRC-42)."
+    ],
+    "host_responsibilities": [
+      "Hosts must label/version stored root keys by scheme (wallet does: brc75-v1/brc157-v1) and never reinterpret bytes across schemes."
+    ],
+    "counterexample": {
+      "description": "No counterexample: no function maps a BRC-75 SHA-256 key to a BIP32 master node or vice versa, and wallet restore rejects unknown keyScheme values.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Separation is enforced by disjoint types, disjoint runtime functions, and explicitly versioned wallet schemes.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Keep scheme-label rejection tests in wallet suites."
+    ],
+    "related_brcs": [
+      32,
+      42,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.71"
+    ]
+  }
+]

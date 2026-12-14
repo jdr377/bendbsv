@@ -1,0 +1,72 @@
+[
+  {
+    "brc": 10,
+    "requirement_id": "BRC-0010-R001",
+    "requirement": "BRC-10 is the identifier/reference point for the TSC Merkle Proof Standardized Format, used to avoid ambiguity when referring to that format (analogous to other BRC-number reference points).",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/transactions/0010.md", "sha256": "8d9884c46ad0597b8ea986d94b30aaac9a0fa28c9e54e45bf4ef7f6c4ca48682", "section": "Abstract; Motivation", "lines": [3, 9]},
+    "nature": ["NON_FORMAL"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "planning/capability-evidence.json", "symbol": "\"10\": {", "lines": [2578, 2583], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Repository capability registry designates entry \"10\" as Merkle proof standardised format delivered by bsv-plan-tsc-wire/bsv-merkle-tsc, matching the BRC-10 reference role.", "limitations": "Documentary designation only; no computable predicate is stated in BRC-10 itself."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {"description": "No counterexample applicable: a naming/reference stub imposes no runtime predicate that could be falsified by an input.", "status": "not_applicable"},
+    "verdict": "SATISFIED",
+    "rationale": "BRC-10 is purely a naming and reference-point document: it contains no wire fields, flags, bounds or algorithms to implement. The repository registries do designate BRC-10 exactly in that reference role, and the substantive TSC implementation lives in the tsc_wire lane under the external standard (R002), so the designator obligation itself is documentary and satisfied. Non-formality rationale: there is no deterministic clause in these lines that a Bend predicate could check beyond the registry naming, which is why this is classified NON_FORMAL rather than deferred wire work.",
+    "confidence": "HIGH",
+    "risk": "Low for BRC-10 itself; all wire-format risk sits in the external-reference requirement R002.",
+    "recommended_verification": ["Keep coverage/registry designation; assess wire conformance under BRC-11/TSC-snapshot reviews, not against BRC-10 text."],
+    "related_brcs": [11, 74],
+    "beads": ["bsv-j64p", "bsv-j64p.11"]
+  },
+  {
+    "brc": 10,
+    "requirement_id": "BRC-0010-R002",
+    "requirement": "The specification of the format is the external TSC Merkle Proof Standardized Format reachable at the URL given in BRC-10 (incorporation by reference).",
+    "normative_strength": "AMBIGUOUS",
+    "source": {"path": "ReferenceRepos/BRCs/transactions/0010.md", "sha256": "8d9884c46ad0597b8ea986d94b30aaac9a0fa28c9e54e45bf4ef7f6c4ca48682", "section": "Specification", "lines": [11, 13]},
+    "nature": ["NON_FORMAL", "AMBIGUOUS_SPECIFICATION", "HOST_DEPENDENT"],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/tsc_wire.bend", "symbol": "Authoritative external source (snapshot): the TSC standard", "lines": [22, 30], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Implementer records a snapshot provenance (TS 2020.010-31 v0.5, UID and dates) taken from the same URL and transcribes its binary/JSON examples as fixtures; module implements flags/index/txOrId/target/nodes with tree/composite/index-node extensions rejected.", "limitations": "The external text is outside the pinned BRC-10 hash scope: fidelity of tsc_wire to the current TSC page cannot be verified from BRC-10 alone, and the snapshot claim is implementer-recorded, not independently re-fetched in this audit."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/wire/fixtures.jsonl", "symbol": "tsc-published-roundtrip", "lines": [44, 48], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Retained wire fixtures include published TSC roundtrip/root cases (tsc-published-roundtrip, tsc-published-root) transcribed from the external examples.", "limitations": "Fixture presence inspected, not executed; they pin the snapshot, not the live URL."}
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["TSC standard snapshot TS 2020.010-31 v0.5 as recorded in tsc_wire.bend header is the intended external text."],
+    "host_responsibilities": ["Pin and archive the external TSC text (or an immutable snapshot) so conformance can be rechecked; supply trusted canonical headers for inclusion verification (see BRC-9/BRC-11 lanes)."],
+    "counterexample": {"description": "Hypothetical distinguishing case: if the live TSC page changed after the recorded snapshot, BRC-10 fidelity would drift undetectably because the URL carries no version or hash; no drift was confirmed this audit (page not fetched).", "status": "hypothetical"},
+    "verdict": "INDETERMINATE",
+    "rationale": "BRC-10 incorporates an unpinned external document by URL. A substantial TSC implementation exists (binary codec, JSON emission, target-bound verification) with recorded snapshot provenance and published-example fixtures, but conformance to the external standard cannot be decided from the pinned 17-line text, so the honest verdict is indeterminate rather than satisfied. Non-formality rationale: the normative content lives outside the hashed document, so no requirement can be extracted with pinned lines/hashes from BRC-10 itself.",
+    "confidence": "LOW",
+    "risk": "Medium. Silent external drift or snapshot mis-transcription would be invisible to BRC-10-level review; mitigated by transcribed fixtures and BRC-11 lane assessment.",
+    "recommended_verification": ["Archive a hashed TSC snapshot in-repo (or pin by version+hash in coverage metadata) and re-derive tsc_wire fixtures from it; assess wire clauses in the BRC-11 review (bsv-j64p.12) where target types are in-repo."],
+    "related_brcs": [11, 74],
+    "beads": ["bsv-j64p", "bsv-j64p.11"]
+  },
+  {
+    "brc": 10,
+    "requirement_id": "BRC-0010-R003",
+    "requirement": "Beyond the external reference, BRC-10 states no wire-format obligations of its own (no fields, flags, target types, encodings or verification rules); extensions are handled by discussion like any other BRC.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/transactions/0010.md", "sha256": "8d9884c46ad0597b8ea986d94b30aaac9a0fa28c9e54e45bf4ef7f6c4ca48682", "section": "Specification; Discussion", "lines": [11, 17]},
+    "nature": ["NON_FORMAL"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "ReferenceRepos/BRCs/transactions/0010.md", "symbol": "Merkle proof standardised format", "lines": [1, 17], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Complete 17-line pinned document read: title, abstract, motivation, one-line external pointer and discussion invitation; no field table or algorithm appears anywhere in the file.", "limitations": "Negative-space claim bounded by the pinned hash; later BRC-11 amendments are assessed in their own review."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {"description": "No counterexample found: exhaustive reading of the pinned file confirms the absence of any self-contained format clause that Bend could violate.", "status": "not_applicable"},
+    "verdict": "SATISFIED",
+    "rationale": "The negative-space classification is verified by complete reading: precisely nothing wire-level is implementable from BRC-10 alone. Implementable content begins only with the external TSC text (R002) and the BRC-11 height amendment in-repo. Non-formality rationale: an absence-of-clauses finding is a documentary classification, not a deferral of any stated algorithm.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Do not create BRC-10 wire requirements; track TSC snapshot pinning under R002 and wire clauses under BRC-11."],
+    "related_brcs": [11],
+    "beads": ["bsv-j64p", "bsv-j64p.11"]
+  }
+]

@@ -1,0 +1,834 @@
+[
+  {
+    "brc": 99,
+    "requirement_id": "BRC-0099-R001",
+    "requirement": "Wallets must reject operation requests made under basket IDs beginning with 'p ' (lowercase p followed by a space), subject to the explicit-support exception assessed in R007.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0099.md",
+      "sha256": "6a309a919cbf746931e31065cb340cc4f4213e050eb11564a2bb28f9ad80e30a",
+      "section": "Specification",
+      "lines": [
+        15,
+        15
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/amounts.bend",
+        "symbol": "def valid_brc46_name",
+        "lines": [
+          270,
+          271
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "valid_brc46_name normalizes (trim/lowercase) then rejects any name with the 'p ' prefix via p_prefix; used by checked insert/remove paths (NameInvalid).",
+        "limitations": "Registered module baskets are rejected in this BRC-46 lane by design; support lives in the permissions/asset lanes (R007)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def unknown_extension",
+        "lines": [
+          864,
+          871
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "BasketOp names starting 'p ' go through parse_basket_id + exact registry lookup; unregistered/reserved/malformed yield PermitUnknownExtension before grants/events.",
+        "limitations": "Registered-scheme passage is R007."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc100_basket_p_prefix_all_rejected",
+        "lines": [
+          16497,
+          16499
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified law: for all tails, basket_p_prefixed('p '+tail) == True in the interface100 application-basket lane.",
+        "limitations": "Law statement inspected; not re-run this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Application basket lanes normalize names (trim/lowercase) before the prefix check; module-basket lanes use byte-exact names against the registry."
+    ],
+    "host_responsibilities": [
+      "Hosts must supply the registry; Bend decides over supplied names/registry only."
+    ],
+    "counterexample": {
+      "description": "No reachable acceptance of an unregistered 'p ' basket was found: amounts, interface100 basket_in, permissions unknown_extension, and both wallets' application-basket validators all reject it. Registered passage is R007.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Unregistered 'p ' baskets are rejected at every reachable lane regardless of grants, because the prefix is checked at name validation (amounts/interface/wallets) or at the unknown-extension gate ordered before authorization (permissions).",
+    "confidence": "MEDIUM",
+    "risk": "Low for unregistered baskets; residual risk sits in registered-scheme handling (R006/R007).",
+    "recommended_verification": [
+      "Execute wallet-permissions/interface100/amounts suites at HEAD in a normal gate (not run here), including engine-policy-p-basket-rejected-before-dispatch."
+    ],
+    "related_brcs": [
+      46,
+      100,
+      116,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.90"
+    ]
+  },
+  {
+    "brc": 99,
+    "requirement_id": "BRC-0099-R002",
+    "requirement": "Scheme IDs cannot contain spaces.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0099.md",
+      "sha256": "6a309a919cbf746931e31065cb340cc4f4213e050eb11564a2bb28f9ad80e30a",
+      "section": "Future Scheme Identifiers",
+      "lines": [
+        19,
+        22
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "def split_p",
+        "lines": [
+          299,
+          300
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Shared parser splits at the first space after 'p '; scheme token is space-free by construction in every successful parse.",
+        "limitations": "Rest of basket ID may contain spaces (multi-token payloads preserved, e.g. 'p color my gold token')."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/modules/contract_fixtures.jsonl",
+        "symbol": "basket-rej-empty-payload",
+        "lines": [
+          18,
+          18
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: 'p color' with no separating space/payload rejected EmptyPayload.",
+        "limitations": "Fixture present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample: successful parse_basket_id results have space-free scheme_id by construction.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Tokenization at the first post-prefix space guarantees space-free basket scheme IDs.",
+    "confidence": "HIGH",
+    "risk": "None identified.",
+    "recommended_verification": [
+      "Retain modules boundary fixtures in the normal gate."
+    ],
+    "related_brcs": [
+      98,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.90"
+    ]
+  },
+  {
+    "brc": 99,
+    "requirement_id": "BRC-0099-R003",
+    "requirement": "Basket IDs in a future scheme start with 'p ', followed by the scheme ID, a space, and the rest of the basket identifier.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0099.md",
+      "sha256": "6a309a919cbf746931e31065cb340cc4f4213e050eb11564a2bb28f9ad80e30a",
+      "section": "Future Scheme Identifiers",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "def parse_basket_id",
+        "lines": [
+          439,
+          440
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "parse_basket_id requires exact 'p ' prefix, separating space, and nonempty payload, preserving spaces inside the payload.",
+        "limitations": "Charset/length narrowing and the 2-char minimum come from BRC-123 \u00a73.1, assessed in R009; structure matches."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/interface100/fixtures.jsonl",
+        "symbol": "engine-brc100-scope-brc99-scheme-ok",
+        "lines": [
+          330,
+          330
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: brc99_scheme_basket_in('p color asset') == true, preserving the three-part shape in the interface100 scope helper.",
+        "limitations": "That helper has no production caller traced (fixture/law surface only); the reachable parser is parse_basket_id."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample: missing prefix, missing separating space, or empty payload each fail typed errors (MissingPrefix/EmptyPayload/EmptyScheme).",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The reachable basket parser enforces exactly 'p ' + space-free scheme + space + nonempty rest.",
+    "confidence": "HIGH",
+    "risk": "None for structure.",
+    "recommended_verification": [
+      "Retain modules/interface scope fixtures in the normal gate."
+    ],
+    "related_brcs": [
+      46,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.90"
+    ]
+  },
+  {
+    "brc": 99,
+    "requirement_id": "BRC-0099-R004",
+    "requirement": "Example format: 'p dollarToken xxxxx' represents alternative scheme 'p ' + scheme 'dollarToken' + remainder 'xxxxx'.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0099.md",
+      "sha256": "6a309a919cbf746931e31065cb340cc4f4213e050eb11564a2bb28f9ad80e30a",
+      "section": "Example Format",
+      "lines": [
+        24,
+        30
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "def basket_scheme_ok",
+        "lines": [
+          312,
+          313
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Basket scheme grammar is [a-z0-9]{2,30}: the pinned example scheme 'dollarToken' contains uppercase 'T' and fails SchemeBadChar before any registry lookup.",
+        "limitations": "Rejection is fail-closed while the scheme is unsupported, but the example itself is not recognizable as well-formed by the reachable parser."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def brc99_scheme_basket_in",
+        "lines": [
+          1437,
+          1438
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "The interface100 scope helper accepts any non-space scheme characters (including 'dollarToken') as shape-valid.",
+        "limitations": "Helper unreachable in production (only fixtures reference it); unreachable code does not discharge the requirement."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "The example is illustrative ('such as'); no production scheme named dollarToken exists."
+    ],
+    "host_responsibilities": [
+      "A scheme designer using mixed-case IDs would need the grammar widened before registration can work."
+    ],
+    "counterexample": {
+      "description": "Static distinguishing case: parse_basket_id('p dollarToken xxxxx') yields SchemeBadChar from scheme_chars_ok ([a-z0-9] only), so the pinned example cannot be recognized, let alone supported, by the reachable lane; only the unreachable interface helper accepts its shape.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The example's structure (prefix/scheme/rest) is representable, but its concrete scheme ID is rejected by the reachable grammar; because rejection-while-unsupported is the safe direction and the example is illustrative, this is partial rather than violated.",
+    "confidence": "MEDIUM",
+    "risk": "Low-medium: fail-closed, but the BRC's own example scheme is foreclosed by the local grammar (see R009).",
+    "recommended_verification": [
+      "Add a fixture pinning 'p dollarToken xxxxx' disposition (parse vs registry) so the example's status is explicit, and align grammar with the example or record the deviation."
+    ],
+    "related_brcs": [
+      98
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.90"
+    ]
+  },
+  {
+    "brc": 99,
+    "requirement_id": "BRC-0099-R005",
+    "requirement": "Wallets must differentiate standard from alternative basket permission schemes by recognizing the 'p ' prefix followed by a distinct, space-free scheme ID.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0099.md",
+      "sha256": "6a309a919cbf746931e31065cb340cc4f4213e050eb11564a2bb28f9ad80e30a",
+      "section": "Basket ID Parsing and Rules",
+      "lines": [
+        32,
+        34
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def basket_ext_ok",
+        "lines": [
+          825,
+          826
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Permissions lane recognizes byte-exact 'p ' baskets and checks the parsed scheme against the BasketScheme registry namespace.",
+        "limitations": "Byte-exact only: uppercase 'P ', leading spaces, or tabs are treated as ordinary basket names in this lane."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def basket_p_prefixed",
+        "lines": [
+          1208,
+          1209
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Interface lane recognizes 'p ' after skipping leading spaces and case-insensitively, then basket_in rejects the name.",
+        "limitations": "Two lanes use different normalization; unnormalized inputs can be differentiated differently (see counterexample)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Normalized lanes (amounts/interface/wallets) trim+lowercase first; the permissions lane consumes supplied canonical bytes."
+    ],
+    "host_responsibilities": [
+      "Hosts feeding the standalone permissions evaluator must normalize basket names exactly as the engine does."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: BasketOp{'P color asset'} in standalone decide_wallet_perm skips unknown_extension and can be authorized by a matching ordinary grant, while interface100/amounts/wallet validators reject it after lowercasing. Engine-first production paths reject it, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Differentiation exists in every lane, but normalization differs (byte-exact vs trim/lowercase), so scheme recognition is not uniform for unnormalized basket names.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-low: divergence is fail-open only in the standalone byte lane if a host wires it without prior normalization.",
+    "recommended_verification": [
+      "Cross-lane fixtures for 'P color x', ' p color x', and tab variants through engine, amounts, and standalone evaluator; state the normative normalization point."
+    ],
+    "related_brcs": [
+      46,
+      98,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.90"
+    ]
+  },
+  {
+    "brc": 99,
+    "requirement_id": "BRC-0099-R006",
+    "requirement": "Upon recognizing 'p <scheme ID> <rest>', wallets may apply scheme rules: constraints from locking scripts/templates, execution conditions, limits on asset type/count, and counterparty requirements.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0099.md",
+      "sha256": "6a309a919cbf746931e31065cb340cc4f4213e050eb11564a2bb28f9ad80e30a",
+      "section": "Basket ID Parsing and Rules",
+      "lines": [
+        36,
+        41
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "type RegistryEntry",
+        "lines": [
+          454,
+          455
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Registry entries carry only namespace/scheme/category; no locking-script constraints, asset limits, or counterparty conditions are representable in the registry substrate.",
+        "limitations": "Registered baskets fall through to ordinary grant/event checks in the permissions lane."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/asset_permissions.bend",
+        "symbol": "decide_perm.scheme",
+        "lines": [
+          520,
+          525
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "The one concrete scheme evaluator, asset_permissions (BRC-165 'p 1sat <scope>'), checks scheme registration then scope/approval coherence and denies unregistered schemes.",
+        "limitations": "It is a standalone evaluator with supplied approval events; it does not execute inside the BRC-100 engine or enforce asset amount/monthly limits."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "MAY strength; no concrete basket scheme beyond the BRC-123 registry rows is defined by BRC-99 itself."
+    ],
+    "host_responsibilities": [
+      "Scheme implementers must supply script/asset constraints, prompts, and enforcement; Bend supplies recognition and the fail-closed gate."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a registered 'p color ...' basket whose UTXOs have the wrong locking script would still pass the permissions lane on an ordinary grant, because no script-template constraint exists in the registry record; no production scheme defines such a constraint, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Recognition plus one narrow scheme evaluator (1sat scopes) exist, but generic scheme-rule execution (script constraints, asset-type/count limits, counterparty conditions) is not implemented in the wallet engine.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: registration alone can be mistaken for scheme enforcement by a host integrating naively.",
+    "recommended_verification": [
+      "Either type scheme constraints into the registry record or document registration as gate-only; add a fixture where a scheme-level denial (wrong script/scope) overrides an ordinary basket grant."
+    ],
+    "related_brcs": [
+      46,
+      123,
+      165,
+      207
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.90"
+    ]
+  },
+  {
+    "brc": 99,
+    "requirement_id": "BRC-0099-R007",
+    "requirement": "Basket IDs beginning with 'p ' must be reserved for future use; wallets must reject operations involving such IDs unless they explicitly support the scheme ID.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0099.md",
+      "sha256": "6a309a919cbf746931e31065cb340cc4f4213e050eb11564a2bb28f9ad80e30a",
+      "section": "Reserved Structure",
+      "lines": [
+        43,
+        49
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def resource_reserved",
+        "lines": [
+          1068,
+          1074
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "resource_reserved no longer blanket-denies 'p ' baskets: they reach unknown_extension(op, registry) in decide_request, so exact Registered schemes can pass while unknown/reserved/malformed fail closed.",
+        "limitations": "Passage still requires an ordinary grant/event; no scheme rules execute (R006)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc99_p_basket_reaches_registry",
+        "lines": [
+          16242,
+          16244
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified law: for all tails, resource_reserved(BasketOp{'p '+tail}) == False, i.e. 'p ' baskets are not admin-reserved in the permissions lane.",
+        "limitations": "Law statement inspected; not re-run this audit."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/interface100/fixtures.jsonl",
+        "symbol": "engine-policy-p-basket-rejected-before-dispatch",
+        "lines": [
+          245,
+          245
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Engine fixture: ListOutputs 'p color asset' with a BasketToken grant and registered BasketScheme{color} is PermitDenied/ERR_INVALID_ARGS because basket_in validation precedes policy.",
+        "limitations": "Fixture present but not executed here; proves the engine lane denies even explicitly registered schemes."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "'Explicitly support' = exact Registered entry in the supplied BasketScheme registry (permissions lane); engine/wallet application lanes treat every 'p ' basket as unsupported."
+    ],
+    "host_responsibilities": [
+      "Hosts must register only schemes they actually implement; remote registry sync is a typed Unavailable port (modules.bend:585-589)."
+    ],
+    "counterexample": {
+      "description": "Static distinguishing case: fixture line 245 \u2014 a host granting 'p color asset' and registering BasketScheme{color} is still denied by execute_with_policy because validate_request/basket_in rejects the name before the registry is consulted, while decide_request alone would reach the registry check.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Reject-unless-supported holds in the permissions lane and is stricter (blanket reject) in the engine and both shipped wallets' application lanes; those lanes cannot honor explicit support, so the requirement is only partially satisfied across surfaces.",
+    "confidence": "MEDIUM",
+    "risk": "Medium functional risk (registered module baskets unusable via the main engine/wallets); fail-closed, so no unauthorized-access risk found.",
+    "recommended_verification": [
+      "Unify support semantics between interface100 validation and WP.decide_request (route registered module baskets past basket_in into policy), or document the engine/wallets as permanently fail-closed and align fixtures/docs."
+    ],
+    "related_brcs": [
+      46,
+      100,
+      116,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.90"
+    ]
+  },
+  {
+    "brc": 99,
+    "requirement_id": "BRC-0099-R008",
+    "requirement": "A space must immediately follow the scheme ID to separate it from other elements.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0099.md",
+      "sha256": "6a309a919cbf746931e31065cb340cc4f4213e050eb11564a2bb28f9ad80e30a",
+      "section": "Reserved Structure",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "def split_p2",
+        "lines": [
+          282,
+          287
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "split_p2 requires a located space and split_p3 a nonempty payload after it; 'p color' fails EmptyPayload.",
+        "limitations": "Byte-exact 0x20 separator only."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wallet-permissions/contract_fixtures.jsonl",
+        "symbol": "wp-basket-missing-payload-reject",
+        "lines": [
+          23,
+          23
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: BasketOp 'p color' (no space/payload) is unknown-extension rejected through the wallet permissions runner data.",
+        "limitations": "Fixture present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample: parses without a post-scheme space cannot succeed in either reachable parser.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The separating space plus nonempty rest is required by construction in the reachable parser.",
+    "confidence": "HIGH",
+    "risk": "None identified.",
+    "recommended_verification": [
+      "Retain modules/wallet-permissions fixtures in the normal gate."
+    ],
+    "related_brcs": [
+      98,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.90"
+    ]
+  },
+  {
+    "brc": 99,
+    "requirement_id": "BRC-0099-R009",
+    "requirement": "Future basket permission schemes must define ID formats with space-free scheme IDs (BRC-99 imposes no charset, length, or minimum-length bound beyond space-freedom).",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0099.md",
+      "sha256": "6a309a919cbf746931e31065cb340cc4f4213e050eb11564a2bb28f9ad80e30a",
+      "section": "Future Scheme Identifiers",
+      "lines": [
+        17,
+        22
+      ]
+    },
+    "nature": [
+      "AMBIGUOUS_SPECIFICATION",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "def basket_scheme_ok",
+        "lines": [
+          312,
+          313
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Local grammar is [a-z0-9]{2,30} (comment cites BRC-123 \u00a73.1 single-letter reservation); single-letter, uppercase, punctuation, unicode, and >30-char scheme IDs fail before registry lookup.",
+        "limitations": "The 2-char minimum and charset are imported from BRC-123, not stated in BRC-99; the pinned 'dollarToken' example also fails (R004)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/modules/contract_fixtures.jsonl",
+        "symbol": "basket-rej-single-letter",
+        "lines": [
+          15,
+          15
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: 'p c <rest>' rejected SchemeTooShort under the local/BRC-123 boundary.",
+        "limitations": "Fixture present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "BRC-123 is a later, more specific registry spec; treating its grammar as normative for BRC-99 is a local interoperability choice."
+    ],
+    "host_responsibilities": [
+      "Scheme designers outside [a-z0-9]{2,30} cannot register schemes in this parser without a grammar change."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a future scheme 'p x token' (single letter, allowed by BRC-99 text) registered by a host still fails SchemeTooShort in parse_basket_id, so explicit support is impossible; no production scheme is single-letter, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Space-freedom is enforced, but the reachable grammar is materially narrower than BRC-99's definition (charset, length cap, and an imported minimum); the narrowing is fail-closed yet forecloses BRC-99-conformant future schemes.",
+    "confidence": "MEDIUM",
+    "risk": "Low-medium: safe direction, but silently determines which future schemes can ever be supported.",
+    "recommended_verification": [
+      "Record the BRC-123 grammar import explicitly against BRC-99 in capability evidence, or widen parse_basket_id to space-free tokens and move length/charset policy into scheme registration."
+    ],
+    "related_brcs": [
+      98,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.90"
+    ]
+  },
+  {
+    "brc": 99,
+    "requirement_id": "BRC-0099-R010",
+    "requirement": "Future basket schemes may extend beyond BRC-46/BRC-73 models (e.g. a wallet allowing at most 10 dollars of tokenized fiat per month per application).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0099.md",
+      "sha256": "6a309a919cbf746931e31065cb340cc4f4213e050eb11564a2bb28f9ad80e30a",
+      "section": "Extensibility Beyond Current Paradigms",
+      "lines": [
+        51,
+        55
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "type RequestPolicy",
+        "lines": [
+          1046,
+          1047
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "RequestPolicy carries originator/grants/events/now/registry/ledger/pact_set; the spend ledger is a cumulative DSAP input, but no per-scheme asset-value/monthly-cap policy exists.",
+        "limitations": "The $10/month example is illustrative; no token-valuation or per-scheme allowance engine is implemented."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Aspirational example; no discrete obligation beyond R001-R009.",
+        "limitations": "No evidence claimed for the illustrative limit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Valuation of tokenized assets and monthly allowance policy are host/scheme duties."
+    ],
+    "host_responsibilities": [
+      "Hosts implementing monetary caps must supply valuation and accounting; Bend's ledger is denomination-blind supplied state."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host relying on Bend to enforce a monthly tokenized-dollar cap would find only the generic satoshi spend ledger; no asset-pricing or per-scheme cap is evaluated, so the example limit would not be enforced.",
+      "status": "hypothetical"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The clause is an illustrative, non-formal extensibility example with no assessable limit semantics in the pinned text (no valuation source, window, or asset definition); deferral is justified, with all concrete BRC-99 duties assessed in R001-R009.",
+    "confidence": "HIGH",
+    "risk": "None as a standalone clause; monetary-cap enforcement would be a future scheme's own obligation.",
+    "recommended_verification": [
+      "When a concrete capped basket scheme is standardized, decompose it separately; do not stretch this review to cover invented limit semantics."
+    ],
+    "related_brcs": [
+      46,
+      73
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.90"
+    ]
+  }
+]

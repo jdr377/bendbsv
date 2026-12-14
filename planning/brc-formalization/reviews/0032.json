@@ -1,0 +1,1015 @@
+[
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R001",
+    "requirement": "BIP32 generates a hierarchy of public-private key pairs from a single master seed; each child is determined by its parent key plus an index, yielding a new private key and corresponding public key.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "Abstract/Overview",
+      "lines": [
+        5,
+        15
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def master",
+        "lines": [
+          105,
+          106
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "master(seed) requires 16..64 bytes and derives the root xprv via HMAC-SHA512('Bitcoin seed', seed), rejecting out-of-range scalars.",
+        "limitations": "Seed entropy quality is a host input; Bend validates width/scalar range only."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def derive_child",
+        "lines": [
+          257,
+          258
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "derive_child validates the parent then computes CKDpriv/CKDpub (HMAC chain code, tweak, child key data, parent fingerprint) for the given raw index.",
+        "limitations": "Single-step CKD; path composition is R004/R005."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/fixtures/hd/runtime_fixtures.jsonl",
+        "symbol": "hd-runtime-bip32-v1-0-xprv",
+        "lines": [
+          1,
+          1
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Python oracle executed this audit recomputed BIP32 vector 1 master private key (e8f32e72...36b35) matching the retained fixture; m/0' child also recomputed (edb2e14f...).",
+        "limitations": "Oracle validates fixture values vs BIP32, not Bend execution; Bend suite not run here."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Master seed bytes come from the caller/host with adequate entropy (cf. BRC-75 for mnemonic-derived seeds)."
+    ],
+    "host_responsibilities": [
+      "Supply entropy via a trusted RNG; never log seeds, chain codes, or xprvs."
+    ],
+    "counterexample": {
+      "description": "No counterexample: derive_child on a validated parent always returns a full ExtendedKey (version/depth/fingerprint/index/chain/key_data) or a typed failure; no partial-key success path was found.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Master generation and single-step child derivation are implemented with the BIP32 HMAC/tweak construction and retained Test Vector 1/2 fixtures whose master/child values were independently recomputed here.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-low: arithmetic rests on shared limb EC/HMAC substrate; no quantified CKD law found.",
+    "recommended_verification": [
+      "Execute hd runtime/contract suites at HEAD in a normal gate; consider a quantified CKDpriv==neuter(CKDpriv) agreement law."
+    ],
+    "related_brcs": [
+      42,
+      75
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R002",
+    "requirement": "Derivation is deterministic: the same master seed and index always generate the same key in every conforming system.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "Overview",
+      "lines": [
+        17,
+        17
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def master.checked",
+        "lines": [
+          90,
+          96
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "master derivation is a pure function of seed bytes (HMAC-SHA512 + scalar split); no RNG, clock, or global state is consulted in hd.bend.",
+        "limitations": "Determinism of the underlying HMAC/EC primitives is substrate trust, not re-proved here."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/runtime_fixtures.jsonl",
+        "symbol": "hd-runtime-bip32-v1-5-xprv",
+        "lines": [
+          27,
+          27
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: seed 000102...0f with path m/0'/1/2'/2/1000000000 yields the published vector-1 xprv, repeatable across conforming implementations.",
+        "limitations": "Fixture present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Caller supplies identical seed/index bytes on every call (no seed mutation between calls)."
+    ],
+    "host_responsibilities": [
+      "Hosts must present the same seed material on restore; Bend cannot detect a substituted seed."
+    ],
+    "counterexample": {
+      "description": "No counterexample: no entropy/time/global input exists in the derivation path, so identical inputs cannot diverge within Bend; cross-system identity rests on the retained published vectors.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "All derivation functions are pure over explicit seed/key/index inputs, and published vectors pin cross-implementation identity.",
+    "confidence": "MEDIUM",
+    "risk": "Low within Bend; cross-implementation risk is covered only by fixtures, not a general proof.",
+    "recommended_verification": [
+      "Retain vector suites in the normal gate; add a same-input-twice equality fixture at the consumer boundary if desired."
+    ],
+    "related_brcs": [
+      75
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R003",
+    "requirement": "Hardened child keys can only be generated using the parent's private key; they cannot be derived from the parent public key alone.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "Overview/Derivation Paths",
+      "lines": [
+        19,
+        29
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def derive_child.rules",
+        "lines": [
+          236,
+          245
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "derive_child.rules rejects with HardenedFromPublic when the validated parent is xpub and is_hardened(index) (index >= 2^31), before any CKD computation.",
+        "limitations": "Reachable runtime/library/bridge paths all pass through validate_key first, so version is guaranteed xprv/xpub there."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc32_xpub_hardened_rejected",
+        "lines": [
+          16254,
+          16260
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified law: for all fp/ci/cc/kd/idx, derivation_request on an xpub-version record with a hardened first component fails HardenedFromPublic.",
+        "limitations": "Law covers the profile request function for genuine xpub records; proof not re-run here."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/runtime_fixtures.jsonl",
+        "symbol": "hd-runtime-hardened-xpub-reject",
+        "lines": [
+          10,
+          10
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: CKDpub with index 0x80000000 on the vector-1 xpub returns HardenedFromPublic.",
+        "limitations": "Fixture present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Production callers use validated ExtendedKey records (extended_key/parse/decode) rather than hand-built records."
+    ],
+    "host_responsibilities": [
+      "Hosts must not hand-build ExtendedKey records to bypass validation; use decode/parse/master outputs."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: the profile-only derivation_request trusts the record's version field, so a hand-built record with version neither xprv nor xpub plus a hardened component is not rejected there (hardened && is_xpub is False); runtime derive_path is immune because validate_key rejects the version first, and no production path was traced that calls derivation_request on unvalidated records.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Every reachable derivation path refuses hardened-from-public, backed by a quantified law for genuine xpub records; the gap is confined to the profile request helper's trust in hand-built records, which no production caller was traced to exploit.",
+    "confidence": "MEDIUM",
+    "risk": "Low in production paths; medium if a future caller wires derivation_request directly to untrusted records.",
+    "recommended_verification": [
+      "Harden derivation_request to validate version/record shape (or document it as requiring extended_key-validated inputs) and add a negative fixture with a malformed-version record."
+    ],
+    "related_brcs": [
+      75
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R004",
+    "requirement": "A derivation path always starts with 'm' (master) followed by '/' and a series of index numbers identifying each child (e.g. 'm/0/1/2').",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "BIP32 Derivation Paths",
+      "lines": [
+        23,
+        27
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/hd.bend",
+        "symbol": "def parse_path",
+        "lines": [
+          625,
+          626
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "parse_path requires the string to start with 'm' alone or 'm/...' (starts_with_m), splits on '/', and rejects empty components/trailing slashes as BadPathShape.",
+        "limitations": "Host/library step APIs (hdDeriveChild) take explicit indices and do not parse strings; range checks are R006."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/contract_fixtures.jsonl",
+        "symbol": "hd-path-master-only-ok",
+        "lines": [
+          12,
+          12
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: 'm' parses to the empty path; 'm/0/1/2' style paths parse componentwise (hd-path-bip32-ok line 13).",
+        "limitations": "Fixtures present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Path strings are ASCII decimal with optional apostrophes; other notations (h/H, negatives) are out of profile."
+    ],
+    "host_responsibilities": [
+      "Hosts using C/JS child stepping must compose paths themselves (no string path API there)."
+    ],
+    "counterexample": {
+      "description": "No counterexample: 'n/0', 'm/', 'm//0', and trailing-slash inputs all fail BadPathShape/BadPathComponent in parse_path; 'm' alone yields zero components.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Path shape parsing matches the pinned grammar including the master-only and multi-component examples.",
+    "confidence": "HIGH",
+    "risk": "None identified for shape; numeric range is R006.",
+    "recommended_verification": [
+      "Retain hd contract path fixtures in the normal gate."
+    ],
+    "related_brcs": [
+      44,
+      75
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R005",
+    "requirement": "Hardened derivation is denoted by an apostrophe after the index number (e.g. \"m/44'/0'/0'/0/0\"); hardened steps require the parent private key (see R003).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "BIP32 Derivation Paths",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/hd.bend",
+        "symbol": "def derivation_steps",
+        "lines": [
+          387,
+          394
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Each PathComponent{index, hardened} becomes a DerivationStep with raw index index+2^31 when hardened (raw_component_index, lines 380-385), for indices already bounded < 2^31 by parsing/path_components_ok.",
+        "limitations": "Hand-built components with index >= 2^31 are the R006 profile caveat; parsed components cannot wrap."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/contract_fixtures.jsonl",
+        "symbol": "hd-path-bip32-ok",
+        "lines": [
+          13,
+          13
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: \"m/44'/0'/0'/0/0\" parses to five components with hardened flags on the apostrophe indices.",
+        "limitations": "Fixture present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Only the apostrophe marker is supported (no h/H aliases), matching the pinned examples."
+    ],
+    "host_responsibilities": [
+      "Hosts must use apostrophe notation when supplying path strings to parse_path."
+    ],
+    "counterexample": {
+      "description": "No counterexample in parsed paths: double apostrophes (\"44''\") and interior apostrophes are rejected as BadPathComponent because the digits core contains a non-digit.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Apostrophe marking, hardened-flag propagation, and the pinned BIP44-style example all parse as specified.",
+    "confidence": "HIGH",
+    "risk": "None for parsed paths.",
+    "recommended_verification": [
+      "Retain path fixtures including double-apostrophe rejection in the normal gate."
+    ],
+    "related_brcs": [
+      44
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R006",
+    "requirement": "Path indices are bounded (component numeric values < 2^31, hardened bit applied by notation); parsing and derivation must not wrap U32 arithmetic or exceed depth 255.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "Drawbacks (2^31 bound)/Derivation Paths",
+      "lines": [
+        25,
+        49
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/hd.bend",
+        "symbol": "def digit_fits",
+        "lines": [
+          446,
+          447
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "digits_fold checks digit_fits (prefix < 214748364, or == with final digit <= '7') before acc*10+d, so decimal parsing cannot overflow U32; 2147483648 and longer suffixes reject.",
+        "limitations": "Leading zeros are accepted (m/00 == m/0), a benign profile choice."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def retry_index",
+        "lines": [
+          269,
+          270
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Retry index never wraps: None at 0xFFFFFFFF always, and at 2147483647 for public parents (would cross into hardened); derive_child requires depth < 255 before incrementing.",
+        "limitations": "Retry helper itself is not exported on library/C/JS surfaces (R012)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc32_parse_path_limit_overflow_rejected",
+        "lines": [
+          16263,
+          16265
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified law: digits_fold over '2147483648'+any tail == (0, False).",
+        "limitations": "Law statement inspected; not re-run here. Closed overflow fixtures also retained (runtime lines 41-46)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Parsed-path and runtime derive_path inputs; hand-built PathComponent lists are outside the profile's checked domain (see counterexample)."
+    ],
+    "host_responsibilities": [
+      "Hosts must not hand-build DerivationPath components with index >= 2^31; use parse_path output."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: profile derivation_request on a hand-built PathComponent{4294967295, True} computes raw index via U32.add(idx, 2^31), wrapping modulo 2^32, instead of rejecting; the runtime derive_path rejects earlier via path_components_ok (index < 2^31, hd.bend:302-309), and no production caller of derivation_request on hand-built components was traced.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "All reachable parsing/derivation paths are wrap-safe (pre-checked decimal fold, depth<255 gate, retry exhaustion at both bounds), with quantified overflow law for the fold; only the profile request helper on out-of-domain hand-built components can wrap, unreachable in traced production paths.",
+    "confidence": "MEDIUM",
+    "risk": "Low in production; the wrap is latent in a library-alias-exposed helper if a caller bypasses the runtime.",
+    "recommended_verification": [
+      "Add a range check inside derivation_request (reject index >= 2^31) mirroring path_components_ok, plus a quantified law for hand-built components."
+    ],
+    "related_brcs": [
+      75
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R007",
+    "requirement": "BIP44 structure: paths start \"m/44'/<coin_type>'/\" (e.g. Bitcoin coin_type 0, Ethereum 60), followed by account, change, and address indices.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "BIP44 Wallet Addressing",
+      "lines": [
+        31,
+        39
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/hd.bend",
+        "symbol": "def parse_path",
+        "lines": [
+          625,
+          626
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Generic parser accepts m/44'/0'/... and m/44'/60'/... identically; no purpose/coin/account validation is imposed (or needed) at parse level.",
+        "limitations": "No BIP44 address-generation or coin-registry enforcement exists in BRC-32 scope; BSV wallets use BRC-42/43 instead."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/contract_fixtures.jsonl",
+        "symbol": "hd-path-bip32-ok",
+        "lines": [
+          13,
+          13
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture pins \"m/44'/0'/0'/0/0\" parsing with hardened flags.",
+        "limitations": "Fixture present but not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "BIP44 is described as a widely used convention, not imposed as a BRC-32 MUST; coin_type values are examples."
+    ],
+    "host_responsibilities": [
+      "Hosts needing BIP44 addressing must enforce purpose/coin/account/change semantics above parse_path/derive_path."
+    ],
+    "counterexample": {
+      "description": "No counterexample to syntax: both pinned coin examples parse; the gap is semantic (any coin index, including 44 non-hardened, parses), which the pinned text does not forbid.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Path syntax for the BIP44 examples is fully supported, but BIP44 addressing semantics are neither enforced nor generated in BRC-32 scope; that is consistent with the descriptive pinned text.",
+    "confidence": "MEDIUM",
+    "risk": "Low: BSV production derivation uses BRC-42/43, BIP44 is interop context only.",
+    "recommended_verification": [
+      "If BIP44 interop is ever required, add a typed BIP44 path validator with coin-type fixtures rather than overloading parse_path."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      44
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R008",
+    "requirement": "Extended-key versions/networks: the pinned BRC-32 text does not name xprv/xpub version bytes, testnet variants, or SLIP-132 schemes; scope of supported versions is undefined by the pin.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "Whole document (no version bytes named)",
+      "lines": [
+        1,
+        55
+      ]
+    },
+    "nature": [
+      "AMBIGUOUS_SPECIFICATION",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/hd.bend",
+        "symbol": "def version_xprv",
+        "lines": [
+          247,
+          251
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Only mainnet xprv 0x0488ADE4 (76066276) and xpub 0x0488B21E (76067358) are accepted; header comment (lines 19-20) states no SLIP-132 or ypub/zpub variants, and version_ok rejects all else (incl. testnet tprv/tpub) as BadVersion.",
+        "limitations": "Decode also fixes 111-char mainnet Base58Check length (runtime hd.bend:491-494)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/runtime_fixtures.jsonl",
+        "symbol": "hd-runtime-invalid-version",
+        "lines": [
+          52,
+          52
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: mutated version bytes reject BadVersion on binary parse.",
+        "limitations": "Fixture present but not executed here; no testnet-version fixture retained."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Deployment scope is BSV mainnet; testnet/SLIP-132 interop is explicitly out of the local profile."
+    ],
+    "host_responsibilities": [
+      "Hosts needing testnet or SLIP-132 keys must translate versions outside Bend; Bend will reject such keys as BadVersion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a valid testnet tpub (0x043587cf...) imported through decode_base58check/parse is rejected BadVersion; the pinned BRC-32 text neither requires nor forbids testnet support, so this is a scope limitation, not a pinned-text contradiction.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Mainnet xprv/xpub handling is complete, but the pinned text is silent on versions/networks, so testnet/SLIP-132 support can neither be credited nor charged against BRC-32 as written; the implementation's mainnet-only scope is explicit and fail-closed.",
+    "confidence": "MEDIUM",
+    "risk": "Medium for cross-network interop; low for BSV mainnet deployments.",
+    "recommended_verification": [
+      "Record mainnet-only scope in capability evidence for BRC-32; if testnet support is wanted, add version parameterization with tprv/tpub fixtures as a distinct profile decision."
+    ],
+    "related_brcs": [
+      75
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R009",
+    "requirement": "BIP32 lacks privacy guarantees: knowledge of a root/parent public key links derived public keys across the hierarchy.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "Drawbacks and Alternatives",
+      "lines": [
+        41,
+        51
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Descriptive risk observation; the linkability property follows from CKDpub by construction (R001) and imposes no testable obligation.",
+        "limitations": "No evidence claimed; BRC-42 (related) is the mitigation path assessed in its own review."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable: no input distinguishes compliance with a descriptive drawback statement; CKDpub linkability is inherent to the scheme BRC-32 describes.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The privacy/linkability paragraph is a non-formal drawback discussion motivating BRC-42; it states no obligation BRC-32 implementations could satisfy or violate, so deferral with this rationale is justified.",
+    "confidence": "HIGH",
+    "risk": "None as a requirement; privacy risk itself is real and documented for wallet design.",
+    "recommended_verification": [
+      "Keep the drawback visible in wallet guidance (prefer BRC-42 derivations for privacy-sensitive payments); no verification action for BRC-32 itself."
+    ],
+    "related_brcs": [
+      42
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R010",
+    "requirement": "BIP32 is limited to a maximum of 2^31 possible child keys per parent.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "Drawbacks and Alternatives",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    "nature": [
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def path_components_ok",
+        "lines": [
+          302,
+          309
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Path components are bounded to numeric index < 2^31 in each class (normal and hardened via notation), matching the 31-bit index space the paragraph describes.",
+        "limitations": "Raw derive_child accepts any U32 (the hardened bit splits the space into two 2^31 classes, i.e. 2^32 raw indices); whether the paragraph means per-class or total is ambiguous in the pin."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def retry_index",
+        "lines": [
+          269,
+          270
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Public retry stops at the last normal index instead of crossing classes, preserving the per-class bound on the retry path.",
+        "limitations": "Retry surface reachability is R012."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Interpretation: 2^31 numeric indices per hardened class, as in BIP32 path notation."
+    ],
+    "host_responsibilities": [
+      "Hosts must not assume more than the 31-bit numeric space per class when allocating indices."
+    ],
+    "counterexample": {
+      "description": "Hypothetical ambiguity case: counting raw U32 indices, one parent admits 2^32 children (2^31 normal + 2^31 hardened), contradicting a literal 'maximum of 2^31 per parent' reading; per-class reading matches implementation and BIP32 notation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The implementation honors the 31-bit numeric bound per class in all path/derive entry points; the pinned sentence is ambiguous between per-class and total readings, so full satisfaction cannot be credited under the literal total reading.",
+    "confidence": "MEDIUM",
+    "risk": "Low: index exhaustion is unreachable in practice; ambiguity is documentary.",
+    "recommended_verification": [
+      "Annotate capability evidence with the per-class interpretation; no code action needed unless a total-2^31 policy is ever intended."
+    ],
+    "related_brcs": [
+      42
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R011",
+    "requirement": "Derived BIP32 extended-key material (imported BIP32 scheme referenced by BRC-32): 78-byte serialization with version/depth/parent-fingerprint/child-index/chain-code/key-data, Base58Check encoding, root metadata (depth 0 => index 0, zero fingerprint), scalar range [1,n-1], and on-curve public keys.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "BIP32 Derivation Paths (imported BIP32 serialization profile)",
+      "lines": [
+        23,
+        29
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/hd.bend",
+        "symbol": "def extended_key",
+        "lines": [
+          369,
+          374
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Profile gate enforces version, depth <= 255, 4-byte fingerprint, 32-byte chain code, 33-byte key data (0x00||scalar in [1,n-1] or 02/03 SEC prefix), and root metadata.",
+        "limitations": "Profile public-key check is prefix-only; runtime validate_key adds full SEC curve decode for xpub records."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def encode_base58check",
+        "lines": [
+          431,
+          432
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Runtime serialize() emits the 78-byte network-order record and encode_base58check appends the 4-byte double-SHA256 checksum; decode_base58check enforces exact length and checksum.",
+        "limitations": "Mainnet versions only (R008)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/runtime_fixtures.jsonl",
+        "symbol": "hd-runtime-bip32-binary-fields",
+        "lines": [
+          11,
+          14
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixtures pin binary fields, text decode, bad-checksum rejection, and off-curve xpub rejection (InvalidPublicKey); scalar/root/version negatives at lines 47-52.",
+        "limitations": "Fixtures present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Imported BIP32 serialization profile (the pin describes derivation, not byte layout); mainnet scope per R008."
+    ],
+    "host_responsibilities": [
+      "Hosts must treat xprv/chain-code material as secret; xpub sharing leaks hierarchy linkability (R009)."
+    ],
+    "counterexample": {
+      "description": "No counterexample found in validated paths: truncated, bad-checksum, off-curve, zero/order scalars, bad root metadata, and bad version inputs all reject with typed errors in retained fixtures and inspected gates.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Serialization, Base58Check codec, and extended-key validation match the imported BIP32 profile for mainnet xprv/xpub, with positive and negative fixtures retained.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-low: codec rests on shared hash/Base58 substrate; no quantified roundtrip law found.",
+    "recommended_verification": [
+      "Execute hd suites at HEAD in a normal gate; consider a serialize/parse roundtrip law for validated records."
+    ],
+    "related_brcs": [
+      75
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  },
+  {
+    "brc": 32,
+    "requirement_id": "BRC-0032-R012",
+    "requirement": "Derived BIP32 invalid-child handling (imported BIP32): if IL >= n, the child scalar is 0, or the child point is infinity, derivation retries with the next index and never wraps the index space.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0032.md",
+      "sha256": "c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc",
+      "section": "Overview (imported BIP32 CKD retry rules)",
+      "lines": [
+        13,
+        19
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def derive_child_retry",
+        "lines": [
+          295,
+          300
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "derive_child_retry retries only InvalidChild failures with retry_parent_index; tweak >= n yields InvalidChild via child_tweak None, zero child sum and infinity points likewise fail InvalidChild.",
+        "limitations": "Helper not exported by library.bend (hd_* list lines 264-280) nor by the C/JS HD API; bridge/wallet single-step derivation fails closed instead of retrying."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_hd_keys_retry_private_enters_hardened_range",
+        "lines": [
+          11386,
+          11387
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed laws pin retry boundaries: normal-end public retry is None (11368-11369), exhausted U32 retry None (11371-11372), private retry may enter hardened range (11386-11387).",
+        "limitations": "Closed single-index laws; not re-run here."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/hd/runtime_fixtures.jsonl",
+        "symbol": "hd-runtime-retry-next-valid",
+        "lines": [
+          23,
+          24
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixtures: synthetic InvalidChild then real CKDpub yields the published m/0'/1 xpub; failed last normal index returns InvalidChild without crossing class.",
+        "limitations": "Runner injects a synthetic InvalidChild (hd_runtime_runner.bend:103-110) because real invalidity is cryptographically negligible; fixtures present, not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Retry semantics follow imported BIP32; a real invalid child needs an HMAC preimage (~2^-127), so only synthetic tests can drive it."
+    ],
+    "host_responsibilities": [
+      "Hosts using single-step hdDeriveChild must decide their own retry/fail policy; Bend consumer surfaces fail closed on InvalidChild."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a (cryptographically infeasible) invalid child at a public parent's last normal index returns InvalidChild from the consumer API instead of the BIP32 retry to a nonexistent next class \u2014 fail-closed and correct, but the retry helper that would handle ordinary cases is unreachable from library/C/JS/wallet surfaces.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The retry algorithm and its no-wrap boundaries are implemented and fixture-pinned (with honestly synthetic invalidity), but no production library/consumer/wallet surface exposes it, so BIP32 retry behavior is not reachable end-to-end.",
+    "confidence": "MEDIUM",
+    "risk": "Low: real invalid-child probability is negligible and single-step failure is fail-closed.",
+    "recommended_verification": [
+      "Either export derive_child_retry through library/bridge with an attempts bound and consumer tests, or record single-step fail-closed as the supported consumer policy in capability evidence."
+    ],
+    "related_brcs": [
+      75
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.32"
+    ]
+  }
+]

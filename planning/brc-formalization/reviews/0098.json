@@ -1,0 +1,819 @@
+[
+  {
+    "brc": 98,
+    "requirement_id": "BRC-0098-R001",
+    "requirement": "Wallets must reject operation requests using protocol IDs beginning with 'p ' (lowercase p followed by a space), regardless of security level (subject to the explicit-support exception assessed in R007).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0098.md",
+      "sha256": "bf7cbf08d105e2203318bc80289465e3e40cba16f0b935d432f28a9a7de15c2f",
+      "section": "Specification",
+      "lines": [
+        15,
+        15
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def unknown_extension",
+        "lines": [
+          864,
+          871
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "unknown_extension flags any CryptoOp whose protocol name starts with exact 'p ' and whose scheme is not exactly Registered in the matching namespace; decide_wallet_step2 (lines 976-985) returns PermitUnknownExtension before the level-0 branch.",
+        "limitations": "Registered-scheme exception is R007; the standalone protocols decide() admin-originator lane is not used by the wallet engine (see R007 counterexample)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def make_protocol_name",
+        "lines": [
+          270,
+          274
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "make_protocol_name normalizes (trim/lowercase) then protocol_name_tail rejects every name starting 'p ' with the BRC-98 diagnostic; reached from interface100 wp_ok/validate_request before any derivation.",
+        "limitations": "Engine lane rejects even registered schemes (R007); normalization also catches uppercase/leading-space variants the byte lane misses."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc98_p_protocol_reserved",
+        "lines": [
+          16200,
+          16204
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified law: for all lvl/tail/cp, admin_reserved_request(ProtocolId{lvl, 'p '+tail}) == True in the standalone evaluator.",
+        "limitations": "Law statement inspected; proof not re-run this audit, so no PROVED claim is made from it alone. Registration exception lives in unknown_extension, not in this predicate."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Caller supplies operation names as the exact bytes/codepoints the wallet will act on; engine normalization is applied before this check in the BRC-100 lane."
+    ],
+    "host_responsibilities": [
+      "Supply the registry and grants; Bend decides over supplied bytes only and does not authenticate the originator."
+    ],
+    "counterexample": {
+      "description": "Distinguishing case checked: Level-0 'p 222 my proto' with no matching ProtocolScheme registration must not be authorized by the level-0 shortcut; the wallet lane rejects it before level0_open, and the engine lane rejects the name at validation. No reachable acceptance path for an unregistered 'p ' protocol was found.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Every reachable production lane rejects an unregistered 'p ' protocol regardless of security level: the BRC-100 engine at name validation, the wallet permissions evaluator via unknown_extension ordered before level-0/grants/events, and the standalone evaluator via admin_reserved_request. The registered-scheme exception is a separate requirement (R007) and does not weaken the unregistered rejection.",
+    "confidence": "MEDIUM",
+    "risk": "Low for unregistered names; residual risk is concentrated in the registered-scheme lanes (R006/R007).",
+    "recommended_verification": [
+      "Execute the retained wallet-permissions and interface100 suites at HEAD in a normal gate (not run here) including engine-policy-p-protocol-rejected-before-dispatch."
+    ],
+    "related_brcs": [
+      43,
+      73,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.89"
+    ]
+  },
+  {
+    "brc": 98,
+    "requirement_id": "BRC-0098-R002",
+    "requirement": "Scheme IDs cannot contain spaces.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0098.md",
+      "sha256": "bf7cbf08d105e2203318bc80289465e3e40cba16f0b935d432f28a9a7de15c2f",
+      "section": "Future Scheme Identifiers",
+      "lines": [
+        19,
+        22
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "def split_p",
+        "lines": [
+          299,
+          300
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "split_p splits the identifier at the first space after the 'p ' prefix; the scheme token is everything before that space, so a scheme containing a space is structurally impossible in a successful parse (empty token yields EmptyScheme).",
+        "limitations": "Payload (rest) may contain further spaces, as the BRC intends; only the scheme token is space-free."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/modules/contract_fixtures.jsonl",
+        "symbol": "protocol-rej-empty-scheme",
+        "lines": [
+          3,
+          3
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: 'p  invoice' (double space, blank scheme token) is rejected EmptyScheme.",
+        "limitations": "Fixture present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample: any successful parse_extension result has a scheme_id with no 0x20 byte by construction (find_space at modules.bend:254-270).",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The shared parser tokenizes scheme-at-first-space, guaranteeing space-free scheme IDs in every successful parse across all three namespaces.",
+    "confidence": "HIGH",
+    "risk": "None identified.",
+    "recommended_verification": [
+      "Retain modules boundary fixtures in the normal gate."
+    ],
+    "related_brcs": [
+      99,
+      111,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.89"
+    ]
+  },
+  {
+    "brc": 98,
+    "requirement_id": "BRC-0098-R003",
+    "requirement": "Protocol IDs in a future scheme start with 'p ', followed by the scheme ID, a space, and the rest of the protocol identifier.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0098.md",
+      "sha256": "bf7cbf08d105e2203318bc80289465e3e40cba16f0b935d432f28a9a7de15c2f",
+      "section": "Future Scheme Identifiers",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "def parse_protocol_id",
+        "lines": [
+          436,
+          437
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "parse_protocol_id requires the exact 0x70 0x20 prefix (starts_p_space), a separating space, and a nonempty payload (split_p2/split_p3 EmptyPayload otherwise).",
+        "limitations": "Scheme charset/length narrowing ([a-z0-9]{1,30}) is assessed separately in R009; structure itself matches."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/modules/contract_fixtures.jsonl",
+        "symbol": "protocol-ok-registered",
+        "lines": [
+          1,
+          1
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: 'p 11 invoice' parses ok as a structured protocol ID.",
+        "limitations": "Fixture present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample: 'p color' with no separating space/payload fails EmptyPayload, and a missing 'p ' prefix fails MissingPrefix, so a successful parse always has the pinned three-part shape.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The reachable parser enforces exactly the pinned structural shape: 'p ' + space-free scheme token + space + nonempty rest.",
+    "confidence": "HIGH",
+    "risk": "None identified for structure; charset narrowing tracked in R009.",
+    "recommended_verification": [
+      "Retain modules boundary fixtures in the normal gate."
+    ],
+    "related_brcs": [
+      99,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.89"
+    ]
+  },
+  {
+    "brc": 98,
+    "requirement_id": "BRC-0098-R004",
+    "requirement": "Example format: '2-p 222 xxxxx-kkkkk' decomposes as BRC-43 security level '2', scheme designator 'p ', scheme '222', remainder 'xxxxx', and key ID 'kkkkk'.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0098.md",
+      "sha256": "bf7cbf08d105e2203318bc80289465e3e40cba16f0b935d432f28a9a7de15c2f",
+      "section": "Example Format",
+      "lines": [
+        24,
+        32
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def unknown_extension",
+        "lines": [
+          864,
+          871
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "CryptoOp carries ProtocolId{level, name} separate from any key ID; parse_protocol_id extracts scheme/payload from the name alone.",
+        "limitations": "No parser for the composite invoice string '2-p 222 xxxxx-kkkkk' exists in the BRC-98 lane; key ID is a separate typed field in BRC-43 invoices, and the engine invoice builder rejects 'p ' names outright."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def make_protocol_name",
+        "lines": [
+          270,
+          274
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Standard BRC-43 protocol names (including any composite containing 'p ') are rejected before invoice construction in the engine lane.",
+        "limitations": "Illustrative example only ('could represent'); absence of a composite parser is a substrate gap, not an acceptance bug."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "The example is illustrative; no production caller currently constructs or parses composite 'level-p scheme rest-key' invoice strings."
+    ],
+    "host_responsibilities": [
+      "A future scheme handler must define how level, scheme payload, and key ID compose before any composite string is accepted."
+    ],
+    "counterexample": {
+      "description": "Distinguishing hypothetical: a host that string-builds invoice '2-p 222 xxxxx-kkkkk' and passes it to the standard BRC-43 invoice builder is rejected at make_protocol_name; the typed lanes (level field + parsed name + separate key ID) represent the same decomposition without the composite string.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The decomposition is representable in typed form (level, parsed scheme/rest, separate key ID) and scheme '222' parses, but there is no reachable composite-string parser and the engine cannot build such an invoice; the pinned example is explicitly illustrative, so this is partial substrate rather than a violation.",
+    "confidence": "LOW",
+    "risk": "Low: illustrative format; risk only if a future scheme assumes composite-string parsing exists.",
+    "recommended_verification": [
+      "If a future scheme defines composite invoice strings, add a parser plus fixtures for level/scheme/rest/key-ID boundaries including hyphen-in-payload ambiguity."
+    ],
+    "related_brcs": [
+      42,
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.89"
+    ]
+  },
+  {
+    "brc": 98,
+    "requirement_id": "BRC-0098-R005",
+    "requirement": "Wallets must differentiate standard from alternative permission schemes by recognizing the 'p ' prefix followed by a distinct, space-free scheme ID.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0098.md",
+      "sha256": "bf7cbf08d105e2203318bc80289465e3e40cba16f0b935d432f28a9a7de15c2f",
+      "section": "Protocol Parsing and Rules",
+      "lines": [
+        34,
+        38
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "def registry_lookup",
+        "lines": [
+          547,
+          548
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "registry_lookup is namespace-isolated: ProtocolScheme entries never match BasketScheme/LabelScheme queries, so recognition is per-scheme-namespace.",
+        "limitations": "Differentiation is byte-exact in this lane (lowercase 'p ' only, no trim/case folding)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def wp_ok",
+        "lines": [
+          2633,
+          2636
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Engine lane differentiates by rejecting every normalized 'p ' name at validation (wp_ok via brc43_protocol_bytes_ok).",
+        "limitations": "Engine recognition is blanket rejection after BRC-43 normalization (trim/lowercase), broader than the byte-exact lane; the two lanes can disagree on unnormalized inputs such as 'P 222 x' or ' p 222 x'."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Byte-lane callers pass names already normalized by the host/engine; raw standalone-evaluator callers bypass BRC-43 normalization."
+    ],
+    "host_responsibilities": [
+      "Hosts using the standalone permissions evaluator directly must apply the same protocol-name normalization the engine applies, or accept byte-exact semantics."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: standalone decide_wallet_perm with ProtocolId{0, 'P 222 x'} (uppercase P) sees no 'p ' prefix, skips unknown_extension, and can authorize via level-0; the engine lane rejects the same request after lowercasing. Not confirmed reachable end-to-end because the engine validates first.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Differentiation works in both lanes (registry-gated recognition in the permissions lane, blanket rejection in the engine lane), but they use different normalization, so recognition is not uniform across surfaces for unnormalized inputs.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-low: divergent normalization could recognize a scheme in one lane and miss it in another.",
+    "recommended_verification": [
+      "Add cross-lane fixtures: uppercase-P, leading-space, and tab variants through both engine validation and standalone decide_wallet_perm; document which lane is normative for unnormalized bytes."
+    ],
+    "related_brcs": [
+      43,
+      99,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.89"
+    ]
+  },
+  {
+    "brc": 98,
+    "requirement_id": "BRC-0098-R006",
+    "requirement": "Upon recognizing 'p <scheme ID> <rest>', wallets may apply the scheme's own rules (permitted protocols/key IDs, execution conditions, counterparty requirements, customizable permission attributes).",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0098.md",
+      "sha256": "bf7cbf08d105e2203318bc80289465e3e40cba16f0b935d432f28a9a7de15c2f",
+      "section": "Protocol Parsing and Rules",
+      "lines": [
+        38,
+        42
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "type RegistryEntry",
+        "lines": [
+          454,
+          455
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "RegistryEntry carries only namespace, scheme_id, and category; no scheme rules (permitted key IDs, conditions, counterparty policy) are representable or executed by the registry substrate.",
+        "limitations": "A registered scheme merely passes the unknown-extension gate and is then judged by ordinary grants/events/level rules."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_math.bend",
+        "symbol": "def route_rabin",
+        "lines": [
+          805,
+          810
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Specific schemes are routed by dedicated adapters: route_rabin recognizes 'p rabin ...' via parse_protocol_id and forwards to a host signer port, failing ReservedProtocol/UnknownPermissionModule otherwise.",
+        "limitations": "Per-scheme routing exists only inside individual module adapters (rabin/ecpm/color), not as generic BRC-98 scheme-rule execution in the wallet engine."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "MAY strength: scheme-rule execution is permitted, not required; no concrete future scheme is defined by BRC-98 itself."
+    ],
+    "host_responsibilities": [
+      "Scheme implementers must supply the scheme's rules, prompt/policy integration, and execution conditions; Bend supplies parsing and the fail-closed gate only."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a registered scheme whose rules forbid a key ID would still be authorized by an ordinary matching grant in the permissions lane, because the registry carries no per-scheme conditions; no such scheme is registered in production, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The MAY substrate (recognize, gate on exact registration, route in dedicated adapters) exists, but generic scheme-rule application does not: registry entries cannot express permitted protocols/key IDs or counterparty conditions, and the BRC-100 engine never reaches scheme routing (R007).",
+    "confidence": "MEDIUM",
+    "risk": "Medium: a future scheme mistakenly treated as 'supported' by registration alone would run under ordinary grant rules, not its own.",
+    "recommended_verification": [
+      "Define a typed scheme-rule record (or explicitly keep registration as gate-only) and add fixtures where a registered scheme's own denial overrides an ordinary grant."
+    ],
+    "related_brcs": [
+      43,
+      73,
+      116,
+      206,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.89"
+    ]
+  },
+  {
+    "brc": 98,
+    "requirement_id": "BRC-0098-R007",
+    "requirement": "Protocol IDs beginning with 'p ' must be reserved for future use; wallets must reject operations involving such IDs unless they explicitly support the scheme ID.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0098.md",
+      "sha256": "bf7cbf08d105e2203318bc80289465e3e40cba16f0b935d432f28a9a7de15c2f",
+      "section": "Reserved Structure",
+      "lines": [
+        44,
+        50
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def decide_wallet_step2",
+        "lines": [
+          976,
+          985
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Permissions lane: unknown ext (unregistered/reserved/malformed) returns PermitUnknownExtension before level-0, events, and grants; exact Registered scheme in ProtocolScheme namespace passes the gate.",
+        "limitations": "Support is host-supplied registry data; Bend cannot verify the host actually implements the scheme."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/interface100/fixtures.jsonl",
+        "symbol": "engine-policy-p-protocol-rejected-before-dispatch",
+        "lines": [
+          244,
+          244
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Engine fixture: Level-0 'p demo bar' with a registered ProtocolScheme{demo} entry and seekPermission=false is PermitDenied/ERR_INVALID_ARGS before dispatch, because validate_request rejects the name first.",
+        "limitations": "Fixture present but not executed in this audit; it proves the engine lane never reaches the registry gate."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "def decide_admin",
+        "lines": [
+          545,
+          555
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Standalone protocols decide() grants any request (including 'p ') when the host asserts is_admin=True, before the reserved check in decide_reserved.",
+        "limitations": "No production caller of protocols decide() was traced outside LAWS/conformance; is_admin is a trusted host assertion, hence hypothetical impact."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "'Explicitly support' is realized as an exact Registered registry entry in the permissions lane; the engine lane treats all 'p ' schemes as unsupported."
+    ],
+    "host_responsibilities": [
+      "Hosts must not assert support (registry entry or is_admin) for schemes they do not actually implement and police; Bend has no remote registry (ModuleUnavailable ports)."
+    ],
+    "counterexample": {
+      "description": "Static distinguishing case: at the BRC-100 engine surface a host that explicitly registers ProtocolScheme 'demo' still cannot execute 'p demo bar' (fixture line 244; validate_request precedes policy_decision), while the permissions lane would pass it to grant checks. Fail-closed, but the lanes disagree on what support means.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The reject-unless-supported rule holds in the permissions lane (exact registration gate before all authorization shortcuts) and is stricter in the engine lane (blanket reject). It is only partially satisfied because the production engine cannot honor explicit support at all, and the standalone evaluator has an unreachable admin-originator bypass.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: fail-closed direction is safe; the risk is functional (registered schemes silently unusable in the engine) and the latent standalone admin lane if ever wired in.",
+    "recommended_verification": [
+      "Decide one normative support semantics: either route registered 'p ' protocols past validation into policy/scheme handling in interface100, or document the engine as permanently fail-closed and remove the dead registry path from its surface; add an engine fixture either way."
+    ],
+    "related_brcs": [
+      43,
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.89"
+    ]
+  },
+  {
+    "brc": 98,
+    "requirement_id": "BRC-0098-R008",
+    "requirement": "A space must immediately follow the scheme ID to separate it from other elements.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0098.md",
+      "sha256": "bf7cbf08d105e2203318bc80289465e3e40cba16f0b935d432f28a9a7de15c2f",
+      "section": "Reserved Structure",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "def split_p2",
+        "lines": [
+          282,
+          287
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "split_p2 requires a found space; split_p3 additionally requires a nonempty payload after that space, so 'p color' fails EmptyPayload and 'p  x' fails EmptyScheme.",
+        "limitations": "Tabs or other separators are not accepted as the scheme separator (byte-exact 0x20), matching the pinned 'space'."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/modules/contract_fixtures.jsonl",
+        "symbol": "protocol-rej-empty-payload",
+        "lines": [
+          6,
+          6
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: 'p 11' style payload-absent identifiers reject EmptyPayload.",
+        "limitations": "Fixture present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample: a parse with no space after the scheme token cannot succeed (None space_at yields EmptyPayload).",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The parser requires the separating space and a following payload in every successful parse.",
+    "confidence": "HIGH",
+    "risk": "None identified.",
+    "recommended_verification": [
+      "Retain modules boundary fixtures in the normal gate."
+    ],
+    "related_brcs": [
+      99,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.89"
+    ]
+  },
+  {
+    "brc": 98,
+    "requirement_id": "BRC-0098-R009",
+    "requirement": "Future permission schemes must define their ID formats with space-free scheme IDs (BRC-98 imposes no charset or length bound beyond space-freedom).",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0098.md",
+      "sha256": "bf7cbf08d105e2203318bc80289465e3e40cba16f0b935d432f28a9a7de15c2f",
+      "section": "Future Scheme Identifiers",
+      "lines": [
+        19,
+        22
+      ]
+    },
+    "nature": [
+      "AMBIGUOUS_SPECIFICATION",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/modules.bend",
+        "symbol": "def protocol_scheme_ok",
+        "lines": [
+          308,
+          309
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Local grammar restricts protocol schemes to [a-z0-9]{1,30}; the module header (lines 306-307) records that the BRC gives no length bound and this boundary applies one.",
+        "limitations": "Uppercase, punctuation, unicode, or >30-char future scheme IDs fail parse before registry lookup, even if a host registers them."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/modules/contract_fixtures.jsonl",
+        "symbol": "protocol-rej-bad-char",
+        "lines": [
+          4,
+          4
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture oracle acknowledges the narrowing: uppercase scheme rejected under the local [a-z0-9] boundary, BRC-98 specifying only space-freedom.",
+        "limitations": "Fixture present but not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Local profile choice aligns with BRC-100/BRC-123 lowercase scheme conventions; BRC-98 text itself is silent on charset/length."
+    ],
+    "host_responsibilities": [
+      "Hosts defining a future scheme with non-[a-z0-9] or >30-char IDs cannot register it in this parser; scheme designers must conform to the local grammar or change it."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a future scheme 'p MyScheme x' registered by a host still fails SchemeBadChar in parse_protocol_id before registry_lookup, so explicit support (R007) is impossible for such a scheme. No production scheme uses uppercase, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Space-freedom is enforced, but the reachable grammar is narrower than the pinned definition; the excess restriction is fail-closed (safe) yet blocks legitimate future schemes the BRC text would allow.",
+    "confidence": "MEDIUM",
+    "risk": "Low-medium: fail-closed, but silently forecloses scheme designs outside [a-z0-9]{1,30}.",
+    "recommended_verification": [
+      "Either widen the protocol scheme grammar to any space-free token or record the [a-z0-9]{1,30} bound as a normative local profile in capability evidence with a registered-uppercase-scheme negative fixture."
+    ],
+    "related_brcs": [
+      99,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.89"
+    ]
+  },
+  {
+    "brc": 98,
+    "requirement_id": "BRC-0098-R010",
+    "requirement": "This specification allows future permission schemes to extend beyond current BRC-43/BRC-73 paradigms (security levels, group permissions).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0098.md",
+      "sha256": "bf7cbf08d105e2203318bc80289465e3e40cba16f0b935d432f28a9a7de15c2f",
+      "section": "Extensibility Beyond Current Paradigms",
+      "lines": [
+        52,
+        54
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Aspirational extensibility statement; no discrete obligation is imposed beyond R001-R009, which are assessed separately.",
+        "limitations": "No evidence is expected or claimed for this summary clause."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Scheme designers and wallet hosts own any future paradigm; Bend cannot assess a claim about schemes that do not yet exist."
+    ],
+    "counterexample": {
+      "description": "Not applicable: no distinguishing input exists for a purely forward-looking extensibility statement; the concrete duties it gestures at are R005-R009.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The clause is a non-formal statement of design intent with no independently assessable obligation; deferring it is justified because every concrete duty in the document (recognition, rejection, separation, support gating) is assessed in R001-R009.",
+    "confidence": "HIGH",
+    "risk": "None as a standalone clause.",
+    "recommended_verification": [
+      "Revisit only when a concrete future scheme is standardized; then decompose that scheme document in its own review."
+    ],
+    "related_brcs": [
+      43,
+      73
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.89"
+    ]
+  }
+]

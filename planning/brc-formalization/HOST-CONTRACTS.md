@@ -1,5 +1,125 @@
 # Host contracts (generated)
 
+## BRC-0002-R001
+- Requirement: The BRC-2 cryptographic construction (BRC-43 invoice, BRC-42 child keys, ECDH shared secret, AES-256-GCM) remains the basis for wallet encrypt/decrypt, exposed in current implementations through BRC-100 with protocolID, keyID, counterparty, privileged, privilegedReason, and seekPermission arguments.
+- Host responsibilities: Enforce BRC-43/BRC-73 permission decisions before invoking the engine; supply identity key and IV per call.
+- Assumptions: BRC-1 message framing in the pinned text is historical and superseded by BRC-100 typing (pinned lines 53-54).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0002-R002
+- Requirement: Encryption MUST compute the BRC-43 invoice from security level, protocol ID, and key ID; derive the sender's child private key and the recipient's child public key via BRC-42; compute the ECDH shared point; and use its X coordinate as exactly 32 big-endian bytes (no hashing of X or Y) as the AES-256-GCM key.
+- Host responsibilities: Supply the correct counterparty (explicit/self/anyone per R008) and matching protocolID/keyID on both sides.
+- Assumptions: Counterparty SEC input (when explicit) is a valid curve point, enforced by decode_sec_pubkey in brc2_shared_ecdh.
+- Verdict: SATISFIED
+
+## BRC-0002-R003
+- Requirement: Encryption MUST use a randomly generated 256-bit (32-byte) initialization vector with AES-256-GCM and return IV || ciphertext || authenticationTag with a 32-byte IV and 16-byte tag.
+- Host responsibilities: Generate a fresh CSPRNG 32-byte IV for every encrypt call; never reuse an IV under the same derived key, never use a static context IV.
+- Assumptions: Each (symmetric key) is bound to one protocolID/keyID/counterparty triple, so IV freshness must hold per encryption under that key.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0002-R004
+- Requirement: Decryption MUST recompute the same invoice and child ECDH X-coordinate key (32-byte big-endian, no hashing), split the packet as first-32-byte IV, last-16-byte tag, and intervening ciphertext, and reject values shorter than 48 bytes as invalid.
+- Host responsibilities: Identify legacy hashed-key ciphertexts before attempting migration; never silently drop tags or change keys.
+- Assumptions: Sender and recipient use identical protocolID/keyID/counterparty so derived keys coincide.
+- Verdict: SATISFIED
+
+## BRC-0002-R005
+- Requirement: Authentication failure MUST produce an error and unauthenticated plaintext MUST NOT be returned on decryption.
+- Host responsibilities: Treat every decryption error as terminal; never surface partially decrypted bytes from any fallback path.
+- Assumptions: Engine maps AesGcm Fail to ERR_DECRYPTION_FAILED with unchanged wallet state (exec_decrypt.gcm lines 3877-3882).
+- Verdict: SATISFIED
+
+## BRC-0002-R006
+- Requirement: BRC-69 Method 1 disclosure of a counterparty pair's root ECDH shared point suffices, for known identity public keys and derivation labels, to compute this scheme's child ECDH point and encryption key for that pair across protocols and key IDs, including earlier ciphertext.
+- Host responsibilities: Warn before any BRC-69 Method 1 root-linkage revelation that it retroactively exposes BRC-2 confidentiality for that identity pair.; Never represent permission/timestamp controls as restricting the disclosed-key capability.
+- Assumptions: Attacker knows both identity public keys and the derivation label (protocolID/keyID) for the target ciphertext.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0002-R007
+- Requirement: Encryption to 'anyone' (private key publicly 1) MUST NOT be represented as confidential from the public, and BRC-69 Method 2 / in-transit protection do not guarantee confidentiality when needed key material is known.
+- Host responsibilities: Never market counterparty='anyone' encryption as confidential in UI, docs, or API descriptions.; Warn at revelation/encryption time whenever anyone-counterparty or disclosed linkage material is in scope.
+- Assumptions: Anyone counterparty means the well-known scalar 1, per BRC-43.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0002-R008
+- Requirement: An encryption request carries protocolID (security level + protocol), keyID, and counterparty (or 'self') in its header with plaintext as payload; the response is IV || ciphertext || authenticationTag (32-byte IV, 16-byte tag). Absent counterparty defaults to self in the BRC-100 engine.
+- Host responsibilities: Supply correct keyID and counterparty; treat absent counterparty as self, never as anyone.
+- Assumptions: BRC-100 argument names replace the historical BRC-1 message header fields.
+- Verdict: SATISFIED
+
+## BRC-0002-R009
+- Requirement: A decryption request carries protocolID, keyID, and counterparty (or 'self') with IV || ciphertext || authenticationTag as payload, and the response payload is the decrypted plaintext; absent counterparty defaults to self.
+- Host responsibilities: Convey the full header triple with every ciphertext; never assume recipient-side defaults beyond self.
+- Assumptions: Conveyance of protocolID/keyID/counterparty to the recipient is out-of-band per the pin.
+- Verdict: SATISFIED
+
+## BRC-0002-R010
+- Requirement: When a client cannot fulfil encryption/decryption it SHOULD respond with a JSON Cryptography Error whose status is always 'error', code is a machine-readable string, and description MUST be human-readable.
+- Host responsibilities: Serialize engine errors to applications preserving status/code/description; never swallow the code into a generic failure.
+- Assumptions: BRC-100 WalletError typing is the current error contract superseding the historical JSON object.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0002-R011
+- Requirement: The published test vector MUST hold: identity key 6a2991...b8 with security level 2, protocol 'BRC2 Test', keyID 42, and the pinned counterparty public key decrypts the pinned ciphertext to 'BRC-2 Encryption Compliance Validated!' and validates the pinned HMAC for 'BRC-2 HMAC Compliance Validated!'.
+- Host responsibilities: None; vector conformance is implementation-side.
+- Assumptions: Fixture driver maps ReqDecrypt/ReqVerifyHmac engine calls faithfully (driver not re-inspected line-by-line here).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0002-R012
+- Requirement: Current @bsv/sdk BRC-100 wallet interfaces and wallet permission enforcement incorporate this encryption capability, with KeyDeriver using the child ECDH X coordinate as key and SymmetricKey serializing 32-byte IV, ciphertext, and 16-byte tag.
+- Host responsibilities: Expose encrypt/decrypt/createHmac/verifyHmac through the wallet permission layer with per-call IVs, or stop advertising them in page.js.
+- Assumptions: BRC-78 encryptMessage in the wallet is a distinct scheme and does not satisfy BRC-2/BRC-100 encrypt.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0003-R001
+- Requirement: BRC-3 enables private digital signatures that only the intended counterparty can verify: without the BRC-42 shared secret no third party can discover the signer's child public key, so a third party cannot validate the signature (abstract privacy property; anyone-counterparty signatures are the public exception).
+- Host responsibilities: Convey signature, counterparty identity, security level, protocol ID and key ID to the verifier through an authenticated channel.; Keep master private keys inside the trusted signer boundary.
+- Assumptions: Counterparty and protocol/key identifiers are conveyed to the verifier out of band (BRC-3 lines 37-38 place conveyance out of scope).; Master private keys are held only by their owners; anyone-counterparty signatures are intentionally publicly verifiable.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0003-R002
+- Requirement: The operative modern surface is BRC-100 createSignature/verifySignature (protocolID, keyID, counterparty, optional privileged/seekPermission, byte payloads); the BRC-1 message framing and legacy SDK references in the body are historical.
+- Host responsibilities: Wallet hosts must route application createSignature/verifySignature calls into the Bend engine (or Wire100 frames) and perform origin authentication, permission prompting and privileged-key separation before invocation.
+- Assumptions: The status note in the pinned text governs: BRC-1 framing requirements are historical and assessed only as superseded scope.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0003-R003
+- Requirement: Signature creation: compute the BRC-43 invoice number from security level, protocol ID and key ID; derive the signer's own child private key with BRC-42; compute the ECDSA signature with that child key. The specification is silent about ECDSA k-value utilization.
+- Host responsibilities: Supply the master private key and keep it secret; authorise the signing origin and permission scope before invoking the engine.
+- Assumptions: Digest is SHA-256(data) unless a direct hash is supplied (BRC-100 mode); BRC-3 text itself does not name the hash, so this is the SDK/BRC-100 convention.; RFC6979 deterministic nonces and low-S-on-sign are local policies compatible with the k-silence.
+- Verdict: SATISFIED
+
+## BRC-0003-R004
+- Requirement: Verification: the verifier, having somehow learned the signature, counterparty (signer), security level, protocol ID and key ID, computes the BRC-43 invoice, derives the signer's child public key with BRC-42 using its own private key and the sender's public key, and verifies the ECDSA signature against the message with that child public key.
+- Host responsibilities: Convey all verification inputs to the verifier wallet and supply the verifier's private key for non-anyone counterparties.; Authenticate the claimed signer identity key where the application requires it; Bend only derives from supplied keys.
+- Assumptions: Conveyance of signature/counterparty/level/protocol/keyID to the verifier is out of scope per line 37 and is a host duty.; Digest mode (data hash vs direct hash) matches the signer's mode.
+- Verdict: SATISFIED
+
+## BRC-0003-R005
+- Requirement: Signature creation request content: a header carrying protocolID (security level + protocol name array), keyID and counterparty (anyone or self), with the payload comprising the data to sign.
+- Host responsibilities: Populate protocolID/keyID/counterparty faithfully from the application request and obtain user permission at the stated security level.
+- Assumptions: Historical BRC-1 framing is superseded by the pinned status note; assessed here as the BRC-100 request shape.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0003-R007
+- Requirement: Signature verification request content: a header carrying protocolID, keyID, counterparty (self or anyone) and the DER signature, with the payload comprising the data to verify.
+- Host responsibilities: Supply the DER signature and all header fields exactly as received; Bend cannot distinguish a faithful copy from a substituted one.
+- Assumptions: BRC-100 argument shape is the operative request surface per the status note.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0003-R008
+- Requirement: The verification response is a JSON payload whose result field is true if the signature is valid and false otherwise.
+- Host responsibilities: Wallet hosts that expose legacy BRC-3-shaped JSON to applications must translate the error outcome to {result:false} at their own boundary if they advertise that shape.
+- Assumptions: The status note resolves the conflict: BRC-100 error-on-invalid is the intended current semantics.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0003-R009
+- Requirement: On any failure to fulfil signature creation or verification, respond with a Signature Error object: status always the string "error", a machine-readable code string, and every error carrying a human-readable description.
+- Host responsibilities: Hosts must render the typed error (status/code/description) faithfully to applications and must not swallow codes into opaque failures.
+- Assumptions: Typed WalletError is the current BRC-100 error representation; literal JSON belongs to the historical framing.
+- Verdict: PARTIALLY_SATISFIED
+
 ## BRC-0009-R001
 - Requirement: Status scope: BRC-9 describes SPV for the older BRC-8 JSON envelope/mAPI model; current flows use BRC-62 BEEF, BRC-95 Atomic BEEF, BUMP proofs and chain trackers, and the BRC-8/mAPI-specific checks are historical unless a legacy protocol explicitly still exchanges BRC-8 envelopes.
 - Host responsibilities: Choose the modern BEEF/Atomic payload model; supply headers/anchor/policy (see step requirements).
@@ -89,6 +209,36 @@
 - Host responsibilities: Implement chosen measures (confirmations policy, double-spend monitoring, sender verification, escrow) in host/wallet layers.
 - Assumptions: Merchant risk policy decides which MAY measures apply.
 - Verdict: JUSTIFIED_DEFERRAL
+
+## BRC-0010-R002
+- Requirement: The specification of the format is the external TSC Merkle Proof Standardized Format reachable at the URL given in BRC-10 (incorporation by reference).
+- Host responsibilities: Pin and archive the external TSC text (or an immutable snapshot) so conformance can be rechecked; supply trusted canonical headers for inclusion verification (see BRC-9/BRC-11 lanes).
+- Assumptions: TSC standard snapshot TS 2020.010-31 v0.5 as recorded in tsc_wire.bend header is the intended external text.
+- Verdict: INDETERMINATE
+
+## BRC-0011-R002
+- Requirement: In JSON form, the Height target uses targetType 'height' with an integer target value (existing types: 'hash' 64 hex chars, 'header' 160 hex chars, 'merkleRoot' 64 hex chars).
+- Host responsibilities: Parse JSON targetType/target (integer height, hex hash/header/root) and reject malformed or oversized values before calling Bend.; Bind the parsed integer height to the U64 TscHeight without loss for values >= 2^32 that Bend JSON emission cannot reproduce.
+- Assumptions: Host adapter parses JSON text and constructs TscProof values; Bend never parses JSON (documented module boundary).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0011-R003
+- Requirement: A merkle proof is completed only by confirming from a trusted copy of block headers that a block exists whose merkle root equals the computed root; a merkle root, block hash, or block header supplied inside the proof is only an identifier for which header to check, and if no matching header is found the proof is invalid regardless of additional target values.
+- Host responsibilities: Supply and authenticate the canonical header snapshot (best-chain membership remains host knowledge).; Treat TscUnknownChainContext and TscUntrustedChainView as failures, never as proof success.; Decide check_pow policy; Bend can enforce declared nBits PoW when asked.
+- Assumptions: The CanonicalHeader entries supplied by the host are an authenticated trusted copy (height, header id, 80-byte header).; Strictly increasing heights are required; verify_tsc_canonical rejects unordered views as TscUntrustedChainView.
+- Verdict: SATISFIED
+
+## BRC-0011-R004
+- Requirement: With a height target, no hash indices are needed: the target block header can be found directly by height in a trusted local copy of headers (each header is exactly 80 bytes).
+- Host responsibilities: Provide the height-indexed trusted header store and translate the requested height into snapshot entries.; Establish that the snapshot is the trusted/best chain copy the BRC motivation assumes.
+- Assumptions: Host maintains the trusted header copy indexed by height and materialises CanonicalHeader records for Bend.; Heights in the snapshot are unique and increasing.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0011-R005
+- Requirement: Deprecate targetType values other than height (hash, header, merkleRoot): the existing target types and values are irrelevant to completing a merkle proof given the remaining values, so height is the preferred/only target in the deprecated-proof profile.
+- Host responsibilities: Keep the height-only default in production profiles; treat explicit legacy opt-in as a deliberate compatibility decision.
+- Assumptions: Callers that need legacy-target verification must explicitly opt in via allow_legacy_targets.
+- Verdict: SATISFIED
 
 ## BRC-0012-R004
 - Requirement: Each input's previous transaction hash is a 32-byte hash in little-endian (internal/wire) byte order.
@@ -360,6 +510,72 @@
 - Assumptions: (none)
 - Verdict: JUSTIFIED_DEFERRAL
 
+## BRC-0032-R001
+- Requirement: BIP32 generates a hierarchy of public-private key pairs from a single master seed; each child is determined by its parent key plus an index, yielding a new private key and corresponding public key.
+- Host responsibilities: Supply entropy via a trusted RNG; never log seeds, chain codes, or xprvs.
+- Assumptions: Master seed bytes come from the caller/host with adequate entropy (cf. BRC-75 for mnemonic-derived seeds).
+- Verdict: SATISFIED
+
+## BRC-0032-R002
+- Requirement: Derivation is deterministic: the same master seed and index always generate the same key in every conforming system.
+- Host responsibilities: Hosts must present the same seed material on restore; Bend cannot detect a substituted seed.
+- Assumptions: Caller supplies identical seed/index bytes on every call (no seed mutation between calls).
+- Verdict: SATISFIED
+
+## BRC-0032-R003
+- Requirement: Hardened child keys can only be generated using the parent's private key; they cannot be derived from the parent public key alone.
+- Host responsibilities: Hosts must not hand-build ExtendedKey records to bypass validation; use decode/parse/master outputs.
+- Assumptions: Production callers use validated ExtendedKey records (extended_key/parse/decode) rather than hand-built records.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0032-R004
+- Requirement: A derivation path always starts with 'm' (master) followed by '/' and a series of index numbers identifying each child (e.g. 'm/0/1/2').
+- Host responsibilities: Hosts using C/JS child stepping must compose paths themselves (no string path API there).
+- Assumptions: Path strings are ASCII decimal with optional apostrophes; other notations (h/H, negatives) are out of profile.
+- Verdict: SATISFIED
+
+## BRC-0032-R005
+- Requirement: Hardened derivation is denoted by an apostrophe after the index number (e.g. "m/44'/0'/0'/0/0"); hardened steps require the parent private key (see R003).
+- Host responsibilities: Hosts must use apostrophe notation when supplying path strings to parse_path.
+- Assumptions: Only the apostrophe marker is supported (no h/H aliases), matching the pinned examples.
+- Verdict: SATISFIED
+
+## BRC-0032-R006
+- Requirement: Path indices are bounded (component numeric values < 2^31, hardened bit applied by notation); parsing and derivation must not wrap U32 arithmetic or exceed depth 255.
+- Host responsibilities: Hosts must not hand-build DerivationPath components with index >= 2^31; use parse_path output.
+- Assumptions: Parsed-path and runtime derive_path inputs; hand-built PathComponent lists are outside the profile's checked domain (see counterexample).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0032-R007
+- Requirement: BIP44 structure: paths start "m/44'/<coin_type>'/" (e.g. Bitcoin coin_type 0, Ethereum 60), followed by account, change, and address indices.
+- Host responsibilities: Hosts needing BIP44 addressing must enforce purpose/coin/account/change semantics above parse_path/derive_path.
+- Assumptions: BIP44 is described as a widely used convention, not imposed as a BRC-32 MUST; coin_type values are examples.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0032-R008
+- Requirement: Extended-key versions/networks: the pinned BRC-32 text does not name xprv/xpub version bytes, testnet variants, or SLIP-132 schemes; scope of supported versions is undefined by the pin.
+- Host responsibilities: Hosts needing testnet or SLIP-132 keys must translate versions outside Bend; Bend will reject such keys as BadVersion.
+- Assumptions: Deployment scope is BSV mainnet; testnet/SLIP-132 interop is explicitly out of the local profile.
+- Verdict: INDETERMINATE
+
+## BRC-0032-R010
+- Requirement: BIP32 is limited to a maximum of 2^31 possible child keys per parent.
+- Host responsibilities: Hosts must not assume more than the 31-bit numeric space per class when allocating indices.
+- Assumptions: Interpretation: 2^31 numeric indices per hardened class, as in BIP32 path notation.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0032-R011
+- Requirement: Derived BIP32 extended-key material (imported BIP32 scheme referenced by BRC-32): 78-byte serialization with version/depth/parent-fingerprint/child-index/chain-code/key-data, Base58Check encoding, root metadata (depth 0 => index 0, zero fingerprint), scalar range [1,n-1], and on-curve public keys.
+- Host responsibilities: Hosts must treat xprv/chain-code material as secret; xpub sharing leaks hierarchy linkability (R009).
+- Assumptions: Imported BIP32 serialization profile (the pin describes derivation, not byte layout); mainnet scope per R008.
+- Verdict: SATISFIED
+
+## BRC-0032-R012
+- Requirement: Derived BIP32 invalid-child handling (imported BIP32): if IL >= n, the child scalar is 0, or the child point is infinity, derivation retries with the next index and never wraps the index space.
+- Host responsibilities: Hosts using single-step hdDeriveChild must decide their own retry/fail policy; Bend consumer surfaces fail closed on InvalidChild.
+- Assumptions: Retry semantics follow imported BIP32; a real invalid child needs an HMAC preimage (~2^-127), so only synthetic tests can drive it.
+- Verdict: PARTIALLY_SATISFIED
+
 ## BRC-0036-R001
 - Requirement: Canonical JSON object: outpoint (required), satoshis (required), lockingScript (optional), tx (required) are the four fields of a BRC-36 outpoint object.
 - Host responsibilities: CLI has no BRC-36 JSON operation; hosts use library/C/JS codec entry points.
@@ -407,6 +623,306 @@
 - Host responsibilities: Senders should include lockingScript when recipients must inspect/evaluate it; all hosts should call verify entry points (R013) and preserve base-field semantics in any extension they define.
 - Assumptions: Sender/host knows whether the recipient will inspect the script.
 - Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R001
+- Requirement: Scope: this specification defines only the canonical plaintext payload for one user's Wallet Toolbox export; it does not define encryption, compression, transport, multi-user containers, storage-global logs, or root-key/profile/encrypted-snapshot material outside the storage schema.
+- Host responsibilities: Hosts must not present a bare BRC-38 JSON blob as authenticated or encrypted; wrap it (e.g. BRC-39) when confidentiality/integrity is required, and keep the inner payload canonical BRC-38.; Hosts must keep single-user scope: no multi-user container or storage-global tables in one BRC-38 document.
+- Assumptions: Integrity/authenticity, password protection and transport security, if wanted, come from a separate extension (BRC-39 in this repo), not from BRC-38 plaintext.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R002
+- Requirement: Conformance: an implementation conforms only if it can (1) export one user's Wallet Toolbox data into the canonical format, (2) parse a BRC-38 blob and reconstruct the exported dataset semantics, and (3) preserve all included row values, relationships, tombstones and binary payloads without loss.
+- Host responsibilities: Provide the storage snapshot/query layer, JCS serializer/parser, base64/hex framing and durable import commit; Bend typed checks alone do not constitute a conforming exporter/importer.
+- Assumptions: Storage access to Wallet Toolbox tables and JSON/JCS framing are host adapter inputs (pure Bend validates typed records the host decoded).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R003
+- Requirement: Canonical file form: the canonical BRC-38 artifact is a UTF-8 JSON document serialized according to RFC 8785 JSON Canonicalization Scheme (JCS).
+- Host responsibilities: Hosts must serialize/deserialize with a conforming RFC 8785 JCS implementation and valid UTF-8, rejecting duplicate keys and non-canonical numbers before Bend sees typed values.
+- Assumptions: RFC 8785 (object key sorting by UTF-16 code units, number/string serialization rules) is incorporated by reference; no repo-local restatement.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R004
+- Requirement: The canonical unencrypted file extension SHOULD be .brc38.json; if a deployment wraps, compresses or encrypts the document, the canonical BRC-38 payload remains the inner JSON document defined here.
+- Host responsibilities: Name bare exports *.brc38.json; when wrapping/encrypting/compressing, preserve the exact inner canonical JSON and validate it after unwrapping before import.
+- Assumptions: Filenames/media types are host filesystem concerns; the SHOULD is a naming convention, not a parser rule.
+- Verdict: INDETERMINATE
+
+## BRC-0038-R005
+- Requirement: Top-level header values: brc MUST equal 38, title MUST equal 'User Wallet Data Format', and formatVersion MUST equal 1 for this version of the format.
+- Host responsibilities: Library callers reach the check only via the OutpointMetadata module alias (library.bend:78); there is no BRC-38 capability descriptor or wrapper advertising it, so hosts must know to call it.
+- Assumptions: Host JSON decoder produces exact U64/string values; title comparison is exact codepoint equality.
+- Verdict: SATISFIED
+
+## BRC-0038-R006
+- Requirement: Remaining top-level shape: exportedAt MUST be the UTC timestamp when the payload was finalized; sourceStorage MUST contain the exported storage's current settings row in portable form; user MUST contain exactly one exported user row; tables MUST contain every listed array, even if empty.
+- Host responsibilities: Capture exportedAt at finalization (UTC), snapshot sourceStorage settings atomically with the tables, enforce exactly-one user and presence of all 13 tables arrays (even when empty) before calling Bend checks.
+- Assumptions: The host knows finalization time and can supply the current settings row; Bend cannot establish 'current' or 'at finalization' from bytes alone.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R007
+- Requirement: Timestamps: all timestamp values MUST be UTC strings in the exact form YYYY-MM-DDTHH:MM:SS.sssZ; offsets other than Z MUST NOT be used.
+- Host responsibilities: Supply UTC-finalized timestamps; if calendar validity is required by an importer, reject impossible dates at the host layer (Bend will not).
+- Assumptions: Timestamps arrive as already-decoded strings; Bend checks codepoint shape, host owns clock/finalization semantics.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R008
+- Requirement: Binary data: Wallet Toolbox number[] fields MUST be exported as standard RFC 4648 base64 strings with padding and no whitespace; the listed binary fields are TableCommission.lockingScript, TableOutput.lockingScript, TableProvenTx.merklePath/rawTx, TableProvenTxReq.rawTx/inputBEEF, TableTransaction.inputBEEF/rawTx.
+- Host responsibilities: Encode each listed field (and resolve the §7-only base64 fields) as padded, whitespace-free standard base64; reject url-safe/unpadded/whitespace forms on import.
+- Assumptions: Hosts decode base64 text to bytes before Bend typed checks if they do not call Common directly.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R009
+- Requirement: Structured JSON-in-string fields MUST be exported as decoded JSON values, not embedded JSON strings: TableProvenTxReq.history/notify and TableSyncState.syncMap are objects, TableSyncState.errorLocal/errorOther are object-or-omitted.
+- Host responsibilities: Parse history/notify/syncMap/error strings to JSON values on export; on import reject string-typed forms for these fields and re-serialize canonically.
+- Assumptions: Source storage holds these as JSON strings that the exporter JSON-parses exactly once.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R010
+- Requirement: Optional fields: if a field is absent or undefined in the source dataset, it MUST be omitted from the exported JSON rather than emitted as null.
+- Host responsibilities: Emitter must omit absent keys (never emit null); importer must reject null-valued keys anywhere rejectNulls applies (cf. ts-stack) rather than treating null as absent.
+- Assumptions: Source 'undefined'/absent is distinguished from present-null by the storage layer the host queries.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R011
+- Requirement: Export closure singletons and user-owned tables: exactly one user row and one sourceStorage object MUST be included, and every row whose userId equals the exported user's userId MUST be included from output_baskets, transactions, commissions, outputs, output_tags, tx_labels, certificates, certificate_fields and sync_states.
+- Host responsibilities: Snapshot exactly the target user's rows from all nine tables plus the singleton user/settings, atomically enough that closure is consistent; include tombstoned rows.
+- Assumptions: Host storage can query by userId atomically; deleted/tombstoned rows are still rows for closure (see §10).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R012
+- Requirement: User-linked map tables: every tx_labels_map row referencing an exported tx_labels row and every output_tags_map row referencing an exported output_tags row MUST be included; the exporter SHOULD additionally verify each map's transactionId/outputId references an exported transaction/output.
+- Host responsibilities: Select map rows by exported label/tag ids, verify transaction/output references (SHOULD) and fail or prune consistently, never invent map rows.
+- Assumptions: Map rows are selected by their label/tag FK, then cross-checked against exported transactions/outputs.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R013
+- Requirement: User-linked proof tables: every proven_tx_reqs row whose txid matches an exported transaction MUST be included, and every proven_txs row referenced by an exported transaction or exported proven_tx_reqs row MUST be included.
+- Host responsibilities: Compute the txid join and provenTxId reference closure over the exported set, including unreferenced-looking proof rows that are referenced transitively via proven_tx_reqs.
+- Assumptions: proven_tx_reqs join to transactions by txid (not userId); proven_txs join by provenTxId references from either table.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R014
+- Requirement: Excluded storage-global tables: the export MUST NOT include storage-global tables not scoped to a single user; in Wallet Toolbox this means monitor_events MUST NOT be included.
+- Host responsibilities: Exporter must never query/serialize monitor_events (or other global tables); importer should reject unknown tables keys rather than storing them.
+- Assumptions: The canonical tables set is exactly the 13 listed arrays (§4); any extra top-level/tables key is outside the format.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R015
+- Requirement: Portable row forms §7.1-§7.3: User {created_at,updated_at,userId,identityKey,activeStorage}, ProvenTx {provenTxId,txid,height,index,merklePath,rawTx,blockHash,merkleRoot} and ProvenTxReq {provenTxReqId,provenTxId,status,attempts,notified,txid,batch,history{notes[{when,what}]},notify{transactionIds},rawTx,inputBEEF} with history/notify conforming to the stated shapes.
+- Host responsibilities: Encode/validate these three row forms exactly, including history.notes[].when timestamps (§5.1) and notify.transactionIds integer array.
+- Assumptions: Hex fields are lowercase hex text in the examples (spec does not state case rules — ambiguity for a future codec).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R016
+- Requirement: Portable row forms §7.4-§7.7: OutputBasket, Transaction, Commission and Output rows with the fields shown, notably Output.lockingScript/derivationPrefix/derivationSuffix as base64, senderIdentityKey/txid as hex, spentBy optional, scriptLength/scriptOffset and descriptive fields present as in source.
+- Host responsibilities: Preserve every §7.4-§7.7 field (including base64 derivation material needed to spend) through export/import; do not drop fields Bend's subset row ignores.
+- Assumptions: Missing §7.7 descriptive/derivation fields must be preserved by a real exporter even though Bend's subset row cannot represent them.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R017
+- Requirement: Portable row forms §7.8-§7.11: OutputTag, OutputTagMap, TransactionLabel and TransactionLabelMap rows with the fields shown, including isDeleted tombstones.
+- Host responsibilities: Transfer tag/label rows and maps exactly, preserving isDeleted=true rows (tombstones) rather than filtering them out.
+- Assumptions: Map rows have no surrogate id in §7 (identity is the FK pair); sorting uses §8 composite keys.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R018
+- Requirement: Portable row forms §7.12-§7.13: Certificate {certificateId,userId,type(base64),serialNumber(base64),certifier,subject,verifier,revocationOutpoint,signature,isDeleted} and CertificateField {userId,certificateId,fieldName,fieldValue,masterKey(base64)}.
+- Host responsibilities: Preserve certificate and field rows exactly (encodings per §7), including masterKey material; never decrypt/re-encrypt silently during portability transfer.
+- Assumptions: Certificate/field rows transfer as stored, including encrypted field material (fieldValue/masterKey) needed for later revelation.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R019
+- Requirement: Portable row form §7.14: SyncState rows with storageIdentityKey/storageName/status/init/refNum, syncMap object with the twelve entity entries {entityName,idMap,count}, when timestamp, satoshis, and errorLocal/errorOther objects conforming to {code,description,stack?} or omitted.
+- Host responsibilities: Preserve syncState rows verbatim on export and parse-but-optionally-deactivate on import (R023); validate error object shape if claimed.
+- Assumptions: syncMap entity keys and per-entity {entityName,idMap,count} shape follow the §7.14 example; idMap key/value typing is by storage convention (ambiguous in text).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R020
+- Requirement: Array ordering: for canonical serialization, every tables array MUST be sorted ascending by the specified key(s) (provenTxId, provenTxReqId, basketId, transactionId, commissionId, outputId, outputTagId, outputTagMaps by outputId then outputTagId, txLabelId, txLabelMaps by transactionId then txLabelId, certificateId, certificateFields by certificateId then fieldName, syncStateId).
+- Host responsibilities: Sort every array by its §8 key(s) before JCS serialization; importer claiming canonicality must verify order (or document permissive import).
+- Assumptions: Sort keys are the numeric/string ids shown; stable handling of duplicate keys is unspecified (ids should be unique per table).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R021
+- Requirement: Relationship integrity: the exporter MUST ensure every FK-like reference resolves within the document (at minimum transaction/output userId equals user.userId; output/commission transactionId, label/tag map ids, and certificateField.certificateId resolve), except intentionally optional unresolved references; user.activeStorage MUST be preserved exactly even if it differs from sourceStorage.storageIdentityKey.
+- Host responsibilities: Validate the full §9 minimum list over the assembled document (exporter and, defensively, importer); preserve activeStorage verbatim regardless of sourceStorage match.
+- Assumptions: Intentionally-optional unresolved references are schema-defined exceptions (e.g. nullable provenTxId/spentBy/basketId semantics per Wallet Toolbox) — the spec does not enumerate them.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R022
+- Requirement: Import semantics (core): importers MUST preserve row values and relationships semantically, MUST preserve tombstones (isDeleted) and status fields exactly; they MAY preserve numeric primary IDs exactly or remap them if every internal reference is updated consistently.
+- Host responsibilities: Insert/remap all rows transactionally, preserve isDeleted/status byte-semantically, update every FK on remap, and commit durably before reporting success (restart must not lose or half-apply the import).
+- Assumptions: Importer chooses preserve-ids vs consistent-remap; either is conforming if references stay consistent (BRC-40 idMap is the analogous mechanism, not identical).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R023
+- Requirement: Import semantics (sensitive fields): importers MAY treat user.activeStorage and syncStates as operationally sensitive and choose whether to activate them immediately, but MUST still parse and preserve those values in the imported dataset.
+- Host responsibilities: Parse and store activeStorage/syncStates verbatim on import even when not activating them; document the activation choice and its effect on subsequent sync.
+- Assumptions: Preserved-but-inactive means stored verbatim and available for later activation/audit, not dropped or rewritten to sourceStorage identity.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0038-R024
+- Requirement: Privacy and security: implementations MUST treat BRC-38 blobs as highly sensitive user data (they may contain raw transactions, proofs, labels/descriptions, certificate contents, encrypted field material, derivation metadata and sync/storage topology hints).
+- Host responsibilities: Store/transmit BRC-38 blobs only with confidentiality protections proportionate to complete wallet data (prefer BRC-39 encryption), never log contents, warn users, and secure-delete plaintext intermediates.
+- Assumptions: Hosts control filesystem, browser download, logging and backup-media handling for exported blobs.
+- Verdict: INDETERMINATE
+
+## BRC-0038-R025
+- Requirement: Implementation notes: the format is based on the Wallet Toolbox storage schema (users, proven_txs, proven_tx_reqs, output_baskets, transactions, commissions, outputs, output_tags, output_tags_map, tx_labels, tx_labels_map, certificates, certificate_fields, sync_states, storage settings as metadata), with monitor_events intentionally excluded as not single-user scoped.
+- Host responsibilities: Map host storage schema to the §12 table list explicitly; treat schema additions as format extensions requiring spec/version action, not silent inclusion.
+- Assumptions: Wallet Toolbox schema evolution is out of scope; BRC-38 pins the table/field set as written in §4/§7.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0039-R001
+- Requirement: Scope: BRC-39 defines the canonical encrypted file format for a single-user BRC-38 export (password normalization, key derivation, authenticated encryption, parsing/validation/export/import); it does not define secret-sharing or recovery-key workflows, multi-file backup sets, multi-user containers, or wallet-runtime key snapshots unrelated to BRC-38.
+- Host responsibilities: Hosts offering recovery-key or multi-user containers must do so outside BRC-39; the BRC-39 file itself carries exactly one password protector.
+- Assumptions: Secret-sharing/recovery (e.g. BRC-140 shares) is a separate workflow that must not be conflated with BRC-39 password derivation.
+- Verdict: SATISFIED
+
+## BRC-0039-R002
+- Requirement: Conformance (§2): an implementation conforms to BRC-39 if it can (1) serialize a valid BRC-38 payload, (2) encrypt that payload into a valid BRC-39 file, (3) decrypt and validate a valid BRC-39 file, and (4) recover the original BRC-38 payload without loss.
+- Host responsibilities: Provide canonical BRC-38 JSON serialization, NFC password handling, Argon2id derivation, random salt/nonce, file emission, and post-decryption BRC-38 validation (none exists in audited repos).
+- Assumptions: 'Recover without loss' is assessed at byte level for Bend; semantic BRC-38 recovery additionally needs R020 validation.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0039-R003
+- Requirement: Canonical artifact (§3): the encrypted export artifact MUST be a binary file; it SHOULD be named wallet.brc39 and SHOULD use media type application/vnd.brc39.wallet.
+- Host responsibilities: Write/read the artifact as raw bytes; name downloads wallet.brc39 and serve/accept application/vnd.brc39.wallet where the host offers export/import.
+- Assumptions: Binary fidelity in transit (no text-mode newline/encoding munging) is a host transport duty.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0039-R004
+- Requirement: Inner plaintext (§3/§4.1): the plaintext MUST be the exact UTF-8 byte sequence of a complete, valid BRC-38 document serialized as canonical UTF-8 JSON.
+- Host responsibilities: Serialize the complete BRC-38 document as canonical UTF-8 JSON before encryption; on import, parse UTF-8 JSON and validate the full BRC-38 document before any storage writes.
+- Assumptions: Canonical JSON (JCS) production/parsing is supplied by the wallet host; Bend sees decoded records or raw bytes.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0039-R005
+- Requirement: Password encoding (§4.2): before key derivation the user password MUST be interpreted as a Unicode string, normalized to NFC, and encoded as UTF-8; no additional trimming, case folding, or whitespace normalization is permitted.
+- Host responsibilities: Apply String.normalize('NFC') (or equivalent) then UTF-8 encode; do not trim, case-fold, or whitespace-collapse; preserve the NFD->NFC equivalence promised by §14.1.
+- Assumptions: Hosts receive the password as a Unicode string (e.g. JS string / OS text-field value) before encoding.
+- Verdict: VIOLATED
+
+## BRC-0039-R006
+- Requirement: Key derivation (§4.3): new BRC-39 exports MUST use Argon2id deriving a 32-byte key (canonical defaults iterations 7, memoryKiB 131072, parallelism 1, hashLength 32, saltLength 32); stronger parameters within §11.1 bounds MAY be used, and the exact parameters MUST be encoded in the file header.
+- Host responsibilities: Run Argon2id with header/default parameters over NFC-UTF-8 password bytes and the header salt; encode exact parameters used in the header on export; never substitute PBKDF2 or another KDF (§9).
+- Assumptions: Argon2id (RFC 9106) is supplied by a host library; Bend validates encoded parameters and consumes the 32-byte output key.
+- Verdict: VIOLATED
+
+## BRC-0039-R007
+- Requirement: Authenticated encryption (§4.4): content encryption is AES-256-GCM with the 32-byte Argon2id-derived key and a 16-byte authentication tag; GCM authentication failure must reject (no plaintext release).
+- Host responsibilities: Supply exactly the 32-byte Argon2id key for this file; treat Fail{AuthenticationFailed} as wrong-password/corrupt and never fall back to unauthenticated decryption.
+- Assumptions: Caller supplies the correct 32-byte derived key; C/JS generic aes_gcm_* ops are enablers, not a BRC-39 envelope surface (no envelope opcode).
+- Verdict: SATISFIED
+
+## BRC-0039-R008
+- Requirement: Export randomness (§4.4/§4.3/§7): each export MUST generate a fresh random 32-byte salt and a fresh random 32-byte nonce (nonce MUST be generated randomly for each export).
+- Host responsibilities: Generate 32 random salt bytes and 32 random nonce bytes per export from a CSPRNG; never reuse a (derived-key, nonce) pair; persist both in the file header (format already does).
+- Assumptions: Host CSPRNG (OS/WebCrypto) supplies salt/nonce bytes; uniqueness is probabilistic per export, not statefully enforced.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0039-R009
+- Requirement: Pre-decryption header validation (§4.5): header fields are validated before decryption (and, with §11.1, before any key derivation).
+- Host responsibilities: Parse/validate the header before any Argon2id work; never derive from an unvalidated header (resource-exhaustion guard, R023).
+- Assumptions: Host importer calls parse_envelope (or open_envelope) and only derives after Done; Bend sequencing inside open_envelope is fixed.
+- Verdict: SATISFIED
+
+## BRC-0039-R010
+- Requirement: File layout (§5): all integers are unsigned big-endian; layout is Magic(4) | Version(1) | Protector(1) | InnerFormat(1) | KDFType(1) | Flags(1) | SaltLength(1) | NonceLength(1) | IterationsBE(4) | MemoryKiBBE(4) | Parallelism(1) | HashLength(1) | Reserved(12) | Salt | Nonce | CiphertextAndTag.
+- Host responsibilities: Emit integers big-endian and fields in §5 order when a host exporter is built; deliver file bytes to Bend unmodified.
+- Assumptions: Input is the exact file byte sequence; Bend byte lists are the in-memory representation.
+- Verdict: SATISFIED
+
+## BRC-0039-R013
+- Requirement: Protector type (§6.3/§11): this version standardizes only protector 0x01 (password-based); unsupported protector types MUST be rejected (0x02-0xff reserved).
+- Host responsibilities: Do not reinterpret reserved protector bytes locally; future modes require a spec revision and a new gate.
+- Assumptions: (none)
+- Verdict: SATISFIED
+
+## BRC-0039-R014
+- Requirement: Inner format (§6.4): Inner Format MUST be 38 (0x26), meaning the decrypted plaintext MUST be a valid BRC-38 document.
+- Host responsibilities: After decryption, validate plaintext as BRC-38 (R020); do not trust the inner-format byte as proof of payload validity.
+- Assumptions: (none)
+- Verdict: SATISFIED
+
+## BRC-0039-R015
+- Requirement: KDF type (§6.5/§9): only KDF type 0x01 (Argon2id) is defined; implementations MUST reject files whose KDF Type is not 0x01, and this version defines no alternate KDF import mode.
+- Host responsibilities: Never fall back to an alternate KDF for KDF-type != 0x01 files (e.g. importing pre-standard PBKDF2 wallet internals as BRC-39).
+- Assumptions: (none)
+- Verdict: SATISFIED
+
+## BRC-0039-R017
+- Requirement: Reserved bytes (§6.7): the 12 reserved bytes MUST be zero on export and non-zero reserved bytes MUST cause rejection on import.
+- Host responsibilities: Exporters (future) must emit zero reserved bytes; importers must not ignore non-zero values.
+- Assumptions: (none)
+- Verdict: SATISFIED
+
+## BRC-0039-R018
+- Requirement: Export procedure (§7): to create a BRC-39 file an exporter MUST construct a valid BRC-38 document, serialize canonical UTF-8 JSON, NFC-normalize the password, generate random 32-byte salt and nonce, derive the Argon2id key, construct the header, AES-256-GCM-encrypt with derived key + header nonce, append ciphertext+tag, and emit wallet.brc39 bytes.
+- Host responsibilities: Implement all §7 steps (serialize, NFC, random salt/nonce, Argon2id, header build, GCM seal, byte emission as wallet.brc39) in an adapter/wallet and expose it on a production surface.
+- Assumptions: A conforming exporter may live in host code, but must be part of the audited surfaces to count toward conformance.
+- Verdict: VIOLATED
+
+## BRC-0039-R019
+- Requirement: Import procedure steps 1-7 (§8): an importer MUST parse/validate the header (§§11/11.1), obtain the password, NFC-normalize/UTF-8-encode it, derive the key using the encoded KDF parameters from the file, decrypt with AES-256-GCM (derived key + header nonce), and reject the file if GCM authentication fails.
+- Host responsibilities: Derive the key from the validated header's exact salt and Argon2id parameters for every file (never cache a key across files/headers); reject on GCM failure without fallback.
+- Assumptions: Host sequences parse -> NFC -> Argon2id(encoded params, header salt) -> open_envelope; Bend supplies parse+open primitives.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0039-R020
+- Requirement: Import procedure steps 8-9 (§8): the importer MUST parse the plaintext as UTF-8 JSON and validate it is a valid BRC-38 document; only after successful BRC-38 validation may it proceed to import wallet data into local storage.
+- Host responsibilities: Reject non-UTF-8/non-JSON/non-BRC-38 plaintext after GCM success; commit nothing to storage until BRC-38 validation passes.
+- Assumptions: Host parses JSON and validates the complete BRC-38 document (including §8/§9 closure rules outside this module) before storage writes.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0039-R021
+- Requirement: Relationship (§10): BRC-39 uses the BRC-2 AES-256-GCM primitive family but stores the nonce explicitly in the binary header instead of prepending it to a message payload (not as AAD); recipient-encrypted modes are not standardized in this version (future protector types MAY define them).
+- Host responsibilities: Do not add header bytes as AAD; do not prepend nonce to ciphertext when building conforming files.
+- Assumptions: BRC-2 primitive profile (32-byte IV/key family, 16-byte tag) is shared; BRC-39 framing differs.
+- Verdict: SATISFIED
+
+## BRC-0039-R022
+- Requirement: Validation rules (§11, header/parameter bullets): a file MUST be rejected for bad magic/version/protector/inner/KDF/flags, salt length < 8, nonce length 0, non-zero reserved bytes, zero iterations/memoryKiB/parallelism, hashLength != 32, memoryKiB < 8*parallelism, out-of-bounds Argon2id parameters, or truncation (header-implied length unmet).
+- Host responsibilities: Reject on any Fail from parse_envelope before derivation (R009); do not add extra refusals for in-bounds files (R023).
+- Assumptions: §11 reject list is exhaustive for importers: salt 8..255 and nonce 1..255 are accepted widths (canonical exports use 32/32, R008); §5 'currently 0x20' is read as canonical-export width, not an importer equality rule.
+- Verdict: SATISFIED
+
+## BRC-0039-R023
+- Requirement: Resource limits (§11.1): interoperability bounds are iterations <= 14, memoryKiB <= 262144, parallelism <= 4; exporters MUST NOT write parameters outside them, importers MUST refuse out-of-bounds files before deriving any key, and importers MUST NOT refuse files within the bounds.
+- Host responsibilities: Refuse out-of-bounds headers pre-derivation; never refuse in-bounds files for resource reasons; exporters must clamp parameters to bounds.
+- Assumptions: Host derives only after parse_envelope Done, so bounds refusal precedes Argon2id work in time.
+- Verdict: SATISFIED
+
+## BRC-0039-R024
+- Requirement: Privacy/operational (§12): wallet implementations MUST warn users that weak passwords materially weaken the file, SHOULD encourage long passwords/passphrases, SHOULD avoid embedding password hints in the file, and SHOULD default to Argon2id parameters at least as strong as the canonical defaults.
+- Host responsibilities: Show weak-password warnings and passphrase encouragement in export UI; embed no hints; default Argon2id parameters at least canonical (7/131072/1).
+- Assumptions: §12 binds wallet UI/hosts, not the pure Bend library; js_wallet PARTIAL reflects only the generic vault length floor, not any BRC-39 warning.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0039-R025
+- Requirement: Canonical example semantics (§13): a canonical new-export header means wallet.brc39 file, BRC-38 payload, password protection, Argon2id KDF, 32 random salt bytes, 32 random nonce bytes, canonical UTF-8 BRC-38 JSON plaintext.
+- Host responsibilities: Exporters should emit the §13 canonical example by default (32-byte salt/nonce, canonical params).
+- Assumptions: (none)
+- Verdict: SATISFIED
+
+## BRC-0039-R026
+- Requirement: Test Vector 1 (§14.1): with password 'Cafe wallet export' (NFC UTF-8 436166c3a920...; NFD form normalizes to the same bytes), salt 000102...1f, nonce 202122...3f, Argon2id 7/131072/1/32 deriving bf0d243b...bc55, header 57444154...0000, the exporter writes exactly the 987-byte file (SHA-256 90e7c4cb...30a0) and an importer given either password form opens it to the stated 874-byte BRC-38 document.
+- Host responsibilities: Importer must accept both NFC and NFD password forms via normalization (R005); exporter must reproduce the file byte-exactly for fixed inputs (R018).
+- Assumptions: Fixture derivedKey is taken as the Argon2id output for the stated password/salt/params (verified by spec authors/Toolbox; not recomputed this audit).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0039-R027
+- Requirement: Test Vector 2 (§14.2): the 987-byte Wallet Toolbox 2.14.4 file (SHA-256 6343ecc8...6e6f, password 'Cafe synthetic pw') opens to the same 874-byte BRC-38 document as Vector 1.
+- Host responsibilities: Derive Vector-2 key via NFC+Argon2id from header (salt/params in file) — host duty R019; Bend opening itself needs no Toolbox-specific code.
+- Assumptions: Fixture derivedKey for Vector 2 is correct for the stated Toolbox password/salt/params.
+- Verdict: SATISFIED
+
+## BRC-0039-R028
+- Requirement: Refusal vectors (§14.3): each single-edit variant of Vector 1 (magic, version, protector, inner, KDF, flags, saltLen 0/7, nonceLen 0, zero iterations/memory/parallelism, hashLength 31, reserved nonzero, memory<8*parallelism, iterations 15/U32MAX, memoryKiB 262145/U32MAX, parallelism 5) MUST refuse before key derivation; iterations-8, ciphertext-byte and tag-byte edits MUST fail GCM authentication after derivation.
+- Host responsibilities: Refuse pre-derivation rows without Argon2id work; treat post-derivation auth failures as wrong-password/corrupt without retries that alter header interpretation.
+- Assumptions: Post-derivation rows are tried with Vector 1's password (real importer re-derives from edited header, hence auth failure).
+- Verdict: SATISFIED
 
 ## BRC-0042-R001
 - Requirement: Two parties can derive many child keys for each other in an open-ended manner: a sender derives a child's public key for a recipient without the recipient's private key, and the recipient later derives the corresponding private key from the sender's public key and the same invoice number.
@@ -618,6 +1134,48 @@
 - Assumptions: Wallet rename operations only relabel host records and do not re-derive keys.
 - Verdict: PARTIALLY_SATISFIED
 
+## BRC-0058-R001
+- Requirement: A Merkle Path indicates the txid of the transaction in question, with the txid assumed to be the key/filename of the object rather than contained inside the object, together with an index number indicating the transaction's position within a block.
+- Host responsibilities: Bind the external txid key to the record; Bend receives txid and record as separate arguments and cannot detect a mismatched key except via downstream root mismatch.
+- Assumptions: Host stores the object under the 32-byte txid key (filename/key) and passes that exact txid to Bend fold/convert/verify calls.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0058-R002
+- Requirement: The Merkle Path JSON object is {"index": <JSON number, technically with no maximum size>, "path": [<hex string of 32 bytes>, ...]} keyed by the 32-byte txid hex filename/key.
+- Host responsibilities: Parse untrusted JSON (reject non-32-byte hex leaves, non-integer/negative/huge index) and construct LegacyPath via legacy_path validation.; Handle indices >= 2^32 at the adapter layer, where Bend emission refuses.
+- Assumptions: Host parses JSON into LegacyPath values and renders/emits JSON text where needed.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0058-R003
+- Requirement: To compute the root: convert hex strings (txid and leaves) to reversed bytes, then for each path leaf in order, if the current last bit of index is 1 hash sha256d(leaf || working) else sha256d(working || leaf), right-shifting index after each step.
+- Host responsibilities: Convert display hex to wire bytes before calling the fold; Bend never reverses on the wire path.
+- Assumptions: Callers supply wire-order bytes (host reverses display hex), matching the module's endianness contract.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0058-R004
+- Requirement: After all leaves are accumulated, reversing the final hash back to hex gives the Merkle root, and this root can be used to look up a block header.
+- Host responsibilities: Look up the block header by computed root in a trusted store and supply it; treat BadHeader/InsufficientWork/RootMismatch as rejection.; Enable PoW checking where the header is not otherwise authenticated.
+- Assumptions: Host supplies the candidate 80-byte header (by root lookup in its own store).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0058-R005
+- Requirement: If the looked-up block header is part of the longest chain of work, the transaction has a Merkle Proof of inclusion in that block.
+- Host responsibilities: Establish longest-chain-of-work membership and anchor authenticity; run SPV on the converted BUMP for any inclusion claim.; Never present verify_brc58_path_against_header success as longest-chain proof.
+- Assumptions: Host provides an authenticated anchor/canonical view; Bend SPV still cannot prove an ephemeral snapshot is on the most-work chain.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0058-R006
+- Requirement: A Merkle Proof JSON presentation envelope combines txid, index, path, and block {header {version, prevBlockHash, merkleRoot, creationTimestamp, difficultyTarget, nonce}, hash, work, height} for evidence presentation (e.g. court dispute resolution), while day-to-day storage keeps only the Merkle Path with block header information separately.
+- Host responsibilities: Assemble/validate the envelope for presentation; validate embedded header fields via SPV machinery, never from the envelope alone.
+- Assumptions: Envelope is a presentation form assembled by host tooling from separately validated parts.
+- Verdict: JUSTIFIED_DEFERRAL
+
+## BRC-0058-R007
+- Requirement: Label and ordering conventions versus the TSC format: txOrId is dropped in favour of txid (in the proof envelope), nodes are renamed path, and JSON item order is not strict (index-then-path reads naturally but order carries no semantics).
+- Host responsibilities: Accept {path,index} orderings and ignore insignificant whitespace/key order when ingesting BRC-58 JSON.
+- Assumptions: Host JSON parser accepts any key order per the Discussion note.
+- Verdict: PARTIALLY_SATISFIED
+
 ## BRC-0062-R001
 - Requirement: BEEF is a binary format for sending transactions between peers for SPV, optimized for minimal bandwidth while maintaining data required to independently validate the transaction in full.
 - Host responsibilities: Provide header source; fetch heights via required_header_heights before verification.
@@ -736,6 +1294,18 @@
 - Requirement: Receipt acceptance must bind to the intended subject transaction and (for payment acceptance) its outputs/amounts, and must distinguish mined from unmined subjects without treating inclusion alone as spend verification.
 - Host responsibilities: Compare returned ReceiptVerified/PaymentFulfilled txid with the expected subject txid.; Use verifyPayment (not verifyReceipt alone) before crediting a payment.; Treat ConfirmedInclusionVerified as inclusion only, never as receipt/spend verification.
 - Assumptions: Payment-accepting callers use the payment profile with ExpectedOutputs, or independently check the returned subject txid and outputs.; Atomic BEEF (BRC-95) is used when explicit subject binding is required.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0071-R003
+- Requirement: Reference parsing presentation: read the index and leaf count as VarInts, then read each 32-byte leaf reversing its bytes to display hex, assembling a {index, path} object.
+- Host responsibilities: Reverse leaf bytes for display/JSON contexts; never feed display-order bytes into the fold.
+- Assumptions: Display hex is a presentation concern; proof computation uses wire bytes.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0071-R004
+- Requirement: The binary single-path format is a minimal storage encoding for one merkle path (e.g. in a key-value database): it carries neither txid nor block height/header, so inclusion against a trusted header requires externally supplied txid, height, and header context.
+- Host responsibilities: Bind and supply the external txid key and block height; supply an authenticated header/anchor for inclusion claims.; Treat parse success as syntax only, never as inclusion.
+- Assumptions: Host KV store keys records by txid (implied by the storage motivation) and supplies height/header context at verification time.
 - Verdict: PARTIALLY_SATISFIED
 
 ## BRC-0073-R001
@@ -864,6 +1434,126 @@
 - Assumptions: Exact-consumption is the format definition even though the spec JS reader ignores leftover bytes.
 - Verdict: SATISFIED
 
+## BRC-0075-R001
+- Requirement: A BIP39 mnemonic of words encodes entropy which is used to derive a master private key for use with derivation schemes (BRC-32/BRC-42 downstream).
+- Host responsibilities: Hosts supply entropy/passphrase and custody the derived key as master material.
+- Assumptions: English BIP39 profile (R007); passphrase handling per R008.
+- Verdict: SATISFIED
+
+## BRC-0075-R002
+- Requirement: BIP39 entropy sizing: mnemonic word counts correspond to 128-256 bits of entropy in 32-bit steps (12/15/18/21/24 words; 16/20/24/28/32 bytes).
+- Host responsibilities: Hosts must generate entropy only in stepped sizes (16..32 bytes, multiple of 4).
+- Assumptions: BIP39 stepped set is the operative interpretation of the abstract's range.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0075-R003
+- Requirement: The BIP39 seed is PBKDF2-HMAC-SHA512 over the mnemonic sentence with salt 'mnemonic' + passphrase (2048 iterations, 64-byte seed).
+- Host responsibilities: Hosts supply the passphrase (or empty) and treat the 64-byte seed as secret.
+- Assumptions: English wordlist sentence is already NFKD ASCII; passphrase normalization is a boundary duty (R008).
+- Verdict: SATISFIED
+
+## BRC-0075-R004
+- Requirement: The BRC-75 master private key is SHA-256(seed bytes), normalized to a 256-bit secp256k1 scalar; this is distinct from BIP32's HMAC-SHA512('Bitcoin seed') master derivation.
+- Host responsibilities: Hosts must treat a BRC-75 key failure as terminal (regenerate entropy/passphrase), never fall back to BIP32 master derivation.
+- Assumptions: Scalar-invalid SHA-256 outputs (probability ~2^-128) reject rather than wrap/reduce, consistent with PrivKeyFromBytes in the examples.
+- Verdict: SATISFIED
+
+## BRC-0075-R005
+- Requirement: Entropy is generated from good random data (example: 128-bit GenerateEntropy) and encoded as a 12-word mnemonic; the resulting bytes form a secp256k1 private key with its compressed public key.
+- Host responsibilities: Hosts must use a CSPRNG, wipe entropy/key buffers, and never accept caller-typed 'random' bytes as generated entropy without labeling it restore/import.
+- Assumptions: Pure Bend cannot generate entropy; generation surfaces are host adapters in consumer wallets.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0075-R006
+- Requirement: Mnemonic checksum validation (standard BIP39, referenced at BRC-75 line 17): the final ENT/32 bits must equal the leading SHA-256 bits of the entropy, else the mnemonic is invalid.
+- Host responsibilities: Hosts must surface BadChecksum as invalid mnemonic and never derive a key from a checksum-failing phrase.
+- Assumptions: English wordlist indices are the checksum domain (R007).
+- Verdict: SATISFIED
+
+## BRC-0075-R007
+- Requirement: Wordlist membership (standard BIP39): every mnemonic word must belong to the pinned 2048-word English list in canonical order.
+- Host responsibilities: Hosts must split user phrases on whitespace and reject empty/unknown tokens rather than filtering them silently.
+- Assumptions: Callers supply words as Bend strings already split; whitespace splitting is a consumer/wallet duty (bridge split_spaces, wallet trim/collapse).
+- Verdict: SATISFIED
+
+## BRC-0075-R008
+- Requirement: NFKD normalization (standard BIP39 seed derivation): mnemonic and passphrase are NFKD-normalized before PBKDF2; equivalent composed/decomposed inputs derive the same seed.
+- Host responsibilities: C/library callers must NFKD-normalize passphrases before calling; hosts must not mix composed bytes on one platform with normalized strings on another.
+- Assumptions: JS string surface normalizes; Bend library and C byte surfaces contractually require pre-normalized NFKD UTF-8 passphrase bytes.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0075-R009
+- Requirement: Cross-implementation example: the published mnemonic derives the same private key (1ad0895d...13250) and compressed public key (021c2361...932db) in the Go and JavaScript examples.
+- Host responsibilities: Hosts must use the exact example sentence bytes (single spaces) or normalize whitespace equivalently before derivation.
+- Assumptions: Empty passphrase in the pinned examples; non-empty passphrase path is R008.
+- Verdict: SATISFIED
+
+## BRC-0075-R010
+- Requirement: Scheme separation: BRC-75 master keys are a distinct scheme from BIP32/BIP44 master derivation; downstream output derivations use BRC-42, and the two master-key constructions are never convertible.
+- Host responsibilities: Hosts must label/version stored root keys by scheme (wallet does: brc75-v1/brc157-v1) and never reinterpret bytes across schemes.
+- Assumptions: Downstream BRC-42 derivation is out of BRC-75 scope (assessed under BRC-42).
+- Verdict: SATISFIED
+
+## BRC-0077-R001
+- Requirement: BRC-77 provides privately verifiable message signatures built on BRC-42 key derivation and BRC-43 invoice numbers, so a specific verifier can check a signature without revealing its validity to everyone (anyone-counterparty signatures excepted).
+- Host responsibilities: Keep the designated verifier private key secret and convey envelope plus message to it over a private channel where privacy is required.
+- Assumptions: The verifier holds its designated private key; anyone envelopes are intentionally public.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0077-R003
+- Requirement: Because a fresh signing key is used per message, no Bitcoin-signed-message style prefix is needed and there is no danger of signing a Bitcoin transaction with a key capable of spending locked coins.
+- Host responsibilities: Generate a fresh random 256-bit key ID per signature and never use BRC-77 child keys to spend or to sign transactions.
+- Assumptions: Key IDs are fresh per signature (host generated); derived child keys are used only for message signing.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0077-R005
+- Requirement: "message signing" is the BRC-43 protocol ID at security level 2, and the signer generates a random 256-bit value as the key ID when the signature is computed for a given counterparty.
+- Host responsibilities: Generate a fresh CSPRNG 256-bit key ID per signature for the given counterparty; never reuse key IDs across counterparties.
+- Assumptions: Callers use a CSPRNG for key IDs on surfaces where Bend takes the value as input.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0077-R007
+- Requirement: The sender derives a child private key for the counterparty (or anyone) with the computed invoice number using BRC-42, then computes the ECDSA signature with the derived private key.
+- Host responsibilities: Supply signer private key and, for designated signatures, the verifier public key.
+- Assumptions: (none)
+- Verdict: SATISFIED
+
+## BRC-0077-R009
+- Requirement: A recipient deserializes the structure to learn the sender's public key and the correct key ID, then uses their own private key, the sender's public key and the computed invoice number to verify the signature over the message.
+- Host responsibilities: Supply the original message and (for designated envelopes) the designated verifier private key.
+- Assumptions: Recipient supplies the exact original message bytes.
+- Verdict: SATISFIED
+
+## BRC-0078-R001
+- Requirement: BRC-78 defines a portable message encryption scheme following BRC-42/BRC-43 so message confidentiality does not require agreeing on a specific BRC-43 protocol for the parties.
+- Host responsibilities: Transport the envelope and supply fresh key ID/IV material (see R003/R006).
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0078-R003
+- Requirement: Encryption step 1: BRC-43 security level 2, protocol ID "message encryption", and a randomly generated 256-bit key ID base64-encoded into the invoice number.
+- Host responsibilities: Generate a fresh CSPRNG 256-bit key ID per encrypted message.
+- Assumptions: Callers use CSPRNG key IDs.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0078-R004
+- Requirement: Encryption step 2: the sender derives their own child private key and the recipient's child public key using BRC-42 key derivation.
+- Host responsibilities: Supply sender private key and recipient public key.
+- Assumptions: (none)
+- Verdict: SATISFIED
+
+## BRC-0078-R006
+- Requirement: Encryption step 4: with a random initialization vector, encrypt the message and prepend the vector to the ciphertext.
+- Host responsibilities: Generate a fresh CSPRNG IV per message and never reuse key+IV pairs.
+- Assumptions: 32-byte IV per BRC-2/SDK.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0078-R007
+- Requirement: Decryption: the recipient computes their own child private key and the sender's child public key via BRC-42, derives the same shared secret, and uses it with the received IV to decrypt the ciphertext.
+- Host responsibilities: Supply the recipient private key; keep it secret.
+- Assumptions: Envelope arrived via parse_encrypted on wire paths.
+- Verdict: SATISFIED
+
 ## BRC-0095-R004
 - Requirement: Every transaction in an Atomic BEEF MUST be either the subject transaction or an ancestor transaction required to validate the subject's inputs; transactions outside that dependency graph are not allowed.
 - Host responsibilities: Callers must use a verifying path (verify_atomic / verify_atomic_spv / internalize), not the purely syntactic decodeAtomicBeef/encodeAtomicBeef codec, which succeeds on wrong-subject packages.
@@ -905,6 +1595,90 @@
 - Host responsibilities: If hosts rely on prior agreement, they must supply parent output data (or upgraded raw records via merge) to script/value verification; Bend will not invent source outputs from a txid.
 - Assumptions: Full validation of the child input would require the parent output script and amount from the parties' shared history; Bend has no host contract supplying them to SpvPackage today.
 - Verdict: PARTIALLY_SATISFIED
+
+## BRC-0098-R001
+- Requirement: Wallets must reject operation requests using protocol IDs beginning with 'p ' (lowercase p followed by a space), regardless of security level (subject to the explicit-support exception assessed in R007).
+- Host responsibilities: Supply the registry and grants; Bend decides over supplied bytes only and does not authenticate the originator.
+- Assumptions: Caller supplies operation names as the exact bytes/codepoints the wallet will act on; engine normalization is applied before this check in the BRC-100 lane.
+- Verdict: SATISFIED
+
+## BRC-0098-R004
+- Requirement: Example format: '2-p 222 xxxxx-kkkkk' decomposes as BRC-43 security level '2', scheme designator 'p ', scheme '222', remainder 'xxxxx', and key ID 'kkkkk'.
+- Host responsibilities: A future scheme handler must define how level, scheme payload, and key ID compose before any composite string is accepted.
+- Assumptions: The example is illustrative; no production caller currently constructs or parses composite 'level-p scheme rest-key' invoice strings.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0098-R005
+- Requirement: Wallets must differentiate standard from alternative permission schemes by recognizing the 'p ' prefix followed by a distinct, space-free scheme ID.
+- Host responsibilities: Hosts using the standalone permissions evaluator directly must apply the same protocol-name normalization the engine applies, or accept byte-exact semantics.
+- Assumptions: Byte-lane callers pass names already normalized by the host/engine; raw standalone-evaluator callers bypass BRC-43 normalization.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0098-R006
+- Requirement: Upon recognizing 'p <scheme ID> <rest>', wallets may apply the scheme's own rules (permitted protocols/key IDs, execution conditions, counterparty requirements, customizable permission attributes).
+- Host responsibilities: Scheme implementers must supply the scheme's rules, prompt/policy integration, and execution conditions; Bend supplies parsing and the fail-closed gate only.
+- Assumptions: MAY strength: scheme-rule execution is permitted, not required; no concrete future scheme is defined by BRC-98 itself.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0098-R007
+- Requirement: Protocol IDs beginning with 'p ' must be reserved for future use; wallets must reject operations involving such IDs unless they explicitly support the scheme ID.
+- Host responsibilities: Hosts must not assert support (registry entry or is_admin) for schemes they do not actually implement and police; Bend has no remote registry (ModuleUnavailable ports).
+- Assumptions: 'Explicitly support' is realized as an exact Registered registry entry in the permissions lane; the engine lane treats all 'p ' schemes as unsupported.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0098-R009
+- Requirement: Future permission schemes must define their ID formats with space-free scheme IDs (BRC-98 imposes no charset or length bound beyond space-freedom).
+- Host responsibilities: Hosts defining a future scheme with non-[a-z0-9] or >30-char IDs cannot register it in this parser; scheme designers must conform to the local grammar or change it.
+- Assumptions: Local profile choice aligns with BRC-100/BRC-123 lowercase scheme conventions; BRC-98 text itself is silent on charset/length.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0098-R010
+- Requirement: This specification allows future permission schemes to extend beyond current BRC-43/BRC-73 paradigms (security levels, group permissions).
+- Host responsibilities: Scheme designers and wallet hosts own any future paradigm; Bend cannot assess a claim about schemes that do not yet exist.
+- Assumptions: (none)
+- Verdict: JUSTIFIED_DEFERRAL
+
+## BRC-0099-R001
+- Requirement: Wallets must reject operation requests made under basket IDs beginning with 'p ' (lowercase p followed by a space), subject to the explicit-support exception assessed in R007.
+- Host responsibilities: Hosts must supply the registry; Bend decides over supplied names/registry only.
+- Assumptions: Application basket lanes normalize names (trim/lowercase) before the prefix check; module-basket lanes use byte-exact names against the registry.
+- Verdict: SATISFIED
+
+## BRC-0099-R004
+- Requirement: Example format: 'p dollarToken xxxxx' represents alternative scheme 'p ' + scheme 'dollarToken' + remainder 'xxxxx'.
+- Host responsibilities: A scheme designer using mixed-case IDs would need the grammar widened before registration can work.
+- Assumptions: The example is illustrative ('such as'); no production scheme named dollarToken exists.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0099-R005
+- Requirement: Wallets must differentiate standard from alternative basket permission schemes by recognizing the 'p ' prefix followed by a distinct, space-free scheme ID.
+- Host responsibilities: Hosts feeding the standalone permissions evaluator must normalize basket names exactly as the engine does.
+- Assumptions: Normalized lanes (amounts/interface/wallets) trim+lowercase first; the permissions lane consumes supplied canonical bytes.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0099-R006
+- Requirement: Upon recognizing 'p <scheme ID> <rest>', wallets may apply scheme rules: constraints from locking scripts/templates, execution conditions, limits on asset type/count, and counterparty requirements.
+- Host responsibilities: Scheme implementers must supply script/asset constraints, prompts, and enforcement; Bend supplies recognition and the fail-closed gate.
+- Assumptions: MAY strength; no concrete basket scheme beyond the BRC-123 registry rows is defined by BRC-99 itself.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0099-R007
+- Requirement: Basket IDs beginning with 'p ' must be reserved for future use; wallets must reject operations involving such IDs unless they explicitly support the scheme ID.
+- Host responsibilities: Hosts must register only schemes they actually implement; remote registry sync is a typed Unavailable port (modules.bend:585-589).
+- Assumptions: 'Explicitly support' = exact Registered entry in the supplied BasketScheme registry (permissions lane); engine/wallet application lanes treat every 'p ' basket as unsupported.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0099-R009
+- Requirement: Future basket permission schemes must define ID formats with space-free scheme IDs (BRC-99 imposes no charset, length, or minimum-length bound beyond space-freedom).
+- Host responsibilities: Scheme designers outside [a-z0-9]{2,30} cannot register schemes in this parser without a grammar change.
+- Assumptions: BRC-123 is a later, more specific registry spec; treating its grammar as normative for BRC-99 is a local interoperability choice.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0099-R010
+- Requirement: Future basket schemes may extend beyond BRC-46/BRC-73 models (e.g. a wallet allowing at most 10 dollars of tokenized fiat per month per application).
+- Host responsibilities: Hosts implementing monetary caps must supply valuation and accounting; Bend's ledger is denomination-blind supplied state.
+- Assumptions: Valuation of tokenized assets and monthly allowance policy are host/scheme duties.
+- Verdict: JUSTIFIED_DEFERRAL
 
 ## BRC-0100-R001
 - Requirement: Backwards Compatibility Contract: established application-to-wallet contracts MUST remain backwards compatible across every implementation and SDK release including major versions; revisions MUST preserve existing request/result types, default wire bytes, authorization semantics and supported behavior; new capabilities MUST be additive and explicitly selected or negotiated; unsupported extensions MUST fail explicitly; implementations MUST NOT guess response formats or automatically replay financial operations to discover compatibility.
@@ -1422,6 +2196,132 @@
 - Assumptions: (none)
 - Verdict: INDETERMINATE
 
+## BRC-0119-R003
+- Requirement: Optional trailing block hash: after all levels, exactly 32 remaining bytes are the block hash (SHA256d of the containing block) and 0 remaining bytes mean no block hash; the self-delimiting encoding makes the level end position exact for a single STUMP.
+- Host responsibilities: Slice concatenated streams before single-STUMP parses (R009); validate trailer value against trusted block hash when relied upon (R011).
+- Assumptions: Input buffer contains exactly one STUMP for this classification.
+- Verdict: SATISFIED
+
+## BRC-0119-R004
+- Requirement: Tree height calculation: pad n leaves to the next power of two; treeHeight = log2(nextPowerOfTwo(n)) (2 leaves -> 1, 3-4 -> 2, 5-8 -> 3, 10 -> 4); the root at level treeHeight is never encoded.
+- Host responsibilities: Compute treeHeight from the subtree leaf count when building; handle the single-leaf subtree case outside this parser profile if it occurs.
+- Assumptions: Subtrees encoded for Bend consumers have at least 2 leaves (height >= 1), matching all worked examples.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0119-R005
+- Requirement: Duplicate handling: padding positions beyond the real transaction count in a non-power-of-two subtree are encoded flags 0x01 with no hash following; a verifier encountering 0x01 duplicates the current working hash instead of reading a sibling.
+- Host responsibilities: Builders must emit 0x01 exactly for beyond-count siblings; verifiers must fold via the checked reducer.
+- Assumptions: Padding follows the BRC-74 duplicate convention (right padding child duplicates left).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0119-R006
+- Requirement: Building a STUMP: pad leaves to next power of two and build the SHA256d tree; per level include registered txids with flags 0x02 at level 0, each tracked index's sibling (index XOR 1) with flags 0x01 if beyond the real count else 0x00 (0x02 if also a registered txid at level 0), advance index = index/2, and sort leaves by offset.
+- Host responsibilities: Implement the building algorithm (padding, sibling selection, flag assignment, offset sort) in the producing service; Bend can parse/serialize/compose the result.
+- Assumptions: Producers are host/processor-side (e.g. subtree services) under this profile.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0119-R007
+- Requirement: Verifying a STUMP: for each registered level-0 txid walk all levels, taking sibling at offset XOR 1 (duplicating working hash on flags 0x01), hashing sha256d in offset-parity order, shifting offset /= 2 per level, until the final workingHash equals the known subtree merkle root.
+- Host responsibilities: Wrap STUMP levels into the reducer (or compose per R011) and compare against the known subtree root; source the root from a trusted subtree announcement.
+- Assumptions: Caller knows the expected subtree root and registered txids.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0119-R008
+- Requirement: Merging STUMPs from the same subtree: verify equal treeHeight (and blockHash when present), collect all leaves per level, deduplicate by offset preferring TxID=true leaves (flags 0x02), and sort merged leaves by offset.
+- Host responsibilities: Check treeHeight/blockHash equality and 0x02-preference deduplication when merging for STUMP-specific flows, or avoid merging outside Bend.
+- Assumptions: Merged STUMPs describe the same subtree (same treeHeight and, when present, same block hash).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0119-R009
+- Requirement: STUMPs are self-delimiting: multiple encoded STUMPs can be concatenated into one byte stream and a receiver can parse them sequentially by reading each header and levels in order.
+- Host responsibilities: Slice concatenated STUMP streams (each unit: 1B height + levels + optional 32B trailer) before calling the single parser.
+- Assumptions: Receiver knows stream boundaries or implements its own sequential walk.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0119-R010
+- Requirement: Callback delivery: STUMPs are delivered in a JSON payload ({txids, status, stumpData base64, blockHash}) where stumpData concatenates multiple STUMPs before base64, and the payload blockHash provides block context whether or not the STUMP carries a trailer (the trailer duplicates it when known at construction).
+- Host responsibilities: Build/parse the JSON callback payload, base64-decode stumpData, slice concatenated STUMPs (R009), and cross-check payload blockHash against any STUMP trailer and the trusted header (R011).
+- Assumptions: Callbacks originate from subtree processors (host services), not from Bend library code.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0119-R011
+- Requirement: Composing a full BUMP: verify the STUMP against the known subtree root, obtain the subtree-root-to-block-root path, and concatenate levels adjusting offsets for the subtree's slot in the block, yielding a standard BRC-74 BUMP for full SPV verification; a carried block-hash trailer is the SHA256d hash of the containing block.
+- Host responsibilities: Verify STUMP against subtree root and block path against block structure before trusting composition output (R007).; If the trailer is relied upon, explicitly compare BlockTrailer (and any callback payload blockHash) with the trusted block hash; Bend compose does not.; Reduce the composed BUMP via BumpValidate + anchored SPV; never treat compose success as inclusion.
+- Assumptions: Caller supplies a correct block-level path for the subtree root and its slot index jj; final trust comes from reducing the composed BUMP against a trusted header.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0140-R001
+- Requirement: A secp256k1 private key is split into m shares such that any n of them (2 <= n <= m) reconstruct the original key, while any fewer than n shares reveal nothing about it.
+- Host responsibilities: Supply fresh CSPRNG material for every split; Bend cannot verify host randomness quality.; Treat share strings as spending authority equivalent to key fragments.
+- Assumptions: Host supplies a valid scalar secret in [1,n-1] and fresh CSPRNG seed/blocks (see R004).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0140-R002
+- Requirement: All share arithmetic is in Fp for the secp256k1 field prime p (not the group order n); the secret k is the big-endian private-key integer with f(0)=k, and every valid scalar in [1,n-1] is a valid Fp element.
+- Host responsibilities: Supply the secret as exactly 32 big-endian bytes in [1,n-1].
+- Assumptions: The shared secret is a 32-byte secp256k1 scalar, as in the TS PrivateKey subject of the pinned text.
+- Verdict: SATISFIED
+
+## BRC-0140-R003
+- Requirement: For threshold n the dealer defines a degree-(n-1) polynomial over Fp from n points (0,k) plus n-1 fresh random points (xi,yi) with each coordinate a fresh 32-byte random value reduced mod p, evaluates shares by Lagrange interpolation through those points, and performs all operations mod p.
+- Host responsibilities: Draw each defining-point coordinate block freshly from a CSPRNG; never reuse blocks across splits.
+- Assumptions: Host tape supplies exactly 2*(n-1) defining blocks then one block per coordinate attempt, in order (recovery.bend lines 931-932 comment).
+- Verdict: SATISFIED
+
+## BRC-0140-R004
+- Requirement: Share x-coordinates MUST be distinct and non-zero, generated from a single 64-byte CSPRNG master seed via x=HMAC-SHA512(seed,[i,attempt,r0..r31]) mod p with fresh per-attempt randomness, retrying on zero/duplicate and aborting if unresolved within 5 attempts.
+- Host responsibilities: Draw the 64-byte seed and every per-attempt 32-byte block freshly from a CSPRNG for each split; never reuse a tape.
+- Assumptions: Index i fits in one byte because m <= 256 is enforced (see R010); attempt stays below 5.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0140-R005
+- Requirement: Each share carries the same 8-hex-character integrity tag equal to the first 4 bytes of HASH160 of the compressed public key; the tag is a non-secret checksum and MUST NOT be relied upon to prove key ownership.
+- Host responsibilities: Never present the 4-byte tag as authentication or ownership proof in UI/API text.; Supply only scalar-valid keys so the public image defining the tag exists.
+- Assumptions: Compressed SEC encoding is the reference encoding used by HASH160 in the pinned text.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0140-R006
+- Requirement: A share serializes as <x>.<y>.<threshold>.<integrity> with x and y Base58 of the big-endian field-element byte array (no checksum), threshold a base-10 integer, and integrity the 8-character hex tag, matching the published (3,5) examples.
+- Host responsibilities: Preserve share strings byte-exactly when storing/transcribing them; any edit is caught as non-canonical or WrongIntegrity, not silently repaired.
+- Assumptions: Canonical minimal integer Base58 (reference behaviour) is the intended reading of the pinned encoding table.
+- Verdict: SATISFIED
+
+## BRC-0140-R007
+- Requirement: A parser MUST reject any share that does not split into exactly four fields, and MUST reject a set of shares whose threshold fields or integrity fields are not all equal.
+- Host responsibilities: Present shares from one split as one set; mixed sets must surface as errors to the user, never partial recovery.
+- Assumptions: Threshold text has no leading zeros and is >= 2 (share_check/threshold_ok_text lines 200-209, 325-328).
+- Verdict: SATISFIED
+
+## BRC-0140-R008
+- Requirement: Reconstruction MUST verify |S| >= n (fewer shares fail), verify no two used shares share an x-coordinate, interpolate the first n distinct points at x=0 mod p, and permit additional shares beyond n.
+- Host responsibilities: Present at least n distinct shares from one split; do not pad a short set with duplicates or surplus garbage.
+- Assumptions: Share order determines which n are 'first' after Bend reverses its cons-accumulated list back to input order.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0140-R009
+- Requirement: After interpolation the implementation MUST derive the public key from the reconstructed k, compare its integrity tag with the shares' tag, abort with an integrity-mismatch error if they differ, and otherwise return k.
+- Host responsibilities: Treat WrongIntegrity as a hard abort; never fall back to the interpolated candidate key.
+- Assumptions: The reconstructed field element is serialized fixed-width 32-byte BE before scalar validation.
+- Verdict: SATISFIED
+
+## BRC-0140-R010
+- Requirement: Threshold n and totalShares m MUST be integers with n >= 2, m >= 2, and n <= m; threshold 1 is disallowed because a single share would equal the key.
+- Host responsibilities: Request only parameter pairs inside the local profile (2 <= n <= m <= 256) until a wider profile is specified.
+- Assumptions: Parameters arrive as Bend Nat/U32 values or canonical decimal text, both integral by construction.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0140-R011
+- Requirement: Fewer than n shares reveal no information about k because the remaining polynomial coefficients are uniformly random over Fp; the dealer sees the whole key, recovery reassembles it in one place, and shares SHOULD be stored with key-like care in independent locations.
+- Host responsibilities: Store shares independently with key-fragment care; protect the dealer/recovery moment when the key is whole.; Use a CSPRNG tape; understand the scheme is storage/reconstruction only, not threshold signing.
+- Assumptions: Host RNG is a real CSPRNG; dealer and recovery hosts are trusted with the reassembled key.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0140-R012
+- Requirement: The scheme is implemented via PrivateKey.toKeyShares/toBackupShares/fromKeyShares/fromBackupShares plus KeyShares, Polynomial, and PointInFiniteField primitives in the BSV TypeScript SDK.
+- Host responsibilities: Until consumer wiring exists, wallet developers must not assume share creation/recovery is callable from C/JS/wallet code.
+- Assumptions: library.bend v2 is the public Bend surface; unimported pkgs modules count as Bend-available but not library-available.
+- Verdict: PARTIALLY_SATISFIED
+
 ## BRC-0155-R001
 - Requirement: Discovery state is {nextIndex, entries[]}; each Entry carries index, address, keyID, createdAt, status (active|pruned), advisory everFunded, seen outpoints, and optional amount, label and expiresAt.
 - Host responsibilities: Wallet host persists the full entry records (including createdAt/amount/label/expiresAt) and keeps them keyed by index for the Bend projection.
@@ -1553,3 +2453,75 @@
 - Host responsibilities: Deployments must choose indexer trust/batching/self-hosting according to their privacy requirements; the wallet cannot hide queries from the configured indexer.
 - Assumptions: The chosen indexer is either trusted with the address set or self-hosted.
 - Verdict: JUSTIFIED_DEFERRAL
+
+## BRC-0157-R001
+- Requirement: Entropy (32 bytes) is the sole backed-up object: it converts losslessly to a BRC-140 entropy key and to a BIP-39 mnemonic, and either a share quorum or the mnemonic recovers the identical entropy from which the root and profile keys derive.
+- Host responsibilities: Wallet must generate entropy first and derive everything from it; importing a direct master key cannot later be re-expressed as entropy.
+- Assumptions: English BIP-39 wordlist is the active wordlist (pinned default).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0157-R002
+- Requirement: New wallets MUST generate entropy as a uniform secp256k1 scalar in [1,n-1], redraw on 0 or >=n, serialize it as exactly 32 big-endian zero-padded bytes, and MUST request fixed-width encoding rather than minimal-length encoding.
+- Host responsibilities: Draw entropy from OS/WebCrypto CSPRNG and redraw on 0 or >=n.; Always use fixed-width 32-byte big-endian encoding (toArray('be',32) equivalent); never minimal-length.
+- Assumptions: Host CSPRNG is uniform; the negligible [1,n-1] restriction bias is accepted per pinned lines 41-42.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0157-R003
+- Requirement: Implementations MUST validate both artifacts at every entry point: mnemonic words in the active wordlist, word count in {12,15,18,21,24}, BIP-39 checksum verifying, and entropy in [1,n-1] with zero (reachable via valid sentences) and >=n rejected; failing sentences MUST throw rather than return unverified bytes.
+- Host responsibilities: Call the BRC-157-gated entry (subop 6 / brc157SeedFromMnemonic), never the BRC-75 seed op, for BRC-157 wallets.; Present import failures as hard errors; never proceed with unverified entropy bytes.
+- Assumptions: Active wordlist is English per pinned default; other wordlists are out of scope.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0157-R004
+- Requirement: Entropy MUST be encoded to and decoded from a mnemonic exactly as BIP-39 specifies (English wordlist by default): append the first ENT/32 checksum bits of SHA-256(entropy), split into 11-bit groups mapped to words; decoding MUST reject invalid checksums and out-of-wordlist words.
+- Host responsibilities: Use the consumer mnemonicFromEntropy for display/export only after scalar validation for BRC-157 wallets.
+- Assumptions: English wordlist ordering is the pinned BIP-39 order embedded in Profile.wordlist().
+- Verdict: SATISFIED
+
+## BRC-0157-R005
+- Requirement: The entropy key MUST be split with BRC-140 (shares = entropyKey.toBackupShares(threshold,total)), any threshold quorum reconstructs the 32-byte entropy, and the BRC-140 integrity tag binds all shares of one entropy value.
+- Host responsibilities: Supply seed/tape for the split and, on recovery, pass reconstruct_shares output plus the common tag into recover_entropy; treat wrong-share quorums as tag-mismatch errors.
+- Assumptions: Entropy is a valid scalar so it is a legal BRC-140 subject (R002).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0157-R006
+- Requirement: The root key MUST be HD.fromSeed(mnemonic.toSeed()) derived at m/0'/0' where the seed is PBKDF2-HMAC-SHA512(sentence, 'mnemonic'+passphrase, 2048, 64) with empty passphrase by default; the entropy key itself MUST NOT be the root key, and a non-empty passphrase wallet MUST warn that it is a third secret.
+- Host responsibilities: Default to empty passphrase; if offering a passphrase, prominently warn it is a third secret neither shares nor mnemonic can recover.; Never use the entropy key as root/signing key (see R012).
+- Assumptions: BIP-32 hardened derivation primitives (Hd.master/derive_child) implement the pinned HD.fromSeed().derive(m/0'/0') path.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0157-R007
+- Requirement: Additional profiles under the same backup are derived from the same BIP-32 master node at successive hardened indices m/0'/i', with profile 0 being the root key and each profile recoverable from the single backed-up entropy.
+- Host responsibilities: Record which profile index a wallet instance uses; recovering profile 0 when profile 2 was funded yields an empty wallet.
+- Assumptions: Profile index fits the BIP-32 hardened range.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0157-R008
+- Requirement: Recovery MUST accept either artifact and arrive at the same entropy (from shares via fixed-width 32-byte serialization, or from mnemonic), after which the wallet MUST be able to re-emit both artifacts: fresh (non-deterministic) shares and the identical mnemonic sentence.
+- Host responsibilities: After any recovery, persist the recovered wallet (mnemonic vault / rotated shares) so a restart does not lose the re-emitted artifacts.; Defaulting to the BRC-75 scheme in the extension must be an explicit product choice, not a silent fallback for BRC-157 backups.
+- Assumptions: Fixed-width ('be',32) serialization is used on share recovery, per pinned lines 115-116.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0157-R009
+- Requirement: Imported BIP-39 mnemonics of 12-21 words MUST be accepted: toEntropy yields 16-28 bytes, the entropy is left-zero-padded to 32 bytes to form the entropy key, and root derivation proceeds identically from the sentence actually held.
+- Host responsibilities: Derive the seed from the imported sentence as held; never re-encode to 24 words before deriving.
+- Assumptions: Seed derivation always uses the user's original sentence (not the re-encoded 24-word form).
+- Verdict: SATISFIED
+
+## BRC-0157-R010
+- Requirement: Share recovery of imported short mnemonics SHOULD record entropy length (in wallet or BRC-154 share-vault metadata), MUST trim leading padding zero bytes to the recorded length before re-encoding, and MAY fall back to length=max(16,roundUpToMultipleOf4(32-L)) over the counted leading zero bytes L.
+- Host responsibilities: Persist entropy length/word count with the wallet and any share vault; ask the user if unrecorded before using the fallback.
+- Assumptions: Recorded width, when supplied, is one of {16,20,24,28,32} (entropy_length_accepted).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0157-R011
+- Requirement: The worked example MUST hold: 'legal winner ... yellow' decodes to 7f7f... (16 bytes), zero-pads to the entropy key, round-trips through 2-of-3 shares to the identical sentence when trimmed, and derives root key 27e442c8...670e55 at m/0'/0'.
+- Host responsibilities: None beyond using the standard pipeline; the example is a conformance vector.
+- Assumptions: English wordlist pinned-example identity is the interoperability anchor.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0157-R012
+- Requirement: Entropy is the master secret (mnemonic or share quorum controls every profile); wallets MAY offer only one backup method; the entropy key MUST never sign or derive operational keys; share recovery reassembles the secret in one place under BRC-140 caveats.
+- Host responsibilities: Never sign with or publish the entropy key; derive operational keys only via root/profile + BRC-42.; Warn users that either artifact alone is total compromise and that offering both widens attack surface; allow single-method use.
+- Assumptions: Host wallet code is the only caller of entropy_key bytes in practice.
+- Verdict: PARTIALLY_SATISFIED

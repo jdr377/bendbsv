@@ -1,0 +1,120 @@
+[
+  {
+    "brc": 71,
+    "requirement_id": "BRC-0071-R001",
+    "requirement": "Binary layout: VarInt index, then VarInt nLeaves (number of following leaves), then nLeaves each a 32-byte leaf hash; index and nLeaves are each 1-9 byte VarInts.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/transactions/0071.md", "sha256": "57150ee69ad257986969d0cc7bb866210287991d69783188caf2998f8927d82c", "section": "Specification and Data Types table", "lines": [34, 43]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/legacy_merkle.bend", "symbol": "parse_binary_path", "lines": [523, 537], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Reads canonical CompactSize index, CompactSize count, then exactly-count 32-byte leaves; binary_path_to_bytes re-encodes canonically.", "limitations": "Format-model only. Parse accepts nLeaves=0 (and counts >64) as a record; the 1..64 restriction is applied at BUMP conversion (R004), not at parse."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/legacy_merkle.bend", "symbol": "binary_path.trailing", "lines": [489, 503], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Exact consumption: any trailing byte rejects as Trailing; truncation rejects as Truncated; non-minimal VarInts reject as NonMinimal via CompactSize.", "limitations": "Canonicality/exactness strictness is Bend local policy — the BRC text is silent on trailing/non-minimal inputs."}
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["VarInt means canonical CompactSize (1-9 bytes), consistent with the table's size column."],
+    "host_responsibilities": [],
+    "counterexample": {"description": "No layout counterexample found: cross-feeding the BRC-61 compound example to this parser rejects as Trailing (compiled fixture), and the published example parses byte-exactly (R002).", "status": "not_applicable"},
+    "verdict": "SATISFIED",
+    "rationale": "Format-model obligation satisfied in the Bend module (parse + canonical re-encode + exact consumption). Scoped SATISFIED is for the byte format only; the module reaches no library/CLI/consumer/wallet surface and carries no proof semantics (R004/R005).",
+    "confidence": "HIGH",
+    "risk": "Low for format fidelity; the residual risk is surface absence, recorded in surfaces and R004.",
+    "recommended_verification": ["Keep lm-binary-path-ok/truncated/trailing/nonminimal fixtures in the compiled gate.", "Add a quantified parse/encode roundtrip law if a production surface is added."],
+    "related_brcs": [58, 61, 74],
+    "beads": ["bsv-j64p", "bsv-j64p.67"]
+  },
+  {
+    "brc": 71,
+    "requirement_id": "BRC-0071-R002",
+    "requirement": "Published example: index 136, nLeaves 4, leaves in wire byte order (the bytewise breakdown shows wire bytes, i.e. reversed relative to the BRC-58 display hex), totalling 130 bytes.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/transactions/0071.md", "sha256": "57150ee69ad257986969d0cc7bb866210287991d69783188caf2998f8927d82c", "section": "Example (Hex and Bytewise Breakdown)", "lines": [45, 60]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_cat_legacy_merkle_binary_path_roundtrip_fixture", "lines": [6821, 6822], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Closed law: binary_path_roundtrip on the exact 130-byte example returns Done{True{}} (parse then canonical re-encode is byte-identical).", "limitations": "Closed vector over one input; no quantified roundtrip theorem."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/legacy-merkle/contract_fixtures.jsonl", "symbol": "lm-binary-path-ok", "lines": [8, 8], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Compiled runner lane expects the published example to parse (index 136, nLeaves 4, four 32-byte leaves, exact consumption).", "limitations": "Not re-executed this audit; this audit's Python decode confirmed 130 bytes, index byte 0x88=136, count 4, and leaf wire bytes equal to the reversed BRC-58 display leaves."}
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {"description": "No counterexample: the example's leaf bytes are the wire-order reversals of the BRC-58 display leaves, and Bend stores wire order without reversing on the wire path.", "status": "not_applicable"},
+    "verdict": "SATISFIED",
+    "rationale": "The single published vector is pinned byte-exactly by a closed law and a compiled fixture, and independently reproduced this audit. Scope is exactly that vector (name ≠ scope).",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Retain the closed roundtrip law and lm-binary-path-ok fixture."],
+    "related_brcs": [58],
+    "beads": ["bsv-j64p", "bsv-j64p.67"]
+  },
+  {
+    "brc": 71,
+    "requirement_id": "BRC-0071-R003",
+    "requirement": "Reference parsing presentation: read the index and leaf count as VarInts, then read each 32-byte leaf reversing its bytes to display hex, assembling a {index, path} object.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/transactions/0071.md", "sha256": "57150ee69ad257986969d0cc7bb866210287991d69783188caf2998f8927d82c", "section": "Implementation (Buffer Reader sketch)", "lines": [62, 81]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/legacy_merkle.bend", "symbol": "BinaryPath", "lines": [117, 119], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "BinaryPath holds wire-order leaves; display reversal happens only in JSON emission (hex_reversed in legacy_path_to_json), matching the module rule 'nothing on the wire path reverses'.", "limitations": "There is no BRC-71-specific display-object builder in Bend; a host wanting the sketch's {index,path:display-hex} object must reverse hex itself (or reuse the BRC-58 emitter on a LegacyPath)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Display hex is a presentation concern; proof computation uses wire bytes."],
+    "host_responsibilities": ["Reverse leaf bytes for display/JSON contexts; never feed display-order bytes into the fold."],
+    "counterexample": {"description": "Hypothetical interop trap: a host that stores display-order leaves into BinaryPath (following the JS sketch literally) would fold to a wrong root downstream; Bend's wire-order contract prevents this only for callers who read the module boundary.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The byte-level parse matches the sketch; the display-reversal presentation step is deliberately not part of the wire model and has no BRC-71-shaped Bend emitter, so the end-to-end sketched flow is only partially realised in Bend.",
+    "confidence": "HIGH",
+    "risk": "Low-medium: endianness confusion is the classic failure here; Bend's contract is clear but host-side.",
+    "recommended_verification": ["Add a display-emission fixture for BinaryPath matching the sketch's object for the published example."],
+    "related_brcs": [58],
+    "beads": ["bsv-j64p", "bsv-j64p.67"]
+  },
+  {
+    "brc": 71,
+    "requirement_id": "BRC-0071-R004",
+    "requirement": "The binary single-path format is a minimal storage encoding for one merkle path (e.g. in a key-value database): it carries neither txid nor block height/header, so inclusion against a trusted header requires externally supplied txid, height, and header context.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/transactions/0071.md", "sha256": "57150ee69ad257986969d0cc7bb866210287991d69783188caf2998f8927d82c", "section": "Abstract and Motivation", "lines": [7, 19]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/legacy_merkle.bend", "symbol": "binary_to_bump", "lines": [553, 556], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Conversion requires caller-supplied 32-byte txid and block_height; paths_to_bump enforces all-leaf-32B and 1..64 levels, rejecting empty/oversized paths.", "limitations": "Conversion is checked-model construction only; trusted inclusion still requires downstream anchored SPV (see BRC-58 R005 pattern, applied here via verify_brc71_binary_against_header single-header check)."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/legacy_merkle.bend", "symbol": "verify_brc71_binary_against_header", "lines": [992, 993], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Parses bytes, folds with caller txid, compares root to one supplied 80-byte header (optional PoW).", "limitations": "Single-header check; no chain/anchor establishment. No law pins this function (searched LAWS.bend: no reference)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Host KV store keys records by txid (implied by the storage motivation) and supplies height/header context at verification time."],
+    "host_responsibilities": ["Bind and supply the external txid key and block height; supply an authenticated header/anchor for inclusion claims.", "Treat parse success as syntax only, never as inclusion."],
+    "counterexample": {"description": "Hypothetical: valid BRC-71 bytes for txid A verified with txid B supplied fold to a different root and mismatch any honest header; a fabricated header with check_pow=false is the same single-header gap as BRC-58 R004.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The absence of txid/height in the format is faithfully preserved (distinct BinaryPath record, cross-format inputs rejected), and conversion/verification entry points exist with proper gates. But the inclusion obligation is discharged only as a host contract plus an unpinned single-header helper, and no production surface reaches the module.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-low: same over-claim risk as BRC-58 R004/R005 if parse+single-header success is presented as SPV inclusion.",
+    "recommended_verification": ["Pin verify_brc71_binary_against_header with positive/wrong-root/wrong-txid fixtures.", "End-to-end BRC-71 bytes -> binary_to_bump -> anchored SPV fixture."],
+    "related_brcs": [58, 74],
+    "beads": ["bsv-j64p", "bsv-j64p.67"]
+  },
+  {
+    "brc": 71,
+    "requirement_id": "BRC-0071-R005",
+    "requirement": "The path content is the BRC-58 JSON path: root computation follows the BRC-58 Use algorithm (reverse hex to bytes; fold by successive index LSBs with sha256d ordering; reversed hex root) over the binary leaves.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/transactions/0071.md", "sha256": "57150ee69ad257986969d0cc7bb866210287991d69783188caf2998f8927d82c", "section": "Specification (takes the JSON version from BRC-58)", "lines": [19, 34]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/legacy_merkle.bend", "symbol": "lm_verify_brc71_res", "lines": [985, 993], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Binary verification reuses compute_legacy_merkle_root (the BRC-58 fold) on the parsed index/leaves, so binary and JSON paths share one root algorithm.", "limitations": "Inherits the BRC-58 fold caveats: Nil-sibling duplicate extension and no direct fold law (see BRC-0058-R003)."}
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Wire-order leaves in the binary record are the reversed display hex leaves of the BRC-58 object."],
+    "host_responsibilities": [],
+    "counterexample": {"description": "No counterexample beyond the inherited BRC-58 fold caveat (Nil-sibling extension, assessed there as hypothetical); binary leaves are fixed 32-byte reads at parse, so no non-32-byte leaf can enter this path from bytes.", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "Format-content equivalence with BRC-58 is realised by construction (one shared fold and one shared conversion), and parse-time 32-byte reads are stricter than the JSON record path. The inherited fold extension is scored under BRC-58 R003 and does not change this equivalence verdict.",
+    "confidence": "MEDIUM",
+    "risk": "Low for equivalence; medium-low residual from the unpinned fold (shared with BRC-58).",
+    "recommended_verification": ["Shared fold fixture exercised through both JSON-record and binary-bytes entry points."],
+    "related_brcs": [58, 74],
+    "beads": ["bsv-j64p", "bsv-j64p.67"]
+  }
+]
