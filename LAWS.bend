@@ -176,7 +176,7 @@ import ./pkgs/wallet/wire100_base.bend as Wire100Base
 import ./pkgs/wallet/wire100_actions.bend as Wire100Actions
 import ./pkgs/wallet/wire100_certs.bend as Wire100Certs
 import ./pkgs/wallet/wire100.bend as Wire100
-
+import ./pkgs/wallet/certificate_lifecycle.bend as CertLife
 # ==============================================================================
 # bend-bsv: Canonical Protocol Laws & Invariants
 # ==============================================================================
@@ -16990,3 +16990,28 @@ law bsv_av1e_brc103_request_keeps_revocation_local:
   for +types: +List<AuthReal.RequestedCertType>
   for view: CertificatesReal.RevocationView
   {AuthReal.public_certificate_request(AuthReal.OutpointCertificatePolicy{certifiers, types, view}) == AuthReal.CertificatePolicy{certifiers, types, Nil{}} : AuthReal.CertificatePolicy}
+
+law bsv_av1e_brc52_lifecycle_field_without_grant:
+  # BRC-52 Selective Revelation and local authorization. A nonempty list of
+  # requested fields cannot be approved by an empty disclosure grant.
+  for request: CertificatesReal.RevealRequest
+  for +tail: +List<CertificatesReal.RevealRequest>
+  {CertLife.reveals_granted(request <> tail, Nil{}) == False{} : Bool}
+
+law bsv_av1e_brc52_lifecycle_wrong_origin:
+  # Local BRC-100 origin binding. An empty authorized origin cannot approve
+  # a request by any nonempty origin, regardless of certificate or verifier.
+  for first: U32
+  for origin_tail: +List<U32>
+  for +selected: +List<U32>
+  for +verifier: +List<U32>
+  for +fields: +List<+List<U32>>
+  for +requests: +List<CertificatesReal.RevealRequest>
+  {CertLife.check_grant(CertLife.DisclosureGrant{Nil{}, selected, verifier, fields}, first <> origin_tail, selected, verifier, requests) == False{} : Bool}
+
+law bsv_av1e_brc52_lifecycle_unrequested_issuance_fields:
+  # BRC-52 Issuance Acquisition. An issuer cannot replace an empty request's
+  # encrypted field table with any nonempty field table.
+  for field: CertificatesReal.CertField
+  for +tail: +List<CertificatesReal.CertField>
+  {CertLife.issued_fields_match(Nil{}, field <> tail) == False{} : Bool}

@@ -1,4 +1,5 @@
 import Base
+import ./certificate_bridge.bend as CertificateBridge
 import ../../pkgs/wallet/interface100.bend as Interface100
 import ../../pkgs/wallet/action_package100.bend as ActionPackage100
 import ../../pkgs/transactions/atomic_beef.bend as Atomic
@@ -3423,6 +3424,7 @@ def op_relinquish_output(args: +List<+List<U32>>) -> +List<U32>:
 
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 56] <> args: CertificateBridge.call(args)
     case [66, 83, 86, 55] <> args: op_relinquish_output(args)
     case [66, 83, 86, 54] <> args: op_wallet_wire100(args)
     case [[66, 83, 86, 51], bytes]: subject_bytes(Actions.extract_atomic_subject(Atomic.atomic_parse(bytes)))

@@ -83,7 +83,7 @@ import ./pkgs/wallet/wire100_base.bend as Wire100Base
 import ./pkgs/wallet/wire100_actions.bend as Wire100Actions
 import ./pkgs/wallet/wire100_certs.bend as Wire100Certs
 import ./pkgs/wallet/wire100.bend as Wire100
-
+import ./pkgs/wallet/certificate_lifecycle.bend as CertLife
 # ==============================================================================
 # bend-bsv: Machine Proofs
 # ==============================================================================
@@ -11996,4 +11996,15 @@ def Laws.bsv_av1e_brc52_disabled_revocation_without_type_policy(type_id, txid, v
   {==}
 
 def Laws.bsv_av1e_brc103_request_keeps_revocation_local(certifiers, types, view):
+  {==}
+
+def Laws.bsv_av1e_brc52_lifecycle_field_without_grant(request, tail):
+  match request:
+    case CertificatesReal.RevealRequest{_, _}:
+      {==}
+
+def Laws.bsv_av1e_brc52_lifecycle_wrong_origin(first, origin_tail, selected, verifier, fields, requests):
+  {==}
+
+def Laws.bsv_av1e_brc52_lifecycle_unrequested_issuance_fields(field, tail):
   {==}

@@ -23,6 +23,42 @@ export type WalletResult<T extends Record<string, unknown>> =
   | ({ status: 'ok' } & T)
   | { status: WalletErrorStatus };
 
+export interface PublicCertificate {
+  type: string;
+  serialNumber: string;
+  subject: string;
+  certifier: string;
+  revocationOutpoint: string;
+  signature: string;
+  fields: Record<string, string>;
+}
+
+export interface CertificateRevocation {
+  issuer: Uint8Array;
+  observation?: { txid: Uint8Array; vout: number; status: 'unspent' | 'spent' | 'unknown' };
+  allowDisabledType?: Uint8Array;
+}
+
+export declare const certificates: {
+  inspect(binary: Uint8Array): WalletResult<{ certificate: PublicCertificate }>;
+  serialize(certificate: PublicCertificate): WalletResult<{ binary: Uint8Array }>;
+  direct(args: { binary: Uint8Array; masterKeyring: Record<string, string>; revealer: Uint8Array;
+    authenticatedRevealer: Uint8Array; privateKey: Uint8Array;
+    revocation: CertificateRevocation }): WalletResult<{ envelope: Uint8Array }>;
+  prepare(args: { type: Uint8Array; issuer: Uint8Array; salt: Uint8Array; privateKey: Uint8Array;
+    fields: { name: string; plaintext: string; key: Uint8Array; iv: Uint8Array; wrapIv: Uint8Array }[] }):
+    WalletResult<{ pending: Uint8Array; request: { type: string; subject: string; certifier: string;
+      clientNonce: string; fields: Record<string, string>; masterKeyring: Record<string, string> } }>;
+  complete(args: { binary: Uint8Array; pending: Uint8Array; authenticatedIssuer: Uint8Array;
+    serverNonce: string; privateKey: Uint8Array; revocation: CertificateRevocation }):
+    WalletResult<{ envelope: Uint8Array }>;
+  disclose(args: { binary: Uint8Array; envelope: Uint8Array; revealer: Uint8Array;
+    verifier: Uint8Array; origin: string; fields: { name: string; iv: Uint8Array }[];
+    grant: { origin: string; binary: Uint8Array; verifier: Uint8Array; fields: string[] };
+    privateKey: Uint8Array; revocation: CertificateRevocation }):
+    WalletResult<{ keyringForVerifier: Record<string, string> }>;
+};
+
 export interface Outpoint {
   txid: Uint8Array;
   vout: number;

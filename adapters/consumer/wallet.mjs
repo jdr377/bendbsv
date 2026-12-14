@@ -1,4 +1,7 @@
 import core from './wallet_core.mjs';
+import { certificateApi } from './wallet_certificates.mjs';
+
+export const certificates = certificateApi(callWallet);
 
 export const ABI_VERSION = 1;
 export const STATE_VERSION = 1;

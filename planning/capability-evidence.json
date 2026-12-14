@@ -15040,7 +15040,7 @@
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "The caller authenticates the keyring revealer and persists only after validation. Certifier authorization and outpoint revocation are separate policy decisions."
+            "The host authenticates the independent revealer for the exact signed certificate and supplies an issuer policy and current outpoint observation. The reference wallet commits the original certificate bytes, encrypted master keyring and revealer identity atomically."
           ],
           "evidence": [
             {
@@ -15212,6 +15212,61 @@
               "kind": "vector",
               "scope": "vector",
               "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            }
+          ]
+        },
+        {
+          "id": "cl-52-issuance-exact-fields",
+          "clause": "Issuance checks the returned encrypted field table against the pending request. An empty request cannot admit any nonempty reply table.",
+          "kind": "validation",
+          "required_scope": [
+            "validation"
+          ],
+          "status": "delivered-bounded",
+          "assumptions": [
+            "The host retains the pending transcript and authenticates the issuer of the response. The cited law covers an empty request. The independent C and JS consumer corpus covers signed nonempty substitutions, both challenges and other response checks."
+          ],
+          "evidence": [
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc52_lifecycle_unrequested_issuance_fields",
+              "kind": "validation",
+              "scope": "validation",
+              "statement_bytes": 352,
+              "statement_sha256": "d22ea731aa96affe1e706366e983eee7ad0144847c9803d107ab653e33394fbe",
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc52_lifecycle_unrequested_issuance_fields"
+            }
+          ]
+        },
+        {
+          "id": "cl-52-authorized-field-disclosure",
+          "clause": "The wallet issues a verifier keyring only for selections allowed by a host disclosure grant bound to the origin, exact certificate and verifier.",
+          "kind": "validation",
+          "required_scope": [
+            "validation"
+          ],
+          "status": "delivered-bounded",
+          "assumptions": [
+            "The host authenticates the origin and independently approves the field list and verifier. The cited laws cover empty grants and an empty authorized origin. The separate compiled corpus tests concrete substitutions and verifies the rewrapped field independently."
+          ],
+          "evidence": [
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc52_lifecycle_field_without_grant",
+              "kind": "validation",
+              "scope": "validation",
+              "statement_bytes": 364,
+              "statement_sha256": "40f34efe01ce5a0b8abb836e75b0ab044d1379b3f0ef36913c318eb5c5eddf52",
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc52_lifecycle_field_without_grant"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc52_lifecycle_wrong_origin",
+              "kind": "validation",
+              "scope": "validation",
+              "statement_bytes": 543,
+              "statement_sha256": "382e14f97432bd264365968bc378d358766f625b2982cd4f0cf0944819e8b8ad",
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc52_lifecycle_wrong_origin"
             }
           ]
         }

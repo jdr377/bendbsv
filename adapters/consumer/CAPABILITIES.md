@@ -22,7 +22,7 @@ and per-clause assurance ledgers, see
 
 ---
 
-## 1. Capability Matrix (ABI v1 — 104 C99 Symbols: 50 One-Shot + 50 Session + 4 Session Lifecycle)
+## 1. Capability Matrix (ABI v1 — 141 C99 Symbols: 69 One-Shot + 68 Session + 4 Session Lifecycle)
 
 ### 1.1 Core Primitives, Scripts, Tx Builder, and SPV (`@bendbsv/core/consumer` / `bendbsv-worker`)
 
@@ -49,6 +49,7 @@ and per-clause assurance ledgers, see
 
 | Capability | Op | JS/TS (`@bendbsv/core/wallet`) | C99 (`bendbsv.h`) | Pinned BRCs / Specs | Gate Verification |
 |---|---:|---|---|---|---|
+| BRC-52 certificate lifecycle | 56 | `certificates` | `bendbsv_wallet_certificate` | BRC-52 | Independent C/JS acquisition, challenge substitution and selective disclosure controls. The wallet host supplies storage, authentication, revocation and scope grants. |
 | BRC-43/44 key derivation | 32 | `brc43Derive` | `bendbsv_brc43_derive` | BRC-43, BRC-44, BRC-29 | Levels 0/1/2, `self`/`anyone`/explicit, BRC-44 private-export block, C==JS parity |
 | BRC-77 signed messages | 33, 34 | `brc77Sign`, `brc77Verify` | `bendbsv_brc77_sign`, `bendbsv_brc77_verify` | BRC-77 | Anyone & designated verifier, tamper & wrong-recipient controls, C==JS parity |
 | BRC-78 encrypted messages | 35, 36 | `brc78Encrypt`, `brc78Decrypt` | `bendbsv_brc78_encrypt`, `bendbsv_brc78_decrypt` | BRC-78 | Counterparty roundtrip, `anyone`-key/wrong-recipient/tamper controls, C==JS parity |

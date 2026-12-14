@@ -282,6 +282,7 @@ def main():
             "difficulty_c.c", "difficulty_js.mjs",
             "wave2_c.c", "wave2_js.mjs", "wave2_wallet_e2e.mjs",
             "session_fault.c", "wave4_session_c.c",
+            "certificate_call_c.c", "certificate_oracle.mjs", "certificate_parity.mjs",
         ):
             shutil.copy2(HERE / filename, app / filename)
         color_ids = write_color_inputs(app)
@@ -307,6 +308,7 @@ def main():
             "hd_master", "hd_derive_child", "hd_neuter",
             "mnemonic_from_entropy", "seed_from_mnemonic",
             "brc75_key_from_mnemonic",
+            "brc36_decode", "brc36_encode", "brc36_verify", "tsc_verify",
             "brc157_seed_from_mnemonic",
             "p2pkh_lock_script", "p2pkh_unlock_script",
             "asm_encode", "asm_decode",
@@ -317,11 +319,13 @@ def main():
             "wallet_abort_action", "wallet_internalize_action",
             "wallet_list_outputs", "wallet_list_actions", "wallet_atomic_subject", "wallet_page_beef", "wallet_signable_transaction", "wallet_action_beef", "wallet_create_action_at_heights", "wallet_internalize_action_at_heights",
             "wallet_observe_mined", "wallet_reconcile_chain", "wallet_balance_breakdown", "wallet_nosend", "wallet_color207",
+            "wallet_relinquish_output", "wallet_wire100_request", "wallet_wire100_response",
         )
         expected_symbols = (
             {f"bendbsv_{op}" for op in base_ops}
             | {f"bendbsv_session_{op}" for op in base_ops}
             | {"bendbsv_session_open", "bendbsv_session_close", "bendbsv_session_reset", "bendbsv_session_stats"}
+            | {"bendbsv_wallet_certificate"}
         )
         assert set(re.findall(r"\bT (\w+)", symbols)) == expected_symbols
         run(app, "external-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
@@ -339,6 +343,15 @@ def main():
         node = args.wsl_node.resolve() if args.wsl_node else "node"
         version = run(app, "external-node-version", node, "--version").strip()
         assert re.fullmatch(r"v22\.\d+\.\d+", version), version
+        cert_runner = app / "certificate_call"
+        run(app, "certificate-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-I", native / "include", app / "certificate_call_c.c", archive, "-pthread", "-o", cert_runner)
+        cert_paths = [app / "certificate_parity.mjs", javascript / "esm/wallet.mjs"]
+        if args.wsl_node:
+            cert_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in cert_paths]
+        cert_output = run(app, "certificate-lifecycle-parity", node, *cert_paths, cert_runner,
+                          native / "libexec/bendbsv-wallet-worker")
+        assert cert_output.startswith("CERTIFICATE_PARITY_OK "), cert_output
         node_paths = [app / "external.mjs", javascript / "index.mjs", app / "cases.json"]
         if args.wsl_node:
             node_paths = [subprocess.check_output(["wslpath", "-w", p], text=True).strip() for p in node_paths]

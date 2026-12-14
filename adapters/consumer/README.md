@@ -271,3 +271,38 @@ Operation 51 (`atomicSubject` or `bendbsv_wallet_atomic_subject`) extracts the s
 Use `bendbsv_brc43_derive_bytes` or `bendbsv_session_brc43_derive_bytes` for explicit UTF-8 lengths including embedded NUL. The C string APIs stop at the first NUL. JS callers supply well-formed Unicode. Keep the original key ID unchanged, including case, spaces and composition. Only the protocol name is normalized.
 
 Before upgrading a wallet with historical non-ASCII key IDs, retain backups, derivation metadata and known output scripts. Earlier structured exports encoded each UTF-8 octet again as a Unicode character. In an isolated signer, compare the corrected public script with the recorded script. For legacy recovery, reproduce the old input by mapping each original octet to the corresponding U+0000 through U+00FF character before UTF-8 encoding. Account for truncation in old C string calls. Verify the script before recording the derivation version per output. There is no automatic migration. Restrict raw private derivation to the protected signer.
+
+### BRC-52 certificate lifecycle
+
+Use `certificates` from `@bendbsv/core/wallet` or
+`bendbsv_wallet_certificate` from `bendbsv.h`. The wallet host authenticates the
+issuer or master-keyring revealer, obtains a current outpoint observation, supplies
+fresh entropy, and grants disclosure for the actual origin, exact BRC-52 binary,
+verifier and field names. Keep the private key, pending transcript, master
+envelope and disclosure grant in trusted wallet custody. Persist the original
+binary, the returned envelope and the authenticated revealer together after
+successful admission. For issuance, the revealer is the authenticated issuer.
+Use the original BRC-52 binary to preserve exact signed field order.
+
+For C, choose a numeric selector and pass the byte fields in the
+following order. An empty field uses a zero length. Keys use compressed SEC
+form and the private scalar is 32 bytes. Tables use canonical CompactSize for
+the entry count, each UTF-8 name length and each value length. An outpoint
+observation is one status byte (0 unknown, 1 unspent, 2 spent), four output-index
+bytes in little-endian order, then the 32 signed txid bytes. An empty observation
+means unknown. The optional disabled type allowance contains the exact 32-byte
+type ID.
+
+| C selector | Fields | Success payload |
+|---|---|---|
+| 0 Inspect | BRC-52 binary | 32-byte type and serial, 33-byte subject and issuer, 32-byte txid, 4-byte LE index, encrypted field table, DER signature |
+| 1 Direct | Binary, raw master-wrap table, revealer, authenticated revealer, private scalar, trusted issuer, observation, disabled type allowance | BRC-52 master envelope |
+| 2 Prepare issuance | Type, issuer, 16-byte salt, field table, private scalar. Each field value contains 32-byte key, 32-byte field IV, 32-byte wrap IV and UTF-8 plaintext | Type, subject, issuer, raw 48-byte client nonce, CompactSize-length-prefixed encrypted field table, raw master-wrap table |
+| 3 Complete issuance | Binary, retained prepare payload, authenticated issuer, raw 48-byte server nonce, private scalar, trusted issuer, observation, disabled type allowance | BRC-52 master envelope |
+| 4 Disclose | Binary, master envelope, authenticated revealer from storage, verifier, origin, allowed origin, allowed binary, allowed verifier, requested field table with 32-byte IV values, allowed field table with empty values, private scalar, trusted issuer, observation, disabled type allowance | Raw verifier-wrap table |
+| 5 Serialize | Type, serial, subject, issuer, 4-byte LE index plus txid, ordered encrypted field table, signature | BRC-52 binary |
+
+The JS API frames these inputs from typed requests. Its structured certificate
+contains Base64 type and serial, hex identity keys and DER signature, the
+`txid.vout` outpoint, and the unchanged encrypted field strings. The wallet
+host sends only the prepared issuance request to the authenticated issuer.

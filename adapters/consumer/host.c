@@ -1852,6 +1852,23 @@ static bendbsv_status impl_wallet_relinquish_output(exec_target t,
     return execute_raw(t, OP_WALLET_RELINQUISH_OUTPUT, fields, 3, (size_t)-1, out, out_cap, out_len);
 }
 
+bendbsv_status bendbsv_wallet_certificate(const char *worker, uint8_t operation,
+                                          const bendbsv_certificate_field *input, size_t count,
+                                          uint8_t *out, size_t out_cap, size_t *out_len) {
+    static const size_t counts[] = {1, 8, 5, 8, 14, 7};
+    const exec_target t = {NULL, worker};
+    if (!valid_target(t) || !input || (!out && out_cap) ||
+        operation >= sizeof(counts) / sizeof(counts[0]) || count != counts[operation])
+        return BENDBSV_BAD_ARGUMENT;
+    field fields[15] = {{&operation, 1}};
+    for (size_t i = 0; i < count; ++i) {
+        if (!valid_buf(input[i].data, input[i].len)) return BENDBSV_BAD_ARGUMENT;
+        if (input[i].len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+        fields[i + 1] = (field){input[i].data, input[i].len};
+    }
+    return execute_raw(t, OP_WALLET_CERTIFICATE, fields, count + 1, (size_t)-1, out, out_cap, out_len);
+}
+
 static bendbsv_status impl_wallet_internalize_action(exec_target t,
                                                      const uint8_t *state_wst1, size_t state_len,
                                                      const uint8_t *atomic_beef, size_t atomic_len,

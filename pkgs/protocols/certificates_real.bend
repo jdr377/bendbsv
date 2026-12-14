@@ -966,33 +966,38 @@ def validate_direct_acquisition(+cert: Certificate, +master: +List<KeyringEntry>
         result : Unit <- validate_master_fields(fields, master, keyring_revealer, subject_priv)
         return result
 
-def create_keyring_for_verifier.loop(requests: +List<RevealRequest>, +cert: Certificate, +master: +List<KeyringEntry>, +subject_priv: +List<U32>, +verifier_sec: +List<U32>, +names: Set(), entries: +List<KeyringEntry>) -> Result<&2, &2, RevealError, +List<KeyringEntry>>:
+def create_keyring_for_verifier.loop(requests: +List<RevealRequest>, +cert: Certificate, +master: +List<KeyringEntry>, +subject_priv: +List<U32>, +keyring_revealer: +List<U32>, +verifier_sec: +List<U32>, +names: Set(), entries: +List<KeyringEntry>) -> Result<&2, &2, RevealError, +List<KeyringEntry>>:
   match requests:
     case Nil{}:
       Done{List.reverse(&2, KeyringEntry, entries)}
     case RevealRequest{+name, iv} <> rest:
       match cert:
-        case Certificate{type_id, +serial, subject, +certifier, txid, vout, fields, signature}:
+        case Certificate{_, +serial, _, _, _, _, fields, _}:
           do Result<&2, &2, RevealError, +List<KeyringEntry>>:
             _ : Unit <- require_field(valid_field_name(name) && unique_name(names, name))
             encrypted : +List<U32> <- find_field(fields, name)
             wrapped : +List<U32> <- find_keyring_entry(master, name)
-            +key : +List<U32> <- decrypt_revealed_field.keyring(serial, name, wrapped, certifier, subject_priv, False{})
+            +key : +List<U32> <- decrypt_revealed_field.keyring(serial, name, wrapped, keyring_revealer, subject_priv, False{})
             plaintext : +List<U32> <- decrypt_revealed_field.field(encrypted, Done{key})
             _ : Unit <- require_field(Common.utf8_validate(plaintext))
             keyring : +List<U32> <- wrap_field_key(True{}, serial, name, subject_priv, verifier_sec, key, iv)
-            more : +List<KeyringEntry> <- create_keyring_for_verifier.loop(rest, cert, master, subject_priv, verifier_sec, Set.add(names, utf8_to_string(name)), KeyringEntry{name, keyring} <> entries)
+            more : +List<KeyringEntry> <- create_keyring_for_verifier.loop(rest, cert, master, subject_priv, keyring_revealer, verifier_sec, Set.add(names, utf8_to_string(name)), KeyringEntry{name, keyring} <> entries)
             return more
 
-def create_keyring_for_verifier(+cert: Certificate, +master: +List<KeyringEntry>, requests: +List<RevealRequest>, +subject_priv: +List<U32>, +verifier_sec: +List<U32>) -> Result<&2, &2, RevealError, +List<KeyringEntry>>:
+def create_keyring_from_revealer(+cert: Certificate, +master: +List<KeyringEntry>, requests: +List<RevealRequest>, +subject_priv: +List<U32>, +keyring_revealer: +List<U32>, +verifier_sec: +List<U32>) -> Result<&2, &2, RevealError, +List<KeyringEntry>>:
   match cert:
     case Certificate{type_id, serial, subject, certifier, txid, vout, +fields, signature}:
       do Result<&2, &2, RevealError, +List<KeyringEntry>>:
         _ : Unit <- require_signature(cert)
         _ : Unit <- require_field(complete_keyring(master, fields))
-        _ : Unit <- require_field(valid_sec(verifier_sec) && matches_identity(Brc43Contract.pub_from_scalars(Scalar.secret_from_bytes(subject_priv)), subject))
-        keyring : +List<KeyringEntry> <- create_keyring_for_verifier.loop(requests, cert, master, subject_priv, verifier_sec, Set.new(), Nil{})
+        _ : Unit <- require_field(valid_sec(keyring_revealer) && valid_sec(verifier_sec) && matches_identity(Brc43Contract.pub_from_scalars(Scalar.secret_from_bytes(subject_priv)), subject))
+        keyring : +List<KeyringEntry> <- create_keyring_for_verifier.loop(requests, cert, master, subject_priv, keyring_revealer, verifier_sec, Set.new(), Nil{})
         return keyring
+
+def create_keyring_for_verifier(+cert: Certificate, master: +List<KeyringEntry>, requests: +List<RevealRequest>, subject_priv: +List<U32>, verifier_sec: +List<U32>) -> Result<&2, &2, RevealError, +List<KeyringEntry>>:
+  match cert:
+    case Certificate{_, _, _, certifier, _, _, _, _}:
+      create_keyring_from_revealer(cert, master, requests, subject_priv, certifier, verifier_sec)
 
 # A keyring envelope carries a length-prefixed signed core and raw wrapped
 # key bytes. The role remains transport context, as specified by BRC-52.
