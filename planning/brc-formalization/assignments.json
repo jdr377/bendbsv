@@ -3966,8 +3966,8 @@
       "bead": "bsv-j64p.35",
       "existing_coverage_bead": "bsv-plan-cat-resolution",
       "batch": "B086",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -3982,8 +3982,8 @@
       "bead": "bsv-j64p.47",
       "existing_coverage_bead": "bsv-plan-script-templates",
       "batch": "B087",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -3998,8 +3998,8 @@
       "bead": "bsv-j64p.59",
       "existing_coverage_bead": "bsv-plan-cat-certificates",
       "batch": "B087",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4014,8 +4014,8 @@
       "bead": "bsv-j64p.62",
       "existing_coverage_bead": "bsv-plan-cat-baskets",
       "batch": "B087",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4030,8 +4030,8 @@
       "bead": "bsv-j64p.66",
       "existing_coverage_bead": "bsv-plan-cat-dpp",
       "batch": "B087",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4046,8 +4046,8 @@
       "bead": "bsv-j64p.75",
       "existing_coverage_bead": "bsv-plan-cat-token-markets",
       "batch": "B088",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4062,8 +4062,8 @@
       "bead": "bsv-j64p.78",
       "existing_coverage_bead": "bsv-plan-cat-graph-sync",
       "batch": "B088",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4078,8 +4078,8 @@
       "bead": "bsv-j64p.79",
       "existing_coverage_bead": "bsv-plan-cat-key-protocols",
       "batch": "B088",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4094,8 +4094,8 @@
       "bead": "bsv-j64p.80",
       "existing_coverage_bead": "bsv-plan-cat-messages",
       "batch": "B088",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4110,8 +4110,8 @@
       "bead": "bsv-j64p.81",
       "existing_coverage_bead": "bsv-plan-cat-key-protocols",
       "batch": "B089",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4126,8 +4126,8 @@
       "bead": "bsv-j64p.93",
       "existing_coverage_bead": "bsv-plan-cat-app-provenance",
       "batch": "B089",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4142,8 +4142,8 @@
       "bead": "bsv-j64p.97",
       "existing_coverage_bead": "bsv-plan-cat-asm",
       "batch": "B089",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4158,8 +4158,8 @@
       "bead": "bsv-j64p.98",
       "existing_coverage_bead": "bsv-plan-cat-identity-tokens",
       "batch": "B090",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {
@@ -4174,8 +4174,8 @@
       "bead": "bsv-j64p.100",
       "existing_coverage_bead": "bsv-plan-cat-pcw",
       "batch": "B091",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round15",
       "prior_review": false
     },
     {

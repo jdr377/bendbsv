@@ -1,0 +1,1519 @@
+[
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R001",
+  "requirement": "GEDCOM files form the foundation of GIP identity representation: each file is a detailed identity dossier tied to transactions, authorizations and access controls in the Bitcoin ecosystem.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / GEDCOM Files",
+   "lines": [
+    34,
+    40
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "A GIP deployment would need GEDCOM parsing/storage and binding of file identity to transaction authorization — all host/application duties; no such surface exists in BendBSV or the wallet."
+  ],
+  "counterexample": {
+   "description": "Not constructed: there is no GEDCOM representation in either repo to exhibit a wrong binding; absence is by search, hence deferral rather than a violated claim.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "This is a vision statement with no file format, field definition, binding rule, or acceptance predicate; the deterministic embedded pieces (versioning, LCS, signing loop) are assessed separately in R002-R005/R011, and deferring the founding claim as NON_FORMAL prose is justified because nothing testable is stated here.",
+  "confidence": "MEDIUM",
+  "risk": "High if marketed as implemented identity: no GIP identity exists in-tree to rely on.",
+  "recommended_verification": [
+   "If GIP is pursued, first pin a GEDCOM subset/profile (fields, encoding, hash) as a formalizable contract before any identity claim."
+  ],
+  "related_brcs": [
+   52,
+   53
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R002",
+  "requirement": "An adaptive versioning system gives each new GEDCOM version independent authentication with associated signature levels; each version is a timestamped snapshot and subsequent versions form a chronological archive.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / GEDCOM Files",
+   "lines": [
+    42,
+    44
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "'Signature levels' and timestamp authority are undefined in the BRC; any implementation would need a version store (host) plus a pinned signing preimage."
+  ],
+  "host_responsibilities": [
+   "Host must store versions chronologically and supply trusted timestamps; Bend would need a version+signature record type that does not exist."
+  ],
+  "counterexample": {
+   "description": "Unknown in production: no version type, snapshot store, or GEDCOM signing preimage exists in either repo to exhibit a forged or out-of-order version; absence is by search at pinned HEADs, hence INDETERMINATE not VIOLATED.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Versioned+independently-signed snapshots are deterministic enough to formalize once a preimage and timestamp rule are pinned, but neither is pinned and no code exists; generic ECDSA (R006) signs arbitrary caller bytes and is not a versioning system.",
+  "confidence": "MEDIUM",
+  "risk": "High: identity built on unversioned/unsigned genealogical claims would be forgeable; no such claim is shipped, so risk is prospective.",
+  "recommended_verification": [
+   "Define GEDCOM hash preimage + version record (prev-hash, timestamp source, signer set); then roundtrip+tamper fixtures per version."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R003",
+  "requirement": "Security is enhanced by a proofing mechanism against the longest unbroken chain of ancestors, using the Longest Common Substring as the verification tool across GEDCOM versions.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / GEDCOM Files",
+   "lines": [
+    46,
+    46
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "The BRC never defines the string domain (ancestor names? hashes? whole files?), the chain encoding, or a threshold; LCS over raw files vs ancestor sequences are different algorithms."
+  ],
+  "host_responsibilities": [
+   "Host would need canonical ancestor-sequence extraction from GEDCOM files before any LCS check."
+  ],
+  "counterexample": {
+   "description": "Unknown: no LCS/longest-chain function exists in pkgs/ (searched) and the operand encoding is undefined, so neither a false-accept nor false-reject instance can be constructed from repo artifacts.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "LCS is a named deterministic algorithm, so the embedded clause is assessable in principle, but its inputs are unspecified and no implementation exists; claiming proof-of-ancestor from string overlap would also be unsound without signed anchors (see R011).",
+  "confidence": "MEDIUM",
+  "risk": "High prospective: substring overlap is not lineage proof; treating it as one would admit forged common prefixes.",
+  "recommended_verification": [
+   "Pin ancestor-sequence encoding (ordered signed hashes); prove LCS-properties separately from lineage soundness, which needs signed anchors."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R004",
+  "requirement": "Hash-based dependencies are dynamic edges: a GEDCOM file's unique identifier (hash) is not static and evolves as new information or newer versions appear, including circular interdependencies between incomplete files.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / Hash-Based Dependencies",
+   "lines": [
+    52,
+    60
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "No dependency field, hash preimage, or edge encoding is defined; 'dynamic edge' is metaphor, not a data type."
+  ],
+  "host_responsibilities": [
+   "Hosts would own file exchange and version propagation between family members' wallets/applications."
+  ],
+  "counterexample": {
+   "description": "Unknown: no dependency-graph type or hash-edge encoding exists to exhibit a stale/circular-hash acceptance; iterative versioning by hand could work socially but is not code.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The dynamism claim is formalizable as a versioned hash-graph once fields are pinned, but the BRC defines none and Bend has no GEDCOM/hash-dependency types; INDETERMINATE separates a missing design from a code contradiction.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-high: circular hash references resolved only by prose invite inconsistent snapshots across parties.",
+  "recommended_verification": [
+   "Specify dependency fields (parent/child/sibling hash slots, version counters); add cycle-resolution fixture with incomplete grandparent files."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R005",
+  "requirement": "The signing scheme for hash dependencies is: an individual signs their finalized GEDCOM file and sends it to their parents; parents integrate the child's hash, sign, and return it; the child creates a new version incorporating the parent's signed hash and signs it; replicated across generations.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / Hash-Based Dependencies",
+   "lines": [
+    62,
+    62
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "No message format, signing preimage, or parent/child GEDCOM field is defined; transport between family members is unspecified."
+  ],
+  "host_responsibilities": [
+   "Family members' applications must exchange signed files over host channels and integrate hashes manually or via absent software (R012)."
+  ],
+  "counterexample": {
+   "description": "Unknown: no signing-loop code, message, or preimage exists to run the sequence or exhibit a wrong-party signature acceptance.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The loop is an explicit deterministic sequence and thus the most formalizable GIP mechanism, but every wire/preimage choice is left open and nothing is implemented; generic certificate signing (R006/R007) does not instantiate parent-child hash exchange.",
+  "confidence": "MEDIUM",
+  "risk": "High prospective: unsigned or mis-bound parent hashes would poison the whole tree; nothing shipped relies on it.",
+  "recommended_verification": [
+   "Pin preimages (file hash over canonical GEDCOM subset; signature over hash+counterparty) and add a 3-generation signing-loop fixture, positive and forged-parent negatives."
+  ],
+  "related_brcs": [
+   52,
+   53
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R006",
+  "requirement": "Digital signatures in GIP support context-dependent signing identities: different data-field collections create distinct signing identities per service (business, social, legal), a fresh key can be generated per engagement, and selective exposure is governed by the service's requirement threshold.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / Digital Signatures",
+   "lines": [
+    68,
+    76
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/crypto/brc43_contract.bend",
+    "symbol": "def derive_child(",
+    "lines": [
+     549,
+     549
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic BRC-42/43 child derivation exists (derive_child over invoice/counterparty), giving per-context distinct keys in Bend's crypto layer.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Reachability/wallet composition not assessed here; no GIP identity portfolio feeds it."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def validate_prove_certificate_args(",
+    "lines": [
+     3149,
+     3152
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "proveCertificate validation supports revealing selected certificate fields to a verifier (fieldsToReveal), the generic selective-disclosure mechanism.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Certificate-field disclosure is BRC-53 scope, not GEDCOM-field disclosure."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "Generic derivation/disclosure primitives are BRC-42/43/53 surfaces; GIP would reuse them over GEDCOM-derived field collections that do not exist."
+  ],
+  "host_responsibilities": [
+   "Hosts must map services to derivation invoices and choose disclosed fields; Bend validates shapes given those choices."
+  ],
+  "counterexample": {
+   "description": "Hypothetical gap: two GIP contexts sharing one derived key, or disclosure of a full GEDCOM where a subset was required, cannot be exhibited because no GIP portfolio/key-assignment code exists; primitives themselves are context-separating.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The cryptographic half (fresh context keys, selective field revelation, ECDSA verification) is implemented generically and reachable, but the GIP-specific half — identity portfolios over GEDCOM fields with per-service thresholds — has no representation, so satisfaction is partial.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: reusing generic disclosure over future GEDCOM fields without threshold policy could over-disclose sensitive lineage data.",
+  "recommended_verification": [
+   "Define portfolio field set + threshold policy type if GIP proceeds; fixture: same file, two services, disjoint disclosed subsets, no cross-service key reuse."
+  ],
+  "related_brcs": [
+   42,
+   43,
+   53
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R007",
+  "requirement": "Identity verification relies on merkle proofs of subsets of data fields from the identity portfolio corroborated by family-tree structures, PKI-signed digital certificates, and deterministic hash chains.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / Identity Verification",
+   "lines": [
+    82,
+    90
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def verify_certificate_signature(+cert",
+    "lines": [
+     654,
+     654
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic BRC-52 certificate signature verification exists (verify_certificate_signature over type/serial/subject/certifier preimage).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Single-certificate verification only; no family-tree corroboration."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv.bend",
+    "symbol": "def spv_verify.anchored(",
+    "lines": [
+     508,
+     511
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic merkle/SPV verification binds a transaction to a trusted anchor header (spv_verify.anchored).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Transaction-inclusion merkle proofs, not subset-of-fields portfolio proofs; headers are host/trust inputs."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "'Merkle proofs of subsets' and 'deterministic hash chains' are not defined as portfolio constructions in the BRC (no leaf encoding, chain recurrence, or tree shape)."
+  ],
+  "host_responsibilities": [
+   "Host supplies headers/anchors and certificate trust policy; Bend verifies given proofs but has no portfolio prover/verifier."
+  ],
+  "counterexample": {
+   "description": "Hypothetical gap: a portfolio subset proof over field leaves cannot be produced or verified (no leaf encoding exists), and a family tree corroborating a false claim cannot be exhibited either — primitives exist, composition does not.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "PKI certificate verification and merkle inclusion verification are real generic components, but the stated composition (subset portfolio proofs + family-tree corroboration + hash chains as an identity verifier) is absent, hence partial.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-high: inclusion/certificate validity must not be misread as genealogical identity verification.",
+  "recommended_verification": [
+   "Pin leaf/commitment encoding for field subsets; compose cert+subset+tree verifier with forged-subset and wrong-tree negatives."
+  ],
+  "related_brcs": [
+   52,
+   62,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R008",
+  "requirement": "GIP aligns with self-sovereign identity principles and ISO/IEC 29115:2013 entity-authentication assurance, interoperating with SSI frameworks and international standards.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / Standards",
+   "lines": [
+    94,
+    102
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Standards conformance assessment/certification is a host/legal process; Bend cannot establish ISO/SSI conformance."
+  ],
+  "counterexample": {
+   "description": "Not applicable as a code counterexample: no interface claims ISO 29115 assurance levels in either repo, so no false conformance label was found.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Alignment/compliance prose asserts external-framework compatibility without mapping any GIP mechanism to an assurance level or interoperable profile; deferral is justified because the claim is a conformance-process statement, and its deterministic residue (key management interfaces) is covered in R006/R016.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: unearned standards claims would mislead relying parties; none are made in code.",
+  "recommended_verification": [
+   "If pursued, publish a mapping table (GIP mechanism -> ISO 29115 level / SSI profile) reviewed outside Bend; keep out of conformance claims until then."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R009",
+  "requirement": "GIP is constructed for GDPR compliance: data minimization, purpose limitation, accuracy, rights of access/rectification/erasure, and confidentiality/integrity/availability of personal data.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / Regulatory Compliance",
+   "lines": [
+    104,
+    118
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Erasure/rectification duties sit with controllers/hosts; the BRC simultaneously claims immutable on-chain ancestry (R011), a tension the spec does not resolve (off-chain data + on-chain hashes?)."
+  ],
+  "host_responsibilities": [
+   "Data controllers must implement access/erasure workflows and lawful bases; Bend has no personal-data store for GEDCOM content."
+  ],
+  "counterexample": {
+   "description": "Not applicable to code: no GEDCOM personal-data store exists to leak or refuse erasure; spec-internal tension (immutable footprint vs erasure right) is recorded as uncertainty, not a code violation.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "GDPR compliance is a legal/organizational property of a deployment, not a Bend predicate; deferral is justified for the compliance claim itself, while noting the unresolved internal tension with immutable on-chain lineage (R011) that any real design must answer with an off-chain-data architecture.",
+  "confidence": "MEDIUM",
+  "risk": "High legal risk if deployed as written (genealogical data is sensitive personal data of living relatives who never consented).",
+  "recommended_verification": [
+   "Require a data-protection design (off-chain encrypted GEDCOMs, hash-only anchors, erasure procedure) before any implementation claim."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R010",
+  "requirement": "In GIP, each GEDCOM file is a Knowledge Asset (K-Asset): the fundamental unit of account and a validated claim defining identity and lineage, quantifiable by data points and qualifiable by verification.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / Knowledge Assets",
+   "lines": [
+    120,
+    134
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Valuation/market framing (NV vs HV, secondary data markets) is economic prose with no unit, price, or transfer rule."
+  ],
+  "counterexample": {
+   "description": "Not applicable: no K-Asset type, quantity, or transfer exists to contradict; the definition has no testable predicate.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "K-Asset is a definitional/economic framing metaphor; no deterministic quantity, quality metric, or ownership transfer is specified, and the verifiable residue (file-as-identity) is assessed in R001/R002, so deferral is justified.",
+  "confidence": "HIGH",
+  "risk": "Low as code risk; high as narrative risk if 'validated claim' is read as implemented validation.",
+  "recommended_verification": [
+   "None for Bend; any future asset claim needs a pinned quantity/quality predicate first."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R011",
+  "requirement": "Proof of Ancestor uses genealogical data and cryptography for proofs of lineage: digitizing lineage into the Bitcoin blockchain via GEDCOM files creates an immutable, openly verifiable ancestral footprint, with timestamped version snapshots and LCS consistency checks.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Specification / Proof of Ancestor",
+   "lines": [
+    136,
+    148
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "No anchor format (what bytes go on-chain), lineage proof format, or verifier rule is defined; LCS operand undefined (R003)."
+  ],
+  "host_responsibilities": [
+   "Miners/chain and host header sources would be needed for any on-chain anchor; Bend SPV primitives verify given anchors but no GIP anchor type exists."
+  ],
+  "counterexample": {
+   "description": "Unknown: no lineage proof, anchor, or verifier exists to exhibit a false-ancestor acceptance; absence by search, hence INDETERMINATE.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Proof of Ancestor is the BRC's headline mechanism yet remains prose: no proof object, anchoring rule, or verification algorithm is pinned and nothing is implemented, so neither soundness nor completeness can be assessed.",
+  "confidence": "MEDIUM",
+  "risk": "High prospective: lineage proofs are exactly where forged common-prefix attacks (R003) would bite.",
+  "recommended_verification": [
+   "Design proof object first (signed parent links + hash chain to anchor); prove soundness against forged-prefix and missing-generation negatives."
+  ],
+  "related_brcs": [
+   52,
+   67
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R012",
+  "requirement": "GIP software should enable users to create and manage GEDCOM files efficiently and accurately, with clear guidance and automated checks for common errors and inconsistencies.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Software Development",
+   "lines": [
+    163,
+    165
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "GEDCOM creation/validation is application software (also R013 UI); no parser or validator for GEDCOM exists in either repo."
+  ],
+  "counterexample": {
+   "description": "Unknown: no GEDCOM editor/validator exists in-tree to exhibit accepting a malformed file.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The SHOULD-level software duty is understandable but entirely unimplemented and unbounded (no GEDCOM dialect/profile pinned); INDETERMINATE records the missing subsystem without inventing a violation.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: hand-edited GEDCOMs without validation would propagate errors into every downstream claim.",
+  "recommended_verification": [
+   "Pin GEDCOM version/subset; implement parser+validator with malformed-file fixtures before UI work."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R013",
+  "requirement": "The GIP software interface should be user-friendly, clean, intuitive and responsive for users unfamiliar with genealogical or blockchain technology.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Software Development",
+   "lines": [
+    167,
+    169
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Usability is a host product property; Bend has no UI surface for genealogy (wallets have unrelated UIs)."
+  ],
+  "counterexample": {
+   "description": "Not applicable: no GIP UI exists to falsify usability adjectives.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Usability adjectives have no measurable predicate in the BRC and no GIP UI exists; deferral is justified because acceptance would be user research/host product work, not Bend verification.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Usability testing belongs to any future host application; not a Bend verification item."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R014",
+  "requirement": "GIP software should support attestation (passing a GEDCOM file to others for verification/attestation), an inbuilt versioning system, creating new versions, collecting signature attestations, and traversing past versions.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Software Development",
+   "lines": [
+    171,
+    173
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Attestation transport, version traversal order, and signature-collection rules are undefined beyond R002/R005 prose."
+  ],
+  "host_responsibilities": [
+   "Hosts must exchange files/attestations peer-to-peer and persist version history."
+  ],
+  "counterexample": {
+   "description": "Unknown: no attestation exchange or version traversal code exists to exhibit accepting an unattested version.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "This is the software form of R002/R005 and inherits their missing preimages/types; generic certificate attestation (R007) cannot traverse GEDCOM versions because versions do not exist as objects.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-high prospective: version confusion across relatives breaks lineage consistency.",
+  "recommended_verification": [
+   "After R002 types exist: traverse/attest fixtures (fork versions, missing attestation, out-of-order versions)."
+  ],
+  "related_brcs": [
+   52,
+   53
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R015",
+  "requirement": "To accommodate hash-based dependencies, GIP software needs to extend GEDCOM data fields so dependency inputs appear in connecting values between parent, child and sibling nodes.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Software Development",
+   "lines": [
+    175,
+    177
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "No extended field names, placements (which GEDCOM tags), or hash slots are specified."
+  ],
+  "host_responsibilities": [
+   "Application layer owns GEDCOM dialect extension and peer compatibility."
+  ],
+  "counterexample": {
+   "description": "Unknown: no extended-field parser/emitter exists to exhibit dropping a dependency slot.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "A concrete SHOULD with implementable content, but the extension itself is undesigned (no tags/slots) and unimplemented; assessable only after a dialect profile is pinned.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: ad-hoc field extensions would fragment interop between family applications.",
+  "recommended_verification": [
+   "Publish extension profile (tags, cardinalities, hash positions); roundtrip fixtures parent/child/sibling links."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R016",
+  "requirement": "Alongside GEDCOM software, a robust key management system must manage signatures for transaction authorization and asset ownership, securely and efficiently at high transaction volumes.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Software Development",
+   "lines": [
+    179,
+    181
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "'Robust/secure/efficient/high-volume' has no measurable bound; key custody in BendBSV wallets exists for wallet keys (host custodians), not for GIP signing identities."
+  ],
+  "host_responsibilities": [
+   "Wallet hosts custody keys; Bend receives keys as explicit inputs and never generates/stores them implicitly (wallet contract)."
+  ],
+  "counterexample": {
+   "description": "Unknown for GIP: wallet key custody exists generically in the wallet repo, but no GIP key management (per-file/per-version keys, rotation) exists to assess.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The MUST is real but qualitative and host-custodial; generic wallet key handling does not constitute GIP key management (no per-version/per-relative key lifecycle), so the GIP-scoped obligation is indeterminate rather than satisfied.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: key compromise silently forges lineage attestations if lifecycle is ad-hoc.",
+  "recommended_verification": [
+   "Define GIP key lifecycle (generation, rotation, revocation binding to versions) atop wallet custody; compromise/revocation fixtures."
+  ],
+  "related_brcs": [
+   42,
+   43
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R017",
+  "requirement": "GIP software must be thoroughly tested and deployed in a phased manner, each phase thoroughly tested before moving to the next.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Software Development",
+   "lines": [
+    183,
+    185
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Release process is an organizational duty; 'thoroughly' is unmeasurable as written."
+  ],
+  "counterexample": {
+   "description": "Not applicable: no GIP software exists to have been deployed untested.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "A process sentence about development practice, not a product predicate; deferral is justified, with the verifiable testing residue carried by per-requirement fixtures in R002-R007 recommendations.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Any future GIP build should gate phases on the fixture suites recommended per requirement."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R018",
+  "requirement": "GIP data-security protocols should include encryption at rest and in transit, granular access controls (e.g. MFA/biometrics), data minimization/anonymization, secure key management with rotation/revocation, auditing/monitoring, and privacy-by-design.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Data Security & Privacy Protocols",
+   "lines": [
+    189,
+    205
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "No cipher suites, access-control model, audit format, or data-store exists for GEDCOM content in either repo; generic BRC-2 encryption in wallets covers wallet secrets, not a GEDCOM vault."
+  ],
+  "host_responsibilities": [
+   "Hosts must encrypt/store GEDCOM data, enforce access control and audit; Bend would need ciphertext/record types that do not exist for GIP."
+  ],
+  "counterexample": {
+   "description": "Unknown: no GEDCOM store exists to exhibit plaintext-at-rest or missing audit; wallet encryption of unrelated secrets is not GIP data protection.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Several items are formalizable (encryption, rotation, audit log shape) but all are host/vault duties scoped to a data store that does not exist; the SHOULD list cannot be credited from generic wallet crypto.",
+  "confidence": "MEDIUM",
+  "risk": "High prospective: genealogical data at rest without encryption/access control is a serious privacy breach surface.",
+  "recommended_verification": [
+   "If built: encrypted vault format + access-control matrix + append-only audit fixtures; plaintext-leak negatives."
+  ],
+  "related_brcs": [
+   2,
+   53
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R019",
+  "requirement": "Genealogical data gathering should use self-reporting with user guidance, validation mechanisms, user support, iterative updates, and informed consent before collection (privacy measures, data use, access, control).",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Gathering and Inputting Genealogical Data",
+   "lines": [
+    207,
+    223
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Consent/support are process duties; validation/iterative-update residues are covered by R012/R002. No collection UI/workflow exists."
+  ],
+  "host_responsibilities": [
+   "Applications must obtain informed consent (including implications for living relatives' data) and provide update/remove paths."
+  ],
+  "counterexample": {
+   "description": "Not applicable to code: no collection workflow exists to exhibit non-consensual collection; process duties are host/legal.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "The consent/support/guidance content is process and product prose with no testable Bend predicate, and its deterministic parts (validation, iterative updates) are assessed in R012/R002; deferring the remainder is justified.",
+  "confidence": "MEDIUM",
+  "risk": "High legal/ethical risk prospectively (relatives' data), none in shipped code.",
+  "recommended_verification": [
+   "Any collection design needs a consent record format (who consented to whose data) before implementation."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R020",
+  "requirement": "Data accuracy should be maintained via user education, cross-verification against external genealogical databases or government records (with consent/confidentiality), cryptographic attestations by relatives, continuous correction, and auditing/reporting.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Data Accuracy",
+   "lines": [
+    225,
+    239
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "External sources are unspecified and unreachable from Bend; relative attestation is R005/R014 (absent); education/reporting are host process."
+  ],
+  "host_responsibilities": [
+   "Hosts must cross-check oracles and run correction/audit workflows; Bend can at most verify signed attestations given a scheme (absent)."
+  ],
+  "counterexample": {
+   "description": "Unknown: no cross-verification oracle, correction workflow, or relative-attestation verifier exists to exhibit accepting false data; false data can be entered socially but no code path in-tree ingests it.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Accuracy is an oracle/host property: Bend could verify attestation signatures if a scheme existed (R005), but source truthfulness and external cross-checks are outside any formalizable boundary stated in the BRC.",
+  "confidence": "MEDIUM",
+  "risk": "High prospective: GIP identity is only as good as unverified self-reported lineage.",
+  "recommended_verification": [
+   "Define attestation scheme (R005) and treat external cross-verification as host evidence with named sources; never upgrade to Bend-proven accuracy."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R021",
+  "requirement": "Identity verification in implementation cross-references identity claims against the individual's GEDCOM file (unique digital fingerprint), enhanced by signatures and hash dependencies, plus Proof-of-Ancestor cross-referencing of lineage claims.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Identity Verification",
+   "lines": [
+    241,
+    253
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Implementation-section restatement of R007/R011; no claim-verification function over GEDCOM contents exists."
+  ],
+  "host_responsibilities": [
+   "Verifier hosts supply claims + files + anchors; Bend has no GEDCOM claim format to verify against."
+  ],
+  "counterexample": {
+   "description": "Unknown: no verifier exists to exhibit accepting a mismatched claim/file pair.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Duplicate of the specification-level verification claim in implementation prose; assessed consistently with R007 (primitives) and R011 (absent proof): the composed GEDCOM cross-reference verifier does not exist.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-high if generic cert checks are misread as GEDCOM claim verification.",
+  "recommended_verification": [
+   "Compose one verifier (claim -> signed GEDCOM fields -> ancestor proof) only after R002/R005/R011 types exist."
+  ],
+  "related_brcs": [
+   52,
+   53
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ },
+ {
+  "brc": 63,
+  "requirement_id": "BRC-0063-R022",
+  "requirement": "Transaction authorization should move to a peer-to-peer model with contact books of trusted peers built from validated GEDCOM identities, end-to-end authentication so only the intended receiver accepts, and double-spend prevention via a small-world miner network.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0063.md",
+   "sha256": "11a3e31f1cdda0024eb2ab2c4f6219648c16785d5a0a6bec586d7167157f813f",
+   "section": "Implementation / Transaction Authorization",
+   "lines": [
+    255,
+    265
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "BRC-63",
+    "lines": [
+     22,
+     29
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header lists BRC-63 as a reference (line 16) but WHAT THIS MODULE IS (22-29) is the BRC-52 identity-certificate boundary; targeted search of pkgs/, conformance/, cli/, adapters/ and the wallet repo found no GEDCOM/genealogy code at 61f4305/992d7e1.",
+    "limitations": "Absence evidence by targeted search at pinned revisions; header evidences scope of the only module citing BRC-63, not a GIP implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "No contact-book format, peer-auth protocol, or miner-network mechanism is defined; double-spend safety is a network/consensus host fact, not Bend. Generic wallet auth (BRC-103) exists for other protocols."
+  ],
+  "host_responsibilities": [
+   "Peers/miners/network provide contact discovery, transport authentication and double-spend resistance; Bend wallets authenticate wallet origins for BRC-100, not GIP contacts."
+  ],
+  "counterexample": {
+   "description": "Unknown: no GIP peer model exists to exhibit accepting a transaction from an unlisted contact or double-spend; absence by search.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "A bundle of host/network architecture prose: contact trust, end-to-end peer auth, and miner double-spend checks are all outside Bend and undefined as wire/TYPE rules, so the obligation is indeterminate for this codebase.",
+  "confidence": "MEDIUM",
+  "risk": "High prospective: trusting contact books built on unvalidated GEDCOMs (R001) would authenticate impostors.",
+  "recommended_verification": [
+   "If pursued, bind contact admission to a pinned identity proof (R011) and define peer-auth messages; double-spend remains chain-host evidence."
+  ],
+  "related_brcs": [
+   67,
+   103
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.59"
+  ]
+ }
+]

@@ -1,0 +1,551 @@
+[
+ {
+  "brc": 47,
+  "requirement_id": "BRC-0047-R001",
+  "requirement": "A bare multi-signature output script has the structure: <minimum_signatures> <pubkey1> <pubkey2> ... <pubkeyn> <maximum_signatures> OP_CHECKMULTISIG.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/scripts/0047.md",
+   "sha256": "53a4e128b590880285188b6dc976454b6c00b1e41375960617f3632c6317a7e2",
+   "section": "Specification",
+   "lines": [
+    13,
+    22
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/templates_extra.bend",
+    "symbol": "def multisig_build(",
+    "lines": [
+     709,
+     735
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Builder emits [80+m] ++ SEC pushes ++ [80+n, 174] after bound checks; recognizer requires exact OP_CHECKMULTISIG (174) terminator and no trailing instructions (multisig_checksig 784-793).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "library.bend",
+    "symbol": "Bare multisig templates (BRC-47)",
+    "lines": [
+     141,
+     141
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend imports TemplatesExtra (line 33) and lists Capability 12 for BRC-47, so the template is on the public v2 surface.",
+    "limitations": "Capability descriptor text says Templates; reopened code confirms TemplatesExtra is imported."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a trailing opcode after OP_CHECKMULTISIG, or a data field between N and OP_CHECKMULTISIG, must not recognize; inspected exact-end check (784-793) rejects both.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Builder and strict recognizer implement the specified element order exactly (M, n key pushes, N, OP_CHECKMULTISIG) and the template is reachable through the Bend library surface; generic interpreter execution underneath is assessed in R006.",
+  "confidence": "MEDIUM",
+  "risk": "Low at template level; bounds and unlocking supplied by local policy (R002/R004).",
+  "recommended_verification": [
+   "Retain multisig_lock_bytes closed law and recognizer lanes in the gate."
+  ],
+  "related_brcs": [
+   14,
+   106
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.47"
+  ]
+ },
+ {
+  "brc": 47,
+  "requirement_id": "BRC-0047-R002",
+  "requirement": "minimum_signatures is the minimum number of signatures required to unlock (M), maximum_signatures is the maximum number of public keys (N), and OP_CHECKMULTISIG validates the provided signatures against the specified public keys.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/scripts/0047.md",
+   "sha256": "53a4e128b590880285188b6dc976454b6c00b1e41375960617f3632c6317a7e2",
+   "section": "Specification",
+   "lines": [
+    19,
+    22
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/templates_extra.bend",
+    "symbol": "def multisig_lock_bytes(lock: MultisigLock)",
+    "lines": [
+     732,
+     735
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Builder enforces 1<=M<=16, M<=N, N<=16 and key count==N (U32.is_eq against List.length) before emitting; M/N are SmallInt opcodes OP_1..OP_16 (80+m/80+n).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Spec states no numeric bounds; 1..16 is local policy (module header 26-28), stricter than the abstract text."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/templates_extra.bend",
+    "symbol": "def make_sec_key(",
+    "lines": [
+     751,
+     752
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Recognizer SEC-validates each key blob via sec_pubkey_ok (33/65-byte shape) in make_sec_key/collect_sec_keys (761-782); builder encode_key (697-700) only push-encodes the caller-supplied SecPubKey blob with no SEC/curve check.",
+    "limitations": "Builder/recognizer asymmetry is static: builder can emit a lock its own recognizer rejects."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "M and N are encoded as OP_1..OP_16 SmallInt opcodes; spec tokens 'minimum_signatures'/'maximum_signatures' do not state an encoding or bounds, so this canonical encoding is an interpretation, not a spec-quoted bound."
+  ],
+  "host_responsibilities": [
+   "Host must supply on-curve SEC keys; Bend shape-checks in the recognizer but does not curve-validate in the builder."
+  ],
+  "counterexample": {
+   "description": "Static asymmetry (inspected): multisig_lock_bytes accepts a SecPubKey wrapping a non-SEC blob (e.g. 3 bytes) and emits it, while recognize_multisig_bytes rejects the same lock via make_sec_key/sec_pubkey_ok; the 2-of-3 closed law itself uses synthetic 02-prefixed blobs. Execution still fails closed on bad keys, hence PARTIAL not VIOLATED.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Field semantics and count==N are enforced, but bounds/encodings are local policy beyond the spec's silence and the builder does not SEC-validate keys its recognizer requires, so the pair is not a single consistent contract.",
+  "confidence": "HIGH",
+  "risk": "Medium: a caller trusting builder output as a valid BRC-47 lock can produce unspendable or unrecognizable outputs; consensus execution remains the backstop.",
+  "recommended_verification": [
+   "SEC-validate keys in multisig_build (parity with recognizer) or document as deliberate; add builder-rejects-nonSEC-key lane."
+  ],
+  "related_brcs": [
+   14
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.47"
+  ]
+ },
+ {
+  "brc": 47,
+  "requirement_id": "BRC-0047-R003",
+  "requirement": "Example locking script for 2-of-3 multi-signature is: 2 <pubkey1> <pubkey2> <pubkey3> 3 OP_CHECKMULTISIG.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/scripts/0047.md",
+   "sha256": "53a4e128b590880285188b6dc976454b6c00b1e41375960617f3632c6317a7e2",
+   "section": "Example",
+   "lines": [
+    26,
+    32
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_script_templates_multisig_lock_bytes",
+    "lines": [
+     2587,
+     2589
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Closed law pins exact 2-of-3 lock bytes: [82, pushes of three 33-byte keys, 83, 174] = OP_2 <k1><k2><k3> OP_3 OP_CHECKMULTISIG.",
+    "limitations": "Closed {==} law = one synthetic-key case only (AGENTS 3.5); keys are 02-prefixed synthetic blobs, not on-curve-checked. Law statement inspected; proof not re-run this audit."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/script-engine/fixtures.jsonl",
+    "symbol": "multisig-2of2-valid",
+    "lines": [
+     6,
+     6
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained script-engine lane exercises a 2-of-2 multisig lock/unlock end-to-end (lock 52..52ae).",
+    "limitations": "Test present, not executed this audit; 2-of-2 lane, not the 2-of-3 example."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: OP_2 with only two keys followed by OP_3 must fail count==N; builder check at 735 (is_eq length vs n) rejects it statically.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The exact 2-of-3 example byte sequence is pinned by a closed law and produced by the builder; recognizer roundtrip is the same shape (R001).",
+  "confidence": "MEDIUM",
+  "risk": "Low; single-case evidence, generalization comes from builder/recognizer code paths (R001/R002).",
+  "recommended_verification": [
+   "Add a recognizer lane for the 2-of-3 example bytes (builder law exists; recognizer lane not found)."
+  ],
+  "related_brcs": [
+   14
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.47"
+  ]
+ },
+ {
+  "brc": 47,
+  "requirement_id": "BRC-0047-R004",
+  "requirement": "Example unlocking script for the 2-of-3 lock contains the required signatures and is: OP_0 <signature1> <signature2>.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/scripts/0047.md",
+   "sha256": "53a4e128b590880285188b6dc976454b6c00b1e41375960617f3632c6317a7e2",
+   "section": "Example",
+   "lines": [
+    34,
+    38
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/templates_extra.bend",
+    "symbol": "def multisig_unlock_bytes(unlock: MultisigUnlock)",
+    "lines": [
+     1206,
+     1209
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Unlock builder emits [0] ++ DER signature pushes (multisig_unlock_sig_scan 915-920 prepends 0), each blob 9..73 bytes and DER-valid via multisig_unlock_sig_ok (898-899), at most 16 signatures (936-941).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. MultisigUnlock{signatures} carries no M, so signature count vs the lock's M is never checked; empty list yields bare [0]."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_script_consensus_multisig_der_required",
+    "lines": [
+     11300,
+     11301
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Closed law pins rejection of a non-DER signature blob in multisig_unlock_bytes.",
+    "limitations": "Single closed negative case; no positive unlock-bytes law found."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host/signer must supply exactly M valid signatures for the target lock; Bend unlock builder cannot check this without the lock."
+  ],
+  "counterexample": {
+   "description": "Static gap (inspected): multisig_unlock_bytes(MultisigUnlock{[one valid DER sig]}) succeeds and emits OP_0 <sig1> for a 2-of-3 lock, because the type has no M and the only count gate is <=16 (936-941, 1206-1209); execution then fails closed (false top), hence PARTIAL not VIOLATED.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "OP_0-first construction and DER shape are enforced, but the 'required signatures' count (M of the paired lock) is unchecked by construction and an empty unlock [0] is buildable, so the example contract is only half carried by the type.",
+  "confidence": "HIGH",
+  "risk": "Medium: callers can build under-signed unlocks that only fail at spend time; no false acceptance downstream because execution verifies.",
+  "recommended_verification": [
+   "Bind unlock builder to MultisigLock (count==M) or add multisig_unlock_bytes_for(lock,...) constructor; add 1-sig-for-2-of-3 negative lane."
+  ],
+  "related_brcs": [
+   14
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.47"
+  ]
+ },
+ {
+  "brc": 47,
+  "requirement_id": "BRC-0047-R005",
+  "requirement": "The OP_0 in the unlocking script is required because a known bug in OP_CHECKMULTISIG consumes an extra item from the stack.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/scripts/0047.md",
+   "sha256": "53a4e128b590880285188b6dc976454b6c00b1e41375960617f3632c6317a7e2",
+   "section": "Example",
+   "lines": [
+    40,
+    40
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/signature_ops.bend",
+    "symbol": "def checkmultisig(stack",
+    "lines": [
+     755,
+     759
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "checkmultisig/checkmultisigverify always pop the extra dummy item after sigs/keys/M (msig_flow.popDummy 676-681) regardless of its bytes; builder always emits OP_0 first (templates_extra 915-918).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Emptiness of the dummy is policy-gated, not unconditional (next evidence)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/signature_ops.bend",
+    "symbol": "def null_dummy_gate(+ctx",
+    "lines": [
+     638,
+     645
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "null_dummy_gate returns Done True for any dummy bytes when ctx.null_dummy is False; only under True{} must the dummy be empty (NullDummy error).",
+    "limitations": "Spec's 'OP_0 required' states presence; Genesis NULLDUMMY emptiness is a separate policy flag in Bend, off loses the empty-only rule."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts/verifiers must enable the NULLDUMMY policy flag if empty-dummy enforcement is required for their profile."
+  ],
+  "counterexample": {
+   "description": "Static split (inspected): with null_dummy policy disabled, checkmultisig accepts a nonempty dummy (e.g. OP_1 instead of OP_0) and the multisig-dummy-policy-disabled fixture verifies; the extra-item pop itself is unconditional, hence PARTIAL.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The bug-compatible extra-item consumption is unconditional in execution and OP_0 is always emitted by construction, but the required-empty OP_0 is only enforced under the NULLDUMMY policy flag, so the example rule is conditionally, not universally, carried.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: policy-off verifiers accept noncanonical dummies consensus-policy may reject; presence of the extra item is never optional.",
+  "recommended_verification": [
+   "Document dummy-policy precondition wherever multisig verification is exposed; retain bad-dummy and policy-disabled lanes as controls."
+  ],
+  "related_brcs": [
+   14
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.47"
+  ]
+ },
+ {
+  "brc": 47,
+  "requirement_id": "BRC-0047-R006",
+  "requirement": "When the locking script executes, OP_CHECKMULTISIG verifies that the provided signatures correspond to the specified public keys and meet the minimum signature requirement; successful validation unlocks the funds.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/scripts/0047.md",
+   "sha256": "53a4e128b590880285188b6dc976454b6c00b1e41375960617f3632c6317a7e2",
+   "section": "How it Works",
+   "lines": [
+    44,
+    44
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/signature_ops.bend",
+    "symbol": "def msig_flow(stack",
+    "lines": [
+     752,
+     759
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "msig_flow pops N, keys, M (script numbers), sigs and dummy, rejects M>keys-present as BadScriptNumber (702-707), then ms_entry ordered-matches each signature against successive keys with real sighash+ECDSA (ms_verify 586-591, ms_match 611-623).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Execution is generic OP_CHECKMULTISIG consensus semantics, not template-restricted: M=0, N>16 and non-SmallInt counts are accepted subject to script-number policy, and keys past the matched prefix are never SEC-inspected."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/interpreter.bend",
+    "symbol": "case 174:",
+    "lines": [
+     774,
+     777
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Interpreter dispatches opcode 174 to exec_sig/SigOps with authenticated SigContext; no context yields unsupported, never verified.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/script-engine/fixtures.jsonl",
+    "symbol": "multisig-2of2-valid",
+    "lines": [
+     6,
+     8
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained lanes: 2-of-2 valid verifies, nonempty dummy rejected under NULLDUMMY, wrong-profile signature falsy-top.",
+    "limitations": "Not executed this audit; lanes are generic-execution evidence, not template-layer proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "A SigContext (tx, script, sighash flags, source amount) must be host-supplied and authenticated; Bend never verifies without it."
+  ],
+  "host_responsibilities": [
+   "Supply authenticated sighash context and policy flags; hosts choose NULLDUMMY/low-S/chronicle profile."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a signature valid for key3 presented first for a 2-of-3 lock must not match key1/key2 out of order; ordered ms_match advancing keys-only on mismatch rejects this shape, wrong-profile fixture lane confirms false-top behavior.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Real sighash+ECDSA ordered matching with M/N script-number checks implements the stated verification semantics; the deliberate non-template-restriction (uninspected trailing keys, M=0) is consensus behavior, so conformance is claimed at execution level only, per module doctrine recognition never implies spend validity (templates_extra 44-46).",
+  "confidence": "MEDIUM",
+  "risk": "Low for execution correctness; medium if consumers misread generic execution as BRC-47 template enforcement.",
+  "recommended_verification": [
+   "Keep template vs execution claim split in capability text; retain multisig-2of2/wrong-profile/bad-dummy lanes."
+  ],
+  "related_brcs": [
+   14,
+   106
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.47"
+  ]
+ },
+ {
+  "brc": 47,
+  "requirement_id": "BRC-0047-R007",
+  "requirement": "Bare multi-sig exposes the public keys and the multi-signature scheme directly in the output script, which may reveal information about participants and their relationships (privacy trade-off).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/scripts/0047.md",
+   "sha256": "53a4e128b590880285188b6dc976454b6c00b1e41375960617f3632c6317a7e2",
+   "section": "How it Works",
+   "lines": [
+    46,
+    46
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/script/templates_extra.bend",
+    "symbol": "BRC-47 bare multisig",
+    "lines": [
+     26,
+     32
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header describes the template as bare (keys in clear in the locking script); the privacy consequence is structural to the R001 shape.",
+    "limitations": "No privacy metric or obligation is stated in the BRC; nothing to execute or prove."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts relying on participant privacy must not use bare multisig; this is a selection trade-off, not a verifiable property."
+  ],
+  "counterexample": {
+   "description": "Not applicable: no code path conceals keys in a bare template by construction (R001 emits keys in clear); the sentence is explanatory, so no counterexample was constructed.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "The privacy sentence is a descriptive consequence of the bare template shape assessed in R001, with no deterministic bound, encoding, or testable predicate stated; deferral is justified because the formalizable content (keys in clear) is already carried by R001/R002.",
+  "confidence": "MEDIUM",
+  "risk": "Low: risk is architectural (privacy), already disclosed by the template form itself.",
+  "recommended_verification": [
+   "If a future profile needs privacy bounds, state a measurable predicate (e.g. key format) as a new requirement."
+  ],
+  "related_brcs": [
+   14
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.47"
+  ]
+ }
+]

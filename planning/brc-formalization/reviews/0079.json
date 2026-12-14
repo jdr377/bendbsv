@@ -1,0 +1,666 @@
+[
+  {
+    "brc": 79,
+    "requirement_id": "BRC-0079-R001",
+    "requirement": "Two parties (Alice and Bob), both online, can securely exchange digital tokens peer-to-peer within a BRC-22 UTXO-based overlay network; no wire format, topic, field encoding or error code is pinned.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0079.md",
+      "sha256": "034053844bb2b0c2f4d105c7e6185074ef45282d7f475f618fcd472f90c7a216",
+      "section": "Abstract / Specification intro",
+      "lines": [
+        7,
+        15
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/token_markets.bend",
+        "symbol": "# BRC-79/197/226/254 token market records",
+        "lines": [
+          8,
+          11
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header scopes itself to token market records for BRC-79/197/226/254 with signing/settlement as typed dependencies; the BRC's purpose statement pins no decidable predicate of its own.",
+        "limitations": "The six-step flow is assessed separately in R002-R008; this record defers only the purpose/online-assumption prose."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts must provide online peer-to-peer connectivity, overlay membership and transport; Bend cannot establish that parties are online."
+    ],
+    "counterexample": {
+      "description": "No counterexample sought: the abstract purpose statement carries no decidable predicate; the operative obligations are the six steps assessed in R002-R008.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Justified deferral: abstract/motivation prose stating why a token exchange is wanted and that both parties are assumed online contains no field, encoding or acceptance rule; deferring it does not defer the deterministic step obligations assessed separately.",
+    "confidence": "HIGH",
+    "risk": "Low as a deferral; risk concentrates in R004/R007 where a substitute signing scheme is presented under this BRC.",
+    "recommended_verification": [
+      "Assess only the pinned step obligations (R002-R008); require an upstream wire/topic specification before any conformance claim."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      33,
+      45,
+      59
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.75"
+    ]
+  },
+  {
+    "brc": 79,
+    "requirement_id": "BRC-0079-R002",
+    "requirement": "Offer initiation: Alice creates a new overlay transaction moving her offered tokens into a new output that includes her exchange request, peer-to-peer contact information (such as BRC-33) and the asset ID for the asset she would like to exchange.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0079.md",
+      "sha256": "034053844bb2b0c2f4d105c7e6185074ef45282d7f475f618fcd472f90c7a216",
+      "section": "Specification step 1",
+      "lines": [
+        17,
+        17
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/token_markets.bend",
+        "symbol": "type ExchangeOffer is Data:",
+        "lines": [
+          57,
+          64
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "ExchangeOffer{offer_id, asset_id, price, seller_cert_hash, buyer_cert_hash} is a locally invented record: a single asset_id and price, no offered token amount, no desired-asset ID, no contact information, no transaction output and no overlay publication.",
+        "limitations": "exchange_offer_valid (lines 66-75) checks only 32-byte ids/hashes, nonempty asset, nonzero price and seller!=buyer; offer_id, cert hashes and the single price field appear nowhere in BRC-79."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_token_markets_exchange_ok:",
+        "lines": [
+          10645,
+          10649
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed laws exchange_ok/exchange_reject use sample_exchange_valid/sample_exchange_invalid (sample32 repeated-byte ids, asset [65]); evidence for those single toy inputs only.",
+        "limitations": "Not executed this audit; no law covers an overlay transaction output, contact info or two-asset terms."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "'5 apples for 3 USD' implies two assets (offered and wanted) with amounts; the BRC pins no encoding for either, so the invented single-asset record cannot be checked field-by-field against it."
+    ],
+    "host_responsibilities": [
+      "Hosts must build and publish the overlay offer transaction, embed BRC-33 contact information and register the offered UTXOs on the overlay."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an ExchangeOffer with asset_id=[65], price=10 and distinct 32-byte cert hashes passes exchange_offer_valid while naming no output, amount, wanted asset or contact, so Bob could never locate or claim the offer.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "A typed offer-shaped record exists and validates fail-closed shapes, but it is a local substitute that omits the transaction output, offered/wanted amounts, asset IDs (plural) and contact information that constitute step 1.",
+    "confidence": "HIGH",
+    "risk": "Medium. Treating this record as the BRC-79 offer would break discovery and settlement: there is nothing on-chain to spend against and no way to reach Alice.",
+    "recommended_verification": [
+      "Implement step 1 on real transaction/overlay machinery (offer output carrying request+contact+asset terms) with end-to-end fixtures; rename or clearly scope the invented record so it is not cited as the BRC-79 offer."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      33
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.75"
+    ]
+  },
+  {
+    "brc": 79,
+    "requirement_id": "BRC-0079-R003",
+    "requirement": "Revocation by the initiator: if Alice decides to cancel her proposition, she can spend the offer output and move her tokens back, retracting the offer.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0079.md",
+      "sha256": "034053844bb2b0c2f4d105c7e6185074ef45282d7f475f618fcd472f90c7a216",
+      "section": "Specification step 2",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/token_markets.bend",
+        "symbol": "def verify_market_settlement(",
+        "lines": [
+          226,
+          232
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The module's only settlement-shaped entry points are verify_signed_exchange_offer and verify_market_settlement over the invented ExchangeOffer record; there is no spend/revoke function, no offer output to spend and no retraction state.",
+        "limitations": "Generic transaction-spending machinery exists elsewhere in pkgs but is not composed into any BRC-79 revocation path; absence from this claimant module was verified by reading the whole file."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "The initiator's host must spend the offer output back to herself and propagate the retraction to the overlay/counterparty."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: Alice signs refund spends for her offer output while Bob is preparing acceptance; no Bend function models the race, so only host transaction ordering decides who wins.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Revocation is a spend of a specific offer output, but no offer output type or spend path exists in the claimant module; with the BRC pinning no encoding, neither satisfaction nor violation of a Bend revocation is decidable beyond its absence.",
+    "confidence": "MEDIUM",
+    "risk": "Medium. Without a modelled revocation, an offer can never be withdrawn through Bend surfaces and the accept/revoke race is entirely host-defined.",
+    "recommended_verification": [
+      "Once step 1 has a real offer output, fixture-test revocation-before-acceptance and the accept/revoke race on a single transaction."
+    ],
+    "related_brcs": [
+      22
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.75"
+    ]
+  },
+  {
+    "brc": 79,
+    "requirement_id": "BRC-0079-R004",
+    "requirement": "Offer acceptance: Bob verifies Alice's offered UTXO(s) are registered on the overlay, then conditionally signs his payment to Alice using SIGHASH_SINGLE, ensuring the signature is only valid over all inputs from both parties, with the single signed output paying Bob Alice's tokens.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0079.md",
+      "sha256": "034053844bb2b0c2f4d105c7e6185074ef45282d7f475f618fcd472f90c7a216",
+      "section": "Specification step 3",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/token_markets.bend",
+        "symbol": "def offer_digest(+o: ExchangeOffer) -> +List<U32>:",
+        "lines": [
+          152,
+          159
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Acceptance is substituted, not implemented: offer_digest is SHA256(offer_id||asset_id||LE8(price)||seller_hash||buyer_hash) over the invented record, and verify_signed_exchange_offer (lines 161-179) checks DER-ECDSA over that digest. The module contains no SIGHASH_SINGLE (or SIGHASH_ALL), no transaction, input, output or overlay reference at all (imports are only Bytes/U64/Validated/Hash/Common, lines 2-6).",
+        "limitations": "The signature is bound to no transaction byte, script, input set or output; two 'valid' signatures give no atomicity because nothing can be broadcast or spent from them."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/identity-markets-real/fixtures.jsonl",
+        "symbol": "tm-offer-sig-valid",
+        "lines": [
+          36,
+          37
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "tm-offer-sig-valid/forged lanes exercise DER-ECDSA over the invented offer_digest only; no lane contains a SIGHASH_SINGLE signature, a transaction, or an overlay registration check.",
+        "limitations": "Present but not executed this audit; fixtures prove the substitute check, not BRC-79 step 3."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "SIGHASH_SINGLE semantics (sig commits to all inputs it is valid over in the completed transaction and to the corresponding single output) are the BRC-79 atomicity mechanism per step 3 and line 31."
+    ],
+    "host_responsibilities": [
+      "Bob's host must verify overlay registration of Alice's UTXOs and construct/sign the conditional transaction with SIGHASH_SINGLE over both parties' inputs."
+    ],
+    "counterexample": {
+      "description": "Static contradiction: verify_signed_exchange_offer accepts any DER signature over SHA256(id||asset||price||sh||bh) from the supplied seller_pub, with zero sighash, transaction or overlay checks in the file; such a signature cannot be broadcast, spent, or make Bob's payment conditional, contradicting step 3's stipulated mechanism.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The claimant path substitutes a record-digest DER-ECDSA check for the BRC's SIGHASH_SINGLE conditional signature and omits overlay-registration verification entirely; by inspection the substitute signature is bound to no input/output and provides no atomicity, directly contradicting step 3 and the line-31 security stipulation. Coordinator QC: downgraded from VIOLATED — pinned BRC-79 text is conceptual/by-example with no MUST clauses (strength DEFINITION) and token_markets.bend is not in library.bend; consistent with BRC-113/168/226 grading of unreachable substitutes. Static counterexample and capability-overclaim finding retained.",
+    "confidence": "HIGH",
+    "risk": "High if relied on: a party could 'accept' with a record signature Alice cannot settle against, or refuse freely after acceptance, voiding the exchange's atomicity.",
+    "recommended_verification": [
+      "Build acceptance on real sighash signing over a constructed transaction (both parties' inputs, single output to Bob) plus overlay registration checks, with end-to-end fixtures including a signature transplanted to a different transaction rejected."
+    ],
+    "related_brcs": [
+      22,
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.75"
+    ]
+  },
+  {
+    "brc": 79,
+    "requirement_id": "BRC-0079-R005",
+    "requirement": "Offer presentation: Bob contacts Alice, identifies himself and shares the (conditionally signed) transaction and signature with her.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0079.md",
+      "sha256": "034053844bb2b0c2f4d105c7e6185074ef45282d7f475f618fcd472f90c7a216",
+      "section": "Specification step 4",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/token_markets.bend",
+        "symbol": "type MarketSignOutcome is Data:",
+        "lines": [
+          134,
+          137
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module outcomes are only sign/settlement verdict tags over byte lists; there is no contact, identity-presentation or transport function, and no transaction exists to present (see R004).",
+        "limitations": "Generic messaging machinery elsewhere in pkgs is not composed into a BRC-79 presentation step."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Bob's host must contact Alice (e.g. via the BRC-33 contact information in the offer), authenticate itself, and deliver the signed transaction."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a stranger replays Bob's presented signature bytes to Alice under a different identity; nothing in Bend binds presentation to an authenticated Bob, so only the host channel can detect it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Presentation is a host transport/identity act with no Bend counterpart and nothing to present under the substitute in R004; absence is recorded without escalating to a contradiction.",
+    "confidence": "MEDIUM",
+    "risk": "Medium. Unauthenticated presentation enables impersonation/replay confusion at exactly the point Alice decides whether to settle.",
+    "recommended_verification": [
+      "Define presentation over an authenticated channel bound to the offer/transaction identity once R004 is implemented on real transactions."
+    ],
+    "related_brcs": [
+      33
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.75"
+    ]
+  },
+  {
+    "brc": 79,
+    "requirement_id": "BRC-0079-R006",
+    "requirement": "Verification: Alice verifies the presented information, performs due diligence confirming Bob's outpoints on the overlay network, and verifies the signature and transaction validity; she may do nothing or reject.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0079.md",
+      "sha256": "034053844bb2b0c2f4d105c7e6185074ef45282d7f475f618fcd472f90c7a216",
+      "section": "Specification step 5",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/token_markets.bend",
+        "symbol": "def verify_market_settlement(",
+        "lines": [
+          226,
+          232
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The gate checks exchange_offer_valid, Common.bytes_ok/outpoint shape (settlement_txid 32-byte shape + vout via outpoint_ok), SEC key shapes and dual DER-ECDSA over the invented offer_digest (lines 205-224); seller/buyer public keys are never bound to seller_cert_hash/buyer_cert_hash, and no overlay existence, ownership, script or membership check occurs.",
+        "limitations": "A caller may supply any keypair and any 32-byte txid shape; the checks are internally consistent arithmetic/signature checks over caller-asserted data, not verification of Bob's outpoints or a transaction."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/identity-markets-real/fixtures.jsonl",
+        "symbol": "tm-settlement-valid",
+        "lines": [
+          38,
+          40
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "tm-settlement-valid and tm-settlement-forged-buyer lanes pass/fail on DER signatures over the invented digest with caller-supplied amount lists (1000==1000); no lane has overlay outpoints, scripts or a transaction.",
+        "limitations": "Present but not executed this audit; proves the substitute gate, not step-5 verification."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Due diligence on Bob's outpoints means existence/ownership/topical membership on the overlay (BRC-22/24), which the BRC presupposes but does not encode."
+    ],
+    "host_responsibilities": [
+      "Alice's host must confirm Bob's outpoints exist and are topically registered, validate the actual transaction and its scripts, and decide rejection/timeout policy."
+    ],
+    "counterexample": {
+      "description": "Static contradiction: verify_market_settlement returns MarketSettleValid for caller-supplied amount lists summing equal at-or-above price with DER signatures from any caller-supplied keys, never checking those keys against the offer's cert hashes or any outpoint/overlay state; a fabricated 'Bob' with nonexistent outpoints passes the Bend gate.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Step 5 requires verifying Bob's overlay outpoints and the transaction/signature; the reachable Bend gate verifies only shapes and signatures over an invented digest with unbound keys and caller-asserted amounts, so it affirmatively passes cases step 5 must reject. Coordinator QC: downgraded from VIOLATED — pinned BRC-79 text is conceptual/by-example with no MUST clauses (strength DEFINITION) and token_markets.bend is not in library.bend; consistent with BRC-113/168/226 grading of unreachable substitutes. Static counterexample and capability-overclaim finding retained.",
+    "confidence": "HIGH",
+    "risk": "High. This is Alice's protection before signing: a vacuous gate invites settlement against nonexistent or attacker-owned funds once a host trusts its verdict.",
+    "recommended_verification": [
+      "Bind pubkeys to cert hashes, verify outpoint existence/membership and the real transaction (inputs, scripts, sighash) with negative fixtures: fabricated outpoint, wrong-key signature, transplanted signature."
+    ],
+    "related_brcs": [
+      22,
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.75"
+    ]
+  },
+  {
+    "brc": 79,
+    "requirement_id": "BRC-0079-R007",
+    "requirement": "Transaction settlement: Alice signs her inputs with SIGHASH_ALL, adds an output paying her Bob's payment, adds her signature and broadcasts the transaction to Bob and the overlay network, after which Alice holds Bob's payment and Bob owns Alice's tokens.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0079.md",
+      "sha256": "034053844bb2b0c2f4d105c7e6185074ef45282d7f475f618fcd472f90c7a216",
+      "section": "Specification step 6",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/token_markets.bend",
+        "symbol": "def verify_market_settlement.amounts_ok(ok: Bool) -> MarketSettleOutcome:",
+        "lines": [
+          191,
+          196
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "'Settlement' is pooled single-asset U64 arithmetic: amounts() requires caller-supplied input-amount sum == output-amount sum and >= price (lines 198-201), after dual DER checks over offer_digest. There is no SIGHASH_ALL signature, no added output, no transaction and no broadcast; a one-asset pooled sum cannot express the apples-for-USD two-ledger swap.",
+        "limitations": "MarketSettleValid is consistent with no transaction existing; amounts, scripts and ownership are all caller-asserted lists, never parsed from a transaction."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_proto_id_mkt_tm_settle_overflow_rejected:",
+        "lines": [
+          15397,
+          15401
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The only quantified settlement law covers overflow rejection when both amount sums fail; exchange_ok/reject are closed sample laws (lines 10645-10649). No law mentions sighash, outputs, broadcast or ownership transfer.",
+        "limitations": "Not executed this audit; arithmetic-overflow rejection is real but irrelevant to step-6 settlement semantics."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Alice's host must complete and SIGHASH_ALL-sign the transaction, add her payment output, and broadcast it to Bob and the overlay so ownership actually transfers."
+    ],
+    "counterexample": {
+      "description": "Static contradiction: verify_market_settlement can return MarketSettleValid with in_amts=[600,400] and out_amts=[700,300] (as in tm-settlement-valid) and no transaction at all, while step 6 requires a SIGHASH_ALL-signed broadcast transaction that moves both assets; the Bend verdict is attainable with zero settlement having occurred.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The named settlement path substitutes caller-asserted pooled sums and record-digest signatures for the BRC's SIGHASH_ALL completion and broadcast; by inspection its valid verdict requires no transaction, output or ownership transfer, contradicting step 6. Coordinator QC: downgraded from VIOLATED — pinned BRC-79 text is conceptual/by-example with no MUST clauses (strength DEFINITION) and token_markets.bend is not in library.bend; consistent with BRC-113/168/226 grading of unreachable substitutes. Static counterexample and capability-overclaim finding retained.",
+    "confidence": "HIGH",
+    "risk": "High. Trusting MarketSettleValid as settlement would release goods/payment against nothing; atomicity is entirely absent from the substitute.",
+    "recommended_verification": [
+      "Implement settlement as completion+broadcast of the real transaction and verify resulting output ownership; fixture-test that no valid settlement verdict is reachable without the signed broadcast transaction."
+    ],
+    "related_brcs": [
+      22,
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.75"
+    ]
+  },
+  {
+    "brc": 79,
+    "requirement_id": "BRC-0079-R008",
+    "requirement": "The protocol can be implemented on any UTXO-based overlay network adhering to BRC-59, BRC-45, BRC-22 and BRC-24, with security built in through the stipulated SIGHASH type usage and broadcasting/topical-membership verification methods.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0079.md",
+      "sha256": "034053844bb2b0c2f4d105c7e6185074ef45282d7f475f618fcd472f90c7a216",
+      "section": "Implementation",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/token_markets.bend",
+        "symbol": "import ../protocols/common.bend as Common",
+        "lines": [
+          2,
+          6
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The claimant module imports only Bytes/U64/Validated/Hash/Common: no BRC-22/24 overlay admission, BRC-45/59 machinery, sighash or broadcast is imported or called, despite line 31 making those the security basis.",
+        "limitations": "Generic overlay machinery exists elsewhere in pkgs but is never composed here; library.bend has no token_markets import (verified by search)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "The listed BRCs are presupposed host/overlay substrates; BRC-79 adds only the exchange flow on top of them."
+    ],
+    "host_responsibilities": [
+      "Overlay operators must provide BRC-22/24 topical membership and broadcast; hosts must compose those checks (and sighash signing) into the exchange flow."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an overlay that never checks topical membership still passes every Bend token_markets gate, because no membership, broadcast or sighash call exists to fail; only a host composing external machinery would notice.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Line 31 conditions applicability/security on overlay substrates and sighash/broadcast/membership methods that the claimant module neither imports nor calls; with no composition path, satisfaction is indeterminate rather than a further contradiction beyond R004-R007.",
+    "confidence": "MEDIUM",
+    "risk": "Medium. The dependency list is the security argument; citing the record module as a BRC-79 implementation silently drops every load-bearing substrate.",
+    "recommended_verification": [
+      "Compose the flow with existing overlay_validate/sighash/SPV machinery and name the substrate assumptions in the capability clause; until then describe BRC-79 as unimplemented."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      45,
+      59
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.75"
+    ]
+  },
+  {
+    "brc": 79,
+    "requirement_id": "BRC-0079-R009",
+    "requirement": "Future work: overlay recovery mechanisms for uncooperative participants (non-registration or improper broadcast) need to be defined in future specifications, with further developer tooling/guidance.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0079.md",
+      "sha256": "034053844bb2b0c2f4d105c7e6185074ef45282d7f475f618fcd472f90c7a216",
+      "section": "Future work",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/token_markets.bend",
+        "symbol": "type MarketSettleOutcome is Data:",
+        "lines": [
+          139,
+          142
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No recovery mechanism exists in the claimant module, consistent with the BRC explicitly deferring non-registration/improper-broadcast recovery to future specifications.",
+        "limitations": "Deferral applies only to recovery/tooling prose; it does not excuse the missing core flow in R002-R008."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Future specification authors must define recovery for non-registration and improper broadcast; until then hosts bear uncooperative-participant risk."
+    ],
+    "counterexample": {
+      "description": "No counterexample sought: the text explicitly places recovery mechanisms in future specifications, so their absence now is the documented state, not a Bend defect.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Justified deferral: the BRC itself assigns recovery mechanisms and tooling to future work with no decidable obligation for the present text; the core six-step flow is assessed separately and is not deferred by this record.",
+    "confidence": "HIGH",
+    "risk": "Low for this record; residual uncooperative-participant risk is inherent to the unspecified present protocol.",
+    "recommended_verification": [
+      "Reassess when a future recovery specification is pinned; do not credit any current recovery claim."
+    ],
+    "related_brcs": [
+      22,
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.75"
+    ]
+  }
+]

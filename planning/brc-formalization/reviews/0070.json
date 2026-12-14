@@ -1,0 +1,617 @@
+[
+ {
+  "brc": 70,
+  "requirement_id": "BRC-0070-R001",
+  "requirement": "Paymail receive flow should replace BRC-12 RawTx hex data with BRC-62 BEEF hex data between hosts, so the counterparty receives the data required to run SPV on the transaction.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/payments/0070.md",
+   "sha256": "12103ae7d56975ea62f03a7cde407898335fd0ee40c1004785750955fb8bd49b",
+   "section": "Abstract",
+   "lines": [
+    7,
+    11
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "type BeefRequest is Data:",
+    "lines": [
+     71,
+     72
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "BeefRequest{beef, metadata, reference} is the BRC-70 submission record; beef_request_decision (585-588) hex-decodes and requires BeefWire.deserialize_checked whole-payload acceptance (beef_parses 340-345, 428-429).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. dpp.bend is not imported by library.bend/cli/adapters (checked): reachable only via conformance dpp_contract_runner and direct module import."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "The BRC frames this as a recommendation ('contains only a recommendation to replace'); SPV execution itself is R007."
+  ],
+  "host_responsibilities": [
+   "Paymail hosts must actually send/receive BEEF (not rawtx) over HTTP; Bend record validation does not move bytes."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host could keep sending RawTxRequest (BRC-28 lane) to a BRC-70 endpoint; Bend has no endpoint dispatch to refuse the wrong record type, because transport is absent (R002 ports unavailable).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The record-level substitution (BEEF hex field + checked BEEF parse instead of rawtx parse) is implemented in an unreachable-by-production helper; the host-to-host flow it recommends does not exist in-tree.",
+  "confidence": "HIGH",
+  "risk": "Medium: claiming BRC-70 interop from the record check alone overstates a transport-less helper.",
+  "recommended_verification": [
+   "Wire a Paymail host adapter (discovery+POST+server) or scope capability text to record validation only."
+  ],
+  "related_brcs": [
+   12,
+   28,
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.66"
+  ]
+ },
+ {
+  "brc": 70,
+  "requirement_id": "BRC-0070-R002",
+  "requirement": "A paymail service ought to advertise an endpoint for delivery of transaction data in its .well-known capabilities object under label 5c55a7fdb7bb, e.g. https://paymail.domain.tld/api/v1/beef/{alias}@{domain.tld}.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/payments/0070.md",
+   "sha256": "12103ae7d56975ea62f03a7cde407898335fd0ee40c1004785750955fb8bd49b",
+   "section": "Specification",
+   "lines": [
+    31,
+    41
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "def dns_lookup_availability()",
+    "lines": [
+     185,
+     191
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "DNS and HTTPS ports are typed DppUnavailable (dns_lookup_availability/https_post_availability); targeted search found no occurrence of 5c55a7fdb7bb and no .well-known/bsvalias document parser in pkgs/, library.bend, cli/, adapters/ or the wallet repos (string appears only in planning ledger).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Absence by search at pinned HEADs."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "HOST_REQUIRED",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Provider hosts own the .well-known document; senders must fetch and parse it. Bend could validate a supplied capabilities document but does not."
+  ],
+  "host_responsibilities": [
+   "Paymail server must publish capabilities.5c55a7fdb7bb; client hosts must SRV-resolve, GET .well-known/bsvalias, extract and template-expand the URL."
+  ],
+  "counterexample": {
+   "description": "Unknown in production: no client/server code exists in either repo to exhibit a wrong capability id or template; absence is by search at HEAD, hence INDETERMINATE not VIOLATED (consistent with BRC-0028-R001).",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The capability-id-to-URL binding is deterministic and formalizable as document validation, but no constant, parser, or HTTP/SRV host code exists; typed unavailable ports honestly defer transport.",
+  "confidence": "HIGH",
+  "risk": "Medium: BRC-70 is undiscoverable in-tree; a Paymail deployment must build discovery from scratch.",
+  "recommended_verification": [
+   "Add capabilities-document validator (id 5c55a7fdb7bb -> https template with {alias}@{domain}) as a Bend record check, host fetches document."
+  ],
+  "related_brcs": [
+   28
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.66"
+  ]
+ },
+ {
+  "brc": 70,
+  "requirement_id": "BRC-0070-R003",
+  "requirement": "The client must replace the {alias} and {domain.tld} placeholders in the capabilities.5c55a7fdb7bb URI template with a valid Paymail handle.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/payments/0070.md",
+   "sha256": "12103ae7d56975ea62f03a7cde407898335fd0ee40c1004785750955fb8bd49b",
+   "section": "Specification / Client Request",
+   "lines": [
+    45,
+    45
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "def https_post_availability()",
+    "lines": [
+     188,
+     191
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "HTTPS execution is a typed unavailable port; no template substitution or handle validation is wired to BeefRequest.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/pay_identifiers.bend",
+    "symbol": "def paymail_ok(+paymail",
+    "lines": [
+     1105,
+     1109
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic paymail handle validation exists for BRC-235 profiles (paymail_ok: lowercase handle@domain split checks), but it is not called by any BRC-70 path.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Reachability for BRC-70 template substitution: none found."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "'Valid Paymail handle' grammar is defined by paymail BRCs, not restated in BRC-70."
+  ],
+  "host_responsibilities": [
+   "Client host must expand the template with a validated handle and POST to the result; Bend validates only supplied records."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a template still containing literal {alias}@{domain.tld}, or an invalid handle, produces no Bend-visible error because substitution/handle checks live in no BRC-70 code path (generic paymail_ok is uncalled here).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Record validation exists nearby and generic handle validation exists in pay_identifiers, but the client-side substitution duty itself is wholly host-side with no adapter wiring it, hence partial (consistent with BRC-0028-R002).",
+  "confidence": "HIGH",
+  "risk": "Low-medium: unexpanded templates fail at HTTP layer in practice; no Bend false-accept of funds.",
+  "recommended_verification": [
+   "Host contract must state template expansion + paymail_ok handle gate before POST; composition fixture if an adapter is added."
+  ],
+  "related_brcs": [
+   28,
+   235
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.66"
+  ]
+ },
+ {
+  "brc": 70,
+  "requirement_id": "BRC-0070-R004",
+  "requirement": "The client must perform a POST HTTP request with body {beef, metadata{sender, pubkey, signature, note?}, reference}, where beef is BEEF transaction hex.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/payments/0070.md",
+   "sha256": "12103ae7d56975ea62f03a7cde407898335fd0ee40c1004785750955fb8bd49b",
+   "section": "Specification / Client Request",
+   "lines": [
+    45,
+    58
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "def beef_request_decision(+r",
+    "lines": [
+     585,
+     588
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "beef_request_decision gates: beef_parses (hex + checked BEEF), metadata_decision (sender nonempty, identity-key pubkey shape, signature nonempty; note ignored), reference nonempty (378-381).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. JSON encoding and HTTP POST are host duties; note field and signature authenticity checked only as presence (R006)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/dpp/contract_fixtures.jsonl",
+    "symbol": "beef-ok",
+    "lines": [
+     19,
+     21
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained lanes: beef-ok accepted, beef-bad-version and beef-truncated rejected:beef via dpp_contract_runner (209-214).",
+    "limitations": "Not executed this audit; contract-runner only, no HTTP."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "JSON field order/encoding beyond the shown body is host serialization."
+  ],
+  "host_responsibilities": [
+   "Client host must serialize the exact JSON body and POST it; server host must parse JSON into BeefRequest before calling the decision."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a JSON body missing 'reference' or with non-hex beef is rejected only if the host faithfully constructs BeefRequest and calls beef_request_decision — no Bend code parses the wire JSON, so the MUST is discharged at record level only.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The submission record and its shape gates mirror the specified body (minus JSON/HTTP), with retained positive/negative lanes; transport and note handling are absent, hence partial.",
+  "confidence": "HIGH",
+  "risk": "Medium: hosts may skip the decision entirely; Bend cannot enforce the POST.",
+  "recommended_verification": [
+   "Adapter fixture: raw JSON body -> BeefRequest -> decision, including missing-reference and bad-version negatives."
+  ],
+  "related_brcs": [
+   28,
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.66"
+  ]
+ },
+ {
+  "brc": 70,
+  "requirement_id": "BRC-0070-R005",
+  "requirement": "BEEF transaction hex is a string encoding of the binary format detailed in BRC-62.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/payments/0070.md",
+   "sha256": "12103ae7d56975ea62f03a7cde407898335fd0ee40c1004785750955fb8bd49b",
+   "section": "Specification / Client Request",
+   "lines": [
+    60,
+    60
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "def beef_parses.go2(",
+    "lines": [
+     340,
+     345
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "beef_parses hex-decodes (Common.hex_decode via hex_bytes 330-331) then requires BeefWire.deserialize_checked acceptance of the whole payload, enforcing BRC-62 V1 version bytes 01 00 be ef exactly once with trailing bytes rejected (module header 29-32).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Decision path is V1-only; BEEF V2/Atomic forms are different BRCs and would be rejected:beef here."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC-70 does not version-pin BEEF; V1 reading follows BRC-62 as cited and the retained beef-ok lane."
+  ],
+  "host_responsibilities": [
+   "Senders must hex-encode the exact BRC-62 binary; receivers must not base64-decode (wire is hex string)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical interop edge: a counterparty sending a newer BEEF encoding (V2/Atomic) as the 'beef' hex is rejected by the V1-only decision (340-345); no version negotiation exists in BRC-70 text to resolve which is correct, hence PARTIAL not VIOLATED.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Hex-string-to-checked-binary decoding is genuinely enforced for BRC-62 V1 payloads, but only in the unreachable decision helper and with no version flexibility, so the definition is partially carried.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: version skew rejects valid newer BEEF; fail-closed.",
+  "recommended_verification": [
+   "State V1-only scope in capability text; if V2 support is desired, route through BeefWire V2 checked parse with fixtures."
+  ],
+  "related_brcs": [
+   62,
+   95
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.66"
+  ]
+ },
+ {
+  "brc": 70,
+  "requirement_id": "BRC-0070-R006",
+  "requirement": "The metadata signature is the sender's signature of the txid (\"signature_of_txid\"), bound to the sender and pubkey in the metadata.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/payments/0070.md",
+   "sha256": "12103ae7d56975ea62f03a7cde407898335fd0ee40c1004785750955fb8bd49b",
+   "section": "Specification / Client Request",
+   "lines": [
+    51,
+    54
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "def metadata_decision.pubkey(",
+    "lines": [
+     364,
+     369
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "metadata_decision checks pubkey shape (is_identity_key_hex) then signature only via string_nonempty(signature); any nonempty string passes (sender nonempty at 441-446/503-506).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "def verify_dpp_remittance_signature(+sender",
+    "lines": [
+     642,
+     644
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Standalone verify_dpp_remittance_signature does real ECDSA (635-640) but over SHA256(sender|reference||caller-payload) — an invented preimage, not signature-of-txid — and is called by no decision path (only payments_swaps_real_runner).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Even if called, payload/pubkey are caller-supplied, so txid/sender binding is not established."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC-70 labels the field signature_of_txid but pins no encoding/preimage; BRC-28 context supplies the intended binding."
+  ],
+  "host_responsibilities": [
+   "Server host must verify the signature over the submitted transaction's txid under metadata.pubkey bound to metadata.sender before trusting attribution; never accept nonempty-string as a signature."
+  ],
+  "counterexample": {
+   "description": "Static contradiction (inspected decision path): BeefRequest with parsable BEEF, valid pubkey hex, nonempty sender/reference and signature string 'x' returns accepted via metadata_decision (364-369) + beef_request_decision (585-588) with no signature verification; a server trusting this decision alone accepts forged sender attribution. PARTIAL not VIOLATED because no shipped server/product surface trusts this helper (dpp.bend unreachable from library/cli/adapters/wallets).",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Field presence/shape is checked and a real ECDSA verifier exists nearby, but the production decision path authenticates nothing and the standalone verifier's preimage is not signature-of-txid, so the binding duty is only partially discharged (consistent with BRC-0028-R003).",
+  "confidence": "HIGH",
+  "risk": "High if a host wires beef_request_decision as its server gate (forged attribution); low in-tree because unreachable.",
+  "recommended_verification": [
+   "Compose decision with a txid-bound signature check (pin encoding) or rename decision to shape-only; add forged-signature negative fixture through the composed path."
+  ],
+  "related_brcs": [
+   28
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.66"
+  ]
+ },
+ {
+  "brc": 70,
+  "requirement_id": "BRC-0070-R007",
+  "requirement": "The server must validate the transaction and respond with the accepted transaction ID and an optional human-readable note.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/payments/0070.md",
+   "sha256": "12103ae7d56975ea62f03a7cde407898335fd0ee40c1004785750955fb8bd49b",
+   "section": "Specification / Server Response",
+   "lines": [
+    64,
+    71
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "def beef_request_decision(+r",
+    "lines": [
+     585,
+     588
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Decision path validates only BEEF syntax (deserialize_checked) + metadata shape + reference presence; it computes no txid, runs no SPV/script/graph check, and ignores note.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "def verify_dpp_beef_spv(+beef_bytes",
+    "lines": [
+     656,
+     657
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Standalone verify_dpp_beef_spv delegates to SpvPackage.verify_beef_spv (651-654) but is never called by beef_request_decision (only payments_swaps_real_runner calls it).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Header still says BEEF SPV is not performed (51-52) — stale vs helper existence; composition is the gap."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "def rawtx_response_decision(+r",
+    "lines": [
+     493,
+     496
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Response validator (reused shape RawtxResponse{txid,note}) checks only 64-char lowercase-hex txid form (txid_len 347-348); txid is never bound to the submitted BEEF's subject.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "'Validate the transaction' is not procedurally defined in BRC-70 (no SPV/script/txid procedure spelled out); BRC-62/95/96 supply the plausible meaning."
+  ],
+  "host_responsibilities": [
+   "Server host must SPV/script-validate, derive the accepted txid from the submitted BEEF subject, and only then respond {txid,note?}; hosts must supply trusted headers/anchors for SPV."
+  ],
+  "counterexample": {
+   "description": "Static contradiction (inspected shapes): a syntactically valid BEEF V1 whose transaction fails SPV/script (or is not the txid later returned) is 'accepted' by beef_request_decision, and a RawtxResponse naming any well-formed 64-hex txid passes rawtx_response_decision — accepted therefore does not mean validated or bound. PARTIAL not VIOLATED because no shipped Paymail server trusts these helpers (unreachable, transport absent).",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The MUST's server duty is discharged in Bend only at syntax+shape level; the SPV verifier and txid binding exist as disconnected pieces, so a host composing them could satisfy the SHOULD-level intent but the decision path as-is must never be read as 'server validated' (consistent with BRC-0028-R004 and the 0070 spot-check, independently re-verified here).",
+  "confidence": "HIGH",
+  "risk": "High if wired as-is (false acceptance of invalid/unbound BEEF); low in-tree (no server).",
+  "recommended_verification": [
+   "Compose beef_request_decision with verify_dpp_beef_spv + subject-txid derivation/binding, or rename to beef_syntax_decision; fixtures: valid SPV pass, bad-proof fail, wrong-txid response fail."
+  ],
+  "related_brcs": [
+   28,
+   62,
+   95
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.66"
+  ]
+ },
+ {
+  "brc": 70,
+  "requirement_id": "BRC-0070-R008",
+  "requirement": "BRC-70 is external to the current ts-sdk/wallet-toolbox BRC-100 wallet implementation; current SDK/toolbox payment flows should not be expected to expose this capability unless a Paymail integration is added explicitly.",
+  "normative_strength": "SHOULD_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/payments/0070.md",
+   "sha256": "12103ae7d56975ea62f03a7cde407898335fd0ee40c1004785750955fb8bd49b",
+   "section": "Specification / Status Note",
+   "lines": [
+    29,
+    29
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/dpp.bend",
+    "symbol": "def https_post_availability()",
+    "lines": [
+     190,
+     191
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Transport ports are honestly typed unavailable and dpp.bend is outside library/cli/consumer graphs; targeted search found no Paymail/.well-known client or server in adapters/ or either wallet surface at pinned HEADs, i.e. no explicit Paymail integration was added and none is claimed.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Absence-by-search evidence; capability-evidence clause 70 is worded delivered-bounded for record checks with adapter assumptions (11339-11348), not as a Paymail deployment."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Downstream SDK/toolbox users must not expect BRC-70 from BRC-100 flows; a Paymail integration is a separate explicit adapter."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a future host could expose the dpp record helper as 'Paymail Receive BEEF' without transport/SPV composition (R006/R007); no such surface exists at pinned HEADs, so this is prospective.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Current surfaces indeed do not expose BRC-70 as a payment capability and the in-tree helper is scoped (unavailable ports, header disclaimers at dpp.bend 40-52), matching the status note's SHOULD_NOT expectation.",
+  "confidence": "MEDIUM",
+  "risk": "Low in-tree; medium prospective if helper is mislabeled as a Paymail integration.",
+  "recommended_verification": [
+   "Keep status-note scoping in any capability text; require transport+SPV composition (R007) before labeling any surface BRC-70."
+  ],
+  "related_brcs": [
+   28,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.66"
+  ]
+ }
+]

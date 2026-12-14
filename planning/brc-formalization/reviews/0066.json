@@ -1,0 +1,824 @@
+[
+ {
+  "brc": 66,
+  "requirement_id": "BRC-0066-R001",
+  "requirement": "BRC-66 is historical: current relinquishment is BRC-100 relinquishOutput({basket, output}) and relinquishCertificate({type, serialNumber, certifier}); legacy txid/vout request shapes and BRC-56 extension framing are deprecated for new implementations.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0066.md",
+   "sha256": "a399194fea981ad604670391406b35e60237c55a72727143983595d8d3618dbc",
+   "section": "Status Note",
+   "lines": [
+    13,
+    15
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "type RelinquishOutputArgs is Data:",
+    "lines": [
+     289,
+     293
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Successor types are RelinquishOutputArgs{basket, output} and RelinquishCertificateArgs{certType, serialNumber, certifier} (394-398), i.e. BRC-100 names/shapes, not legacy txid+vout fields.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/baskets.bend",
+    "symbol": "type BasketRemovalRequest is Data:",
+    "lines": [
+     93,
+     104
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Legacy selectors still exist as unreachable-by-library types (BasketRemovalRequest{txid,vout,basket}; CertificateDeletionRequest{certifier,serial_number,certificate_type}) with result types BasketRemovalResult/CertificateDeletionResult.",
+    "limitations": "baskets.bend is not imported by library.bend (checked imports); only conformance runner reaches it, matching deprecation."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "Assessment reads BRC-66 through its own status note: successor behavior counts, legacy wire deprecation is expected."
+  ],
+  "host_responsibilities": [
+   "Applications must use BRC-100 method/argument shapes over a current substrate (wire100/extension/C/JS); hosts must not resurrect legacy framing for new flows."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a legacy-shaped {txid, vout, basket} request sent to the BRC-100 engine has no decode path (wire100 expects RelinquishOutputArgs{basket,output}), so deprecation is enforced by shape absence rather than an explicit legacy rejection message.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The successor migration is real on every shipped surface, but legacy types remain in-tree unreachable and no explicit deprecated-shape error exists, so compliance with the deprecation note is partial (behavioral, not signaled).",
+  "confidence": "HIGH",
+  "risk": "Low-medium: dual-shape confusion at host edges could misroute requests; shapes are disjoint enough to fail closed.",
+  "recommended_verification": [
+   "Optionally add explicit legacy-shape rejection at substrate boundaries; keep baskets.bend scoped as historical fixtures only."
+  ],
+  "related_brcs": [
+   46,
+   56,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.62"
+  ]
+ },
+ {
+  "brc": 66,
+  "requirement_id": "BRC-0066-R002",
+  "requirement": "An Output Basket Removal Request contains txid (transaction ID of the output), vout (output index), and basket (name of the basket to remove it from).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0066.md",
+   "sha256": "a399194fea981ad604670391406b35e60237c55a72727143983595d8d3618dbc",
+   "section": "Specification / Output Basket Removal Request",
+   "lines": [
+    21,
+    31
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/baskets.bend",
+    "symbol": "def removal_request(+txid",
+    "lines": [
+     269,
+     270
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Legacy validator removal_request requires hash32_ok(txid) and tracked_name(basket) (normalized, balance-prefix rules) and builds BasketRemovalRequest{txid, vout, basket}.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. vout is an unchecked U32 and the module is not library-reachable (R001)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def validate_relinquish_output_args(",
+    "lines": [
+     2596,
+     2599
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Successor validator requires basket_in(basket) && outpoint_in(output) where output is the display outpoint string txid.vout (parsed at 4772-4773).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "Legacy txid byte-order (display vs internal) is not stated in BRC-66; successor parse_display_outpoint reverses hex to internal order."
+  ],
+  "host_responsibilities": [
+   "Hosts must translate legacy {txid,vout} to successor output string if they still accept legacy callers."
+  ],
+  "counterexample": {
+   "description": "Hypothetical seam: a legacy caller passing display-order txid bytes to baskets.bend removal_request validates (hash32 only) while the successor expects display hex reversed at execution — byte-order translation is host duty with no shared fixture pinning both tracks.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Both generations of selector validation exist with correct widths/names, but they are disconnected tracks with different outpoint encodings and only the successor is production-reachable, so the legacy request contract is partially carried.",
+  "confidence": "HIGH",
+  "risk": "Medium-low: txid byte-order mistakes would target the wrong outpoint; successor path is self-consistent.",
+  "recommended_verification": [
+   "Add a cross-track fixture: legacy request -> successor output string -> relinquished outpoint equality."
+  ],
+  "related_brcs": [
+   46,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.62"
+  ]
+ },
+ {
+  "brc": 66,
+  "requirement_id": "BRC-0066-R003",
+  "requirement": "The wallet authenticates/validates the basket-removal request and removes the requested output from the specified basket if it exists; if the output does not exist or the user denies permission, the wallet responds with an error.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0066.md",
+   "sha256": "a399194fea981ad604670391406b35e60237c55a72727143983595d8d3618dbc",
+   "section": "Specification / Output Basket Removal Request",
+   "lines": [
+    31,
+    31
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/actions100.bend",
+    "symbol": "def relinquish_output(+state",
+    "lines": [
+     1284,
+     1287
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "relinquish_output scans tracked outputs for exact outpoint AND basket match (1268-1275) and sets their basket to None (1261-1264) without spending; no match yields Fail{InvalidTransition{}} (1277-1282).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def exec_relinquish_output.res(",
+    "lines": [
+     4775,
+     4792
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Engine execution maps success to RespRelinquishOutput{relinquished:true} and any failure to ERR_OUTPUT_NOT_FOUND; permission denial is gated before execution by the host-supplied WalletDecision (execute_engine_with_host.gate 5002-5009 -> ERR_PERMISSION_DENIED).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Permission authenticity is a host decision input; Bend enforces respect-seek/decision binding given it."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "async relinquishOutput({",
+    "lines": [
+     2274,
+     2294
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet requires approval, restricts relinquish to the importing origin's tracked indices, calls Bend wallet core, re-approves, then CAS-commits the new state; internal baskets default/change/internal-vault are refused up front.",
+    "limitations": "Wallet-repo inspection at 992d7e1; importing-origin and internal-basket restrictions are stricter than BRC-66/BRC-100 text (see counterexample)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "BRC-66 says 'user denies permission'; shipped wallets additionally require the importing origin (JS/native) — a successor-profile restriction, not in BRC-66 text."
+  ],
+  "host_responsibilities": [
+   "Host authenticates originator, obtains user approval bound to the exact basket/output, persists returned state atomically (CAS) only after successful transition."
+  ],
+  "counterexample": {
+   "description": "Static divergence (inspected): JS wallet relinquishOutput rejects basket 'default'/'change'/'internal-vault' and any output not imported by the requesting origin (wallet_runtime 2277-2288) even when the output exists in that basket and the user would approve; Bend core would clear it. Recorded PARTIAL (fail-closed, successor-profile), not VIOLATED, because BRC-66's own status note redirects to BRC-100 and no false removal occurs.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Core validate->find->clear-basket->commit and not-found/denied errors are genuinely implemented end-to-end in Bend+consumer+JS+native, but shipped wallets add importing-origin/internal-basket restrictions beyond the historical text, so satisfaction is partial against BRC-66 as written.",
+  "confidence": "HIGH",
+  "risk": "Medium: users cannot relinquish internal/default-basket outputs via shipped wallets despite BRC-66 allowing any named basket; fail-closed, no funds risk (basket-only change).",
+  "recommended_verification": [
+   "Document importing-origin/internal-basket restrictions as the BRC-100 profile in wallet docs; add fixture: default-basket relinquish expectation explicitly pinned (refuse) so divergence is stated, not accidental."
+  ],
+  "related_brcs": [
+   46,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.62"
+  ]
+ },
+ {
+  "brc": 66,
+  "requirement_id": "BRC-0066-R004",
+  "requirement": "If basket removal was successful, the Output Basket Removal Response contains a success message; otherwise an error message is included.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0066.md",
+   "sha256": "a399194fea981ad604670391406b35e60237c55a72727143983595d8d3618dbc",
+   "section": "Specification / Output Basket Removal Response",
+   "lines": [
+    33,
+    35
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def relinquish_output_result_ok(",
+    "lines": [
+     3436,
+     3439
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Successor result validator requires literal relinquished=true; false is scheme-invalid (validate_response), and errors travel as RespError (R005).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Legacy BasketRemovalResult{removed} exists in baskets.bend (272-273) unreachable by library."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/interface100/fixtures.jsonl",
+    "symbol": "outputs-response-relinquish-valid",
+    "lines": [
+     33,
+     34
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained lanes pin valid relinquished:true response ok and relinquished:false fail:Invalid.",
+    "limitations": "Not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "'Success message' content is unspecified in BRC-66; successor {relinquished:true} is the pinned interpretation."
+  ],
+  "host_responsibilities": [
+   "Hosts must surface RespError distinctly from success; never synthesize success on failure."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host returning relinquished:false as a soft negative is rejected as invalid by Bend validators (3436-3439), which is fail-closed but stricter than a generic success/error dichotomy.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Success/error dichotomy is implemented in successor form (true-or-error, false invalid); the legacy response type is disconnected, hence partial against the historical text.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Retain engine-brc46-relinquish-output-clears-basket and missing-error lanes."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.62"
+  ]
+ },
+ {
+  "brc": 66,
+  "requirement_id": "BRC-0066-R005",
+  "requirement": "On any basket-removal failure the wallet responds with a JSON error {status: \"error\" always, code (machine-readable), description (human-readable)} (example ERR_PERMISSION_DENIED).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0066.md",
+   "sha256": "a399194fea981ad604670391406b35e60237c55a72727143983595d8d3618dbc",
+   "section": "Specification / Output Basket Removal Error",
+   "lines": [
+    37,
+    55
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "type WalletError is Data:",
+    "lines": [
+     435,
+     436
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Uniform WalletError{status, code, description, context}; engine_err (3647-3648) always stamps status \"error\" with normalized code/description.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def engine_err(+st",
+    "lines": [
+     3647,
+     3648
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "engine_err is the single constructor for engine errors in this path (ERR_OUTPUT_NOT_FOUND 4780, ERR_PERMISSION_DENIED 5009, ERR_INVALID_ARGS 5026).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. JS/native surfaces remap to WalletError status-strings/numeric codes (wallet_runtime 304-310), not the JSON triple."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "JSON serialization of WalletError is host/substrate duty (Bend type is the contract); JS extension maps errors to failure(code) forms."
+  ],
+  "counterexample": {
+   "description": "Static surface split (inspected): Bend engine errors carry the exact {status:error,code,description} triple, but the JS wallet throws WalletError whose status field is the code string (e.g. 'permission-denied') with message 'status: detail' (wallet_runtime.mjs 304-310), so an application consuming the JS surface does not see status==\"error\". Fail-closed either way, hence PARTIAL.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The error triple is exactly implemented at the Bend engine contract level, but shipped JS/native surfaces translate it, so end-to-end JSON-form compliance depends on the host substrate — partial.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: error consumers keying on status==\"error\" break on JS surface; no wrong-state risk.",
+  "recommended_verification": [
+   "Publish per-surface error mapping table (Bend triple -> JS WalletError/native numeric) at the extension boundary."
+  ],
+  "related_brcs": [
+   56,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.62"
+  ]
+ },
+ {
+  "brc": 66,
+  "requirement_id": "BRC-0066-R006",
+  "requirement": "A Certificate Deletion Request contains certifier, serialNumber, and certificateType identifying the certificate to delete.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0066.md",
+   "sha256": "a399194fea981ad604670391406b35e60237c55a72727143983595d8d3618dbc",
+   "section": "Specification / Certificate Deletion Request",
+   "lines": [
+    57,
+    67
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/baskets.bend",
+    "symbol": "def deletion_request(+certifier",
+    "lines": [
+     322,
+     327
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Legacy deletion_request requires certifier exactly 33 bytes with 02/03 prefix and bytes_ok (shape only, no curve check), serial and type exactly hash32 (32 bytes).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Legacy track unreachable by library (R001)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def validate_relinquish_certificate_args(",
+    "lines": [
+     3154,
+     3157
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Successor validator requires base64_in(certType,1..128) && base64_in(serialNumber,32,32) && pubkey_in(certifier).",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Field name is certType (BRC-100), not certificateType (BRC-66)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "BRC-66 does not state encodings (hex/base64/bytes) for the three fields; both tracks pin their own."
+  ],
+  "host_responsibilities": [
+   "Hosts must supply canonical successor encodings (base64 type/serial, 33-byte certifier key)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical seam: a BRC-66-shaped {certificateType, serialNumber, certifier} JSON request has no BRC-100 decode (field is certType), and legacy certifier shape-only check accepts an off-curve 02-prefixed blob that successor pubkey_in may reject — tracks diverge at edges.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Selector fields and widths are validated in both generations, but field naming/encoding changed with the successor and the legacy track is historical-only, so the pinned BRC-66 request is partially carried.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: off-curve certifier shapes fail closed downstream (no certificate matches).",
+  "recommended_verification": [
+   "Cross-track fixture for certificate selector translation (legacy bytes -> successor base64/pubkey)."
+  ],
+  "related_brcs": [
+   52,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.62"
+  ]
+ },
+ {
+  "brc": 66,
+  "requirement_id": "BRC-0066-R007",
+  "requirement": "The wallet validates the certificate-deletion request and deletes the specified certificate if it exists; if the certificate does not exist or the user denies permission, the wallet responds with an error.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0066.md",
+   "sha256": "a399194fea981ad604670391406b35e60237c55a72727143983595d8d3618dbc",
+   "section": "Specification / Certificate Deletion Request",
+   "lines": [
+    67,
+    67
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def dispatch_host_reply(req",
+    "lines": [
+     4868,
+     4879
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend engine validates args (R006) and response shape (response_matches_request 4843, result_ok literal-true 3466-3469) but relinquishCertificate falls through to dispatch_host_reply: no host reply -> RespUnsupported; deletion itself is never executed in Bend.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry. Unlike relinquishOutput (4967-4968), there is no exec_relinquish_certificate in the pure engine."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "../bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+    "symbol": "async relinquishCertificate(input, origin)",
+    "lines": [
+     234,
+     246
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet approves, filters out rows matching (type, serialNumber, certifier), throws 'certificate does not exist' when nothing matched, else persists via update and returns {relinquished:true}.",
+    "limitations": "Wallet-repo inspection at 992d7e1; native wallet has no relinquishCertificate method (native_wallet_method list checked)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Certificate custody lives in JS wallet certificate store; native wallet exposes no relinquishCertificate path at 992d7e1."
+  ],
+  "host_responsibilities": [
+   "Host must authenticate/approve, prove existence in its certificate store, delete atomically, and never report success for a host reply Bend merely shape-checks."
+  ],
+  "counterexample": {
+   "description": "Hypothetical/host-trust gap: a Bend host reply RespRelinquishCertificate{true} is accepted on shape alone (4868-4879) with no Bend deletion, so a buggy/malicious host could claim deletion while retaining the certificate; JS wallet path does delete (234-246), hence PARTIAL not VIOLATED.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Validation, approval, existence-error and actual deletion are implemented in the JS wallet, but the Bend engine is host-reply-only for certificates (contrast output relinquish) and the native wallet lacks the method, so the wallet duty is only partially discharged in Bend/native surfaces.",
+  "confidence": "HIGH",
+  "risk": "Medium: false deletion claims by a host intermediary would strand 'deleted' certificates; JS path is honest.",
+  "recommended_verification": [
+   "Add Bend-side certificate deletion transition over a custody record type, or explicitly scope engine claim to shape-validation for this method; add native relinquishCertificate or document absence."
+  ],
+  "related_brcs": [
+   52,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.62"
+  ]
+ },
+ {
+  "brc": 66,
+  "requirement_id": "BRC-0066-R008",
+  "requirement": "If certificate deletion was successful, the Certificate Deletion Response contains a success message; otherwise an error message is included.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0066.md",
+   "sha256": "a399194fea981ad604670391406b35e60237c55a72727143983595d8d3618dbc",
+   "section": "Specification / Certificate Deletion Response",
+   "lines": [
+    69,
+    71
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def relinquish_certificate_result_ok(",
+    "lines": [
+     3466,
+     3469
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Successor result requires literal relinquished=true; false is scheme-invalid.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/interface100/fixtures.jsonl",
+    "symbol": "certificates-response-relinquish-valid",
+    "lines": [
+     81,
+     81
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained lane pins RespRelinquishCertificate{relinquished:true} ok.",
+    "limitations": "Not executed this audit; no false-result lane for certificates found (outputs group has one)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must not synthesize success replies; JS wallet returns {relinquished:true} only after store update (certificate_runtime 245)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: same false-as-invalid strictness as R004; no certificate false-result fixture lane was found, so that edge is code-inspected only.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Success/error dichotomy implemented in successor form on Bend-validation and JS-wallet paths; legacy CertificateDeletionResult{deleted} (baskets.bend 329-330) disconnected.",
+  "confidence": "MEDIUM",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Add certificates-response-relinquish-false lane mirroring outputs group."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.62"
+  ]
+ },
+ {
+  "brc": 66,
+  "requirement_id": "BRC-0066-R009",
+  "requirement": "On any certificate-deletion failure the wallet responds with a JSON error {status: \"error\" always, code, description} (example ERR_CERTIFICATE_NOT_FOUND).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0066.md",
+   "sha256": "a399194fea981ad604670391406b35e60237c55a72727143983595d8d3618dbc",
+   "section": "Specification / Certificate Deletion Error",
+   "lines": [
+    73,
+    91
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def engine_err(+st",
+    "lines": [
+     3647,
+     3648
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend engine errors use WalletError{status:\"error\",code,description} (R005 evidence); but certificate relinquish failures in Bend surface as RespUnsupported or ERR_HOST_RESPONSE, not a certificate-not-found code.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "../bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+    "symbol": "async relinquishCertificate(input, origin)",
+    "lines": [
+     238,
+     244
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet not-found raises WalletError('invalid-transition','certificate does not exist') — status is the code string, not \"error\", and code is not ERR_CERTIFICATE_NOT_FOUND.",
+    "limitations": "Wallet-repo inspection at 992d7e1."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must translate wallet errors to the substrate error form applications expect."
+  ],
+  "counterexample": {
+   "description": "Static surface split (inspected): no shipped surface emits ERR_CERTIFICATE_NOT_FOUND — Bend emits unsupported/host-response errors and JS emits invalid-transition — while the BRC-66 example pins that code name; fail-closed, hence PARTIAL not VIOLATED.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Error reporting exists and is fail-closed everywhere, but the pinned example code and JSON status form are only realized inside the Bend engine type, which the certificate path does not use for not-found outcomes.",
+  "confidence": "HIGH",
+  "risk": "Low: applications string-matching ERR_CERTIFICATE_NOT_FOUND will miss; state remains safe (no deletion claimed).",
+  "recommended_verification": [
+   "Either emit ERR_CERTIFICATE_NOT_FOUND at JS/Bend certificate boundary or document successor code mapping."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.62"
+  ]
+ },
+ {
+  "brc": 66,
+  "requirement_id": "BRC-0066-R010",
+  "requirement": "Implementations extend the BRC-56 messaging implementation with basket-removal/certificate-deletion handling: the wallet handles incoming requests, validates them and performs the operations; the application handles responses and errors accordingly.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0066.md",
+   "sha256": "a399194fea981ad604670391406b35e60237c55a72727143983595d8d3618dbc",
+   "section": "Specification / Implementations",
+   "lines": [
+    93,
+    95
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/wire100.bend",
+    "symbol": "ReqRelinquishOutput",
+    "lines": [
+     21,
+     34
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-100 binary wire carries ReqRelinquishOutput/ReqRelinquishCertificate and RespRelinquishOutput/RespRelinquishCertificate (21-67), decoded by method at 271/284 — the current substrate replacing BRC-56 extension framing.",
+    "limitations": "Source inspection only this audit at pinned revision; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "../bendbsv-wallet/extension/brc100.mjs",
+    "symbol": "case 'relinquishOutput':",
+    "lines": [
+     467,
+     480
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "Browser extension dispatch handles relinquishOutput (exact two-arg check, basket check, error remapping) and relinquishCertificate (465-466) over BRC-100.",
+    "limitations": "Wallet-repo inspection at 992d7e1."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "BRC-56 messaging itself is historical (see BRC-56 status note); assessed as successor-substrate handling per R001."
+  ],
+  "host_responsibilities": [
+   "Application hosts must use BRC-100 calls and handle {relinquished:true}/error outcomes per surface mapping (R005/R009)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an application speaking raw BRC-56 extension messages to the extension/native surfaces receives unsupported/method errors rather than BRC-66 handling — intended by deprecation, recorded as partial against the literal 'extend BRC-56' wording.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "End-to-end handling (wire -> engine/JS wallet -> responses/errors) exists on successor substrates in Bend, consumer, JS wallet/extension and native (output only), but the literal BRC-56-extension duty is superseded by the BRC-66 status note itself.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-low: legacy-only applications need migration; new implementations are correctly steered to BRC-100.",
+  "recommended_verification": [
+   "Keep BRC-56 framing explicitly out of new surface docs; migration note for legacy callers."
+  ],
+  "related_brcs": [
+   56,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.62"
+  ]
+ }
+]
