@@ -41,7 +41,7 @@ const u64 = (n) => ({ $: 'U64', lo: n >>> 0, hi: Math.floor(n / 4294967296) })
 const P = (k) => hexToBytes(pins[k])
 
 const lib = (await import(pathToFileURL(resolve(artifact)))).default
-const parseScript = lib['binary:parse_script']
+const parseScript = lib['parse_script'] || lib['binary:parse_script']
 const evaluateScript = lib['evaluate_script']
 
 const mkCtx = (script, overrides) => {

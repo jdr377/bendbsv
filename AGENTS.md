@@ -171,7 +171,7 @@ Limits protect the host from swap thrash. Use the defaults of
   ```bash
   export PATH="$HOME/.elan/bin:$HOME/.bend/bin:$PATH"
   ```
-- **Bend 2.0.40** (`~/.bend/bin/bend`) is the pinned compiler and proof checker.
+- **Bend 2.0.41** (`~/.bend/bin/bend`) is the pinned compiler and proof checker.
 - **Lean 4.34.0** (`leanprover/lean4:v4.34.0` via elan at `~/.elan/bin`) is
   required for `--verdict`. Set `ELAN_NO_OVERRIDE_NOTICE=1` to silence directory
   override notices.

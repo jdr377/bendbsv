@@ -61,7 +61,7 @@ async function runLibrarySmoke(libPath) {
       throw new Error(`library.mjs capability(${code}) expected BRC-${expectedBrc}, got ${JSON.stringify(cap)}`);
     }
   }
-  const authState = lib['pkgs/protocols/auth_real:empty_state']();
+  const authState = (lib.example_auth_real_state || lib['pkgs/protocols/auth_real:empty_state'])();
   if (!authState || authState.$ !== 'AuthState') {
     throw new Error(`library.mjs AuthReal.empty_state() unexpected: ${JSON.stringify(authState)}`);
   }
@@ -72,7 +72,14 @@ async function runLibrarySmoke(libPath) {
   // BIP-39 / BRC-75 vector 1 ("abandon ... about", passphrase "TREZOR") via shipped library.mjs
   const vec1Words = [...Array(11).fill('abandon'), 'about'];
   const trezorBytes = Array.from(Buffer.from('TREZOR', 'utf8'));
-  const seedRes = lib['pkgs/crypto/hd:seed_from_mnemonic_nfkd'](bytesToList(vec1Words), bytesToList(trezorBytes));
+  const hdSeedFromMnemonic = lib.hd_seed_from_mnemonic_nfkd || lib['pkgs/crypto/hd:seed_from_mnemonic_nfkd'];
+  const hdMaster = lib.hd_master || lib['pkgs/crypto/hd:master'];
+  const hdDerivePath = lib.hd_derive_path || lib['pkgs/crypto/hd:derive_path'];
+  const hdEncodeBase58 = lib.hd_encode_base58check || lib['pkgs/crypto/hd:encode_base58check'];
+  const hdNeuter = lib.hd_neuter || lib['pkgs/crypto/hd:neuter'];
+  const hdDeriveChild = lib.hd_derive_child || lib['pkgs/crypto/hd:derive_child'];
+  const txDeserialize = lib.tx_deserialize_checked || lib['pkgs/transactions/tx_bytes:deserialize_checked'];
+  const seedRes = hdSeedFromMnemonic(bytesToList(vec1Words), bytesToList(trezorBytes));
   if (!seedRes || seedRes.$ !== 'Done') {
     throw new Error(`library.mjs HD.seed_from_mnemonic_nfkd failed: ${JSON.stringify(seedRes)}`);
   }
@@ -82,26 +89,26 @@ async function runLibrarySmoke(libPath) {
     throw new Error(`library.mjs BIP-39 seed mismatch: ${seedHex} !== ${expectedSeed}`);
   }
   // BIP-39 bad-checksum negative control
-  const badMnemonic = lib['pkgs/crypto/hd:seed_from_mnemonic_nfkd'](bytesToList(Array(12).fill('abandon')), bytesToList([]));
+  const badMnemonic = hdSeedFromMnemonic(bytesToList(Array(12).fill('abandon')), bytesToList([]));
   if (!badMnemonic || badMnemonic.$ !== 'Fail' || badMnemonic.error?.$ !== 'ProfileError' || badMnemonic.error?.error?.$ !== 'BadChecksum') {
     throw new Error(`library.mjs BIP-39 bad-checksum negative control failed: ${JSON.stringify(badMnemonic)}`);
   }
   // BIP-32 / BRC-32 test vector 1 (m/0') + hardened-from-public negative control via shipped library.mjs
   const bip32Seed = Array.from(Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex'));
-  const mKey = lib['pkgs/crypto/hd:master'](bytesToList(bip32Seed));
+  const mKey = hdMaster(bytesToList(bip32Seed));
   if (!mKey || mKey.$ !== 'Done') throw new Error(`library.mjs HD.master failed: ${JSON.stringify(mKey)}`);
   const p0h = lib.example_hd_parse_path();
   if (!p0h || p0h.$ !== 'Done') throw new Error(`library.mjs example_hd_parse_path failed: ${JSON.stringify(p0h)}`);
-  const c0h = lib['pkgs/crypto/hd:derive_path'](mKey.value, p0h.value);
+  const c0h = hdDerivePath(mKey.value, p0h.value);
   if (!c0h || c0h.$ !== 'Done') throw new Error(`library.mjs HD.derive_path(m/0') failed: ${JSON.stringify(c0h)}`);
-  const xprv0h = lib['pkgs/crypto/hd:encode_base58check'](c0h.value);
+  const xprv0h = hdEncodeBase58(c0h.value);
   const expectedXprv0h = 'xprv9uHRZZhk6KAJC1avXpDAp4MDc3sQKNxDiPvvkX8Br5ngLNv1TxvUxt4cV1rGL5hj6KCesnDYUhd7oWgT11eZG7XnxHrnYeSvkzY7d2bhkJ7';
   if (!xprv0h || xprv0h.$ !== 'Done' || xprv0h.value !== expectedXprv0h) {
     throw new Error(`library.mjs BIP-32 m/0' xprv mismatch: ${JSON.stringify(xprv0h)}`);
   }
-  const mPub = lib['pkgs/crypto/hd:neuter'](mKey.value);
+  const mPub = hdNeuter(mKey.value);
   if (!mPub || mPub.$ !== 'Done') throw new Error(`library.mjs HD.neuter failed: ${JSON.stringify(mPub)}`);
-  const badHardened = lib['pkgs/crypto/hd:derive_child'](mPub.value, 0x80000000);
+  const badHardened = hdDeriveChild(mPub.value, 0x80000000);
   if (!badHardened || badHardened.$ !== 'Fail' || badHardened.error?.$ !== 'ProfileError' || badHardened.error?.error?.$ !== 'HardenedFromPublic') {
     throw new Error(`library.mjs BIP-32 hardened-from-public control failed: ${JSON.stringify(badHardened)}`);
   }
@@ -113,11 +120,11 @@ async function runLibrarySmoke(libPath) {
   if (!unsup || unsup.$ !== 'Unsupported' || unsup.why !== 'e2e-check') {
     throw new Error(`library.mjs unsupported() unexpected: ${JSON.stringify(unsup)}`);
   }
-  const trunc = lib['pkgs/transactions/tx_bytes:deserialize_checked'](bytesToList([0, 0, 0, 0]));
+  const trunc = txDeserialize(bytesToList([0, 0, 0, 0]));
   if (!trunc || trunc.$ !== 'Fail' || trunc.error?.$ !== 'Truncated') {
     throw new Error(`library.mjs TxBytes.deserialize_checked([0,0,0,0]) expected Fail{Truncated}, got ${JSON.stringify(trunc)}`);
   }
-  const methodCount = lib['pkgs/wallet/interface100:method_count']();
+  const methodCount = (lib.example_interface_method_count || lib['pkgs/wallet/interface100:method_count'])();
   const exportCount = Object.keys(lib).length;
   process.stderr.write(
     `LIBRARY_ESM_SMOKE ok exports=${exportCount} version=${ver} cap1001=BRC12 caps_ext=BRC103,104,161,176,32,75 auth_empty_state=ok bsv21_indexer_rejected=ok bip39_seed=ok bip32_m0h=ok hd_neg_controls=ok missing_cap=None unsupported=ok tx_truncated=Fail{Truncated} brc100_methods=${JSON.stringify(methodCount)}\n`

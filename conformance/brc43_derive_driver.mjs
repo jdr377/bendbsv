@@ -57,8 +57,9 @@ const secHexOf = (res) =>
   res.$ === 'Done' && res.value && res.value.$ === 'ChildPublic' ? bytesToHex(res.value.sec) : null
 const isNotPermitted = (res) => res.$ === 'Done' && res.value && res.value.$ === 'NotPermitted'
 
+const secretFromBytes = lib['secret_from_bytes'] || lib['scalar256:secret_from_bytes']
 const pubOfPrivBytes = (privBytes) => {
-  const r = lib['pub_from_scalars'](lib['scalar256:secret_from_bytes'](bytes(privBytes)))
+  const r = lib['pub_from_scalars'](secretFromBytes(bytes(privBytes)))
   return r.$ === 'Done' ? r.value : null
 }
 

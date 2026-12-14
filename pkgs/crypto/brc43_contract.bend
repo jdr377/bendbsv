@@ -572,3 +572,6 @@ def derive_public_key_with_target(+priv: +List<U32>, inv: Invoice43, counterpart
       derived_public_sec(derive_child(priv, inv, counterparty, Public{}))
     case True{}:
       derived_public_sec(derive_child_bytes(priv, invoice43_bytes(inv), counterparty, Private{}))
+
+def secret_from_bytes(+bs: +List<U32>) -> Maybe<Scalar.Scalar256>:
+  Scalar.secret_from_bytes(bs)

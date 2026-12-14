@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const { default: lib } = await import('../../.scratch/c-abi/library.mjs');
-const decode = lib['pkgs/transactions/tx_bytes:deserialize_checked'];
-const txid = lib['pkgs/transactions/tx_bytes:txid'];
+const decode = lib.tx_deserialize_checked || lib['pkgs/transactions/tx_bytes:deserialize_checked'];
+const txid = lib.tx_txid || lib['pkgs/transactions/tx_bytes:txid'];
 assert.equal(lib.library_version(), 2);
 
 function toList(bytes) {

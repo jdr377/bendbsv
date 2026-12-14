@@ -18,7 +18,7 @@
     "native_header": "bendbsv.h"
   },
   "toolchain_pins": {
-    "bend": "2.0.40",
+    "bend": "2.0.41",
     "clang_major": "18",
     "node_major": "22"
   },

@@ -76,7 +76,7 @@ set -eu
 work=$1
 fuel=$2
 source=$HOME/.bend/bend2/bendtt.lean
-printf '%s  %s\n' 776bfba6f08e9cbebb26fb3d43fa892b80d1d74b0a57698db4bc5d6b5db5b567 "$source" | sha256sum -c -
+printf '%s  %s\n' 3e9b678d00a754fc6f4281584e470f7c677093b03eccfc244085afdee8e020a6 "$source" | sha256sum -c -
 test "$(grep -Fxc 'def FUEL : Nat := 400000000' "$source")" = 1
 cd "$work"
 sed "s/^def FUEL : Nat := 400000000$/def FUEL : Nat := $fuel/" "$source" > bendtt.lean
@@ -160,9 +160,9 @@ exec "$@"
 [IO.File]::WriteAllText($KernelLauncher, $launcher + "`n", $Utf8)
 $bend = Invoke-KernelTool 'bend-version' @('bend', 'version')
 $lean = Invoke-KernelTool 'lean-version' @('lean', '--version')
-if ($bend.exit_code -ne 0 -or (Get-CapturedText $bend) -notmatch '\bbend 2\.0\.40\b' -or
+if ($bend.exit_code -ne 0 -or (Get-CapturedText $bend) -notmatch '\bbend 2\.0\.41\b' -or
     $lean.exit_code -ne 0 -or (Get-CapturedText $lean) -notmatch '\bversion 4\.34\.0\b') {
-  throw 'Kernel verdict requires Bend 2.0.40 and Lean 4.34.0'
+  throw 'Kernel verdict requires Bend 2.0.41 and Lean 4.34.0'
 }
 if ($Fuel -ne $manifest.stock_fuel) {
   Write-Output "Building an isolated BendTT kernel at fuel $Fuel"

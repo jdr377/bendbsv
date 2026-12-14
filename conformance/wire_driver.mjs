@@ -102,9 +102,9 @@ const verifyAtomicLinkageFixture = atomicLib['verify_atomic_linkage_fixture']
 const mergeComponents = opsLib['merge_components']
 const extractRoots = opsLib['extract_roots']
 const extractRootsLinkageFixture = opsLib['extract_roots_linkage_fixture']
-const serializeV2 = opsLib['beef_wire:serialize_v2']
+const serializeV2 = opsLib['serialize_v2'] || opsLib['beef_wire:serialize_v2']
 const recordTxid = opsLib['record_txid']
-const parseV2 = atomicLib['beef_wire:deserialize_v2_checked'] || opsLib['beef_wire:deserialize_v2_checked']
+const parseV2 = opsLib['deserialize_v2_checked'] || atomicLib['beef_wire:deserialize_v2_checked'] || opsLib['beef_wire:deserialize_v2_checked']
 
 const classifyError = (e) => {
   if (!e) return 'unknown'

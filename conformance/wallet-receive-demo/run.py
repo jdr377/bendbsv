@@ -52,8 +52,8 @@ def main():
     args = parser.parse_args()
     bend = shutil.which("bend") or Path.home() / ".bend/bin/bend"
     node = args.wsl_node.resolve() if args.wsl_node else "node"
-    if execute("bend-version", bend, "version") != "bend 2.0.40":
-        raise SystemExit("The demo requires Bend 2.0.40.")
+    if execute("bend-version", bend, "version") != "bend 2.0.41":
+        raise SystemExit("The demo requires Bend 2.0.41.")
     if not re.fullmatch(r"v22\.\d+\.\d+", execute("node-version", node, "--version")):
         raise SystemExit("The demo requires Node 22.")
 

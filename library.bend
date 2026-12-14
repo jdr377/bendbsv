@@ -254,3 +254,27 @@ def mainnet_header_chain_genesis() -> MainnetDifficulty.State:
 
 def mainnet_header_chain_extend(state: MainnetDifficulty.State, headers: +List<+List<U32>>) -> Result<&2, &2, MainnetDifficulty.DifficultyError, MainnetDifficulty.State>:
   MainnetDifficulty.extend_batch(state, headers)
+
+def tx_deserialize_checked(+bs: +List<U32>) -> Result<&2, &2, TxBytes.TxWireError, TxBytes.TransactionBytes>:
+  TxBytes.deserialize_checked(bs)
+
+def tx_txid(tx: TxBytes.TransactionBytes) -> +List<U32>:
+  TxBytes.txid(tx)
+
+def hd_seed_from_mnemonic_nfkd(+words: +List<String>, passphrase_nfkd_utf8: +List<U32>) -> Result<&2, &2, Hd.HdError, +List<U32>>:
+  Hd.seed_from_mnemonic_nfkd(words, passphrase_nfkd_utf8)
+
+def hd_master(+seed: +List<U32>) -> Result<&2, &2, Hd.HdError, HdProfile.ExtendedKey>:
+  Hd.master(seed)
+
+def hd_derive_path(parent: HdProfile.ExtendedKey, +path: HdProfile.DerivationPath) -> Result<&2, &2, Hd.HdError, HdProfile.ExtendedKey>:
+  Hd.derive_path(parent, path)
+
+def hd_encode_base58check(key: HdProfile.ExtendedKey) -> Result<&2, &2, Hd.HdError, String>:
+  Hd.encode_base58check(key)
+
+def hd_neuter(parent: HdProfile.ExtendedKey) -> Result<&2, &2, Hd.HdError, HdProfile.ExtendedKey>:
+  Hd.neuter(parent)
+
+def hd_derive_child(parent: HdProfile.ExtendedKey, index: U32) -> Result<&2, &2, Hd.HdError, HdProfile.ExtendedKey>:
+  Hd.derive_child(parent, index)

@@ -1079,3 +1079,6 @@ def evaluate.unlock(r: Result<&2, &2, EngineFailure, Control.ScriptSummary>, +lo
 def evaluate_script(+u_fuel: Nat, +l_fuel: Nat, +unlocking: +List<ScriptBin.Instruction>, +locking: +List<ScriptBin.Instruction>, +policy: Policy, +sig: Maybe<&2, SigOps.SigContext>) -> Terminal:
   +unlock_sig = active_sig(sig, policy, unlocking)
   evaluate.unlock(run_engine(u_fuel, unlocking, Control.empty_machine(), EngineContext{policy, WorkBudget{u_fuel}, unlock_sig}, unlock_sig), l_fuel, locking, policy, sig)
+
+def parse_script(+bs: +List<U32>) -> Result<&2, &2, ScriptBin.ScriptError, ScriptBin.Script>:
+  ScriptBin.parse_script(bs)
