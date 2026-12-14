@@ -1,0 +1,991 @@
+[
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R001",
+  "requirement": "All frame integers are fixed-width big-endian, and node hashes are carried in internal (chainhash) byte order, not display order.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Frame layout",
+   "lines": [
+    38,
+    39
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def u64_of_words(+w: +List<U32>) -> Result<&2, &2, McBlockFramesError, McU64>:",
+    "lines": [
+     218,
+     220
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "NodeCount (the frame's only integer) is decoded via U64.from_be_bytes (u64_of_words, used at 337); node hashes and root are carried as opaque 32-byte spans in wire order with no reversal or display-order transform.",
+    "limitations": "Internal-vs-display order is positional carriage at framing tier; semantic order binding exists only through verified-tier root recomputation over the carried bytes. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Internal order means wire bytes equal hash-output bytes without reversal, per codebase convention shared with BRC-132/119."
+  ],
+  "host_responsibilities": [
+   "Producers must emit BE NodeCount and internal-order hashes; consumers must not byte-reverse node hashes before Merkle recomputation."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a little-endian-encoded NodeCount would drive a wrong span and desynchronise the hash section, failing closed as truncated/subtree-count rather than silently misreading; no lane pins LE explicitly. Inspected BE decode agrees. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "BE decoding of the sole integer and untransformed internal-order hash carriage are correctly implemented in the pkgs parser; partial for pkgs-only reachability (module not in library.bend public graph) consistent with sibling frame audits.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Optional LE-NodeCount negative lane; execute mc143 lanes (present) in gate."
+  ],
+  "related_brcs": [
+   119,
+   132
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R002",
+  "requirement": "Frame layout: SubtreeMerkleRoot (32 bytes at offset 0), NodeCount N (uint64 BE at offset 32), then NodeHashes (32xN bytes at offset 40, ordered, including coinbase placeholder when present).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Frame layout",
+   "lines": [
+    42,
+    46
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def parse_subtree_frame(+bs: +List<U32>) -> Result<&2, &2, McBlockFramesError, Bool>:",
+    "lines": [
+     358,
+     359
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact split walk in table order: split_or_fail(32) root span, split_or_fail(8) NodeCount BE, then exactly NodeCount*32 hash bytes (subtree_after_root 342-349, subtree_nodecount 321-340, subtree_hashes 295-305); short input -> TruncatedHeader, surplus -> TrailingBytes via exact_end_of_list.",
+    "limitations": "parse_subtree_frame returns only Bool—root/count/hashes are consumed and discarded, so no field-carrying record exists for receivers (see R007). Pkgs-only. Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/block-frames/contract_fixtures.jsonl",
+    "symbol": "mc143-valid",
+    "lines": [
+     1,
+     10
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Lanes 1-10: valid 2-node, valid placeholder, valid single-node accepted; zero/cap counts, truncated root/count/hashes, trailing junk, empty all rejected with typed tags.",
+    "limitations": "Presence only; not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Root bytes are opaque at framing tier (R008 binds them in verified tier)."
+  ],
+  "host_responsibilities": [
+   "Receivers needing field values must retain/re-read raw frame bytes, since Bend framing output discards every field."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a receiver integrating only mc143_subtree_decision receives 'accepted' with no root/count/hashes and cannot rebuild the subtree without re-parsing outside Bend; framing correctness itself (span order) is inspected exact. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Byte-layout walk (offsets, widths, order) is exact and lane-backed (present), but Bend returns no assembled record and is pkgs-only. Partial codec, not a usable subtree object.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: rebasing receivers on re-parse invites drift from the validated span.",
+  "recommended_verification": [
+   "Add field-carrying subtree record (root, count, hashes) from the parser, or document mandatory raw-byte retention for assemblers."
+  ],
+  "related_brcs": [
+   132,
+   144
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R003",
+  "requirement": "Total header is 40 bytes; NodeCount is the sole delimiter (no length prefix beyond it): a reader consumes the 40-byte header, then exactly NodeCount x 32 bytes, and the frame ends there.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Frame layout",
+   "lines": [
+    49,
+    50
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def subtree_hashes_go(r: Result<&2, &2, McBlockFramesError, McCut>) -> Result<&2, &2, McBlockFramesError, Bool>:",
+    "lines": [
+     295,
+     305
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "After NodeCount*32 span, exact_end_of_list(rest) demands Nil remainder (TrailingBytes otherwise, 269-277); no other length field is read anywhere in the walk, so NodeCount alone delimits the body. Derived guards: NodeCount==0 rejected (314-319) and high-word-zero/low<2^21 cap (319, u64_cap_lo 242-243)—stricter than the text, which defines no zero/cap rule (ceil(log2(0)) undefined supports zero rejection).",
+    "limitations": "Framing-tier zero check keys on low word only (is_zero_nat(to_nat(lo)), 328): NodeCount=2^32 (hi=1,lo=0) rejects as 'zero' rather than 'cap'—same BadSubtreeCount outcome, misleading tag only. Verified tier checks hi&&lo correctly (1072). Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/block-frames/contract_fixtures.jsonl",
+    "symbol": "mc143-trailing-junk",
+    "lines": [
+     4,
+     9
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Lanes: zero rejected:subtree-count (4), cap rejected:subtree-count (5), truncated hashes rejected:truncated (8), trailing junk rejected:trailing (9).",
+    "limitations": "Presence only; not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Zero-node subtree is degenerate (height undefined); cap is a derived work bound (2^21), not a consensus limit."
+  ],
+  "host_responsibilities": [
+   "Stream hosts must deliver exactly one frame (or frame-bounded slice) per parser call; Bend exact-end rejects concatenated trailing frames as TrailingBytes."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: two concatenated valid frames in one buffer reject TrailingBytes at framing tier—correct for datagram semantics, but stream hosts must slice by NodeCount before calling Bend. Inspected exact_end agrees; not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Sole-delimiter exactness (header 40B + N*32, nothing after) is implemented and lane-backed (present); partial for pkgs-only reachability and derived zero/cap strictness beyond the text (documented, fail-closed).",
+  "confidence": "HIGH",
+  "risk": "Low: strictness rejects only degenerate/oversized frames the text does not bless.",
+  "recommended_verification": [
+   "Fix framing-tier zero check to hi&&lo for tag accuracy; keep cap documented as local policy."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R004",
+  "requirement": "Per-node fee and size, aggregate totals, and the conflict set are deliberately omitted from the BRC-143 frame (unlike BRC-132 payloads); the frame carries only the root and ordered node hashes.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Motivation",
+   "lines": [
+    29,
+    32
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def subtree_after_root(r: Result<&2, &2, McBlockFramesError, McCut>) -> Result<&2, &2, McBlockFramesError, Bool>:",
+    "lines": [
+     342,
+     349
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Grammar contains exactly root||count||hashes: after the root split the walk reads only NodeCount then N*32 bytes then exact end—no fee/size/total/conflict field exists to omit or misread (contrast multicast_fragments BRC-132 payload).",
+    "limitations": "Satisfaction is by absence in the grammar; receivers needing fees must consult their tx-meta store (R007). Pkgs-only. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Omission rationale (validation does not consume others on ingest path) is producer-side; Bend enforces only the resulting grammar."
+  ],
+  "host_responsibilities": [
+   "Producers must not append fee/size/total/conflict sections to 143 frames (Bend rejects as trailing); consumers source fees locally."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a BRC-132-style FullNodes payload fed as a 143 frame fails span/exact-end checks (fee bytes consumed as hashes, then trailing conflict bytes reject); grammar separation holds by inspection. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The omitted-fields grammar is exactly what Bend parses (and nothing else), with the 132 sibling providing the contrast case; partial for pkgs-only reachability—by-absence satisfaction cannot be stronger.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Keep contrast lane: 132 FullNodes bytes -> mc143 decision rejects."
+  ],
+  "related_brcs": [
+   132
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R005",
+  "requirement": "Coinbase placeholder: a block's first subtree begins with 32 bytes of 0xFF at NodeHashes[0] (not zeros—zero is Merkle padding and would corrupt the root); it is self-describing and detected by value, with no flag.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Coinbase placeholder",
+   "lines": [
+    54,
+    57
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def is_coinbase_placeholder(+bs: +List<U32>) -> Bool:",
+    "lines": [
+     169,
+     170
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Detection is by value (bytes_all_ff, 159-167) with no flag field in the grammar. Composed path brc143_has_coinbase_placeholder (1119-1120) first runs verify_brc143_subtree_frame (exact length), then splits 40+32 so first32 is exactly 32 bytes before the predicate (1098-1117)—safe there.",
+    "limitations": "The bare predicate is length-blind: bytes_all_ff(Nil)=True and any all-0xFF length returns True, so direct callers with un-sliced input can false-positive (empty/short). Closed law pins only the 32x255 True case (LAWS.bend:9182-9183). Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/block-frames/verified_block_frames.mjs",
+    "symbol": "bf-143-has-coinbase-placeholder-true",
+    "lines": [
+     97,
+     103
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Lanes: 3-node [0xFFx32,tx1,tx2] verified + placeholder true; 2-node without placeholder false; bad-root MerkleMismatch; trailing/nonbyte rejects (97-103).",
+    "limitations": "Presence only; not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Placeholder-as-leaf participation in Merkle computation is R008/R013; here only detection-by-value is assessed."
+  ],
+  "host_responsibilities": [
+   "Producers must place 0xFFx32 (never zeros) at NodeHashes[0] of the first subtree; consumers must detect by value (Bend composed API) not by flag."
+  ],
+  "counterexample": {
+   "description": "Static (predicate tier): is_coinbase_placeholder([]) and is_coinbase_placeholder([255]) both return True by inspection of bytes_all_ff_go (159-164, acc starts True), contradicting the exactly-32-bytes definition for direct callers; the composed brc143_has_coinbase_placeholder path is length-safe (1098-1120), bounding the hazard to predicate misuse.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "By-value detection with no flag is implemented and the production-composed entrypoint is exact-length safe, with valid/false lanes present (unconfirmed). Partial for pkgs-only reachability and the length-blind bare predicate—a real static wart, mitigated in composition, hence not violated.",
+  "confidence": "HIGH",
+  "risk": "Medium-low: predicate misuse could mark empty/short data as coinbase slot in future callers.",
+  "recommended_verification": [
+   "Harden is_coinbase_placeholder to require length exactly 32 (hash32-style gate) with Nil/short/33-byte negatives; keep composed API."
+  ],
+  "related_brcs": [
+   144
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R006",
+  "requirement": "A non-first subtree carries no coinbase placeholder.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Coinbase placeholder",
+   "lines": [
+    58,
+    58
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def brc143_has_coinbase_placeholder(+bs: +List<U32>) -> Result<&2, &2, McBlockFramesError, Bool>:",
+    "lines": [
+     1119,
+     1120
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend reports placeholder presence for any single frame without first/non-first context (block_frames requirements ledger: first-subtree decided by caller via BRC-144 SubtreeHashes ordering); a non-first frame whose NodeHashes[0] happens to be 0xFFx32 (cryptographically negligible for real txids, or crafted) reports True with no rejection.",
+    "limitations": "First-subtree fact is block-assembly context no in-band signal carries; enforcement is necessarily assembler-side. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Real transaction hashes equal to 0xFFx32 are infeasible to forge preimage-wise; crafted frames can still carry it as a leaf value."
+  ],
+  "host_responsibilities": [
+   "Block assemblers must enforce placeholder only in first subtree (via BRC-144 ordering) and substitute the real coinbase there."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a second subtree frame beginning 0xFFx32 passes framing and verified root checks (placeholder is just a leaf to Merkle) and brc143_has_coinbase_placeholder returns True; only the assembler knowing its index can reject. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Detection-by-value (R005) is available, but first-only placement is unenforceable in a context-free frame parser and unfixed in Bend assemblers (none exist). Partial host/assembler contract, mirroring the requirements ledger's ADAPTER assignment.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: misplaced placeholder corrupts assembled block roots downstream (caught at block Merkle fold if assemblers verify).",
+  "recommended_verification": [
+   "Assembler lane: second-subtree placeholder frame must fail block assembly; first-subtree missing placeholder must fail."
+  ],
+  "related_brcs": [
+   144
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R007",
+  "requirement": "Reconstruction: for each hash in order, 0xFFx32 is inserted as the coinbase node and any other hash as an ordinary node sourcing fee/size from the local transaction-meta store (or zero when only the root is being checked).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Reconstruction and verification",
+   "lines": [
+    62,
+    66
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def verify_brc143_subtree_frame(+bs: +List<U32>) -> Result<&2, &2, McBlockFramesError, +List<U32>>:",
+    "lines": [
+     1095,
+     1096
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Verified tier extracts ordered hashes incl. placeholder as leaf (1005-1022) and recomputes root, but returns only the 32-byte root Done{expected_root} (1024-1036)—no coinbase-node insertion, no ordinary-node objects, no fee/size sourcing (zero-store case is implicitly the root-only check).",
+    "limitations": "Node-API reconstruction and tx-meta store are host duties; Bend supplies hash extraction internally and discards it. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World provides local tx-meta store (fee/size per txid) or root-only mode; (b) host trusted to source fees honestly; (c) Bend validates root binding itself; (d) missing meta entries must fail or zero per root-only mode—Bend has no store interface to enforce; (e) adversarial feed can poison fee/size."
+  ],
+  "host_responsibilities": [
+   "Receivers must rebuild via subtree node API: placeholder->coinbase node, others->ordinary nodes with locally sourced fee/size (or zeros for root-only checks)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a receiver using only verify_brc143_subtree_frame gets a bare root and cannot insert coinbase/ordinary nodes or source fees—reconstruction silently requires re-parsing outside Bend. Plausible integration gap, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The root-only half ('or zero when only the root is being checked') is exactly the verified tier; coinbase/ordinary node insertion and fee/size sourcing are absent host duties with no Bend record returned. Partial.",
+  "confidence": "HIGH",
+  "risk": "Medium: assemblers re-implementing reconstruction invite placeholder/fee mishandling (see R005/R006).",
+  "recommended_verification": [
+   "Return hashes (or a node list) from a Bend reconstruction entrypoint; fixture with meta-store fees for ordinary nodes + coinbase substitution in first subtree."
+  ],
+  "related_brcs": [
+   144
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R008",
+  "requirement": "A receiver must assert the recomputed Merkle root equals SubtreeMerkleRoot.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Reconstruction and verification",
+   "lines": [
+    67,
+    67
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def b143_tree_check(m: Maybe<Tree.MerkleTree>, +expected_root: +List<U32>) -> Result<&2, &2, McBlockFramesError, +List<U32>>:",
+    "lines": [
+     1031,
+     1036
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_brc143_subtree_frame re-parses with exact-end/cap/byte gates, extracts hashes, builds Tree.tree_from_txids, and gates bf_bytes_eq(Tree.root, expected) else MerkleMismatch (1038-1050, 1024-1029); None tree (empty) fails BadSubtreeCount after zero gate.",
+    "limitations": "Padding/duplication semantics inherited from Tree (odd duplication every level); see R009 ambiguity for N=5+. Framing tier (mc143_subtree_decision) does NOT assert root—hosts must call verified tier. Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/block-frames/verified_block_frames.mjs",
+    "symbol": "bf-143-subtree-3-placeholder-valid",
+    "lines": [
+     97,
+     102
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Lanes: valid 3-node (placeholder) and 2-node roots verify; wrong root 0xAAx32 -> MerkleMismatch; trailing -> TrailingBytes; nonbyte -> InvalidByteDomain.",
+    "limitations": "Presence only; not executed this audit. Fixture merkleRoot uses odd duplication (lines 12-24), matching Bend Tree—not an independent oracle for padding semantics."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "SHA256d pairwise over raw internal-order hashes; odd handling per R009 resolution."
+  ],
+  "host_responsibilities": [
+   "Receivers must treat MerkleMismatch as fatal for the frame (drop subtree), using verified tier—not framing 'accepted'."
+  ],
+  "counterexample": {
+   "description": "Hypothetical tier hazard: mc143-valid fixture frame carries an arbitrary root (0xBAAD... span) and is 'accepted' by framing decision, yet fails verified tier—hosts equating tiers would skip the MUST assert. Inspected both tiers; not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Root assertion is genuinely implemented fail-closed in the verified tier with valid/mismatch/trailing/nonbyte lanes present (unconfirmed); partial for pkgs-only reachability, tier-split guarantees, and R009 padding ambiguity.",
+  "confidence": "HIGH",
+  "risk": "Medium: tier confusion (framing-accepted as root-verified) admits forged subtree contents.",
+  "recommended_verification": [
+   "Document tier names ('parsed' vs 'root-verified'); execute bf-143 lanes in gate and retain record."
+  ],
+  "related_brcs": [
+   119
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R009",
+  "requirement": "Tree height is derived as ceil(log2(N)); the Merkle computation pads to the next power of two with zero-hash leaves and an odd node is hashed with itself; no height or capacity field is carried.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Reconstruction and verification",
+   "lines": [
+    69,
+    71
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:\\bendbsv\\pkgs\\merkle\\tree.bend",
+    "symbol": "def pair_trees(+level: +List<MerkleTree>) -> +List<MerkleTree>:",
+    "lines": [
+     73,
+     80
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend Tree duplicates the odd tail at EVERY level (pair_trees: x alone -> Node{x,x}) and repeats until one node remains—equivalent to height ceil(log2(N)) with duplication, with NO zero-hash leaf padding inserted. No height/capacity field exists in the 143 grammar (R002 walk).",
+    "limitations": "For N=3 duplication and pad-then-duplicate-right agree; for N=5,6,7 literal zero-padding (H(0,0) subtrees) diverges from every-level duplication. BRC-119 (lines 87-111) pads positions but duplicates left child when right is padding—closer to Bend, still not identical for all N. Fixtures test only N=2,3. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Producer subtree roots follow consensus/STUMP construction (BRC-119), which Bend's duplication approximates; exact padding equivalence for N=5+ is unresolved in pinned texts."
+  ],
+  "host_responsibilities": [
+   "Producers/stores must document which subtree-root convention they emit; receivers must not mix conventions across N ranges."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: N=5 leaves a..e—literal zero-pad-to-8 computes root over [a,b,c,d,e,0,0,0] pairings (incl. H(0,0)), Bend computes duplicate-odd levels (H(e,e) then duplicated again), yielding different roots; one semantics rejects the other's valid frames. Spec also says 'odd hashed with itself', supporting Bend—hence ambiguity, hypothetical, not violated. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "No-height-field half is exact by grammar absence; height derivation matches under duplication semantics for tested N<=3. The zero-pad clause as literally read diverges from Bend at N=5+, but BRC-119's duplicate-when-right-is-padding rule and 143's own odd-duplication clause support Bend's convention—genuinely ambiguous specification, recorded partial with hypothetical counterexample rather than violated.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-high if producers use literal zero-padding: valid subtrees with N=5+ (most real subtrees) would fail Bend verification wholesale—fixtures would have caught this only if producer-real vectors existed; they do not (N=2,3 only).",
+  "recommended_verification": [
+   "Resolve padding semantics definitively (producer vectors at N=5,6,7 from a Teranode/STUMP source); add cross-N lanes; align 143 text with BRC-119 construction rule."
+  ],
+  "related_brcs": [
+   119
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R010",
+  "requirement": "Do not byte-splice: the wire frame is not a storage serialization; a receiver rebuilds via the node API and never copies these bytes into a deserializer.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Reconstruction and verification",
+   "lines": [
+    73,
+    75
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def b143_extract_go(fuel: Nat, pend: Brc143HashPend, +acc: +List<+List<U32>>) -> Result<&2, &2, McBlockFramesError, Brc143HashesOut>:",
+    "lines": [
+     1005,
+     1022
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend's verified tier complies: it extracts each 32-byte hash as a value (split_or_fail loops), builds a MerkleTree from the hash list, and never feeds frame bytes to a transaction/storage deserializer. Framing tier likewise treats hashes as opaque spans.",
+    "limitations": "MUST_NOT binds receiver implementations generally; external hosts could still splice bytes into storage deserializers—Bend neither does nor can police hosts. No storage deserializer is aimed at 143 frames in audited code. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Node-API rebuild (R007) is the sanctioned path; byte-splicing would confuse hash list with storage node serialization."
+  ],
+  "host_responsibilities": [
+   "Receivers/storage hosts must rebuild subtrees via node API from extracted hashes, never splice wire bytes into deserializers."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a storage layer deserializing a 143 frame as subtree-node storage bytes would corrupt/misread (different grammar); no audited Bend path does this (verified tier extracts hashes first). Host-side hazard only, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend's own verified path demonstrably rebuilds from extracted hashes (no splicing), satisfying the negative duty within audited code; partial because the duty binds all receivers and pkgs-only reachability leaves external hosts unpoliced.",
+  "confidence": "HIGH",
+  "risk": "Low in Bend; medium for external integrators who treat push frames as storage blobs.",
+  "recommended_verification": [
+   "Document no-splice rule in assembler host contract (already in spec); no Bend change needed."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R011",
+  "requirement": "A subtree references members by hash and does not carry member transactions; BRC-143 proper is hashes-only.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Member transactions",
+   "lines": [
+    79,
+    82
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def subtree_hashes(rest: +List<U32>, span: Nat) -> Result<&2, &2, McBlockFramesError, Bool>:",
+    "lines": [
+     304,
+     305
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Parser reads exactly N*32 hash bytes and nothing else—no transaction bytes are parsed, carried or required anywhere in framing or verified tiers (verified tier likewise hashes only).",
+    "limitations": "By-absence satisfaction (same calibration as R004); member availability is R012's host duty. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Producers must not embed member transactions in 143 frames; consumers must obtain members by hash (R012)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a frame with transaction bytes appended after hashes rejects TrailingBytes (exact-end), so smuggled members cannot ride a valid 143 frame through Bend. Inspected exact-end agrees; not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Hashes-only grammar is exact (nothing but hashes after the header is accepted); partial for pkgs-only reachability—by-absence definitions cannot earn stronger.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "None beyond executing mc143 lanes."
+  ],
+  "related_brcs": [
+   12,
+   30
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R012",
+  "requirement": "A receiver validating the subtree also needs member transaction bytes (for script/UTXO/parent checks), supplied from its own transaction feed or fetched out of band.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Member transactions",
+   "lines": [
+    80,
+    82
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "#   * Content checks are never gates: SubtreeMerkleRoot / subtree hash /",
+    "lines": [
+     48,
+     50
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend frames module performs no script/UTXO/parent validation and fetches nothing (header 54-60: no chain rules, external graph availability is a typed port not wired here); member-byte supply and validation are entirely receiver-host duties.",
+    "limitations": "Script validation exists in other Bend modules (library graph) but no path composes 143 frame -> member fetch -> script/UTXO checks. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World provides member tx feed/fetch by hash; (b) host trusted to supply genuine member bytes matching hashes; (c) Bend verifies root-over-hashes only; (d) missing members must fail validation closed host-side; (e) adversarial feed can supply wrong bytes for a hash (detectable by SHA256d(tx)==hash host-side)."
+  ],
+  "host_responsibilities": [
+   "Receivers must fetch member transactions by hash from their feed/out-of-band and run script/UTXO/parent validation themselves; Bend 143 tiers intentionally do not."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host treating verify_brc143_subtree_frame Done as full subtree validation would accept subtrees whose members fail script/UTXO checks (or are absent); Bend header (48-60) warns content checks are never gates here. Tier hazard, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend correctly stays within its hashes-only boundary and documents non-validation explicitly; the member-supply/validation duty is a host contract with no composed Bend path. Partial (host contract), not violated—spec itself assigns this outside BRC-143 proper.",
+  "confidence": "HIGH",
+  "risk": "Medium: accepting root-valid but script-invalid subtrees if hosts stop at Bend verified tier.",
+  "recommended_verification": [
+   "Assembler integration test: root-valid frame + invalid member script must fail block/subtree validation host-side."
+  ],
+  "related_brcs": [
+   12,
+   30
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R013",
+  "requirement": "Subtree identity is SubtreeMerkleRoot—the Merkle root over NodeHashes with the coinbase placeholder participating as first leaf; a receiver recomputes it from the hashes to verify the frame, and there is no separate identifier field.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Identity",
+   "lines": [
+    86,
+    88
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def b143_hashes_done(r: Result<&2, &2, McBlockFramesError, Brc143HashesOut>, +expected_root: +List<U32>) -> Result<&2, &2, McBlockFramesError, +List<U32>>:",
+    "lines": [
+     1045,
+     1050
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Verified tier's identity is exactly recomputed-root equality: all extracted hashes (placeholder included as ordinary leaf at position 0, extraction 1005-1022) fold via Tree.root and must equal the carried root field (1031-1036); grammar has no other identifier field (R002 walk).",
+    "limitations": "Identity binding inherits R009 padding ambiguity for N=5+; framing tier carries root opaque without binding. Pkgs-only. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Placeholder leaf participation is unconditional in root computation (value-based, R005)—even in non-first subtrees if crafted (R006 assembler duty)."
+  ],
+  "host_responsibilities": [
+   "Assemblers/stores must key subtrees by recomputed=carried root only after verified-tier success."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: keying a store by carried root from framing tier alone (no recomputation) lets a forged root alias a different hash list under one identity; verified tier prevents this by construction. Tier hazard, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Identity definition is implemented precisely in the verified tier (placeholder-as-leaf included, no separate ID field in grammar); partial for tier split, pkgs-only reachability, and R009 ambiguity residue.",
+  "confidence": "HIGH",
+  "risk": "Medium-low: identity aliasing only via tier misuse.",
+  "recommended_verification": [
+   "Store/assembler contract must call verified tier before keying by root; add forged-root aliasing negative."
+  ],
+  "related_brcs": [
+   119,
+   144
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ },
+ {
+  "brc": 143,
+  "requirement_id": "BRC-0143-R014",
+  "requirement": "Constants: SubtreeHeaderSize is 40 (root plus NodeCount) and CoinbasePlaceholder is 0xFF repeated 32 times.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0143.md",
+   "sha256": "680b45900f938fe5cd05f87d93774b3c929ddde118589904db324614b186a4bc",
+   "section": "Constants Reference",
+   "lines": [
+    100,
+    103
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/block_frames.bend",
+    "symbol": "def b143_cb_ph_skip(r: Result<&2, &2, McBlockFramesError, McCut>) -> Result<&2, &2, McBlockFramesError, Bool>:",
+    "lines": [
+     1105,
+     1110
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "40-byte header is structural (32 root split + 8 count split at 342-340/1081-1086; placeholder probe skips exactly 40 then 32 at 1105-1117); placeholder value 255 (0xFF) per byte via bytes_all_ff (166-170).",
+    "limitations": "Constants are literals/split sizes rather than named constants in Bend; bare predicate length-blindness noted in R005. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Implementations must use 40-byte header and 0xFFx32 placeholder on the wire; Bend literals already do."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: SubtreeHeaderSize drift (39/41) would desync every frame; inspected split sizes (32+8, skip 40) show no drift. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Both constants match inspected Bend literals and walks; partial solely for pkgs-only reachability (consistent calibration).",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Optional named constants in Bend mirroring the table."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.132"
+  ]
+ }
+]

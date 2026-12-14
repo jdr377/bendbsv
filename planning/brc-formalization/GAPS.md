@@ -7490,6 +7490,214 @@ Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamp
 - Recommended: Re-run the cited conformance fixtures at the audited revision and retain the records.
 - Beads: bsv-j64p, bsv-j64p.104
 
+## BRC-0115-R001 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Terminology definitions: Identity-Linked Token is a token output containing a valid BRC-0108 certificate hash; Compliance Profile, Derivation Scope (BRC-0042 key domain), Selective Revelation Bundle (minimally sufficient encrypted proof revealing only required fields), and SPV Proof Package (transaction data plus Merkle proof, optionally BRC-0067) are defined terms.
+- Rationale: Hash-shaped fields for the certificate/commitment pieces exist and width-gate fail-closed, and the sibling cert matcher binds hashes to real certificates. The defined terms as such (token output containment, derivation scope, revelation bundle, SPV package) have no Bend types or parsers, and proof_tokens is not in the library.bend public graph. Partial by construction and reachability.
+- Counterexample (static_contradiction): Static: a claim record with five arbitrary 32-byte values and sender==input passes identity_det_claim_valid with no token output, certificate, derivation scope, revelation bundle or SPV package present, so the predicate cannot distinguish a defined ILT from bare hash-shaped data.
+- Recommended: Add token-output parsing that locates the BRC-0108 cert hash in situ, and rename/retier identity_det_claim_valid documentation to shape-only until then.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R002 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Identity Binding: a token SHALL be treated as identity-linked only if (1) the token output contains a BRC-0108 certificate hash AND (2) the spending signature is produced using a key derived per BRC-0042 from the certificate root.
+- Rationale: Condition (1) is approximated by hash fields plus a real dual-certificate hash/signature matcher in a sibling entry, and condition (2) is entirely unrepresented. The conjunction the section defines is not established by any single reachable path. Partial, not violated, because no shipped production path claims two-condition ILT acceptance (module is pkgs/conformance-only).
+- Counterexample (static_contradiction): Static: IdentityDetTokenClaim (lines 100-118) has no signature or derived-key field, so a transfer signed with an arbitrary non-derived key and a claim with sender==input hashes is indistinguishable from a compliant one to identity_det_claim_valid and to the cert matcher.
+- Recommended: Compose output parsing + BRC-0042 derivation-match + spending-signature verification into one ILT applicability predicate with a wrong-key negative fixture.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R003 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: If either Identity Binding condition is not met, BRC-115 SHALL NOT apply.
+- Rationale: Vacuously partly satisfied by absence: no shipped path imposes BRC-115 on non-identity tokens, since no applicability predicate exists at all. The required not-applicable semantics are unimplemented, hence partial rather than satisfied; no production path was found that wrongly applies BRC-115, so not violated.
+- Counterexample (hypothetical): Hypothetical: a host that gates every token transfer on identity_det_claim_valid would reject or misclassify non-identity tokens with non-32-byte 'hashes', because no not-applicable branch exists; no such host path was found in library/CLI/wallet surfaces.
+- Recommended: Add an explicit applicability decision (NotApplicable / IdentityLinked / Invalid) with fixtures for cert-hash-absent and derivation-absent cases.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R004 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: All operational keys MUST be derived using BRC-0042(master_certificate_entropy, assetId, purposeId).
+- Rationale: The repo possesses a real full-width BRC-42 engine in the library graph, but the BRC-115 module neither calls it nor accepts its inputs/outputs, and wallet token paths were not found. The headline derivation MUST is therefore unimplemented at the BRC-115 boundary; partial credit only for the underlying engine existing elsewhere. Not violated: no shipped path asserts BRC-115 derivation compliance.
+- Counterexample (static_contradiction): Static: no field or call in proof_tokens.bend represents master_certificate_entropy/assetId/purposeId or invokes BRC-42, so a HIP-derived or random operational key passes every BRC-115 check that exists (hash shapes + dual certs).
+- Recommended: Wire BRC-0042 derivation from (master_certificate_entropy, assetId, purposeId) to the spending-key check; add Vector-2 negative (wrong derivation) fixture.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R005 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Use of BIP-32, SLIP-10, hardened derivation paths, or external hierarchical schemes is NOT permitted for BRC-115 operational keys.
+- Rationale: No Bend code derives BRC-115 keys via forbidden schemes inside proof_tokens (vacuous compliance), but the MUST_NOT is unenforced and unenforceable without R004's derivation representation. Recorded partial with hypothetical counterexample; not violated because no shipped BRC-115 path was found using a forbidden scheme.
+- Counterexample (hypothetical): Hypothetical: a wallet deriving token keys via BIP-32 would pass all existing BRC-115 checks; plausible because no positive derivation requirement (R004) is wired either, so the prohibition has no anchor. Not executed.
+- Recommended: Once R004 derivation is represented, add negatives: BIP-32/SLIP-10-derived and hardened-path-derived keys must reject even with valid certificates.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R006 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Identity-linked token transfers MUST be signed using SIGHASH_SINGLE | SIGHASH_ANYONECANPAY.
+- Rationale: Flag primitives and digest support for SINGLE+ANYONECANPAY exist and are library-reachable, but no BRC-115 transfer gate enforces the required combination. The MUST is therefore unimplemented at the protocol boundary; partial for the generic primitives. Not violated as a shipped acceptance: the cert function does not claim sighash validation.
+- Counterexample (static_contradiction): Static: verify_identity_det_claim_certs can return ProofVerifyValid for a claim whose transfer was signed SIGHASH_ALL, because neither entrypoint receives a signature or scope; code inspection proves the accepting path ignores sighash entirely.
+- Recommended: Add scope check (is_single && is_anyonecanpay, with profile pinned) to the ILT transfer gate; negative fixture with SIGHASH_ALL and with SINGLE-only.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R007 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Exceptions to the SIGHASH_SINGLE|ANYONECANPAY requirement are permitted ONLY for custodial batch aggregation, minting, and time-locked recovery workflows, and such exceptions MUST be explicitly signaled using BRC metadata.
+- Rationale: The exception classes are named but the signaling mechanism is unpinned in the text and wholly absent in Bend. With no representation to assess and no pinned signal format, compliance cannot be determined; recorded indeterminate (unimplemented) rather than violated, consistent with the module claiming no exception handling.
+- Counterexample (hypothetical): Hypothetical: a minting transfer signed SIGHASH_ALL without metadata, or a plain transfer claiming a custodial exception to evade SINGLE|ANYONECANPAY, passes all existing checks because exceptions and signaling have no representation. Plausible design gap, not executed.
+- Recommended: Pin the metadata signaling encoding (then formalize): exception kind must be explicit for ANY non-SINGLE|ANYONECANPAY scope, with negatives for unsigned exceptions and permitted-scope waivers.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R008 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Implicit activation: any transaction using identity metadata (BRC-0108) and BRC-0042-derived signatures SHALL be treated as BRC-115-compliant.
+- Rationale: No activation classifier exists in any audited surface, and its trigger conditions (R002/R004) are themselves unrepresented. Compliance is indeterminate rather than violated because no shipped path misclassifies transactions under a BRC-115 claim.
+- Counterexample (hypothetical): Hypothetical: an identity-metadata transaction signed with a BRC-0042 key is never routed to any BRC-115 check by Bend (no classifier exists), so implicit compliance treatment cannot occur in shipped paths; hosts outside Bend might classify correctly. Not executed.
+- Recommended: Build the R002 applicability classifier first, then define implicit activation as its IdentityLinked branch with a transaction-level fixture.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R009 — PARTIALLY_SATISFIED / UNIMPLEMENTED
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Explicit activation (optional): a protocol identifier MAY appear in metadata (e.g. 0115, 0115.1) for version governance.
+- Rationale: MAY obligations are optional by definition, so absence is compliant in itself; marked partially satisfied (unimplemented optional surface) rather than satisfied to record that explicit activation/version governance is unavailable on every audited surface.
+- Counterexample (not_applicable): Not applicable beyond absence: a MAY feature with illustrative syntax and no pinned encoding cannot be violated by non-implementation; no version-governance parse was found in any surface.
+- Recommended: If explicit signaling is adopted, pin the metadata key/encoding and parse 0115/0115.1 with unknown-version negatives.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R010 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Explicit signaling supersedes implicit interpretation.
+- Rationale: Neither signaling mode is represented, so precedence cannot be assessed; indeterminate (unimplemented) rather than satisfied/violated. No conflicting shipped classifier exists.
+- Counterexample (hypothetical): Hypothetical: a transaction with explicit non-115 metadata but identity fields present would be classified by implicit signals in a naive host; Bend has no classifier to contradict or confirm. Not executed.
+- Recommended: With R008/R009 built, add a precedence fixture: explicit identifier present + contradictory implicit signals must follow the explicit branch.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R011 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Verification step 1: a compliant verifying wallet MUST validate token encoding validity (BRC-0092) as the first stage.
+- Rationale: Step 1 is absent and its normative target (BRC-0092, listed as required) is not defined in the pinned 115 text nor implemented in pkgs/library by that name. Indeterminate: neither compliance nor a concrete violated encoding can be established from pinned evidence.
+- Counterexample (hypothetical): Hypothetical: a malformed token encoding carrying well-formed 32-byte claim hashes passes every existing BRC-115 check because step 1 does not exist; the withdrawn/required status of BRC-0092 makes the exact failure mode spec-dependent. Not executed.
+- Recommended: Resolve the BRC-0092 dependency (profile a successor encoding explicitly), then add step-1 malformed-encoding negatives as the sequencer's first gate.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R012 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Verification step 2: a compliant verifying wallet MUST validate commitment integrity (BRC-0107) as the second stage.
+- Rationale: Width/shape carriage of commitment fields exists; integrity recomputation (stage 2 substance) is absent from the BRC-115 path. Partial: the opaque-choice is documented and no shipped path claims BRC-0107 integrity for 115 transfers.
+- Counterexample (static_contradiction): Static: a claim with commitment = 32 arbitrary bytes (e.g. all zero) and sender==input passes identity_det_claim_valid, so commitment integrity (recomputation/chaining) is demonstrably not established by the existing predicate.
+- Recommended: Compose the BRC-0107 commitment recomputation/chaining check as sequencer stage 2; negative fixture with substituted commitment bytes.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R013 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Verification step 3: a compliant verifying wallet MUST validate SPV validity (Merkle proof) as the third stage.
+- Rationale: The SPV machinery BRC-115 needs is genuinely implemented and library-reachable, but it is uncomposed with BRC-115: no sequencer, no proof-package carriage in the claim record. Partial for available-but-unwired stage 3.
+- Counterexample (hypothetical): Hypothetical: a transfer with no Merkle proof at all (miner-unconfirmed/forged inclusion) reaches ProofVerifyValid via the cert matcher because stage 3 is never sequenced; plausible composition failure, not a defect in the SPV modules themselves.
+- Recommended: Sequence library SPV verification as stage 3 in the BRC-115 gate (SPV Proof Package carriage incl. optional BRC-0067), with bad-Merkle-path and untrusted-anchor negatives.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R014 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Verification step 4: a compliant verifying wallet MUST validate identity certificate presence and authenticity (BRC-0108) as the fourth stage.
+- Rationale: Stage 4's cryptographic core is real: dual certificate ECDSA-signature validation plus preimage-hash equality, fail-closed, with an independent-oracle valid/mismatch fixture pair present. It remains partial because proof_tokens is pkgs/conformance-only (not library/CLI/C/JS/wallet reachable) and presence-in-output binding is R002's missing half.
+- Counterexample (hypothetical): Hypothetical distinguishing case: certificates validly signed but for a different transfer/subject than the token output would still pass this matcher, because it binds certs only to claimed hash fields, not to the output or spending key; mitigated by R002 absence, hence partial. Not executed.
+- Recommended: Execute pt-id-det-certs lanes in the gate and retain the record; bind presented certificates to token-output and spending-key context in the sequencer (wrong-subject negative).
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R015 — PARTIALLY_SATISFIED / UNIMPLEMENTED
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Verification step 5: a compliant verifying wallet MUST validate deterministic derivation match (BRC-0042) as the fifth stage.
+- Rationale: Stage 5 is absent (same gap as R004) but the surrounding fail-closed cert/shape gates exist, and no shipped path claims derivation-match verification. Partial (unimplemented stage within a partly-built flow) rather than violated; the static counterexample records exactly why hosts must not treat cert-valid as derivation-valid.
+- Counterexample (static_contradiction): Static: a transfer whose key was derived from a different entropy/assetId/purposeId trio still reaches ProofVerifyValid through verify_identity_det_claim_certs, because no expected-key computation exists on that path (lines 208-212 gate only on claim shape + certs).
+- Recommended: Implement stage 5 as BRC-0042 recomputation + key equality after R004 carriage; Vector-2 fixture (invalid derivation must reject).
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R016 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Verification step 6: a compliant verifying wallet MUST evaluate the compliance profile (rules plus selective revelation) as the sixth stage.
+- Rationale: Adjacent real pieces exist (certificate selective revelation in certificates_real, ECDSA attestation verification in identity_tokens), but neither evaluates a BRC-115 compliance profile over revealed fields, and neither is composed into proof_tokens. Partial: pieces present one layer away, stage absent.
+- Counterexample (static_contradiction): Static: verify_identity_det_claim_certs returns Valid without any compliance evaluation, and verify_compliance_attestation accepts any caller-supplied 32-byte digest the attestor signed, so an age/region-restricted transfer (Vector 3) is indistinguishable from a compliant one in existing BRC-115/BRC-108 paths.
+- Recommended: Define profile evaluation over revealed fields in Bend (digest derived from attestation contents, not caller-supplied); Vector-3 fixture (valid identity, failed attribute must reject).
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R017 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: A compliant verifying wallet MUST validate stages 1-6 in the listed order, and failure at any stage MUST reject the transfer.
+- Rationale: Fail-closed rejection semantics are genuinely implemented within the one real stage (cert matching), but the mandated six-stage order and any-failure-rejects composition are absent. Partial: correct rejection discipline locally, missing flow globally.
+- Counterexample (static_contradiction): Static: because stages 1-3, 5 and 6 do not exist, the only sequencing in Bend is shape->cert-sigs->cert-hashes (lines 198-212); a transfer failing SPV or compliance is never rejected by ordering, it is simply never tested.
+- Recommended: Implement a single sequencer function with stage-tagged outcomes; fixtures proving earlier-stage failure masks later stages and commits nothing.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R018 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Compliance Profiles are: Open (no identity level, fungible tokens), Identity-Present (certificate exists), Restricted (field-level selective revelation), Regulated (certificate type plus rules), and Recovery-Capable (secondary derivation).
+- Rationale: The five profiles are definitions with underspecified encodings and no Bend representation or evaluator. Indeterminate (unimplemented definitions) rather than violated: no shipped path claims profile enforcement.
+- Counterexample (hypothetical): Hypothetical: a Restricted-profile token presented with no field revelation, or an Open token burdened with certificate checks, is indistinguishable in current types because profile/level are not carried. Design gap, not executed.
+- Recommended: Pin profile encodings and required-level semantics in a profile revision, then add a five-way profile type with per-level gates and fixtures.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R019 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Verification Process flow: parse token, commitment check, SPV check, identity-linked decision (non-linked ACCEPT), certificate+key binding check, compliance-profile enforcement, then ACCEPT or REJECT.
+- Rationale: One interior segment (certificate binding, minus key binding) is real; the surrounding flow, decision diamond and accept semantics are absent. Partial, duplicating R017/R002 gaps from the diagram's perspective.
+- Counterexample (hypothetical): Hypothetical: a host following only Bend helpers would never reach the flowchart's ACCEPT/REJECT decision for non-certificate failures (encoding/commitment/SPV/compliance), because those nodes have no implementation to return a verdict. Not executed.
+- Recommended: Implement the flowchart as the sequencer (R017) including the non-linked ACCEPT branch; keep diagram and code in lockstep.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R020 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Test Vectors: Vector 1 valid identity-linked transfer must Accept; Vector 2 invalid key derivation must Reject; Vector 3 identity-valid but compliance-failed (e.g. age) must Reject.
+- Rationale: The accept-side certificate core of Vector 1 is fixture-backed (present, unconfirmed execution); Vectors 2 and 3 are unimplementable against current code and absent as lanes. Partial.
+- Counterexample (static_contradiction): Static: Vector 2 (invalid derivation -> Reject) and Vector 3 (compliance failed -> Reject) have no executable counterpart because the predicates they must drive do not exist; only Vector-1-adjacent cert lanes are present (fixtures.jsonl:32-33).
+- Recommended: Add Vector-2 (wrong derivation) and Vector-3 (failed attribute) lanes once R015/R016 exist; execute all three and retain results.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R021 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Additional machine-readable vectors SHALL accompany the reference implementation.
+- Rationale: Machine-readable vectors do accompany the delivered Bend slice (cert matcher JSONL with oracle provenance), but they cover only stage 4 and were not executed in this audit. The publication duty as such is non-formal; the embedded deterministic content is assessed in R020. Partial.
+- Counterexample (not_applicable): Not applicable: the clause governs accompanying a reference implementation, which Bend is not claimed to be for BRC-115; fixture presence/absence is recorded under R020.
+- Recommended: Extend JSONL coverage per stage as stages land (R011-R016 negatives); label slice scope in fixture provenance.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R022 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Backward compatibility: non-identity tokens are unaffected by BRC-115.
+- Rationale: Preserved vacuously today: nothing imports the BRC-115 slice, so nothing can disturb non-identity tokens. Marked partial because the intended non-interference property (R003 dispatch) is unimplemented and untested rather than positively established.
+- Counterexample (hypothetical): Hypothetical: a future sequencer without R003's not-applicable branch could burden plain tokens; current code cannot, because it is unreachable from the public graph. Not a present failure.
+- Recommended: When the sequencer lands, add a plain-token regression lane proving unchanged accept behaviour.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R023 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Backward compatibility: legacy wallets MAY ignore identity fields.
+- Rationale: The permission is trivially respected because no audited surface implements BRC-115 token parsing that could conflict with legacy wallets. Partial (host contract by absence) rather than satisfied: no positive interoperability evidence exists.
+- Counterexample (not_applicable): Not applicable: a MAY permission cannot be violated by ignoring fields, and no audited wallet implements BRC-115 handling to contradict it.
+- Recommended: When wallet BRC-115 support is built, test that a legacy-mode wallet still spends plain tokens (R022 lane).
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R024 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Backward compatibility: identity-linked tokens spent without proper key derivation MUST reject.
+- Rationale: Duplicate of the R015 gap in the compatibility table: the must-reject has no implementing check. Partial rather than violated because the cert matcher does not claim to be a transfer-acceptance gate and is unreachable from production surfaces; the static counterexample bounds the hazard precisely.
+- Counterexample (static_contradiction): Static: construct a claim with valid cert hashes and genuine certificates but a spending key from an unrelated derivation; verify_identity_det_claim_certs returns Valid (lines 208-212 contain no derivation input), contradicting this MUST if the result is used as transfer acceptance.
+- Recommended: Same fix as R015 (stage-5 derivation match) plus an explicit wrong-derivation reject lane referencing this clause.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R025 — JUSTIFIED_DEFERRAL / HOST_CONTRACT
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Reference implementation guidance (non-normative): developers SHOULD cache certificates, use temporary encryption keys for field-level exchanges, display meaningful compliance failure messages, and support offline verification when proof bundles are present.
+- Rationale: This section is explicitly non-normative reference guidance (caching, temporary keys, UX messages, offline support): human/host behaviours with no pinned deterministic predicate in the text, hence NON_FORMAL and deferred to wallet hosts. Justified because every deterministic clause in the document is assessed separately above, and Bend's typed failure reasons already provide a minimal machine-readable subset. Scan-before-defer completed: no embedded format, bound or algorithm hides in this guidance.
+- Counterexample (not_applicable): Not applicable: non-normative SHOULD guidance about caching/UX/offline support has no static Bend counterexample; typed failure reasons exist and hosts remain free to improve them.
+- Recommended: When wallet BRC-115 support is built, snapshot failure-message quality and offline-bundle verification as host tests, not Bend laws.
+- Beads: bsv-j64p, bsv-j64p.105
+
+## BRC-0115-R026 — INDETERMINATE / UNKNOWN
+- BRC: 115 Identity-Linked Deterministic Token Verification Framework
+- Requirement: Security Considerations assertions: commitment chaining prevents replay; SPV trust model is maintained with no overlay dependency; selective revelation prevents unnecessary personal-data exposure; recovery derivation prevents permanent loss without custodianship; prohibiting non-BRC-0042 HD schemes prevents fragmentation.
+- Rationale: The considerations list states security outcomes without formal predicates, adversary model or measurable criteria, so as written they are NON_FORMAL claims. Their checkable content decomposes exactly into R004/R005 (HD prohibition), R012 (commitment chaining/replay), R013 (SPV/no overlay), R016/R018 (revelation minimization) and recovery derivation (R018 Recovery-Capable), all assessed there; as standalone assertions they remain indeterminate and must not be cited as delivered properties.
+- Counterexample (hypothetical): Hypothetical: replayed commitment state, over-revealed certificates, or HD-derived keys would each contradict one assertion while passing all existing checks (R005/R012/R016 gaps); assertions themselves pin no testable predicate to execute against. Not executed.
+- Recommended: Map each assertion to its normative row's fixture when built (replay, over-revelation, wrong-scheme negatives); otherwise keep assertions labelled informational.
+- Beads: bsv-j64p, bsv-j64p.105
+
 ## BRC-0116-R001 — PARTIALLY_SATISFIED / PARTIAL
 - BRC: 116 Wallet Permissions and Counterparty Trust
 - Requirement: Permissions are always scoped to an originator; granting permission to one originator does not imply permission for another; the wallet resolves originator identity from request context (Origin/Originator headers typically) when evaluating permission scope.
@@ -9562,6 +9770,310 @@ Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamp
 - Recommended: Optional named constants in Bend for discoverability; no behaviour change.
 - Beads: bsv-j64p, bsv-j64p.121
 
+## BRC-0132-R001 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Subtree data frames are sent to the GroupSubtreeDataAnnounce multicast group index 0xFFFB with compressed addresses FF05::B:FFFB (site), FF08::B:FFFB (org) and FF0E::B:FFFB (global).
+- Rationale: The group index is correctly pinned as a reserved control index in pkgs, but address formation, scope selection and all multicast I/O are host duties with no Bend socket/code path. Partial: constant correct, delivery unimplemented in Bend by design.
+- Counterexample (hypothetical): Hypothetical: frames emitted to a per-shard group instead of 0xFFFB would be invisible to Bend (parsers are group-agnostic functions of bytes); delivery topology is entirely host-side. Not executed.
+- Recommended: Host contract test (outside Bend): emitter joins configured scope and a listener on FF0x::B:FFFB receives a verify_mc132-valid frame.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R002 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Scope selection follows the GroupBeacon pattern defined in BRC-129; operators select one or more scopes via the -announce-scope flag on listening components.
+- Rationale: Nothing in Bend contradicts the scope-selection pattern and the pinned index (R001) supports it, but the operative flag/listener behaviour is entirely host-side and absent. Partial as a documented host contract.
+- Counterexample (hypothetical): Hypothetical: a host hard-coding global scope would miss site-scoped emitters; Bend cannot detect scope choice because datagrams carry no scope field. Host-duty gap, not executed.
+- Recommended: Record -announce-scope duty in the host contract for multicast daemons; no Bend fixture can pin a CLI flag.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R003 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Under SSM, ASM FF0x addresses substitute the FF3x prefix per BRC-129 (FF3E::B:FFFB for inter-domain SSM-only scope); frame format and NACK/fragmentation paths are unchanged, and receivers (S,G)-join using the emitting proxy senderIPv6 from the BRC-129 source set.
+- Rationale: The Bend-owned half (transport-independent byte format, unchanged under ASM/SSM by construction) holds; the SSM substitution, source set and join duties are host/network behaviours with no Bend representation. Partial host contract.
+- Counterexample (hypothetical): Hypothetical: an (S,G) join to a wrong source, or ASM joins under an SSM-only deployment, silently starves the listener; pure Bend parsers cannot observe transport mode. Host-duty gap, not executed.
+- Recommended: Host integration test with SSM (S,G) join against a test emitter; document FF3x mapping in daemon host contract.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R004 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: The BRC-132 header is layout-identical to BRC-124 (92 bytes): Magic, HashKey and SeqNum sit at the same offsets for infrastructure readers, and the header is read using the same 44+48 two-step protocol as BRC-124/131.
+- Rationale: Offset-identical layout is correctly implemented through shared helpers (the strongest structural evidence available), but the module is pkgs-only and the two-step read protocol itself is a host behaviour. Partial for reachability/protocol split.
+- Counterexample (hypothetical): Hypothetical distinguishing case: an infrastructure reader misaligned by the BRC-124 Reserved byte would read MsgType as reserved and SubtreeID as TxID—Bend's shared preamble/common helpers make that misalignment impossible inside Bend, but external Go readers are outside this audit. Not executed.
+- Recommended: Keep mc132 header lanes; add offset-specific lanes (HashKey/SeqNum bytes mutated) if infrastructure-reader compatibility is claimed.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R005 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Network Magic at offset 0 (4 bytes) is 0xE3E1F3E8 (BSV mainnet P2P magic).
+- Rationale: Magic equality is exact, checked first, and fixture-pinned (present/unconfirmed); partial solely for pkgs-only reachability and host-side drop action.
+- Counterexample (hypothetical): Hypothetical: a frame with correct magic but testnet protocol version would pass magic check and fail only if proto-ver were enforced (it is not, R006); magic itself is correctly gated. Not executed.
+- Recommended: Execute mc132-bad-magic lane in gate; retain record.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R006 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Protocol Ver at offset 4 (2 bytes) is 0x02BF (703, BSV large-block baseline).
+- Rationale: Width/BE decoding is correct and all fixtures use 02bf, but the stated value 703 is never enforced. Partial (not violated): 132's own error table omits a proto-ver row, so rejection strictness is genuinely ambiguous; the static counterexample records the laxity for a future profile decision.
+- Counterexample (static_contradiction): Static: a frame with ProtoVer bytes 0x0000 (or any value != 0x02BF) is accepted by parse_subtree_frame/mc132_subtree_data_decision because McPreamble{_, rest} discards the field at line 955; inspection proves the accepting path.
+- Recommended: Decide and pin: either enforce 0x02BF with a bad-proto-ver lane, or document informational tolerance in the module header (current de facto).
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R007 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Frame Version at offset 6 (1 byte) is 0x05, identifying a BRC-132 subtree data frame.
+- Rationale: Version equality is exact and gated before payload interpretation; partial only for pkgs-only reachability and host dispatch duties.
+- Counterexample (hypothetical): Hypothetical: a 0x04 block frame fed to parse_subtree_frame fails BadFrameVersion as required; no lane pins cross-version fed-to-wrong-parser explicitly for 132, but inspection of subtree_ver_go (929-934) proves rejection. Not executed.
+- Recommended: Add cross-version lane (0x04 frame to mc132 decision -> rejected:frame-version) and execute mc132 lanes.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R008 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: MsgType at byte 7 (offset 7) carries subtree message type—0x01 SubtreeMsgHashesOnly (32-byte nodes) or 0x02 SubtreeMsgFullNodes (48-byte nodes)—rather than BRC-124's Reserved=0x00.
+- Rationale: Domain {1,2} at the correct offset is exact and closed-law pinned; partial for pkgs-only reachability (consistent with R005/R007 calibration).
+- Counterexample (hypothetical): Hypothetical: a BRC-124-style frame with Reserved 0x00 at byte 7 and FrameVer accidentally 0x05 would be rejected BadMsgType—correct per spec; inspection confirms no 0-acceptance in subtree_msgtype_ok. Not executed.
+- Recommended: Execute mc132-bad-msgtype lane (line 36) and the three subtree_msgtype laws via proof groups; retain record.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R009 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: SubtreeID at offset 8 (32 bytes) is the SHA-256 Merkle root of the subtree and serves as its content identifier / flow scope.
+- Rationale: Carriage at the right offset/width is exact, and an opt-in verifier binds ID to recomputed root. Partial because the default decision path treats SubtreeID as opaque and the module is pkgs-only.
+- Counterexample (static_contradiction): Static: mc132_subtree_data_decision accepts the fixture frames whose SubtreeID is 32 bytes of 0x11 (contract_fixtures.jsonl:31-40), proving the decision tier does not establish Merkle-root identity; only verify_mc132_subtree_frame does. Tier separation must be honoured by hosts.
+- Recommended: Document tier separation at mc132_subtree_data_decision; add lane: decision accepts, verified entry rejects same forged-ID frame.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R010 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: HashKey at offset 40 (8 bytes) is XXH64(senderIPv6 concatenated with 0xFFFB concatenated with SubtreeID), stamped by the proxy, giving each (sender, subtree) flow an independent sequence stream.
+- Rationale: Width/BE carriage at the correct offset is handled (value then discarded by design), but the defining XXH64 derivation and independent-stream semantics are absent host duties. Partial: framing tier correct, derivation unimplemented in Bend.
+- Counterexample (hypothetical): Hypothetical: two flows differing only in SubtreeID must (intentionally) differ in HashKey only via the hash; Bend accepts any 8 bytes, so a constant/wrong stamp passes framing and destroys flow separation undetectably at this layer. Host-duty gap, not a codec contradiction; not executed.
+- Recommended: Host proxy contract with XXH64 test vectors (sender||FFFB||SubtreeID); optionally carry hashkey in SubtreeFrame so hosts can key caches without re-parsing.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R011 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: SeqNum at offset 48 (8 bytes) is a monotonic counter per (sender, SubtreeID), stamped by the proxy.
+- Rationale: BE width/offset handling is correct; monotonic-per-flow semantics are absent (value discarded, no state). Partial: codec tier satisfied, sequencing host-owned—same calibration as HashKey (R010) and BRC-124/130 family audits.
+- Counterexample (hypothetical): Hypothetical: duplicate/regressing SeqNums within one flow pass Bend framing silently because seqnum is discarded (894); only a stateful host listener can detect the violation. Not executed.
+- Recommended: Carry seqnum (and hashkey) in SubtreeFrame for host gap trackers, or document mandatory re-parse; add duplicate-seq listener fixture at host level.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R012 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: LayoutPad32 at offset 56 (32 bytes) is all zeros, retained so HeaderSize=92 remains uniform across V2/V4/V5; the field is always zero because SubtreeID already serves as content identifier.
+- Rationale: All-zero enforcement over exactly 32 bytes at offset 56 is exact and lane-backed (present); partial for pkgs-only reachability and host-side emission duty.
+- Counterexample (hypothetical): Hypothetical: a single nonzero pad byte must reject rejected:reserved; inspected bytes_all_zero gate (881-895) and lane 37 agree. Not executed.
+- Recommended: Execute mc132-layoutpad-nonzero lane; optionally clarify in BRC error table whether nonzero pad must reject or ignore.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R013 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: PayloadLen at offset 88 (4 bytes, uint32 BE) is the payload size in bytes, and the payload follows the 92-byte header at offset 92.
+- Rationale: BE decode, positivity and exact slicing are correct; trailing-byte tolerance at framing tier and pkgs-only reachability keep this partial. Zero-length rejection is Bend-stricter but unreachable for valid subtree payloads (24-byte prefix + conflict count minimum).
+- Counterexample (hypothetical): Hypothetical: trailing bytes after the declared payload are tolerated by parse_subtree_frame alone (rest discarded at 859) but rejected by mc132_subtree_data_decision's exact payload walk; hosts calling only the framing parser would accept surplus. Tier hazard, not executed.
+- Recommended: Add framing-tier trailing-byte lane pinning chosen behaviour, or make parse_subtree_frame demand exact datagram end.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R014 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Any MsgType value other than 0x01/0x02 causes the frame to be rejected with ErrBadSubtreeMsg (error table: drop with ErrBadSubtreeMsg).
+- Rationale: Rejection is exact at parser level and fixture-backed (present); partial for pkgs-only reachability and host-side drop/logging.
+- Counterexample (hypothetical): Hypothetical: MsgType 0x03 must reject rejected:msg-type; inspected gate (850-851, 909-914) and lane 36 agree. Not executed.
+- Recommended: Execute mc132-bad-msgtype lane.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R015 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Both MsgType payloads share a 24-byte common prefix: TotalFees (uint64 BE), TotalSizeBytes (uint64 BE), NodeCount (uint64 BE), followed by N node entries and a conflict set.
+- Rationale: 24-byte BE prefix walking and NodeCount gating are exact at decision tier; fee/size value semantics are tier-split (checked only in verified FullNodes path). Partial for tier split + pkgs-only reachability.
+- Counterexample (hypothetical): Hypothetical: a HashesOnly frame with wildly wrong TotalFees passes decision tier (values skipped at 1301-1315); spec mandates no verification for HashesOnly, so this is a labelled tier limitation, not a proven violation. Not executed.
+- Recommended: Document that decision-tier acceptance carries no totals guarantee; keep mc132-nodecount-inconsistent lane (line 40) in gate.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R016 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: MsgType 0x01 HashesOnly payload layout: 24-byte prefix, then 32xN TxHashes, then ConflictCount (uint64 BE), then 32xM ConflictHashes, ending exactly at payload end.
+- Rationale: Exact-span HashesOnly layout including conflict section and end-of-payload exactness is implemented and lane-backed (present); partial for pkgs-only reachability and decision-tier opacity of hash contents.
+- Counterexample (hypothetical): Hypothetical: NodeCount claiming 3 nodes with bytes for 2 must reject rejected:payload-length (walk span shortfall); lane mc132-nodecount-inconsistent (line 40) pins exactly this. Inspected code agrees. Not executed.
+- Recommended: Execute lines 31-40 mc132 lanes in gate.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R017 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: MsgType 0x02 FullNodes payload layout: 24-byte prefix, then N nodes of TxHash(32B) Fee(8B BE) Size(8B BE), then ConflictCount (uint64 BE) and 32xM ConflictHashes, ending exactly at payload end.
+- Rationale: 48-byte node layout, BE fee/size parsing, checked summation and exact conflict tail are implemented (verified tier) with span-exact decision tier beneath; partial for pkgs-only reachability and tier-split guarantees.
+- Counterexample (hypothetical): Hypothetical: FullNodes with totals not equal to per-node sums must fail TotalsMismatch in verified tier (2139-2140) while decision tier accepts (span-only); inspected code and verified lane 163 agree on the tier split. Not executed.
+- Recommended: Execute verified_fragments mc132 lanes; document tier guarantees on mc132_subtree_data_decision vs verify_mc132_subtree_frame.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R018 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Maximum subtree payload sizes are approximately 32 MB (HashesOnly, 1M nodes, 0 conflicts: 24+32x1048576+8) and approximately 48 MB (FullNodes, 1M nodes, 0 conflicts: 24+48x1048576+8).
+- Rationale: Spec size arithmetic is consistent and Bend admits spec-scale frames; partial because caps are derived local limits (stricter than the text for >2M nodes/conflicts) and MB-scale behaviour is unfixtured.
+- Counterexample (hypothetical): Hypothetical: a legitimate 3M-node subtree (if ever produced) would exceed Bend's derived 2^21 cap and reject ResourceLimitExceeded despite satisfying the wire format; no fixture or spec bound forbids it. Derived-limit divergence, not executed.
+- Recommended: Document derived caps as local policy in host contract; consider a generated large-frame streaming test outside conformance.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R019 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: The proxy fragments each BRC-132 frame using BRC-130 with OrigFrameVer=0x05 in each fragment header (byte 100).
+- Rationale: Receive-side domain {..,5,..} is exact and lane-backed (present); send-side fragmentation is absent host machinery. Partial.
+- Counterexample (hypothetical): Hypothetical: a proxy stamping OrigFrameVer=0x02 for a subtree payload would mislead reassembly hash policy (R022); Bend parser accepts 2 as a valid BRC-124 origin, so mis-stamping is undetectable at fragment tier. Host-duty gap, not executed.
+- Recommended: Proxy contract test: fragmented V5 frame reassembles via reassemble_mc130_fragments and carries OrigFrameVer 5 on every fragment.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R020 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: MsgType is preserved in fragment header byte 7 (same pattern as BRC-131 fragmentBlock).
+- Rationale: Carriage and cross-fragment consistency of the MsgType byte are implemented in the pure reassembly tier; emission is host-side and pkgs-only. Partial.
+- Counterexample (hypothetical): Hypothetical: fragments of one subtree disagreeing on MsgType (1 vs 2) fail frags_meta_ok InconsistentFragment—correct; a uniformly wrong MsgType (0) would pass BRC-130 reassembly and fail only at 132 decode. Tier boundary noted, not executed.
+- Recommended: Add reassembly lane: mixed-MsgType fragment set -> InconsistentFragment; uniformly-0 set -> 132 decode reject.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R021 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Fragment reassembly is keyed by SubtreeID (bytes 8-39), matching the TxID slot used by BRC-124 fragments.
+- Rationale: Content-ID keying consistency and index-ordered collection with duplicate detection are implemented purely; stateful slot management is host-side. Partial host contract.
+- Counterexample (hypothetical): Hypothetical: two interleaved subtrees fed as one list to reassemble_mc130_fragments fail meta-consistency (mixed cid) rather than silently cross-joining—correct fail-closed, but host demux is required to make progress. Not executed.
+- Recommended: Host demux fixture: interleaved V5 fragments for two SubtreeIDs reassemble independently.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R022 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: SHA256d hash verification does NOT apply to V5 reassembly (SubtreeID is a Merkle root, not a payload double-hash); the verifyHash flag must be false for V5 reassembly slots.
+- Rationale: The MUST_NOT is correctly implemented in the reassembly hash policy (V5 excluded); partial only for pkgs-only reachability and host slot-flag correspondence.
+- Counterexample (hypothetical): Hypothetical distinguishing case: applying BRC-124 TxID-hash verification to a V5 slot would reject every legitimate subtree (root != hash(payload)); inspected reassemble_hash_needed excludes 5, so Bend cannot make that error. Not executed.
+- Recommended: Add V5 reassembly lane proving a payload whose SHA256d != SubtreeID still reassembles (Merkle checked separately).
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R023 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Optional post-reassembly Merkle-root verification is available for reassembled BRC-132 objects.
+- Rationale: The MAY capability genuinely exists (opt-in verified entrypoint with root+totals checks) but is unchained from reassembly and pkgs-only. Partial: available as a library of parts, not as a post-reassembly pipeline.
+- Counterexample (hypothetical): Hypothetical: insight only—reassemble_mc130_fragments returns Done{bytes} for a Merkle-invalid V5 payload without verifying, so 'available' must not be read as 'applied'; no shipped caller chains them. Not executed.
+- Recommended: Add composed lane: fragments -> reassemble -> verify_mc132 (valid and Merkle-mismatch variants).
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R024 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: At MTU 9000 (fragDataSize 8848 bytes) a ~32MB HashesOnly subtree needs ~3793 fragments and ~48MB FullNodes ~5689 fragments, both within the uint16 FragTotal limit of 65535.
+- Rationale: The sizing claim is arithmetically correct and the u16 encoding/gates in Bend cannot violate it; partial because it is an informational/proxy-sizing statement with no Bend emitter or large-scale fixture.
+- Counterexample (hypothetical): Hypothetical: at small MTU (e.g. 1500) fragment counts grow ~6x yet remain far below 65535 for spec-scale payloads; no Bend check can overflow u16 by construction. Arithmetic inspected, not executed at scale.
+- Recommended: None required in Bend; host sizing review suffices. Optionally assert frag-count arithmetic in proxy contract tests.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R025 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: The proxy stamps HashKey and SeqNum in place before forwarding; each (senderIPv6, SubtreeID) pair owns an independent monotonic sequence stream.
+- Rationale: Codec tier (widths/offsets) is correct and the stamping duty is explicitly documented as out-of-scope in the module header; the operative proxy behaviour is a host contract with no Bend implementation. Partial.
+- Counterexample (hypothetical): Hypothetical: a proxy using one global SeqNum counter for all subtrees would create false cross-subtree gaps; Bend discards seqnum so the violation is invisible at this layer. Host-duty gap, not executed.
+- Recommended: Proxy contract tests: two subtrees from one sender advance independent SeqNum streams; HashKey differs per SubtreeID.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R026 — INDETERMINATE / HOST_CONTRACT
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: If SeqNum is already non-zero on arrival, the frame is forwarded verbatim (pre-stamped path).
+- Rationale: No Bend forwarding path exists and the parser discards the deciding field (SeqNum), so compliance with the verbatim pre-stamped rule cannot be assessed in Bend. Indeterminate host contract; nothing shipped mis-forwards.
+- Counterexample (hypothetical): Hypothetical: a proxy re-stamping an already-stamped frame would fork sequence streams; Bend has no forwarding path to contradict or enforce. Host contract only, not executed.
+- Recommended: Proxy integration test: pre-stamped frame emerges byte-identical; unstamped frame emerges stamped exactly once.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R027 — INDETERMINATE / HOST_CONTRACT
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Listeners detect SeqNum gaps on the (HashKey, 0xFFFB, SubtreeID) flow and dispatch BRC-126 NACKs to retry endpoints.
+- Rationale: The MUST describes listener behaviour that Bend neither implements nor can support from its public record (flow fields discarded). Indeterminate host contract: no shipped listener exists to violate it, and the pure-parser boundary is documented in-module.
+- Counterexample (hypothetical): Hypothetical: a single lost V5 frame in a subtree stream is never NACKed by any Bend path because no gap tracking exists and seqnum/hashkey are discarded by the parser; loss recovery depends wholly on external daemons. Not executed.
+- Recommended: Host listener fixture: drop SeqNum k in a stream, assert exactly one NACK for k on the correct flow key; carry hashkey/seqnum in SubtreeFrame to support it.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R028 — INDETERMINATE / HOST_CONTRACT
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Retry endpoints join FF0X::B:FFFB, cache BRC-132 frames and BRC-130 fragments (OrigFrameVer=0x05) by HashKey concatenated with SeqNum, retransmit on NACK to FF0X::B:FFFB, and keep a longer TTL than transaction frames (reference default five minutes).
+- Rationale: Every operative element (join, cache key, TTL clock, retransmission) is host/network behaviour absent from Bend and from all audited consumer/wallet surfaces. Indeterminate host contract; the pure parser/reassembler Bend does provide is assessed in R013/R021.
+- Counterexample (hypothetical): Hypothetical: a retry cache keyed by SubtreeID alone, or evicting at tx TTL, would lose large fragmented subtrees under late NACKs; Bend has no cache to contradict. Host contract only, not executed.
+- Recommended: Retry-endpoint integration test with delayed NACK beyond tx TTL; assert cache hit by HashKey||SeqNum after 5-minute-class hold (scaled clock in test).
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R029 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: After reassembly, a consumer MAY recompute the Merkle root (SHA256d pairwise up the binary tree over decoded nodes) and compare it to SubtreeID.
+- Rationale: The MAY capability is genuinely implemented (extract + recompute + compare, fail-closed) with odd-node fixture presence; partial for pkgs-only reachability, unchained composition (R023), and the unresolved padding/duplication ambiguity for N>=5.
+- Counterexample (hypothetical): Hypothetical distinguishing case: for N=5, literal zero-pad-to-8 leaf hashing and Bend's duplicate-odd-at-every-level produce different roots, so one semantics rejects the other's valid frames; spec text in 132 does not resolve which producer uses. Unconfirmed—hence hypothetical, not violated. Not executed.
+- Recommended: Pin subtree Merkle padding semantics by reference to BRC-119/143 resolution; add N=5/N=6 cross-convention lanes once pinned.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R030 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: On Merkle mismatch, the reassembled object MUST be dropped.
+- Rationale: Fail-closed drop semantics are correct in the verified tier; partial because the MUST is tier-conditional (optional check, R029) and two cheaper tiers return success without the check. Not violated: no Bend path returns mismatched content as Merkle-valid.
+- Counterexample (static_contradiction): Static tier hazard: mc132_subtree_data_decision returns 'accepted' for structurally valid frames with forged SubtreeID (fixtures use 0x11x32), and reassemble_mc130_fragments returns bytes unchecked for V5; a host stopping at either tier violates this MUST if it treats output as verified. Bend verified tier itself fails closed.
+- Recommended: Name/document tiers explicitly ('parsed' vs 'root-verified'); add lane proving decision-accepted forged-ID frame fails verify_mc132.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R031 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: An implementation offering optional Merkle verification SHOULD leave it off by default, because cost is significant at scale (roughly one double-SHA256 per node, ~1M operations for a 1M-node subtree).
+- Rationale: Bend's API shape embodies the SHOULD (cheap decision default, expensive opt-in verification), but deployment defaults are host policy outside audited surfaces. Partial for the host/deployment residue.
+- Counterexample (not_applicable): Not applicable: no audited deployment default exists to contradict the SHOULD, and Bend's own default path already omits Merkle work; a host-on-by-default deployment would need stated reasons, not a Bend fix.
+- Recommended: Record chosen default in daemon host contract with benchmark at 1M-node scale if ever enabled by default.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R032 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Error handling: raw[6] != 0x05 means 'Not BRC-132; handled by other decoders' (version dispatch).
+- Rationale: Per-decoder version rejection is exact; inter-decoder routing is absent host machinery. Partial.
+- Counterexample (hypothetical): Hypothetical: a dispatcher feeding every datagram only to the 132 parser would drop valid 124/131 frames as frame-version errors; Bend provides all three parsers but no router. Host-duty gap, not executed.
+- Recommended: Add dispatch lane: same buffer through 124/131/132 decisions yields exactly one accept per version byte.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R033 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Error handling: bad network magic must be silently dropped.
+- Rationale: Detection and fail-closed rejection are exact; silence is a host logging policy Bend cannot enforce. Partial.
+- Counterexample (hypothetical): Hypothetical: a host logging every rejected:magic at error level would violate 'silent' under garbage floods while Bend behaviour (typed Fail) is unchanged; observability policy is host-side. Not executed.
+- Recommended: Host contract: count BadMagic silently (aggregate counter), never per-frame log.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R034 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Error handling: PayloadLen exceeding the buffer must be dropped with io.ErrUnexpectedEOF semantics.
+- Rationale: Fail-closed truncation handling with bounded allocation is implemented; partial for pkgs-only reachability and Go-error mapping being host-side.
+- Counterexample (hypothetical): Hypothetical: PayloadLen=0xFFFFFFFF on a short datagram must reject rejected:payload-length without attempting a 4GiB allocation; inspected read_payload_exact caps at 128MiB before reading (303-304). Not executed.
+- Recommended: Execute over-claimed-PayloadLen lane (add if absent: mc132-valid header + PayloadLen inflated).
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R035 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Error handling: datagram shorter than 92 bytes must be dropped with ErrTooShort.
+- Rationale: Sub-92B rejection is structural (every field exact-read) and lane-backed (present); partial for pkgs-only reachability and error-name mapping.
+- Counterexample (hypothetical): Hypothetical: a 91-byte datagram with valid fields through PayloadLen prefix must reject rejected:truncated; inspected exact reads (preamble/common/paylen chain) prove no header field is optional. Not executed.
+- Recommended: Execute mc132-hashonly-truncated lane.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R036 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Error handling: SeqNum == 0 means the frame is not proxy-stamped and the listener discards it.
+- Rationale: Bend framing deliberately tolerates unset stamps (documented), while the spec's listener must discard them; that split is defensible only with explicit host re-checks, which current Bend outputs (seqnum discarded) make awkward. Partial with a static counterexample bounding the hazard; not violated because no shipped listener path exists to accept unstamped frames as stamped.
+- Counterexample (static_contradiction): Static: a structurally valid V5 frame with SeqNum bytes all zero is accepted ('accepted' at decision tier, if payload valid) by mc132_subtree_data_decision—inspection of common_first3_sn (453-460) shows no zero gate and line 65 documents acceptance. Direct contradiction of the listener rule if Bend output is trusted as listener acceptance.
+- Recommended: Carry seqnum in SubtreeFrame and add listener-rule lane: SeqNum==0 -> discard at listener tier (keep parser tolerance documented).
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R037 — INDETERMINATE / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Error handling: optional Merkle mismatch must be dropped and counted (bsl_reassembly_merkle_mismatch_total increment).
+- Rationale: Drop semantics are implemented in the verified tier (R030); the named counter is reference-implementation observability with no Bend analogue and no audited host to assess. Indeterminate for the compound row (drop verified separately, counting unassessable).
+- Counterexample (hypothetical): Hypothetical: a host running verified tier correctly drops mismatches but, lacking the counter, loses the fabric-health signal the reference exposes; Bend provides no metrics hook to increment. Observability gap, not executed.
+- Recommended: Host contract: map MerkleMismatch to the named counter; alert thresholds are deployment policy.
+- Beads: bsv-j64p, bsv-j64p.122
+
+## BRC-0132-R038 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 132 Multicast Subtree Data Frame Format
+- Requirement: Constants: FrameVerV5=5 (0x05), SubtreeMsgHashesOnly=1 (0x01, 32B nodes), SubtreeMsgFullNodes=2 (0x02, 48B nodes), GroupSubtreeDataAnnounce=65531 (0xFFFB), HeaderSize=92 (0x5C), SubtreeDataPayloadHeaderSize=24 (0x18), SubtreeNodeHashSize=32 (0x20), SubtreeNodeFullSize=48 (0x30).
+- Rationale: Every pinned constant is matched by inspected Bend literals/decisions; partial solely for pkgs-only reachability (same calibration as the rows above).
+- Counterexample (hypothetical): Hypothetical: a constants-table drift (e.g. node size 48 read as 47) would desync every FullNodes payload; inspected literals (1392 node_size 48n, 850-851 msgtypes) show no drift. Not executed.
+- Recommended: Optional: introduce named constants in Bend mirroring the table to make future drift machine-checkable.
+- Beads: bsv-j64p, bsv-j64p.122
+
 ## BRC-0133-R001 — PARTIALLY_SATISFIED / PARTIAL
 - BRC: 133 Multicast Coinbase Transaction Frame Format
 - Requirement: Standalone coinbase carriage (BRC-131 MsgType 0x02 BlockMsgCoinbase) is deprecated and retained deliberately: current implementations never produce standalone coinbase frames, a default-on block-control gate listener drops them (reference counts drop reason coinbase_legacy), the BRC-133 number, MsgType 0x02 and virtual flow index 0xFFF8 (GroupCoinbaseFlow) remain reserved and must not be reused for any other purpose, while decoding archived traffic / gate-disabled deployments remains supported
@@ -10666,6 +11178,118 @@ Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamp
 - Recommended: Integration fixture: signed+encrypted payload over a full (future) fountain round-trip, forged-CRC stream rejected at payload layer, replayed complete stream rejected by payload nonce/expiry.
 - Beads: bsv-j64p, bsv-j64p.130
 
+## BRC-0143-R001 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: All frame integers are fixed-width big-endian, and node hashes are carried in internal (chainhash) byte order, not display order.
+- Rationale: BE decoding of the sole integer and untransformed internal-order hash carriage are correctly implemented in the pkgs parser; partial for pkgs-only reachability (module not in library.bend public graph) consistent with sibling frame audits.
+- Counterexample (hypothetical): Hypothetical: a little-endian-encoded NodeCount would drive a wrong span and desynchronise the hash section, failing closed as truncated/subtree-count rather than silently misreading; no lane pins LE explicitly. Inspected BE decode agrees. Not executed.
+- Recommended: Optional LE-NodeCount negative lane; execute mc143 lanes (present) in gate.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R002 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: Frame layout: SubtreeMerkleRoot (32 bytes at offset 0), NodeCount N (uint64 BE at offset 32), then NodeHashes (32xN bytes at offset 40, ordered, including coinbase placeholder when present).
+- Rationale: Byte-layout walk (offsets, widths, order) is exact and lane-backed (present), but Bend returns no assembled record and is pkgs-only. Partial codec, not a usable subtree object.
+- Counterexample (hypothetical): Hypothetical distinguishing case: a receiver integrating only mc143_subtree_decision receives 'accepted' with no root/count/hashes and cannot rebuild the subtree without re-parsing outside Bend; framing correctness itself (span order) is inspected exact. Not executed.
+- Recommended: Add field-carrying subtree record (root, count, hashes) from the parser, or document mandatory raw-byte retention for assemblers.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R003 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: Total header is 40 bytes; NodeCount is the sole delimiter (no length prefix beyond it): a reader consumes the 40-byte header, then exactly NodeCount x 32 bytes, and the frame ends there.
+- Rationale: Sole-delimiter exactness (header 40B + N*32, nothing after) is implemented and lane-backed (present); partial for pkgs-only reachability and derived zero/cap strictness beyond the text (documented, fail-closed).
+- Counterexample (hypothetical): Hypothetical: two concatenated valid frames in one buffer reject TrailingBytes at framing tier—correct for datagram semantics, but stream hosts must slice by NodeCount before calling Bend. Inspected exact_end agrees; not executed.
+- Recommended: Fix framing-tier zero check to hi&&lo for tag accuracy; keep cap documented as local policy.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R004 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: Per-node fee and size, aggregate totals, and the conflict set are deliberately omitted from the BRC-143 frame (unlike BRC-132 payloads); the frame carries only the root and ordered node hashes.
+- Rationale: The omitted-fields grammar is exactly what Bend parses (and nothing else), with the 132 sibling providing the contrast case; partial for pkgs-only reachability—by-absence satisfaction cannot be stronger.
+- Counterexample (hypothetical): Hypothetical: a BRC-132-style FullNodes payload fed as a 143 frame fails span/exact-end checks (fee bytes consumed as hashes, then trailing conflict bytes reject); grammar separation holds by inspection. Not executed.
+- Recommended: Keep contrast lane: 132 FullNodes bytes -> mc143 decision rejects.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R005 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: Coinbase placeholder: a block's first subtree begins with 32 bytes of 0xFF at NodeHashes[0] (not zeros—zero is Merkle padding and would corrupt the root); it is self-describing and detected by value, with no flag.
+- Rationale: By-value detection with no flag is implemented and the production-composed entrypoint is exact-length safe, with valid/false lanes present (unconfirmed). Partial for pkgs-only reachability and the length-blind bare predicate—a real static wart, mitigated in composition, hence not violated.
+- Counterexample (static_contradiction): Static (predicate tier): is_coinbase_placeholder([]) and is_coinbase_placeholder([255]) both return True by inspection of bytes_all_ff_go (159-164, acc starts True), contradicting the exactly-32-bytes definition for direct callers; the composed brc143_has_coinbase_placeholder path is length-safe (1098-1120), bounding the hazard to predicate misuse.
+- Recommended: Harden is_coinbase_placeholder to require length exactly 32 (hash32-style gate) with Nil/short/33-byte negatives; keep composed API.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R006 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: A non-first subtree carries no coinbase placeholder.
+- Rationale: Detection-by-value (R005) is available, but first-only placement is unenforceable in a context-free frame parser and unfixed in Bend assemblers (none exist). Partial host/assembler contract, mirroring the requirements ledger's ADAPTER assignment.
+- Counterexample (hypothetical): Hypothetical: a second subtree frame beginning 0xFFx32 passes framing and verified root checks (placeholder is just a leaf to Merkle) and brc143_has_coinbase_placeholder returns True; only the assembler knowing its index can reject. Not executed.
+- Recommended: Assembler lane: second-subtree placeholder frame must fail block assembly; first-subtree missing placeholder must fail.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R007 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: Reconstruction: for each hash in order, 0xFFx32 is inserted as the coinbase node and any other hash as an ordinary node sourcing fee/size from the local transaction-meta store (or zero when only the root is being checked).
+- Rationale: The root-only half ('or zero when only the root is being checked') is exactly the verified tier; coinbase/ordinary node insertion and fee/size sourcing are absent host duties with no Bend record returned. Partial.
+- Counterexample (hypothetical): Hypothetical: a receiver using only verify_brc143_subtree_frame gets a bare root and cannot insert coinbase/ordinary nodes or source fees—reconstruction silently requires re-parsing outside Bend. Plausible integration gap, not executed.
+- Recommended: Return hashes (or a node list) from a Bend reconstruction entrypoint; fixture with meta-store fees for ordinary nodes + coinbase substitution in first subtree.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R008 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: A receiver must assert the recomputed Merkle root equals SubtreeMerkleRoot.
+- Rationale: Root assertion is genuinely implemented fail-closed in the verified tier with valid/mismatch/trailing/nonbyte lanes present (unconfirmed); partial for pkgs-only reachability, tier-split guarantees, and R009 padding ambiguity.
+- Counterexample (hypothetical): Hypothetical tier hazard: mc143-valid fixture frame carries an arbitrary root (0xBAAD... span) and is 'accepted' by framing decision, yet fails verified tier—hosts equating tiers would skip the MUST assert. Inspected both tiers; not executed.
+- Recommended: Document tier names ('parsed' vs 'root-verified'); execute bf-143 lanes in gate and retain record.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R009 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: Tree height is derived as ceil(log2(N)); the Merkle computation pads to the next power of two with zero-hash leaves and an odd node is hashed with itself; no height or capacity field is carried.
+- Rationale: No-height-field half is exact by grammar absence; height derivation matches under duplication semantics for tested N<=3. The zero-pad clause as literally read diverges from Bend at N=5+, but BRC-119's duplicate-when-right-is-padding rule and 143's own odd-duplication clause support Bend's convention—genuinely ambiguous specification, recorded partial with hypothetical counterexample rather than violated.
+- Counterexample (hypothetical): Hypothetical distinguishing case: N=5 leaves a..e—literal zero-pad-to-8 computes root over [a,b,c,d,e,0,0,0] pairings (incl. H(0,0)), Bend computes duplicate-odd levels (H(e,e) then duplicated again), yielding different roots; one semantics rejects the other's valid frames. Spec also says 'odd hashed with itself', supporting Bend—hence ambiguity, hypothetical, not violated. Not executed.
+- Recommended: Resolve padding semantics definitively (producer vectors at N=5,6,7 from a Teranode/STUMP source); add cross-N lanes; align 143 text with BRC-119 construction rule.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R010 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: Do not byte-splice: the wire frame is not a storage serialization; a receiver rebuilds via the node API and never copies these bytes into a deserializer.
+- Rationale: Bend's own verified path demonstrably rebuilds from extracted hashes (no splicing), satisfying the negative duty within audited code; partial because the duty binds all receivers and pkgs-only reachability leaves external hosts unpoliced.
+- Counterexample (hypothetical): Hypothetical: a storage layer deserializing a 143 frame as subtree-node storage bytes would corrupt/misread (different grammar); no audited Bend path does this (verified tier extracts hashes first). Host-side hazard only, not executed.
+- Recommended: Document no-splice rule in assembler host contract (already in spec); no Bend change needed.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R011 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: A subtree references members by hash and does not carry member transactions; BRC-143 proper is hashes-only.
+- Rationale: Hashes-only grammar is exact (nothing but hashes after the header is accepted); partial for pkgs-only reachability—by-absence definitions cannot earn stronger.
+- Counterexample (hypothetical): Hypothetical: a frame with transaction bytes appended after hashes rejects TrailingBytes (exact-end), so smuggled members cannot ride a valid 143 frame through Bend. Inspected exact-end agrees; not executed.
+- Recommended: None beyond executing mc143 lanes.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R012 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 143 Subtree Data Frame Format
+- Requirement: A receiver validating the subtree also needs member transaction bytes (for script/UTXO/parent checks), supplied from its own transaction feed or fetched out of band.
+- Rationale: Bend correctly stays within its hashes-only boundary and documents non-validation explicitly; the member-supply/validation duty is a host contract with no composed Bend path. Partial (host contract), not violated—spec itself assigns this outside BRC-143 proper.
+- Counterexample (hypothetical): Hypothetical: a host treating verify_brc143_subtree_frame Done as full subtree validation would accept subtrees whose members fail script/UTXO checks (or are absent); Bend header (48-60) warns content checks are never gates here. Tier hazard, not executed.
+- Recommended: Assembler integration test: root-valid frame + invalid member script must fail block/subtree validation host-side.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R013 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: Subtree identity is SubtreeMerkleRoot—the Merkle root over NodeHashes with the coinbase placeholder participating as first leaf; a receiver recomputes it from the hashes to verify the frame, and there is no separate identifier field.
+- Rationale: Identity definition is implemented precisely in the verified tier (placeholder-as-leaf included, no separate ID field in grammar); partial for tier split, pkgs-only reachability, and R009 ambiguity residue.
+- Counterexample (hypothetical): Hypothetical: keying a store by carried root from framing tier alone (no recomputation) lets a forged root alias a different hash list under one identity; verified tier prevents this by construction. Tier hazard, not executed.
+- Recommended: Store/assembler contract must call verified tier before keying by root; add forged-root aliasing negative.
+- Beads: bsv-j64p, bsv-j64p.132
+
+## BRC-0143-R014 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 143 Subtree Data Frame Format
+- Requirement: Constants: SubtreeHeaderSize is 40 (root plus NodeCount) and CoinbasePlaceholder is 0xFF repeated 32 times.
+- Rationale: Both constants match inspected Bend literals and walks; partial solely for pkgs-only reachability (consistent calibration).
+- Counterexample (hypothetical): Hypothetical: SubtreeHeaderSize drift (39/41) would desync every frame; inspected split sizes (32+8, skip 40) show no drift. Not executed.
+- Recommended: Optional named constants in Bend mirroring the table.
+- Beads: bsv-j64p, bsv-j64p.132
+
 ## BRC-0144-R001 — PARTIALLY_SATISFIED / PARTIAL
 - BRC: 144 Block Frame Format
 - Requirement: The block frame specifies the push wire form of a block - the 80-byte block header, block-level counts, the ordered subtree roots, the full coinbase transaction, the block height and the coinbase merkle path - carrying everything a receiver needs to assemble and validate the block without a follow-up fetch; all frame integers are fixed-width big-endian while consensus-defined payloads (header, coinbase, BUMP) keep their native serialisation
@@ -11465,6 +12089,174 @@ Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamp
 - Counterexample (hypothetical): Hypothetical: a publisher submitting only to the BEEF plane expecting miner/settlement delivery loses settlement by design (intentional non-bridging, R015); Bend cannot detect the missing transaction-plane submission, and no sync code exists here to contradict history expectations.
 - Recommended: Host/deployment contract stating live-tail-only delivery, dual-submission requirement for settlement, and uniform group-id/scope; no Bend verification is meaningful for these behaviours.
 - Beads: bsv-j64p, bsv-j64p.136
+
+## BRC-0149-R001 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: FrameVer 0x09 is assigned to the BEEF object frame (the next code after BRC-142's 0x08); any other FrameVer value is handled by a different decoder
+- Rationale: The 0x09 discriminant is implemented exactly and fixture-pinned against 0x05, but only as a pkgs decision function with no production caller or multi-decoder dispatch in library/cli/adapters/wallet.
+- Counterexample (hypothetical): Hypothetical: a host classifier that treats any 92-byte header as BRC-149 regardless of byte 6 misroutes BRC-124 transaction frames into the BEEF parser; Bend's own discriminant rejects 0x05, but no composed port dispatcher exists in Bend to prove correct routing.
+- Recommended: Keep the wrong-tag retained lane; if a production dispatcher is ever built, pin cross-decoder routing (0x02/0x03/0x08/0x09) with fixtures per version byte.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R002 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: 92-byte header reusing the BRC-124 layout at identical offsets (Network Magic uint32 BE 0xE3E1F3E8 at 0, frames with incorrect magic are rejected; Protocol Version uint16 BE 0x02BF at 4 is informational and receivers do not validate; FrameVer at 6; DeliverCount at 7; ContentID 32B at 8; HashKey uint64 BE at 40; SeqNum uint64 BE at 48; TopicID 32B at 56; Payload Length uint32 BE at 88; Payload at 92)
+- Rationale: Field offsets, endianness, magic rejection and the informational protocol version are implemented exactly in the shared preamble/common_rest composition, but the parser silently ignores trailing bytes, there is no bad-magic fixture, and the surface is pkgs/conformance-only.
+- Counterexample (static_contradiction): Static: beef_after_payload (multicast_data.bend:949-956) matches McBytes32{payload, _} and drops the remainder, so a datagram of 92+PayloadLen+N bytes parses identically to the exact frame. BRC-149 defines Payload Length as the payload byte length but never expressly says trailing bytes MUST be rejected (the generator note at generate_contract_fixtures.py:342 asserts longer/shorter rejection without a longer-any lane), so this is recorded PARTIALLY, not VIOLATED.
+- Recommended: Decide/record a trailing-bytes policy for the frame boundary (exact-end like the delivery record at 1451-1466, or documented ignore); add retained lanes for bad magic and PayloadLen-shorter-than-datagram either way.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R003 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: DeliverCount (header byte 7) counts how many of the payload record's leading topics are deliverable (matched by delivery edges): 1 from open ingress, up to the operator cap from authenticated ingress; 0 is the legacy encoding and is read as 1; every further name is a label carried to the subscriber and never matched; it is set by the ingress, never taken from a publisher's pre-framed value; the BEEF encoding version is not in the header (it is the object's first four bytes)
+- Rationale: Legacy-0 normalization is exact and law/fixture-pinned, and the record prefix bound is enforced in R010's decision paths, but bare-payload DeliverCount semantics are undefined in the spec and unbounded in Bend, and label non-matching is edge behaviour outside Bend.
+- Counterexample (hypothetical): Hypothetical: for a bare-object payload there are no leading topics to bound DeliverCount against, yet the bare decision path (mc149_bare_after, 1369-1376) accepts any byte value 0..255 given a valid version word (the retained bare-BEEF-V2 lane even uses DeliverCount 2); whether a bare frame's DeliverCount/TopicID have defined semantics is unstated in BRC-149.
+- Recommended: Record a bare-payload DeliverCount/TopicID policy (ignore, require 1/0, or treat as single-topic) in the host contract; add a retained lane pinning the chosen bare behaviour.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R004 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: ContentID (32B at offset 8) is SHA-256d(payload bytes) — the object's identity over the payload as carried (the submission record when the ingress carried one, so the same object under a different label set is a distinct submission) and the BRC-130 reassembly verification hash; with TopicID it keys fragment reassembly and duplicate suppression; it is never the subject TxID
+- Rationale: The SHA-256d definition is implemented exactly in the content-id and verify paths with match/mismatch fixtures, but the headline frame decision does not enforce it and pair-keying for dedup/reassembly is host state absent from Bend.
+- Counterexample (static_contradiction): Static: mc149_done (multicast_data.bend:1419-1426) pattern-matches BeefObjectFrame{deliver_count, _, _, _, topic_id, payload} discarding content_id, so the mc149-frame capability returns accepted for the very input (first ContentID byte flipped, fixture line 41) that mc149-content-id reports as mismatch; only hosts that additionally call mc149_content_id_decision or verify_mc149_beef_frame enforce the definition.
+- Recommended: Either fold ContentID equality into mc149_frame_decision or document at the capability boundary that frame-accepted never implies identity-checked; add a retained mc149-frame lane for the flipped-ContentID input pinning whichever behaviour is chosen.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R005 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: HashKey (uint64 BE at offset 40) is a per-(sender, group) flow identifier stamped at ingress, 0 = unset; derivation and flow semantics are per BRC-148 Frame carriage (TopicID excluded)
+- Rationale: The field is carried at the correct offset/width with 0-as-unset semantics preserved, but stamping and the TopicID-excluded derivation are BRC-148 host duties with no Bend implementation to assess beyond carriage.
+- Counterexample (hypothetical): Hypothetical: an ingress computing HashKey over a preimage that includes TopicID (the BRC-124 subtree position) creates per-topic flows that defeat gap/NACK aggregation; Bend carries the value opaquely and contains no derivation to refute it.
+- Recommended: Publish the BRC-148 HashKey preimage (TopicID excluded) as an explicit ingress host contract; add a Bend XXH64 only if stamping ever moves in-tree.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R006 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: SeqNum (uint64 BE at offset 48) is a per-sender monotonic counter within the (sender, group) flow, stamped at ingress, 0 = unstamped; it drives gap detection, NACK recovery, and retransmit dedup
+- Rationale: Carriage at the correct width/offset with 0-as-unstamped is implemented, but monotonic stamping and every consumer of SeqNum are host duties wholly absent from Bend.
+- Counterexample (hypothetical): Hypothetical: an ingress stamping a constant or rewound SeqNum makes gaps undetectable and retransmit dedup drop fresh objects; Bend parses each frame statelessly and cannot refute non-monotonic stamping.
+- Recommended: State per-flow monotonic stamping as an ingress host contract; consider transition-invariant laws only if Bend ever gains per-flow receiver state.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R007 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: TopicID (32B at offset 56) is SHA-256(UTF-8 topic name) of the record's first topic; it is the shard key (group derivation takes its top bits), it is always the first deliverable topic, and it occupies the field that carries SubtreeID in transaction frames
+- Rationale: The SHA-256(first-topic) equality is enforced on both decision paths and the top-bits derivation exists in block_frames, but the two halves are uncomposed, UTF-8 validity is unchecked, and bare-payload TopicID semantics are undefined (R003).
+- Counterexample (hypothetical): Hypothetical: a host feeding the raw topic name bytes (instead of its SHA-256) to plane_group_index derives a group no conforming peer joins, because the composition name->TopicID->group exists nowhere in Bend to enforce the precondition.
+- Recommended: Add a composed topic-name-to-group helper (SHA-256 of name bytes into plane derivation at domain 1) with a fixture for a known tm_* topic, or document the pre-hashed precondition at every caller boundary.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R008 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Payload (from offset 92) is either the submission record verbatim (leads with the 0xBEEF tag; every submitted topic name, then the object with proof data intact) or a bare BEEF object (leads with 0x01); the two forms cannot collide on their leading bytes
+- Rationale: Leading-byte classification between the two payload forms is implemented identically in both decision paths and fixture-pinned for record, bare V2 and bare Atomic; verbatim carriage is an ingress property with no Bend emitter, and parse alone guarantees nothing about the payload.
+- Counterexample (hypothetical): Hypothetical: a host that re-encodes a bare object through a BEEF parser/writer before framing changes the carried bytes (and hence ContentID); Bend routing/verdict paths never rewrite payloads, but no emitter exists here to prove verbatim carriage end-to-end.
+- Recommended: State verbatim-carriage duty in the ingress host contract; keep the three-form retained lanes and add a neither-form lane (payload leading with neither 0xBEEF nor a marker word) expecting rejected:version-word.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R009 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Object leading bytes are the BEEF version word at a fixed offset (object[0:4]): 0100BEEF = BEEF uint32 LE 4022206465 (BRC-62), 0200BEEF = BEEF V2 4022206466 (BRC-96), 01010101 = 4-byte prefix with 32-byte subject TxID following (Atomic BEEF, BRC-95); the word is the BRC-148 version filter's input (encoding-capability gate only, never an overlay namespace); subject TxID and any per-format sub-type byte are intentionally absent from the header
+- Rationale: The closed marker table is exact in predicate, tags, laws and fixtures, and the verify path fully parses all three encodings, but the frame-decision tier enforces only the 4-byte word, so Atomic TxID presence and BEEF body validity depend on hosts choosing the verify tier.
+- Counterexample (static_contradiction): Static: mc149_frame_decision accepts a bare Atomic payload consisting of the 4-byte marker alone (no 32-byte subject TxID) and a record whose object body is corrupt behind a valid marker, because bare_version/record validation inspect only the first 4 object bytes (1246-1247, 1069-1070); the full checks exist only on the verify path. Recorded PARTIALLY (two-tier design is documented in the module header) rather than VIOLATED, as no production caller selects the weaker tier.
+- Recommended: Document that mc149-frame acceptance implies only marker validity (never BEEF validity); add retained lanes for marker-only Atomic and corrupt-body-behind-valid-marker at both tiers pinning the split.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R010 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Fragmentation: objects exceeding the path MTU are carried as BRC-130 fragments (FrameVer 0x03, OrigFrameVer = 0x09) with bytes 0-91 layout-identical to the BEEF frame table, so ContentID, TopicID and DeliverCount appear in every fragment and ContentID is the reassembly verification hash; the record's fixed field order (topic list before object) means fragment 0 carries the whole list and an edge may discard a non-matching object before reassembling it
+- Rationale: OrigFrameVer 0x09 is admitted and ContentID verification over reassembled payloads is implemented for it, but byte 7 (DeliverCount vs MsgType) is contradictory between BRC-149 and BRC-130 and Bend gates it to {0,1,2}; TopicID-position bytes are read then discarded and fragment-0 early discard does not exist in Bend.
+- Counterexample (static_contradiction): Static: a fragmented BEEF frame whose DeliverCount is 3..15 (legal from authenticated ingress, R016) carried through byte 7 per BRC-149:80-82 is rejected BadMsgType by frag_msgtype_ok (multicast_fragments.bend:511-512, gates at 705/1549), while DeliverCounts 0,1,2 pass with MsgType meaning conflated; conversely BRC-130:99-100 asserts byte 7 is 0x00 for BRC-149. The two pinned texts contradict each other on this byte, so the verdict stays PARTIALLY_SATISFIED with the ambiguity recorded, not VIOLATED.
+- Recommended: Resolve the BRC-149/BRC-130 byte-7 contradiction normatively (DeliverCount carried as MsgType vs fixed 0x00), then align frag_msgtype_ok per OrigFrameVer and add retained OrigVer-9 fragment lanes with DeliverCount 0,1,3,15 including a synthetic-frame rebuild check.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R011 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Reassembly MUST key slots on the (ContentID, TopicID) pair
+- Rationale: ContentID-only batch reassembly with hash verification works for OrigFrameVer 9, but the MUST pair key is unrealisable from Bend fragment output because TopicID-position bytes are read and discarded; slot keying necessarily remains host pre-grouping.
+- Counterexample (static_contradiction): Static: FragmentFull (multicast_fragments.bend:1422-1423) has no topic_id field and frag_matches_meta (1605-1611) cannot distinguish two fragment sets sharing ContentID but differing in TopicID, so Bend batch reassembly merges sibling topic emissions into one slot — the exact failure the MUST targets — for any host that groups by Bend output alone.
+- Recommended: Carry topic_id (and deliver_count if byte-7 is resolved per R010) in FragmentFull, include it in frag_matches_meta, and add a retained two-topic same-ContentID fragment-set lane expecting separation.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R012 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Submission record grammar: Tag uint16 BE = 0xBEEF at offset 0 (record discriminator on shared ports), RecordVer = 0x01 at offset 2, TopicCount 1..15 at offset 3, Topics = TopicCount x {uint8 NameLen 1..64 concatenated with NameLen bytes of UTF-8 topic name}, ObjectLen uint32 BE >= 1 (operators bound the maximum accepted size), then Object bytes leading with a version-table marker; the record must consume its payload exactly (topic list before object, fixed order)
+- Rationale: Every numeric bound and the exact-consumption rule of the grammar are implemented twice (decision and verify parsers) with negative fixtures, but UTF-8 well-formedness is unenforced, label names are discarded by the parser, and the operator size bound is not operator-configurable in Bend.
+- Counterexample (static_contradiction): Static: both record parsers check NameLen only (multicast_data.bend:1134 and 1866) and accept a topic name of arbitrary non-UTF-8 bytes (e.g. 0xFF 0xFE) of length 1..64, hashing those raw bytes for TopicID — a name no conforming UTF-8 peer would derive the same TopicID/group for. Recorded PARTIALLY (pkgs-only surface, hosts can validate UTF-8 at ingress) rather than VIOLATED.
+- Recommended: Add UTF-8 validation to the record parser (or record an explicit ingress-side UTF-8 host duty and pin it at that boundary); add retained lanes for TopicCount 15 ok/16 rejected, NameLen 0/64/65, ObjectLen past payload, trailing-after-object, and a non-UTF-8 name.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R013 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Ingress emission and rejection: the ingress emits a submitted record as one FrameVer 0x09 frame at any topic count (payload = record verbatim, TopicID = SHA-256(topics[0]), ContentID over the record, frame to the first topic's group) with duplicate suppression keyed on (ContentID, TopicID) per BRC-148; a record whose object does not lead with a version-table marker, whose lengths violate the grammar bounds, or whose object exceeds the operator's size bound MUST be rejected; a malformed record desynchronises its stream and the receiver MUST close the connection
+- Rationale: The rejection half is fully implemented as pure verdicts (including full BEEF parsing on the verify path), but single-frame emission, group selection, pair-keyed dedup and connection closure are host behaviours with no Bend implementation.
+- Counterexample (hypothetical): Hypothetical: an ingress emitting one sibling frame per topic, or a TCP receiver that logs a malformed record and keeps reading the desynchronised stream, violates this MUST while every Bend verdict function still behaves correctly; Bend contains no emitter or stream code to enforce either duty.
+- Recommended: Publish an ingress host contract pinning one-frame emission, verbatim record carriage, pair-keyed dedup and close-on-malformed; if a Bend emitter is ever built, pin it with multi-topic and malformed-then-valid stream fixtures.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R014 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Deliverable topics vs labels: a record names 1..15 topics on every path and is never rejected for its count; the ingress decides how many leading names are deliverable (matched by delivery edges against subscriber elections) and writes that number into DeliverCount; every further name is a label that reaches every subscriber the object reaches (inside the payload) and is never matched on, so a subscriber electing only a label topic does not receive the object
+- Rationale: Bend enforces the wire-side count invariants (1..15 topics, deliverable prefix within count) but the semantic core of this requirement — ingress prefix decision and edge label exclusion — is host behaviour, and the parser does not even surface the label names an edge would need.
+- Counterexample (hypothetical): Hypothetical: a delivery edge matching elections against all names in the record (ignoring DeliverCount) delivers to label-only electors, leaking objects outside their elected deliverable set; Bend exposes no edge/matching code and discards label names, so nothing in-tree refutes it.
+- Recommended: Surface the full topic-name list (or a deliverable-prefix name list) from the record parser for edge use, or publish the re-parse duty in the edge host contract; add a pure matching helper with label-only-election fixtures if an edge is ever built in Bend.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R015 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Open/public/anonymous ingress MUST set DeliverCount = 1 (one deliverable topic per anonymous record keeps the free door free of amplification: a record costs one frame and reaches one topic's subscribers however many names it carries)
+- Rationale: Bend correctly treats DeliverCount as receiver data bounded by TopicCount, but the MUST governs ingress stamping by publisher class, which is entirely host behaviour absent from Bend.
+- Counterexample (hypothetical): Hypothetical: an anonymous publisher submitting 15 topics through an open ingress that stamps DeliverCount=15 forces delivery consideration against 15 elected topic sets for one frame — the amplification this MUST exists to prevent; Bend has no ingress code distinguishing the classes.
+- Recommended: Pin open-ingress DeliverCount=1 in the ingress host contract beside R013; no Bend proof is meaningful until/unless an ingress emitter exists in-tree.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R016 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Authenticated/consumer-tunnel ingress MAY set DeliverCount up to the operator's cap, which is at most 15 and is operator policy; the operator's fan-out exposure is bounded by that cap, not by TopicCount
+- Rationale: The absolute 15 ceiling holds for record payloads by composition of two Bend bounds, but the operator cap is policy with no Bend representation, and bare payloads escape even the ceiling.
+- Counterexample (hypothetical): Hypothetical: an operator with cap 3 whose tunnel ingress stamps DeliverCount=15 for a 15-topic record exposes 5x its intended fan-out; Bend decision functions accept the frame (bound is TopicCount, not the cap), so only host stamping discipline enforces the MAY's bound.
+- Recommended: Record the operator cap alongside the ingress host contract (R013/R015) as a named configuration obligation; if a Bend emitter appears, parameterise the cap and pin cap/cap+1 fixtures.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R017 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: DeliverCount is the ingress's to set: an ingress accepting a pre-framed FrameVer 0x09 MUST overwrite it from its own policy for that source (never honouring a publisher's pre-framed value), and MUST reject a pre-framed record whose header TopicID is not the hash of its first topic; there is no per-topic charge beyond the deliverable prefix
+- Rationale: The MUST-reject half is implemented on both paths with a retained fixture; the MUST-overwrite half and pricing consequence are ingress host duties with no Bend emitter/rewriter.
+- Counterexample (hypothetical): Hypothetical: a forwarding ingress that passes a publisher's pre-framed DeliverCount=15 through untouched (open source, cap should force 1) violates the overwrite MUST while Bend receiver decisions still accept the frame as well-formed; Bend contains no rewriting ingress to prevent it.
+- Recommended: Host contract: pre-framed acceptance = validate TopicID, discard publisher DeliverCount, restamp by source class. Add a Bend rewrite helper only if pre-framed ingress is ever implemented in-tree.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R018 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: A subscriber that elected more than one of a frame's deliverable topics receives the object once, under the first elected topic in record order; the delivery record names that topic
+- Rationale: Bend supplies the delivery-record shape and the deliverable-prefix bound, but election matching, record-order selection and once-only emission are delivery-edge host behaviours entirely absent from Bend.
+- Counterexample (hypothetical): Hypothetical: an edge emitting one delivery record per matched election (same object 3 times under 3 topics) or naming the last-matched topic violates once-under-first; no edge code exists in Bend to enforce or refute either behaviour.
+- Recommended: Specify once-under-first-elected in the edge host contract; if a Bend edge matcher is built, pin it with multi-election fixtures (first/last/duplicated elections, label-only election).
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R019 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Detection on shared ports: BEEF submission records MAY ride the open transaction port alongside existing grammars, distinguished by leading bytes (network magic selects a framed datagram, the 0xBEEF tag selects a submission record, anything else is a bare transaction; the three forms cannot collide because the Extended Format version byte at offset 1 is 0x00); over TCP the grammar is committed once per connection, over UDP it is detected per datagram and a record must fit one datagram (larger objects submit over a stream transport); operators MAY additionally expose a dedicated single-record-grammar port carrying no additional admission semantics
+- Rationale: Both BRC-149-side leading-byte tests (magic, 0xBEEF tag) are implemented as primitives with closed-law pins, but the three-way dispatch, transport commitment rules and port options are host/network behaviour with no Bend composition.
+- Counterexample (hypothetical): Hypothetical: a UDP listener that re-detects grammar mid-record or accepts a record split across datagrams desynchronises exactly as the stream-close rule (R013) warns; Bend has no transport code, and no composed classifier exists to pin the non-collision claim end-to-end.
+- Recommended: If a Bend port classifier is ever built, compose magic/tag/EF/raw dispatch with collision fixtures (EF byte-1 = 0x00 case) and TCP-commit/UDP-datagram stream fixtures; otherwise publish dispatch as an operator host contract.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R020 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Delivery record format: TopicID 32B at offset 0 (identifier of the elected topic that matched), PayloadLen uint32 BE >= 1 at offset 32, Payload from offset 36 (the frame payload verbatim: the submission record, or a bare object)
+- Rationale: The byte layout, >=1 length gate and exact-end rule are implemented and fixture-pinned, but the decision is shape-only: neither the elected-topic semantics of TopicID nor the verbatim record/bare nature of the payload is checked.
+- Counterexample (static_contradiction): Static: mc149_delivery_record_decision accepts a record whose Payload is arbitrary garbage (e.g. 20 zero bytes) or a submission record naming unrelated topics, because the chain (multicast_data.bend:1451-1504) checks only widths/lengths/exact-end and discards both TopicID and payload content — unlike mc149_frame_decision, which at least classifies the payload. Recorded PARTIALLY (documented pure-boundary scope, module header 49-51; no production caller) rather than VIOLATED.
+- Recommended: Either classify the delivery payload (record grammar or bare marker, reusing mc149_payload_pick logic) in the delivery decision or document it as a pure shape boundary with subscriber-side classification duty; add retained lanes for truncated topic/length, trailing bytes and garbage payload.
+- Beads: bsv-j64p, bsv-j64p.137
+
+## BRC-0149-R021 — PARTIALLY_SATISFIED / HOST_CONTRACT
+- BRC: 149 Multicast BEEF Object Frame Format
+- Requirement: Delivery record semantics: the TopicID is the subscriber's elected topic the edge matched (need not be the frame's header TopicID); the payload is the frame payload verbatim, so a record submission lets the subscriber see every topic name (deliverable and label alike) and map the matched identifier back to one of them, while a bare object is mapped back from the subscriber's own election; the subscriber tells the two forms apart by leading bytes exactly as the frame does; subscribers taking whole FrameVer 0x09 frames instead of a stripped lane need no record (the frame already carries the identifiers and payload)
+- Rationale: The whole-frame alternative is fully served by the parser and leading-byte classifier, but every stripped-lane semantic in this requirement (matched-topic naming, name mapping, bare-object election mapping) is edge/subscriber host behaviour with no Bend implementation beyond shape checking.
+- Counterexample (hypothetical): Hypothetical: an edge that always stamps the frame header TopicID (first-topic hash) even when the match was the second deliverable topic misattributes the delivery in the record; Bend's delivery decision cannot detect this because it discards both the stamped TopicID and the payload's topic list.
+- Recommended: Publish matched-topic naming and verbatim-payload duties in the edge host contract; if a Bend delivery matcher is built, pin second-topic-match and bare-object-mapping fixtures.
+- Beads: bsv-j64p, bsv-j64p.137
 
 ## BRC-0150-R001 — PARTIALLY_SATISFIED / PARTIAL
 - BRC: 150 1Sat Provenance Remittance for Basket `1sat`
@@ -13458,6 +14250,254 @@ Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamp
 - Recommended: Encode the three tree-shape cases as Bend builder/checker fixtures (references only, no blob bodies) per R018.
 - Beads: bsv-j64p, bsv-j64p.152
 
+## BRC-0168-R001 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A time allocation record is a per-week, chain-anchored commitment by a BRC-169 handle to how its holder spent the 168 hours of that week, with a separate disclosure mechanism revealing chosen hours to chosen handles, hours non-transferable
+- Rationale: No BRC-168 record type, commitment builder or disclosure path exists in reachable Bend, library, CLI, adapters or wallet code; the same-named local type is an unrelated job-duration shape. Conservative INDETERMINATE rather than VIOLATED because no production 168 path accepts/rejects such records.
+- Counterexample (hypothetical): Hypothetical: a week commitment for @alice cannot be represented in app_compute TimeAllocation (no handle/week/root fields), so any BendBSV claim to produce a BRC-168 record from that type is unrepresentable. Inspected, not executed.
+- Recommended: Add a dedicated metanet-time module (commitment type, tree builder, disclosure verifier) reachable from library.bend, or remove BRC-168 attribution from app_compute and capability evidence.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R002 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Week is an ISO-8601 week beginning Monday 00:00 UTC, hour index 0 is the hour beginning then, hours run 0 to 167; wire form is UTC and clients render locally
+- Rationale: No ISO-week/UTC hour-index representation exists in audited code; the local U64 duration shape is unrelated. Absence is INDETERMINATE, not a static contradiction of a reachable verifier.
+- Counterexample (hypothetical): Hypothetical: hour index 168 or a Sunday-anchored week cannot be distinguished by time_allocation_valid, which has no week/index fields at all. Inspected type shape, not executed.
+- Recommended: Implement week-id validation and hour-index<168 checking in the new 168 module with boundary fixtures at indices 0, 167, 168 and week rollover.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R003 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Conservation holds by encoding: week totals <=168 hours, no hour allocated more than once, calendar day <=24 hours; verifier checks exactly 256 leaves and disclosed index <168, with no other constraint imposed
+- Rationale: The structural encoding and its verifier shape checks are entirely absent; the local duration predicate neither implements nor (outside its own job domain) contradicts them. INDETERMINATE with the misattribution risk recorded.
+- Counterexample (hypothetical): Hypothetical distinguishing case: TimeAllocation with allocated_ms encoding 200 hours and start<finish passes time_allocation_valid (lines 112-118) because no 168 cap is checked. Inspected statically; the predicate is unreachable from library.bend as a 168 verifier, hence hypothetical not VIOLATED.
+- Recommended: Quantified law over tree builders: any built root has 256 leaves and indices 0..167 partition the week; fixture rejecting index 168 and 257-leaf trees. Full-width tree belongs in compiled conformance fixtures.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R004 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: An hour is allocated whole to one category with one optional label and one optional subject; no half-hour or fractional split across categories; untracked is the default and a partially allocated week is complete and valid
+- Rationale: Indivisibility follows from the absent leaf construction; no audited code builds, accepts or rejects hour allocations. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a half-hour split of hour 34 across work/care is unrepresentable in the 168 leaf shape and also absent from local types, so neither construction nor rejection is implemented. Not executed.
+- Recommended: Tree-builder fixture: one leaf per hour with single cat/sub/lab/note values; untracked week (all empty) commits and verifies.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R005 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Commitment object {protocol metanet-time, version 1, handle, week, counter, root, replaces, signature} is signed by the handle identity key over RFC 8785 canonical form without signature and published as a BRC-48 PushDrop output; block height is the timestamp and is not carried in the object
+- Rationale: Generic PushDrop/ECDSA primitives exist but the metanet-time commitment construction, canonical signing and publication path are absent and unreachable. INDETERMINATE, not VIOLATED.
+- Counterexample (hypothetical): Hypothetical: a commitment JSON signed over non-canonical key order would verify only clock-side locally and fail interoperable verifiers; no canonicalizer or signing path for metanet-time exists in-tree to confirm/refute. Not executed.
+- Recommended: Full-width fixture: recompute pinned canonical form (188 bytes), digest and DER signature from Test Vectors; negative tampered-object signature must fail. Host-contract test for PushDrop publication/height.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R006 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A client MAY submit the commitment output to overlay topic tm_timealloc discoverable through ls_timealloc so counterparties can find commitments without being sent them
+- Rationale: Optional discovery mechanism is unimplemented everywhere audited; MAY absence cannot be VIOLATED. INDETERMINATE.
+- Counterexample (hypothetical): Not applicable as a violation: MAY submission is optional; hypothetical only in that a counterparty expecting overlay discovery would not find commitments. No code path exists to execute.
+- Recommended: If overlay discovery is claimed, add host-contract fixture: publish commitment, lookup by handle returns it, wrong-topic serving is surfaced.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R007 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: The commitment reveals nothing about the week except that the handle keeps time records: no categories, labels, allocated positions or count; a commitment discloses no allocation to public, subject, ecosystem host or overlay
+- Rationale: Hiding property is a property of the absent salted commitment; nothing audited implements or leaks a 168 commitment. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: an unsalted or plaintext-accompanied commitment would publish categories by grinding six values; no construction exists in-tree to confirm current behaviour either way. Not executed.
+- Recommended: Grinding resistance fixture: root with unknown weekSecret must not reveal cat values by dictionary attack over the six categories and sample labels.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R008 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Root commits to 256 leaves (168 hours + 88 fillers) as binary Merkle tree depth 8 with SHA-256(left||right); per hour four field commitments c(i,f)=SHA-256(salt(i,f)||value) with salt=HMAC-SHA-256(weekSecret, uint8(i)||f) for f in cat/sub/lab/note, leaf=SHA-256(c_cat||c_sub||c_lab||c_note); weekSecret derived under BRC-42 protocol [2,metanet time] with week id as key ID
+- Rationale: Spec construction verified arithmetically this audit, but no Bend/wallet implementation produces or verifies the tree. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: repeating the last leaf as padding instead of distinct salted fillers would admit leaf/internal-node second-preimage confusion; no builder exists in-tree to test either way. Not executed in Bend.
+- Recommended: Compiled full-width fixture: fixed weekSecret example week -> salts, commitments, leaves, root must match pinned hex; tampered value must not walk to root. Limb/hash lemmas only if a general proof is attempted.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R009 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Every field commitment MUST be salted; untracked hours are committed with the same four-empty shape (not omitted); filler leaves for i=168..255 are SHA-256(salt(i,pad)||uint8(i)) and must be distinct, not repeated-last-leaf padding
+- Rationale: MUST-salted construction is absent; spec arithmetic for salted leaves verified in Python (R008) but not in Bend. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: omitting salts lets an observer grind the six categories (spec says eight at line 158, an internal inconsistency) and publish the week shape. No Bend builder exists to execute this against.
+- Recommended: Fixture lanes: salted vs unsalted root differ; untracked leaf(0) matches pinned hex; filler leaf(168) matches pinned hex and differs from leaf(167) padding.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R010 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A later commitment for same week/handle with higher counter and predecessor digest in replaces supersedes the earlier; verifiers MUST follow the chain, use the highest counter found, and MUST reject a commitment whose replaces cannot be resolved
+- Rationale: Supersession chain checking is entirely absent and the replaces-digest definition is only pinned implicitly by vectors. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a correction whose replaces points to an unpublished commitment would hide the corrected version if a verifier accepted it without resolution; no verifier exists in-tree to execute against. Not VIOLATED.
+- Recommended: Chain fixtures: valid 3-commitment chain selects highest; broken replaces rejects; equal/lower counter does not supersede; digest computed over canonical-without-signature pinned.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R011 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A recipient of a disclosure MUST be shown that an hour was amended, when, and where they held an earlier disclosure, what it said before
+- Rationale: Presentation MUST rests on absent client/disclosure layers; underlying chain data that makes it possible is also absent (R010). INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a grantee shown only the latest root would silently lose the fact that hour 34 changed from work/Project Alpha to care; no client exists to execute this. Not a code contradiction.
+- Recommended: Host-contract test: disclose v1, supersede with changed hour, grantee view shows amended/when/before; no-change disclosure shows nothing.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R012 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Lateness (difference between commitment confirmation height and height at end of described hour) is computed by the verifier from on-chain facts, is not asserted, cannot be forged downward, and a client MUST display it wherever it displays an allocation to a third party; there is no allocation deadline
+- Rationale: No lateness computation or display exists; only an unrelated typed-unavailable time-proof port. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a third-party view showing hour 34 without its 9-days-late stamp would hide the load-bearing property; no such view exists in-tree. Not executed.
+- Recommended: Arithmetic fixture: confirmation height minus hour-end height for boundary hours (0,167, next week); negative/clamped behaviour when committed before hour end must be specified and tested.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R013 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A client SHOULD show a user the lateness their allocation will carry before committing it, in verifier terms (e.g. logged 6 days after the fact)
+- Rationale: SHOULD-level UI behaviour with no client in existence; underlying arithmetic also absent (R012). INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: user commits without preview and discovers 11-days-late stamp afterwards; prevented only by absent UI. Not applicable as a code failure today.
+- Recommended: Host-contract UI test if a client is built: pre-commit preview equals verifier-computed lateness wording for same heights.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R014 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: An allocated hour carries exactly one category from the closed normative set work, care, learning, sleep, health, personal; there is no volunteer/civic/other category (unmatched is untracked)
+- Rationale: Closed vocabulary is normative in text but unimplemented; no code accepts or rejects category strings for 168 hours. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: cat=volunteer or cat=other would be accepted by any future free-string builder lacking the closed check; no builder exists today. Note spec line 158 says trying all eight categories though only six are defined.
+- Recommended: Boundary fixtures: each of six accepted; volunteer/civic/other/empty-as-allocated rejected or mapped to untracked per construction.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R015 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: An hour MAY carry a label: free UTF-8 up to 64 bytes chosen by user; labels are never normative, never compared across users, and never interpreted by a client beyond grouping the user's own hours
+- Rationale: MAY feature plus its byte bound are unimplemented; absence of an optional feature is not a violation. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a 65-byte or invalid-UTF8 label committed without the bound would break field-commitment interop; no builder exists to execute. Not VIOLATED.
+- Recommended: Boundary fixtures at 0, 64 and 65 bytes and multibyte UTF-8 counting bytes; cross-user label comparison must not exist in any future client.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R016 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: An hour MAY name a subject as a fully-qualified BRC-169 handle (beneficiary/counterparty); naming transfers and grants nothing and does not disclose to the subject; a client MUST resolve and display subjects in fully-qualified form (confusability rules apply)
+- Rationale: Subject field and its MUST-display rule are absent with the whole hour record; supporting BRC-169 machinery elsewhere is not wired to 168 hours. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: displaying a bare or homoglyph-confusable subject misattributes work to a stranger; no subject display exists in-tree. Not executed.
+- Recommended: Host-contract fixture: subject displayed fully-qualified after resolution; disclosure to subject occurs only via explicit grant (R023), never via naming.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R017 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Hours are not transferable: no mechanism moves an hour between handles, and a client MUST NOT provide send/gift/pooling/team-account/market transfer; team totals are sums of member disclosures
+- Rationale: Vacuously satisfied by absence: no transfer mechanism exists anywhere audited, but there is also no 168 implementation enforcing refusal at mechanism level as 5.1 demands. PARTIAL, not SATISFIED.
+- Counterexample (hypothetical): Hypothetical only: a future client adding send-hour would violate this MUST NOT and dissolve conservation; no such mechanism was found in Bend, library, CLI, adapters or wallet at audited revisions.
+- Recommended: When a 168 module/client exists, audit its full API/UI surface for transfer operations and add a negative test that subject-naming (R016) cannot move budget.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R018 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A subject who has been disclosed an hour naming them MAY countersign it with a BRC-52 certificate (subject as certifier) over the hour leaf digest and the commitment root it belongs to
+- Rationale: Optional countersignature mechanism is entirely absent; nothing to assess beyond absence. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a countersignature over a leaf from a different week/root would attest the wrong claim; no countersign path exists to execute. MAY absence is not a violation.
+- Recommended: Fixture: valid BRC-52 countersign over pinned leaf(34)+root verifies; wrong subject, wrong leaf or wrong root rejects.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R019 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A client MUST render a countersigned hour distinguishably from an uncountersigned one, and MUST NOT present a missing countersignature as doubt (absence means nothing; countersignature attests agreement, not occurrence)
+- Rationale: Rendering MUST depends on absent countersignature mechanism and absent client. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: rendering both states identically lets a bare claim borrow countersignature credibility; no renderer exists in-tree. Not executed.
+- Recommended: Host-contract UI test: countersigned hour visually/structurally distinct; uncountersigned hour carries no doubt affordance.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R020 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Delegated allocation MAY occur under BRC-169 s9 delegation within scope/expiry, counts against holder budget, is attributable to both parties, MUST be marked delegated wherever disclosed; delegate cannot commit what holder could not, nor countersign as subject
+- Rationale: Delegated allocation and its MUST-mark rule are absent with the rest of the mechanism. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a compromised delegate allocating within a broad scope writes holder-attributed hours; spec itself flags this (Security Considerations). No delegate path exists in-tree to execute.
+- Recommended: Fixtures: in-scope delegate allocation marked delegated; out-of-scope/expired rejects; delegate countersign-as-subject rejects.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R021 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A counterparty MAY request allocation/correction/countersignature as a message; a client MUST NOT execute it, MUST NOT pre-fill a commitment from it without user acting, and MUST render it as counterparty text (BRC-218 s2.4)
+- Rationale: Vacuously satisfied by absence of any request-execution path, but no mechanism-level enforcement exists because no client exists. PARTIAL.
+- Counterexample (hypothetical): Hypothetical only: a client auto-applying a counterparty alloc-request would let the loudest asker write the record; no such client exists in-tree. Not VIOLATED.
+- Recommended: Host-contract test when a request surface exists: request renders as text, commitment unchanged until user explicitly acts.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R022 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Any disclosure reveals hour position (schedule), which a client MUST state at granting; a holder-asserted total that cannot be proven without positions MUST be labelled asserted and MUST NOT be rendered in verified visual language
+- Rationale: Both the disclosure mechanism and its mandated warnings are absent. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: describing a category-only grant as minimal hides that positions reveal schedule/employment/observance; no grant UI exists in-tree. Not executed.
+- Recommended: Host-contract tests: grant flow states position leak; asserted-total renders distinctly from Merkle-verified positions.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R023 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Grant object {protocol metanet-time-grant, version, grantor, grantee, weeks, categories, labels, fields, expires(height), signature} is RFC 8785-signed, delivered to grantee messagebox with encrypted payload (index, revealed values+salts, withheld commitments, Merkle path); grantee verifies recompute->leaf->root against on-chain commitment trusting nobody
+- Rationale: Grant format and trustless verification path are defined and spec-consistent, but entirely unimplemented in Bend/wallet. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: substituting the revealed cat value must fail recompute-to-root; spec asserts this via verify_vectors.py but no Bend verifier exists to run it against. Not VIOLATED in Bend.
+- Recommended: Compiled fixture: pinned disclosure (value/salt/withheld commitments/8 siblings) verifies to pinned root; tampered value, index>=168 and wrong-root negatives reject.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R024 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A standing grant MAY cover future weeks (payload delivered as each week commits); it MUST appear in holder standing-authority list (BRC-218 s5.19) with slice/fields/expiry, and a client SHOULD require an expiry rather than defaulting to none
+- Rationale: MAY standing grants plus MUST-list rule are absent with the grant system itself (R023). INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a forgotten no-expiry standing grant keeps disclosing weekly slices indefinitely; no grant system exists in-tree. Not executed.
+- Recommended: Host-contract tests: standing grant appears in authority list with expiry; expired/revoked grant delivers no future payload.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R025 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A holder MAY revoke a grant (stops future weeks, marks withdrawn in grantee client, cannot retrieve already-disclosed salts/values); a client MUST say plainly at grant time that revocation cannot retrieve disclosed material
+- Rationale: MUST-warn and MAY-revoke both depend on absent grant/client layers. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: user shares broadly believing pull-back is possible and learns otherwise at revocation time; no grant UI exists in-tree. Not a code contradiction.
+- Recommended: Host-contract test: grant confirmation contains irreversibility statement; post-revoke future weeks undelivered while prior payload demonstrably retained by grantee.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R026 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A client MUST be able to render holder record as named grantee will see it before grant is signed, MUST offer preview as part of granting, and preview MUST show what is not included as well as what is
+- Rationale: The single most-emphasised interface MUST has no implementing client or slice computation behind it. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: ACL-style grant screen without recipient preview lets over-disclosure through because omissions are invisible; no grant UI exists in-tree. Not executed.
+- Recommended: Host-contract test: preview for named grantee equals actual delivered disclosure incl. excluded fields; preview mandatory in grant flow.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R027 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A client MUST NOT present streaks, completion percentages, productivity scores, comparisons against other users or leaderboards, and MUST NOT rank categories against one another
+- Rationale: Vacuously satisfied by absence everywhere audited, but explicitly a requirement on clients (7.8) and no client exists to carry the enforcement. PARTIAL.
+- Counterexample (hypothetical): Hypothetical only: a completion-percentage toward 168 would incentivise falsifying the record and is expressly banned; no such presentation was found in audited surfaces.
+- Recommended: When a client exists, audit full UI surface for banned presentations; add regression check that untracked rendering carries no progress/completion semantics (R028).
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R028 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Interface SHOULD bundle: week as grid not 168 objects (SHOULD NOT require per-hour action), recurring patterns with no auto-commit without user seeing week (SHOULD/SHOULD NOT), budget visible with untracked neutral not deficit (SHOULD NOT render as gap), grantee view showing slice/fields/grantor/when/expiry/lateness/amendment/countersign and exclusions (SHOULD), correction as easy as allocation and not presented as admission (SHOULD/SHOULD NOT)
+- Rationale: SHOULD-level interface bundle has no client to assess; underlying record/disclosure primitives also absent. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: per-hour 168-object editing or deficit-style untracked rendering would breach these SHOULDs and discourage use/correction; no UI exists in-tree. Not executed.
+- Recommended: Client qualification checklist against 7.1-7.4/7.7/7.9 when a client is built; no Bend law beyond slice/lateness computation (R012/R023).
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R029 — INDETERMINATE / NOT_APPLICABLE
+- BRC: 168 Verifiable Time Allocation
+- Requirement: A verified record establishes only: specific handle committed specific week, confirmation height/lateness, fit within 168 with no double-claimed hour, disclosed hours unchanged or visibly changed; it bounds a handle not a person (multiple handles multiply budget) and establishes nothing that work occurred; countersignature adds only second-party agreement
+- Rationale: Scope-limit definition is honoured vacuously (no overclaiming verifier exists) but the positive verification it limits is unimplemented, so satisfaction cannot be affirmed. INDETERMINATE/NOT_APPLICABLE.
+- Counterexample (not_applicable): Not applicable to any audited code path: no verifier/client overstates occurrence proof today because no 168 verifier exists. Hypothetical overclaim risk is recorded in rationale, not as a code contradiction.
+- Recommended: Documentation/UI qualification: any future verifier output must state per-handle bound and claim-not-occurrence limits verbatim in scope.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R030 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Test Vectors construction: from fixed weekSecret, example week (hours 34-36 work/@client@lkup.net/Project Alpha, 80 care/Mum, rest untracked) yields pinned salts, field commitments, leaf(34), leaf(0), filler leaf(168) and root 61c9aa87...; different root from same inputs is a construction bug
+- Rationale: Vectors are internally correct and recomputed this audit, but no Bend implementation is shown to produce them. INDETERMINATE for implementation conformance.
+- Counterexample (hypothetical): Not applicable as a spec failure: recomputation matched every pinned construction hex checked. Hypothetical Bend failure (different root) cannot be executed because no builder exists.
+- Recommended: Compiled Bend fixture reproducing all pinned salts/commitments/leaves/root from fixed secret; keep Python recomputation as oracle record.
+- Beads: bsv-j64p, bsv-j64p.153
+
+## BRC-0168-R031 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 168 Verifiable Time Allocation
+- Requirement: Test Vectors disclosure/conservation: single-field (cat) disclosure of hour 34 with withheld commitments and 8 siblings walks to published root (index 34 is Tuesday 10:00 UTC); commitment canonical form/signature verify and modified forms fail; conservation has no rejection vector because 168-leaf shape makes >168 unrepresentable, verifier checks 256 leaves and index<168
+- Rationale: Disclosure/conservation vectors are coherent and partially recomputed, but Bend produces/verifies none of them. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: tampered disclosed value or signature must fail; spec verify_vectors (30 checks, line 435) asserts this in Python, but no Bend lane exists to reproduce. Not VIOLATED in Bend.
+- Recommended: Compiled fixture: pinned sibling walk to root; tampered cat, index 168, wrong root and tampered-canonical signature negatives; ECDSA full-width in fixtures per AGENTS 2.3.
+- Beads: bsv-j64p, bsv-j64p.153
+
 ## BRC-0169-R001 — PARTIALLY_SATISFIED / PARTIAL
 - BRC: 169 Universal Handle Addressing and Resolution for the Metanet
 - Requirement: Terminology (§1) and §2.5: ecosystem is a domain-controlled environment; handle unique only within its ecosystem; subhandle, alias, messagebox, envelope, principal/delegate and value-moving action have the defined meanings; organisations, machines and agents use the identical grammar with no resolution distinction.
@@ -14073,6 +15113,118 @@ Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamp
 - Counterexample (hypothetical): Hypothetical: citing the pure core as a 'full core Reader' would skip CBOR/ODRL/BRC-105 layers entirely; the in-tree capability claim does not do this, but no Reader exists to test the §21 minimum.
 - Recommended: Dependency-ordered build-out per §21 layers (CBOR -> ODRL -> BRC-105/BRC-78 purchase -> License recovery) with §15 supported-set declaration at each step; re-audit when fixed-render-v1 is claimed end-to-end.
 - Beads: bsv-j64p, bsv-j64p.155
+
+## BRC-0171-R001 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Scope limit: this standard defines only where covenant state sits in the locking script and how it is encoded; it does not define what fields mean, how the preimage is authorised, what the successor state must be, or what the covenant output value may become. Terminology: a field is one fixed-width data push; PRE is every byte before the first field's data including its push opcode; SUF is every byte after the last field's data; scriptCode is the BIP143 varint(scriptLen) || script member.
+- Rationale: Bend respects the narrow scope: it models layout and byte rewriting only and invents no semantics, successor rule or value rule. It is PARTIAL because the module is outside the library/consumer surfaces and its prefix partition silently differs from the spec PRE definition, so conformance claims must state the caller-supplied partition.
+- Counterexample (hypothetical): Hypothetical: a deployer treats covenant_state_valid as a transition authorisation (it accepts any schema whose values match the script), approving a successor the covenant rules forbid; the pure layout check cannot distinguish the two.
+- Recommended: Document the prefix partition (bytes before first push opcode) at the CovenantState type and fence handler/broadcast duties as host adapter obligations.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R002 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: A conforming locking script MUST begin PRE || <w0> f0 || <w1> f1 || ... || <wn> fn || SUF, where <wi> is the single byte whose value is wi and fi is exactly wi bytes; fields MUST be contiguous with no opcode between the end of fi and the push opcode of fi+1.
+- Rationale: The contiguous walk semantics are exactly implemented off-chain and lane-pinned, including counterfeit-prefix and truncation rejects. PARTIAL because the checker is schema-relative (trusted caller inputs), requires at least one field and a local version==1 gate the spec does not state, and is unreachable from library/CLI/C/JS/wallet surfaces.
+- Counterexample (hypothetical): Hypothetical: an attacker script with the same widths but different field values is wrapped in a CovenantState whose values were read from that script; covenant_state_valid returns True because schema and script agree by construction.
+- Recommended: Add a quantified law: for every schema/prefix/script, walk success implies script = prefix || concat(width||value) || suffix with suffix the unconsumed remainder; bind schema provenance in the caller contract.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R003 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Every field width MUST satisfy 1 <= wi <= 75; implementations MUST reject a declared width outside this range rather than emit a script whose PUSHDATA1 encoding would shift every later offset; a field wider than 75 bytes MUST be expressed as two or more adjacent fields.
+- Rationale: The 1..75 gate is exact in the pure predicate and the 75/PUSHDATA1 boundary is lane-pinned. PARTIAL solely because the module is library-unreachable and Bend emits no scripts: the MUST reject on emission is realised only as validation of already-built byte lists.
+- Counterexample (hypothetical): Hypothetical: a host builder emits OP_PUSHDATA1 for a 76-byte field; Bend's validator would reject that script against a width-76 schema, but no builder exists in-tree to stop the emission itself.
+- Recommended: Quantified law over all widths/values for state_field_width_valid (accept iff 1<=width<=75 and width==len); add a width-76 value lane.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R004 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Numeric fields are encoded in exactly wi bytes little-endian sign-magnitude as produced by OP_NUM2BIN and consumed by OP_BIN2NUM (top bit of the most significant byte is the sign; magnitude at most 2^(8wi-1)-1); opaque fields are wi raw bytes and MUST NOT be converted to or from a script number; an implementation MUST record per field which kind it is.
+- Rationale: Kind recording and the opaque-never-convert half are correct: opaque bytes pass through byte-exactly and are never interpreted numerically. PARTIAL (with a static gap) because numeric encoding canonicality is unchecked: the kind field is dead weight in validation, so non-canonical numeric bytes the spec's OP_NUM2BIN could never produce are accepted as valid numeric state.
+- Counterexample (static_contradiction): Static: a NumericField of width 1 with value [128] is negative zero; re-encoding 0 via OP_NUM2BIN at width 1 yields [0], so the value does not round-trip (conformance item 2), yet state_field_width_valid (kind ignored, lines 215-219) and rewrite_fields accept it because only length is checked.
+- Recommended: Enforce kind in state_field_width_valid/rewrite_fields: numeric values must be OP_NUM2BIN-producible at width (reject negative zero and sign-bit patterns with zero magnitude); quantified roundtrip law numeric encode/decode at width.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R005 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Opaque fields MUST be compared as bytes (OP_EQUAL), never as numbers (OP_NUMEQUAL): a byte string whose only set bit is the sign bit of its most significant byte reads as negative zero numerically, indistinguishable from empty, so a numeric comparison would equate distinct opaque states.
+- Rationale: Within Bend, opaque comparison is bytewise by construction and the negative-zero case is lane-pinned end-to-end. PARTIAL because the clause binds the covenant script's own comparisons, and no script emitter exists in-tree to discharge or violate it.
+- Counterexample (hypothetical): Hypothetical: a generated covenant compares an opaque owner hash with OP_NUMEQUAL, equating [0,128] with empty; Bend's off-chain walk would still distinguish them, but nothing in-tree generates or checks the on-chain comparison.
+- Recommended: When a covenant script emitter is added, add a lane proving [0,128] != [] under its opaque compare and grep-gate NUMEQUAL on opaque paths.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R006 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Self-describing invariant: the byte immediately preceding every field's data MUST equal that field's width; a reader holding the ordered widths MUST verify push opcode = width at every step (off = h, assert script[off]=wi, off += 1+wi) and a covenant reading another covenant's state MUST refuse the spend on any disagreement, since skipping permits a counterfeit script at the expected offsets describing a different layout.
+- Rationale: The with-widths verification is implemented, stronger than required (values bound too), and the counterfeit-push case is law- and lane-pinned. PARTIAL because list-free recovery is absent, refusal exists only as Bool False in an unreachable module, and no in-script third-party reader was assessed because none is generated in-tree.
+- Counterexample (hypothetical): Hypothetical: a reader with no width list cannot use Bend at all (covenant_state_valid needs the full schema), so the spec's list-free boundary recovery is unavailable to tooling built only on this module.
+- Recommended: Add a widths-only walk (assert push=width, return fields/suffix) and a list-free boundary recovery with quantified soundness; keep the schema-bound walk as the strict variant.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R007 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Fields SHOULD be preceded by the three-push header 01 50 (push 'P') || 01 vv (version, currently 0x01) || 01 rr (record type) occupying six bytes, so PRE is seven bytes plus the scriptCode varint with the first field push; the header lets a reader recognise a conforming script and the record type selects which field list to use.
+- Rationale: As a SHOULD, header use is carried faithfully as prefix bytes in the worked example, and headerless scripts remain conforming to sections 2-5. PARTIAL because recognition and record dispatch - the header's stated purpose - are unimplemented, so a Bend consumer cannot distinguish record types or reject a wrong-version header except via the unrelated local version field.
+- Counterexample (hypothetical): Hypothetical: two covenants share widths but different record bytes (0x06 vs 0x08); Bend accepts both under the same schema because the record byte lives in opaque prefix bytes and is never compared.
+- Recommended: Parse the optional header (P/version/record) into typed fields with reject lanes for bad magic/version; dispatch field lists by record byte.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R008 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: fieldOffset = varIntSize(scriptLen) + headerBytes + 1 MUST be resolved by construction, not assumption: build with a placeholder offset, measure the finished length, compute varIntSize from it, rebuild with the real offset (a second pass suffices); implementations SHOULD assert the second build yields the same varIntSize.
+- Rationale: Section 7 is the spec's most-emphasised correctness trap and is entirely absent from Bend: the module walks raw locking scripts and never computes a scriptCode field offset. INDETERMINATE rather than VIOLATED because a conforming external builder could perform the two passes, but no in-tree candidate exists and the pure walk must not be cited as offset conformance.
+- Counterexample (hypothetical): Hypothetical: a builder assumes a one-byte varint for a 768-byte script (real varint is 3 bytes, fd0003 in section 10); its OP_SPLIT offset is short by two and it reads varint bytes as state. Bend has no builder to confirm or refute.
+- Recommended: Implement build-measure-rebuild in a deployer/adapter layer with lanes at varint boundaries (252/253, 65535/65536) and a varIntSize-stability assertion; quantify offset == varIntSize(len)+headerBytes+1.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R009 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Reading (in-script, scriptCode on stack): push fieldOffset, OP_SPLIT to PRE/rest; per field discard the push opcode (OP_1/OP_SPLIT/OP_NIP for i>0) then push wi/OP_SPLIT to get fi with SUF as final rest; numeric fields convert with OP_BIN2NUM at this point, opaque fields are not converted at all.
+- Rationale: The read's byte semantics (exact prefix, contiguous fields, untouched SUF, no numeric conversion of opaque bytes) are modelled and pinned off-chain. PARTIAL because the actual in-script OP_SPLIT/BIN2NUM program and its fieldOffset are unimplemented, so the clause's on-chain half is host-resident.
+- Counterexample (hypothetical): Hypothetical: a covenant script splits at a hard-coded offset computed for a shorter SUF; after a SUF edit the read lands inside field data. Bend's prefix-parameterised walk cannot detect it because the offset is never computed in-tree (R008).
+- Recommended: Generate the section-8 read program from (fieldOffset, widths, kinds) and test it through the Script interpreter against section-10 bytes; add BIN2NUM-only-on-numeric lanes.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R010 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Writing is the inverse and MUST reproduce the script exactly: numeric fields via push wi/OP_NUM2BIN (which fails if the value does not fit wi - the desired behaviour; off-chain constructors MUST range-check before encoding rather than truncate), PRE||f0 with f0's push opcode already inside PRE, then ||<wi>||fi for i>=1, then ||SUF.
+- Rationale: Exact-reproduction and no-truncation are genuinely implemented and lane-pinned, including the unchanged roundtrip that conformance item 5 calls the cheapest valuable test. PARTIAL because numeric fit is delegated to caller pre-encoding (only byte length is enforced) and the in-script OP_CAT writer is absent.
+- Counterexample (hypothetical): Hypothetical: a numeric replacement of the right length but value 2^(8w-1) magnitude (sign bit pattern for a larger magnitude) is accepted by rewrite_fields, whereas OP_NUM2BIN would fail; length-only checking cannot see the overflow. Same root cause as the R004 negative-zero case.
+- Recommended: Add numeric range/sign-magnitude validation to rewrite_fields for NumericField replacements; quantified law rebuild(identity replacements) == source for every valid layout.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R011 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: The covenant binds the rebuilt script by comparing HASH256(value || rebuilt scriptCode field || any further outputs) against the hashOutputs member of its own verified preimage (preimage verification mechanism out of scope, OP_PUSH_TX is one); the rebuilt script is assembled from PRE and SUF cut out of the preimage, recreating the covenant without containing a copy of itself.
+- Rationale: Byte reconstruction (the mechanism the binding protects) is implemented, but the binding itself - hash over value, rebuilt scriptCode field and outputs compared to the verified preimage's hashOutputs - is entirely outside Bend. INDETERMINATE: a conforming on-chain covenant could do it, yet no generator or checker in-tree was found to assess.
+- Counterexample (hypothetical): Hypothetical: a successor built by rebuild_covenant_state is placed in a transaction whose hashOutputs commits to a different script; Bend returns the bytes with no objection because the binding comparison does not exist in this module.
+- Recommended: Compose rebuild with a hashOutputs binding checker (preimage parse + HASH256 compare) or generate the section-8 writer program including the binding; add a lane where outputs commit to a different successor and it must refuse.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R012 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Record types: the record-type byte selects the field list (ordered widths and kinds); this standard reserves no values and defines no registry - a record type is meaningful only alongside a published description of its fields, which SHOULD accompany the covenant. Values in use at writing: 0x06 live counter, 0x07 battery, 0x08 racing shell.
+- Rationale: The definition's actionable content (record byte selects the list; publisher SHOULD accompany it) has no Bend counterpart: no record field, no registry, no dispatch. INDETERMINATE for the external-publisher reason, with the concrete Bend gap that schemas are free-floating caller inputs.
+- Counterexample (hypothetical): Hypothetical: a battery script (record 0x07, 9 fields) is read with the live-counter schema (record 0x06); if widths coincide at the checked offsets Bend cannot tell, because record selection does not exist.
+- Recommended: Add typed record selection (record byte -> schema) for at least the three in-use values, with the published widths/kinds from section Implementations as fixtures.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R013 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Worked example (normative bytes): two fields phase(1) and n(4) under the section-6 header with n incremented 41 to 42; scriptCode before fd0003 015001010106 01 02 04 29000000 51529387 and after with 2a000000; fieldOffset = varIntSize(3)+headerBytes(6)+1 = 10; the 18-byte OP_SPLIT reading program (010a7f01017f7c817c517f7701047f7c817c) and 23-byte OP_CAT writing program (0104806b01027a01027a0101807e01047e6c7e01017a7e) rebuild the script byte-for-byte with no embedded copy and no runtime-computed length.
+- Rationale: The example's byte transformation (before/after scripts, 41->42, unchanged roundtrip) is reproduced exactly in fixtures. PARTIAL because the example's substance is executable Script programs plus the varint-inclusive scriptCode layout, neither of which Bend generates or runs.
+- Counterexample (hypothetical): Hypothetical: the 23-byte writing program has a stack-order bug (e.g. OP_ROLL depth) that only execution reveals; Bend's byte-level rebuild fixture would still pass because it never executes the program.
+- Recommended: Execute the section-10 reading/writing programs through pkgs/script interpreter in a fixture (with fd0003 scriptCode field) and assert byte-for-byte rebuild.
+- Beads: bsv-j64p, bsv-j64p.156
+
+## BRC-0171-R014 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 171 Fixed-Width State in a Covenant's Own Locking Script
+- Requirement: Conformance: an implementation conforms iff (1) every push opcode equals its width and widths are 1..75, (2) numeric fields round-trip through OP_NUM2BIN/OP_BIN2NUM at declared width and opaque fields are never converted, (3) opaque fields compared as bytes never numbers, (4) fieldOffset derived by building/measuring/rebuilding, (5) rebuilding unmodified state reproduces the original script byte-for-byte, (6) a reader of another script verifies every push opcode and refuses on disagreement.
+- Rationale: Four of six conformance items are genuinely pinned at the Bend (off-chain) level and item 5's byte-for-byte roundtrip works. PARTIAL because items 2 and 4 are unimplemented in-tree and item 6 exists only as an off-chain walk, so full section-11 conformance cannot be claimed for any Bend-built covenant today.
+- Counterexample (hypothetical): Hypothetical: citing the 14 layout lanes as section-11 conformance would claim items 2 and 4, for which no lane exists (numeric negative zero accepted per R004; fieldOffset never computed per R008).
+- Recommended: Close items 2 and 4 (R004/R008 fixes), then add one lane per item numbered to section 11 so the conformance claim maps lane-by-lane.
+- Beads: bsv-j64p, bsv-j64p.156
 
 ## BRC-0172-R001 — PARTIALLY_SATISFIED / PARTIAL
 - BRC: 172 Giving an AI Agent Control of a Delivery Vehicle Without Giving It a Wallet
@@ -17282,6 +18434,158 @@ Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamp
 - Recommended: §10.5 corpus: output/withdraw/re-entry with stale replay across snapshot+live (BRC-193), plus ReconciledState field-for-field reproduction with restart.
 - Beads: bsv-j64p, bsv-j64p.174
 
+## BRC-0193-R001 — INDETERMINATE / PARTIAL
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Profile https://bsv.brc.dev/overlays/0193#lookup-live-v1: supporting it requires BOTH incremental snapshots and live replay, and a finite-only service MUST NOT advertise this profile; the provider binds every session to its identity, chain, lookup service, query, rules, access scope and epoch (Scope per BRC-192; provider is the authenticated identity key, or the exact HTTPS origin for an explicitly unauthenticated public service).
+- Rationale: The profile IRI is correctly registered and selection-gated through BRC-194, but the load-bearing halves - service actually implements snapshot+live, and provider session binding to the full Scope - are host duties with no implementation in-tree. INDETERMINATE: a conforming external provider is possible; no Bend path was found that could advertise or bind.
+- Counterexample (hypothetical): Hypothetical: a finite-only lookup service advertises lookup-live-v1 in its manifest; profile_rule accepts the IRI (it cannot inspect the service), so the MUST NOT advertise duty rests entirely on the external provider.
+- Recommended: Provider qualification fixture: manifest advertising lookup-live-v1 must be rejected unless open/read demonstrate snapshot boundary plus live replay (section 7/9).
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R002 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: This version serves public or access-controlled uncharged queries only: it MUST NOT charge per poll or silently invoke a payment agent (private paid acquisitions use BRC-195 separately); the lifetime authentication mode is selected at open and cannot downgrade; TLS is required in production and HTTP requires an explicitly configured local development transport.
+- Rationale: Only the capability-registry shadow of this clause (PayNoneOnly, none|brc103) exists in Bend. Charging, downgrade and transport encryption are entirely host/HTTP territory with no implementation to assess.
+- Counterexample (hypothetical): Hypothetical: a provider returns 402 on a poll and the client auto-funds; Bend has no HTTP client in this path to confirm or refute the MUST NOT (see also R015 on 402).
+- Recommended: Host-contract tests: 402 on poll must not trigger funding; auth-mode downgrade attempt after open must fail; plain HTTP rejected outside configured local dev.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R003 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: All requests are POST with Content-Type application/json, Cache-Control no-store and a version-1 body; each response is a complete JSON object (complete bodies so BRC-103/104 authentication can verify each body before trusting contents; no unverified signed prefix is redefined as authenticated streaming); endpoint suffixes are appended to the advertised base URL path without dropping that path; redirects are not automatically followed.
+- Rationale: Framing is wholly transport-host territory and the module explicitly disclaims JSON/network. There is no reachable production HTTP path in-tree to satisfy or violate the clause.
+- Counterexample (hypothetical): Hypothetical: a client follows a redirect from the advertised base to a different origin and trusts the unverified body; no Bend HTTP path exists to refute it.
+- Recommended: HTTP-level fixture with a real host adapter: base-path preservation, no auto-redirect, Cache-Control/Content-Type assertions, truncated-body rejection.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R004 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Open {version:1, requestId, service, query, requiredRulesDigest?, limits, extensions?, critical?}, Read {version:1, session, cursor, limits} and Close {version:1, session} returning {version:1, closed:true} (idempotent for the same principal); session/cursor identifiers are opaque, unguessable, at most 1024 UTF-8 bytes, scoped to the principal or anonymous session capability (a session ID is not authority to impersonate an authenticated principal); requestId is a stable retry identifier of 16-128 ASCII letters/digits/_/- with at least 128 bits of random entropy, and same principal+requestId with changed open parameters is conflict.
+- Rationale: Record shapes and the requestId grammar are exact and lane-pinned. PARTIAL because extensions/critical are dropped from the model, identifier rules are simultaneously stricter (ASCII-only) and weaker (no scoping/unguessability) than the spec, and conflict/entropy/close semantics are unimplemented store duties.
+- Counterexample (hypothetical): Hypothetical: an Open carrying an unknown critical extension is accepted because LookupOpen has no critical field for the validator to reject on; only a host JSON layer that pre-checks criticality prevents it, and none is in-tree.
+- Recommended: Model extensions/critical with reject-unknown-critical behaviour; decide ASCII vs UTF-8-byte identifier policy explicitly; add conflict/entropy host-contract lanes.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R005 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Batch {version:1, session, scope, phase snapshot|live, groups, cursor, snapshotComplete, through, highWater, expiresAt, replayUntil, limits} and Group {id, sequence U64, observations}; queryDigest = digest('lookup-query', {service, query}); the provider rulesDigest identifies the exact selection/ordering/visibility rules and a requested unequal rules digest fails before opening; scope.access identifies the evaluated authorization policy and principal partition without disclosing a credential; epoch changes when continuity or those semantics cannot be preserved.
+- Rationale: Batch/Group shapes are exact and fixture-pinned. PARTIAL with a static gap: both named digests are opaque pass-throughs, so query binding and rules-digest enforcement - the clauses that make a session coherent - do not exist in Bend.
+- Counterexample (static_contradiction): Static: LookupOpen with requiredRulesDigest = 32 zero bytes passes lookup_open_ok regardless of the provider's actual rulesDigest, because the function has no provider-digest input to compare against (lines 472-480) - the unequal-digest pre-open failure is unrepresentable at this boundary.
+- Recommended: Compute digest('lookup-query',{service,query}) and compare requiredRulesDigest inside the open path (host supplies provider digest); carry Scope.access/epoch as typed fields with equality checks.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R006 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Effective limits are the componentwise minimum of request, provider and profile limits; every limit is positive except waitMs which can be zero; profile maxima are 4 MiB complete response body, 1024 observations and 25000 ms wait, and requests exceeding maxima are clamped with the result returned; a provider MUST support at least a 64 KiB response allowance, 1 observation and immediate reads (without promising every group fits); a client whose limit cannot hold the envelope/next whole group gets the bounded limited response (section 8), never a truncated group, and may raise its limit or use another service; no hidden payload download outside these budgets.
+- Rationale: The arithmetic primitives (positivity, componentwise min, profile clamp) are exact and pinned. PARTIAL with a static gap: the validators that consumers actually call accept over-maxima limits, the provider minimum is unmodelled, and the too-small-client limited path does not exist.
+- Counterexample (static_contradiction): Static: a BatchRecord with limits {99999999, 99999999, 99999999} passes batch_ok (Done{LiveOk{}}) because only positivity is checked (limits_positive_bool, lines 396-400; batch_ok lines 637-650), although an effective batch limit above the 4 MiB profile maximum is non-conforming.
+- Recommended: Wire clamp_profile (or an at-or-below-maxima predicate) into batch_ok/open/read validation; add provider-minimum predicate and over-maxima reject lanes through the validators.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R007 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: On open the provider atomically establishes an immutable query snapshot S and log watermark W: all visible mutations through W are reflected in S and every relevant mutation after W is recoverable from the retained log (MVCC snapshot, immutable versioned index or equivalent acceptable); offset pagination over a changing live table does not satisfy this requirement.
+- Rationale: Atomic snapshot/watermark capture is a storage-system property completely absent from the typed boundary. INDETERMINATE: conforming external providers are possible, but Bend provides no construction or checker for the seam this section exists to guarantee.
+- Counterexample (hypothetical): Hypothetical: a provider paginates a live table by offset; a mutation during the scan shifts rows and a client loses or duplicates an item with no gap detectable from through/highWater. No Bend provider exists to refute it.
+- Recommended: Provider-side integration fixture: mutations before/during/after open and during last page are neither lost nor duplicated (section 7), through a real durable adapter.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R008 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Snapshot/live boundary: groups emitted in a deterministic provider-defined order fixed for the session; until the last snapshot batch snapshotComplete=false, phase=snapshot, through=W; the last snapshot batch sets snapshotComplete=true still with phase=snapshot, its cursor starts replay strictly after W and the next response is phase=live (mandatory empty-or-nonempty boundary; an empty collection still has a completed snapshot batch); snapshot IDs stable in a session namespace disjoint from live IDs and snapshot group sequence is W; live groups have stable IDs within the epoch in strictly increasing log order; through is the highest examined sequence including skipped irrelevant records, highWater the highest committed known, through <= highWater, snapshot through=W, live through never decreases, and sequence gaps alone do not signify missing results.
+- Rationale: The watermark inequality and the strict-increase primitive are correct and pinned. PARTIAL with a static gap: the composed batch validator ignores the phase/snapshotComplete state machine and sequence coherence that section 3 (and section 8's client-reject rule) require, leaving them to an unwritten caller composition.
+- Counterexample (static_contradiction): Static: BatchRecord{phase=PhaseSnapshot, snapshot_complete=False, through=5, highWater=5, groups=[{seq=999},{seq=999},{seq=1}]} passes batch_ok (phase/snapshotComplete ignored at line 641, sequences never compared), although snapshot sequence must be W=through and live order strictly increasing - a client trusting batch_ok alone accepts a nonsensical batch.
+- Recommended: Wire phase/snapshotComplete coherence, snapshot seq==through, live seq>through and sequence_increases into batch_ok (or a batch_state_ok with incoming through); add incoherent-batch reject lanes.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R009 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Each committed domain change group is indivisible (removing a spent listing and adding its replacement cannot appear as two separately committed client revisions); groups may span multiple topics only when the provider's declared rules promise that scope; one transaction need not produce a single universal event across unrelated providers; if a group exceeds the selected budget the provider returns limited with no cursor advancement and does not hide it.
+- Rationale: Group indivisibility is a provider commit property; the Bend boundary can only carry the resulting groups. No implementation or checker for atomic admission exists in-tree, and none was found elsewhere.
+- Counterexample (hypothetical): Hypothetical: a provider emits listing-removal in batch N and replacement in batch N+1, exposing an intermediate empty state; Bend records cannot express or detect the split.
+- Recommended: Provider fixture: multi-effect transaction appears as exactly one group in one batch; over-budget group yields limited with unchanged cursor (sections 7-8).
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R010 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Membership transitions are query-specific: an entering output produces output, a leaving output produces withdraw, a relevant actual spend can additionally produce spend evidence, and a changed context for an existing row produces a new output observation; the provider MUST describe all membership changes its rules promise including expiry and local eviction, an expired row MUST NOT disappear silently, and a chain-view reset is either a coherent invalidation/reassessment group or reset-required, never silently a confirmed spend.
+- Rationale: Projection semantics are provider behaviour; Bend's opaque observation bytes neither implement nor check them. Adjacent BRC-192 membership machinery exists but is not wired to 193 batches, so satisfaction cannot be claimed.
+- Counterexample (hypothetical): Hypothetical: an expired listing simply vanishes from later batches; the client record layer sees a perfectly valid empty live batch and cannot distinguish silence from no-change.
+- Recommended: Compose BatchRecord observations with output_knowledge Observation kinds; provider lanes for enter/leave/spend/context-change and expiry-withdraw.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R011 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Cursor discipline: the returned cursor denotes the position immediately after its batch; a client MUST durably record all observations (or durable bounded pending work) and their source checkpoint in one local commit before using that cursor (network receipt alone is insufficient; verification/projection may follow with visible pending state; a corrupt or unauthenticated batch is not committed; there is no provider acknowledgement); multiple cursors MUST NOT be advanced concurrently for one client session branch; read is non-destructive and repeating (session,cursor) MUST NOT skip a group; a nonempty committed result is replay-stable (a retry may carry a different bounded prefix only if limits changed) while empty live polls may observe newer data; consumers deduplicate by observation identity, not arrival count or request ID, so a crash after commit replays harmlessly.
+- Rationale: This is the client half of the profile's safety story and it is entirely host-store territory: Bend checks cursor shapes only. Adjacent 192 checkpoint records do not implement commit ordering for 193, so the clause is unassessed rather than satisfied.
+- Counterexample (hypothetical): Hypothetical: a client advances its cursor on network receipt, crashes before persisting, and on restart resumes after the lost batch - a gap no later batch reveals. Bend has no client loop to confirm or refute.
+- Recommended: Client-store fixture: crash between commit and next request replays identically; cursor use before commit is rejected by the checkpoint store (section 8 trace contract).
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R012 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: expiresAt is session expiry and replayUntil the provider's promised retention deadline for the returned cursor; neither may exceed what the provider can actually retain; reads before both deadlines under unchanged authorization MUST resume or report an operational failure and cannot deliberately discard promised history; version-1 deadlines are fixed at open and never extended by activity (expiresAt = T+sessionSeconds, replayUntil = expiresAt+replaySeconds with checked arithmetic, parameters frozen from the manifest; new reads require now < expiresAt and now < replayUntil); storage loss or epoch discontinuity produces reset-required, never an empty successful stream; signed authentication does not make a durability claim infallible.
+- Rationale: Deadline arithmetic and ordering - the formalizable core - are exact, checked and pinned including overflow. PARTIAL because retention, clock evaluation and the reset-required honesty rule are unimplemented host duties, and batch_ok cannot verify deadlines against their T/manifest derivation.
+- Counterexample (hypothetical): Hypothetical: a provider compacts its log before replayUntil and answers an in-window read with an empty live batch; Bend's ordering check passes the resulting batch_ok and cannot detect the broken promise.
+- Recommended: Host fixture: reads at expiresAt-1/expiry and replayUntil-1/boundary, activity does not extend deadlines, compaction only after replayUntil with reset-required thereafter.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R013 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Long polling: a poll returns promptly after an eligible committed group or at the selected wait bound, and at timeout returns an empty live batch with coherent watermarks; concurrent writes MUST wake the waiter without a scan/register race (observe watermark and install the wake mechanism atomically, or recheck after installing); disconnect and cancellation release the waiter without consuming events; a durable restart retains the epoch/log or forces reset; internal overlay propagation outboxes alone do not meet the retained query log contract.
+- Rationale: Concurrency/liveness behaviour is entirely outside the typed boundary and no provider server exists in-tree. Recorded as host contract; the waitMs field's presence in limits is not evidence of a working long poll.
+- Counterexample (hypothetical): Hypothetical: the classic scan/register race - a write commits between watermark scan and waiter registration, the poll sleeps the full waitMs and the client sees a stale empty batch. Pure records cannot confirm or refute a server race.
+- Recommended: Concurrency fixture: write between register and sleep is delivered promptly; cancel/disconnect leaves the group for the next read; restart retains log or resets.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R014 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Reset and authorization: an expired cursor, lost snapshot, changed query/rules, lost log interval or incompatible epoch returns reset-required; the client opens a new snapshot and reconciles with a new generation (old records visibly stale meanwhile, never freshly-verified-absent; after completion remove only that source's unseen memberships in one coherent revision; never delete another provider's receipt, evidence history or a paid acquisition); authorization is checked on every request and immediately before serializing each batch (revocation terminates with unauthorized and invalidates cursors; renewal retains a session only for identical evaluated scope; permission changes altering results require a new epoch/snapshot; retention is not permission to disclose past private rows after revocation); Express companions may wrap finite lookup() but MUST NOT claim this profile without the snapshot/log boundary; database drivers must propagate cancellation and bound hydration.
+- Rationale: Reset/authorization semantics are session-engine behaviour with no implementation at this boundary - not even the reset-required outcome exists in LiveError. Adjacent 192 coverage/generation machinery is uncomposed, so the clause is unassessed.
+- Counterexample (hypothetical): Hypothetical: after revocation a provider keeps streaming retained private rows from its log; the Bend record layer would happily validate such batches (scope is opaque bytes), so disclosure-after-revocation is undetectable in-tree.
+- Recommended: Host fixtures: each reset-required trigger; revocation mid-poll terminates and invalidates cursors; scope-identical renewal resumes while changed scope forces new epoch.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R015 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Errors: responses are {version:1,error:{code,message,retryable,retryAfterMs?}} with no successful cursor, using BRC-192 codes plus not-found, HTTP 400 invalid / 401 unauthorized / 404 not-found / 409 conflict|equivocation|reset-required|context-changed / 410 expired / 413 limited / 422 unsupported / 503 unavailable, retryAfterMs a bounded U32; transport cancellation is local, unknown errors are never empty-lookup success, authenticated errors are verified before changing trusted state, and a 402 here MUST NOT trigger automatic funding; providers SHOULD rate-limit sessions/bytes/waiters/per-principal work with explicit capacity errors; cursors and private responses MUST NOT enter public logs, shared caches or GASP; the section-8 bounded limited error (optional limit{kind envelope|group|permanent-group, minimumBytes?, minimumObservations?}) is at most 4096 bytes regardless of a too-small maxBytes, carries no private payload or cursor, never advertises a minimum above hard maxima, and permanent-group failure requires a different profile/service rather than repeated reset/open (providers must bound groups at admission or stop promising complete consumption).
+- Rationale: The entire error/transport envelope layer is host work and is absent, by the module's and ledger's own scoping. The formalizable sub-rules (4096-byte cap, no-cursor, minima <= maxima) have no Bend implementation to check.
+- Counterexample (hypothetical): Hypothetical: a client with maxBytes below the envelope size receives a truncated group instead of the bounded limited error, and parses a partial group as complete; no Bend code sizes or parses the envelope to refute it.
+- Recommended: Envelope fixtures: every code/status mapping, limited <=4096 bytes with too-small maxBytes, retryAfterMs bound, unknown-error non-success, 402 no-funding.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R016 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Session state and timers (section 8): open has durable states absent/open/closed/expired with idempotency key (selected service, authenticated principal, requestId) - in anonymous mode the high-entropy requestId is the opening bearer capability; the complete normalized Open, manifest, session, exact first Batch, T, W and deadlines are stored in one transaction before responding (identical retry returns the saved first Batch even after reads advanced; changed parameters conflict; never a second snapshot on that key); closing/expiry retains a permanent compact keyed digest fence (repeated open returns expired, never a new snapshot; unretainable fences may only retire the whole service epoch, never recycle identifiers); close with a syntactically valid identifier always returns closed:true without revealing existence, mutating only an authorized matching session (a poll gated before close may complete, after close returns expired; repeating close is harmless); at open, timers due <= T are applied and S/W captured atomically (rows in S only if authorized, present, unexpired at T; post-T ordinary expiry stays in S then withdraws in order, including during the last page; timers are processed before declaring live completeness; revocation/prohibition/privacy destruction instead prohibit disclosure now - unauthorized/reset-required before serializing any prohibited row, including replay, and cannot edit immutable S).
+- Rationale: Durable session semantics are storage/clock system behaviour entirely absent from the typed boundary. The only formalizable fragment (deadline arithmetic) is assessed in R012; the rest is unassessable host contract.
+- Counterexample (hypothetical): Hypothetical: after close, a repeated Open with the same requestId mints a second snapshot (fence GC'd), double-serving a query the client believes is fenced-expired; Bend has no store to confirm or refute.
+- Recommended: Store fixtures: identical-retry first-Batch replay after reads advanced, changed-parameter conflict, post-close open = expired, close existence-hiding, expiry-during-last-page withdraw ordering, prohibited-row non-disclosure on replay.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R017 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Group invariants and transport contract (section 8): every group's observations equal the batch scope; within an epoch/query a live group ID maps to exactly one sequence and immutable ordered observation array independent of session/limits, an observation ID maps to exactly one group in its namespace, snapshot groups follow registered order and live groups are strictly increasing above the incoming through; clients reject decreasing, duplicated-with-different-content or out-of-range sequences (sequence > through in the returned batch, or through > highWater) while permitting sparse sequences, with rebatching changing only prefix length; HTTP Content-Encoding MUST be identity, limits count the complete UTF-8 body including envelope before parsing (client enforces actual length, not echoed limits; requests <= 1 MiB, responses <= 4 MiB, header fields <= 16 KiB after decompression, cursors/base64 exempt nothing); the long-poll deadline is min(arrival+waitMs, session expiry) with expiry-at-serialization returning reset-required; all responses send Cache-Control private/no-store and the pinned Vary headers, browser CORS allows only configured origins/credentials (wildcard credentialed forbidden), proxies disable buffering/compression/shared caching and set upstream timeouts above 25 s plus bounded overhead, reauthentication may resend transport requests but never advances a cursor or invokes payments; clients verify the entire BRC-104 response and selected peer/headers before any trusted receipt commit and the client checkpoint store (not the server) rejects advancement before commit.
+- Rationale: Single-batch shape/watermark checks exist and the adjacent 192 layer proves scope/ascending checks are implementable in Bend's typed model. PARTIAL because the 193 validator itself lacks cross-batch identity/content fences and incoming-through checks, and the entire transport half (encoding, byte budgets, headers, CORS, proxies, BRC-104 gating) is unimplemented host contract.
+- Counterexample (hypothetical): Hypothetical: the same group ID arrives in a later batch with different observations; batch_ok (stateless, opaque observations) accepts both, although the client MUST reject duplicated-with-different-content. The 192 validate_batch would also accept across batches since uniqueness state is host-side.
+- Recommended: Stateful batch_state_ok(incoming through, seen group/observation maps) composed into the client path; transport fixtures for identity encoding, 1 MiB/4 MiB/16 KiB budgets, Vary/Cache-Control, CORS and proxy settings.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R018 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Reconciliation across sources (section 9): a provider log orders only that provider's assertions (no global transaction order, no authority over Bitcoin history) and clients implement BRC-192 section 10 for spend edges, durable first-eligible selection, non-final replacements, selected-chain overrides and reorganization (complete evidence from another source can settle a dependency or show a snapshot output already spent; a delayed row cannot make it current again); receipt may advance through a durably queued group while acceptance waits, but per-source acceptance follows retained snapshot order then ascending live sequence regardless of verification completion (a group awaiting verification blocks later publication in its generation, not receipt within bounded pending budgets; at the snapshot boundary all preceding groups must be accepted before the source is marked complete or live membership published; during reset the new generation may show as partial with the old stale, swapping atomically only on full acceptance, and late/retired-generation work cannot change it); groups apply in order (output = present with newest context, withdraw = absent, re-entry allowed) with dedupe+generation/sequence fence making stale replay a no-op and last-applicable sequence/identity recorded per membership including absent rows (snapshot groups sharing W use retained page/group/array order); a pending group is distinct from the cross-source dependency/conflict barrier (complete-unfinished earlier competitor blocks later competing publication; incomplete earlier candidate has no priority yet); publication is coherent under BRC-192's accepted revision (presentation-sorted rebuilds are nonconforming) and no callback/replay/reorg may itself initiate a wallet action; required vectors cover reversed worker completion+restart, successor evidence before parent from another provider, accepted-chain override then reorg, and output/withdraw/re-entry with stale replay and retired generation.
+- Rationale: The hardest client-side fences (generation fence, staged snapshot, atomic publish, stale-replay no-op) genuinely exist in the adjacent 192 machine and are the right shape for section 9. PARTIAL because section-10 selection/reorganization is absent by the module's own header, and no production path composes 193 wire batches into that machine, so the section-9 vectors are unrun.
+- Counterexample (hypothetical): Hypothetical: worker B completes verification of live group 2 before group 1; a client publishing by completion order (rather than sequence) briefly shows a membership the retained order forbids. The 192 fence blocks stale generations but no 193 composition was found applying it to wire batches.
+- Recommended: Compose BatchRecord ingestion into output_knowledge SourceState; run the four section-9 vectors (reversed completion, cross-provider successor, override+reorg, re-entry+retired generation) as compiled fixtures.
+- Beads: bsv-j64p, bsv-j64p.175
+
+## BRC-0193-R019 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 193 Incremental Lookup and Resumable Live Results
+- Requirement: Conformance (section 7): exercise mutations before the snapshot boundary, during the last page and between waiter registration and sleeping (none lost); empty snapshots, duplicate pages, commit-before-crash, cursor-before-commit rejection, sparse sequences, expiry, large atomic groups, cancellation, restart, provider reset, rule changes, authorization revocation during a poll, source-specific reconciliation and reorganization; a live demonstration MUST show a second client learning newly admitted state without reload and recovering a change missed while disconnected (packet fixtures define boundary examples; acceptance additionally needs a real durable adapter and HTTP/authentication tests). Optionally, the BRC-194 current-channel query registers its own semantics under this transport and requires its own explicit service selection - supporting lookup-live-v1 alone does not enable proposals or add provisional rows to an existing query.
+- Rationale: Record-level conformance lanes exist and are registered, and profile separation for BRC-194 proposals is correct at the registry. PARTIAL because section 7 explicitly demands integration behaviour (trace contract, durable adapter, live demo) that has no Bend runner, so provider qualification remains entirely future host work.
+- Counterexample (hypothetical): Hypothetical: citing the 28 record lanes (or the full 103-lane file) as section-7 conformance would claim boundary-mutation, crash and revocation behaviours that no lane exercises; most of the 103 lanes are BRC-199/211/257, not 193.
+- Recommended: Consume media/0192-0199 trace/reconciliation vectors through a reference provider+client pair; add the section-7 crash/boundary lanes and the second-client live demonstration to the gate.
+- Beads: bsv-j64p, bsv-j64p.175
+
 ## BRC-0194-R001 — PARTIALLY_SATISFIED / PARTIAL
 - BRC: 194 Overlay Capabilities and Non-Final Proposal Sessions
 - Requirement: A host MAY expose GET /overlay/v1/capabilities appended to its concrete advertised HTTPS base path; the response is a BRC-192 signed object of type capabilities with version, identity, baseURL, chain, issuedAt, expiresAt, services (name, kind lookup|topic|coordination, rules, rulesDigest, profiles with id/authentication/payment/max bytes/parameters), extensions and critical extensions.
@@ -17970,6 +19274,142 @@ Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamp
 - Recommended: Consume media/0197 vectors in compiled Bend conformance (connected graph, max-8 graph, fresh-preimage negatives, purchase-variant aliases); qualify signer/remittance/fee lanes; add recipient spend-demonstration and no-room-for-increment fixtures before any funded listing.
 - Beads: bsv-j64p, bsv-j64p.179
 
+## BRC-0200-R001 — JUSTIFIED_DEFERRAL / HOST_CONTRACT
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Scope and terminology: a conforming certifier is an operator claiming conformance for identified certificate types and issuer keys, including delegated evidence-verification/signing services; BRC-52 remains authoritative for certificate content/encryption/keyrings/revocation, BRC-100 for wallet methods, BRC-103/104 for authenticated exchange/transport; this specification defines no new certificate field, endpoint, status token, signature preimage or cryptographic proof; these practices select no universally trusted issuers, authorize no wallet access, establish no one-person-one-key uniqueness or legal-identity/government compliance by default, and a registry listing does not appoint issuers.
+- Rationale: This row defines the duty-bearer (the claiming operator, including delegates) rather than a computable predicate, and the document itself states it adds no field, endpoint, token, preimage or proof. Bend correctly fences it out (certificates.bend lines 57-58) and invents no contrary members, so deferral to the operator contract is justified; embedded deterministics are assessed separately in R003/R006-R008/R010/R011/R013/R015/R016.
+- Counterexample (not_applicable): Not applicable as a code counterexample: the definition binds operator claims, and no operator or conformance claim exists in-tree to contradict it; the deferral rationale is that every duty in later rows attaches to that external operator.
+- Recommended: Keep the fence explicit in capability claims (BRC-52 adjacency only); any future certifier service must publish its claimed types/keys/delegates scope.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R002 — JUSTIFIED_DEFERRAL / HOST_CONTRACT
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Before issuing while claiming conformance, the operator MUST publish an operating statement retrievable without a user's certificate, identity key or account credentials, identifying: responsibility (operator name, roles, exact compressed issuer keys, network, contacts); document history (stable identifier, version, effective date, change history, accessible superseded versions); types and semantics (exact 32-byte Base64 type identifiers, specification references/versions, field names and case, required/optional fields, normalization, what each claim means and does not establish); evidence and authority (methods, request authentication/binding, freshness/reuse, rejection criteria, delegation, permitted automation); subject choices (issuance authorization, delivery, correction, reissuance, revocation requests, separate publication/disclosure); validity (issuance-time observation vs continuing status, type-defined periods, renewal, relying-party evidence access); revocation (output creation/control, sharing, confidence requirements, monitoring/freshness, disabled cases, recovery limits); operations (key protection, authorized personnel/services, retention/deletion, incidents, continuity, termination, assessment); and service expectations (measurable acknowledgement/investigation/action/communication targets and escalation).
+- Rationale: The duty is documentary/organizational publication by an external operator, expressly not a wire format (R001); there is nothing computable in Bend to implement it against, and the in-tree ledger/module fence it identically. Deferral is justified provided no BRC-52 capability is cited as statement conformance.
+- Counterexample (not_applicable): Not applicable as a code counterexample: publication is an operator document duty and no operator exists in-tree; deferral is justified because retrieval, versioning and service targets cannot be discharged by certificate validators.
+- Recommended: Documentary assessment checklist per operator: credential-free retrieval, all nine topics, superseded-version access, measurable targets; no Bend gate can substitute.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R003 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: The operator MUST distinguish required type semantics from its own evidence methods, service choices and limitations, MUST NOT silently change an established type's meaning via a statement update (incompatible type/wire changes need a distinguishable specification and migration plan), and a policy document cannot add an unsigned expiry or assurance level to a signed certificate; the operator MUST state the governing policy version, retain that association in protected issuance records, and publish historical-version interpretation rules (BRC-52 has no universal signed policy-version/timestamp member, so external mappings are operator assertions, not crypto-bound claims; independently verifiable binding requires an explicit type specification); the operator SHOULD preserve public revisions in independently retrievable archives; a BRC-68 manifest publisher MUST keep issuer-key information consistent with the statement (domain discovery is not user trust, and manifest changes neither rewrite keys on existing certificates nor transfer trust).
+- Rationale: The negative half is structurally honoured: no unsigned policy/expiry/assurance can enter the signed core and field-order/normalization reinterpretation is impossible in Bend. PARTIAL because version association, historical interpretation and manifest consistency - the active duties - are unimplemented operator processes.
+- Counterexample (hypothetical): Hypothetical: an operator quietly redefines a type's claim meaning in a new statement version; certificates signed under both versions remain byte-identical in form and Bend verification passes both, because no version binding exists in the record.
+- Recommended: Operator assessment: statement diff review per type version, issuance-to-version record sampling, BRC-68 manifest/statement key consistency check.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R004 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Evidence handling: a certifier MUST issue only claims supported by the type specification and its published evidence policy, MUST bind evidence, exact claimed values, subject key, requested type and issuance decision together, MUST check the exact values that will be encrypted and signed including schema normalization, and MUST NOT sign arbitrary encrypted values merely because encryption or a request signature is valid; evidence of resource control and authentication of the subject key are distinct checks bound to the same authorized issuance, and legal name, exclusive ownership, person uniqueness or indefinite control MUST NOT be inferred from resource access unless the type defines it and evidence establishes it; freshness/reuse rules MUST be documented and enforced (observation time, expiry/maximum age, fresh-verification triggers), unavailable/expired/mismatched/incomplete evidence MUST reject or go to a documented pending state and never be recorded as a successful check, and approved automation remains the certifier's responsibility with retries prevented from substituting unchecked claims.
+- Rationale: Evidence binding is formalizable in an issuance service, but no such service exists in-tree: the signing primitive is deliberately evidence-blind. INDETERMINATE (conservative) rather than VIOLATED because no production certifier path was found that signs unchecked claims; generic conformance drivers call sign_certificate with synthetic vetted inputs.
+- Counterexample (hypothetical): Hypothetical: a caller passes arbitrary encrypted field values and a subject key to sign_certificate with no evidence whatsoever and receives a validly signed certificate; only the absent operator workflow prevents this, confirming the binding duty is unimplemented rather than violated on a reachable service.
+- Recommended: Build/reference an issuance adapter that takes (type schema, evidence record, subject authorization, decision) and refuses to call sign_certificate without them; section-7 cases 2-5 as lanes (R015).
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R005 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Subject authorization and user control: the certifier MUST authenticate the subject's authorization for the particular type/claims/subject key (fresh authenticated request or documented previously-authorized process; delegated representatives need separately checked authority; signing capability alone is not proof a human understood the request); before authorization it MUST explain claims, evidence use, retention, revocation limitations and fees/conditions, and identify operator/delegate access to evidence/plaintext (BRC-52 encryption does not promise the certifier cannot read attributes); issuance authorization MUST NOT be treated as publication, further disclosure, wallet-permission or trust-anchor authorization (publication services need distinct field/audience authorization with indefinite-copying explanation), and the certifier MUST NOT request the subject's root private key, recovery material or unrestricted master keyring for unrelated certificates as an issuance condition.
+- Rationale: The subject-side crypto gates (signature + counterparty + explicit authorized flag) are correctly separated, which is consistent with - but does not discharge - the certifier's authentication/explanation duties. No certifier process exists in-tree, so the clause is host-contract INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: an issuance operator treats a wallet signature on an acquisition request as informed consent to publish the attributes; Bend's authorized-Bool reveal gate cannot distinguish the two authorizations because the caller sets the flag.
+- Recommended: Certifier-process assessment: authorization scopes per type, distinct publication consent artefact, explanation checklist, and a no-root-key-request audit of the issuance flow.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R006 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Before signing, the certifier MUST validate the exact type, subject, issuer, unique serial, fields, evidence decision and revocation arrangement; serial numbers MUST be unique for distinct certificates under the same certifier identity key (retries MAY return the same exact previously issued core); a changed assertion requires a new certificate and serial, not a conflicting certificate under the old identity.
+- Rationale: Structural pre-signing validation and signer-identity binding are real and exact. PARTIAL with a static gap: serial uniqueness - a MUST with a precise retry carve-out - is unrepresentable in the stateless primitive, so any Bend-based certifier must add the registry correctly or it will mint conflicting certificates.
+- Counterexample (static_contradiction): Static: sign_certificate(type, serial S, fields F1) and sign_certificate(type, serial S, fields F2) both return Done with distinct signatures for the same issuer+serial - permitted by the pure function (no registry parameter exists, lines 622-623), contradicting the uniqueness MUST if this primitive is used as the signing service.
+- Recommended: Issuance-store wrapper: `(certifier, serial) -> core` fence with exact-retry/conflict decisions; section-7 serial-collision lane (R015) through the wrapper.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R007 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Signing integrity: for issuance acquisition the certifier MUST handle encrypted fields and the master keyring per BRC-52/the issuance protocol, MUST establish that the plaintext it checked corresponds to the ciphertext it signs, and MUST prevent unauthorized substitution of subject, type, certified values or revocation outpoint between verification and signing; supporting a wallet method signature alone does not establish interoperation - the chosen flow MUST be tested with the receiving wallet.
+- Rationale: The direct-issuance construction makes correspondence hold by construction and the signed core is exactly the validated encrypted bytes. PARTIAL because the acquisition shape (the clause's main case) has no Bend-side plaintext/ciphertext binding proof and no wallet interoperation evidence exists.
+- Counterexample (hypothetical): Hypothetical: in the acquisition shape an attacker swaps the encrypted field bytes between evidence check and sign_certificate; Bend signs the swapped ciphertext because preimage.build sees only decodable values - substitution prevention is process, not code, here.
+- Recommended: Acquisition lane: Bend re-decrypts received ciphertext with the subject keyring and compares to checked plaintext before signing; wallet-interop lane with the receiving wallet implementation.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R008 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Direct delivery: for certifier-created direct delivery the certifier MUST provide the complete subject master keyring for the exact signed fields, MUST protect master keyrings and evidence in transit and at rest limited to intended participants and never send a master keyring to an ordinary verifier, and delivery MUST let the subject verify the issuer signature, its own subject binding and successful field decryption through the applicable wallet flow; if delivery fails after signing the operator MUST record that distinction and apply its retry/abandonment/revocation policy - a successful signature is not proof of subject receipt.
+- Rationale: The formalizable core - complete keyring for exact fields, signature+subject-binding+decryption before acceptance, signature-not-receipt separation - is genuinely implemented and is the strongest embedded deterministic in this document. PARTIAL because confidentiality in transit/at rest and failure-policy recording are unimplemented host duties.
+- Counterexample (hypothetical): Hypothetical: a certifier host logs the master keyring at debug level or retries delivery by re-emailing it; Bend's complete_keyring check passes either way because protection is process, not code. Conversely signature-validity alone is never treated as receipt in Bend's API (validate_direct_acquisition additionally requires decryptability).
+- Recommended: Negative lanes: incomplete/undecryptable keyring must fail validate_direct_acquisition; host-contract review of keyring transport/storage and delivery-failure records.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R009 — JUSTIFIED_DEFERRAL / HOST_CONTRACT
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Key protection and records: the operator MUST restrict signing/revocation authority to documented authorized roles/services, authenticate administrative access, record security-relevant changes, document protection/backup/restoration/rotation/retirement for issuer, revocation and retained field keys, separate production signing from fixtures/test keys, and cover delegates; it SHOULD separate evidence approval, signing administration and recovery roles where practicable (small operators MAY combine roles only with disclosed limitations and compensating controls; no mandated hardware product or named certification equivalence); the certifier MUST keep records tracing each issuance/rejection/reissuance/revocation/incident to governing policy, evidence outcome, exact core, responsible role and times, protect them from unauthorized read/alteration, test restoration of records and revocation capability, and bound retention by documented purpose/duration (never indefinite by default); records SHOULD prefer references/minimal outcomes over raw evidence, tokens/challenge secrets/session credentials/private keys/plaintext master keyrings MUST NOT enter public logs or incident reports, retained sensitive evidence needs access controls and deletion, and backup/legal retention exceptions must be disclosed (deleting a live record does not imply all copies are gone).
+- Rationale: Every operative duty here attaches to the operator's organization (roles, custody, records, retention exercises), not to certificate computation; the spec even declines to mandate products. Bend's fence is exact (signing key is caller-held bytes), so deferral to the operator contract is justified, with the residual risk carried as host obligation rather than code defect.
+- Counterexample (not_applicable): Not applicable as a code counterexample: custody/records are organizational duties and no operator exists in-tree; deferral is justified because role design, backups and restore exercises cannot be discharged by pure validators.
+- Recommended: Operational assessment: role-separation or disclosed compensations, key lifecycle documents, restore exercise evidence, log-secret scan, retention/deletion sampling.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R010 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Revocation arrangements before issuance: for a non-sentinel revocation outpoint the certifier MUST establish that the output exists under its stated issuance confidence policy, that its locking conditions implement the declared revocation authority, and that the required spending capability is available before issuing (a syntactically valid outpoint is not evidence of any of these), MUST preserve the information/authority to execute its policy and protect the output from accidental spending as ordinary wallet funds, MUST disclose shared-output arrangements with spending parties and collateral effects (SHOULD use independently revocable outputs unless the type intentionally defines a group lifecycle; spending a shared outpoint revokes every relying certificate and no database flag can reverse it).
+- Rationale: Verifier-side spent/unspent/unknown discrimination is implemented and trust is never inferred from signature. PARTIAL with a static issuer-side gap: the pre-issuance establishment duties (existence, locking authority, capability, accidental-spend protection, sharing disclosure) have no Bend enforcement whatsoever.
+- Counterexample (static_contradiction): Static: sign_certificate accepts a revocation outpoint whose txid is 32 random bytes that do not exist on chain (only exactly-32-bytes is checked, certificate_preimage.build lines 602-606), minting a certificate whose revocation arrangement is fiction - the syntactic-outpoint-is-not-evidence case the section bans.
+- Recommended: Issuance gate: chain-view check that the outpoint exists unspent at stated confidence, locking script implements declared authority, capability present and segregated; shared-output registry with collateral disclosure.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R011 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Disabled-revocation sentinel: if the BRC-52 disabled sentinel is used the certifier MUST explicitly state that UTXO-based revocation is unavailable, which validity mechanisms remain, and what errors/compromise cannot be remedied for already-issued certificates, and MUST NOT advertise such a certificate as revocable through a nonexistent output; if the applicable type requires revocation, sentinel issuance MUST be rejected; type-defined expiration is not a universal revocation replacement and MUST NOT be invented for legacy schemas.
+- Rationale: The sentinel is recognised exactly and the not-allowed case fails closed as its own state. PARTIAL with a static gap: the allowed-disabled path collapses into Trusted, and issuer-side disclosure/type-revocation gating is absent, so Bend alone cannot honour the MUST NOT advertise as revocable.
+- Counterexample (static_contradiction): Static: revocation_status(True, type in allowlist) == Trusted{} and revocation_status.outpoint(Unspent) == Trusted{} (lines 143-157); trust_status.issuer then maps both to Trusted, so a verifier using trust_status cannot distinguish a revocable unspent certificate from a permanently irrevocable sentinel one - exactly the distinction section 5.1/5.2 require preserved.
+- Recommended: Add a distinct TrustedDisabledRevocation (or refusal) status instead of collapsing to Trusted; type registry marking revocation-required types with sentinel rejection at issuance.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R012 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Revocation/correction requests and reissuance: the certifier MUST provide documented subject revocation/correction channels and a relying-party problem-report channel, MUST authenticate authority for the action and assess report evidence (a third-party report alone MUST NOT confer revocation authority), MUST document an alternative evidence process (or disclosed inability) for lost subject keys, and MUST record/explain outcomes without leaking others' private evidence; the statement MUST identify action grounds (misissuance, demonstrated key compromise, incorrect claims, lost ongoing qualification) with proportionate investigation/action/escalation targets (missing a target triggers recorded explanation and escalation; no universal deadline is assigned); on revoking, intent/submission/accepted-spend evidence MUST be distinguished (failed/delayed submission is never reported as completed revocation) with failures tracked; correction/renewal MUST produce a new signed certificate after evidence/authorization checks with the old certificate's remaining validity explained or revoked per type policy (reissuance never implies disclosed values erased; subject-key changes need checked authorization binding claims to the new key, handles/names are not key-continuity proof); issuer rotation MUST publish the replacement key/applicability, retain old-key attribution, and arrange or disclose continued revocation handling (old-key signatures MAY support continuity but neither they nor manifest updates force trust in the new key; a compromised old key is an unsuitable sole basis for replacement authority).
+- Rationale: Request handling and revocation execution are operator workflows with no Bend implementation - Bend can only observe outcomes. The intent/submission/acceptance distinction and authority checks are exactly the kind of acceptance rules a future certifier adapter could formalize, but none exists to assess.
+- Counterexample (hypothetical): Hypothetical: an operator acting on an unauthenticated third-party report spends a revocation outpoint (or reports a failed submission as completed revocation); Bend's passive observation model would then report Revoked/Trusted faithfully without any record of the authority failure.
+- Recommended: Certifier-adapter fixtures: unauthenticated reporter cannot revoke; failed submission reported incomplete with follow-up; correction mints new serial; rotation keeps old-key attribution and revocation handling.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R013 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Verifier guidance: check the signature, issuer suitability, relevant revealed claims, type validity conditions and revocation evidence separately; distinguish revoked, not-observed-revoked under the stated check, disabled revocation, and unavailable status (a Merkle inclusion proof proves inclusion, not continuing absence of a spend; signature verification alone does not determine current validity); an operator-provided status answer MUST state its observation source/time and uncertainty (this document standardizes no new status-response format).
+- Rationale: Separation of signature/trust/revocation and fail-closed unknown/disabled handling are genuinely implemented - the strongest verifier-side alignment in this document. PARTIAL with static gaps: Trusted collapses unspent and allowed-disabled, and the observation type cannot carry the mandated source/time/uncertainty, so the distinction-and-provenance half of the guidance is unmet in Bend types.
+- Counterexample (static_contradiction): Static: two certificates - one revocable with an unspent observation, one sentinel-disabled with an allowed type - both yield trust_status == Trusted{} (lines 152-166), and RevocationObservation has no field in which source/time/uncertainty could be stated; a status answer built solely from these types necessarily conflates states section 5.2 says to distinguish.
+- Recommended: Extend RevocationObservation with source/observedAt/uncertainty (or a provenance wrapper) and split Trusted into revocable-unspent vs disabled-allowed outcomes; lane: status answer rendering must include provenance.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R014 — JUSTIFIED_DEFERRAL / HOST_CONTRACT
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Incidents, assessment and termination: the certifier MUST maintain and exercise response procedures for suspected misissuance, issuer-key compromise, revocation-authority failure, evidence disclosure and inability to enforce policy (record incidents, determine affected scope, preserve restricted investigation evidence, stop affected issuance when trustworthy approval/signing cannot be maintained - unaffected issuance MAY continue only with recorded justification); procedures MUST cover containment, policy-required revocation, recovery/reissuance and authenticated communications (public notices describe affected keys/types, impact, uncertainty, relying-party action and remediation without unnecessary private data; delays/limitations must be recorded and notices revised); the certifier MUST periodically assess against its statement/specification and after material changes (statement specifies scope/frequency; evidence identifies revisions, findings, gaps, remediation; independent review RECOMMENDED, self-assessment identified as such; conformance MUST NOT be represented as CA/Browser Forum, browser-root, W3C or government approval); before planned termination the operator MUST publish cessation date, affected keys/types and arrangements/limits for evidence requests, revocation and historical policy retrieval, determine whether outstanding certificates need revocation, and explain any successor's authority/data-handling changes with fresh authorization where prior authorization does not cover them (archive transfer does not transfer signing authority or personal trust).
+- Rationale: Incident response, assessment scheduling and termination planning are operator conduct par excellence; the only code-checkable prohibition (no borrowed accreditation claims) is vacuously honoured. Deferral to the operator contract is justified and is exactly the fence the certificate module already draws.
+- Counterexample (not_applicable): Not applicable as a code counterexample: these are organizational response duties and no operator exists in-tree; deferral is justified because exercises, notices and assessments are judgments and communications, not computable predicates.
+- Recommended: Documentary/operational assessment: exercised procedure records, scope-determination drill, notice templates, assessment calendar/evidence, termination runbook; grep-gate accreditation claims in docs.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R015 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Conformance assessment: for its supported flows the operator MUST include the 18 cases - unknown type/wrong field name or case/malformed core rejected pre-signing; valid request signature without resource-control evidence not issued; evidence bound to different subject/value/request rejected; expired/reused challenge rejected or re-verified; ciphertext differing from checked plaintext/approved core rejected; distinct core repeating an issuer serial rejected without overwriting; direct delivery with missing/undecryptable keyring entry not reported successful; issuance-authorized but publication-unauthorized attributes not published; ordinary verifier requests receive no unrelated revelation keys or master keyring; nonexistent/spent/uncontrolled non-sentinel output not issued under that arrangement; revocation-requiring type with sentinel rejected (else disabled revocation disclosed); failed revocation submission reported incomplete with procedure follow-up; shared output spend identifies all affected certificates without selective-revocation claims; unavailable status source represented as uncertainty; unauthorized reporter investigated without granting authority; suspected signing compromise exercises containment/scope/authenticated communications; backup-restore/key-retirement demonstrates record/revocation continuity or reports the limitation; policy updates preserve historical versions and never rewrite signed meaning - MUST recording policy version, source revision/configuration, expected/observed results and gaps, using synthetic keys/evidence; unsupported optional flows MUST be stated and unresolved failures MUST be identified before claiming full conformance for the affected scope (documentary assessment/tests reveal failures but establish neither universal claim accuracy nor future reliability).
+- Rationale: The cryptographically checkable subset (malformed/reordered/tampered cores, trust separation, keyring completeness) is lane-pinned under BRC-52. PARTIAL because the assessment duty itself - 18 cases against supported flows with recorded policy versions and gaps - has no Bend artefact, and the operator-side cases are unrun.
+- Counterexample (hypothetical): Hypothetical: citing the BRC-52 signature/policy lanes as the section-7 assessment would claim serial-collision, evidence-binding and revocation-arrangement cases that no lane exercises (and two of which are statically unrepresented per R006/R010).
+- Recommended: Map each of the 18 cases to a lane or a recorded operator-process check with policy version/revision; add serial-collision and evidence-binding lanes when an issuance adapter exists (R004/R006).
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R016 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Compatibility and implementation observations: existing BRC-52 certificates and BRC-100 APIs retain their encodings; adoption does not retroactively establish evidence checks for legacy issuance and a statement MUST distinguish certificates issued under these practices from earlier/unsupported issuance (new certified time/assurance/policy binding needs an explicit schema preserving existing types); operators MUST identify their compatible serialization environment and test actual signed preimages (TS Certificate.verify checks the signature but not revocation appropriateness/unspent status, and its localeCompare field ordering is host-dependent - historical ordering/signatures are not to be replaced); the TS MasterCertificate default revocation callback (64-zero txid, no output index) is not a usable outpoint - callers must supply a valid disabled sentinel or functioning output per type policy; TS Wallet direct acquisition checks (authenticated signCertificate, nonce/HMAC serial binding, issuer/exact-field/signature/decryption checks) do not assess evidence policy or current revocation; IdentityClient's separate public revelations support issuance/publication separation while UI/procedures must still establish informed authorization; these observations claim no operator conformance and no implementation change is specified.
+- Rationale: Encodings are retained, historical ordering is preserved rather than replaced, signature/trust separation matches the TS observations, and no placeholder default exists. PARTIAL because environment identification, legacy distinction and functioning-output supply are operator duties with no Bend record, and placeholder-shaped outpoints are still signable.
+- Counterexample (hypothetical): Hypothetical: a certifier adopts Bend signing with a zero-txid/vout-0 placeholder habit from TS defaults, issuing descendant certs it believes revocable; Bend signs them (sentinel path) and only the operator's disclosure duty (R011) stands between that belief and relying parties.
+- Recommended: Interop lane: Node-signed certificate (locale-ordered) verifies in Bend and vice versa; issuance records distinguish legacy vs practice-conforming eras.
+- Beads: bsv-j64p, bsv-j64p.182
+
+## BRC-0200-R017 — JUSTIFIED_DEFERRAL / HOST_CONTRACT
+- BRC: 200 Operating Practices for Identity Certifiers
+- Requirement: Privacy and security considerations: encrypted certified values still expose field names, issuer/type relationships, stable subject identifiers, serials, sizes and presentation correlation; a certifier normally sees the evidence/values it certifies; selective revelation does not prevent recipient retention or further attribute requests; operators MUST communicate these limits accurately and minimize evidence/disclosure consistent with the actual claim; key compromise permits false issuance, revocation-key loss prevents promised revocation and accidental shared-output spending revokes unrelated certificates, chain-source delay/stale caches/unavailability make current status uncertain (usable revocation needs tested controls and explicit freshness expectations, not only an outpoint-shaped string); resource ownership/handles change independently of certificate cryptography (valid signature/unspent output cannot prove an issuance-time observation remains true); subjects retain their keys and revelation outputs - revoking an issuer assertion does not delete contacts, move identity keys, erase history or revoke wallet permissions.
+- Rationale: The operative duties are accurate communication, minimization policy and freshness expectations by the operator; Bend's per-field reveal gates are consistent substrate but cannot evidence them. Deferral to the operator contract is justified, with residual privacy risk recorded rather than converted into a false code verdict.
+- Counterexample (not_applicable): Not applicable as a code counterexample: communication/minimization duties attach to the operator and no operator exists in-tree; deferral is justified because accuracy of prose limits and UX expectations cannot be discharged by validators, while the crypto-side separations are assessed in R005/R008/R013.
+- Recommended: Statement/UX review: metadata and certifier-visibility disclosures, minimization sampling, freshness expectations in verifier guidance; revisit if a certifier UI is built in-tree.
+- Beads: bsv-j64p, bsv-j64p.182
+
 ## BRC-0202-R001 — INDETERMINATE / NOT_APPLICABLE
 - BRC: 202 Identity-Key Decentralized Identifiers
 - Requirement: Specification and conformance sections are normative (RFC 2119/8174); motivation, examples, implementation observations and migration planning are informative; baseline is DID Core v1.0 (DID v1.1 is not the baseline); did:key is a separate community specification, not a W3C Recommendation; BRC conformance is not W3C certification.
@@ -18161,6 +19601,246 @@ Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamp
 - Counterexample (hypothetical): Hypothetical: a future DID display rendering 'resolved = verified' collapses R015/R016 signals into one check; no such display ships today.
 - Recommended: Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause.
 - Beads: bsv-j64p, bsv-j64p.184
+
+## BRC-0204-R001 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: Each allowanceId MUST be at least 16 random bytes, base64-encoded, and MUST NOT be reused.
+- Rationale: The length floor is encoded in the isolated spend-policy decision, with a boundary fixture. Randomness, base64 form and non-reuse are entirely host-side and unevidenced; spend_policy is outside the library.bend v2 graph and has no production caller for decide_allowance.
+- Counterexample (hypothetical): Hypothetical: a host that passes the base64 TEXT bytes to allowance_id_ok accepts a 12-byte id (16 base64 chars) that the spec forbids; no host code in either repo performs the decode, so this is unconfirmed.
+- Recommended: E; x; e; c; u; t; e; d;  ; b; o; u; n; d; a; r; y;  ; f; i; x; t; u; r; e; s;  ; a; t;  ; 1; 5; /; 1; 6;  ; d; e; c; o; d; e; d;  ; b; y; t; e; s;  ; t; h; r; o; u; g; h;  ; a;  ; r; e; a; l;  ; a; g; e; n; t; -; w; a; l; l; e; t;  ; i; n; t; a; k; e; ,;  ; p; l; u; s;  ; h; o; s; t;  ; e; v; i; d; e; n; c; e;  ; o; f;  ; e; n; t; r; o; p; y;  ; s; o; u; r; c; e;  ; a; n; d;  ; i; d; -; u; n; i; q; u; e; n; e; s; s;  ; s; t; o; r; a; g; e; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R002 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 204 Agent Allowances
+- Requirement: Allowance keys are derived under BRC-42 with BRC-43 protocol ID [2, "agent allowance"] and key ID equal to the allowanceId: owner allowance key via getPublicKey({protocolID:[2,"agent allowance"],keyID:allowanceId,counterparty:agentIdentityKey,forSelf:true}) on the owner wallet, agent allowance key via forSelf:false there or counterparty:ownerIdentityKey,forSelf:true on the agent wallet; both parties can compute both public keys without further communication.
+- Rationale: Ideal guarantee: Bend (or a qualified host) derives both allowance keys from the two identity keys and binds them into funding verification. Current guarantee: generic derivation machinery exists but is never instantiated for [2,"agent allowance"], and the funding verifier accepts caller-supplied keys unchecked against any derivation.
+- Counterexample (hypothetical): Hypothetical distinguishing case: a funding transaction locked to attacker-chosen keys passes verify_allowance_funding when the host supplies those same keys as terms, because no derived-key binding exists; no wallet host was found that derives them, so unconfirmed.
+- Recommended: A; d; d;  ; a;  ; d; e; r; i; v; a; t; i; o; n; -; b; i; n; d; i; n; g;  ; l; a; n; e; :;  ; g; i; v; e; n;  ; o; w; n; e; r; /; a; g; e; n; t;  ; i; d; e; n; t; i; t; y;  ; k; e; y; s;  ; a; n; d;  ; a; l; l; o; w; a; n; c; e; I; d; ,;  ; B; e; n; d;  ; d; e; r; i; v; e; s;  ; b; o; t; h;  ; k; e; y; s;  ; v; i; a;  ; b; r; c; 4; 3; _; c; o; n; t; r; a; c; t;  ; a; n; d;  ; v; e; r; i; f; y; _; a; l; l; o; w; a; n; c; e; _; f; u; n; d; i; n; g;  ; a; c; c; e; p; t; s;  ; o; n; l; y;  ; t; h; o; s; e; ;;  ; e; x; e; c; u; t; e; d;  ; f; i; x; t; u; r; e;  ; w; i; t; h;  ; w; r; o; n; g; -; c; o; u; n; t; e; r; p; a; r; t; y;  ; k; e; y; s;  ; m; u; s; t;  ; r; e; j; e; c; t; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R003 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: The allowance output locking script is exactly OP_IF <agentAllowanceKey> OP_CHECKSIG OP_ELSE <ownerAllowanceKey> OP_CHECKSIG OP_ENDIF, and an allowance MAY be split across several outputs with the same locking script.
+- Rationale: The script definition is faithfully encoded as the verifier's expected lock, including multi-output splitting. Credit is limited because the only reachable caller is a conformance fixture over supplied keys, and no wallet produces or spends under this script in production code.
+- Counterexample (unknown): No distinguishing counterexample in the verifier construction: opcode sequence and push lengths match the spec text and the independent fixture construction.
+- Recommended: E; x; e; c; u; t; e; d;  ; f; i; x; t; u; r; e;  ; t; h; r; o; u; g; h;  ; a;  ; p; r; o; d; u; c; t; i; o; n;  ; f; u; n; d; i; n; g;  ; p; a; t; h;  ; (; o; w; n; e; r;  ; c; r; e; a; t; e; A; c; t; i; o; n; );  ; a; s; s; e; r; t; i; n; g;  ; b; y; t; e; -; e; x; a; c; t;  ; l; o; c; k; s;  ; o; n;  ; e; v; e; r; y;  ; a; l; l; o; w; a; n; c; e;  ; o; u; t; p; u; t; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R004 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 204 Agent Allowances
+- Requirement: Unlocking scripts are agent spend <agentSignature> OP_1 and owner sweep <ownerSignature> OP_0; signatures use SIGHASH_ALL|SIGHASH_FORKID unless a payment protocol in use requires otherwise, making the spending branch explicit on-chain.
+- Rationale: The unlocking half of the two-branch design has no implementation on any audited surface: nothing constructs agent or owner spends of allowance outputs. The definition is recorded; satisfaction cannot be confirmed or refuted until a spender exists.
+- Counterexample (unknown): No distinguishing counterexample established; with no allowance spender implemented there is no path that mis-selects a branch or sighash today.
+- Recommended: E; x; e; c; u; t; e; d;  ; f; i; x; t; u; r; e; s; :;  ; a; g; e; n; t; -; b; r; a; n; c; h;  ; s; p; e; n; d;  ; v; a; l; i; d; a; t; e; s;  ; u; n; d; e; r;  ; t; h; e;  ; s; c; r; i; p; t;  ; i; n; t; e; r; p; r; e; t; e; r;  ; w; i; t; h;  ; O; P; _; 1; ,;  ; o; w; n; e; r; -; b; r; a; n; c; h;  ; w; i; t; h;  ; O; P; _; 0; ,;  ; w; r; o; n; g; -; b; r; a; n; c; h;  ; a; n; d;  ; w; r; o; n; g; -; s; i; g; h; a; s; h;  ; n; e; g; a; t; i; v; e; s; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R005 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: The funding transaction MUST also create exactly one revocation output of 1 satoshi locked <ownerAllowanceKey> OP_CHECKSIG (owner-only), whose outpoint is the agent certificate's revocationOutpoint, so the owner can always revoke even if the agent moved the allowance outputs.
+- Rationale: The owner-only 1-satoshi output is verified exactly, including its exclusion from the allowance set. Partial because no producer creates it, no certificate binds to it in code, and the verifier runs only under the conformance fixture over supplied keys.
+- Counterexample (not_applicable): No distinguishing counterexample in the verifier: wrong revocation key, wrong 1-sat amount and revocation-as-allowance are all rejected by construction and pinned by fixture lanes allowance-funding-agent-cannot-revoke/-revocation-amount/-revocation-as-allowance.
+- Recommended: E; x; e; c; u; t; e; d;  ; f; u; n; d; i; n; g;  ; f; i; x; t; u; r; e;  ; t; h; r; o; u; g; h;  ; t; h; e;  ; o; w; n; e; r;  ; w; a; l; l; e; t;  ; p; a; t; h;  ; a; s; s; e; r; t; i; n; g;  ; t; h; e;  ; r; e; v; o; c; a; t; i; o; n;  ; o; u; t; p; o; i; n; t;  ; i; s;  ; t; h; e;  ; o; n; e;  ; c; a; r; r; i; e; d;  ; i; n; t; o;  ; t; h; e;  ; i; s; s; u; e; d;  ; c; e; r; t; i; f; i; c; a; t; e;  ; (; R; 0; 1; 1; ); .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R006 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 204 Agent Allowances
+- Requirement: The owner wallet creates the allowance with createAction, placing the allowance outputs and revocation output in an owner basket (BRC-46) named 'agent allowances', tagged with the allowanceId.
+- Rationale: No allowance funding producer exists on any surface, so basket naming/tagging behaviour is unevidenced. The verifier (R003/R005) checks outputs in a supplied BEEF but does not create, basket or tag anything.
+- Counterexample (unknown): No distinguishing counterexample established; no funding path exists that could mis-basket the outputs.
+- Recommended: W; h; e; n;  ; a;  ; p; r; o; d; u; c; e; r;  ; l; a; n; d; s; :;  ; e; x; e; c; u; t; e; d;  ; c; r; e; a; t; e; A; c; t; i; o; n;  ; f; i; x; t; u; r; e;  ; a; s; s; e; r; t; i; n; g;  ; b; a; s; k; e; t;  ; '; a; g; e; n; t;  ; a; l; l; o; w; a; n; c; e; s; '; ,;  ; a; l; l; o; w; a; n; c; e; I; d;  ; t; a; g; ,;  ; a; n; d;  ; l; i; s; t; O; u; t; p; u; t; s;  ; r; e; d; i; s; c; o; v; e; r; y;  ; o; f;  ; e; v; e; r; y;  ; f; u; n; d; e; d;  ; o; u; t; p; u; t; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R007 — INDETERMINATE / UNKNOWN
+- BRC: 204 Agent Allowances
+- Requirement: Funding an allowance is spending by the requesting application, so wallets SHOULD count it towards that application's BRC-116 spending authorisation.
+- Rationale: This SHOULD binds wallet permission accounting at funding time. With no funding producer and no routing into the BRC-116 ledger, there is nothing to confirm; the generic DSAP machinery alone does not satisfy the composition rule.
+- Counterexample (hypothetical): Hypothetical: an application funding repeated allowances through generic createAction without DSAP debiting would exceed its monthly authorisation; no such flow exists to confirm.
+- Recommended: F; i; x; t; u; r; e; :;  ; a; p; p; l; i; c; a; t; i; o; n; -; f; u; n; d; e; d;  ; a; l; l; o; w; a; n; c; e;  ; d; e; b; i; t; s;  ; D; S; A; P;  ; a; u; t; h; o; r; i; s; a; t; i; o; n;  ; b; y;  ; t; h; e;  ; f; u; n; d; e; d;  ; t; o; t; a; l; ;;  ; o; v; e; r; -; a; u; t; h; o; r; i; s; a; t; i; o; n;  ; f; u; n; d; i; n; g;  ; i; s;  ; r; e; f; u; s; e; d;  ; b; e; f; o; r; e;  ; b; r; o; a; d; c; a; s; t; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R008 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 204 Agent Allowances
+- Requirement: The owner delivers an allowance descriptor (version, allowanceId, purpose, owner/agent identity keys, protocolID [2,"agent allowance"], outputs with outpoints and satoshis, revocationOutpoint, Atomic BEEF, expiresAt, permittedPayees, receiptChannel, certificate) to the agent over an authenticated channel, e.g. a BRC-103 session or BRC-33 relay.
+- Rationale: The descriptor is the contract between owner and agent wallets, yet neither a Bend typed form beyond verifier terms nor any host serialization/delivery exists. Field-level obligations (expiry string format, payee key encoding, receipt channel shape) are therefore unassessed in code.
+- Counterexample (unknown): No distinguishing counterexample established; with no descriptor implementation there is no path that drops a field or accepts an unauthenticated descriptor today.
+- Recommended: D; e; f; i; n; e;  ; a;  ; t; y; p; e; d;  ; d; e; s; c; r; i; p; t; o; r;  ; (; o; r;  ; v; a; l; i; d; a; t; e; d;  ; J; S; O; N;  ; s; c; h; e; m; a; );  ; i; n;  ; B; e; n; d; /; h; o; s; t;  ; w; i; t; h;  ; e; x; e; c; u; t; e; d;  ; r; o; u; n; d; t; r; i; p;  ; f; i; x; t; u; r; e; s;  ; f; o; r;  ; t; h; e;  ; e; x; a; m; p; l; e;  ; d; e; s; c; r; i; p; t; o; r;  ; (; l; i; n; e; s;  ; 1; 2; 0; -; 1; 3; 9; );  ; i; n; c; l; u; d; i; n; g;  ; m; a; l; f; o; r; m; e; d; -; f; i; e; l; d;  ; n; e; g; a; t; i; v; e; s; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R009 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: The agent wallet MUST verify the funding transaction from the BEEF, check each listed output carries the 3.2 locking script for the derived keys, and internalise the outputs with internalizeAction using basket insertion into an agent basket named 'allowance', recording the allowanceId in the outputs' custom instructions.
+- Rationale: The verification core (Atomic BEEF + SPV + exact script/amount/outpoint matching) is genuinely implemented as an isolated Bend function with independent fixtures. The derived-key binding, internalisation, basket insertion and custom instructions — the wallet-visible half of the MUST — are absent on every surface.
+- Counterexample (hypothetical): Hypothetical: an agent wallet that supplies descriptor-claimed (attacker) keys as terms accepts a funding transaction whose outputs the real derived agent key cannot spend; the verifier's supplied-key contract permits this host error.
+- Recommended: W; i; r; e;  ; v; e; r; i; f; y; _; a; l; l; o; w; a; n; c; e; _; f; u; n; d; i; n; g;  ; i; n; t; o;  ; a; n;  ; a; g; e; n; t; -; w; a; l; l; e; t;  ; i; n; t; a; k; e;  ; t; h; a; t;  ; d; e; r; i; v; e; s;  ; k; e; y; s;  ; f; i; r; s; t;  ; (; R; 0; 0; 2; );  ; a; n; d;  ; i; n; t; e; r; n; a; l; i; s; e; s;  ; i; n; t; o;  ; b; a; s; k; e; t;  ; '; a; l; l; o; w; a; n; c; e; '; ;;  ; e; x; e; c; u; t; e; d;  ; n; e; g; a; t; i; v; e; s;  ; f; o; r;  ; w; r; o; n; g; -; d; e; r; i; v; e; d; -; k; e; y;  ; f; u; n; d; i; n; g; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R010 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: permittedPayees is advisory (script cannot restrict payees), so a conforming agent wallet SHOULD refuse payments to identity keys not on the list when it is present.
+- Rationale: The refusal decision is encoded in the isolated allowance decision with a fixture. It is advisory-only by design (script cannot enforce it, R024/R029), unreachable from any wallet spender, and the absent-vs-empty distinction is lost in the Bend record shape.
+- Counterexample (hypothetical): Hypothetical: a descriptor with permittedPayees present-but-empty (intending 'pay nobody') is treated by payee_permitted as unrestricted; no descriptor producer exists to confirm this case arises.
+- Recommended: E; x; e; c; u; t; e; d;  ; a; g; e; n; t; -; w; a; l; l; e; t;  ; p; a; y; m; e; n; t;  ; a; t; t; e; m; p; t; s; :;  ; l; i; s; t; e; d;  ; p; a; y; e; e;  ; a; l; l; o; w; e; d; ,;  ; u; n; l; i; s; t; e; d;  ; r; e; f; u; s; e; d; ,;  ; a; b; s; e; n; t; -; l; i; s; t;  ; b; e; h; a; v; i; o; u; r;  ; p; i; n; n; e; d;  ; e; x; p; l; i; c; i; t; l; y; ;;  ; c; o; n; s; i; d; e; r;  ; a; n;  ; O; p; t; i; o; n;  ; l; i; s; t;  ; t; o;  ; p; r; e; s; e; r; v; e;  ; p; r; e; s; e; n; t; -; e; m; p; t; y; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R011 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 204 Agent Allowances
+- Requirement: The owner issues the agent a BRC-52 certificate (created/revealed per BRC-53) with certifier=owner identity key, subject=agent identity key, type=base64 SHA-256 of 'agent allowance', revocationOutpoint from 3.3, and fields allowanceId, purpose, expiresAt (MAY include owner display name).
+- Rationale: Everything allowance-specific about the certificate — type derivation, field set, party binding, revocation-outpoint linkage — is unimplemented. Generic certificate code cannot be credited toward this MUST without an instantiation path, and none exists.
+- Counterexample (unknown): No distinguishing counterexample established; with no allowance certificate flow, no wrong-type or wrong-revocation binding can occur today.
+- Recommended: E; x; e; c; u; t; e; d;  ; i; s; s; u; a; n; c; e;  ; f; i; x; t; u; r; e; :;  ; t; y; p; e;  ; e; q; u; a; l; s;  ; b; a; s; e; 6; 4; (; S; H; A; 2; 5; 6; (; '; a; g; e; n; t;  ; a; l; l; o; w; a; n; c; e; '; ); ); ,;  ; f; i; e; l; d; s;  ; e; x; a; c; t; l; y;  ; {; a; l; l; o; w; a; n; c; e; I; d; ,; p; u; r; p; o; s; e; ,; e; x; p; i; r; e; s; A; t; [; ,; d; i; s; p; l; a; y; N; a; m; e; ]; }; ,;  ; r; e; v; o; c; a; t; i; o; n; O; u; t; p; o; i; n; t;  ; e; q; u; a; l; s;  ; t; h; e;  ; v; e; r; i; f; i; e; d;  ; 3; .; 3;  ; o; u; t; p; u; t; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R012 — INDETERMINATE / UNKNOWN
+- BRC: 204 Agent Allowances
+- Requirement: A payee authenticating the agent via BRC-103 MAY request the allowance certificate to confirm the agent acts for the owner and the allowance is unrevoked; the agent reveals fields selectively under BRC-52 so a payee can learn a valid allowance exists without learning its purpose.
+- Rationale: A permission, not a duty to implement: nothing in either repo exercises allowance-certificate presentation to payees, and the underlying certificate (R011) does not exist. Recorded as indeterminate rather than satisfied by generic BRC-52 code.
+- Counterexample (unknown): No distinguishing counterexample established; the MAY flow does not exist to misbehave.
+- Recommended: E; n; d; -; t; o; -; e; n; d;  ; f; i; x; t; u; r; e; :;  ; B; R; C; -; 1; 0; 3; -; a; u; t; h; e; n; t; i; c; a; t; e; d;  ; p; a; y; e; e;  ; r; e; q; u; e; s; t; s;  ; a; l; l; o; w; a; n; c; e;  ; c; e; r; t; ,;  ; v; e; r; i; f; i; e; s;  ; s; e; l; e; c; t; i; v; e;  ; r; e; v; e; l; a; t; i; o; n;  ; (; p; u; r; p; o; s; e;  ; w; i; t; h; h; e; l; d; );  ; a; n; d;  ; r; e; v; o; c; a; t; i; o; n;  ; s; t; a; t; u; s;  ; b; e; f; o; r; e;  ; a; c; c; e; p; t; i; n; g;  ; p; a; y; m; e; n; t; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R013 — INDETERMINATE / UNKNOWN
+- BRC: 204 Agent Allowances
+- Requirement: An agent pays from the allowance using any payment protocol whose transaction it constructs itself, including BRC-29 payments and the HTTP 402 profiles of BRC-105, BRC-121 and BRC-166.
+- Rationale: Permissive framework text: it grants freedom of payment protocol but no audited surface spends allowance outputs through any of them. Generic payment code for ordinary UTXOs is not evidence for this clause.
+- Counterexample (unknown): No distinguishing counterexample established; no allowance payment construction exists to violate protocol rules.
+- Recommended: O; n; e;  ; e; x; e; c; u; t; e; d;  ; a; l; l; o; w; a; n; c; e;  ; p; a; y; m; e; n; t;  ; p; e; r;  ; n; a; m; e; d;  ; p; r; o; t; o; c; o; l;  ; f; a; m; i; l; y;  ; (; a; t;  ; m; i; n; i; m; u; m;  ; B; R; C; -; 2; 9;  ; a; n; d;  ; o; n; e;  ; H; T; T; P;  ; 4; 0; 2;  ; p; r; o; f; i; l; e; );  ; s; p; e; n; d; i; n; g;  ; v; i; a;  ; t; h; e;  ; a; g; e; n; t;  ; b; r; a; n; c; h;  ; (; R; 0; 0; 4; /; R; 0; 1; 4; ); .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R014 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 204 Agent Allowances
+- Requirement: A conforming agent spending allowance outputs MUST (1) spend only through the agent branch, (2) return change to a new output with the same allowance locking script, (3) pay network fees from the allowance, and (4) deliver the spending transaction to the owner as a receipt (3.7) as soon as it is broadcast.
+- Rationale: All four conformance MUSTs govern a spender that does not exist in the audited code. The aggregate decide_allowance check is neither necessary evidence (it sees no transaction) nor sufficient (branch/change/fees/receipt are unchecked).
+- Counterexample (hypothetical): Hypothetical: a spender returning change to a plain P2PKH output makes the remainder unsweepable by the owner branch (only the agent key controls it, R025); no conforming spender exists to confirm or refute.
+- Recommended: B; u; i; l; d; /; q; u; a; l; i; f; y;  ; a; n;  ; a; g; e; n; t;  ; s; p; e; n; d; e; r;  ; w; i; t; h;  ; e; x; e; c; u; t; e; d;  ; f; i; x; t; u; r; e; s;  ; p; e; r;  ; r; u; l; e; :;  ; a; g; e; n; t; -; b; r; a; n; c; h;  ; o; n; l; y; ,;  ; c; h; a; n; g; e;  ; r; e; -; l; o; c; k; e; d;  ; t; o;  ; t; h; e;  ; i; d; e; n; t; i; c; a; l;  ; s; c; r; i; p; t; ,;  ; f; e; e; s;  ; d; e; b; i; t; e; d;  ; f; r; o; m;  ; a; l; l; o; w; a; n; c; e;  ; i; n; p; u; t; s; ,;  ; A; t; o; m; i; c;  ; B; E; E; F;  ; r; e; c; e; i; p; t;  ; e; m; i; t; t; e; d;  ; o; n;  ; b; r; o; a; d; c; a; s; t; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R015 — INDETERMINATE / UNKNOWN
+- BRC: 204 Agent Allowances
+- Requirement: Payees using BRC-105 SHOULD support the known-txids mechanism (BRC-105 section 5.3) for allowance payers, because an active agent repeatedly spends its own unconfirmed change and BEEF ancestry grows each payment.
+- Rationale: A SHOULD addressed to external payees about a BRC-105 mechanism, triggered only by allowance-shaped repeated self-spends that no shipped code performs (R014). Nothing to confirm in either repo.
+- Counterexample (unknown): No distinguishing counterexample established; unconfirmed-ancestry growth is an interop/perf risk, not an observed failure.
+- Recommended: I; n; t; e; r; o; p;  ; t; e; s; t; :;  ; r; e; p; e; a; t; e; d;  ; a; l; l; o; w; a; n; c; e;  ; p; a; y; m; e; n; t; s;  ; t; h; r; o; u; g; h;  ; a;  ; B; R; C; -; 1; 0; 5;  ; p; a; y; e; e;  ; w; i; t; h;  ; k; n; o; w; n; -; t; x; i; d; s; ,;  ; a; s; s; e; r; t; i; n; g;  ; b; o; u; n; d; e; d;  ; B; E; E; F;  ; s; i; z; e;  ; a; c; r; o; s; s;  ; a;  ; p; a; y; m; e; n; t;  ; c; h; a; i; n; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R016 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 204 Agent Allowances
+- Requirement: For each spending transaction the agent MUST send the owner, over the descriptor's receiptChannel, a message with the allowanceId and the transaction as Atomic BEEF (BRC-95); the owner wallet MUST verify it, internalise any new allowance outputs into the 'agent allowances' basket by basket insertion, and store the BEEF.
+- Rationale: The receipt loop — the mechanism that keeps the owner sweepable and creates the verifiable record — is unimplemented on both ends. Funding-side verification exists in isolation and does not extend to receipts.
+- Counterexample (hypothetical): Hypothetical: an owner wallet with no receipt intake retains only the originally funded outputs, so its sweep (R019) misses current change outputs entirely; no intake exists to confirm.
+- Recommended: E; x; e; c; u; t; e; d;  ; l; o; o; p;  ; f; i; x; t; u; r; e; :;  ; a; g; e; n; t;  ; p; a; y; m; e; n; t;  ; -; >;  ; A; t; o; m; i; c;  ; B; E; E; F;  ; r; e; c; e; i; p; t;  ; o; v; e; r;  ; a;  ; t; e; s; t;  ; c; h; a; n; n; e; l;  ; -; >;  ; o; w; n; e; r;  ; v; e; r; i; f; i; c; a; t; i; o; n;  ; +;  ; b; a; s; k; e; t;  ; i; n; s; e; r; t; i; o; n;  ; o; f;  ; n; e; w;  ; a; l; l; o; w; a; n; c; e;  ; o; u; t; p; u; t; s;  ; +;  ; p; e; r; s; i; s; t; e; d;  ; B; E; E; F; ,;  ; w; i; t; h;  ; t; a; m; p; e; r; e; d; -; B; E; E; F;  ; n; e; g; a; t; i; v; e; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R017 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 204 Agent Allowances
+- Requirement: The owner wallet SHOULD show the allowance's remaining balance from the outputs it holds, and SHOULD warn the owner when receipts stop arriving while the allowance still holds funds.
+- Rationale: Pure presentation/monitoring SHOULD with no implementing surface. Recorded for whoever builds the owner wallet feature (R022); Bend has no outputs-held state to derive a balance from.
+- Counterexample (unknown): No distinguishing counterexample established; the SHOULD binds UI that does not exist.
+- Recommended: U; I;  ; t; e; s; t; s; :;  ; b; a; l; a; n; c; e;  ; e; q; u; a; l; s;  ; s; u; m;  ; o; f;  ; h; e; l; d;  ; a; l; l; o; w; a; n; c; e;  ; o; u; t; p; u; t; s;  ; a; f; t; e; r;  ; e; a; c; h;  ; r; e; c; e; i; p; t; ;;  ; w; a; r; n; i; n; g;  ; f; i; r; e; s;  ; a; f; t; e; r;  ; c; o; n; f; i; g; u; r; e; d;  ; r; e; c; e; i; p; t;  ; s; i; l; e; n; c; e;  ; w; i; t; h;  ; p; o; s; i; t; i; v; e;  ; b; a; l; a; n; c; e; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R018 — INDETERMINATE / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: Once mined, each receipt's BEEF can be extended with its Merkle path; a BEEF (BRC-62) containing funding transaction, every receipt and the sweep is a complete record anyone can verify against block headers without contacting owner, agent or payee; wallets SHOULD offer it as an export.
+- Rationale: The underlying BEEF machinery could carry such a record, but the allowance-specific assembly, receipt storage and export offer are absent. The verifiability claim is therefore a property of the design, not of shipped code.
+- Counterexample (hypothetical): Hypothetical: an export built only from funding+sweep BEEFs (no receipts stored, R016) silently omits intermediate payments while still verifying; no exporter exists to confirm.
+- Recommended: E; x; e; c; u; t; e; d;  ; e; x; p; o; r; t;  ; f; i; x; t; u; r; e; :;  ; f; u; n; d; i; n; g;  ; +;  ; N;  ; r; e; c; e; i; p; t; s;  ; +;  ; s; w; e; e; p;  ; a; s; s; e; m; b; l; e; s;  ; i; n; t; o;  ; o; n; e;  ; B; E; E; F;  ; t; h; a; t;  ; t; h; e;  ; o; f; f; l; i; n; e;  ; v; e; r; i; f; i; e; r;  ; a; c; c; e; p; t; s;  ; e; n; d; -; t; o; -; e; n; d;  ; a; g; a; i; n; s; t;  ; h; e; a; d; e; r; s;  ; w; i; t; h;  ; n; o;  ; w; a; l; l; e; t;  ; c; o; n; t; a; c; t; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R019 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: To revoke, the owner wallet constructs one transaction spending every held allowance output for the allowanceId through the owner branch plus the revocation output, paying the total less fees to the owner, and MUST broadcast it immediately.
+- Rationale: Only the repeat-sweep gate is implemented, in isolation, with completion explicitly Unavailable. Construction, completeness over held outputs, payout and immediate broadcast — the substance of the MUST — are absent on every surface.
+- Counterexample (hypothetical): Hypothetical: outputs the owner never learned of (withheld receipts, R026) are absent from the sweep input set by construction; the decision gate cannot detect the omission.
+- Recommended: E; x; e; c; u; t; e; d;  ; s; w; e; e; p;  ; f; i; x; t; u; r; e; :;  ; o; n; e;  ; t; r; a; n; s; a; c; t; i; o; n;  ; s; p; e; n; d; i; n; g;  ; a; l; l;  ; h; e; l; d;  ; a; l; l; o; w; a; n; c; e;  ; o; u; t; p; u; t; s;  ; (; o; w; n; e; r;  ; b; r; a; n; c; h; );  ; +;  ; r; e; v; o; c; a; t; i; o; n;  ; o; u; t; p; u; t;  ; t; o;  ; o; w; n; e; r; -; m; i; n; u; s; -; f; e; e; s; ,;  ; b; r; o; a; d; c; a; s; t;  ; w; i; t; h; o; u; t;  ; f; u; r; t; h; e; r;  ; c; o; n; f; i; r; m; a; t; i; o; n; ;;  ; s; e; c; o; n; d;  ; s; w; e; e; p;  ; a; t; t; e; m; p; t;  ; b; l; o; c; k; e; d; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R020 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: Spending the revocation output revokes the agent's certificate under BRC-52 in the same transaction that recovers funds; afterwards the agent key controls no allowance outputs and carries no valid certificate; a concurrent agent payment wins per-output on a first-seen basis, so the owner loses at most one payment per allowance output (see also 6.4).
+- Rationale: The mechanism's critical precondition — an owner-only revocation output the agent can never spend — is exactly verified. The revoking sweep and certificate it would revoke are both missing, so the joint property is design-true but code-incomplete.
+- Counterexample (not_applicable): No distinguishing counterexample in the verified precondition; the race bound (at most one payment per output) follows from double-spend rules once a sweep exists.
+- Recommended: E; x; e; c; u; t; e; d;  ; f; i; x; t; u; r; e; :;  ; s; w; e; e; p;  ; s; p; e; n; d; i; n; g;  ; t; h; e;  ; c; e; r; t; i; f; i; c; a; t; e; '; s;  ; r; e; v; o; c; a; t; i; o; n; O; u; t; p; o; i; n; t;  ; f; l; i; p; s;  ; B; R; C; -; 5; 2;  ; t; r; u; s; t;  ; t; o;  ; r; e; v; o; k; e; d;  ; f; o; r;  ; t; h; a; t;  ; c; e; r; t; i; f; i; c; a; t; e;  ; t; y; p; e; +; o; u; t; p; o; i; n; t; ,;  ; w; i; t; h;  ; a;  ; c; o; n; c; u; r; r; e; n; t; -; p; a; y; m; e; n; t;  ; r; a; c; e;  ; c; a; s; e; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R021 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: Script does not enforce expiresAt; the owner wallet SHOULD sweep automatically at expiry, and payees SHOULD treat a certificate whose expiresAt has passed as invalid.
+- Rationale: The agent-side expiry denial is implemented fail-closed in isolation. Neither SHOULD in the spec text (automatic owner sweep; payee certificate rejection) is implemented anywhere, and they are the behaviours this clause actually specifies.
+- Counterexample (hypothetical): Hypothetical: a descriptor without expiresAt converted to 0 never expires in decide_allowance, while payees reading the string field would reject after the intended date; no conversion code exists to confirm.
+- Recommended: E; x; e; c; u; t; e; d;  ; t; e; s; t; s; :;  ; a; t;  ; e; x; p; i; r; y;  ; t; h; e;  ; o; w; n; e; r;  ; w; a; l; l; e; t;  ; i; n; i; t; i; a; t; e; s;  ; s; w; e; e; p;  ; u; n; p; r; o; m; p; t; e; d; ;;  ; p; a; y; e; e;  ; r; e; j; e; c; t; s;  ; a; n;  ; e; x; p; i; r; e; d; -; b; u; t; -; u; n; r; e; v; o; k; e; d;  ; c; e; r; t; i; f; i; c; a; t; e; ;;  ; e; q; u; a; l; i; t; y;  ; b; o; u; n; d; a; r; y;  ; p; i; n; n; e; d;  ; o; n;  ; b; o; t; h;  ; p; a; t; h; s; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R022 — INDETERMINATE / UNKNOWN
+- BRC: 204 Agent Allowances
+- Requirement: No new wallet methods are needed: derivation via getPublicKey, funding via createAction with custom locking scripts and basket, certificate via the BRC-52 flow, intake via internalizeAction basket insertion, spending/sweeping via createAction+createSignature(hashToDirectlySign)+signAction, discovery via listOutputs; wallets adopting natively SHOULD present allowances as their own feature.
+- Rationale: As an interoperability-design claim it is plausible — every needed method exists generically — but plausibility is not implementation. No audited code performs any row of the table for allowances, and one row (custom-script createAction+hashToDirectlySign spend of allowance outputs) is the missing core (R004/R014).
+- Counterexample (unknown): No distinguishing counterexample established; the claim is compositional and no composition exists to test.
+- Recommended: A;  ; s; i; n; g; l; e;  ; e; n; d; -; t; o; -; e; n; d;  ; a; l; l; o; w; a; n; c; e;  ; l; i; f; e; c; y; c; l; e;  ; e; x; e; c; u; t; e; d;  ; e; n; t; i; r; e; l; y;  ; t; h; r; o; u; g; h;  ; B; R; C; -; 1; 0; 0;  ; m; e; t; h; o; d; s;  ; (; f; u; n; d; ,;  ; d; e; l; i; v; e; r; ,;  ; i; n; t; e; r; n; a; l; i; s; e; ,;  ; p; a; y; ,;  ; r; e; c; e; i; p; t; ,;  ; s; w; e; e; p; );  ; a; s;  ; t; h; e;  ; q; u; a; l; i; f; i; c; a; t; i; o; n;  ; f; i; x; t; u; r; e;  ; f; o; r;  ; t; h; i; s;  ; t; a; b; l; e; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R023 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 204 Agent Allowances
+- Requirement: A wallet implementing allowances natively SHOULD show purpose, amount, agent identity, expiry and permitted payees before funding; show every active allowance with remaining balance; make sweep one action; show completed sweep amount returned; and offer the 3.7 receipt export.
+- Rationale: Presentation SHOULD over flows that do not exist (funding, balances, sweep, export). Bend cannot satisfy it; both wallet UIs lack the feature entirely. Indeterminate rather than deferred, because the clause is conditional on implementing allowances natively at all.
+- Counterexample (not_applicable): Not applicable as a code failure: no allowance UI exists to omit a disclosure; recorded so a future UI inherits the checklist.
+- Recommended: W; h; e; n;  ; n; a; t; i; v; e;  ; s; u; p; p; o; r; t;  ; l; a; n; d; s; :;  ; U; I;  ; r; e; v; i; e; w;  ; a; g; a; i; n; s; t;  ; t; h; e;  ; f; i; v; e;  ; b; u; l; l; e; t; s;  ; p; l; u; s;  ; s; n; a; p; s; h; o; t;  ; t; e; s; t; s;  ; t; h; a; t;  ; p; r; e; -; f; u; n; d; i; n; g;  ; d; i; s; c; l; o; s; u; r; e;  ; p; r; e; c; e; d; e; s;  ; a; n; y;  ; b; r; o; a; d; c; a; s; t; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R024 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: Bounded loss: the most an agent can spend is the value of the allowance outputs; funding more agents does not raise any agent's limit, and an agent funding a sub-agent can only pass on part of its own allowance.
+- Rationale: The security property is real by construction and its Bend-side pieces (exact lock matching, checked totals, aggregate cap) are implemented in isolation. Partial solely on reachability: no wallet funds or spends under the scheme, so the bound protects nothing in shipped paths yet.
+- Counterexample (not_applicable): No distinguishing counterexample: given correct scripts (R003) the bound is a UTXO tautology; parallel-spend races against a stale supplied 'spent' aggregate are a host-ledger hazard (see R014), recorded hypothetical there.
+- Recommended: E; n; d; -; t; o; -; e; n; d;  ; f; i; x; t; u; r; e;  ; a; s; s; e; r; t; i; n; g;  ; t; o; t; a; l;  ; a; g; e; n; t;  ; o; u; t; f; l; o; w;  ; (; p; a; y; m; e; n; t; s; +; f; e; e; s; +; s; u; b; -; a; g; e; n; t;  ; p; a; s; s; a; g; e; );  ; n; e; v; e; r;  ; e; x; c; e; e; d; s;  ; f; u; n; d; e; d;  ; o; u; t; p; u; t; s; ,;  ; i; n; c; l; u; d; i; n; g;  ; p; a; r; a; l; l; e; l;  ; s; p; e; n; d; s; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R025 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: A non-conforming agent holding its allowance key can move the remaining balance anywhere (including to itself) instead of returning change to the allowance script; this is within the bounded loss of 6.1, the owner loses sweepability of moved funds, but can still revoke the certificate because only the owner spends the revocation output.
+- Rationale: The spec's honest scoping matches the code: Bend verifies the one lever that survives agent misbehaviour (owner-only revocation output) and does not pretend script enforces change routing. Partial because the revoking sweep and certificate that would exercise the lever are missing.
+- Counterexample (not_applicable): No distinguishing counterexample; this clause correctly scopes the script's limits and the verifier does not overclaim change conformance.
+- Recommended: F; i; x; t; u; r; e;  ; w; i; t; h;  ; a;  ; d; e; l; i; b; e; r; a; t; e; l; y;  ; n; o; n; -; c; o; n; f; o; r; m; i; n; g;  ; c; h; a; n; g; e;  ; o; u; t; p; u; t; :;  ; f; u; n; d; s;  ; e; x; c; l; u; d; e; d;  ; f; r; o; m;  ; s; w; e; e; p;  ; i; n; p; u; t;  ; s; e; t; ,;  ; r; e; v; o; c; a; t; i; o; n;  ; o; u; t; p; u; t;  ; s; t; i; l; l;  ; s; p; e; n; d; a; b; l; e;  ; b; y;  ; o; w; n; e; r;  ; a; l; o; n; e; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R026 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 204 Agent Allowances
+- Requirement: An agent withholding receipts delays the owner's sweep (cannot exceed the cap); owner wallets MAY look up outputs by the allowance locking script where an index is available, and SHOULD revoke the certificate when receipts are overdue.
+- Rationale: Both the detection input (last receipt time) and the response (overdue revocation) are absent, downstream of the missing receipt loop. The cap itself is unaffected (R024), which is why this stays indeterminate rather than violated.
+- Counterexample (hypothetical): Hypothetical: with receipts withheld and no script-index lookup, the owner sweeps only stale known outputs while current change remains agent-spendable indefinitely (within cap).
+- Recommended: F; i; x; t; u; r; e; :;  ; r; e; c; e; i; p; t; s;  ; s; t; o; p;  ; w; h; i; l; e;  ; b; a; l; a; n; c; e;  ; r; e; m; a; i; n; s;  ; -; >;  ; w; a; r; n; i; n; g;  ; (; R; 0; 1; 7; );  ; e; s; c; a; l; a; t; e; s;  ; t; o;  ; c; e; r; t; i; f; i; c; a; t; e;  ; r; e; v; o; c; a; t; i; o; n; /; s; w; e; e; p;  ; i; n; i; t; i; a; t; i; o; n;  ; a; f; t; e; r;  ; t; h; e;  ; c; o; n; f; i; g; u; r; e; d;  ; o; v; e; r; d; u; e;  ; w; i; n; d; o; w; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R027 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 204 Agent Allowances
+- Requirement: Compromise of the agent's key is equivalent to a misbehaving agent: loss is bounded by 6.1 and the owner can sweep and revoke.
+- Rationale: Correctly scoped security consequence whose Bend-checkable preconditions (single-key lock, owner-only revocation) are verified. Partial on the same reachability grounds as R024/R025: no shipped compromise-response path exists.
+- Counterexample (not_applicable): No distinguishing counterexample in the verified preconditions; cascade risk exists only if R001/R002 (fresh derived keys per allowance) are violated by a future host.
+- Recommended: F; i; x; t; u; r; e; :;  ; t; w; o;  ; a; l; l; o; w; a; n; c; e; s;  ; f; o; r;  ; o; n; e;  ; a; g; e; n; t;  ; h; a; v; e;  ; d; i; s; t; i; n; c; t;  ; d; e; r; i; v; e; d;  ; k; e; y; s; ;;  ; c; o; m; p; r; o; m; i; s; i; n; g;  ; a; l; l; o; w; a; n; c; e;  ; A; '; s;  ; k; e; y;  ; s; p; e; n; d; s;  ; n; o; t; h; i; n; g;  ; u; n; d; e; r;  ; a; l; l; o; w; a; n; c; e;  ; B; '; s;  ; s; c; r; i; p; t; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R028 — INDETERMINATE / UNKNOWN
+- BRC: 204 Agent Allowances
+- Requirement: Allowance keys derived per allowance do not reveal the owner's identity key on-chain and certificate fields are revealed selectively; the descriptor contains the owner's identity key and SHOULD be delivered only over an authenticated, encrypted channel.
+- Rationale: All three sub-properties depend on missing pieces (derivation instantiation, certificate flow, descriptor transport). Nothing shipped contradicts them, and nothing shipped establishes them.
+- Counterexample (hypothetical): Hypothetical: a descriptor relayed over a plaintext authenticated channel leaks the owner identity key to relays/observers; no delivery code exists to confirm.
+- Recommended: R; e; v; i; e; w;  ; d; e; s; c; r; i; p; t; o; r;  ; t; r; a; n; s; p; o; r; t;  ; f; o; r;  ; e; n; c; r; y; p; t; i; o; n; +; a; u; t; h; e; n; t; i; c; a; t; i; o; n; ;;  ; f; i; x; t; u; r; e;  ; a; s; s; e; r; t; i; n; g;  ; n; o;  ; i; d; e; n; t; i; t; y;  ; k; e; y;  ; a; p; p; e; a; r; s;  ; i; n;  ; a; n; y;  ; o; n; -; c; h; a; i; n;  ; s; c; r; i; p; t;  ; p; u; b; k; e; y; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R029 — INDETERMINATE / UNKNOWN
+- BRC: 204 Agent Allowances
+- Requirement: An allowance bounds total spend only, not rate or destination; owners needing finer limits SHOULD use an agent wallet enforcing a BRC-181 policy over the allowance outputs, and SHOULD fund smaller allowances more often rather than one large one (cf. the MAY composition in Related work).
+- Rationale: Advice depends on a composition (BRC-181 over allowance outputs) that no code performs, and on wallet funding behaviour that does not exist. The total-only limitation itself is accurately reflected in decide_allowance's shape.
+- Counterexample (hypothetical): Hypothetical: a conforming-but-careless agent drains the full allowance in minutes to listed payees; script and decide_allowance permit it by design (total-only bound).
+- Recommended: F; i; x; t; u; r; e; :;  ; B; R; C; -; 1; 8; 1;  ; p; o; l; i; c; y;  ; (; p; e; r; -; t; x; /; p; e; r; i; o; d;  ; c; a; p; s; ,;  ; a; l; l; o; w; l; i; s; t; );  ; e; n; f; o; r; c; e; d;  ; b; y;  ; a; n;  ; a; g; e; n; t;  ; w; a; l; l; e; t;  ; o; v; e; r;  ; a; l; l; o; w; a; n; c; e;  ; i; n; p; u; t; s; ,;  ; r; e; f; u; s; i; n; g;  ; a;  ; d; r; a; f; t;  ; t; h; a; t;  ; d; e; c; i; d; e; _; a; l; l; o; w; a; n; c; e;  ; a; l; o; n; e;  ; w; o; u; l; d;  ; a; l; l; o; w; .
+- Beads: bsv-j64p, bsv-j64p.186
+
+## BRC-0204-R030 — JUSTIFIED_DEFERRAL / NOT_APPLICABLE
+- BRC: 204 Agent Allowances
+- Requirement: Out of scope for this proposal: payment proxies for providers not accepting BSV, pricing/refunds for after-the-fact metering, invoice-versus-receipt reconciliation, and automated judgement of whether an agent stayed on task.
+- Rationale: These four topics are explicitly left to applications/other proposals and contain no deterministic wallet obligation embeddable in Bend. Deferral is justified only for this record; all deterministic clauses in sections 3.1-3.10 and 6.1-6.7 were assessed in R001-R029.
+- Counterexample (not_applicable): Not applicable: a scope exclusion, not a behavioural requirement; no code failure can contradict it.
+- Recommended: None for this record; revisit only if a future revision pulls any topic into scope.
+- Beads: bsv-j64p, bsv-j64p.186
 
 ## BRC-0205-R001 — PARTIALLY_SATISFIED / PARTIAL
 - BRC: 205 Extensible Wallet Version Strings and Account Labels
@@ -19761,6 +21441,526 @@ Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamp
 - Counterexample (hypothetical): Hypothetical: a Bend change breaking A.3 discard or A.8 tamper detection would pass the current suite (no such lanes); concatenated-stream reading reproduced the A.3 mismatch this audit (see R034).
 - Recommended: Add Bend lanes: A.2 canonical+digest, A.3 both draws, A.4 lineageDigest, A.5 two-height record/classes, A.6 offsets, A.7 keyprint, A.8 sign-verify+tamper.
 - Beads: bsv-j64p, bsv-j64p.192
+
+## BRC-0212-R001 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Scope: this proposal defines one BRC-205 attribute (brc212), its value encoding and a flag registry; it does not change the getVersion({}) call, its {version:string} result shape, call code, transport, or BRC-205's outer grammar, percent-encoding, bounds, duplicate-key or unknown-key rules; only boolean capability advertisements are in scope (value-carrying attributes such as account-label and brc185-icon remain ordinary attributes).
+- Rationale: Structurally the design holds: one attribute added atop unchanged BRC-205 parsing in the isolated module. Partial because the shipped getVersion consumers (interface100, JS extension) reject the extended strings this scope permits widening into existence (see R019).
+- Counterexample (unknown): No distinguishing counterexample to the scope statement itself; failures are in flag production/consumption (R006/R011/R017/R019), assessed separately.
+- Recommended: C; o; n; f; i; r; m;  ; n; o;  ; g; e; t; V; e; r; s; i; o; n;  ; s; i; g; n; a; t; u; r; e; /; t; r; a; n; s; p; o; r; t;  ; c; h; a; n; g; e;  ; i; n;  ; w; a; l; l; e; t;  ; c; o; d; e; ;;  ; r; e; -; r; u; n;  ; a; f; t; e; r;  ; R; 0; 1; 9;  ; w; i; r; i; n; g;  ; f; i; x; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R002 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: The brc212 attribute: bare key 'brc212' (permitted by BRC-205 section 6), meaning the set of registered features the responding wallet advertises, presence optional (omission means no flags supplied, not no features supported), value 1-256 characters from the section-2 alphabet.
+- Rationale: Definition is recognised by the isolated validator/decoder pair. Partial on reachability and production: no wallet emits brc212, no consumer reads it, and the only shipped attribute consumer ignores the flag form entirely (R011).
+- Counterexample (hypothetical): Hypothetical: treating a missing brc212 (all shipped producers omit it) as feature-absence is exactly the prohibited inference (R013); color207 discovery does this for the legacy attribute today.
+- Recommended: E; x; e; c; u; t; e; d;  ; s; t; r; i; n; g; -; l; e; v; e; l;  ; t; e; s; t; s; :;  ; b; a; s; e; -; o; n; l; y;  ; (; n; o;  ; f; l; a; g; s; ); ,;  ; b; r; c; 2; 1; 2; =; B; ,;  ; b; r; c; 2; 1; 2; =; P;  ; t; h; r; o; u; g; h;  ; a;  ; p; r; o; d; u; c; t; i; o; n;  ; g; e; t; V; e; r; s; i; o; n;  ; c; o; n; s; u; m; e; r; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R003 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: The brc212 attribute obeys every generic BRC-205 rule: single occurrence, 2048-byte complete-string bound, 256-byte value bound, any generic failure makes all attributes unavailable; every alphabet character is in BRC-205's unreserved set so values are always literal, never percent-encoded.
+- Rationale: Generic inheritance is correctly encoded in the isolated BRC-205 validator, including the percent-encoded-unreserved and duplicate rows of the conformance table. Partial because no production getVersion path applies that validator to brc212 at all (R011/R019).
+- Counterexample (hypothetical): Hypothetical: a consumer calling decide_flag on a hand-extracted value bypasses duplicate/2048/%50 generic failures entirely; no production consumer exists to confirm.
+- Recommended: S; t; r; i; n; g; -; l; e; v; e; l;  ; e; x; e; c; u; t; e; d;  ; r; o; w; s; :;  ; %; 5; 0; ,;  ; e; m; p; t; y;  ; v; a; l; u; e; ,;  ; d; u; p; l; i; c; a; t; e;  ; b; r; c; 2; 1; 2; ,;  ; 2; 5; 7; -; c; h; a; r;  ; v; a; l; u; e;  ; m; u; s; t;  ; v; o; i; d;  ; A; L; L;  ; a; t; t; r; i; b; u; t; e; s;  ; t; h; r; o; u; g; h;  ; t; h; e;  ; p; r; o; d; u; c; t; i; o; n;  ; c; o; n; s; u; m; e; r; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R004 — VIOLATED / CONTRADICTION
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Value encoding: little-endian base64url digits (RFC 4648 section 5 alphabet A-Z=0-25, a-z=26-51, 0-9=52-61, '-'=62, '_'=63), six flags per digit; flag i is set iff bit (i mod 6) of the digit at position floor(i/6) (positions from 0 at left, bit 0 = least significant) is 1.
+- Rationale: The decoder is correct for letters and -/_ but statically mis-decodes every decimal digit character, failing the spec's own '7B'/'7BAA' conformance rows. Severity is contained (values 0-15 for flags 0-3 are letters 'A'-'P') but any digit-bearing mask — e.g. flags {2,3,4,5}='8' — loses/spuriously moves flags. The decoder is also production-unreachable (only the conformance runner calls decide_flag).
+- Counterexample (static_contradiction): Static contradiction: spec conformance row 'brc212=7B' must yield flags {0,1,3,4,5,6} ('7'=59=0b111011, 'B'=1). Bend char_index('7') = 55-4 = 51 (0b110011), so flag_is_set(value,3) is false and flags decode as {0,1,4,5,6} — flag 3 (brc177-nosend=2) is silently lost. Verified by code arithmetic (U32.sub(c,4) at features.bend:600 vs required c+4).
+- Recommended: F; i; x;  ; c; h; a; r; _; i; n; d; e; x; _; d; i; g; i; t; _; p; i; c; k;  ; t; o;  ; c; +; 4;  ; (; 5; 2; .; .; 6; 1; ); ;;  ; a; d; d;  ; e; x; e; c; u; t; e; d;  ; r; o; w; s;  ; f; o; r;  ; e; v; e; r; y;  ; a; l; p; h; a; b; e; t;  ; c; h; a; r; a; c; t; e; r;  ; c; l; a; s; s;  ; a; n; d;  ; t; h; e;  ; f; u; l; l;  ; s; p; e; c;  ; t; a; b; l; e;  ; (; l; i; n; e; s;  ; 1; 8; 2; -; 1; 9; 7; ); ,;  ; e; s; p; e; c; i; a; l; l; y;  ; 7; B; ,;  ; 7; B; A; A; ,;  ; A; A; A; A; A; A; g; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R005 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: This is not base64 decoding of bytes: no grouping into bytes, no padding, no length rule beyond BRC-205 bounds; any length from 1 to 256 characters is valid.
+- Rationale: Length/padding semantics match the definition exactly in the isolated decoder. Partial for the digit-value defect (R004) and production-unreachability.
+- Counterexample (unknown): No distinguishing counterexample for the no-grouping/no-padding half: '=' and other non-alphabet chars are invalid, odd lengths are accepted by construction.
+- Recommended: E; x; e; c; u; t; e; d;  ; r; o; w; s;  ; f; o; r;  ; l; e; n; g; t; h; s;  ; 1; ,; 2; ,; 3; ,; 2; 5; 5; ,; 2; 5; 6;  ; v; a; l; i; d;  ; a; n; d;  ; 0; ,; 2; 5; 7;  ; i; n; v; a; l; i; d;  ; a; t;  ; t; h; e;  ; s; t; r; i; n; g;  ; l; e; v; e; l;  ; (; w; i; t; h;  ; R; 0; 0; 3;  ; g; a; t; e; ); .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R006 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Sender: MUST set exactly the flags for advertised features; SHOULD omit trailing 'A' digits; MUST omit the attribute entirely when no flag is set (BRC-205 values cannot be empty); MAY clear flags to stay within a length budget (a shorter value is a smaller set, not a truncation).
+- Rationale: Pure sender obligations with no sender: omission-when-empty is vacuously met by base-only producers, but exact-flag encoding has no implementation to assess. Indeterminate per methodology rather than violated — absence of a feature is not a false advertisement.
+- Counterexample (hypothetical): Hypothetical: a sender setting flag 0 without actually supporting revision 4 of BRC-207 would falsely advertise; no sender exists to confirm, and per R013 consumers must not trust flags for authorization anyway.
+- Recommended: I; m; p; l; e; m; e; n; t;  ; e; n; c; o; d; e; F; l; a; g; s; -; e; q; u; i; v; a; l; e; n; t;  ; i; n;  ; t; h; e;  ; w; a; l; l; e; t;  ; p; r; o; d; u; c; e; r;  ; w; i; t; h;  ; r; o; u; n; d; t; r; i; p;  ; f; i; x; t; u; r; e; s;  ; (; d; e; c; o; d; e; (; e; n; c; o; d; e; (; S; ); ); =; =; S; ,;  ; t; r; a; i; l; i; n; g; -; A;  ; s; t; r; i; p; p; e; d; ,;  ; e; m; p; t; y;  ; s; e; t;  ; o; m; i; t; s;  ; a; t; t; r; i; b; u; t; e; );  ; o; n; c; e;  ; R; 0; 1; 9;  ; a; c; c; e; p; t; s;  ; e; x; t; e; n; d; e; d;  ; s; t; r; i; n; g; s; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R007 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Reader: MUST treat brc212 as absent if any character is outside the alphabet (including '+', '/', '=', '.', '~'); the other attributes in the string remain usable (BRC-205 section 3 known-attribute-failure rule).
+- Rationale: The value-level invalidity decision is correct in isolation. The reader semantics (absent-not-fatal, siblings usable) have no production implementation: there is no value extractor, and reachable consumers reject extended strings wholesale (R019) instead of degrading per-attribute.
+- Counterexample (hypothetical): Hypothetical: the spec row 'brc212=e.; account-label=...' requires brc212 absent but label usable; no string-level consumer exists that could demonstrate the split, and the conformance runner bypasses string parsing entirely.
+- Recommended: S; t; r; i; n; g; -; l; e; v; e; l;  ; e; x; e; c; u; t; e; d;  ; r; o; w; s; :;  ; '; P; +; ';  ; (; v; i; a;  ; %; 2; B; ); ,;  ; '; e; .; ';  ; w; i; t; h;  ; v; a; l; i; d;  ; s; i; b; l; i; n; g;  ; a; t; t; r; i; b; u; t; e; ,;  ; '; =; '; /; '; ~; ';  ; c; h; a; r; s;  ; —;  ; b; r; c; 2; 1; 2;  ; a; b; s; e; n; t; ,;  ; s; i; b; l; i; n; g;  ; s; t; i; l; l;  ; r; e; a; d; a; b; l; e; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R008 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Reader: MUST treat flag positions beyond the value's length as clear, and MUST accept trailing 'A' digits ('P', 'PA' and 'PAAA' denote the same set).
+- Rationale: Both reader rules hold by construction in the isolated decoder for non-digit characters. Partial for the R004 digit defect, absent executed rows for trailing-A equivalence, and zero production reachability.
+- Counterexample (unknown): No distinguishing counterexample by inspection for letter positions: 'PA'/'PAAA' trace to the same bit tests as 'P', and idx beyond length traces through the 64 sentinel to clear.
+- Recommended: E; x; e; c; u; t; e; d;  ; e; q; u; i; v; a; l; e; n; c; e;  ; r; o; w; s; :;  ; P;  ; =; =;  ; P; A;  ; =; =;  ; P; A; A; A;  ; f; o; r;  ; f; l; a; g; s;  ; 0; -; 3; ;;  ; f; l; a; g;  ; 4; 1;  ; o; n;  ; '; A; A; A; A; A; A; g; ';  ; (; s; p; e; c;  ; r; o; w; );  ; c; l; e; a; r; /; s; e; t;  ; a; s;  ; s; p; e; c; i; f; i; e; d; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R009 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Reader: MUST ignore set flags whose index it does not recognize or which the registry marks unassigned (currently flag 4 and above).
+- Rationale: The assigned/unassigned boundary is pinned in code and decide_flag does not fault on high indexes. Partial because ignoring them is caller policy with no caller, and digit-bearing high masks still decode wrongly (R004).
+- Counterexample (hypothetical): Hypothetical: a future consumer treating any set bit above 3 as an error would break forward compatibility with new registry entries; current code has no such consumer.
+- Recommended: E; x; e; c; u; t; e; d;  ; r; o; w; s; :;  ; '; A; B; ';  ; (; f; l; a; g;  ; 6;  ; o; n; l; y; );  ; a; n; d;  ; '; 7; B; '; /; '; A; A; A; A; A; A; g; ';  ; y; i; e; l; d;  ; n; o;  ; r; e; g; i; s; t; e; r; e; d;  ; f; e; a; t; u; r; e; s;  ; a; n; d;  ; n; o;  ; e; r; r; o; r; ,;  ; o; n; c; e;  ; a;  ; c; o; n; s; u; m; e; r;  ; e; x; i; s; t; s; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R010 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Each registered flag stands for exactly one capability advertisement at exactly one revision, making the same assertion as its equivalent attribute (e.g. flag 0 asserts what brc207-color=4 asserts); a flag never changes meaning — a new revision gets a new index, and a wallet MAY set both old and new flags if it meets both revisions.
+- Rationale: The index-to-feature binding for the four current flags is pinned in Bend. The revision-exactness (one flag = one revision forever) is documentary/process-level and unenforced, and no consumer reads the binding in production (R011).
+- Counterexample (unknown): No distinguishing counterexample in the pinned name table; the revision half of the binding exists only as a comment, so a future index/revision mix-up would not be caught by code.
+- Recommended: E; n; c; o; d; e;  ; (; i; n; d; e; x; ,;  ; f; e; a; t; u; r; e; ,;  ; r; e; v; i; s; i; o; n; ,;  ; e; q; u; i; v; a; l; e; n; t; -; a; t; t; r; i; b; u; t; e; );  ; t; u; p; l; e; s;  ; i; n;  ; t; h; e;  ; r; e; g; i; s; t; r; y;  ; t; a; b; l; e;  ; c; o; d; e;  ; w; i; t; h;  ; a;  ; f; i; x; t; u; r; e;  ; p; e; r;  ; r; o; w; ;;  ; r; e; v; i; e; w;  ; g; a; t; e;  ; f; o; r;  ; n; e; w;  ; a; l; l; o; c; a; t; i; o; n; s;  ; (; R; 0; 1; 7; ); .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R011 — VIOLATED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: A consumer MUST treat a feature as advertised if its flag is set OR its equivalent attribute is present with the listed value (either suffices, no need to parse both); a wallet SHOULD NOT emit both for the same feature, and if it does they make the same assertion with neither overriding the other.
+- Rationale: Half of the either/or rule works (legacy attribute, via the one shipped consumer); the flag half is statically absent on the only reachable consumer path. This is the central 212 consumption failure, independent of the BRC-205 validator rejection (R019): even where the string is accepted, flag 0 alone does not advertise the feature.
+- Counterexample (static_contradiction): Static contradiction: version 'example-1.2.3; brc212=P;' (flags 0-3, 24 bytes, spec-valid per lines 56/184) passes generic BRC-205 validation but Color207.discover searches only for the literal pair 'brc207-color=4', returns False, and color_guard returns unsupported [7]. The flag form of the same assertion is never consulted (decide_flag has no production caller).
+- Recommended: W; i; r; e;  ; d; e; c; i; d; e; _; f; l; a; g; (; o; r; -; e; q; u; i; v; a; l; e; n; t; );  ; i; n; t; o;  ; C; o; l; o; r; 2; 0; 7; .; d; i; s; c; o; v; e; r; :;  ; a; d; v; e; r; t; i; s; e; d; (; 0; );  ; =;  ; f; l; a; g; _; s; e; t; (; 0; );  ; O; R;  ; h; a; s; _; a; t; t; r; i; b; u; t; e; (; '; b; r; c; 2; 0; 7; -; c; o; l; o; r; =; 4; '; ); ;;  ; e; x; e; c; u; t; e; d;  ; r; o; w; s;  ; f; o; r;  ; f; l; a; g; -; o; n; l; y; ,;  ; a; t; t; r; i; b; u; t; e; -; o; n; l; y; ,;  ; b; o; t; h; ,;  ; n; e; i; t; h; e; r;  ; t; h; r; o; u; g; h;  ; w; a; l; l; e; t; _; b; r; i; d; g; e;  ; c; o; l; o; r; _; c; a; l; l; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R012 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: A flag is optional descriptive metadata, not BRC-100 method negotiation, authentication, permission or spending authority; all 28 BRC-100 methods remain mandatory.
+- Rationale: The no-authority half holds structurally on the traced consumer. Partial only because the flag-consuming machinery that would need policing does not exist yet (R011), so the guarantee is currently vacuous for brc212 specifically.
+- Counterexample (unknown): No distinguishing counterexample: the one consumer that reads version attributes still requires independent approval, and no permission decision reads brc212.
+- Recommended: W; h; e; n;  ; d; i; s; c; o; v; e; r;  ; l; e; a; r; n; s;  ; f; l; a; g; s; :;  ; f; i; x; t; u; r; e;  ; p; r; o; v; i; n; g;  ; a; n;  ; a; p; p; r; o; v; e; d; -; b; y; t; e; -; l; e; s; s;  ; c; a; l; l;  ; s; t; i; l; l;  ; f; a; i; l; s;  ; w; i; t; h;  ; a; l; l;  ; f; l; a; g; s;  ; s; e; t; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R013 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: A clear flag or absent attribute MUST NOT be treated as proof of non-support; a wallet MAY omit flags for privacy, while locked, or to meet a length budget.
+- Rationale: decide_flag correctly distinguishes FlagClear from FlagInvalid, so the primitive for not over-reading absence exists. The shipped consumer's absence-gate is in tension with 212's omission licence; flagged as partial/hypothetical rather than conflated with R011's static flag-blindness.
+- Counterexample (hypothetical): Hypothetical tension: a wallet clearing flag 0 to fit 30 bytes (explicitly allowed, R006/R018) is treated by color_guard as not supporting 1Color at all. Scored hypothetical, not a second VIOLATED, because BRC-207's own discovery contract defines the gate.
+- Recommended: D; e; c; i; d; e;  ; t; h; e;  ; i; n; t; e; n; d; e; d;  ; d; i; s; c; o; v; e; r;  ; s; e; m; a; n; t; i; c; s;  ; w; h; e; n;  ; w; i; r; i; n; g;  ; R; 0; 1; 1;  ; (; a; d; v; e; r; t; i; s; e; m; e; n; t;  ; a; s;  ; h; i; n; t;  ; v; s;  ; g; a; t; e; );  ; a; n; d;  ; d; o; c; u; m; e; n; t;  ; t; h; e;  ; i; n; t; e; r; a; c; t; i; o; n;  ; w; i; t; h;  ; B; R; C; -; 2; 0; 7;  ; d; i; s; c; o; v; e; r; y; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R014 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: A set flag MUST NOT be treated as proof that any particular call will be authorized or succeed; every call still checks actual support and permissions.
+- Rationale: Structurally satisfied on the one consumer that reads advertisements, with the same vacuity caveat as R012 for the flag form specifically.
+- Counterexample (unknown): No distinguishing counterexample established; the traced consumer separates advertisement from approval exactly as required.
+- Recommended: R; e; t; a; i; n;  ; a; p; p; r; o; v; e; d; -; b; y; t; e;  ; s; e; p; a; r; a; t; i; o; n;  ; w; h; e; n;  ; f; l; a; g;  ; c; o; n; s; u; m; p; t; i; o; n;  ; i; s;  ; w; i; r; e; d;  ; (; R; 0; 1; 1;  ; f; i; x; t; u; r; e;  ; s; e; t; ); .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R015 — INDETERMINATE / UNKNOWN
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: A flag MUST NOT encode user-specific state such as balances, holdings, grants or history.
+- Rationale: A MUST NOT over sender behaviour that does not exist. Correct audit answer is indeterminate with the obligation recorded for the future producer and registry reviewers.
+- Counterexample (unknown): No distinguishing counterexample established; with no producer there is no path encoding user state today.
+- Recommended: W; h; e; n;  ; a;  ; p; r; o; d; u; c; e; r;  ; l; a; n; d; s; :;  ; d; a; t; a; f; l; o; w;  ; r; e; v; i; e; w;  ; t; h; a; t;  ; f; l; a; g;  ; i; n; p; u; t; s;  ; d; e; r; i; v; e;  ; o; n; l; y;  ; f; r; o; m;  ; s; t; a; t; i; c;  ; c; a; p; a; b; i; l; i; t; y;  ; s; u; p; p; o; r; t; ,;  ; p; l; u; s;  ; a; l; l; o; c; a; t; i; o; n;  ; r; e; v; i; e; w;  ; g; a; t; e;  ; (; R; 0; 1; 7; ); .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R016 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Flag registry: flag 0 = BRC-207 1Color revision 4 (brc207-color=4); flag 1 = BRC-207 default attested admission profile revision 1 (brc207-color-attested=1); flag 2 = BRC-175 offline bundle acceptance revision 2 (brc175-offline=2); flag 3 = BRC-177 noSend expiry/batches/never revision 2 (brc177-nosend=2); flag 4 and above unassigned; earlier revisions have no flag.
+- Rationale: All four assignments and the unassigned tail match the pinned table in code. Partial because revisions are comment-only and the registry is dead code (no caller), so a future table edit in Bend could drift from the spec silently.
+- Counterexample (unknown): No distinguishing counterexample in the index mapping; the missing revision numbers are a completeness gap, not a wrong mapping.
+- Recommended: E; n; c; o; d; e;  ; f; u; l; l;  ; (; i; n; d; e; x; ,;  ; B; R; C; ,;  ; r; e; v; i; s; i; o; n; ,;  ; e; q; u; i; v; a; l; e; n; t;  ; a; t; t; r; i; b; u; t; e; );  ; t; u; p; l; e; s;  ; w; i; t; h;  ; p; e; r; -; r; o; w;  ; f; i; x; t; u; r; e; s; ;;  ; g; e; n; e; r; a; t; e;  ; t; h; e;  ; B; e; n; d;  ; t; a; b; l; e;  ; f; r; o; m;  ; t; h; e;  ; s; p; e; c;  ; t; a; b; l; e;  ; o; r;  ; v; i; c; e;  ; v; e; r; s; a; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R017 — INDETERMINATE / UNKNOWN
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Allocation rules: a boolean-capability BRC SHOULD claim a flag rather than a new attribute key (MAY do both); a new entry MUST use the lowest unassigned index after checking the current table and open PRs, rechecked before merge (renumber if claimed); a merged flag is permanent, never reassigned (withdrawn flags stay marked); each defining BRC MUST state assertion, revision and privacy implications; allocation is first-come.
+- Rationale: Process obligations with no code surface: Bend can snapshot the outcome (R016) but cannot enforce PR checks or permanence. Indeterminate is the honest verdict; a future machine check (CI diff of registry tuples) is recommended below.
+- Counterexample (unknown): No distinguishing counterexample established; no allocation has occurred beyond indexes 0-3 to audit.
+- Recommended: C; I;  ; c; h; e; c; k; :;  ; r; e; g; i; s; t; r; y;  ; t; u; p; l; e; s;  ; i; n;  ; c; o; d; e; /; s; p; e; c;  ; a; r; e;  ; a; p; p; e; n; d; -; o; n; l; y;  ; w; i; t; h;  ; l; o; w; e; s; t; -; f; r; e; e;  ; a; l; l; o; c; a; t; i; o; n; ;;  ; r; e; v; i; e; w;  ; c; h; e; c; k; l; i; s; t;  ; c; i; t; i; n; g;  ; t; a; b; l; e; +; P; R;  ; r; e; c; h; e; c; k;  ; f; o; r;  ; n; e; w;  ; B; R; C; s; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R018 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Fitting within 30 bytes: a wallet wanting un-updated validators to keep working SHOULD keep the complete string at or below 30 bytes (attribute overhead '; brc212=' + ';' = 10 bytes; e.g. 13-byte base leaves 7 digits/42 flags, 19-byte base exactly 1 digit); a wallet MAY clear flags or MAY exceed 30 bytes under BRC-205 — neither choice is required; strict base-pattern validators still reject every BRC-205 attribute regardless.
+- Rationale: Arithmetic and the underlying base bound are correct; shipped producers emit short base-only strings (trivially <=30). Partial because no producer performs the budgeting/clearing choice and the reachable Bend/JS validators defeat the strategy even when followed to the byte.
+- Counterexample (unknown): Static context (scored under R019): 'wallet-brc100-1.0.0; brc212=P;' is exactly 30 bytes yet fails the extension regex and interface100 shape — the length budget alone cannot save it with shipped validators.
+- Recommended: A; f; t; e; r;  ; R; 0; 1; 9;  ; f; i; x; :;  ; e; x; e; c; u; t; e; d;  ; r; o; w; s;  ; a; t;  ; e; x; a; c; t; l; y;  ; 3; 0;  ; b; y; t; e; s;  ; (; 1; 9; -; b; y; t; e;  ; b; a; s; e;  ; +;  ; P; );  ; a; c; c; e; p; t; e; d;  ; b; y;  ; l; e; n; g; t; h; -; o; n; l; y;  ; l; e; g; a; c; y;  ; v; a; l; i; d; a; t; o; r; s; ;;  ; p; r; o; d; u; c; e; r;  ; b; u; d; g; e; t; i; n; g;  ; t; e; s; t; s;  ; p; e; r;  ; b; a; s; e;  ; l; e; n; g; t; h;  ; t; a; b; l; e; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R019 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Compatibility: consumers not implementing this proposal ignore brc212 as an unknown BRC-205 attribute and continue reading equivalent attributes; wallets may migrate gradually or send both forms; this amends BRC-205 section 6 to permit the bare brc<number> key owned by that BRC and amends no other rule (nor BRC-175/177/207).
+- Rationale: Compatibility semantics exist only in the isolated features validator. Both reachable getVersion surfaces (Bend library interface100, JS extension) contradict 'ignore and continue' by rejecting extended strings wholesale — independently re-verified here for brc212 strings rather than inherited from BRC-205. Native wallet simply never emits attributes.
+- Counterexample (static_contradiction): Static contradiction on reachable paths: 'example-1.2.3; brc212=P;' (24 bytes, spec-valid) fails interface100 version_shape/ver_go and extension validVersionString regex (asserted $ after patch, no ';'/'='/space allowed), so both consumers hard-reject instead of ignoring brc212 and continuing. Scored PARTIALLY_SATISFIED (isolated validator correct) following the BRC-205 audit's grading of the same reachable defect.
+- Recommended: W; i; r; e;  ; d; e; c; i; d; e; _; v; e; r; s; i; o; n; _; s; t; r; i; n; g;  ; i; n; t; o;  ; i; n; t; e; r; f; a; c; e; 1; 0; 0;  ; g; e; t; V; e; r; s; i; o; n;  ; v; a; l; i; d; a; t; i; o; n;  ; a; n; d;  ; e; x; t; e; n; s; i; o; n;  ; v; a; l; i; d; V; e; r; s; i; o; n; S; t; r; i; n; g;  ; (; a; c; c; e; p; t;  ; e; x; t; e; n; d; e; d; ,;  ; i; g; n; o; r; e;  ; u; n; k; n; o; w; n; ); ;;  ; e; x; e; c; u; t; e; d;  ; b; r; c; 2; 1; 2;  ; r; o; w; s;  ; t; h; r; o; u; g; h;  ; b; o; t; h;  ; p; a; t; h; s;  ; p; l; u; s;  ; l; e; g; a; c; y;  ; b; a; s; e; -; o; n; l; y;  ; r; e; g; r; e; s; s; i; o; n; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R020 — INDETERMINATE / UNKNOWN
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Privacy: wallets SHOULD set only flags a requesting application plausibly needs and MAY return different subsets to different originators; consumers MUST NOT send the version string or decoded flag set to analytics, unrelated servers or logs by default, and MUST NOT use them for cross-application correlation.
+- Rationale: Host product/policy obligations over a feature with no producer or consumer. The single-global-version shape of the JS wallet shows the per-originator-subset SHOULD is currently unmet by construction, but nothing leaks flags that do not exist.
+- Counterexample (unknown): No distinguishing counterexample established; no flag producer/consumer or telemetry path for flags exists to violate the rule.
+- Recommended: W; h; e; n;  ; a;  ; p; r; o; d; u; c; e; r;  ; l; a; n; d; s; :;  ; p; e; r; -; o; r; i; g; i; n; a; t; o; r;  ; s; u; b; s; e; t;  ; t; e; s; t; s; ,;  ; p; l; u; s;  ; t; e; l; e; m; e; t; r; y; /; l; o; g;  ; a; u; d; i; t; s;  ; p; r; o; v; i; n; g;  ; v; e; r; s; i; o; n;  ; s; t; r; i; n; g; s;  ; a; r; e;  ; e; x; c; l; u; d; e; d;  ; b; y;  ; d; e; f; a; u; l; t; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R021 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Freshness: consumers SHOULD refresh flags on the selected connection before a workflow that depends on them, and MUST discard cached flags on provider change, account change or disconnection.
+- Rationale: Lifecycle obligations for a consumer cache that does not exist. Recorded so the eventual flag consumer (R011 wiring) inherits refresh/discard duties; Bend's pure decoder neither helps nor hinders.
+- Counterexample (hypothetical): Hypothetical: a future consumer caching flags across provider switches would act on a stale wallet's capabilities; no cache exists to confirm.
+- Recommended: C; o; n; s; u; m; e; r;  ; l; i; f; e; c; y; c; l; e;  ; t; e; s; t; s;  ; a; t;  ; w; i; r; i; n; g;  ; t; i; m; e; :;  ; s; w; i; t; c; h; /; d; i; s; c; o; n; n; e; c; t;  ; d; i; s; c; a; r; d; s;  ; c; a; c; h; e; d;  ; f; l; a; g; s; ;;  ; d; e; p; e; n; d; e; n; t;  ; w; o; r; k; f; l; o; w;  ; r; e; f; r; e; s; h; e; s;  ; o; n;  ; t; h; e;  ; s; e; l; e; c; t; e; d;  ; c; o; n; n; e; c; t; i; o; n;  ; f; i; r; s; t; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0212-R022 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 212 Compact Wallet Feature Flags in `getVersion`
+- Requirement: Conformance cases: the 16-row examples table (base-only, B/P/F/I masks, AB unassigned, 7B, 7BAA trailing-A, flag-41, flag+equivalent duplication, '.'/'%2B' invalid-char absence, '%50' generic failure, empty value, duplicate key) plus 256-char valid / 257-char generic-failure boundary must yield the specified results.
+- Rationale: Three of the table's behaviours are pinned at value level; the other thirteen rows (all string-level, generic-failure, boundary and digit cases) have no executed coverage, and two would fail today. Partial rather than a second VIOLATED because the defect itself is scored in R004 and the rest is absence of evidence.
+- Counterexample (static_contradiction): Static (via R004): rows 'brc212=7B' and 'brc212=7BAA' require flag 3 set; char_index('7')=51 clears bit 3, so both rows fail against the only decoder. Remaining rows are uncovered rather than contradicted.
+- Recommended: E; x; e; c; u; t; e;  ; a; l; l;  ; 1; 6;  ; r; o; w; s;  ; +;  ; 2; 5; 6; /; 2; 5; 7;  ; b; o; u; n; d; a; r; y;  ; a; s;  ; s; t; r; i; n; g; -; l; e; v; e; l;  ; f; i; x; t; u; r; e; s;  ; t; h; r; o; u; g; h;  ; t; h; e;  ; p; r; o; d; u; c; t; i; o; n;  ; c; o; n; s; u; m; e; r;  ; o; n; c; e;  ; w; i; r; e; d;  ; (; R; 0; 1; 1; /; R; 0; 1; 9; ); ,;  ; a; f; t; e; r;  ; f; i; x; i; n; g;  ; R; 0; 0; 4;  ; d; i; g; i; t;  ; m; a; p; p; i; n; g; .
+- Beads: bsv-j64p, bsv-j64p.194
+
+## BRC-0216-R001 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Terminology and constants: data key is 32 bytes; a share is x||y (33 bytes, x in 1..255, y 32 bytes); root and key_commitment are 32 bytes; P is the 33-byte compressed base public key (p its private half/fuse master key); a fuse/check-in output is at a P2PKH address derived from P and index k; F is the watched outpoint whose spend re-encodes/cancels; cutoff(j)=first_cutoff+j*interval; a release carries one share, its Merkle path, the header and the sealed pointer; CONFIRM_DEPTH=3, TIP_AHEAD=6, MIN_SOURCES=2.
+- Rationale: The vocabulary is faithfully encoded as Bend types and constants (SealedRecord, PointerRecord, WatchSpec, ReleaseHeader, confirm_depth/tip_ahead), and the 32/33/540/137-byte shapes are checked. But timed_reveal.bend is reachable only from LAWS.bend and the conformance fixture vectors, not from library.bend, any consumer adapter, CLI, or either wallet, so the definitions constrain no shipped behaviour.
+- Counterexample (unknown): No distinguishing counterexample for the definitions themselves; the gap is that MIN_SOURCES is implicit and the module encoding the terms has no production caller (library.bend does not import timed_reveal.bend).
+- Recommended: Import timed_reveal.bend into library.bend (or explicitly document it as a host-contract module) and name MIN_SOURCES=2 as a constant used by independent_quorum.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R002 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Trust-model presentation: an owner MUST choose m and the holders accordingly because any coalition of m holders can reconstruct the data key at any moment before any cutoff (the chain/schedule does not enforce timing), and an implementation MUST present this plainly rather than implying the chain enforces the timing.
+- Rationale: Ideal guarantee is a mandatory, plain disclosure at arming time. Current guarantee: none - there is no arming UI or presentation code in Bend, the consumer adapters, or either wallet to assess. Bend validates the numeric m bounds (owner_arming_error) but cannot establish that a human was told the timing is social. Absence of any presentation surface is not a static contradiction of a shipped claim, so this is not VIOLATED.
+- Counterexample (hypothetical): Hypothetical: an owner using a future arming UI that omits this warning would choose holders/m on a false belief that the chain enforces the schedule. No shipped owner UI exists in either repo to confirm or refute this.
+- Recommended: Host-contract test: arming flow must refuse to proceed without displaying the any-time-coalition disclosure; keep the exact warning text in consumer/wallet docs.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R003 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: m=1 restriction: an implementation MUST restrict m=1 to a holder the owner controls (e.g. the owner's own second device), SHOULD require an explicit logged acknowledgement from the owner before arming with m=1, and SHOULD warn for low m generally; with m=1 the single share is the data key verbatim.
+- Rationale: Ideal guarantee couples the numeric m>=1 bound to holder control, acknowledgement and low-m warnings. Current guarantee is only the numeric bound in an uncalled helper. The behavioural parts are host facts with no host implementation to assess, and no shipped path demonstrably arms m=1 unsafely, so INDETERMINATE rather than VIOLATED.
+- Counterexample (hypothetical): Hypothetical: an arming flow accepts m=1 with an uncontrolled third-party holder and no acknowledgement, so passive leakage of that one share (the data key verbatim) discloses the document. No arming flow exists in either repo to confirm this.
+- Recommended: Host-contract tests: m=1 arming blocked unless holder is marked owner-controlled and acknowledgement recorded; low-m warning shown for m below a stated threshold.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R004 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Holder knowledge bound: a holder is given only its share and an 80-byte watch spec (F outpoint, P, fuse index k, schedule) - not m, n, the number of other holders, the document length/location, or the owner's identity; the sealed pointer it carries stays sealed until reconstruction.
+- Rationale: The data-minimisation is structurally sound where it can be formalised: neither the 80-byte watch spec nor the sealed pointer plaintext has a field for m, n, holder count or document hash. But no provisioning path exists in any shipped surface, so the bound is a property of two codecs, not of a delivered holder workflow.
+- Counterexample (unknown): No distinguishing counterexample established for the codecs; a provisioning host (which does not exist in either repo) could still leak m/n alongside the watch spec without Bend detecting it.
+- Recommended: Provisioning contract test: bytes delivered to a holder decode to exactly share+watch spec+sealed pointer with no m/n/length fields.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R005 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Shamir shares (section 3.1): the 32-byte data key is split over GF(2^8) with the AES polynomial 0x11b at threshold m and count n, 1<=m<=n<=32; each share is x||y with x in 1..255 and y 32 bytes (one interpolation per key byte); reconstruction interpolates m shares at x=0; with m=1 the share y is the data key itself. Reconstruction has no integrity of its own.
+- Rationale: Ideal guarantee = GF(2^8)/0x11b split and x=0 reconstruction, with below-threshold secrecy. Current guarantee: no split or reconstruction code exists in any production surface (the JS fixture builds arbitrary share bytes, not Shamir shares of the data key). Gap is total for this clause, but absence of an implementation with no wrong output is not a static contradiction, hence INDETERMINATE not VIOLATED. Formalisation strategy: limb/byte GF(2^8) lemmas plus full-width fixtures (split->reconstruct roundtrip, m-1 shares give no key, m=1 identity).
+- Counterexample (hypothetical): Hypothetical: a host-side Shamir implementation using a different field polynomial, x=0 shares, or interpolation at the wrong point would produce keys that pass share well-formedness yet never match key_commitment. No such host implementation exists in either repo to test.
+- Recommended: Implement GF(2^8) split/reconstruct in Bend with quantified roundtrip law (m<=n<=32, distinct nonzero x) and compiled full-width fixtures including m=1 and m-1 insufficiency.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R006 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Merkle tree (section 3.2): shares are leaves of a fixed 32-leaf binary tree; n real shares sit among 32-n random 33-byte leaves and all 32 leaves are shuffled so shape does not reveal n; leaf=SHA256(b"TKDM2/leaf"||share), node=SHA256(b"TKDM2/node"||left||right), single SHA-256, domain-separated; a path is a 1-byte leaf index (0..31) plus 5 sibling hashes (160 bytes).
+- Rationale: The authentication half (fold a presented path to root with exact domain separation and widths) is implemented and fixture-checked against the published tree. The construction half (fixed 32 leaves, random fill, shuffle hiding n) has no implementation. Independently recomputed this audit: spec leaf 0, root and share 0 reproduce exactly under SHA-256 (see report).
+- Counterexample (hypothetical): Hypothetical distinguishing case: an owner builder that places real shares in leaves 0..n-1 unshuffled would leak n from leaf indices of later releases. Bend path validation would still pass, so the leak is in the absent builder, not the validator.
+- Recommended: Owner-builder fixture: tree built from n real + (32-n) random shuffled leaves yields paths Bend accepts and leaf indices reveal no n pattern; keep published-vector root check.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R007 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Key commitment (section 3.3): key_commitment = SHA256(b"TKDM2/key" || root || data_key || SHA256(sealed_pointer)) over the 540-byte sealed pointer, binding root, reconstructed key and pointer together.
+- Rationale: The binding check is implemented exactly as specified on the reader side. Independently recomputed this audit: data_key and key_commitment from the spec test vectors reproduce exactly. Owner-side construction is absent (no sealing builder), and the module is not in library.bend, so PARTIALLY_SATISFIED.
+- Counterexample (hypothetical): No Bend-side counterexample: changed key, root, commitment or wire bytes all fail the recomputation (pointer_opening fixture cases opening-changed-*). The residual hypothetical is an owner committing before sealing, which no owner builder exists to do.
+- Recommended: Owner-builder fixture recomputing the published key_commitment (spec vector section 3) through the production builder path.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R008 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Sealed-pointer plaintext layout (section 4.1): fixed 512-byte zero-padded plaintext - version(1)=2, doc_txid(32, display order), len(doc_vouts)(1) in 1..24, doc_vouts(2 LE each), doc_length(4 LE) with 28<doc_length<=1000028, f_txid(32), f_vout(4 LE), P(33 compressed), k(2 LE), first_cutoff(4 LE), interval(4 LE), len(token)(2 LE)<=300, token, zero padding to 512.
+- Rationale: Codec is complete and exact for widths, LE encodings, ranges and zero padding, with encode/decode closed laws. Two limits keep it partial: curve membership of P is not established at decode time, and the codec is unreachable from library.bend/consumers/wallets (only LAWS.bend + fixtures import it).
+- Counterexample (hypothetical): Hypothetical edge: a 33-byte P with prefix 02 but x>=field prime or non-residue passes validate_pointer. Downstream ECDSA verification (decode_sec_pubkey in the verifier) rejects invalid points fail-closed, but pointer decoding alone accepts the shape.
+- Recommended: Add a quantified decode/encode roundtrip law over the pointer field domain and a fixture with non-curve P rejected at the chosen layer.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R009 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Pointer sealing (section 4.1): the 512-byte plaintext is sealed with AES-256-GCM under key SHA256(b"TKDM2/pointer"||data_key) with associated data AD_POINTER=b"TKDM2/pointer-ad", giving 540 bytes (12-byte nonce + 16-byte tag); the pointer carries neither m, n, document hash nor encryption parameters.
+- Rationale: Key derivation, AD, widths and authentication failure behaviour are implemented exactly and fixture-checked against an independent Node/OpenSSL sealer. Gaps: no owner sealing path, and the 540-byte component order is a Bend local policy filling a spec ambiguity - interoperability with the reference implementations' shared snapshot (spec lines 430-432) remains unverified in this repo.
+- Counterexample (hypothetical): Interop hypothetical: a reference snapshot using tag||nonce||ciphertext (or ciphertext||nonce||tag) order would fail Bend opening as pointer-authentication despite being spec-produced, because the spec never fixes the order. Bend fails closed (Unsupported/Invalid), never opens wrongly.
+- Recommended: Obtain/pin the reference shared fixture snapshot and verify its 540-byte framing against NonceCiphertextTag; if order differs, record spec erratum or support the snapshot order explicitly.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R010 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Watch spec (section 4.2): an 80-byte v2 encoding version(1)=2 || f_txid(32) || f_vout(4 LE) || P(33) || k(2 LE) || first_cutoff(4 LE) || interval(4 LE); the renewal fuse is index k-1.
+- Rationale: The 80-byte codec is implemented exactly, including a stricter schedule validation at decode than the bare format requires (consistent with section 6.1 reader checks). It remains a library-unreachable codec with no provisioning host, hence PARTIALLY_SATISFIED.
+- Counterexample (not_applicable): No distinguishing counterexample for the codec: wrong version (law watch_version), wrong length, or horizon-invalid schedule all reject. Renewal-index convenience (k-1) is caller arithmetic with no Bend helper to get wrong.
+- Recommended: Quantified watch-spec roundtrip law over the field domain; keep closed version/length rejection cases.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R011 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Fuse-key derivation (section 5): for j in 0..k-1 (k<=1000), t=SHA256(b"TKDM2/fuse"||P||uint16_le(j)) with exactly that preimage (P's inclusion is a privacy requirement), fuse_pubkey(j)=P+t*G, fuse_privkey(j)=p+t mod order, fuse_script(j)=P2PKH(HASH160(compressed fuse_pubkey(j))); derivation MUST reject t=0 or t>=curve order (fail closed).
+- Rationale: Ideal guarantee = exact-preimage additive derivation with fail-closed tweak rejection, unlinkable before release. Current guarantee: none - derivation, script construction and tweak-range rejection are absent from every production surface. This audit independently recomputed the spec's tweak hashes for k=0,1,999 (they match the published vectors), confirming the vectors are self-consistent, but no Bend/wallet code produces them. Absence without a wrong shipped derivation is not VIOLATED.
+- Counterexample (hypothetical): Hypothetical privacy break: a builder deriving t=SHA256(j) without P would make fuse addresses linkable to the base key by anyone - exactly what section 5 forbids. No builder exists in either repo, so neither correct nor incorrect derivation can be observed.
+- Recommended: Implement derivation in Bend (point add + scalar reject 0/>=n + P2PKH script) with fixtures for spec k=0/1/999 tweaks, pubkeys, scripts and fuse-0 private key; quantified law that tweak preimage is exactly TKDM2/fuse||P||le16(j).
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R012 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Deterministic fuse signing (section 5): a signer spending a fuse MUST produce its ECDSA nonce deterministically (RFC6979) and MUST NOT use a randomized nonce, because one reused nonce across additive-tweak fuse keys reveals a fuse key and hence base secret p to anyone holding P.
+- Rationale: The cryptographic primitive the MUST depends on (RFC6979-only ECDSA signing, shipped in library.bend's ECDSA backend) is present and documented as having no unchecked nonce path. What is missing is the fuse-specific signer/bindings: fuse_privkey derivation (R011) and any check-in signing caller. Hence the primitive is satisfied, the requirement's production path is not.
+- Counterexample (hypothetical): Hypothetical catastrophic case from the spec: two fuse signatures reusing one random nonce reveal kk and d by the standard same-r relations, then p for every fuse key. No fuse signer exists in either repo, so the failure cannot be triggered today; the generic library signer is deterministic by construction.
+- Recommended: Fuse-signer fixture: check-in signatures for two fuses produced via the Bend signer verify nonce determinism (same key+message=same signature) and use only the RFC6979 candidate path.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R013 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Document envelope and placement (section 6.1): plaintext document at most MAX_DOCUMENT=1000000 bytes in envelope b"TKDE2"||root(32)||uint32_le(len(metadata))||metadata||uint32_le(len(document))||document, AES-256-GCM under the data key with AD_DOCUMENT adding 28 bytes; sealed envelope split across 1..24 untagged OP_FALSE OP_RETURN pushes of roughly 60,000-90,000 bytes with up to a quarter random padding, outputs/order recorded in the pointer (doc_vouts, doc_length).
+- Rationale: Ideal guarantee = byte-exact TKDE2 envelope (root embedded, lengths LE, AD_DOCUMENT sealing) chunked untagged 1..24 outputs. Current guarantee: none in any production surface; only the pointer-side length range is checked. The approximate chunk-size language also resists a single exact formalisation, so strategy is: exact envelope codec law + fixture, chunk sizing as host policy with recorded lengths. Absence is not a contradiction, hence INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: an envelope whose embedded root differs from the switch root would anchor a release to the wrong document (section 10). No envelope builder or reader exists to produce or check this today.
+- Recommended: Implement TKDE2 envelope encode/decode+seal/open in Bend with full-width fixtures (root embedding, length fields, AD_DOCUMENT, >1 chunk reassembly, padding tolerance).
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R014 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Arming fuse outputs (section 6.2): the k fuse outputs are at the section-5 derived scripts, each of value at least MIN_FUSE_VALUE=1000 satoshis and all distinct in value so spends are individually identifiable to the owner.
+- Rationale: No code in any surface constructs or validates the fuse output set against scripts, floor value, or distinctness. The clause is fully formalizable as a list check once a builder/reader exists, but today there is nothing to assess beyond absence - INDETERMINATE, not VIOLATED.
+- Counterexample (hypothetical): Hypothetical: an arming paying two fuses equal values (or <1000) would make check-in spends non-identifiable/low-value; no arming builder or arming reader exists to commit or detect this.
+- Recommended: Arming reader/builder fixture: k derived-script outputs, each >=1000, pairwise distinct values; negative controls for duplicate value, below-floor, wrong script.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R015 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Watched outpoint F (section 6.3): F is a pre-existing outpoint the arming spends as an input - that spend is what makes a transaction this switch's arming; the owner re-encodes/cancels by spending F in a competing transaction and, since only one F-spend can be mined, owner and reader follow the switch by watching which F-spend is block-proven.
+- Rationale: Only the static identifier (f_txid, f_vout) is represented. The dynamic semantics - arming-by-F-spend, competing spends, follow the block-proven one - have no implementation in any surface, so there is no assessable behaviour beyond absence.
+- Counterexample (hypothetical): Hypothetical: following a mempool-visible but unmined competing F-spend would track a phantom re-encoding. No F-watching code exists today to make this mistake.
+- Recommended: Host-contract fixture with mock chain: two competing F-spends, only the block-proven (depth>=3) one adopted; unproven spend ignored.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R016 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Owner creation clauses (section 6.1, fixed at creation, not carried on chain): an owner building a switch MUST enforce 1<=m<=n<=32; MIN_WINDOW(=7)<=window<interval; 0<=grace<65536; first_cutoff>window. A reader cannot check these.
+- Rationale: The four creation clauses are implemented verbatim in one function with typed diagnostics. Satisfaction is partial because the function has no production caller (library.bend does not import the module; no wallet arming flow exists), so nothing shipped actually enforces them at build time.
+- Counterexample (not_applicable): No Bend-side counterexample: window=6 is rejected by closed law arming_window, and inspection shows each of the four clauses present. Residual risk is purely that no production builder invokes the checker.
+- Recommended: Boundary fixtures for each clause (m=0, m>n, n=33, window=7/interval-1, grace=65535/65536, first_cutoff=window+1) through the eventual builder path.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R017 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Reader arming rejection (section 6.1): a reader MUST reject an arming that fails any chain-derivable clause - exactly one document envelope whose embedded root the release header matches; sealed document length consistent with pointer doc_length and 28<doc_length<=1000028; k fuse outputs present at section-5 scripts each >=1000 satoshis and all distinct; 1<=k<=1000; 1<=len(doc_vouts)<=24; len(token)<=300; first_cutoff+(k-1)*interval+CONFIRM_DEPTH<500000000 (heights, not timestamps).
+- Rationale: Roughly half the reader contract (all pointer-derivable bounds including the strict horizon) is implemented in validate_pointer/schedule_error. The other half (envelope singleness/root, fuse output presence/scripts/values, sealed-length consistency) is delegated to a non-existent transaction-validation adapter. Partial by construction, and unreachable from library.bend.
+- Counterexample (hypothetical): Static gap (not a shipped contradiction): a hypothetical arming with two envelopes or fuse values duplicated passes every Bend pointer check, because those clauses are simply not evaluated on that path. No arming reader ships to be fooled today.
+- Recommended: Arming-validation fixture suite: one negative control per section 6.1 reader clause (duplicate envelope, root mismatch, missing/wrong-script fuse, <1000, duplicate value, horizon at boundary).
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R018 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Check-in/renewal/cancellation form (section 7): the owner stays alive by spending fuse j before cutoff(j), in order; spending the renewal fuse (k-1) renews or cancels; the owner MAY withdraw fuse coins to end the switch; a check-in is a version-1 spend with sequence 0xFFFFFFFE and a cancellation version-1 with sequence 0xFFFFFFFF.
+- Rationale: The check-in instance (v1, 0xFFFFFFFE, strictly before cutoff, buried >=3) is implemented exactly for supplied evidence. Renewal, cancellation sequence, withdrawal and ordered progression are absent.
+- Counterexample (hypothetical): Hypothetical: Bend accepts a Heartbeat record for fuse j=5 while fuses 0..4 were never spent, because ordering is the caller's convention, not a Bend state. No owner upkeep loop ships to make this call.
+- Recommended: Upkeep state-machine fixture: ordered spends, renewal at k-1, cancellation 0xFFFFFFFF, withdrawal; negative controls for out-of-order and wrong-sequence spends.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R019 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Block-proof discipline (section 7): EVERY block-dependent state change the owner records - arming acceptance, arm-proven state, withdrawal, a release coin seen spent - MUST be gated on CONFIRM_DEPTH confirmations; a shallower reorganisation MUST NOT flip bookkeeping either way.
+- Rationale: The primitive (depth>=3, fail-closed to Unknown/Fail) is correct and used in the two places the Bend slice has state decisions. The spec's universal quantifier ('every transition') is not met because most transitions (arming, withdrawal, release-spent) are not modelled at all. Off-by-one reading of CONFIRM_DEPTH is flagged as an uncertainty, not a violation, since the ledger documents the chosen interpretation.
+- Counterexample (hypothetical): Hypothetical: an owner host recording 'armed' after 1 confirmation would flip on a 2-block reorg. Bend provides the depth predicate but no bookkeeping in either repo applies or omits it today.
+- Recommended: Transition-invariant fixture: every recorded state change requires depth>=3 proof; reorg simulation drops/re-evaluates shallow records.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R020 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Re-encoding detection on F (section 7): the owner (and a reader) MUST detect re-encoding by observing F's outpoint spent by ANY transaction independent of its outputs, MUST fetch and block-verify the full spending transaction, MUST on every pass drop any recorded re-encoding no longer block-proven and re-detect against the currently proven F-spend, and MUST NOT re-sign a check-in over or treat as armed a transaction not presently block-proven.
+- Rationale: Ideal guarantee is outpoint-based, output-independent F-spend detection with continuous re-validation. Current guarantee: none - the identifier is carried but the detection discipline is entirely absent. This is a host-heavy obligation with no host implementation, so INDETERMINATE rather than VIOLATED.
+- Counterexample (hypothetical): Hypothetical: an owner that only watches its own addresses misses a re-encoding spend of F that pays strangers, then re-signs a check-in over a superseded arming. No owner loop ships in either repo to commit this.
+- Recommended: Mock-chain host fixture: F spent by unrelated-output tx -> detected after block proof; shallow/reorged spend dropped and re-detected; re-sign blocked while unproven.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R021 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Coin segregation (section 7): the switch's coins (check-in change, cancellation sweep destination, withdrawal output) MUST be segregated from ordinary wallet coins on EVERY coin-selection path (default send, app/agent spends, manual coin control, splits), refused for non-switch spends at the coin store or signing gate - so no path links the switch to the owner's other coins.
+- Rationale: The universal-path segregation duty has no representation in Bend or either wallet: no switch-output marking, no refusal at coin store or signing gate. Because no shipped path demonstrably spends a switch output (there are no switch outputs), this is INDETERMINATE, not a static VIOLATED. Strategy: host-contract integration tests per coin-selection path once tagging exists.
+- Counterexample (hypothetical): Hypothetical: an app spend that coin-selects a switch change output links owner coins to the switch on-chain. No switch-aware coin selection exists in either wallet today, so the leak is a future-integration risk, not an observed spend.
+- Recommended: Per-path host tests (default, app, agent, manual control, split, signing gate) asserting switch outputs are never selected outside switch machinery.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R022 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Three-state firing determination (section 8): SPENT only when a block proves a spend of the fuse (mempool/mesh sighting yields UNKNOWN); UNSPENT only when the holder's own PoW tip is at least cutoff+TIP_AHEAD and at least MIN_SOURCES independent archival sources report address history complete to at least cutoff+TIP_AHEAD; UNKNOWN otherwise - a holder MUST act only on SPENT/UNSPENT, MUST raise UNKNOWN explicitly, and MUST NOT fire on UNKNOWN.
+- Rationale: The determination function is exactly the spec's three-state, fail-closed rule and authorize_release enforces no-fire on Unknown/Spent. Satisfaction is partial because every input fact (tip, spend proof, source independence/completeness) is trusted from the caller and no holder host exists; module also unreachable from library.bend. This is the strongest Bend slice in the protocol.
+- Counterexample (hypothetical): Adversarial check passed at Bend level: pending spend, duplicate sources, recent-only history, report-ahead-of-tip and shallow block spend all yield Unknown (closed laws). Residual hypothetical: a lying adapter labelling a mempool spend as BlockProvenSpend with depth>=3 would flip Spent - a host-trust boundary, not a Bend bypass.
+- Recommended: Holder-host integration tests with real header/SPV evidence feeding judge_fuse; quantified law: judge_fuse=Unspent only if tip>=cutoff+6 and >=2 distinct eligible histories (over supplied evidence types).
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R023 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Absence measurement (section 8): absence MUST be measured by how far a source's address history is known complete (address-index cursor), NOT by its reported header tip; a source whose history is only recent MUST NOT count as an unspent witness; each source's reported height MUST be cross-checked against the holder's own PoW tip.
+- Rationale: Bend enforces the acceptance arithmetic exactly (cursor>=cutoff+6, cursor<=own tip, distinct sources, coverage flag required) and fails closed to Unknown. The semantic content of the flag/ids is host trust, and no holder host exists. Hence partial: acceptance rules satisfied, evidence provenance unverifiable in Bend by design.
+- Counterexample (hypothetical): Hypothetical host-level bypass: adapter sets covers_cutoff=True and complete_through=tip for a recent-only source; Bend then counts it. Closed law fuse_recent_history shows the intended rejection when the adapter reports covers=False. Bend-side logic cannot distinguish honest from lying evidence.
+- Recommended: Holder fixture with two real archival providers (one recent-only) asserting recent-only never counts; document cursor provenance requirements for adapter implementers.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R024 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Per-fuse quorum floor (section 8): the quorum floor for judging fuse j is cutoff(j); no fuse's verdict may depend on a quorum caught up past a later fuse's cutoff; a holder judges fuse j once the chain reaches cutoff(j)+CONFIRM_DEPTH against a quorum floored at cutoff(j), so an earlier missed check-in fires at its own cutoff, not behind the final one.
+- Rationale: Per-fuse flooring is implemented exactly - each verdict depends only on its own cutoff(j). The timing nuance (judge at +CONFIRM_DEPTH vs declare UNSPENT at +TIP_AHEAD) is collapsed into Unknown-until-+6, which is safe but not literal. No holder loop exists to schedule judgements, and the module is library-unreachable.
+- Counterexample (hypothetical): No early-fire counterexample: at tip=cutoff+3..+5 judge_fuse yields Unknown (conservative), never Unspent. The only divergence is liveness timing (+6 instead of a +3 judgement that still could not declare UNSPENT), which fails safe.
+- Recommended: Fixture: fuse 0 judged Unspent at its own cutoff+6 while fuse 1's cutoff is far later; document the +3/+6 relationship for holder implementers.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R025 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Presence corroboration (section 8): reading a transaction to confirm it spends the fuse needs the transaction itself; a holder SHOULD have at least two independent providers that can serve a raw transaction, 'any one source that reveals a spend wins' only when an independent fetch can also serve it, and the holder MUST verify its integrity by transaction-id hash.
+- Rationale: The SHOULD (two providers) and MUST (txid verification) both concern evidence acquisition, which Bend only consumes as a finished enum. No acquisition code exists in any surface. Fail-closed enum handling prevents an unverified spend becoming Spent inside Bend, but the requirement itself is unimplemented at host level - INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a single source lists a fabricated spender txid; a holder classifying it PendingSpend wedges to UNKNOWN (safe), while one misclassifying it served/verified could err. Bend performs no fetch/verification, so both behaviours live entirely in the absent host.
+- Recommended: Holder-host fixture: spender listed by one source, served by none/second provider, txid mismatch - each must not yield Spent and must surface as Unknown with named cause.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R026 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Anti-wedge liveness (section 8): a single source MUST NOT wedge the determination to UNKNOWN forever by listing one transaction no provider will serve; a candidate spender MUST be corroborated by at least two sources before forcing UNKNOWN, or the lone unservable-listing source is dropped and the quorum re-evaluated without it; an implementation MUST provide a recovery/timeout path so one source cannot suppress a fire indefinitely.
+- Rationale: Safety (never fire on Unknown) is implemented; liveness recovery is not - there is no corroboration, dropping, re-evaluation, or timeout anywhere. The spec explicitly bounds this risk with a required recovery path, so the gap is material, but with no holder implementation the failure is hypothetical, not a static contradiction of shipped code.
+- Counterexample (hypothetical): Hypothetical wedge: one malicious source lists an unservable fake spender every pass; a naive host feeds PendingSpend forever and the switch never fires (secret stays sealed past every cutoff). Bend has no mechanism to break this; no holder host ships to test one.
+- Recommended: Holder-host adversarial fixture: lone unservable listing -> dropped after corroboration window -> quorum re-evaluated and fire proceeds; two-source corroborated UNKNOWN still blocks.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R027 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Release construction (section 9): a release transaction has two zero-value outputs - (1) bundle OP_FALSE OP_RETURN b"TKSH2" OP_PUSHDATA2 <len LE> <bundle(872)> with bundle=version(1)=2||header(137)||index(1)||path(160)||share(33)||sealed_pointer(540), index 0..31, header=root(32)||key_commitment(32)||len(sig)(1)||sig(<=72)||zero-pad to 137 with padding MUST be all zero, sig=ECDSA over e=SHA256(b"TKDM2/relauth"||root||key_commitment) under fuse master key p, DER canonical low-S; (2) discovery marker OP_FALSE OP_RETURN b"TKSHREG1" (11 bytes).
+- Rationale: Header sub-format and release-authorisation signature verification are implemented exactly (including the spec's published signature) and fixture-checked. The bundle/script/transaction construction - most of the bytes on the wire - is absent from Bend and all wallets. Partial satisfaction of the component, not of the release as published.
+- Counterexample (hypothetical): Closed-law check: nonzero header padding rejects (header_padding), empty sig rejects in authorize (release_without_signature), high-S/malformed DER reject in fixtures. Residual hypothetical: a host assembling bundle fields in wrong order passes Bend admission, since bundle order is never parsed by Bend.
+- Recommended: Bundle codec in Bend (872-byte layout + script framing + marker) with byte-exact fixture against spec vectors and negative controls for field swaps/padding.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R028 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Publication states and discipline (section 9): a holder MUST keep RECORDED (signed+persisted, unacknowledged), SENT (node returned exact txid) and RELEASED (block-confirmed) apart; MUST NOT report published before SENT; SHOULD surface persistent 'not accepted by the network' instead of unbounded 'releasing'; MUST serialise releases per switch (one in flight per fuse) and pin each release to a single deterministically chosen funding outpoint.
+- Rationale: One sub-obligation is genuinely met: admission is never conflated with publication in Bend (ReadyToPublish vs always-Unavailable port, pinned by a law). The three-state tracking, feedback surfacing, serialisation and outpoint pinning have no implementation. Partial credit is for the honest separation, not for a publication lifecycle.
+- Counterexample (hypothetical): Hypothetical: a host reporting 'published' at RECORDED would repeat the never-disclosing failure. Bend's PublicationUnavailable prevents that claim inside Bend, but no holder host implements the three states to be judged.
+- Recommended: Holder-host lifecycle fixture: RECORDED->SENT(exact txid)->RELEASED transitions, rejection surfacing, double-publish under repeated owner funding prevented by pinning.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R029 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Reader grouping (section 10): a reader MUST group released bundles by their exact header and reconstruct per group, never over a mixed set of shares drawn from different headers.
+- Rationale: Grouping is a reader-level MUST with zero implementation: no collector, no group key, no per-group reconstruction driver. The holder-admission function cannot be stretched to cover it honestly. INDETERMINATE (absent reader), not VIOLATED.
+- Counterexample (hypothetical): Hypothetical spec-named failure: mixing shares from two headers interpolates a garbage key with no error from Shamir itself. No reader exists to commit or prevent it; Bend's per-header commitment check (R030) would catch the result only if a reader called it per group.
+- Recommended: Reader fixture: bundles from two headers interleaved; reconstruction attempted only within each exact-header group; mixed attempt never presented as a candidate key.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R030 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Reconstruction authentication (section 10): a reader MUST authenticate a reconstructed key by BOTH (a) a Merkle path from each used share's leaf to the header root and (b) key_commitment=SHA256(b"TKDM2/key"||root||data_key||SHA256(sealed_pointer)); a reconstruction failing either MUST be treated as unauthenticated and MUST NOT be shown; a bare reconstruction is unauthenticated (Shamir has no integrity).
+- Rationale: Both required checks exist with exact formulas and fail-closed fixtures, which discharges the cryptographic core. It is partial because no reader composes them (with the absent Shamir step and grouping) into the spec's single authenticate-or-show-nothing decision, and the module is library-unreachable.
+- Counterexample (hypothetical): Crafted-share steer (spec section 3.1): one attacker share steers interpolation to a chosen key - Bend commitment check rejects it (fixture opening-changed-key/commitment). Remaining hypothetical: a reader calling only one half (path xor commitment) - no reader exists to do so.
+- Recommended: Reader composition fixture: m shares -> reconstruct -> path-check each -> commitment-check -> open pointer/document; each single-check omission produces a shown-nothing outcome in a negative control.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R031 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: On-chain anchoring (section 10): a reader MUST anchor every opened switch to an on-chain document whose envelope embeds a root equal to the header root, and MUST require that an on-chain arming pays fuse_script(P,0) for the P the header signature verifies against; a bare reconstruction not anchored to arming+document is unauthenticated.
+- Rationale: Bend enforces the downstream half correctly (no admission without a trusted arming binding P and the exact ciphertext; failures are typed and closed). The normatively central half - deriving that trust from on-chain arming+document - is absent, including fuse_script(P,0) which is unimplemented per R011. This is the largest reader-side gap after grouping/disputed.
+- Counterexample (hypothetical): Hypothetical distinguishing case: attacker re-wraps a fired switch's shares/key under their own P' and pointer hash; a host minting TrustedArming from the *release* instead of the *arming* passes Bend admission. Bend cannot detect this because anchoring evidence is an input, not a check. No such host ships today.
+- Recommended: Anchoring fixture with mock arming tx: envelope root==header root and fuse_script(P,0) paid required; wrong-root/wrong-P/missing-arming each refuse display.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R032 — PARTIALLY_SATISFIED / PARTIAL
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Signature authenticity, not timing (section 10): a reader MUST verify the release-authorisation signature in the header under base key P and MUST bind P to the on-chain arming (fuse output paid and spent by owner) rather than to first-seen release; block height and header-byte tie-breaks MUST NOT be used as ordering/authenticity oracles.
+- Rationale: The cryptographic half (exact relauth digest, DER, mandatory low-S, fail-closed diagnostic) is implemented and fixture-checked including the published signature. The anti-oracle half (no height/byte election, P bound to arming) is only half-discharged: no election code exists, but there is also no reader making the binding. Partial.
+- Counterexample (hypothetical): Re-wrap attack (spec section 10): after firing, anyone re-packages root/shares/key under a new header pointing at different content; Bend rejects it only if the reader verifies under the arming's P (wrong-arming-key fixture case). A first-seen-wins reader - which does not exist here - would show the copy. Absence of ordering code today is not evidence a future reader will avoid it.
+- Recommended: Reader fixture: genuine vs re-wrapped release for same root; only arming-P-signed header displayable, regardless of height/order; same-block ordering never consulted.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R033 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Disputed roots (section 10): a reader MUST treat a root appearing under two or more distinct key_commitment values as DISPUTED - surface both or neither, MUST NOT silently elect one by height or byte order; DISPUTED is a terminal display state (among OPEN/SEALED/COPY/UNREADABLE/DISPUTED), not a resolved one.
+- Rationale: Entirely unimplemented: no grouping (R029), no commitment comparison across headers, no display states. It is cleanly formalizable as a pure function over collected headers once a reader exists, but today there is nothing to assess beyond absence.
+- Counterexample (hypothetical): Hypothetical: same root, two commitments, reader shows the lower-height one as canonical - precisely the silent election forbidden. No reader/display code exists in either repo to exhibit this.
+- Recommended: Reader-logic fixture: root with 2 commitments -> DISPUTED in all orderings/heights; single commitment -> normal path; update to DISPUTED is terminal.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R034 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Discovery-feed authority limit (section 11): releases are discovered via the permissionless TKSHREG1 marker by script-hash index; a reader MUST NOT treat the discovery feed as an access-controlled or complete list of switches, and MUST NOT present it as authoritative.
+- Rationale: The MUST NOT governs reader presentation/authentication behaviour; with no discovery client or reader in any surface there is no behaviour to violate or satisfy. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a reader presenting feed presence as proof of a genuine switch would accept attacker-published markers. No reader ships, so no such presentation can be observed.
+- Recommended: Reader contract test: marker-published fake bundles are labelled unverified feed entries and never shown as authoritative switches.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R035 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Version dispatch (section 11): the TKSHREG1 marker encodes no version; the release output's first push is the version tag (TKSH2). A conforming reader MUST dispatch on that tag and MUST NOT silently drop a well-formed release whose version it does not implement - it reports such a release instead.
+- Rationale: Unimplemented for lack of any release-output parser. The requirement is simple and formalizable (tag dispatch table with UnknownVersion reporting), but there is no shipped reader to assess.
+- Counterexample (hypothetical): Hypothetical: reader silently skips a TKSH3 release, violating discoverability of a valid future format. No release parser exists today to skip anything.
+- Recommended: Parser fixture: TKSH2 handled, unknown well-formed tag reported as unsupported-version entry (not dropped, not an error aborting other releases).
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R036 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Partial-read reporting (section 11): a feed-listed transaction the reader cannot fetch MUST be surfaced as a named gap and MUST NOT suppress releases that were read; a reader MUST NOT present 'read only part of the feed' as 'there is nothing here'; it SHOULD draw from more than one source and SHOULD bound size read per listed transaction.
+- Rationale: No discovery/reader code exists to implement named gaps, non-suppression, multi-source reads, or size bounds. INDETERMINATE; the failure mode is a future-reader hazard, not a shipped contradiction.
+- Counterexample (hypothetical): Hypothetical attacker case: feed lists a bogus txid no server serves; a naive reader aborts the whole scan (suppression) or shows an empty registry. No reader ships to exhibit either failure.
+- Recommended: Reader fixture with one unservable listed tx among valid ones: valid shown, gap named, registry not empty; oversized tx bounded.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R037 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Saturation reporting (section 11): a reader MUST read newest-first under a stated window policy, MUST distinguish 'read whole marker history, found nothing' from 'read only newest N', and MUST report window saturation; the default view MUST NOT read as empty when merely truncated (releases remain recoverable by txid/private index).
+- Rationale: Unimplemented with the rest of discovery. Formalizable as reader-state logic (complete/exhausted-window/empty tri-state) in a future reader, but nothing assessable exists now.
+- Counterexample (hypothetical): Hypothetical flooding: attacker spams newest marker entries to push a genuine older release out of the window; a reader showing empty violates this MUST. No reader ships today.
+- Recommended: Reader fixture: flooded window -> saturation reported with older entries recoverable by paging/txid; untruncated empty scan -> genuine empty state.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R038 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Advisory ranking (section 11): a reader MAY rank by sum of satoshis currently locked toward a switch and still unspent; only block-proven-unspent weight may rank or hide, weight MUST decay as locks are spent, a reader MUST NOT accept an attacker-chosen expiry height to hold weight indefinitely, and until spent-state resolution is in place ranking MUST be marked unverified/advisory; any listing fee is advisory and MUST NOT be presented as a spam floor.
+- Rationale: Ranking is MAY-level functionality tightly fenced by MUSTs; none of it (weight, decay, block-proven gating, advisory labelling, fee disclaimer) is implemented because no reader exists. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: attacker locks dust with far-future self-chosen expiry (or a spent lock never decayed) to rank/hide switches indefinitely. No ranking code ships to exhibit this.
+- Recommended: Reader ranking fixture: spent lock decays to zero, attacker expiry ignored, unresolved weight labelled advisory and never hides entries.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R039 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Reader denial-of-service caps (section 11): a reader MUST bound releases read per transaction (MAX_RELEASES_PER_TX=64), switches held per read (MAX_SWITCHES=200), and shares per header group, so a flooded feed cannot exhaust it.
+- Rationale: The three caps are simple reader-side bounds with no implementation because collection itself is unimplemented. INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical: a flooded feed with thousands of marker txs exhausts a naive reader's memory/time. No reader ships; Bend functions individually bound their fixed-size fields but impose no collection caps.
+- Recommended: Reader fixture: >64 releases in one tx truncated/reported, >200 switches per read capped, oversized share group bounded - all without aborting valid entries.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R040 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Clear metadata bounds (section 12): arming MAY carry clear metadata, but a reader MUST validate it on read against fixed bounds (not only at creation): title coerced to string truncated to 200 chars, categories a list of coerced strings keeping at most 8 (non-list yields none), explicit a boolean; MUST bound serialised metadata size parsed and MUST NOT emit unanticipated type/range; a release-output script too short for its declared pushes MUST be treated as 'not a release' and skipped per-output without discarding a transaction's valid releases.
+- Rationale: Section 12 is a self-contained, formalizable reader-validation contract with zero implementation in any surface. The Bend slice's pointer-token bound does not discharge it (different bytes, different location, different caps). INDETERMINATE.
+- Counterexample (hypothetical): Hypothetical attacker metadata: 10MB title, 10k categories, or a truncated-push output killing a whole transaction's valid release in a naive reader. No metadata reader ships today.
+- Recommended: Metadata fixture: oversized serialisation rejected, title truncated at 200, >8 categories capped, non-list->none, non-boolean explicit normalised, short output skipped per-output.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R041 — INDETERMINATE / UNKNOWN
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Strict owner-to-holder JSON (section 13): owner-to-holder messages and holder replies MUST be strict RFC8259 JSON - NaN, Infinity and -Infinity MUST be rejected (the judging/holder side MUST reject rather than act); a message is at most MESSAGE_CHARS=1500 characters.
+- Rationale: Only a generic Bend comment gestures at host rejection of non-JSON constants; the protocol-specific judging side (strict parser + 1500 bound + fixtures) is absent. JS's native JSON.parse behaviour is suggestive but no holder message path exists to credit. INDETERMINATE.
+- Counterexample (unknown): Spec snapshot cases (lines 430-432): one NaN and one Infinity owner-to-holder message, each rejected by both reference implementations. No equivalent parser/fixture exists in this repo, so agreement is unverified rather than contradicted.
+- Recommended: Strict-JSON judging fixture: NaN/Infinity/-Infinity and >1500-char messages rejected; valid <=1500 messages accepted; mirror the spec's two odd-message snapshot cases.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R042 — INDETERMINATE / UNIMPLEMENTED
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: Reserved-marker refusal (section 14): a wallet building transactions for third-party apps/agents MUST refuse any supplied output whose first OP_RETURN push is TKSH2 or TKSHREG1 (and SHOULD refuse other reserved markers of implemented protocols), when the tag is the first push of an OP_FALSE OP_RETURN output, so apps cannot plant a fake switch marker defeating indistinguishability.
+- Rationale: No reserved-marker refusal for TKSH2/TKSHREG1 exists in Bend, consumers, or either wallet. This is the closest candidate for a static violation, but the audit did not prove a reachable production path accepts such an output (wallets may reject OP_RETURN shapes for unrelated reasons), so conservatively INDETERMINATE with a hypothetical counterexample, not VIOLATED.
+- Counterexample (hypothetical): Hypothetical: an app supplies OP_FALSE OP_RETURN <TKSH2 ...> via a wallet create-action and it is built/signed, planting a fake switch marker. No refusal code was found, but the accepting path was not proven by execution or complete path trace.
+- Recommended: Wallet test: app/agent create-action with first-push TKSH2 and TKSHREG1 outputs refused at build/sign; second-push or non-OP_FALSE shapes handled per spec wording.
+- Beads: bsv-j64p, bsv-j64p.198
+
+## BRC-0216-R043 — INDETERMINATE / UNKNOWN
+- BRC: 216 Dead-Man Timed Reveal of a Sealed Secret
+- Requirement: No promised stealth tag (section 14): an implementation MUST NOT promise a per-switch opt-in stealth tag it does not provide - there is none; pre-fire footprint is untagged chunks, untagged P2PKH arming and watched F, and the only deliberate mark is the post-fire TKSH2 release beside TKSHREG1.
+- Rationale: This is a documentation/marketing MUST NOT rather than a formalizable wire property - hence NON_FORMAL with HOST_DEPENDENT. No shipped surface promises a stealth tag (search: zero hits), but equally no shipped surface documents the footprint honestly, so INDETERMINATE rather than SATISFIED. Non-formality rationale: the obligation constrains communicative claims by implementers, which no Bend type or fixture can establish; the assessable residue (no such tag emitted on-chain pre-fire) follows from R013/R014/R042 once those exist.
+- Counterexample (unknown): No counterexample found: nothing in either repo advertises a stealth tag. The requirement is currently satisfied vacuously by absence, but with no user-facing surface the claim cannot be positively verified.
+- Recommended: Documentation review at delivery time: no stealth-tag offering; footprint description matches sections 6/14 (untagged pre-fire, marked post-fire).
+- Beads: bsv-j64p, bsv-j64p.198
 
 ## BRC-0218-R001 — PARTIALLY_SATISFIED / PARTIAL
 - BRC: 218 Chat-Native Command Grammar for the Metanet

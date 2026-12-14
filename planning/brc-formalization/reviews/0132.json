@@ -1,0 +1,2652 @@
+[
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R001",
+  "requirement": "Subtree data frames are sent to the GroupSubtreeDataAnnounce multicast group index 0xFFFB with compressed addresses FF05::B:FFFB (site), FF08::B:FFFB (org) and FF0E::B:FFFB (global).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Multicast Group",
+   "lines": [
+    37,
+    44
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_control.bend",
+    "symbol": "def control_index_pinned(+idx: U32) -> Bool:",
+    "lines": [
+     624,
+     625
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "0xFFFB (65531) is pinned among reserved control indices 65530-65534 in the sibling multicast_control module; no address construction, join or send exists in multicast_fragments.",
+    "limitations": "Index pinning only; IPv6 multicast addressing/scoping is host network duty. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World provides IPv6 multicast routing at chosen scope; (b) host trusted to join/send on the right group; (c) Bend pins the index constant only; (d) wrong-group delivery is undetectable in pure parsers; (e) adversarial sender on-group is indistinguishable at framing tier."
+  ],
+  "host_responsibilities": [
+   "Operators/hosts must select scope, join FF05/FF08/FF0E::B:FFFB as applicable, and send/receive subtree frames there."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: frames emitted to a per-shard group instead of 0xFFFB would be invisible to Bend (parsers are group-agnostic functions of bytes); delivery topology is entirely host-side. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The group index is correctly pinned as a reserved control index in pkgs, but address formation, scope selection and all multicast I/O are host duties with no Bend socket/code path. Partial: constant correct, delivery unimplemented in Bend by design.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: misdelivery is an operator/host misconfiguration, not a parser defect; subscribers would simply miss subtree data.",
+  "recommended_verification": [
+   "Host contract test (outside Bend): emitter joins configured scope and a listener on FF0x::B:FFFB receives a verify_mc132-valid frame."
+  ],
+  "related_brcs": [
+   124,
+   129
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R002",
+  "requirement": "Scope selection follows the GroupBeacon pattern defined in BRC-129; operators select one or more scopes via the -announce-scope flag on listening components.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Multicast Group",
+   "lines": [
+    46,
+    48
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "HashKey / SeqNum are width-checked; stamping, gap tracking, NACK",
+    "lines": [
+     50,
+     52
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header places stamping/gap/NACK/reassembly out of scope; no CLI flag, scope selector or listener exists in any audited surface (cli/ has no multicast_fragments reference).",
+    "limitations": "Operator flag is reference-implementation host surface; Bend purity excludes sockets/flags by design."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Reference listener components are Go-style daemons outside this repo; Bend supplies only byte-level parsers."
+  ],
+  "host_responsibilities": [
+   "Listening hosts must implement -announce-scope selection (site/org/global, possibly multiple) following the BRC-129 GroupBeacon pattern."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host hard-coding global scope would miss site-scoped emitters; Bend cannot detect scope choice because datagrams carry no scope field. Host-duty gap, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Nothing in Bend contradicts the scope-selection pattern and the pinned index (R001) supports it, but the operative flag/listener behaviour is entirely host-side and absent. Partial as a documented host contract.",
+  "confidence": "MEDIUM",
+  "risk": "Low: deployment-topology risk, detectable by ops monitoring rather than protocol checks.",
+  "recommended_verification": [
+   "Record -announce-scope duty in the host contract for multicast daemons; no Bend fixture can pin a CLI flag."
+  ],
+  "related_brcs": [
+   129
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R003",
+  "requirement": "Under SSM, ASM FF0x addresses substitute the FF3x prefix per BRC-129 (FF3E::B:FFFB for inter-domain SSM-only scope); frame format and NACK/fragmentation paths are unchanged, and receivers (S,G)-join using the emitting proxy senderIPv6 from the BRC-129 source set.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Multicast Group",
+   "lines": [
+    50,
+    55
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def parse_subtree_frame(+bs: +List<U32>) -> Result<&2, &2, McFragmentsError, SubtreeFrame>:",
+    "lines": [
+     965,
+     966
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Parsers are pure functions of datagram bytes with no address/source inputs, so ASM/SSM transport differences cannot affect Bend framing—consistent with 'format unchanged', but joins/source filtering are absent host duties.",
+    "limitations": "Source-set distribution (shard manifest) and (S,G) joins are host/network duties; nothing in Bend builds or checks IPv6 addresses."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World provides SSM routing and source-set distribution; (b) host trusted to join correct sources; (c) Bend validates bytes only; (d) source spoofing is a network/host-filter concern; (e) adversarial source on (S,G) passes framing identically."
+  ],
+  "host_responsibilities": [
+   "Hosts must map ASM scopes to SSM FF3x where used, distribute/consume the BRC-129 source set, and (S,G)-join on the emitting proxy senderIPv6."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an (S,G) join to a wrong source, or ASM joins under an SSM-only deployment, silently starves the listener; pure Bend parsers cannot observe transport mode. Host-duty gap, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The Bend-owned half (transport-independent byte format, unchanged under ASM/SSM by construction) holds; the SSM substitution, source set and join duties are host/network behaviours with no Bend representation. Partial host contract.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: silent data starvation under SSM misconfiguration.",
+  "recommended_verification": [
+   "Host integration test with SSM (S,G) join against a test emitter; document FF3x mapping in daemon host contract."
+  ],
+  "related_brcs": [
+   129
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R004",
+  "requirement": "The BRC-132 header is layout-identical to BRC-124 (92 bytes): Magic, HashKey and SeqNum sit at the same offsets for infrastructure readers, and the header is read using the same 44+48 two-step protocol as BRC-124/131.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Frame Header Format (92 bytes)",
+   "lines": [
+    57,
+    62
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def common_first3(c: Cursor.Cursor) -> Result<&2, &2, McFragmentsError, CommonFirst>:",
+    "lines": [
+     480,
+     481
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Sequential cursor reads land exactly on BRC-124 offsets: preamble 6B (magic+proto), ver/msgtype bytes, a32 at 8..39, HashKey 40..47, SeqNum 48..55, pad 56..87, PayloadLen 88..91 via the same common_first3/common_rest helpers BRC-131 uses.",
+    "limitations": "Bend reads in one sequential walk, not the reference 44+48 two-step socket protocol; offset equivalence is by construction/inspection, not by a two-step fixture. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Two-step reading is a host socket optimisation; byte offsets are the normative content."
+  ],
+  "host_responsibilities": [
+   "Infrastructure readers on the fabric must read Magic/HashKey/SeqNum at BRC-124 offsets; hosts performing the 44+48 two-step must hand Bend exactly one complete datagram."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: an infrastructure reader misaligned by the BRC-124 Reserved byte would read MsgType as reserved and SubtreeID as TxID—Bend's shared preamble/common helpers make that misalignment impossible inside Bend, but external Go readers are outside this audit. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Offset-identical layout is correctly implemented through shared helpers (the strongest structural evidence available), but the module is pkgs-only and the two-step read protocol itself is a host behaviour. Partial for reachability/protocol split.",
+  "confidence": "HIGH",
+  "risk": "Low: offset drift would break fabric-wide tooling, but layout is pinned by construction and fixtures (mc132 lanes use the 92-byte header).",
+  "recommended_verification": [
+   "Keep mc132 header lanes; add offset-specific lanes (HashKey/SeqNum bytes mutated) if infrastructure-reader compatibility is claimed."
+  ],
+  "related_brcs": [
+   124,
+   131
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R005",
+  "requirement": "Network Magic at offset 0 (4 bytes) is 0xE3E1F3E8 (BSV mainnet P2P magic).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Frame Header Format",
+   "lines": [
+    64,
+    66
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def preamble_go(rec: Cursor.CursorExact) -> Result<&2, &2, McFragmentsError, McPreamble>:",
+    "lines": [
+     429,
+     435
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "preamble_go checks the four magic bytes equal 227,225,243,232 (0xE3E1F3E8) else Fail{BadMagic{}} (preamble_magic 422-427), before version/msgtype are read.",
+    "limitations": "Pkgs-only reachability; silent-drop action is host-side (R033). Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/multicast-fragments/contract_fixtures.jsonl",
+    "symbol": "mc132-bad-magic",
+    "lines": [
+     38,
+     38
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Lane mc132-bad-magic (corrupt last magic byte) expects rejected:magic; valid lanes carry e3e1f3e8 prefix.",
+    "limitations": "Presence inspected only; not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Emitters must stamp the mainnet magic; testnet/regtest magics are out of scope for this BRC text."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a frame with correct magic but testnet protocol version would pass magic check and fail only if proto-ver were enforced (it is not, R006); magic itself is correctly gated. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Magic equality is exact, checked first, and fixture-pinned (present/unconfirmed); partial solely for pkgs-only reachability and host-side drop action.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Execute mc132-bad-magic lane in gate; retain record."
+  ],
+  "related_brcs": [
+   124
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R006",
+  "requirement": "Protocol Ver at offset 4 (2 bytes) is 0x02BF (703, BSV large-block baseline).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Frame Header Format",
+   "lines": [
+    67,
+    67
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def preamble_magic(mag_ok: Bool, +proto_ver: U32, rest: Cursor.Cursor) -> Result<&2, &2, McFragmentsError, McPreamble>:",
+    "lines": [
+     422,
+     427
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Protocol version is decoded BE (b4*256+b5, line 435) into McPreamble but every subtree/block caller discards it (e.g. McPreamble{_, rest} at 955); no equality check against 703 exists.",
+    "limitations": "Module header calls proto ver 'informational'; whether BRC-124-family receivers must reject other values is not stated in 132's error table, so this is a partial, not a violation. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Table 'Value/Notes' states 0x02BF descriptively; the error table (185-195) lists no proto-ver rejection row."
+  ],
+  "host_responsibilities": [
+   "Emitters must stamp 0x02BF; receivers needing strictness must add a proto-ver gate (absent)."
+  ],
+  "counterexample": {
+   "description": "Static: a frame with ProtoVer bytes 0x0000 (or any value != 0x02BF) is accepted by parse_subtree_frame/mc132_subtree_data_decision because McPreamble{_, rest} discards the field at line 955; inspection proves the accepting path.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Width/BE decoding is correct and all fixtures use 02bf, but the stated value 703 is never enforced. Partial (not violated): 132's own error table omits a proto-ver row, so rejection strictness is genuinely ambiguous; the static counterexample records the laxity for a future profile decision.",
+  "confidence": "HIGH",
+  "risk": "Low: proto-ver is informational in the BRC-124 family; accepting other values risks only cross-version confusion.",
+  "recommended_verification": [
+   "Decide and pin: either enforce 0x02BF with a bad-proto-ver lane, or document informational tolerance in the module header (current de facto)."
+  ],
+  "related_brcs": [
+   124
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R007",
+  "requirement": "Frame Version at offset 6 (1 byte) is 0x05, identifying a BRC-132 subtree data frame.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Frame Header Format",
+   "lines": [
+    68,
+    68
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def subtree_ver_after(r: Result<&2, &2, McFragmentsError, McByte>) -> Result<&2, &2, McFragmentsError, SubtreeFrame>:",
+    "lines": [
+     936,
+     944
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "subtree_ver_after requires the version byte == 5 (U32.is_eq(value,5) line 943) else Fail{BadFrameVersion{}} before MsgType is read.",
+    "limitations": "Pkgs-only reachability. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Emitters must stamp FrameVer 0x05; dispatchers must route byte-6==0x05 datagrams to the 132 parser (R032)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a 0x04 block frame fed to parse_subtree_frame fails BadFrameVersion as required; no lane pins cross-version fed-to-wrong-parser explicitly for 132, but inspection of subtree_ver_go (929-934) proves rejection. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Version equality is exact and gated before payload interpretation; partial only for pkgs-only reachability and host dispatch duties.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Add cross-version lane (0x04 frame to mc132 decision -> rejected:frame-version) and execute mc132 lanes."
+  ],
+  "related_brcs": [
+   124,
+   131
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R008",
+  "requirement": "MsgType at byte 7 (offset 7) carries subtree message type—0x01 SubtreeMsgHashesOnly (32-byte nodes) or 0x02 SubtreeMsgFullNodes (48-byte nodes)—rather than BRC-124's Reserved=0x00.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "MsgType Values",
+   "lines": [
+    88,
+    93
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def subtree_msgtype_ok(+v: U32) -> Bool:",
+    "lines": [
+     850,
+     851
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "subtree_msgtype_ok accepts exactly {1,2}; subtree_msgtype reads byte 7 after the version byte (916-924), preserving the BRC-124-distinguishing semantics (a Reserved=0 byte now rejects as BadMsgType).",
+    "limitations": "Pkgs-only; closed laws pin 1/2 accept and 3 reject individually (LAWS.bend:9034-9041), no quantified domain proof. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Emitters must set byte 7 to 0x01/0x02; infrastructure must not treat byte 7 as Reserved=0 for V5 frames."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a BRC-124-style frame with Reserved 0x00 at byte 7 and FrameVer accidentally 0x05 would be rejected BadMsgType—correct per spec; inspection confirms no 0-acceptance in subtree_msgtype_ok. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Domain {1,2} at the correct offset is exact and closed-law pinned; partial for pkgs-only reachability (consistent with R005/R007 calibration).",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Execute mc132-bad-msgtype lane (line 36) and the three subtree_msgtype laws via proof groups; retain record."
+  ],
+  "related_brcs": [
+   124
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R009",
+  "requirement": "SubtreeID at offset 8 (32 bytes) is the SHA-256 Merkle root of the subtree and serves as its content identifier / flow scope.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Frame Header Format",
+   "lines": [
+    70,
+    70
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "type SubtreeFrame is Data:",
+    "lines": [
+     126,
+     127
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "SubtreeFrame carries subtree_id (the 32 bytes at offset 8, opaque at framing tier) alongside msg_type and payload; verify_mc132_subtree_frame binds it to the recomputed Merkle root (mc132_verify_frame 2214-2219).",
+    "limitations": "Framing/decision tiers accept arbitrary SubtreeID bytes (all mc132 fixtures use 0x11x32); binding exists only in the opt-in verified entry. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Merkle-root binding semantics (odd-node handling) follow the shared Tree implementation; see R029 ambiguity note."
+  ],
+  "host_responsibilities": [
+   "Producers must set SubtreeID to the subtree Merkle root; consumers needing authenticity must run the verified entry (R029/R030), not the decision tier."
+  ],
+  "counterexample": {
+   "description": "Static: mc132_subtree_data_decision accepts the fixture frames whose SubtreeID is 32 bytes of 0x11 (contract_fixtures.jsonl:31-40), proving the decision tier does not establish Merkle-root identity; only verify_mc132_subtree_frame does. Tier separation must be honoured by hosts.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Carriage at the right offset/width is exact, and an opt-in verifier binds ID to recomputed root. Partial because the default decision path treats SubtreeID as opaque and the module is pkgs-only.",
+  "confidence": "HIGH",
+  "risk": "Medium: hosts consuming decision-tier 'accepted' as identity-verified would admit forged subtree IDs.",
+  "recommended_verification": [
+   "Document tier separation at mc132_subtree_data_decision; add lane: decision accepts, verified entry rejects same forged-ID frame."
+  ],
+  "related_brcs": [
+   119,
+   124
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R010",
+  "requirement": "HashKey at offset 40 (8 bytes) is XXH64(senderIPv6 concatenated with 0xFFFB concatenated with SubtreeID), stamped by the proxy, giving each (sender, subtree) flow an independent sequence stream.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Frame Header Format",
+   "lines": [
+    71,
+    71
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def common_first3_hk(r: Result<&2, &2, McFragmentsError, McU64>, +a32: +List<U32>) -> Result<&2, &2, McFragmentsError, CommonFirst>:",
+    "lines": [
+     462,
+     469
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "HashKey is width-read as BE u64 at offset 40, then discarded: SubtreeFrame (126-127) has no hashkey field and subtree_after_b32 pattern-binds CommonRest{+a32, _, _, +b32, rest1} (894), ignoring the value.",
+    "limitations": "No XXH64 implementation exists in pkgs (search: XXH64 only in comments/planning); stamping/derivation is an ingress-proxy host duty. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World provides senderIPv6, group index 0xFFFB and SubtreeID at the proxy; (b) proxy trusted to compute XXH64 and stamp in place; (c) Bend validates BE width only (0 accepted, never an error per module header line 65); (d) truncated HashKey fails closed as TruncatedHeader; (e) adversarial proxy can stamp arbitrary HashKeys undetectably; (f) discoverability via module header only."
+  ],
+  "host_responsibilities": [
+   "Ingress proxy must compute XXH64(senderIPv6 || 0xFFFB-be || SubtreeID) and stamp bytes 40-47 in place before forwarding."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: two flows differing only in SubtreeID must (intentionally) differ in HashKey only via the hash; Bend accepts any 8 bytes, so a constant/wrong stamp passes framing and destroys flow separation undetectably at this layer. Host-duty gap, not a codec contradiction; not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Width/BE carriage at the correct offset is handled (value then discarded by design), but the defining XXH64 derivation and independent-stream semantics are absent host duties. Partial: framing tier correct, derivation unimplemented in Bend.",
+  "confidence": "HIGH",
+  "risk": "Medium: mis-stamped HashKeys merge/split flows, causing false gaps or missed NACKs downstream—undetectable in Bend.",
+  "recommended_verification": [
+   "Host proxy contract with XXH64 test vectors (sender||FFFB||SubtreeID); optionally carry hashkey in SubtreeFrame so hosts can key caches without re-parsing."
+  ],
+  "related_brcs": [
+   124,
+   126,
+   129
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R011",
+  "requirement": "SeqNum at offset 48 (8 bytes) is a monotonic counter per (sender, SubtreeID), stamped by the proxy.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Frame Header Format",
+   "lines": [
+    72,
+    72
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def common_first3_sn(r: Result<&2, &2, McFragmentsError, McU64>, +a32: +List<U32>, +hashkey: U64.U64) -> Result<&2, &2, McFragmentsError, CommonFirst>:",
+    "lines": [
+     453,
+     460
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "SeqNum is width-read BE u64 at offset 48 into CommonFirst, then discarded twice (CommonRest binding '_' at 894; SubtreeFrame has no seqnum field). Monotonicity cannot be checked because the value never leaves the parser.",
+    "limitations": "Gap tracking/NACK are explicitly out of scope (header lines 50-52); stamping is proxy duty. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Monotonicity is a per-flow host invariant across frames; a stateless pure parser cannot enforce it without carried values and flow state."
+  ],
+  "host_responsibilities": [
+   "Proxy must stamp a per-(senderIPv6,SubtreeID) monotonic SeqNum; listeners must track gaps per flow (R027)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: duplicate/regressing SeqNums within one flow pass Bend framing silently because seqnum is discarded (894); only a stateful host listener can detect the violation. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "BE width/offset handling is correct; monotonic-per-flow semantics are absent (value discarded, no state). Partial: codec tier satisfied, sequencing host-owned—same calibration as HashKey (R010) and BRC-124/130 family audits.",
+  "confidence": "HIGH",
+  "risk": "Medium: undetected sequence regressions/duplicates defeat loss detection if hosts skip gap tracking.",
+  "recommended_verification": [
+   "Carry seqnum (and hashkey) in SubtreeFrame for host gap trackers, or document mandatory re-parse; add duplicate-seq listener fixture at host level."
+  ],
+  "related_brcs": [
+   124,
+   126
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R012",
+  "requirement": "LayoutPad32 at offset 56 (32 bytes) is all zeros, retained so HeaderSize=92 remains uniform across V2/V4/V5; the field is always zero because SubtreeID already serves as content identifier.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Frame Header Format",
+   "lines": [
+    73,
+    73
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def subtree_layoutpad_gate(ok: Bool, +a32: +List<U32>, rest: Cursor.Cursor, +msg_type: U32) -> Result<&2, &2, McFragmentsError, SubtreeFrame>:",
+    "lines": [
+     881,
+     895
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "bytes_all_zero(b32) gates PayloadLen reading; any nonzero pad byte yields Fail{BadReserved{}} (rejected:reserved) before payload slice.",
+    "limitations": "Emission of zero padding is host duty (no serializer); closed laws pin bytes_all_zero on [0,0,0]/[1,0,0] only (LAWS.bend:9043-9047). Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/multicast-fragments/contract_fixtures.jsonl",
+    "symbol": "mc132-layoutpad-nonzero",
+    "lines": [
+     37,
+     37
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Lane sets a nonzero LayoutPad32 byte and expects rejected:reserved.",
+    "limitations": "Presence only; not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Rejection (vs ignore-garbage) follows 'always zero' field definition; error table has no dedicated pad row, Bend maps to BadReserved."
+  ],
+  "host_responsibilities": [
+   "Emitters must zero LayoutPad32; receivers must use the Bend parser (or equivalent) to enforce it."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a single nonzero pad byte must reject rejected:reserved; inspected bytes_all_zero gate (881-895) and lane 37 agree. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "All-zero enforcement over exactly 32 bytes at offset 56 is exact and lane-backed (present); partial for pkgs-only reachability and host-side emission duty.",
+  "confidence": "HIGH",
+  "risk": "Low (strictness could reject a peer frame with garbage padding that a lenient receiver would accept; spec definition supports Bend).",
+  "recommended_verification": [
+   "Execute mc132-layoutpad-nonzero lane; optionally clarify in BRC error table whether nonzero pad must reject or ignore."
+  ],
+  "related_brcs": [
+   124
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R013",
+  "requirement": "PayloadLen at offset 88 (4 bytes, uint32 BE) is the payload size in bytes, and the payload follows the 92-byte header at offset 92.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Frame Header Format",
+   "lines": [
+    74,
+    75
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def subtree_paylen_go(r: Result<&2, &2, McFragmentsError, McU32>, +a32: +List<U32>, +msg_type: U32) -> Result<&2, &2, McFragmentsError, SubtreeFrame>:",
+    "lines": [
+     869,
+     879
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "PayloadLen read BE32 (read_u32_be 357-358), gated positive (u32_gate_positive; 0 -> BadPayloadLen), then read_payload slices exactly that many bytes under a 128MiB cursor cap (read_payload_exact 303-304); short buffer fails TruncatedPayload.",
+    "limitations": "Positivity and 128MiB cap are derived local rules (valid 132 payloads are >=32 bytes, so positivity rejects nothing valid). Bytes after the declared payload in the buffer are discarded at framing tier (McBytes32{+payload,_} 859); exactness is completed by the decision tier's payload walk (R015-R017). Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "UDP/multicast datagram boundaries are known to the host socket layer, so exact-length enforcement is available to Bend."
+  ],
+  "host_responsibilities": [
+   "Host socket layer must deliver exactly one datagram per parser invocation; emitters must set PayloadLen to the true payload length."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: trailing bytes after the declared payload are tolerated by parse_subtree_frame alone (rest discarded at 859) but rejected by mc132_subtree_data_decision's exact payload walk; hosts calling only the framing parser would accept surplus. Tier hazard, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "BE decode, positivity and exact slicing are correct; trailing-byte tolerance at framing tier and pkgs-only reachability keep this partial. Zero-length rejection is Bend-stricter but unreachable for valid subtree payloads (24-byte prefix + conflict count minimum).",
+  "confidence": "HIGH",
+  "risk": "Low-medium: stream/datagram desync depends on host framing, not the pure parser.",
+  "recommended_verification": [
+   "Add framing-tier trailing-byte lane pinning chosen behaviour, or make parse_subtree_frame demand exact datagram end."
+  ],
+  "related_brcs": [
+   124
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R014",
+  "requirement": "Any MsgType value other than 0x01/0x02 causes the frame to be rejected with ErrBadSubtreeMsg (error table: drop with ErrBadSubtreeMsg).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "MsgType Values",
+   "lines": [
+    95,
+    95
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def subtree_msgtype_go(ok: Bool, +msg_type: U32, rest: Cursor.Cursor) -> Result<&2, &2, McFragmentsError, SubtreeFrame>:",
+    "lines": [
+     909,
+     914
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Unknown MsgType yields Fail{BadMsgType{}}, tagged rejected:msg-type by mc_fragments_error_tag (138-139); the Go name ErrBadSubtreeMsg maps to this typed Bend error.",
+    "limitations": "Error-name mapping is by convention (no Go ErrBadSubtreeMsg in Bend); drop action is host-side. Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/multicast-fragments/contract_fixtures.jsonl",
+    "symbol": "mc132-bad-msgtype",
+    "lines": [
+     36,
+     36
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "MsgType 0x03 frame expects rejected:msg-type.",
+    "limitations": "Presence only; not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Bend typed error BadMsgType is the local analogue of ErrBadSubtreeMsg; tag string is the fixture-facing surface."
+  ],
+  "host_responsibilities": [
+   "Hosts must drop BadMsgType frames (and may log/count ErrBadSubtreeMsg); no Bend code emits the Go error name."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: MsgType 0x03 must reject rejected:msg-type; inspected gate (850-851, 909-914) and lane 36 agree. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Rejection is exact at parser level and fixture-backed (present); partial for pkgs-only reachability and host-side drop/logging.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Execute mc132-bad-msgtype lane."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R015",
+  "requirement": "Both MsgType payloads share a 24-byte common prefix: TotalFees (uint64 BE), TotalSizeBytes (uint64 BE), NodeCount (uint64 BE), followed by N node entries and a conflict set.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Payload Format / Common Prefix (24 bytes)",
+   "lines": [
+    99,
+    108
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def parse_subtree_payload(+payload: +List<U32>, +node_size: Nat) -> Result<&2, &2, McFragmentsError, Bool>:",
+    "lines": [
+     1326,
+     1327
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Decision-tier walk: bytes_ok gate, skip TotalFees 8B, skip TotalSizeBytes 8B, read NodeCount BE u64 with high-word-zero + <2097152 derived cap (1276-1299), then node span. Verified tier additionally reads TotalFees/TotalSizeBytes values (2186-2198).",
+    "limitations": "Decision tier discards fee/size magnitudes without cross-check (by design; verified tier checks FullNodes sums, R017/R029). Cap 2^21 is derived, above spec's 1M-node discussion. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Aggregate semantics (fee/size sums) are checkable only for FullNodes; HashesOnly carries them as unverifiable metadata."
+  ],
+  "host_responsibilities": [
+   "Emitters must fill totals honestly; consumers needing totals integrity must use verify_mc132_subtree_frame (FullNodes)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a HashesOnly frame with wildly wrong TotalFees passes decision tier (values skipped at 1301-1315); spec mandates no verification for HashesOnly, so this is a labelled tier limitation, not a proven violation. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "24-byte BE prefix walking and NodeCount gating are exact at decision tier; fee/size value semantics are tier-split (checked only in verified FullNodes path). Partial for tier split + pkgs-only reachability.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: consumers of decision-tier accepted frames must not trust unverified totals.",
+  "recommended_verification": [
+   "Document that decision-tier acceptance carries no totals guarantee; keep mc132-nodecount-inconsistent lane (line 40) in gate."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R016",
+  "requirement": "MsgType 0x01 HashesOnly payload layout: 24-byte prefix, then 32xN TxHashes, then ConflictCount (uint64 BE), then 32xM ConflictHashes, ending exactly at payload end.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "MsgType 0x01 — HashesOnly",
+   "lines": [
+    110,
+    116
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def parse_subtree_payload(+payload: +List<U32>, +node_size: Nat) -> Result<&2, &2, McFragmentsError, Bool>:",
+    "lines": [
+     1326,
+     1327
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "mc132_payload_pick selects node_size 32 for MsgType 1 (1396-1404); walk consumes exactly NodeCount*32 node bytes (cap-checked), then ConflictCount BE u64 (cap <2097152, 1246-1262), then ConflictCount*32 bytes, then demands empty rest (parse_subtree_end 1215-1220, conflicts 1227-1237).",
+    "limitations": "Per-hash content is opaque at decision tier (width only via span); Merkle binding is verified-tier only (R009/R029). Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/multicast-fragments/contract_fixtures.jsonl",
+    "symbol": "mc132-valid-conflict-hashonly",
+    "lines": [
+     31,
+     34
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Lanes: valid HashesOnly (31), valid with one conflict (33), trailing junk past conflicts rejected:conflict-count (34).",
+    "limitations": "Presence only; not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Conflict hashes are carried opaque; their semantics (which conflicts, deduplication) belong to subtree producers/consumers, not framing."
+  ],
+  "host_responsibilities": [
+   "Emitters must lay out nodes/conflicts exactly; consumers must not interpret conflict hashes beyond carriage at this tier."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: NodeCount claiming 3 nodes with bytes for 2 must reject rejected:payload-length (walk span shortfall); lane mc132-nodecount-inconsistent (line 40) pins exactly this. Inspected code agrees. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Exact-span HashesOnly layout including conflict section and end-of-payload exactness is implemented and lane-backed (present); partial for pkgs-only reachability and decision-tier opacity of hash contents.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: span-exactness is the desync-critical property and it holds; content authenticity is R029's separate duty.",
+  "recommended_verification": [
+   "Execute lines 31-40 mc132 lanes in gate."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R017",
+  "requirement": "MsgType 0x02 FullNodes payload layout: 24-byte prefix, then N nodes of TxHash(32B) Fee(8B BE) Size(8B BE), then ConflictCount (uint64 BE) and 32xM ConflictHashes, ending exactly at payload end.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "MsgType 0x02 — FullNodes",
+   "lines": [
+    120,
+    126
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def parse_one_full_node(+bs: +List<U32>) -> Result<&2, &2, McFragmentsError, FullNodeItem>:",
+    "lines": [
+     2031,
+     2032
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Decision tier spans 48*N bytes via node_size=48 (1392); verified tier parses each node as hash32+fee BE u64+size BE u64 (2017-2032), accumulates checked U64 fee/size sums (2055-2056, overflow -> TotalsMismatch), and gates sums equal TotalFees/TotalSizeBytes (2139-2140) before conflicts.",
+    "limitations": "Per-node fee/size semantics (nonnegativity beyond U64, size plausibility) are not otherwise constrained; sums check exists only in verify_mc132_subtree_frame. Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/multicast-fragments/verified_fragments.mjs",
+    "symbol": "mc-frag-132-fullnodes-valid",
+    "lines": [
+     160,
+     163
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Verified-tier lanes: fullnodes-valid returns recomputed root; fullnodes-totals-mismatch expects TotalsMismatch; hashes merkle-valid/mismatch pair alongside.",
+    "limitations": "Presence only; not executed this audit. Generator/fixtures are conformance-only consumers, not production surfaces."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Fee/size totals are sums of per-node BE u64 fields; overflow is a totals failure, not wraparound."
+  ],
+  "host_responsibilities": [
+   "Emitters must populate per-node fee/size and totals consistently; consumers needing totals integrity must call the verified entry."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: FullNodes with totals not equal to per-node sums must fail TotalsMismatch in verified tier (2139-2140) while decision tier accepts (span-only); inspected code and verified lane 163 agree on the tier split. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "48-byte node layout, BE fee/size parsing, checked summation and exact conflict tail are implemented (verified tier) with span-exact decision tier beneath; partial for pkgs-only reachability and tier-split guarantees.",
+  "confidence": "HIGH",
+  "risk": "Medium-low: totals forgery passes decision tier by design; hosts must choose the verified tier where totals matter.",
+  "recommended_verification": [
+   "Execute verified_fragments mc132 lanes; document tier guarantees on mc132_subtree_data_decision vs verify_mc132_subtree_frame."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R018",
+  "requirement": "Maximum subtree payload sizes are approximately 32 MB (HashesOnly, 1M nodes, 0 conflicts: 24+32x1048576+8) and approximately 48 MB (FullNodes, 1M nodes, 0 conflicts: 24+48x1048576+8).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "MsgType 0x01/0x02 size notes",
+   "lines": [
+    118,
+    128
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def parse_subtree_nodecount_cap(ok: Bool, +value: U64.U64, +r3: +List<U32>, +node_size: Nat) -> Result<&2, &2, McFragmentsError, Bool>:",
+    "lines": [
+     1276,
+     1281
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Arithmetic in spec checks out (33,554,464B and 50,331,672B approx); Bend imposes derived NodeCount/ConflictCount caps <2097152 (above the 1M examples) and a 128MiB payload cursor cap, so spec-maximum frames are admissible and larger ones resource-reject.",
+    "limitations": "No fixture exercises MB-scale frames (infeasible in conformance); size claims are arithmetic, verified by inspection. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "'Maximum' in text means at the assumed 1M-node subtree bound, not a protocol hard cap; Bend's 2^21 derived cap is a local DoS bound."
+  ],
+  "host_responsibilities": [
+   "Operators sizing buffers/MTU/fragmentation should plan for 32-48MB payloads at 1M nodes (R019/R024)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a legitimate 3M-node subtree (if ever produced) would exceed Bend's derived 2^21 cap and reject ResourceLimitExceeded despite satisfying the wire format; no fixture or spec bound forbids it. Derived-limit divergence, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Spec size arithmetic is consistent and Bend admits spec-scale frames; partial because caps are derived local limits (stricter than the text for >2M nodes/conflicts) and MB-scale behaviour is unfixtured.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: oversized-but-valid subtrees would be rejected at Bend boundary until caps are raised/profiled.",
+  "recommended_verification": [
+   "Document derived caps as local policy in host contract; consider a generated large-frame streaming test outside conformance."
+  ],
+  "related_brcs": [
+   130
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R019",
+  "requirement": "The proxy fragments each BRC-132 frame using BRC-130 with OrigFrameVer=0x05 in each fragment header (byte 100).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Fragmentation",
+   "lines": [
+    132,
+    135
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def orig_frame_ver_ok(+v: U32) -> Bool:",
+    "lines": [
+     508,
+     509
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Fragment parser admits OrigFrameVer in {0,2,4,5,9} (5 = BRC-132) and gates it at the fragment-header read (frag_orig_frame_ver_gate 584-598); closed law pins orig_frame_ver_ok(5)=True (LAWS.bend:9010-9011). No fragment emitter exists—proxy fragmentation is host duty.",
+    "limitations": "Parser-side only; byte-100 offset correctness follows the BRC-130 header walk by construction. Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/multicast-fragments/contract_fixtures.jsonl",
+    "symbol": "mc130-orig-0x05",
+    "lines": [
+     6,
+     6
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Lane mc130-orig-0x05 accepts a fragment with OrigFrameVer 5; mc130-bad-orig-frame-ver (line 8) rejects 6.",
+    "limitations": "Presence only; not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Fragmentation itself is BRC-130 proxy behaviour; Bend parses fragments and reassembles pure lists (R021/R022)."
+  ],
+  "host_responsibilities": [
+   "Proxy must fragment 32-48MB-capable payloads per BRC-130 stamping OrigFrameVer=0x05."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a proxy stamping OrigFrameVer=0x02 for a subtree payload would mislead reassembly hash policy (R022); Bend parser accepts 2 as a valid BRC-124 origin, so mis-stamping is undetectable at fragment tier. Host-duty gap, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Receive-side domain {..,5,..} is exact and lane-backed (present); send-side fragmentation is absent host machinery. Partial.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: wrong OrigFrameVer corrupts reassembly-slot policy (hash check) downstream.",
+  "recommended_verification": [
+   "Proxy contract test: fragmented V5 frame reassembles via reassemble_mc130_fragments and carries OrigFrameVer 5 on every fragment."
+  ],
+  "related_brcs": [
+   130
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R020",
+  "requirement": "MsgType is preserved in fragment header byte 7 (same pattern as BRC-131 fragmentBlock).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Fragmentation",
+   "lines": [
+    136,
+    137
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def frag_matches_meta(+f: FragmentFull, +msg_type: U32, +cid: +List<U32>, +orig_ver: U32, +orig_len: U32, +total: U32) -> Bool:",
+    "lines": [
+     1605,
+     1611
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "FragmentFull carries msg_type from byte 7 (frag_msgtype_ok domain {0,1,2} at 511-512); reassembly meta-consistency requires every fragment's msg_type equal the first fragment's (frag_matches_meta + frags_meta_ok 1613-1619), so preservation is enforced across a fragment set.",
+    "limitations": "BRC-130 carried-through domain includes 0 (transaction) which is not a valid 132 MsgType; V5 reassembly slots must additionally gate mt in {1,2} at the 132 layer (host/reassembled-frame parse does). Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Preservation is a proxy emission duty; Bend enforces consistency, not emission."
+  ],
+  "host_responsibilities": [
+   "Proxy must copy the original MsgType into every fragment's byte 7; reassembly hosts must reject mixed-MsgType sets (Bend meta gate does)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: fragments of one subtree disagreeing on MsgType (1 vs 2) fail frags_meta_ok InconsistentFragment—correct; a uniformly wrong MsgType (0) would pass BRC-130 reassembly and fail only at 132 decode. Tier boundary noted, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Carriage and cross-fragment consistency of the MsgType byte are implemented in the pure reassembly tier; emission is host-side and pkgs-only. Partial.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Add reassembly lane: mixed-MsgType fragment set -> InconsistentFragment; uniformly-0 set -> 132 decode reject."
+  ],
+  "related_brcs": [
+   130,
+   131
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R021",
+  "requirement": "Fragment reassembly is keyed by SubtreeID (bytes 8-39), matching the TxID slot used by BRC-124 fragments.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Fragmentation",
+   "lines": [
+    138,
+    139
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def frags_meta_ok(+fs: +List<FragmentFull>, +msg_type: U32, +cid: +List<U32>, +orig_ver: U32, +orig_len: U32, +total: U32) -> Bool:",
+    "lines": [
+     1613,
+     1619
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "All fragments in a set must share cid (the 32-byte slot carrying SubtreeID for V5), msg_type, orig_ver, orig_len and frag_total; collect_frags_go then assembles payloads by FragIndex with duplicate detection (1626-1669).",
+    "limitations": "Pure list reassembly only: no slots, TTL, eviction or interleaved-flow demultiplexing (module header 55-58); hosts must key concurrent reassemblies by SubtreeID themselves. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Keying by SubtreeID is safe because distinct subtrees have distinct roots (collision = same content)."
+  ],
+  "host_responsibilities": [
+   "Reassembly hosts must demultiplex concurrent fragment sets by SubtreeID and enforce slot/TTL policy."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: two interleaved subtrees fed as one list to reassemble_mc130_fragments fail meta-consistency (mixed cid) rather than silently cross-joining—correct fail-closed, but host demux is required to make progress. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Content-ID keying consistency and index-ordered collection with duplicate detection are implemented purely; stateful slot management is host-side. Partial host contract.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: interleaved flows without host demux stall reassembly (availability, not integrity).",
+  "recommended_verification": [
+   "Host demux fixture: interleaved V5 fragments for two SubtreeIDs reassemble independently."
+  ],
+  "related_brcs": [
+   130
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R022",
+  "requirement": "SHA256d hash verification does NOT apply to V5 reassembly (SubtreeID is a Merkle root, not a payload double-hash); the verifyHash flag must be false for V5 reassembly slots.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Fragmentation",
+   "lines": [
+    140,
+    142
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def reassemble_hash_needed(+orig_ver: U32) -> Bool:",
+    "lines": [
+     1671,
+     1672
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Hash check is needed only for orig_ver in {0,2,9}; V5 (and V4) skip HashMismatch gating entirely in reassemble_hash_check (1681-1686), exactly the verifyHash=false semantics.",
+    "limitations": "Pure-function semantics; host slot flags named verifyHash do not exist in Bend. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Skipping payload-hash check for V5 is safe only because Merkle verification (R029, optional) or downstream checks bind content to SubtreeID."
+  ],
+  "host_responsibilities": [
+   "Hosts must not enable payload SHA256d==SubtreeID checks for V5 slots; use Merkle recomputation where authenticity is required."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: applying BRC-124 TxID-hash verification to a V5 slot would reject every legitimate subtree (root != hash(payload)); inspected reassemble_hash_needed excludes 5, so Bend cannot make that error. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The MUST_NOT is correctly implemented in the reassembly hash policy (V5 excluded); partial only for pkgs-only reachability and host slot-flag correspondence.",
+  "confidence": "HIGH",
+  "risk": "Low in Bend; medium for external reassemblers that reuse BRC-124 slots naively (spec calls this out explicitly).",
+  "recommended_verification": [
+   "Add V5 reassembly lane proving a payload whose SHA256d != SubtreeID still reassembles (Merkle checked separately)."
+  ],
+  "related_brcs": [
+   124,
+   130
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R023",
+  "requirement": "Optional post-reassembly Merkle-root verification is available for reassembled BRC-132 objects.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Fragmentation",
+   "lines": [
+    143,
+    144
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def verify_mc132_subtree_frame(+bs: +List<U32>) -> Result<&2, &2, McFragmentsError, +List<U32>>:",
+    "lines": [
+     2221,
+     2222
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Optional verification exists as a separate opt-in entrypoint: parse frame, extract nodes, recompute root, compare to SubtreeID, check FullNodes totals and conflict exactness (2214-2222). Reassembly itself (1729-1732) returns bytes without invoking it.",
+    "limitations": "Composition reassembly->verify is host wiring (reassembled bytes must be re-framed or payload-verified); no single Bend entrypoint chains both for V5. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "MAY: availability, not mandatory execution, is the obligation (see R029-R031 for semantics/default)."
+  ],
+  "host_responsibilities": [
+   "Hosts offering post-reassembly verification must chain reassemble output into verify_mc132_subtree_frame (or payload-equivalent) themselves."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: insight only—reassemble_mc130_fragments returns Done{bytes} for a Merkle-invalid V5 payload without verifying, so 'available' must not be read as 'applied'; no shipped caller chains them. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The MAY capability genuinely exists (opt-in verified entrypoint with root+totals checks) but is unchained from reassembly and pkgs-only. Partial: available as a library of parts, not as a post-reassembly pipeline.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: forged reassembled payloads pass if hosts stop at reassembly.",
+  "recommended_verification": [
+   "Add composed lane: fragments -> reassemble -> verify_mc132 (valid and Merkle-mismatch variants)."
+  ],
+  "related_brcs": [
+   130
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R024",
+  "requirement": "At MTU 9000 (fragDataSize 8848 bytes) a ~32MB HashesOnly subtree needs ~3793 fragments and ~48MB FullNodes ~5689 fragments, both within the uint16 FragTotal limit of 65535.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Fragmentation",
+   "lines": [
+    146,
+    153
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def frag_total_go(r: Result<&2, &2, McFragmentsError, McU16>, +orig_payload_len: U32, +payload_len: U32, +frag_index: U32) -> Result<&2, &2, McFragmentsError, Fragment>:",
+    "lines": [
+     617,
+     624
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Arithmetic checks: ceil(33554464/8848)=3793, ceil(50331672/8848)=5689, both <65535. Bend reads FragTotal/FragIndex as BE u16, gates total>0 and index<total (610-624); a frame cannot encode >65535 fragments by construction.",
+    "limitations": "Informational sizing claim; no MB-scale fragmentation exercised. Length-cap 128MiB payload and 2^21 node caps (R018) bound practical sets below spec examples in Bend. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "MTU/fragDataSize are deployment parameters of the proxy (BRC-130), not Bend constants."
+  ],
+  "host_responsibilities": [
+   "Proxies must keep fragment counts within uint16 FragTotal (trivially satisfied at spec scale); operators size reassembly windows accordingly."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: at small MTU (e.g. 1500) fragment counts grow ~6x yet remain far below 65535 for spec-scale payloads; no Bend check can overflow u16 by construction. Arithmetic inspected, not executed at scale.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The sizing claim is arithmetically correct and the u16 encoding/gates in Bend cannot violate it; partial because it is an informational/proxy-sizing statement with no Bend emitter or large-scale fixture.",
+  "confidence": "HIGH",
+  "risk": "Low: exhaustion would require >65535 fragments (multi-GB payloads), already excluded by Bend caps.",
+  "recommended_verification": [
+   "None required in Bend; host sizing review suffices. Optionally assert frag-count arithmetic in proxy contract tests."
+  ],
+  "related_brcs": [
+   130
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R025",
+  "requirement": "The proxy stamps HashKey and SeqNum in place before forwarding; each (senderIPv6, SubtreeID) pair owns an independent monotonic sequence stream.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Sequence Tracking and Retransmission",
+   "lines": [
+    160,
+    161
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "HashKey / SeqNum are width-checked; stamping, gap tracking, NACK",
+    "lines": [
+     50,
+     52
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Module explicitly places stamping out of scope; parser width-checks then discards both fields (R010/R011), so independent-stream semantics have no Bend representation.",
+    "limitations": "Proxy stamping is ingress host duty by spec design; documented here as contract, not Bend code."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World provides sender identity and SubtreeID at proxy; (b) proxy trusted to stamp honestly per flow; (c) Bend validates widths only; (d) unstamped (0) frames are detectable only by value (R036); (e) adversarial proxy can merge streams undetectably."
+  ],
+  "host_responsibilities": [
+   "Ingress proxy must stamp HashKey=XXH64(...) and a per-(senderIPv6,SubtreeID) monotonic SeqNum in place on every forwarded V5 frame."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a proxy using one global SeqNum counter for all subtrees would create false cross-subtree gaps; Bend discards seqnum so the violation is invisible at this layer. Host-duty gap, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Codec tier (widths/offsets) is correct and the stamping duty is explicitly documented as out-of-scope in the module header; the operative proxy behaviour is a host contract with no Bend implementation. Partial.",
+  "confidence": "HIGH",
+  "risk": "Medium: false/missed gaps undermine NACK reliability if proxies mis-stamp.",
+  "recommended_verification": [
+   "Proxy contract tests: two subtrees from one sender advance independent SeqNum streams; HashKey differs per SubtreeID."
+  ],
+  "related_brcs": [
+   124,
+   126
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R026",
+  "requirement": "If SeqNum is already non-zero on arrival, the frame is forwarded verbatim (pre-stamped path).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Sequence Tracking and Retransmission",
+   "lines": [
+    162,
+    163
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "type SubtreeFrame is Data:",
+    "lines": [
+     126,
+     127
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No forwarding, proxy or verbatim-passthrough code exists; SubtreeFrame does not even carry seqnum, so Bend cannot implement the pre-stamped branch.",
+    "limitations": "Forwarding is socket/proxy behaviour outside pure Bend by design; assessed as host contract."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Verbatim forwarding includes not re-stamping HashKey/SeqNum and not altering payload."
+  ],
+  "host_responsibilities": [
+   "Proxies must forward SeqNum!=0 frames byte-verbatim; only SeqNum==0 frames may be stamped (and unstamped frames reaching listeners are discarded per R036)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a proxy re-stamping an already-stamped frame would fork sequence streams; Bend has no forwarding path to contradict or enforce. Host contract only, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No Bend forwarding path exists and the parser discards the deciding field (SeqNum), so compliance with the verbatim pre-stamped rule cannot be assessed in Bend. Indeterminate host contract; nothing shipped mis-forwards.",
+  "confidence": "LOW",
+  "risk": "Low-medium: double-stamping breaks gap detection/retransmission keys downstream.",
+  "recommended_verification": [
+   "Proxy integration test: pre-stamped frame emerges byte-identical; unstamped frame emerges stamped exactly once."
+  ],
+  "related_brcs": [
+   124
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R027",
+  "requirement": "Listeners detect SeqNum gaps on the (HashKey, 0xFFFB, SubtreeID) flow and dispatch BRC-126 NACKs to retry endpoints.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Sequence Tracking and Retransmission",
+   "lines": [
+    164,
+    165
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "No stateful reassembly. The reassembly buffer, slot allocation, the",
+    "lines": [
+     55,
+     58
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No listener, gap detector, flow table or NACK dispatch exists in multicast_fragments; HashKey/SeqNum are discarded by the parser (R010/R011), so even the flow key is unavailable without re-parsing raw bytes host-side. BRC-126 NACK framing exists in a sibling module but is not composed into any listener here.",
+    "limitations": "Sister-module NACK codec presence does not constitute a listener; composition gap recorded. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) Host maintains per-flow expected SeqNum; (b) host trusted to NACK genuinely missing ranges only; (c) Bend NACK codec validates shapes it is given; (d) NACK storms/reflection are host rate-limit duties; (e) adversarial listener can NACK-spoof."
+  ],
+  "host_responsibilities": [
+   "Listeners must track per-(HashKey,0xFFFB,SubtreeID) sequence state, detect gaps, and dispatch BRC-126 NACKs to retry endpoints."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a single lost V5 frame in a subtree stream is never NACKed by any Bend path because no gap tracking exists and seqnum/hashkey are discarded by the parser; loss recovery depends wholly on external daemons. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The MUST describes listener behaviour that Bend neither implements nor can support from its public record (flow fields discarded). Indeterminate host contract: no shipped listener exists to violate it, and the pure-parser boundary is documented in-module.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: without gap/NACK listeners, multicast loss becomes subtree loss (fragment reassembly also stalls).",
+  "recommended_verification": [
+   "Host listener fixture: drop SeqNum k in a stream, assert exactly one NACK for k on the correct flow key; carry hashkey/seqnum in SubtreeFrame to support it."
+  ],
+  "related_brcs": [
+   126
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R028",
+  "requirement": "Retry endpoints join FF0X::B:FFFB, cache BRC-132 frames and BRC-130 fragments (OrigFrameVer=0x05) by HashKey concatenated with SeqNum, retransmit on NACK to FF0X::B:FFFB, and keep a longer TTL than transaction frames (reference default five minutes).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Sequence Tracking and Retransmission",
+   "lines": [
+    166,
+    170
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "No stateful reassembly. The reassembly buffer, slot allocation, the",
+    "lines": [
+     55,
+     58
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No cache, TTL clock, retry endpoint, group join or retransmission exists in Bend; pure reassembly takes a complete fragment list as input (1729-1732) with no time dimension.",
+    "limitations": "Clock/TTL/network are host adapter inputs by AGENTS.md design; contract recorded, not expected in pure Bend."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Five-minute TTL is reference-default sizing for large reassembly windows, not a wire constant."
+  ],
+  "host_responsibilities": [
+   "Retry endpoints must join the subtree group, cache by HashKey||SeqNum (frames and V5 fragments), retransmit on matching NACKs, and hold entries longer than tx-frame TTL (ref: 5 min)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a retry cache keyed by SubtreeID alone, or evicting at tx TTL, would lose large fragmented subtrees under late NACKs; Bend has no cache to contradict. Host contract only, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Every operative element (join, cache key, TTL clock, retransmission) is host/network behaviour absent from Bend and from all audited consumer/wallet surfaces. Indeterminate host contract; the pure parser/reassembler Bend does provide is assessed in R013/R021.",
+  "confidence": "LOW",
+  "risk": "Medium: premature eviction or wrong cache keys break loss recovery for fragmented subtrees.",
+  "recommended_verification": [
+   "Retry-endpoint integration test with delayed NACK beyond tx TTL; assert cache hit by HashKey||SeqNum after 5-minute-class hold (scaled clock in test)."
+  ],
+  "related_brcs": [
+   126,
+   130
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R029",
+  "requirement": "After reassembly, a consumer MAY recompute the Merkle root (SHA256d pairwise up the binary tree over decoded nodes) and compare it to SubtreeID.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Merkle Verification",
+   "lines": [
+    174,
+    178
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def mc132_tree_root(m: Maybe<Tree.MerkleTree>, +sid: +List<U32>) -> Result<&2, &2, McFragmentsError, +List<U32>>:",
+    "lines": [
+     2075,
+     2080
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_mc132_subtree_frame extracts node hashes (32B or full-node hash fields), builds Tree.tree_from_txids (odd-tail duplication, pkgs/merkle/tree.bend:73-80,103-111), and compares Tree.root to SubtreeID; empty-node None case gates on all-zero sid (2078).",
+    "limitations": "132 text says only 'SHA256d pairwise'; odd-node/padding semantics are underspecified here (cf. BRC-143 zero-pad vs duplication ambiguity). Bend's duplication choice matches its fixtures (odd 3-node lane) but is untested for N=5+ under a literal zero-pad reading. Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/multicast-fragments/verified_fragments.mjs",
+    "symbol": "mc-frag-132-hashes-3-odd-merkle-valid",
+    "lines": [
+     160,
+     161
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Lanes: 3-hash odd Merkle valid returns root3; Merkle-mismatch variant expects MerkleMismatch (160-161).",
+    "limitations": "Presence only; not executed this audit. No N=5+ lane distinguishes duplication vs zero-padding semantics."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Pairwise SHA256d with odd-tail duplication is Bend's (and Bitcoin's) tree convention; the 132 text does not pin padding, hence AMBIGUOUS_SPECIFICATION alongside FORMALIZABLE."
+  ],
+  "host_responsibilities": [
+   "Consumers electing verification must run verify_mc132_subtree_frame (or equivalent) post-reassembly; cost is theirs (R031)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: for N=5, literal zero-pad-to-8 leaf hashing and Bend's duplicate-odd-at-every-level produce different roots, so one semantics rejects the other's valid frames; spec text in 132 does not resolve which producer uses. Unconfirmed—hence hypothetical, not violated. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The MAY capability is genuinely implemented (extract + recompute + compare, fail-closed) with odd-node fixture presence; partial for pkgs-only reachability, unchained composition (R023), and the unresolved padding/duplication ambiguity for N>=5.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: subtree-root semantics mismatch at N=5+ would reject valid subtrees or accept forged ones depending on producer convention.",
+  "recommended_verification": [
+   "Pin subtree Merkle padding semantics by reference to BRC-119/143 resolution; add N=5/N=6 cross-convention lanes once pinned."
+  ],
+  "related_brcs": [
+   119,
+   143
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R030",
+  "requirement": "On Merkle mismatch, the reassembled object MUST be dropped.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Merkle Verification",
+   "lines": [
+    179,
+    179
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def mc132_root_gate(ok: Bool, +sid: +List<U32>) -> Result<&2, &2, McFragmentsError, +List<U32>>:",
+    "lines": [
+     2068,
+     2073
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Verified tier fails Fail{MerkleMismatch{}} (tagged rejected:merkle-mismatch) instead of returning the SubtreeID, so a Bend consumer honoring the Result drops the object; no Done path carries mismatched content.",
+    "limitations": "Drop is host action on Fail; decision tier (mc132_subtree_data_decision) and bare reassembly do not check Merkle at all (R009/R023), so hosts must call the verified tier where this MUST applies. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "'Dropped' = not delivered to consumers as a valid subtree; retention for forensics is out of scope."
+  ],
+  "host_responsibilities": [
+   "Hosts performing Merkle verification must discard Fail{MerkleMismatch} reassemblies and never deliver their payloads as verified subtrees."
+  ],
+  "counterexample": {
+   "description": "Static tier hazard: mc132_subtree_data_decision returns 'accepted' for structurally valid frames with forged SubtreeID (fixtures use 0x11x32), and reassemble_mc130_fragments returns bytes unchecked for V5; a host stopping at either tier violates this MUST if it treats output as verified. Bend verified tier itself fails closed.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Fail-closed drop semantics are correct in the verified tier; partial because the MUST is tier-conditional (optional check, R029) and two cheaper tiers return success without the check. Not violated: no Bend path returns mismatched content as Merkle-valid.",
+  "confidence": "HIGH",
+  "risk": "Medium: tier confusion is the realistic failure mode (accepted != root-verified).",
+  "recommended_verification": [
+   "Name/document tiers explicitly ('parsed' vs 'root-verified'); add lane proving decision-accepted forged-ID frame fails verify_mc132."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R031",
+  "requirement": "An implementation offering optional Merkle verification SHOULD leave it off by default, because cost is significant at scale (roughly one double-SHA256 per node, ~1M operations for a 1M-node subtree).",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Merkle Verification",
+   "lines": [
+    180,
+    183
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def mc132_subtree_data_decision(+bs: +List<U32>) -> String:",
+    "lines": [
+     1415,
+     1416
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Default decision path (mc132_subtree_data_decision -> parse_subtree_frame -> parse_subtree_payload) performs no Merkle recomputation; verification exists only behind the separate verify_mc132_subtree_frame opt-in (2221-2222), matching SHOULD-off-by-default at the Bend API-shape level.",
+    "limitations": "SHOULD binds deployments, not library shape; no shipped host default was audited (no CLI/daemon surface). Cost claim itself is arithmetic (~1M SHA256d) and needs no Bend proof. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Default-off is a SHOULD: deployments may deviate with stated reasons (e.g. untrusted fabric segments)."
+  ],
+  "host_responsibilities": [
+   "Deployments SHOULD default Merkle verification off and enable per-policy; Bend's tier split supports either choice."
+  ],
+  "counterexample": {
+   "description": "Not applicable: no audited deployment default exists to contradict the SHOULD, and Bend's own default path already omits Merkle work; a host-on-by-default deployment would need stated reasons, not a Bend fix.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend's API shape embodies the SHOULD (cheap decision default, expensive opt-in verification), but deployment defaults are host policy outside audited surfaces. Partial for the host/deployment residue.",
+  "confidence": "MEDIUM",
+  "risk": "Low: enabling by default costs CPU at scale; disabling where authenticity needed risks R030 tier confusion (documented).",
+  "recommended_verification": [
+   "Record chosen default in daemon host contract with benchmark at 1M-node scale if ever enabled by default."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R032",
+  "requirement": "Error handling: raw[6] != 0x05 means 'Not BRC-132; handled by other decoders' (version dispatch).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Error Handling",
+   "lines": [
+    189,
+    189
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def subtree_ver_go(is_subtree: Bool, rest: Cursor.Cursor) -> Result<&2, &2, McFragmentsError, SubtreeFrame>:",
+    "lines": [
+     929,
+     934
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Non-5 version bytes Fail{BadFrameVersion{}} (rejected:frame-version) from the 132 parser, leaving dispatch to other decoders (124/131 parsers share the module) to the caller; no internal router exists.",
+    "limitations": "Short datagrams (<7 bytes) fail TruncatedHeader before version read—dispatch on raw[6] presupposes host delivered >=7 bytes. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Dispatcher/host attempts decoders in version order; each parser rejects foreign versions fail-closed."
+  ],
+  "host_responsibilities": [
+   "Multicast hosts must dispatch on FrameVer byte (0x05 -> 132; others -> their decoders) rather than treating BadFrameVersion as corruption."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a dispatcher feeding every datagram only to the 132 parser would drop valid 124/131 frames as frame-version errors; Bend provides all three parsers but no router. Host-duty gap, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Per-decoder version rejection is exact; inter-decoder routing is absent host machinery. Partial.",
+  "confidence": "HIGH",
+  "risk": "Low: misrouting drops valid fabric traffic (availability), detectable by decoder counters.",
+  "recommended_verification": [
+   "Add dispatch lane: same buffer through 124/131/132 decisions yields exactly one accept per version byte."
+  ],
+  "related_brcs": [
+   124,
+   131
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R033",
+  "requirement": "Error handling: bad network magic must be silently dropped.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Error Handling",
+   "lines": [
+    190,
+    190
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def preamble_magic(mag_ok: Bool, +proto_ver: U32, rest: Cursor.Cursor) -> Result<&2, &2, McFragmentsError, McPreamble>:",
+    "lines": [
+     422,
+     427
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Bad magic fails BadMagic before any other field is interpreted (no partial-state acceptance); decision tier tags rejected:magic.",
+    "limitations": "'Silent' (no log/counter/error surface) is host policy—Bend must return *some* typed error for its API; hosts must drop without noisy per-frame logging/alerting. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Silent drop prevents log-amplification from foreign/garbage datagrams on the group."
+  ],
+  "host_responsibilities": [
+   "Hosts must silently drop BadMagic datagrams (no per-frame error logging); Bend typed tag is for tests/counters at most."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host logging every rejected:magic at error level would violate 'silent' under garbage floods while Bend behaviour (typed Fail) is unchanged; observability policy is host-side. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Detection and fail-closed rejection are exact; silence is a host logging policy Bend cannot enforce. Partial.",
+  "confidence": "HIGH",
+  "risk": "Low: log flooding only.",
+  "recommended_verification": [
+   "Host contract: count BadMagic silently (aggregate counter), never per-frame log."
+  ],
+  "related_brcs": [
+   124
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R034",
+  "requirement": "Error handling: PayloadLen exceeding the buffer must be dropped with io.ErrUnexpectedEOF semantics.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Error Handling",
+   "lines": [
+    192,
+    192
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def read_payload_exact(+n: U32, c: Cursor.Cursor) -> Result<&2, &2, McFragmentsError, Cursor.CursorExact>:",
+    "lines": [
+     303,
+     304
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "PayloadLen beyond remaining bytes (or beyond 128MiB cap) fails TruncatedPayload (292-301), tagged rejected:payload-length—Bend's UnexpectedEOF analogue; no partial payload is returned.",
+    "limitations": "Go error identity (io.ErrUnexpectedEOF) is host mapping; Bend tag is the test-facing surface. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Over-claimed PayloadLen is truncation, not a reason to read past the datagram."
+  ],
+  "host_responsibilities": [
+   "Hosts must drop TruncatedPayload frames; Go hosts map to io.ErrUnexpectedEOF per reference error table."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: PayloadLen=0xFFFFFFFF on a short datagram must reject rejected:payload-length without attempting a 4GiB allocation; inspected read_payload_exact caps at 128MiB before reading (303-304). Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Fail-closed truncation handling with bounded allocation is implemented; partial for pkgs-only reachability and Go-error mapping being host-side.",
+  "confidence": "HIGH",
+  "risk": "Low: bounded precisely to avoid allocation DoS.",
+  "recommended_verification": [
+   "Execute over-claimed-PayloadLen lane (add if absent: mc132-valid header + PayloadLen inflated)."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R035",
+  "requirement": "Error handling: datagram shorter than 92 bytes must be dropped with ErrTooShort.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Error Handling",
+   "lines": [
+    193,
+    193
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def parse_subtree_frame(+bs: +List<U32>) -> Result<&2, &2, McFragmentsError, SubtreeFrame>:",
+    "lines": [
+     965,
+     966
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Every header field is read through exact-cursor reads (6B preamble, bytes, 32B, u64s, 32B pad, u32 PayloadLen); any shortfall before offset 92 fails TruncatedHeader (rejected:truncated), Bend's ErrTooShort analogue, and no SubtreeFrame is produced.",
+    "limitations": "Header reads use a 65536 cap (read_header_exact 289-290) far above 92, so truncation—not resource limit—fires for <92B datagrams. Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/multicast-fragments/contract_fixtures.jsonl",
+    "symbol": "mc132-hashonly-truncated",
+    "lines": [
+     39,
+     39
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Lane: header-truncated datagram expects rejected:truncated.",
+    "limitations": "Presence only; not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "ErrTooShort is Go-name mapping for TruncatedHeader."
+  ],
+  "host_responsibilities": [
+   "Hosts must drop TruncatedHeader datagrams without attempting payload interpretation."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a 91-byte datagram with valid fields through PayloadLen prefix must reject rejected:truncated; inspected exact reads (preamble/common/paylen chain) prove no header field is optional. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Sub-92B rejection is structural (every field exact-read) and lane-backed (present); partial for pkgs-only reachability and error-name mapping.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Execute mc132-hashonly-truncated lane."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R036",
+  "requirement": "Error handling: SeqNum == 0 means the frame is not proxy-stamped and the listener discards it.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Error Handling",
+   "lines": [
+    194,
+    194
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "#   * HashKey == 0 / SeqNum == 0 are unset stamps, not errors.",
+    "lines": [
+     65,
+     65
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend explicitly does the opposite at parser level: SeqNum==0 is accepted as an unset stamp (module header line 65), and the value is discarded (894) so even a host using SubtreeFrame cannot apply the discard rule without re-parsing.",
+    "limitations": "Spec assigns discard to the *listener*, Bend parser is a framing tier—hence partial (host must re-check), not violated. But the discard is currently unimplementable from Bend outputs. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "SeqNum 0 is reserved for 'unstamped' because proxy counters start at 1; a genuine frame can never legitimately carry 0 post-proxy (R025)."
+  ],
+  "host_responsibilities": [
+   "Listeners must discard SeqNum==0 frames before gap tracking/reassembly; Bend hosts must re-read bytes 48-55 or SubtreeFrame must carry seqnum."
+  ],
+  "counterexample": {
+   "description": "Static: a structurally valid V5 frame with SeqNum bytes all zero is accepted ('accepted' at decision tier, if payload valid) by mc132_subtree_data_decision—inspection of common_first3_sn (453-460) shows no zero gate and line 65 documents acceptance. Direct contradiction of the listener rule if Bend output is trusted as listener acceptance.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend framing deliberately tolerates unset stamps (documented), while the spec's listener must discard them; that split is defensible only with explicit host re-checks, which current Bend outputs (seqnum discarded) make awkward. Partial with a static counterexample bounding the hazard; not violated because no shipped listener path exists to accept unstamped frames as stamped.",
+  "confidence": "HIGH",
+  "risk": "Medium: unstamped/forged frames entering reassembly/gap logic if hosts equate parser-accepted with listener-accepted.",
+  "recommended_verification": [
+   "Carry seqnum in SubtreeFrame and add listener-rule lane: SeqNum==0 -> discard at listener tier (keep parser tolerance documented)."
+  ],
+  "related_brcs": [
+   124,
+   126
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R037",
+  "requirement": "Error handling: optional Merkle mismatch must be dropped and counted (bsl_reassembly_merkle_mismatch_total increment).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Error Handling",
+   "lines": [
+    195,
+    195
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def mc132_root_gate(ok: Bool, +sid: +List<U32>) -> Result<&2, &2, McFragmentsError, +List<U32>>:",
+    "lines": [
+     2068,
+     2073
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Drop half is implemented: MerkleMismatch Fail with no payload returned (see R030). Count half (bsl_reassembly_merkle_mismatch_total) is Go/reference observability with no Bend metrics surface; decision tier does not even detect mismatch (R030 static hazard).",
+    "limitations": "Counters are host observability by design; absence in pure Bend is expected, recorded for contract completeness. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Counter increments only when optional verification is enabled and fails (R029/R031)."
+  ],
+  "host_responsibilities": [
+   "Hosts enabling Merkle verification must drop mismatches and increment bsl_reassembly_merkle_mismatch_total (or documented equivalent)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host running verified tier correctly drops mismatches but, lacking the counter, loses the fabric-health signal the reference exposes; Bend provides no metrics hook to increment. Observability gap, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Drop semantics are implemented in the verified tier (R030); the named counter is reference-implementation observability with no Bend analogue and no audited host to assess. Indeterminate for the compound row (drop verified separately, counting unassessable).",
+  "confidence": "MEDIUM",
+  "risk": "Low: observability only; integrity is protected by the Fail itself.",
+  "recommended_verification": [
+   "Host contract: map MerkleMismatch to the named counter; alert thresholds are deployment policy."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ },
+ {
+  "brc": 132,
+  "requirement_id": "BRC-0132-R038",
+  "requirement": "Constants: FrameVerV5=5 (0x05), SubtreeMsgHashesOnly=1 (0x01, 32B nodes), SubtreeMsgFullNodes=2 (0x02, 48B nodes), GroupSubtreeDataAnnounce=65531 (0xFFFB), HeaderSize=92 (0x5C), SubtreeDataPayloadHeaderSize=24 (0x18), SubtreeNodeHashSize=32 (0x20), SubtreeNodeFullSize=48 (0x30).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0132.md",
+   "sha256": "3fd8cf5ed30ebd19adc4bf9a066cd8d64291628a943b707d2c557605a7925aff",
+   "section": "Constants Reference",
+   "lines": [
+    199,
+    208
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/multicast_fragments.bend",
+    "symbol": "def subtree_msgtype_ok(+v: U32) -> Bool:",
+    "lines": [
+     850,
+     851
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "All eight constants match code: ver==5 (943), msgtype {1,2} (850-851), group 65531 pinned in multicast_control (624-625), header walk totals 92 (6+1+1+32+8+8+32+4), payload prefix 24 (8+8+8 splits 1310-1315), node sizes 32/48 selected at 1392/1399.",
+    "limitations": "Constants are scattered literals rather than a named constants table in Bend; equivalence is by inspection across the walk. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Implementations must use these exact values on the wire; Bend literals already do."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a constants-table drift (e.g. node size 48 read as 47) would desync every FullNodes payload; inspected literals (1392 node_size 48n, 850-851 msgtypes) show no drift. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Every pinned constant is matched by inspected Bend literals/decisions; partial solely for pkgs-only reachability (same calibration as the rows above).",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Optional: introduce named constants in Bend mirroring the table to make future drift machine-checkable."
+  ],
+  "related_brcs": [
+   124,
+   129
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.122"
+  ]
+ }
+]

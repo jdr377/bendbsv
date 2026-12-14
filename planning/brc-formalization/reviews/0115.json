@@ -1,0 +1,1902 @@
+[
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R001",
+  "requirement": "Terminology definitions: Identity-Linked Token is a token output containing a valid BRC-0108 certificate hash; Compliance Profile, Derivation Scope (BRC-0042 key domain), Selective Revelation Bundle (minimally sufficient encrypted proof revealing only required fields), and SPV Proof Package (transaction data plus Merkle proof, optionally BRC-0067) are defined terms.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Terminology",
+   "lines": [
+    70,
+    76
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "type IdentityDetTokenClaim is Data:",
+    "lines": [
+     100,
+     107
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Claim record carries commitment, identity_binding, sender/recipient/input cert hashes as opaque 32-byte lists; no token-output type, derivation-scope type, revelation-bundle type or SPV-package type exists in the module.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof-group or kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def identity_det_claim_valid(+c: IdentityDetTokenClaim) -> Bool:",
+    "lines": [
+     109,
+     118
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Validity is five hash32 width/byte checks plus sender_cert_hash == input_cert_hash; 'valid' certificate hash is width-only at this tier and no output is parsed.",
+    "limitations": "Source inspection only; the separate cert matcher (verify_identity_det_claim_certs) checks hashes against supplied certificates but is not composed into a token-output definition."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Terminology ILT (cert hash only) is narrower than the section-1 two-condition applicability rule (R002); the tension is recorded, not resolved."
+  ],
+  "host_responsibilities": [
+   "Hosts must supply token outputs, certificates and SPV packages; Bend validates only hash widths and sender==input equality in the claim record."
+  ],
+  "counterexample": {
+   "description": "Static: a claim record with five arbitrary 32-byte values and sender==input passes identity_det_claim_valid with no token output, certificate, derivation scope, revelation bundle or SPV package present, so the predicate cannot distinguish a defined ILT from bare hash-shaped data.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Hash-shaped fields for the certificate/commitment pieces exist and width-gate fail-closed, and the sibling cert matcher binds hashes to real certificates. The defined terms as such (token output containment, derivation scope, revelation bundle, SPV package) have no Bend types or parsers, and proof_tokens is not in the library.bend public graph. Partial by construction and reachability.",
+  "confidence": "HIGH",
+  "risk": "Medium: callers may read a True claim-valid result as 'identity-linked token present' when no token, certificate or proof package was ever examined.",
+  "recommended_verification": [
+   "Add token-output parsing that locates the BRC-0108 cert hash in situ, and rename/retier identity_det_claim_valid documentation to shape-only until then."
+  ],
+  "related_brcs": [
+   42,
+   67,
+   92,
+   107,
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R002",
+  "requirement": "Identity Binding: a token SHALL be treated as identity-linked only if (1) the token output contains a BRC-0108 certificate hash AND (2) the spending signature is produced using a key derived per BRC-0042 from the certificate root.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 1. Identity Binding",
+   "lines": [
+    85,
+    88
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def identity_det_claim_valid(+c: IdentityDetTokenClaim) -> Bool:",
+    "lines": [
+     109,
+     118
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Sender==input cert hash equality plus widths is the only binding logic; the record has no signature, spending key, derivation or certificate-root field.",
+    "limitations": "No execution this audit. The identity_tokens module separately binds a sender certificate to input_cert_hash with real signatures but is BRC-108-scoped and not composed here."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def verify_identity_det_claim_certs(+claim: IdentityDetTokenClaim, +sender_cert: CertsReal.Certificate, +recipient_cert: CertsReal.Certificate) -> ProofVerifyOutcome:",
+    "lines": [
+     208,
+     212
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Dual BRC-52 certificate signature verification plus SHA-256(preimage) equality to claimed sender/recipient hashes; authenticity of certificates, not provenance of the spending key.",
+    "limitations": "Source inspection only; precondition is host-supplied certificates."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World provides token output, spending signature and certificate root; (b) host trusted to present the right certificates; (c) Bend validates hash equality and certificate signatures itself; (d) missing signature/derivation evidence is not represented; (e) adversarial spender can use a non-BRC-0042 key undetectably at this layer; (f) discoverability is module comments only."
+  ],
+  "host_responsibilities": [
+   "Wallet must extract the cert hash from the token output and produce/present the spending signature under the BRC-0042-from-cert-root key; Bend cannot check either from the claim record."
+  ],
+  "counterexample": {
+   "description": "Static: IdentityDetTokenClaim (lines 100-118) has no signature or derived-key field, so a transfer signed with an arbitrary non-derived key and a claim with sender==input hashes is indistinguishable from a compliant one to identity_det_claim_valid and to the cert matcher.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Condition (1) is approximated by hash fields plus a real dual-certificate hash/signature matcher in a sibling entry, and condition (2) is entirely unrepresented. The conjunction the section defines is not established by any single reachable path. Partial, not violated, because no shipped production path claims two-condition ILT acceptance (module is pkgs/conformance-only).",
+  "confidence": "HIGH",
+  "risk": "High if composed naively: cert-hash presence alone would be mistaken for full identity binding, admitting transfers signed by unrelated keys.",
+  "recommended_verification": [
+   "Compose output parsing + BRC-0042 derivation-match + spending-signature verification into one ILT applicability predicate with a wrong-key negative fixture."
+  ],
+  "related_brcs": [
+   42,
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R003",
+  "requirement": "If either Identity Binding condition is not met, BRC-115 SHALL NOT apply.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 1. Identity Binding",
+   "lines": [
+    90,
+    90
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def identity_det_claim_valid(+c: IdentityDetTokenClaim) -> Bool:",
+    "lines": [
+     109,
+     118
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No applicability gate exists: the predicate returns True/False on hash shapes alone and never decides 'BRC-115 does not apply' versus 'identity-linked and valid'.",
+    "limitations": "Source inspection only; absence established by reading the complete 269-line module."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Non-identity tokens are handled by other token paths (BRC-92/107) outside this module; Bend has no dispatch between them for BRC-115."
+  ],
+  "host_responsibilities": [
+   "Host wallet must decide applicability before invoking any BRC-115 checks and must not impose identity requirements on non-identity-linked tokens."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host that gates every token transfer on identity_det_claim_valid would reject or misclassify non-identity tokens with non-32-byte 'hashes', because no not-applicable branch exists; no such host path was found in library/CLI/wallet surfaces.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Vacuously partly satisfied by absence: no shipped path imposes BRC-115 on non-identity tokens, since no applicability predicate exists at all. The required not-applicable semantics are unimplemented, hence partial rather than satisfied; no production path was found that wrongly applies BRC-115, so not violated.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: future composition could either skip required checks for identity-linked tokens or burden plain tokens, depending on how hosts wire the shape predicate.",
+  "recommended_verification": [
+   "Add an explicit applicability decision (NotApplicable / IdentityLinked / Invalid) with fixtures for cert-hash-absent and derivation-absent cases."
+  ],
+  "related_brcs": [
+   92,
+   107,
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R004",
+  "requirement": "All operational keys MUST be derived using BRC-0042(master_certificate_entropy, assetId, purposeId).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 2. Deterministic Key Derivation",
+   "lines": [
+    95,
+    97
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "type IdentityDetTokenClaim is Data:",
+    "lines": [
+     100,
+     107
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "The BRC-115 record has no master_certificate_entropy, assetId, purposeId or derived-key field and the module never calls a derivation function.",
+    "limitations": "Full-width BRC-42 derivation exists elsewhere in pkgs (brc42_limb/brc43_contract, in the library graph) but was not traced into any BRC-115 path; source inspection only for those modules."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "# BRC-115 Identity-deterministic token verification context",
+    "lines": [
+     96,
+     98
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Module section header promises a BRC-115 context but the following definitions implement hash-shape and certificate checks only.",
+    "limitations": "Absence of derivation wiring is the gap; generic wallet BRC-42 derivation in E:\\bendbsv-wallet was not traced to token operational keys."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "UNVERIFIED",
+   "js_wallet": "UNVERIFIED"
+  },
+  "assumptions": [
+   "(a) World provides master certificate entropy, assetId and purposeId; (b) host wallet trusted to hold entropy and derive; (c) Bend could validate derivation match itself but does not; (d) missing entropy representation means no fail-closed behaviour; (e) adversarial host can substitute any key derivation undetectably here; (f) discoverability via module comments only."
+  ],
+  "host_responsibilities": [
+   "Wallet must derive every operational key via BRC-0042(master_certificate_entropy, assetId, purposeId) and present derivation evidence for verification; no Bend port for this duty exists in proof_tokens."
+  ],
+  "counterexample": {
+   "description": "Static: no field or call in proof_tokens.bend represents master_certificate_entropy/assetId/purposeId or invokes BRC-42, so a HIP-derived or random operational key passes every BRC-115 check that exists (hash shapes + dual certs).",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The repo possesses a real full-width BRC-42 engine in the library graph, but the BRC-115 module neither calls it nor accepts its inputs/outputs, and wallet token paths were not found. The headline derivation MUST is therefore unimplemented at the BRC-115 boundary; partial credit only for the underlying engine existing elsewhere. Not violated: no shipped path asserts BRC-115 derivation compliance.",
+  "confidence": "HIGH",
+  "risk": "High: without derivation binding, identity linkage is forgeable by any key holder who can present certificates, defeating deterministic verification.",
+  "recommended_verification": [
+   "Wire BRC-0042 derivation from (master_certificate_entropy, assetId, purposeId) to the spending-key check; add Vector-2 negative (wrong derivation) fixture."
+  ],
+  "related_brcs": [
+   42,
+   43
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R005",
+  "requirement": "Use of BIP-32, SLIP-10, hardened derivation paths, or external hierarchical schemes is NOT permitted for BRC-115 operational keys.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 2. Deterministic Key Derivation",
+   "lines": [
+    99,
+    99
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def identity_det_claim_valid(+c: IdentityDetTokenClaim) -> Bool:",
+    "lines": [
+     109,
+     118
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No derivation-scheme field or rejection exists; the predicate cannot distinguish BRC-0042 keys from BIP-32/SLIP-10/hardened keys.",
+    "limitations": "Library imports an HD profile module for other purposes; no BRC-115 gate connects it. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "UNVERIFIED",
+   "js_wallet": "UNVERIFIED"
+  },
+  "assumptions": [
+   "Prohibition is only enforceable if the derivation scheme/inputs are represented; they are not."
+  ],
+  "host_responsibilities": [
+   "Wallets must not derive BRC-115 operational keys via BIP-32/SLIP-10/hardened/external schemes; Bend provides no check that detects substitution."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a wallet deriving token keys via BIP-32 would pass all existing BRC-115 checks; plausible because no positive derivation requirement (R004) is wired either, so the prohibition has no anchor. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "No Bend code derives BRC-115 keys via forbidden schemes inside proof_tokens (vacuous compliance), but the MUST_NOT is unenforced and unenforceable without R004's derivation representation. Recorded partial with hypothetical counterexample; not violated because no shipped BRC-115 path was found using a forbidden scheme.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: fragmentation/interop failure if wallets independently choose HD schemes while believing themselves BRC-115-compliant.",
+  "recommended_verification": [
+   "Once R004 derivation is represented, add negatives: BIP-32/SLIP-10-derived and hardened-path-derived keys must reject even with valid certificates."
+  ],
+  "related_brcs": [
+   42
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R006",
+  "requirement": "Identity-linked token transfers MUST be signed using SIGHASH_SINGLE | SIGHASH_ANYONECANPAY.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 3. Signature Requirements",
+   "lines": [
+    104,
+    106
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/sighash.bend",
+    "symbol": "def is_single(+scope: U32) -> Bool:",
+    "lines": [
+     106,
+     107
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Sighash flag detection exists as generic primitives: sighash_single()=3 (79-80), sighash_anyonecanpay()=128 (88-89), is_single/is_anyonecanpay mask checks; these are in the library graph.",
+    "limitations": "Primitives only; no BRC-115 gate requires scope 131 (SINGLE|ANYONECANPAY) or inspects a transfer signature. Source inspection only."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "type IdentityDetTokenClaim is Data:",
+    "lines": [
+     100,
+     107
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Claim record contains no signature or sighash-scope field, so the signature requirement cannot be checked in the BRC-115 module.",
+    "limitations": "Absence by complete module read (269 lines)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "UNVERIFIED",
+   "js_wallet": "UNVERIFIED"
+  },
+  "assumptions": [
+   "SINGLE|ANYONECANPAY is scope byte 0x83 (131) under legacy/FORKID masking conventions of sighash.bend; the BRC text names flags without pinning FORKID/legacy profile."
+  ],
+  "host_responsibilities": [
+   "Signer wallet must sign ILT transfers with SIGHASH_SINGLE|ANYONECANPAY (subject to R007 exceptions); verifier host must check the scope byte."
+  ],
+  "counterexample": {
+   "description": "Static: verify_identity_det_claim_certs can return ProofVerifyValid for a claim whose transfer was signed SIGHASH_ALL, because neither entrypoint receives a signature or scope; code inspection proves the accepting path ignores sighash entirely.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Flag primitives and digest support for SINGLE+ANYONECANPAY exist and are library-reachable, but no BRC-115 transfer gate enforces the required combination. The MUST is therefore unimplemented at the protocol boundary; partial for the generic primitives. Not violated as a shipped acceptance: the cert function does not claim sighash validation.",
+  "confidence": "HIGH",
+  "risk": "High: SIGHASH_ALL-signed identity-linked transfers would bind all inputs/outputs contrary to the deterministic single-output model and could be accepted by hosts trusting the cert matcher.",
+  "recommended_verification": [
+   "Add scope check (is_single && is_anyonecanpay, with profile pinned) to the ILT transfer gate; negative fixture with SIGHASH_ALL and with SINGLE-only."
+  ],
+  "related_brcs": [
+   67
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R007",
+  "requirement": "Exceptions to the SIGHASH_SINGLE|ANYONECANPAY requirement are permitted ONLY for custodial batch aggregation, minting, and time-locked recovery workflows, and such exceptions MUST be explicitly signaled using BRC metadata.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 3. Signature Requirements",
+   "lines": [
+    108,
+    114
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "type IdentityDetTokenClaim is Data:",
+    "lines": [
+     100,
+     107
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No exception-kind field, no BRC metadata field, and no signaling check exists in the BRC-115 record or its validators.",
+    "limitations": "Repo search for 0115/BRC-115 found only this module, its laws, fixtures and planning docs; no exception signaling anywhere. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "'BRC metadata' signaling format is not pinned in the BRC-115 text (no field, key or encoding named), so the signaled-exception duty is underspecified."
+  ],
+  "host_responsibilities": [
+   "Hosts must signal custodial-batch/mint/recovery exceptions via BRC metadata and must not use other sighash scopes silently; neither duty is representable in current Bend types."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a minting transfer signed SIGHASH_ALL without metadata, or a plain transfer claiming a custodial exception to evade SINGLE|ANYONECANPAY, passes all existing checks because exceptions and signaling have no representation. Plausible design gap, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The exception classes are named but the signaling mechanism is unpinned in the text and wholly absent in Bend. With no representation to assess and no pinned signal format, compliance cannot be determined; recorded indeterminate (unimplemented) rather than violated, consistent with the module claiming no exception handling.",
+  "confidence": "LOW",
+  "risk": "Medium: exception abuse is the natural bypass of R006 once that gate is built without signaling discipline.",
+  "recommended_verification": [
+   "Pin the metadata signaling encoding (then formalize): exception kind must be explicit for ANY non-SINGLE|ANYONECANPAY scope, with negatives for unsigned exceptions and permitted-scope waivers."
+  ],
+  "related_brcs": [
+   67
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R008",
+  "requirement": "Implicit activation: any transaction using identity metadata (BRC-0108) and BRC-0042-derived signatures SHALL be treated as BRC-115-compliant.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 4. Protocol Signaling",
+   "lines": [
+    119,
+    122
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "# BRC-115 Identity-deterministic token verification context",
+    "lines": [
+     96,
+     98
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No activation predicate inspects a transaction for identity metadata plus BRC-0042-derived signatures; the section contains only claim-shape and certificate checks.",
+    "limitations": "Absence by complete module read plus repo search for 0115 signaling symbols."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Activation presupposes R002's two conditions being detectable from a transaction; neither is represented, so implicit activation has no trigger in Bend."
+  ],
+  "host_responsibilities": [
+   "Host wallet/protocol layer must classify transactions using BRC-0108 metadata with BRC-0042 signatures as BRC-115 transactions."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an identity-metadata transaction signed with a BRC-0042 key is never routed to any BRC-115 check by Bend (no classifier exists), so implicit compliance treatment cannot occur in shipped paths; hosts outside Bend might classify correctly. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No activation classifier exists in any audited surface, and its trigger conditions (R002/R004) are themselves unrepresented. Compliance is indeterminate rather than violated because no shipped path misclassifies transactions under a BRC-115 claim.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: compliant-by-implicit-signaling transactions receive no BRC-115 treatment in Bend-based wallets, breaking the hybrid model's default path.",
+  "recommended_verification": [
+   "Build the R002 applicability classifier first, then define implicit activation as its IdentityLinked branch with a transaction-level fixture."
+  ],
+  "related_brcs": [
+   42,
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R009",
+  "requirement": "Explicit activation (optional): a protocol identifier MAY appear in metadata (e.g. 0115, 0115.1) for version governance.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 4. Protocol Signaling",
+   "lines": [
+    122,
+    122
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "type IdentityDetTokenClaim is Data:",
+    "lines": [
+     100,
+     107
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No metadata field, protocol-identifier parser, or 0115/0115.1 recognition exists in the claim record or validators.",
+    "limitations": "MAY feature: absence is not a violation; recorded to mark the missing optional surface."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Example identifiers are illustrative ('e.g.'); no exact metadata key/encoding is pinned."
+  ],
+  "host_responsibilities": [
+   "Producers MAY emit 0115/0115.1 metadata; consumers MAY recognize it for version governance."
+  ],
+  "counterexample": {
+   "description": "Not applicable beyond absence: a MAY feature with illustrative syntax and no pinned encoding cannot be violated by non-implementation; no version-governance parse was found in any surface.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "MAY obligations are optional by definition, so absence is compliant in itself; marked partially satisfied (unimplemented optional surface) rather than satisfied to record that explicit activation/version governance is unavailable on every audited surface.",
+  "confidence": "HIGH",
+  "risk": "Low: version-governance interop only; implicit activation (R008) is the load-bearing path.",
+  "recommended_verification": [
+   "If explicit signaling is adopted, pin the metadata key/encoding and parse 0115/0115.1 with unknown-version negatives."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R010",
+  "requirement": "Explicit signaling supersedes implicit interpretation.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 4. Protocol Signaling",
+   "lines": [
+    124,
+    124
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def identity_det_claim_valid(+c: IdentityDetTokenClaim) -> Bool:",
+    "lines": [
+     109,
+     118
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No signaling modes exist to order; the single predicate cannot express explicit-over-implicit precedence.",
+    "limitations": "Precedence is vacuous without R008/R009 representations."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Precedence only matters when both an explicit identifier and implicit signals are present and disagree."
+  ],
+  "host_responsibilities": [
+   "Hosts implementing signaling must let explicit metadata win over implicit interpretation."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a transaction with explicit non-115 metadata but identity fields present would be classified by implicit signals in a naive host; Bend has no classifier to contradict or confirm. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Neither signaling mode is represented, so precedence cannot be assessed; indeterminate (unimplemented) rather than satisfied/violated. No conflicting shipped classifier exists.",
+  "confidence": "LOW",
+  "risk": "Low-medium: precedence failure mode is version confusion (treating legacy/non-115 identity transfers as governed by newer rules).",
+  "recommended_verification": [
+   "With R008/R009 built, add a precedence fixture: explicit identifier present + contradictory implicit signals must follow the explicit branch."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R011",
+  "requirement": "Verification step 1: a compliant verifying wallet MUST validate token encoding validity (BRC-0092) as the first stage.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 5. Mandatory Verification Flow",
+   "lines": [
+    129,
+    131
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "# Real proof verification and indexing attestations are explicit typed",
+    "lines": [
+     12,
+     14
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Module states commitments are opaque where the BRC leaves encoding open; no BRC-0092 token-encoding parser or validity check exists in proof_tokens (complete read) and repo search for 0092/mandala in pkgs/library found no encoding module.",
+    "limitations": "BRC-0092 is a required dependency of BRC-115 (line 10) whose encoding is not defined in the 115 text; step-1 satisfaction cannot be established from pinned 115 evidence alone."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC-0092 encoding validity is delegated to that specification; the 115 text pins no bytes, so Bend must either import a 92-equivalent encoding or defer to successor token encodings."
+  ],
+  "host_responsibilities": [
+   "Host must parse/validate the token encoding before any commitment, SPV or identity stage; Bend provides no BRC-0092 parser."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a malformed token encoding carrying well-formed 32-byte claim hashes passes every existing BRC-115 check because step 1 does not exist; the withdrawn/required status of BRC-0092 makes the exact failure mode spec-dependent. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Step 1 is absent and its normative target (BRC-0092, listed as required) is not defined in the pinned 115 text nor implemented in pkgs/library by that name. Indeterminate: neither compliance nor a concrete violated encoding can be established from pinned evidence.",
+  "confidence": "LOW",
+  "risk": "Medium-high: without encoding validation, downstream stages operate on attacker-shaped token bytes.",
+  "recommended_verification": [
+   "Resolve the BRC-0092 dependency (profile a successor encoding explicitly), then add step-1 malformed-encoding negatives as the sequencer's first gate."
+  ],
+  "related_brcs": [
+   92
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R012",
+  "requirement": "Verification step 2: a compliant verifying wallet MUST validate commitment integrity (BRC-0107) as the second stage.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 5. Mandatory Verification Flow",
+   "lines": [
+    133,
+    133
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def identity_det_claim_valid(+c: IdentityDetTokenClaim) -> Bool:",
+    "lines": [
+     109,
+     118
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Commitment and identity_binding are checked only as 32-byte byte-valid lists (hash32); they are never recomputed from preimage or chained, per module header lines 12-14 (commitments opaque).",
+    "limitations": "BRC-0107 commitment reconstruction may exist in identity_tokens/token modules for other profiles but is not invoked by any BRC-115 path; source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Commitment preimage encoding is defined by BRC-0107, not by BRC-115; Bend treats it as opaque by documented choice."
+  ],
+  "host_responsibilities": [
+   "Host/verifier must recompute BRC-0107 commitments from token state and compare; Bend's width check is not integrity."
+  ],
+  "counterexample": {
+   "description": "Static: a claim with commitment = 32 arbitrary bytes (e.g. all zero) and sender==input passes identity_det_claim_valid, so commitment integrity (recomputation/chaining) is demonstrably not established by the existing predicate.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Width/shape carriage of commitment fields exists; integrity recomputation (stage 2 substance) is absent from the BRC-115 path. Partial: the opaque-choice is documented and no shipped path claims BRC-0107 integrity for 115 transfers.",
+  "confidence": "HIGH",
+  "risk": "High: forged commitment state transitions would pass the only existing BRC-115 predicate.",
+  "recommended_verification": [
+   "Compose the BRC-0107 commitment recomputation/chaining check as sequencer stage 2; negative fixture with substituted commitment bytes."
+  ],
+  "related_brcs": [
+   107
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R013",
+  "requirement": "Verification step 3: a compliant verifying wallet MUST validate SPV validity (Merkle proof) as the third stage.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 5. Mandatory Verification Flow",
+   "lines": [
+    135,
+    135
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "library.bend",
+    "symbol": "import ./pkgs/merkle/spv_package.bend as SpvPackage",
+    "lines": [
+     41,
+     42
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Real SPV/BUMP verification is library-reachable (Spv, SpvPackage, BumpWire imports), but proof_tokens.bend imports neither and no BRC-115 sequencer calls them.",
+    "limitations": "SPV trust anchors/headers are host-supplied ChainView inputs by design; composition absence, not SPV correctness, is the gap. Source inspection only."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "type IdentityDetTokenClaim is Data:",
+    "lines": [
+     100,
+     107
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Claim record has no transaction, Merkle path, header or anchor field; stage 3 cannot be performed from it.",
+    "limitations": "Absence by complete module read."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World provides headers/anchors and SPV package (optionally BRC-0067); (b) host trusted to supply a genuine ChainView; (c) Bend SPV modules validate proofs against that view; (d) missing anchor must fail closed in the SPV layer (UntrustedAnchor), not in BRC-115; (e) adversarial host can supply a fake anchor view."
+  ],
+  "host_responsibilities": [
+   "Host must supply trusted headers/anchor and invoke SPV verification as stage 3; Bend's SPV tier exists but BRC-115 sequencing does not."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a transfer with no Merkle proof at all (miner-unconfirmed/forged inclusion) reaches ProofVerifyValid via the cert matcher because stage 3 is never sequenced; plausible composition failure, not a defect in the SPV modules themselves.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The SPV machinery BRC-115 needs is genuinely implemented and library-reachable, but it is uncomposed with BRC-115: no sequencer, no proof-package carriage in the claim record. Partial for available-but-unwired stage 3.",
+  "confidence": "HIGH",
+  "risk": "High: skipping SPV admits unconfirmed/forged token state as settled identity-linked transfers.",
+  "recommended_verification": [
+   "Sequence library SPV verification as stage 3 in the BRC-115 gate (SPV Proof Package carriage incl. optional BRC-0067), with bad-Merkle-path and untrusted-anchor negatives."
+  ],
+  "related_brcs": [
+   67
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R014",
+  "requirement": "Verification step 4: a compliant verifying wallet MUST validate identity certificate presence and authenticity (BRC-0108) as the fourth stage.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 5. Mandatory Verification Flow",
+   "lines": [
+    137,
+    137
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def verify_identity_det_claim_certs.sigs(sv: CertsReal.SigValidity, rv: CertsReal.SigValidity, +sender_cert: CertsReal.Certificate, +recipient_cert: CertsReal.Certificate, +sh: +List<U32>, +rh: +List<U32>) -> ProofVerifyOutcome:",
+    "lines": [
+     188,
+     196
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Both sender and recipient certificate signatures must be CertsReal.SigValid, then SHA-256(preimage.build(cert)) must equal the claimed sender/recipient hashes (hashes tier lines 181-184); any failure yields ProofVerifyInvalid with typed reasons.",
+    "limitations": "Certificates are host-supplied inputs and trust/revocation policy is outside this matcher; presence in the token output (R002) is not checked here. Source inspection only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/identity-markets-real/fixtures.jsonl",
+    "symbol": "pt-id-det-certs-valid",
+    "lines": [
+     32,
+     33
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Independent Node-oracle lanes: pt-id-det-certs-valid expects 'valid' with real BRC-52 certificates/hashes, pt-id-det-certs-mismatch expects 'invalid' on a one-byte hash mutation.",
+    "limitations": "Presence inspected only; not executed this audit, so no EXECUTABLE claim. Lanes exercise cert matching only, not stages 1-3/5-6."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_proof_tokens_identity_det_ok:",
+    "lines": [
+     10587,
+     10591
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Closed laws pin identity_det_claim_valid True on the all-equal sample and False on the mismatched sample; paired PROOF.bend reflexivity defs exist (8223-8226 by search).",
+    "limitations": "Closed single-input laws only (sample32 records); they do not cover the certificate matcher or any quantified domain. Not re-run this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World provides sender/recipient certificates; (b) host trusted to present genuine certifier-issued certificates; (c) Bend verifies signatures and preimage hashes itself; (d) missing certificates fail closed through the sigs/hashes tiers; (e) adversarial presenter can still be a genuine cert holder for the wrong party (binding to transfer covered by R002)."
+  ],
+  "host_responsibilities": [
+   "Host must discover/supply sender and recipient certificates (wallet discovery/storage remain host adapters per capability evidence) and decide certifier trust/revocation policy."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: certificates validly signed but for a different transfer/subject than the token output would still pass this matcher, because it binds certs only to claimed hash fields, not to the output or spending key; mitigated by R002 absence, hence partial. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Stage 4's cryptographic core is real: dual certificate ECDSA-signature validation plus preimage-hash equality, fail-closed, with an independent-oracle valid/mismatch fixture pair present. It remains partial because proof_tokens is pkgs/conformance-only (not library/CLI/C/JS/wallet reachable) and presence-in-output binding is R002's missing half.",
+  "confidence": "HIGH",
+  "risk": "Medium: correctly-signed certificates for the wrong binding context are the residual attack once sequencer composition is added.",
+  "recommended_verification": [
+   "Execute pt-id-det-certs lanes in the gate and retain the record; bind presented certificates to token-output and spending-key context in the sequencer (wrong-subject negative)."
+  ],
+  "related_brcs": [
+   52,
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R015",
+  "requirement": "Verification step 5: a compliant verifying wallet MUST validate deterministic derivation match (BRC-0042) as the fifth stage.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 5. Mandatory Verification Flow",
+   "lines": [
+    139,
+    139
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "# BRC-115 Identity-deterministic token verification context",
+    "lines": [
+     96,
+     98
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "The BRC-115 section (lines 96-118) and cert matcher (174-212) contain no derivation-match computation: no expected derived key is computed or compared.",
+    "limitations": "Absence established by complete module read; BRC-42 engine exists in library graph but is not called here."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "UNVERIFIED",
+   "js_wallet": "UNVERIFIED"
+  },
+  "assumptions": [
+   "Derivation match presupposes R004 inputs (entropy/assetId/purposeId) and the presented spending key; neither is represented."
+  ],
+  "host_responsibilities": [
+   "Host must supply derivation inputs and spending key; Bend must recompute the BRC-0042 expected key and compare (not present)."
+  ],
+  "counterexample": {
+   "description": "Static: a transfer whose key was derived from a different entropy/assetId/purposeId trio still reaches ProofVerifyValid through verify_identity_det_claim_certs, because no expected-key computation exists on that path (lines 208-212 gate only on claim shape + certs).",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Stage 5 is absent (same gap as R004) but the surrounding fail-closed cert/shape gates exist, and no shipped path claims derivation-match verification. Partial (unimplemented stage within a partly-built flow) rather than violated; the static counterexample records exactly why hosts must not treat cert-valid as derivation-valid.",
+  "confidence": "HIGH",
+  "risk": "High: this stage is the deterministic core of BRC-115; its absence makes 'deterministic verification' undelivered.",
+  "recommended_verification": [
+   "Implement stage 5 as BRC-0042 recomputation + key equality after R004 carriage; Vector-2 fixture (invalid derivation must reject)."
+  ],
+  "related_brcs": [
+   42
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R016",
+  "requirement": "Verification step 6: a compliant verifying wallet MUST evaluate the compliance profile (rules plus selective revelation) as the sixth stage.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 5. Mandatory Verification Flow",
+   "lines": [
+    141,
+    141
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_tokens.bend",
+    "symbol": "def verify_compliance_attestation(+att: ComplianceAttestation, +attestor_pub: +List<U32>, +payload_digest32: +List<U32>) -> Result<&2, &2, Common.Diagnostic, Unit>:",
+    "lines": [
+     325,
+     329
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-108 module verifies an ECDSA compliance attestation over a caller-supplied payload_digest32 and binds sender/recipient certificate signatures/hashes (verify_identity_certificate_binding 338-377); it never derives the digest from attestation contents and evaluates no profile rules over revealed fields.",
+    "limitations": "identity_tokens is a sibling BRC-107/108 profile, not imported by proof_tokens and not library-reachable; selective revelation itself lives in certificates_real (BRC-52/53). Source inspection only."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "type IdentityDetTokenClaim is Data:",
+    "lines": [
+     100,
+     107
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No compliance profile, rule set, revealed-field set or revelation bundle field exists in the BRC-115 record; stage 6 cannot be performed from it.",
+    "limitations": "Absence by complete module read."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World provides compliance rules and certificate fields; (b) host trusted to request only required fields and to supply true revealed values; (c) Bend could evaluate rules over revealed fields but does not; (d) over-revelation/under-revelation both undetectable in current types; (e) adversarial prover can reveal extra fields or forge digest."
+  ],
+  "host_responsibilities": [
+   "Host must construct the selective revelation bundle (only required fields, encrypted for the verifier) and supply profile rules; Bend attestation check verifies a signature over an externally supplied digest only."
+  ],
+  "counterexample": {
+   "description": "Static: verify_identity_det_claim_certs returns Valid without any compliance evaluation, and verify_compliance_attestation accepts any caller-supplied 32-byte digest the attestor signed, so an age/region-restricted transfer (Vector 3) is indistinguishable from a compliant one in existing BRC-115/BRC-108 paths.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Adjacent real pieces exist (certificate selective revelation in certificates_real, ECDSA attestation verification in identity_tokens), but neither evaluates a BRC-115 compliance profile over revealed fields, and neither is composed into proof_tokens. Partial: pieces present one layer away, stage absent.",
+  "confidence": "HIGH",
+  "risk": "High: regulated-profile tokens (securities/age/region) would pass Bend's existing checks regardless of holder attributes.",
+  "recommended_verification": [
+   "Define profile evaluation over revealed fields in Bend (digest derived from attestation contents, not caller-supplied); Vector-3 fixture (valid identity, failed attribute must reject)."
+  ],
+  "related_brcs": [
+   52,
+   53,
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R017",
+  "requirement": "A compliant verifying wallet MUST validate stages 1-6 in the listed order, and failure at any stage MUST reject the transfer.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Normative Rules 5. Mandatory Verification Flow",
+   "lines": [
+    129,
+    143
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def verify_identity_det_claim_certs.gate(ok: Bool, +sender_cert: CertsReal.Certificate, +recipient_cert: CertsReal.Certificate, +sh: +List<U32>, +rh: +List<U32>) -> ProofVerifyOutcome:",
+    "lines": [
+     198,
+     206
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Fail-closed ordering exists only inside the cert matcher: shape gate False -> Invalid, then signature tier, then hash tier, each rejecting before the next. No six-stage sequencing, stage tags, or reject-on-any-failure composition exists.",
+    "limitations": "Order among stages 1-3/5-6 is unobservable because those stages are absent; source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Order matters for error precedence and to avoid oracle leaks (e.g. certificate checks must not run before SPV); no sequencing code exists to leak or protect."
+  ],
+  "host_responsibilities": [
+   "Host sequencer must run stages in order and reject on first failure without committing side effects."
+  ],
+  "counterexample": {
+   "description": "Static: because stages 1-3, 5 and 6 do not exist, the only sequencing in Bend is shape->cert-sigs->cert-hashes (lines 198-212); a transfer failing SPV or compliance is never rejected by ordering, it is simply never tested.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Fail-closed rejection semantics are genuinely implemented within the one real stage (cert matching), but the mandated six-stage order and any-failure-rejects composition are absent. Partial: correct rejection discipline locally, missing flow globally.",
+  "confidence": "HIGH",
+  "risk": "Medium: once stages are added ad hoc by hosts, wrong order can leak certificate validity or accept partly-valid transfers.",
+  "recommended_verification": [
+   "Implement a single sequencer function with stage-tagged outcomes; fixtures proving earlier-stage failure masks later stages and commits nothing."
+  ],
+  "related_brcs": [
+   42,
+   67,
+   92,
+   107,
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R018",
+  "requirement": "Compliance Profiles are: Open (no identity level, fungible tokens), Identity-Present (certificate exists), Restricted (field-level selective revelation), Regulated (certificate type plus rules), and Recovery-Capable (secondary derivation).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Compliance Profiles",
+   "lines": [
+    150,
+    156
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "type IdentityDetTokenClaim is Data:",
+    "lines": [
+     100,
+     107
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No profile enum/type, level field, or per-profile gate exists in proof_tokens; search for compliance profile types found none (identity_tokens ComplianceRules is a BRC-108 record, not these five profiles).",
+    "limitations": "Table defines levels/typical uses only; no encodings or evaluation predicates are pinned, so formalization target is itself underspecified."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Profile selection and rule contents are issuer/host policy; Bend would need a profile type plus evaluator to enforce levels."
+  ],
+  "host_responsibilities": [
+   "Issuers/hosts must declare the profile and required identity level per token; Bend has no representation to check declarations against."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a Restricted-profile token presented with no field revelation, or an Open token burdened with certificate checks, is indistinguishable in current types because profile/level are not carried. Design gap, not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The five profiles are definitions with underspecified encodings and no Bend representation or evaluator. Indeterminate (unimplemented definitions) rather than violated: no shipped path claims profile enforcement.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: profile confusion directly breaks restricted/regulated gating (age, region, securities rules).",
+  "recommended_verification": [
+   "Pin profile encodings and required-level semantics in a profile revision, then add a five-way profile type with per-level gates and fixtures."
+  ],
+  "related_brcs": [
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R019",
+  "requirement": "Verification Process flow: parse token, commitment check, SPV check, identity-linked decision (non-linked ACCEPT), certificate+key binding check, compliance-profile enforcement, then ACCEPT or REJECT.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Verification Process",
+   "lines": [
+    163,
+    177
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def verify_identity_det_claim_certs(+claim: IdentityDetTokenClaim, +sender_cert: CertsReal.Certificate, +recipient_cert: CertsReal.Certificate) -> ProofVerifyOutcome:",
+    "lines": [
+     208,
+     212
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Only the certificate+key-binding segment is approximated (cert signatures + hashes; no key binding per R002). Parse/commitment/SPV/compliance nodes and the ACCEPT branches have no Bend counterpart.",
+    "limitations": "Flowchart is illustrative of section 5; assessed as the same obligation from the process diagram angle. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Flowchart ACCEPT for non-linked tokens presupposes stages 1-3 still ran; consistent with R003 non-applicability of identity stages only."
+  ],
+  "host_responsibilities": [
+   "Host wallet implements the process flow; Bend supplies at most the certificate segment."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host following only Bend helpers would never reach the flowchart's ACCEPT/REJECT decision for non-certificate failures (encoding/commitment/SPV/compliance), because those nodes have no implementation to return a verdict. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "One interior segment (certificate binding, minus key binding) is real; the surrounding flow, decision diamond and accept semantics are absent. Partial, duplicating R017/R002 gaps from the diagram's perspective.",
+  "confidence": "HIGH",
+  "risk": "Medium: diagram-following integrators may believe the process is implemented end-to-end.",
+  "recommended_verification": [
+   "Implement the flowchart as the sequencer (R017) including the non-linked ACCEPT branch; keep diagram and code in lockstep."
+  ],
+  "related_brcs": [
+   42,
+   92,
+   107,
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R020",
+  "requirement": "Test Vectors: Vector 1 valid identity-linked transfer must Accept; Vector 2 invalid key derivation must Reject; Vector 3 identity-valid but compliance-failed (e.g. age) must Reject.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Test Vectors",
+   "lines": [
+    195,
+    202
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/identity-markets-real/fixtures.jsonl",
+    "symbol": "pt-id-det-certs-valid",
+    "lines": [
+     32,
+     33
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Vector-1-adjacent lane exists (dual-cert valid/mismatch pair, independent Node oracle), but no lane exercises invalid derivation (Vector 2) or compliance failure (Vector 3) because those stages do not exist.",
+    "limitations": "Presence only; not executed this audit. Spec vectors themselves are name-only (no bytes), so exact correspondence is by intent, not by pinned bytes."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/proof_tokens_runner.bend",
+    "symbol": "identity-det-ok",
+    "lines": [
+     33,
+     34
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Shape-tier lanes identity-det-ok/identity-det-bad run identity_det_claim_valid on sample records; they cannot express Vectors 2/3 (no derivation/compliance inputs).",
+    "limitations": "Runner presence inspected; batch file conformance/fixtures/proof-tokens/proof_tokens_batch.txt lines 3-4 carries the two lanes. Not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Spec vectors pin outcomes only; Bend lanes pin certificate/shape outcomes that overlap Vector 1 partially."
+  ],
+  "host_responsibilities": [
+   "Hosts must not claim Vector 2/3 coverage from certificate lanes; derivation/compliance negatives remain to be built."
+  ],
+  "counterexample": {
+   "description": "Static: Vector 2 (invalid derivation -> Reject) and Vector 3 (compliance failed -> Reject) have no executable counterpart because the predicates they must drive do not exist; only Vector-1-adjacent cert lanes are present (fixtures.jsonl:32-33).",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The accept-side certificate core of Vector 1 is fixture-backed (present, unconfirmed execution); Vectors 2 and 3 are unimplementable against current code and absent as lanes. Partial.",
+  "confidence": "HIGH",
+  "risk": "Medium: claiming the three spec vectors from cert lanes overstates coverage of the two security-critical rejects.",
+  "recommended_verification": [
+   "Add Vector-2 (wrong derivation) and Vector-3 (failed attribute) lanes once R015/R016 exist; execute all three and retain results."
+  ],
+  "related_brcs": [
+   42,
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R021",
+  "requirement": "Additional machine-readable vectors SHALL accompany the reference implementation.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Test Vectors",
+   "lines": [
+    204,
+    204
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/identity-markets-real/fixtures.jsonl",
+    "symbol": "pt-id-det-certs-mismatch",
+    "lines": [
+     32,
+     33
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Machine-readable JSONL exists for the certificate matcher (exact args, expected valid/invalid, oracle provenance), satisfying the form of the duty for that slice only.",
+    "limitations": "Not executed this audit; no machine-readable vectors exist for derivation, sighash, SPV-sequencing or compliance stages because those implementations do not exist. Dissemination duty itself is non-formal: assessed here only for its embedded fixture content, which is covered by R020."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "'Reference implementation' vectors are a publication duty; Bend conformance fixtures are the local analogue."
+  ],
+  "host_responsibilities": [
+   "Publishers of a reference implementation must ship machine-readable vectors; Bend consumers must not treat cert-lane JSONL as full BRC-115 vectors."
+  ],
+  "counterexample": {
+   "description": "Not applicable: the clause governs accompanying a reference implementation, which Bend is not claimed to be for BRC-115; fixture presence/absence is recorded under R020.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Machine-readable vectors do accompany the delivered Bend slice (cert matcher JSONL with oracle provenance), but they cover only stage 4 and were not executed in this audit. The publication duty as such is non-formal; the embedded deterministic content is assessed in R020. Partial.",
+  "confidence": "MEDIUM",
+  "risk": "Low: documentation/coverage honesty rather than protocol safety.",
+  "recommended_verification": [
+   "Extend JSONL coverage per stage as stages land (R011-R016 negatives); label slice scope in fixture provenance."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R022",
+  "requirement": "Backward compatibility: non-identity tokens are unaffected by BRC-115.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Backward Compatibility",
+   "lines": [
+    211,
+    213
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "# BRC-113 / BRC-115 / BRC-117 token proof records (bsv-plan-cat-proof-tokens)",
+    "lines": [
+     10,
+     14
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-115 code is additive and unimported by library.bend (no ProofTokens import among lines 1-79), so existing non-identity token paths in the public graph are untouched by it.",
+    "limitations": "Vacuous preservation by non-integration; no dispatch test proves non-identity tokens flow unaffected through a future sequencer. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Unaffected means existing (BRC-92/107) flows keep their current accept behaviour when BRC-115 is not triggered."
+  ],
+  "host_responsibilities": [
+   "Hosts must keep non-identity token handling unchanged when adding any future BRC-115 gate."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a future sequencer without R003's not-applicable branch could burden plain tokens; current code cannot, because it is unreachable from the public graph. Not a present failure.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Preserved vacuously today: nothing imports the BRC-115 slice, so nothing can disturb non-identity tokens. Marked partial because the intended non-interference property (R003 dispatch) is unimplemented and untested rather than positively established.",
+  "confidence": "MEDIUM",
+  "risk": "Low now; medium at integration time if dispatch is built carelessly.",
+  "recommended_verification": [
+   "When the sequencer lands, add a plain-token regression lane proving unchanged accept behaviour."
+  ],
+  "related_brcs": [
+   92,
+   107
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R023",
+  "requirement": "Backward compatibility: legacy wallets MAY ignore identity fields.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Backward Compatibility",
+   "lines": [
+    214,
+    214
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "type IdentityDetTokenClaim is Data:",
+    "lines": [
+     100,
+     107
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "No wallet surface was found that parses identity fields at all (wallet rg for 0115/identityDet found no hits at 992d7e1), so legacy-ignore behaviour is the de facto state, not a designed option.",
+    "limitations": "MAY clause: hosts are permitted, not required, to ignore; inspected wallet trees do not implement BRC-115 token handling either way. Source inspection only."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Legacy wallets are external to Bend; permission to ignore is a host/interop property."
+  ],
+  "host_responsibilities": [
+   "Legacy wallet hosts MAY ignore identity fields; Bend imposes no parse-or-reject duty on them."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a MAY permission cannot be violated by ignoring fields, and no audited wallet implements BRC-115 handling to contradict it.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The permission is trivially respected because no audited surface implements BRC-115 token parsing that could conflict with legacy wallets. Partial (host contract by absence) rather than satisfied: no positive interoperability evidence exists.",
+  "confidence": "MEDIUM",
+  "risk": "Low: permission clause; risk sits in R024 (must-reject) for wallets that do enforce.",
+  "recommended_verification": [
+   "When wallet BRC-115 support is built, test that a legacy-mode wallet still spends plain tokens (R022 lane)."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R024",
+  "requirement": "Backward compatibility: identity-linked tokens spent without proper key derivation MUST reject.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Backward Compatibility",
+   "lines": [
+    215,
+    215
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "def verify_identity_det_claim_certs(+claim: IdentityDetTokenClaim, +sender_cert: CertsReal.Certificate, +recipient_cert: CertsReal.Certificate) -> ProofVerifyOutcome:",
+    "lines": [
+     208,
+     212
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "The only Valid-producing BRC-115 entrypoint gates on claim shape and dual certificates; proper-derivation evidence is not an input, so improper-derivation spends are not rejected by it.",
+    "limitations": "Source inspection only; no derivation check exists anywhere in the module to fail closed."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Restatement of R015/R004 in compatibility table form; assessed separately because hosts may implement only the table."
+  ],
+  "host_responsibilities": [
+   "Verifying hosts must reject identity-linked spends lacking proper BRC-0042 derivation; Bend currently gives them no such check."
+  ],
+  "counterexample": {
+   "description": "Static: construct a claim with valid cert hashes and genuine certificates but a spending key from an unrelated derivation; verify_identity_det_claim_certs returns Valid (lines 208-212 contain no derivation input), contradicting this MUST if the result is used as transfer acceptance.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Duplicate of the R015 gap in the compatibility table: the must-reject has no implementing check. Partial rather than violated because the cert matcher does not claim to be a transfer-acceptance gate and is unreachable from production surfaces; the static counterexample bounds the hazard precisely.",
+  "confidence": "HIGH",
+  "risk": "High: this is the backward-compatibility safety clause for identity-linked spends under wrong keys.",
+  "recommended_verification": [
+   "Same fix as R015 (stage-5 derivation match) plus an explicit wrong-derivation reject lane referencing this clause."
+  ],
+  "related_brcs": [
+   42
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R025",
+  "requirement": "Reference implementation guidance (non-normative): developers SHOULD cache certificates, use temporary encryption keys for field-level exchanges, display meaningful compliance failure messages, and support offline verification when proof bundles are present.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Reference Implementation Guidance (Non-Normative)",
+   "lines": [
+    181,
+    188
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "type ProofVerifyOutcome is Data:",
+    "lines": [
+     144,
+     147
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "Failure outcomes carry short reason strings (e.g. 'certificate hash mismatch', lines 174-186), a minimal form of meaningful messages; caching, temporary-key exchange, UI display and offline-bundle support are wallet-host behaviours with no Bend representation.",
+    "limitations": "Section is explicitly non-normative guidance (SHOULD, host/UX behaviours); no deterministic predicate is pinned, so deferral is justified only because all deterministic clauses are assessed separately in R001-R024."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Guidance is non-normative by its own heading; absence cannot violate a SHOULD without deviating from stated reasons."
+  ],
+  "host_responsibilities": [
+   "Wallet hosts SHOULD cache certificates, use temporary keys for field exchange, show meaningful compliance failures, and support offline verification from bundles."
+  ],
+  "counterexample": {
+   "description": "Not applicable: non-normative SHOULD guidance about caching/UX/offline support has no static Bend counterexample; typed failure reasons exist and hosts remain free to improve them.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "This section is explicitly non-normative reference guidance (caching, temporary keys, UX messages, offline support): human/host behaviours with no pinned deterministic predicate in the text, hence NON_FORMAL and deferred to wallet hosts. Justified because every deterministic clause in the document is assessed separately above, and Bend's typed failure reasons already provide a minimal machine-readable subset. Scan-before-defer completed: no embedded format, bound or algorithm hides in this guidance.",
+  "confidence": "MEDIUM",
+  "risk": "Low: usability/privacy-quality risk only (e.g. over-broad revelation requests); no protocol-safety predicate is deferred.",
+  "recommended_verification": [
+   "When wallet BRC-115 support is built, snapshot failure-message quality and offline-bundle verification as host tests, not Bend laws."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ },
+ {
+  "brc": 115,
+  "requirement_id": "BRC-0115-R026",
+  "requirement": "Security Considerations assertions: commitment chaining prevents replay; SPV trust model is maintained with no overlay dependency; selective revelation prevents unnecessary personal-data exposure; recovery derivation prevents permanent loss without custodianship; prohibiting non-BRC-0042 HD schemes prevents fragmentation.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0115.md",
+   "sha256": "f7708134a539a153c9ff7fc36f9cd8de2f13e5bb8a7771d3cce0cc241fbcb5cf",
+   "section": "Security Considerations",
+   "lines": [
+    220,
+    226
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNKNOWN",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/proof_tokens.bend",
+    "symbol": "Commitments are opaque bytes where",
+    "lines": [
+     12,
+     14
+    ],
+    "revision": "b86628e78989504461824b1cd410b9318627f8ee",
+    "execution_status": "source_inspection_only",
+    "scope": "None of the five asserted properties is established by existing code: commitments are opaque (no chaining/replay check), no SPV stage, no profile/revelation enforcement, no recovery derivation, no HD prohibition (see R004/R005/R012/R013/R016/R018).",
+    "limitations": "Assertions are ecosystem-level claims without pinned predicates, test vectors or adversary models in the text; their checkable residues are the corresponding normative rows already assessed. Inspection only, nothing executed."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Each assertion is the rationale for a normative row elsewhere; no independent predicate is pinned here."
+  ],
+  "host_responsibilities": [
+   "Hosts must not cite these assertions as implemented security properties until the corresponding normative stages exist."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: replayed commitment state, over-revealed certificates, or HD-derived keys would each contradict one assertion while passing all existing checks (R005/R012/R016 gaps); assertions themselves pin no testable predicate to execute against. Not executed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The considerations list states security outcomes without formal predicates, adversary model or measurable criteria, so as written they are NON_FORMAL claims. Their checkable content decomposes exactly into R004/R005 (HD prohibition), R012 (commitment chaining/replay), R013 (SPV/no overlay), R016/R018 (revelation minimization) and recovery derivation (R018 Recovery-Capable), all assessed there; as standalone assertions they remain indeterminate and must not be cited as delivered properties.",
+  "confidence": "LOW",
+  "risk": "Medium: security-section prose is the most likely text to be over-claimed by integrators.",
+  "recommended_verification": [
+   "Map each assertion to its normative row's fixture when built (replay, over-revelation, wrong-scheme negatives); otherwise keep assertions labelled informational."
+  ],
+  "related_brcs": [
+   42,
+   107,
+   108
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.105"
+  ]
+ }
+]
