@@ -1,0 +1,504 @@
+[
+  {
+    "brc": 95,
+    "requirement_id": "BRC-0095-R001",
+    "requirement": "An Atomic BEEF structure MUST start with the fixed 4-byte prefix 0x01010101 indicating Atomic BEEF.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0095.md",
+      "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+      "section": "Header Structure",
+      "lines": [29, 37]
+    },
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/transactions/atomic_beef.bend",
+        "symbol": "def atomic_parse.split",
+        "lines": [423, 437],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "atomic_parse requires at least 36 bytes, checks the first four bytes are exactly [1,1,1,1] via prefix_ok, and otherwise returns BadPrefix{}; atomic_serialize always emits [1,1,1,1].",
+        "limitations": "Source inspection only this audit; no dedicated bad-prefix law was found in LAWS.bend, so rejection of a wrong prefix rests on the code path plus retained Atomic fixture lanes."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/wire/atomic.jsonl",
+        "symbol": "atomic-brc95-v1-pow",
+        "lines": [22, 23],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Retained Atomic wire lanes beginning 01010101 with PoW-verified V1 and V2 inner bodies.",
+        "limitations": "Retained gate fixture record; not re-executed this audit because proof/kernel/verify runs were outside this allocation."
+      }
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [
+      "The prefix is compared as the four wire bytes 01 01 01 01 in stream order."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No distinguishing counterexample found: a structure whose first four bytes differ from 01010101 takes the BadPrefix{} branch in atomic_parse.split before any subject or graph processing.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "atomic_parse.split gates every Atomic parse on prefix_ok(take_bytes(4)) and atomic_serialize emits the same constant, so both directions of the header rule are implemented on the reachable Bend path used by CLI, consumer verifySpv and wallet internalize surfaces.",
+    "confidence": "HIGH",
+    "risk": "Low. Residual risk is only that no quantified bad-prefix law was located; the single prefix_ok match is total over the first four bytes.",
+    "recommended_verification": [
+      "Add or cite a closed bad-prefix fixture lane (wrong first byte and truncated-below-36-bytes variants) in the Atomic wire suite if a future law-budget allows."
+    ],
+    "related_brcs": [62, 96],
+    "beads": ["bsv-j64p", "bsv-j64p.86"]
+  },
+  {
+    "brc": 95,
+    "requirement_id": "BRC-0095-R002",
+    "requirement": "The 32 bytes immediately following the prefix are the TXID of the subject transaction that the entire Atomic BEEF structure must relate to.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0095.md",
+      "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+      "section": "Header Structure",
+      "lines": [29, 37]
+    },
+    "nature": ["FORMALIZABLE", "AMBIGUOUS_SPECIFICATION"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/transactions/atomic_beef.bend",
+        "symbol": "def atomic_parse.split.go",
+        "lines": [416, 425],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Subject is take_bytes(32, drop_n(4, bs)) and is compared byte-for-byte against Hash.hash256(serialize(tx)) for raw records (internal byte order), the same order used for txids inside transactions.",
+        "limitations": "BRC-95 text does not state byte order for the header TXID; Bend uses internal (reversed-display) order. Ecosystem evidence (ts-stack Beef #getAtomicSerializedBytes reverses the display-hex txid into the header) agrees, but that is interoperability evidence, not normative text."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/wire/atomic.jsonl",
+        "symbol": "atomic-verified-subject",
+        "lines": [1, 1],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Retained lane whose header subject txid binds to the raw subject record in internal byte order.",
+        "limitations": "Retained gate fixture; not re-executed this audit."
+      }
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [
+      "Header TXID byte order is internal txid order (Bitcoind-style reversed display), consistent with prevout txids and with BRC-96 line 61 for txid-only records."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "A peer writing the header TXID in display byte order would fail subject lookup (MissingSubject{}), but no such peer is evidenced in the pinned ecosystem fixtures; treated as a specification ambiguity, not a reproduced failure.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The 32-byte field is extracted at the fixed offset and bound to the subject record by exact hash equality on the internal byte order used consistently across the BEEF stack; the only gap is that BRC-95 itself omits the byte-order sentence that BRC-96 supplies for txid-only records.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-low interoperability risk: a display-order Atomic peer would be rejected as MissingSubject rather than misaccepted, so the failure mode is fail-closed.",
+    "recommended_verification": [
+      "Differential fixture: same Atomic package with header txid in display order must reject MissingSubject, confirming fail-closed byte-order behaviour."
+    ],
+    "related_brcs": [62, 96],
+    "beads": ["bsv-j64p", "bsv-j64p.86"]
+  },
+  {
+    "brc": 95,
+    "requirement_id": "BRC-0095-R003",
+    "requirement": "After the 36-byte Atomic header, the structure continues with a standard BEEF body (shown as 0100beef ... in the bytewise breakdown).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0095.md",
+      "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+      "section": "Header Structure and Bytewise Breakdown",
+      "lines": [25, 37]
+    },
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/transactions/atomic_beef.bend",
+        "symbol": "def atomic_parse.version",
+        "lines": [399, 437],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Inner body is dispatched on the V1 version bytes (0100beef projected to the V2 record model) or parsed as checked BEEF V2 (0200beef); malformed inner bodies surface as Inner{error}.",
+        "limitations": "Accepting a V2 inner body extends the literal BRC-95 breakdown (which shows only 0100beef) for BRC-96 interoperability; atomic_serialize always emits V2, so a Bend-internal V1 parse-then-serialize does not preserve V1 version bytes, although the consumer decode surface returns the original body slice verbatim."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/wire/atomic.jsonl",
+        "symbol": "atomic-brc95-v1-pow",
+        "lines": [22, 23],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Both V1-inner and V2-inner Atomic packages pass retained PoW lanes.",
+        "limitations": "Retained gate fixtures; not re-executed this audit."
+      }
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [
+      "A V2 inner body is an acceptable Atomic body after BRC-96, even though the BRC-95 breakdown illustrates only V1."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample to acceptance was found; the only distortion is version normalisation on Bend-internal re-serialisation (V1 projected to V2 records), which does not change graph or subject semantics.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "atomic_parse consumes exactly the 36-byte header and delegates the remainder to the checked V1/V2 BEEF parsers, matching the breakdown layout; trailing or malformed inner bytes reject through the inner parser rather than being ignored.",
+    "confidence": "HIGH",
+    "risk": "Low. Version normalisation is observable only to callers comparing re-serialised Bend structures byte-for-byte against a V1 input.",
+    "recommended_verification": [
+      "Retain the V1/V2 PoW fixture pair; add a consumer-level check that decodeAtomicBeef returns the untouched inner body slice for a V1 Atomic package."
+    ],
+    "related_brcs": [62, 96],
+    "beads": ["bsv-j64p", "bsv-j64p.86"]
+  },
+  {
+    "brc": 95,
+    "requirement_id": "BRC-0095-R004",
+    "requirement": "Every transaction in an Atomic BEEF MUST be either the subject transaction or an ancestor transaction required to validate the subject's inputs; transactions outside that dependency graph are not allowed.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0095.md",
+      "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+      "section": "Transaction Inclusion Rules",
+      "lines": [41, 45]
+    },
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_av1e_atomic_all_visited_false_sticky",
+        "lines": [16098, 16113],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Quantified over all vertex lists and visited sets: all_visited.go with an initially False accumulator stays False (sticky unvisited record), and verify_atomic.walk.visited maps False to UnrelatedTransaction{} for all subject/count/status inputs.",
+        "limitations": "The two laws prove the terminal compare and stickiness; that closure.visit actually leaves an unrelated record unvisited is covered by the retained executor fixture lanes, not by these two laws alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/spv-package/fixtures.jsonl",
+        "symbol": "pkg-atomic-unrelated-second-root-reject",
+        "lines": [61, 61],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Production SPV lane: Atomic package with a second unrelated anchored root rejects.",
+        "limitations": "Retained gate fixture; not re-executed this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/transactions/atomic_beef.bend",
+        "symbol": "def verify_atomic.walk.visited",
+        "lines": [505, 517],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "After the DFS closure walk, all_visited(vertices, visited) must hold for every indexed record or the result is UnrelatedTransaction{}; build_index also rejects duplicate txids before the walk.",
+        "limitations": "Closure expansion terminates at BUMP-verified mined ancestors, so ancestors behind a mined root count as unvisited even though they sit in the broader dependency graph (see R007 limitation)."
+      }
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [
+      "Dependency reachability terminates at a BUMP-verified mined ancestor (BRC-95 line 55 cutoff), matching the reference Atomic closure algorithm."
+    ],
+    "host_responsibilities": [
+      "Callers must use a verifying path (verify_atomic / verify_atomic_spv / internalize), not the purely syntactic decodeAtomicBeef/encodeAtomicBeef codec, which succeeds on wrong-subject packages."
+    ],
+    "counterexample": {
+      "description": "Distinguishing case checked by retained lane pkg-atomic-unrelated-second-root-reject: a second anchored root unrelated to the header subject must reject; no Atomic package with an unvisited record was found that verifies through verify_atomic.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "verify_atomic computes the subject ancestor closure once over indexed vertices, requires every record to be visited, and rejects duplicates at index-build time; the production SpvPackage path runs the same closure before any script or receipt acceptance.",
+    "confidence": "HIGH",
+    "risk": "Low for unrelated-record acceptance. Residual interpretive risk is the mined-root cutoff (ancestors behind a verified root are treated as unrelated), which is fail-closed.",
+    "recommended_verification": [
+      "Keep the unrelated-second-root and wrong-subject production lanes; add a diamond-ancestry Atomic lane where a shared ancestor is visited via two inputs exactly once."
+    ],
+    "related_brcs": [62, 96],
+    "beads": ["bsv-j64p", "bsv-j64p.86"]
+  },
+  {
+    "brc": 95,
+    "requirement_id": "BRC-0095-R005",
+    "requirement": "Validation MUST fail when the Atomic BEEF does not include the subject transaction identified by the header subject TXID (Missing Subject Transaction).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0095.md",
+      "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+      "section": "Validation Process step 1 and Error Conditions",
+      "lines": [51, 68]
+    },
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_av1e_atomic_missing_subject_rejected",
+        "lines": [16086, 16096],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Quantified over view, known set, subject, bumps, vertices, records and strict flag: verify_atomic.subject.seed with VertexMissing{} always returns Fail{MissingSubject{}}.",
+        "limitations": "The law quantifies over the seed function given VertexMissing; that find_vertex returns VertexMissing exactly when no record txid equals the header subject is covered by the closed fixture law bsv_plan_beef_atomic_missing_subject (LAWS.bend line 2303) and retained lanes, not by this law alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/spv-package/fixtures.jsonl",
+        "symbol": "pkg-atomic-missing-subject-reject",
+        "lines": [64, 64],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Production SPV lane rejects an Atomic package whose subject record is absent.",
+        "limitations": "Retained gate fixture; not re-executed this audit."
+      }
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample found: any header subject with no matching record txid reaches verify_atomic.subject.seed as VertexMissing and fails before closure or script processing.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Subject presence is seeded from the indexed vertices before ordering or closure work, and both a quantified law and production fixtures pin the MissingSubject{} rejection on standalone and SPV paths.",
+    "confidence": "HIGH",
+    "risk": "Low. A txid-only record matching the header subject satisfies presence at the Atomic layer but still requires known-set coverage and raw subject bytes for SPV/script acceptance downstream (see BRC-96 R005/R006).",
+    "recommended_verification": [
+      "Retain pkg-atomic-missing-subject-reject and the closed missing-subject law; no further boundary case identified."
+    ],
+    "related_brcs": [62, 96],
+    "beads": ["bsv-j64p", "bsv-j64p.86"]
+  },
+  {
+    "brc": 95,
+    "requirement_id": "BRC-0095-R006",
+    "requirement": "Validation MUST fail when any transaction within the Atomic BEEF falls outside the subject transaction's dependency graph (Unrelated Transactions error condition).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0095.md",
+      "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+      "section": "Validation Process step 2 and Error Conditions",
+      "lines": [54, 69]
+    },
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_av1e_atomic_unrelated_rejected",
+        "lines": [16105, 16113],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Quantified over subject, vertices and counters: verify_atomic.walk.visited with ok=False always returns Fail{UnrelatedTransaction{}}.",
+        "limitations": "Proves the terminal rejection given an unvisited record; completeness of the DFS visited set is fixture-covered (atomic-unrelated lane), not quantified here."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/wire/atomic.jsonl",
+        "symbol": "atomic-unrelated",
+        "lines": [11, 11],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Retained lane: extra raw record outside the subject closure rejects as unrelated.",
+        "limitations": "Retained gate fixture; not re-executed this audit."
+      }
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample found: the all_visited compare is over every indexed vertex (raw and agreement), and False is sticky through all_visited.go, so one unvisited record anywhere forces rejection.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "This is the same terminal compare as R004 viewed from the Error Conditions list; BRC-95 names it as a distinct must-fail condition and Bend has a distinct UnrelatedTransaction{} error mapped to invalid on CLI and consumer surfaces.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Keep atomic-unrelated and pkg-atomic-unrelated-second-root-reject lanes."
+    ],
+    "related_brcs": [62, 96],
+    "beads": ["bsv-j64p", "bsv-j64p.86"]
+  },
+  {
+    "brc": 95,
+    "requirement_id": "BRC-0095-R007",
+    "requirement": "An Atomic BEEF MUST contain all transactions necessary to validate the subject, recursively including ancestor transactions up to the point where each input can be confirmed with a Merkle proof; a missing necessary ancestor fails validation.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0095.md",
+      "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+      "section": "Validation Process step 2",
+      "lines": [54, 56]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/transactions/atomic_beef.bend",
+        "symbol": "def closure.expand.found",
+        "lines": [281, 326],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "DFS expansion from the subject: raw parents must be in the index with vout in range, absent parents must be in the caller's known set (agreement), otherwise MissingDependency{}; expansion stops expanding a BUMP-verified ancestor's own inputs (mined-root cutoff).",
+        "limitations": "Completeness is bounded by the caller's ChainView and known set; an absent parent covered by known-set agreement terminates ancestry without raw bytes, which the Atomic status then reports as Structural, never Verified."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/wire/atomic.jsonl",
+        "symbol": "atomic-missing-ancestor",
+        "lines": [7, 7],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Retained lanes for missing ancestor, termination at a mined ancestor, agreement ancestry and reversed topology.",
+        "limitations": "Retained gate fixtures; not re-executed this audit. The LAWS.bend header note records that the deep-pass Atomic lanes exceed the isolated-law budget and are executor-verified instead of carrying {==} laws."
+      }
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "assumptions": [
+      "The caller supplies a ChainView (trusted anchor plus headers) and an explicit known set; Bend invents neither.",
+      "Reachability terminates at each BUMP-verified mined ancestor, per line 55's Merkle-proof cutoff."
+    ],
+    "host_responsibilities": [
+      "Host supplies canonical headers/anchor for the ChainView and decides any known-set agreement txids; missing or untrusted context yields Structural/UntrustedAnchor outcomes rather than Verified."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an ancestor present in the BEEF behind a BUMP-verified mined root is treated as unrelated (closure cutoff) even though it is a true ancestor; this is fail-closed and matches the reference closure algorithm, so it is recorded as an interpretation limit, not a reproduced acceptance failure.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Missing raw ancestors reject as MissingDependency{}, out-of-range parent vouts reject as OutOfRangeVout{}, and ordering is enforced before the walk by ordered_spends, so the recursive-completeness clause is implemented on the standalone Atomic path and again through SpvPackage on production paths.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-low: correctness depends entirely on host-supplied view/known inputs; with an empty known set and unanchored view the same package correctly degrades to missing-context outcomes instead of Verified.",
+    "recommended_verification": [
+      "Differential test: subject with one mined-root ancestor and one unmined ancestor chain, with the unmined link removed, must reject MissingDependency on CLI and consumer surfaces."
+    ],
+    "related_brcs": [62, 74, 96],
+    "beads": ["bsv-j64p", "bsv-j64p.86"]
+  },
+  {
+    "brc": 95,
+    "requirement_id": "BRC-0095-R008",
+    "requirement": "Any included mined transaction MUST be accompanied by BUMP data proving inclusion in the longest chain, and the resulting Merkle roots MUST be verified against the local header service.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0095.md",
+      "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+      "section": "Validation Process step 3",
+      "lines": [58, 60]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/transactions/beef_validate.bend",
+        "symbol": "def graph_bump_mode",
+        "lines": [399, 421],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "A BumpAt record requires bumps[idx] to exist, carry a marked level-0 leaf equal to the record txid, pass BumpValidate, and resolve through Spv.spv_verify_pow against the caller ChainView in strict mode; forged leaves and bad indices reject.",
+        "limitations": "Bend verifies against the caller-supplied ChainView; the 'local header service' and longest-chain selection are host responsibilities. Untrusted-anchor outcomes are reported, not silently upgraded."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/wire/atomic.jsonl",
+        "symbol": "atomic-forged-bump",
+        "lines": [15, 17],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Retained lanes: forged bump leaf, bad Merkle root and broken header link reject; synthetic headers fail PoW in strict mode.",
+        "limitations": "Retained gate fixtures; not re-executed this audit."
+      }
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [
+      "The host header service supplies the canonical ChainView with a trusted anchor; Bend checks linkage, Merkle roots and PoW (strict mode) against exactly that view."
+    ],
+    "host_responsibilities": [
+      "Host maintains the local header service / canonical header store and supplies a ChainView anchored at a trusted header; Bend never fetches headers itself.",
+      "Host must not treat AtomicUntrustedAnchor or AtomicStructural outcomes as chain proof."
+    ],
+    "counterexample": {
+      "description": "No counterexample found: a BumpAt record whose BUMP lacks the marked txid leaf, has a wrong root, or sits on a synthetic non-PoW header fails in strict verify_atomic/graph_verify instead of anchoring.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Mined inclusion is never asserted from the mere presence of a BUMP index: leaf binding, BUMP validation and PoW/header verification against the supplied anchored view are all required before a record counts as anchored, on both standalone Atomic and production SPV paths.",
+    "confidence": "HIGH",
+    "risk": "Low within the stated host contract; forks/longest-chain choice remain host header-service duties outside Bend.",
+    "recommended_verification": [
+      "Keep atomic-forged-bump, atomic-bad-root, atomic-bad-link and atomic-synthetic-headers-fail-pow lanes in the gate."
+    ],
+    "related_brcs": [9, 62, 67, 74],
+    "beads": ["bsv-j64p", "bsv-j64p.86"]
+  },
+  {
+    "brc": 95,
+    "requirement_id": "BRC-0095-R009",
+    "requirement": "Final Atomic validation is complete only when all necessary transactions, including script evaluations, and proofs have been processed and the subject is confirmed valid based on its dependencies.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0095.md",
+      "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+      "section": "Validation Process step 4",
+      "lines": [62, 63]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/transactions/atomic_beef.bend",
+        "symbol": "AtomicStructural",
+        "lines": [37, 48],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header states verify_atomic performs no script/amount validation; it returns AtomicVerified{AtomicOk} on closure+anchor success alone, and cli/verify_core.bend maps AtomicVerified to outcome valid/atomic-beef without evaluating scripts.",
+        "limitations": "The production SpvPackage paths (verify_atomic_spv, verify_atomic_receipt, verify_atomic_internalize_default) do evaluate every unmined record's scripts and value conservation, so wallet/consumer SPV acceptance satisfies this clause even though the standalone Atomic lane does not."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/spv_package.bend",
+        "symbol": "def verify_atomic_spv",
+        "lines": [546, 554],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_atomic_spv runs graph verification with known=Nil, then the Atomic closure, then per-record script/value verification (verify_graph_records/verify_unmined) before FullSpvVerified.",
+        "limitations": "Script evidence is retained-fixture based (spv-package lanes); not re-executed this audit."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "assumptions": [
+      "Callers needing BRC-95 step-4 completeness use an SpvPackage verify entrypoint, not standalone verify_atomic or the CLI beef/atomic lane."
+    ],
+    "host_responsibilities": [
+      "Host/callers must select the SPV/sript-evaluating entrypoint (verifySpv, verifyReceipt, verifyPayment, internalizeAction) for final acceptance and must not treat verify_atomic AtomicVerified or CLI atomic-beef valid as script validation."
+    ],
+    "counterexample": {
+      "description": "Static contradiction on the standalone lane: verify_atomic and CLI op=beef mode=atomic return valid/AtomicVerified for a closure-valid package without any script evaluation (atomic_beef.bend imports no interpreter), so a bad-signature subject inside an anchored closure is accepted by that lane while SpvPackage paths reject it.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Final-validation completeness holds on the production SPV paths, which layer Atomic closure, graph anchoring, value conservation and script evaluation, but the standalone Atomic verifier and CLI atomic lane report Verified/valid without scripts; the distinction is documented in code yet easy to misuse.",
+    "confidence": "HIGH",
+    "risk": "Medium misuse risk: a caller treating CLI atomic-beef valid or decodeAtomicBeef success as full BRC-95 validation would accept script-invalid subjects.",
+    "recommended_verification": [
+      "Add a CLI/consumer negative lane: anchored closure-valid Atomic package with a tampered subject signature must be valid-only-at-closure and invalid under spv-spend/verifySpv, pinning the lane distinction in retained fixtures."
+    ],
+    "related_brcs": [9, 62, 96],
+    "beads": ["bsv-j64p", "bsv-j64p.86"]
+  }
+]

@@ -1,0 +1,1062 @@
+[
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R001",
+    "requirement": "Discovery state is {nextIndex, entries[]}; each Entry carries index, address, keyID, createdAt, status (active|pruned), advisory everFunded, seen outpoints, and optional amount, label and expiresAt.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Data model",
+      "lines": [32, 48]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "const entry = {",
+        "lines": [524, 539],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS wallet receive entries carry index, address, keyId, createdAt (Date.now()), status active, everFunded, seen [], plus optional label/amount/expiresAt, alongside extra derivation fields; counter persists as registry.nextReceiveIndex.",
+        "limitations": "Full model lives only in the JS wallet registry. The Bend module projects it down to ReceiptState{next_index, entries{index, active, seen}} (receive_discovery.bend lines 350-354), so address/keyID/timestamps/metadata have no Bend representation."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/receive_discovery.bend",
+        "symbol": "type ReceiptState is Data:",
+        "lines": [350, 354],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend projection retains exactly the fields the pure transition needs (stable index, active flag, seen set, next_index counter).",
+        "limitations": "Projection is deliberate per planning/requirements/receive-discovery.md (host keeps address/keyID/timestamps keyed by index); it is not the full BRC-155 data model."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["Address/keyID/metadata are host-kept keyed by the stable index in the Bend split."],
+    "host_responsibilities": [
+      "Wallet host persists the full entry records (including createdAt/amount/label/expiresAt) and keeps them keyed by index for the Bend projection."
+    ],
+    "counterexample": {
+      "description": "No counterexample to the JS-wallet model was found; the gap is representational in Bend (no address/keyID/timestamp fields), recorded here rather than as a behaviour failure.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The complete data model is implemented in the JS wallet registry and exercised by the executed recoverable-flow test, while Bend carries only the transition-relevant projection and no library/consumer surface exposes the full state.",
+    "confidence": "HIGH",
+    "risk": "Low-medium: embedders using only Bend have no typed home for entry metadata and must design their own persistence schema.",
+    "recommended_verification": [
+      "Cross-check Bend projection <-> JS registry field mapping in a host-contract fixture (index/active/seen/next_index evolve identically)."
+    ],
+    "related_brcs": [29, 42, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R002",
+    "requirement": "index is the address's durable identity: derivation is deterministic in index, so every handed-out address re-derives from the identity key and its index on any device.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Data model",
+      "lines": [50, 50]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/derivation_registry.mjs",
+        "symbol": "export function makeIndexedDerivation",
+        "lines": [117, 136],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Indexed derivation descriptor is a pure function of (role, index): fixed recv/chg prefix, suffix = decimal index, protocol 3241645161d8, counterparty anyone; _deriveIndexedAddress derives the same pubkey/address from identity key + index on any device.",
+        "limitations": "Determinism depends on the injected KeyProvider implementing BRC-42 derivation identically across devices; Bend provides the underlying BRC-42/43 primitives but no receive-discovery derivation entrypoint."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["All devices share the identity root key and the same indexed-derivation parameters."],
+    "host_responsibilities": [
+      "Key provider must implement deterministic BRC-42 derivation from (identity key, index) identically on every device."
+    ],
+    "counterexample": {
+      "description": "No counterexample found: recovery and restore paths in the executed wallet test re-derive identical addresses/keys for indices 0..2 from the identity key alone.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Durable index identity holds in the JS wallet (including cross-restart recovery exercised this audit); in Bend it is an assumption about the host derivation backend, not a checked property.",
+    "confidence": "HIGH",
+    "risk": "Low within a single wallet implementation; medium if two implementations choose different indexed-derivation parameters (prefix/keyID) for the same counter.",
+    "recommended_verification": [
+      "Cross-implementation vector: identity key + index 0/1/2 must yield identical address/keyID in Bend consumer derivation and JS wallet _deriveIndexedAddress."
+    ],
+    "related_brcs": [29, 42, 43],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R003",
+    "requirement": "The injected derive(index) capability MUST be a pure function of the identity key and index, returning {address, keyID}.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Injected dependencies",
+      "lines": [54, 57]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "_deriveIndexedAddress(role, index) {",
+        "lines": [396, 410],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "_deriveIndexedAddress is deterministic given (identity key via this.keys, role, index): same descriptor, same derivePublicKey input, same address; it also rejects deriving the identity key itself as a receive address.",
+        "limitations": "Purity is a property of the injected KeyProvider; Bend cannot observe JS-side purity. No Bend derive-for-discovery port exists (ports are typed Unavailable)."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Key-provider hosts must keep derive(index) pure and deterministic; wallet code must not cache per-device divergent addresses for an index."
+    ],
+    "counterexample": {
+      "description": "No counterexample found on audited paths; concurrent createReceiveAddress calls in the executed wallet test returned distinct indices 0,1,2 with stable re-derivation after restore.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The MUST is discharged by the JS wallet's injected derivation discipline; Bend models derivation as an unavailable host port, so the property is hosted, not proven, at the Bend boundary.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Determinism fixture: derive same index twice across two runtime instances with the same keys and assert byte-identical address/keyID/pubkey."
+    ],
+    "related_brcs": [42, 43],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R004",
+    "requirement": "The injected scan(address) capability is an untrusted hint source (typically an explorer) returning utxos and hasHistory; it MAY report unconfirmed outputs and never by itself proves receipt.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Injected dependencies and Terminology",
+      "lines": [25, 57]
+    },
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
+        "symbol": "async _scanReceiveAddress(address) {",
+        "lines": [672, 688],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS wallet scan goes through the injected chainIndexer.getUtxosByScriptHash, validates outpoint shape (malformed rows throw invalid-receipt), dedups by outpoint, and filters indexer-reported spent outputs; results are used only as hints for internalize attempts.",
+        "limitations": "hasHistory as named in BRC-155 is not surfaced by this indexer shape (spent-filtering is done via getSpends instead); Bend scan port is typed ReceiveDiscoveryUnavailable{}."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/receive_discovery.bend",
+        "symbol": "def scan_availability()",
+        "lines": [452, 453],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend boundary types scan as an unavailable host port rather than a caller-supplied Boolean, per the module's adapter contract.",
+        "limitations": "No Bend scan implementation exists by design."
+      }
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "HOST_REQUIRED", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "AVAILABLE"},
+    "assumptions": ["The indexer is untrusted and may lie, withhold, or report 0-conf outputs."],
+    "host_responsibilities": [
+      "Host supplies the scan/indexer implementation and its trust parameters; wallet code must treat every result as an unproven hint."
+    ],
+    "counterexample": {
+      "description": "No fabrication counterexample found: malformed indexer rows throw before internalize is attempted, and well-formed lies still fail SPV internalize (see R021); withholding is possible by design (R022).",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The hint-only discipline is implemented in the JS wallet and typed honestly in Bend; the exact {utxos, hasHistory} shape is approximated by indexer+spend-check calls rather than reproduced verbatim.",
+    "confidence": "MEDIUM",
+    "risk": "Medium availability risk from indexer censorship (inherent to the spec's trust model); no soundness risk.",
+    "recommended_verification": [
+      "Fixture: indexer returns a fabricated outpoint with no chain transaction; discover must report an internalize error and credit nothing."
+    ],
+    "related_brcs": [67],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R005",
+    "requirement": "The injected internalize capability MUST obtain the deposit in BEEF form, validate it per SPV rules against the wallet's own header chain (unconfirmed deposits MAY be accepted provisionally per engine policy, reversible via unsee), record it as spendable and durably converge; it MUST be idempotent per outpoint.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Injected dependencies",
+      "lines": [58, 58]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
+        "symbol": "async _internalizeReceiveHint(entry, utxo, origin) {",
+        "lines": [764, 796],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "JS wallet fetches raw tx + BUMP (or funding BEEF), checks hash256(rawTx) equals the hinted txid, builds a mined Atomic BEEF, obtains canonical headers/anchor from the header store, and internalizes through Bend SPV; exercised end-to-end by the executed recoverable-flow test (brc155_discovery=ok).",
+        "limitations": "If proof material or anchor is unavailable the hint is skipped (return null) rather than credited; idempotency is enforced by seen+tracked checks plus Bend duplicate-outpoint rejection. Bend's own internalize port remains typed Unavailable."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["A proof source (raw tx + Merkle path or funding BEEF) and canonical header store are available to the host."],
+    "host_responsibilities": [
+      "Host supplies proof source and header store; the wallet engine (Bend) performs SPV verification and durable recording via commitCas."
+    ],
+    "counterexample": {
+      "description": "No fabrication counterexample found: a hint whose raw bytes hash to a different txid throws invalid-receipt before internalize; replay of an already-internalized outpoint is skipped or Duplicate-rejected, never double-credited (executed test asserts single credit).",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The full internalize contract is discharged in the JS wallet over Bend SPV primitives and executed this audit; at the Bend library boundary it remains an unavailable port because no discovery lifecycle is exposed there.",
+    "confidence": "HIGH",
+    "risk": "Low soundness risk; medium availability dependence on proof-source/header-store completeness.",
+    "recommended_verification": [
+      "Keep executed brc155_discovery scenario; add fabricated-hint and missing-proof negative controls at the reconciler level."
+    ],
+    "related_brcs": [9, 67, 95, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R006",
+    "requirement": "Durable load()/save(state) persistence is an injected capability; an implementation MAY be in-memory.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Injected dependencies",
+      "lines": [59, 61]
+    },
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "await this.store.commitCas(snap.version, snap.stateBytes, [], nextMeta);",
+        "lines": [1744, 1746],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS wallet persistence is an injected CAS store (load + commitCas with version); tests run it in-memory (MemoryCasStore), production adapters supply durable stores behind the same interface.",
+        "limitations": "Bend persistence port is typed Unavailable; durability guarantees depend entirely on the host store's commitCas atomicity."
+      }
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "HOST_REQUIRED", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "AVAILABLE"},
+    "assumptions": ["The injected store's commitCas is atomic and version-checked."],
+    "host_responsibilities": [
+      "Host supplies a store whose load/commitCas are atomic under its version counter (or accepts in-memory-only loss risk)."
+    ],
+    "counterexample": {
+      "description": "Not applicable as a Bend counterexample: persistence is explicitly host-injected; the executed test shows the wallet behaves correctly over both in-memory and CAS-failure-injected stores.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The MAY is exercised (in-memory test store) and the durable CAS path is the production default in the JS wallet; Bend correctly refuses to fake persistence behind a Boolean.",
+    "confidence": "HIGH",
+    "risk": "Low if the host store is atomic; data loss if a host chooses in-memory persistence across restarts (documented MAY).",
+    "recommended_verification": [
+      "Host-contract test: commitCas failure mid-internalize leaves prior snapshot intact (already exercised for discovery save failure in the wallet test)."
+    ],
+    "related_brcs": [100],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R007",
+    "requirement": "nextAddress({amount?, label?, expiresAt?}) allocates index=nextIndex, derives, appends an active entry, increments the counter and returns {index, address, keyID}; fresh by default, reuse permitted but never forced.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Operations",
+      "lines": [65, 65]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "async createReceiveAddress({",
+        "lines": [504, 564],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "JS wallet createReceiveAddress validates amount/expiresAt as non-negative safe integers, allocates registry.nextReceiveIndex with CAS retry (4 attempts), appends an active entry with optional amount/label/expiresAt, persists counter+entry atomically, and returns index/address/keyId plus derivation material; concurrent allocation of indices 0,1,2 asserted distinct in the executed test.",
+        "limitations": "No Bend nextAddress operation exists (ReceiptState.next_index is never incremented by Bend code); allocation atomicity at Bend level is a host serialization duty."
+      }
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["A single CAS store (or serialized runtime) owns the counter."],
+    "host_responsibilities": [
+      "Host serializes allocation or relies on CAS retry; Bend embedders must implement nextAddress allocation themselves."
+    ],
+    "counterexample": {
+      "description": "No counterexample found in the JS wallet: parallel createReceiveAddress calls returned sorted distinct indices [0,1,2] in the executed test; two independent stores sharing one identity would collide, which R020 addresses as a deployment choice.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Allocation semantics (monotonic index, active entry, atomic counter increment, fresh-by-default) are fully implemented and executed in the JS wallet; the Bend library/consumer surfaces expose no allocation operation at all.",
+    "confidence": "HIGH",
+    "risk": "Low within one store; collision risk only under multi-writer misuse (R020).",
+    "recommended_verification": [
+      "Concurrent-allocation stress: 50 parallel createReceiveAddress calls must yield 50 distinct indices with counter == 50."
+    ],
+    "related_brcs": [29, 42],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R008",
+    "requirement": "discover(onError) scans each active entry, internalizes each returned outpoint not already in seen and only then records it in seen (failed internalize/persist leaves the outpoint eligible for retry and never credits unproven funds); per-address scan/internalize failures are isolated and reported without blocking the rest.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Operations",
+      "lines": [66, 66]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
+        "symbol": "async _walkReceiveAddresses(mode,",
+        "lines": [690, 762],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "JS discover loop: active entries only; skips tracked+seen outpoints; per-utxo internalize failure is reported via onError and continued (seen untouched, retried next pass); per-entry scan failure is caught per-address without aborting the walk; successes are recorded by internalizeDeposit (see R005/R018) before being reported discovered. Executed test covers indexer-offline isolation (only that index errors) and injected save-failure retry crediting exactly once.",
+        "limitations": "Skip condition requires BOTH tracked (in WST) and seen; a lost seen mark with a tracked output retries internalize and Bend duplicate-rejects (reported error, no double credit)."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_receive_discovery_verification_retry",
+        "lines": [15762, 15767],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Quantified over all ReceiptState/index/outpoint: discover(state,index,op,VerificationFailed) == state, and storage-failure analogue bsv_plan_cat_receive_discovery_storage_retry (line 15776) — failed ingestion preserves retry eligibility in the Bend model.",
+        "limitations": "The Bend laws quantify over the pure transition given an Ingestion outcome token; that the JS host only reports InternalizedDurably after Bend SPV + CAS commit is inspected/executed evidence, not part of the quantified statement."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [
+      "Host reports InternalizedDurably only after SPV-verified internalize and durable commit in the same CAS transaction as the seen mark."
+    ],
+    "host_responsibilities": [
+      "Host scan/internalize/persist wiring must mark seen only on durable success and must isolate per-address failures; Bend supplies the transition laws only."
+    ],
+    "counterexample": {
+      "description": "Distinguishing cases executed this audit: injected commitCas failure during deepScan left the entry pruned+unseen and the wallet uncredited, then the retry credited 800 sats exactly once; an indexer throwing for one address produced only that address's error while others proceeded. No phantom-credit or lost-eligibility case was found.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "This allocation-core clause is satisfied end-to-end in the JS wallet (executed, including the persist-failure retry path) and in the Bend transition model (quantified laws); it is partial only because the Bend library/consumer expose no discover operation and the native wallet delegates discovery to an external program.",
+    "confidence": "HIGH",
+    "risk": "Low soundness risk (no credit before durable success); residual risk is Bend-embedder misuse of the raw transition tokens.",
+    "recommended_verification": [
+      "Keep the executed save-failure retry scenario; add the same injected-failure case through the Bend byte-boundary fixture runner (discovery-failed-persistence lane already exists)."
+    ],
+    "related_brcs": [29, 95, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R009",
+    "requirement": "prune(onError) retires stale addresses (older than pruneAgeMs or past expiresAt) only after a fresh scan confirms no live UTXOs; an address with live UTXOs is internalized and kept active; drained addresses (history but no live UTXOs) retire like never-funded ones; retiring flips status only (entries never deleted) so re-payment remains recoverable via deepScan.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Operations",
+      "lines": [67, 67]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
+        "symbol": "const stale = (entry) =>",
+        "lines": [699, 732],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "JS prune mode filters active+stale entries, fresh-scans each, internalizes live UTXOs instead of retiring, retires only when the fresh scan shows no live outputs (spent outputs filtered by the scan's spend check), and flips status via _updateReceiveEntry without deleting the entry. Executed test: expired empty and drained entries pruned, live expired entry discovered and kept, fresh entry never scanned.",
+        "limitations": "Staleness uses a single walk-start 'now' for both filter and update recheck; a lying-empty indexer can still cause wrongful prune (spec-acknowledged, R022) recoverable only via deepScan. No Bend prune operation exists."
+      }
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["The scan source is live at prune time; a throwing scan isolates the entry (error reported, not pruned)."],
+    "host_responsibilities": [
+      "Host supplies pruneAgeMs/clock and a scan source; prune decisions must always use a fresh scan, never a cached everFunded flag."
+    ],
+    "counterexample": {
+      "description": "No stranding counterexample found in executed flows: the live-UTXO expired address was absorbed during prune and stayed active, and a later payment to a pruned address was recovered by deepScan; wrongful prune requires a lying-empty indexer, which the spec's trust model explicitly bounds to deepScan recovery.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Prune semantics are implemented and executed in the JS wallet including fresh-scan confirmation, drained-address retirement and status-only flips; Bend has no prune surface.",
+    "confidence": "HIGH",
+    "risk": "Medium availability risk under a censoring/lying indexer (spec-inherent, recoverable); low funds risk.",
+    "recommended_verification": [
+      "Fixture: indexer flips from funded to lying-empty between discover and prune; pin that prune uses the fresh (empty) result and deepScan later resurrects on honest scan."
+    ],
+    "related_brcs": [67],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R010",
+    "requirement": "deepScan({onProgress, onError}) is an explicit, warned, rate-limited scan over pruned addresses; a pruned address found funded is internalized and resurrected to active, with onProgress invoked before each address so the caller owns throttling and warnings.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Operations",
+      "lines": [68, 68]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
+        "symbol": "deepScan({ intervalMs = 250, ...options } = {}) {",
+        "lines": [642, 648],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "JS deepScan walks only deepScanRange() (pruned) entries, awaits onProgress before each address (notifyDiscovery), enforces a minimum interval between scan starts (250ms default, caller-tunable), internalizes funded hits and reactivates the entry (internalizeDeposit discovered path sets status active); executed test resurrects a pruned funded address and a throwing onProgress does not abort the scan.",
+        "limitations": "User 'warning' UX is caller-owned via onProgress as the spec assigns; Bend has no deepScan operation. Resurrection relies on internalizeDeposit's discovered-address check (entry must exist in registry)."
+      }
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["Caller supplies throttling/warning behaviour through onProgress; default interval is a wallet policy."],
+    "host_responsibilities": [
+      "Callers own user warnings and any additional throttling via onProgress; hosts must not auto-run deepScan in hot polling loops."
+    ],
+    "counterexample": {
+      "description": "No counterexample found: deepScan over pruned entries with a transient save failure kept the entry pruned/unseen and the retry resurrected it exactly once (executed); progress callbacks fired for every pruned index before scanning it.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Explicit, progress-gated, rate-limited deep scan with resurrection is implemented and executed in the JS wallet; absent from all Bend/consumer surfaces.",
+    "confidence": "HIGH",
+    "risk": "Low; rate limiting exists but a caller can set intervalMs=0 in tests, which is the caller's explicit choice.",
+    "recommended_verification": [
+      "Assert scan-start spacing >= intervalMs in a timing fixture with a fake clock."
+    ],
+    "related_brcs": [67],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R011",
+    "requirement": "deepScanRange() lists the pruned addresses for a caller driving its own deep scan or showing the list.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Operations",
+      "lines": [69, 69]
+    },
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
+        "symbol": "async deepScanRange() {",
+        "lines": [638, 640],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "deepScanRange returns registry entries filtered to status pruned (via listReceiveAddresses clone); executed test asserts the pruned set after prune, after failed deepScan (unchanged), and after successful resurrection (shrinks by the resurrected index).",
+        "limitations": "No Bend/consumer deepScanRange surface exists."
+      }
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample found: active entries never appear in deepScanRange output in executed flows, and pruned entries appear until resurrected.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Listing semantics are trivially but correctly implemented in the JS wallet; the Bend boundary has no equivalent read operation.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain executed assertions on deepScanRange contents across prune/deepScan transitions."
+    ],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R012",
+    "requirement": "unsee(index, outpoint) reverses a seen mark after a 0-conf deposit is reorged away (learned from engine proof monitoring) so the next discover re-checks and, if it reappears, re-internalizes; the engine remains the source of truth for spendability.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Operations",
+      "lines": [70, 70]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_av1e_brc155_unsee_resurrects_pruned",
+        "lines": [16146, 16152],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Quantified: unseeing an outpoint present in seen clears it and resurrects the entry to active (including pruned entries); absent outpoints leave the entry untouched (bsv_av1e_brc155_unsee_absent_preserves_pruned).",
+        "limitations": "Quantified over the Bend transition given (index, outpoint); canonical txid.vout form and reorg detection are host duties."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
+        "symbol": "unsee(index, outpoint) {",
+        "lines": [650, 665],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS unsee validates safe-integer index and canonical txid.vout (checked against receive outpoints), removes the mark, reactivates the entry, and persists via _updateReceiveEntry under the reconciler lock; detached-confirmation clearing during chain refresh (_resetDetachedReceiveMarks) automates the same reversal after reorgs.",
+        "limitations": "Re-internalization after unsee goes through the normal SPV path, so a reorged-away deposit that never reappears creates no phantom (engine state remains truth)."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["The host/engine proof monitoring detects the reorg and calls unsee (or chain-evidence refresh performs the equivalent clearing)."],
+    "host_responsibilities": [
+      "Engine proof monitoring must detect detached deposits and trigger unsee; wallet hosts must supply canonical txid.vout strings."
+    ],
+    "counterexample": {
+      "description": "No counterexample found: Bend byte-boundary lanes discovery-unsee-pruned-resurrects / -absent-stays-pruned and the JS reorg-clearing path both preserve the invariant that unsee never creates spendable state by itself.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "unsee transition is proved in Bend and implemented with reorg automation in the JS wallet; it is partial only because no Bend library/consumer operation exposes it and reorg detection is hosted.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "End-to-end reorg fixture: 0-conf credit -> reorg -> unsee -> discover finds nothing -> re-mine -> discover credits once."
+    ],
+    "related_brcs": [9, 67],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R013",
+    "requirement": "recover({highestIndex, force, onProgress}) rebuilds on a fresh device: with a synced non-negative-integer counter it rescans the full 0..N-1 range and re-adds every address funded or not; without it, a gap-scan finds only funded addresses and stops after gapLimit consecutive empties; it rebuilds from scratch and SHOULD refuse/warn on non-empty state (reference refuses unless force).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Operations",
+      "lines": [71, 71]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "async recoverFromChain({",
+        "lines": [1895, 1933],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "JS recoverFromChain validates counters as non-negative safe integers and gapLimit>=1, refuses non-empty wallets without force (invalid-transition), scans the full explicit range or gap-scans with emptyRun<gapLimit, persists the full recovered range 0..next-1 as active entries (funded or not) so late payments are caught by discover, and awaits onProgress per index; executed test covers negative-counter rejection, non-empty refusal, gap_scan=ok and restore-then-discover.",
+        "limitations": "Gap-scan 'foundAny' counts any indexer rows for an address (even if all spent/tracked), resetting the empty run; recover also scans change and stored BRC-29 derivations beyond the BRC-155 receive range. No Bend recover operation exists."
+      }
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["Indexer + proof source + header store are available during recovery; identity key matches the backup."],
+    "host_responsibilities": [
+      "Hosts supply synced counters or accept gap-scan limits, decide force on non-empty wallets, and provide indexer/proof/header services during recovery."
+    ],
+    "counterexample": {
+      "description": "No funds-loss counterexample found in executed flows (full-range restore re-added empty addresses and a later discover worked); residual gap-scan risk is spec-inherent (payments beyond gapLimit to never-funded addresses are missed until a counter exists), recorded here as a limitation, not a violation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Both recovery modes, the non-negative guard, the non-empty refusal and full-range re-add are implemented and executed in the JS wallet; Bend has no recover surface and gap-scan foundAny semantics differ subtly from 'already-funded' phrasing.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-low: counter-less recovery can miss late-funded addresses beyond the gap by design; synced-counter recovery is complete.",
+    "recommended_verification": [
+      "Fixture: funded index beyond gapLimit with no counter is missed (documented), then recovered once counter is supplied; pin foundAny semantics for spent-only addresses."
+    ],
+    "related_brcs": [29, 42],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R014",
+    "requirement": "counter() returns the single integer (nextIndex) worth syncing so recover can go full-range; snapshot() returns a read-only copy of the state.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Operations",
+      "lines": [72, 73]
+    },
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "async listReceiveAddresses() {",
+        "lines": [567, 571],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "listReceiveAddresses returns structuredClone of persisted entries (snapshot semantics); counters are exported via backup bundle fields nextReceiveIndex/nextChangeIndex (buildBackupBundle in derivation_registry.mjs) and consumed by recoverFromChain as highestReceiveIndex.",
+        "limitations": "There is no literal counter()/snapshot() API pair; snapshot isolation depends on the store returning committed snapshots (see R019). Bend ReceiptState exposes next_index only inside the pure model."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": [],
+    "host_responsibilities": ["Hosts sync/export the counter values alongside backups for full-range recovery."],
+    "counterexample": {
+      "description": "No counterexample found: mutating a listReceiveAddresses result cannot alias stored registry state (structuredClone), and backup counters round-trip into recovery in executed flows.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The two read operations exist in substance (cloned listing + exported counters) in the JS wallet; naming/shape differ from the spec's minimal API and Bend exposes neither as library operations.",
+    "confidence": "MEDIUM",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Aliasing fixture: mutate returned snapshot/list and assert store state unchanged on reload."
+    ],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R015",
+    "requirement": "Callbacks onError/onProgress are fire-and-forget telemetry: implementations MUST invoke them defensively so a throwing callback cannot break or abort a mutation, MAY await them (throttling), and callbacks MUST NOT invoke mutating operations on the same instance (serialized queue deadlock).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Callbacks and liveness",
+      "lines": [75, 77]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/src/runtime/derivation_registry.mjs",
+        "symbol": "export async function notifyDiscovery(callback, detail) {",
+        "lines": [275, 282],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "notifyDiscovery awaits the callback and swallows all throws, so telemetry cannot abort a committed or retryable step; executed wallet test throws from both onError (during prune) and async onProgress (during deepScan retry) with scans completing normally.",
+        "limitations": "Re-entrant mutating calls from callbacks queue behind the running operation via _withLock and can deadlock exactly as the spec warns; that second MUST is a caller discipline, not implementation-enforceable. Bend model has no callbacks."
+      }
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["Callback authors keep callbacks observational, as the JS wallet README instructs."],
+    "host_responsibilities": [
+      "Callers must not invoke mutating operations on the same instance from onError/onProgress callbacks."
+    ],
+    "counterexample": {
+      "description": "No counterexample found for throwing callbacks (executed: both throw, mutations complete); the re-entrancy deadlock is spec-documented caller misuse, not reproduced as an implementation defect.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Defensive invocation and await-for-throttling are implemented and executed in the JS wallet; the no-reentrancy rule is necessarily a caller contract, and Bend exposes no callback surface at all.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Keep throwing-callback assertions in the wallet discovery test."
+    ],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R016",
+    "requirement": "Mutating operations MUST be serialized within a single instance (two overlapping allocations cannot read the same nextIndex); long scans hold the queue, so latency-sensitive implementations SHOULD scope transactions more finely.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Concurrency and multi-device allocation",
+      "lines": [97, 99]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
+        "symbol": "_withLock(fn) {",
+        "lines": [360, 364],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "All reconciler mutating operations (discover, prune, deepScan, unsee) run through a promise-chain _withLock serializer; createReceiveAddress additionally uses load+CAS-retry so overlapping allocations cannot both commit the same index.",
+        "limitations": "Serialization scope is per WalletReconciler/WalletRuntime instance over one store; fine-grained per-entry scoping (the SHOULD) is not implemented — a long deepScan blocks hand-outs behind the lock, as the spec warns."
+      }
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "HOST_REQUIRED", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["One runtime instance per store in the deployment."],
+    "host_responsibilities": [
+      "Hosts must serialize mutating discovery operations per instance (or provide an equivalent CAS discipline) and accept hand-out latency during long scans."
+    ],
+    "counterexample": {
+      "description": "No collision counterexample found: executed parallel allocations returned distinct indices; the known weakness is latency (queue held for full scans), which the spec explicitly acknowledges.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The MUST serialization holds via lock-chain + CAS retry in the JS wallet; the SHOULD for finer scoping is unimplemented and Bend (pure transitions) leaves serialization to hosts.",
+    "confidence": "MEDIUM",
+    "risk": "Low correctness risk; medium latency risk during long deepScans.",
+    "recommended_verification": [
+      "Concurrency fixture: overlapping discover+createReceiveAddress calls never yield duplicate indices or lost seen marks."
+    ],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R017",
+    "requirement": "Every mutating operation MUST be atomic against durable state: apply to a private copy, persist, and adopt only after save succeeds; failure at any point leaves live state unchanged. With idempotent internalize, a failed-then-retried operation credits each deposit exactly once (no phantom, none skipped).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Durability, atomicity, and read isolation",
+      "lines": [91, 93]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "const nextMeta = writeRegistryToMetadata(snap.metadata, registry);",
+        "lines": [1744, 1746],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "internalizeDeposit builds next registry (seen push, everFunded, derivation record) purely in memory, then commits stateBytes+registry in one commitCas; a thrown commitCas discards both. Executed injected-failure test: failed deepScan left entry pruned/unseen and wallet uncredited; retry credited 800 sats once and a following discover returned empty.",
+        "limitations": "Atomicity relies on the host store's single CAS commit covering both state and metadata; a host store splitting those commits would break the invariant and is outside Bend's control."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_receive_discovery_storage_retry",
+        "lines": [15775, 15780],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Quantified Bend-model analogue: PersistenceFailed ingestion leaves ReceiptState exactly unchanged (retryable); VerificationFailed analogue at line 15763.",
+        "limitations": "The Bend laws model the outcome token; the private-copy/persist/adopt discipline itself is host (JS wallet CAS) evidence."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["Host store commitCas atomically commits (stateBytes, metadata) under one version."],
+    "host_responsibilities": [
+      "Persistence hosts must provide single-transaction CAS commits covering wallet state and discovery registry together."
+    ],
+    "counterexample": {
+      "description": "No phantom/skip counterexample found: executed save-failure injection targeted precisely the commit carrying the seen mark, and the deposit remained fully retryable with exactly-once eventual credit.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Exactly-once retry semantics are executed in the JS wallet and modelled by quantified Bend laws; partial only because Bend itself has no persistence layer and the guarantee is conditional on host CAS atomicity.",
+    "confidence": "HIGH",
+    "risk": "Low within the CAS contract; high if a host store commits state and registry separately (contract violation, detectable by the injected-failure fixture pattern).",
+    "recommended_verification": [
+      "Reuse the injected-commit-failure pattern for discover/prune/unsee mutations, asserting live snapshot equality after each failure."
+    ],
+    "related_brcs": [100],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R018",
+    "requirement": "External readers (snapshot, counter, deepScanRange) MUST observe only committed state, never in-flight mutation; state MUST be copy-isolated from the persistence adapter on both load and save.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Durability, atomicity, and read isolation",
+      "lines": [95, 95]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/derivation_registry.mjs",
+        "symbol": "export function writeRegistryToMetadata(existingMetadata, registry) {",
+        "lines": [104, 110],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Registry writes clone via structuredClone (cloneRegistry) into metadata, and listReceiveAddresses returns structuredClone of a freshly loaded snapshot, giving copy isolation on the save/read paths inspected; read paths load committed store snapshots rather than live reconciler fields.",
+        "limitations": "Load-side isolation depends on the host store returning detached snapshots (MemoryCasStore does; a by-reference host store could alias). The Bend byte-boundary fixtures include copy-isolation cases for the pure model, but no executed mid-save dirty-read test was located in the JS wallet this audit."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "assumptions": ["Host store load() returns a detached committed snapshot."],
+    "host_responsibilities": [
+      "Persistence adapters must copy-isolate state on load and save; readers must go through fresh loads, never live mutable fields."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a by-reference host store whose load() returns its internal object would let a concurrent mutation leak into a reader's snapshot mid-save; no audited in-repo store does this, and the spec's own test list (read isolation against mid-save dirty read) has no executed counterpart found this audit.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Save-side cloning and committed-snapshot reads are inspected in the JS wallet, but load-side isolation is a host-store property with no executed dirty-read fixture located; Bend pure values are trivially isolated. Evidence is insufficient to confirm the MUST end-to-end.",
+    "confidence": "LOW",
+    "risk": "Medium-low: an aliasing host store could expose torn reads, though CAS versioning limits the blast radius.",
+    "recommended_verification": [
+      "Dirty-read fixture: reader during a paused commitCas must observe the old committed snapshot; mutate a loaded snapshot and assert store unchanged."
+    ],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R019",
+    "requirement": "Across instances, counter collision-freedom holds only under a single durable writer; multi-writer deployments sharing one identity MUST choose explicit single-writer, device-scoped index ranges, or compare-and-set/lease on the shared counter.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Concurrency and multi-device allocation",
+      "lines": [101, 107]
+    },
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "if (error?.code !== 'CAS_CONFLICT' || attempt === 3) throw error;",
+        "lines": [547, 552],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "The JS wallet implements the CAS option implicitly: allocation and registry updates commit under a store version and retry on CAS_CONFLICT (bounded retries), which is safe iff all writers share that one CAS store (single durable writer).",
+        "limitations": "No device-scoped ranges, lease, or multi-store coordination exists; two independent stores under one identity would hand out colliding indices (privacy/merge defect per spec, not fund loss, since both still internalize correctly)."
+      }
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "HOST_REQUIRED", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "PARTIAL"},
+    "assumptions": ["Deployment topology (one store vs many devices) is chosen by the operator."],
+    "host_responsibilities": [
+      "Deployments must pick single-writer, device-scoped ranges, or CAS/lease before sharing one identity across writers; wallet code alone cannot enforce topology."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: two devices each with a private CAS store under one identity both allocate index 0 to different parties (same address actually, since derivation is deterministic — linkage/merge defect, still no fund loss); no in-repo device-range support was found.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The CAS/single-store reading of the MUST is implemented in the JS wallet; the other two sanctioned topologies are absent, and Bend leaves the deployment choice entirely to hosts (correctly, but unverified).",
+    "confidence": "MEDIUM",
+    "risk": "Low funds risk (spec: privacy/merge defect only); medium privacy risk if multi-device sharing is misdeployed.",
+    "recommended_verification": [
+      "Document the supported topology (single CAS store) in wallet host contracts; fixture with two runtime instances sharing one store allocating concurrently."
+    ],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R020",
+    "requirement": "scan is only an untrusted hint: it never credits funds and is not SPV; all crediting occurs in internalize, which MUST obtain the deposit in BEEF form and validate per SPV rules (Merkle/BUMP for mined ancestors against the wallet's own header chain) before recording, with unconfirmed provisional acceptance reversible via unsee.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Trust model",
+      "lines": [83, 83]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
+        "symbol": "const hashed = consumer.hash256(rawTx);",
+        "lines": [771, 784],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "Every hinted outpoint is re-fetched as raw tx/proof, hash-checked against the hint, wrapped in Atomic BEEF with canonical headers/anchor from the wallet's own header store, and verified by Bend internalizeAction before any credit; executed discovery flows credit only such deposits.",
+        "limitations": "Unconfirmed (non-BUMP) deposits take the funding-BEEF branch requiring chain evidence; provisional-acceptance policy is engine/host configured. Bend internalize port is typed Unavailable, enforcement is in the JS wallet wiring over Bend SPV."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["Header store holds the canonical chain the wallet trusts."],
+    "host_responsibilities": [
+      "Hosts supply proof sources and the canonical header store; no credit path may bypass Bend SPV internalization."
+    ],
+    "counterexample": {
+      "description": "No fabrication counterexample found: an explorer inventing an outpoint fails at raw-tx hash check or SPV internalize; withholding hints is the remaining (spec-acknowledged) attack, covered in R021.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The trust-model core (hint never credits, BEEF+SPV against own headers credits) is enforced in the executed JS wallet path over Bend; partial because Bend exposes no discovery internalize port and native discovery is delegated externally.",
+    "confidence": "HIGH",
+    "risk": "Low soundness risk; availability depends on indexer/proof completeness.",
+    "recommended_verification": [
+      "Fabricated-hint fixture (see R004) plus wrong-anchor fixture asserting no credit."
+    ],
+    "related_brcs": [9, 67, 95, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R021",
+    "requirement": "Trust-model consequences: a lying explorer cannot fabricate a credit; a censoring/eclipsed explorer can withhold a hint indefinitely; a persistently lying-empty hint can prune an active address, leaving a real deposit recoverable only via manual deepScan.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Trust model",
+      "lines": [85, 87]
+    },
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_recoverable_flow.mjs",
+        "symbol": "await rec.deepScan({ intervalMs: 0 });",
+        "lines": [2050, 2062],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed scenario demonstrates the third consequence's recovery half: an address pruned while empty later receives a real payment, discover() correctly skips it (pruned, not scanned), and explicit deepScan internalizes and resurrects it; fabrication resistance is shown by hash/SPV gates in R020 executed flows.",
+        "limitations": "The withholding consequence is inherent (no code can force a censoring indexer to reveal hints); mitigation is host choice of indexer (R022), not a Bend property. No executed lying-empty-prune scenario was run this audit."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "assumptions": ["Users/hosts run deepScan manually after suspected wrongful prune."],
+    "host_responsibilities": [
+      "Hosts must expose deepScan operationally and treat indexer emptiness as advisory for pruning decisions."
+    ],
+    "counterexample": {
+      "description": "No counterexample beyond the spec's own stated consequences: fabrication fails at internalize, withholding/prune-downgrade are inherent and bounded by deepScan recovery, all demonstrated or directly inspected.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The implementation's actual behaviour matches each stated consequence (no fabrication path exists; prune-downgrade is possible only through the same untrusted scan and is recoverable), with the recovery half executed and the downgrade half inspected.",
+    "confidence": "MEDIUM",
+    "risk": "Medium availability risk under hostile indexer (funds delayed until deepScan, never lost given entry retention); low soundness risk.",
+    "recommended_verification": [
+      "Executed lying-empty-prune scenario: prune under false-empty indexer, payment arrives, honest deepScan resurrects and credits once."
+    ],
+    "related_brcs": [67],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R022",
+    "requirement": "Implementations SHOULD treat scan as replaceable and MAY use multiple independent sources, a self-hosted indexer, or an overlay lookup.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Trust model",
+      "lines": [89, 89]
+    },
+    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/interfaces.d.ts",
+        "symbol": "getUtxosByScriptHash",
+        "lines": [253, 253],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "ChainIndexer is an injected peer interface (getUtxosByScriptHash/getSpends), so any conforming indexer (self-hosted or public) can be substituted by host wiring without wallet code changes.",
+        "limitations": "No multi-source quorum/merging scan implementation was found: _scanReceiveAddress uses the single configured indexer, so the MAY-harstening options are host integrations, not shipped behaviour."
+      }
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "HOST_REQUIRED", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "PARTIAL"},
+    "assumptions": ["Host can supply more than one indexer implementation behind the same interface."],
+    "host_responsibilities": [
+      "Deployments concerned about censorship/privacy should wire a self-hosted indexer or multi-source scan behind the ChainIndexer interface."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a deployment on one public explorer inherits its withholding/prune-downgrade powers (R021); the wallet provides no built-in second source to outvote it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Replaceability (the SHOULD's core) is satisfied by dependency injection; multi-source/self-hosted deployment remains host work with no shipped implementation or fixture.",
+    "confidence": "MEDIUM",
+    "risk": "Medium availability/privacy risk for single-public-indexer deployments, as the spec itself warns.",
+    "recommended_verification": [
+      "Fixture with two stub indexers (one lying-empty, one honest) behind a host-composed scan to document the intended composition point."
+    ],
+    "related_brcs": [67],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  },
+  {
+    "brc": 155,
+    "requirement_id": "BRC-0155-R023",
+    "requirement": "Querying handed-out addresses at a public explorer correlates them to the user at that provider; mitigations (self-hosted indexer, overlay lookup, query batching) are out of scope, while fresh-by-default addressing limits cross-payment linkage.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0155.md",
+      "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+      "section": "Privacy",
+      "lines": [111, 111]
+    },
+    "nature": ["NON_FORMAL", "HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
+        "symbol": "getUtxosByScriptHash(address)",
+        "lines": [674, 674],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Discovery queries the configured indexer per handed-out address (script-hash lookup), which necessarily reveals that address set to that provider; fresh addresses per hand-out (R007) limit linkage comparatively, and self-hosted indexers plug into the same interface (R022).",
+        "limitations": "Privacy correlations are not measurable from Bend executions; batching/overlay mitigations are explicitly out of spec scope and unimplemented."
+      }
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "HOST_REQUIRED", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "HOST_REQUIRED"},
+    "assumptions": ["The chosen indexer is either trusted with the address set or self-hosted."],
+    "host_responsibilities": [
+      "Deployments must choose indexer trust/batching/self-hosting according to their privacy requirements; the wallet cannot hide queries from the configured indexer."
+    ],
+    "counterexample": {
+      "description": "Not applicable as a Bend counterexample: provider-side correlation happens outside the wallet boundary by construction (the query itself reveals the address); fresh addressing bounds cross-payment linkage only.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The paragraph is a privacy warning plus explicit out-of-scope mitigations. Deferring mitigations to deployment/indexer choice matches the text; the implementable residue (fresh-by-default, replaceable indexer) is covered by R007/R022.",
+    "confidence": "HIGH",
+    "risk": "Medium privacy risk for public-indexer deployments (address-set correlation), explicitly acknowledged by the spec; no funds risk.",
+    "recommended_verification": [
+      "No Bend formalization recommended; document indexer-trust choice in deployment guidance."
+    ],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.141"]
+  }
+]
