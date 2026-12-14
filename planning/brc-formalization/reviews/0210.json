@@ -1,0 +1,3021 @@
+[
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R001",
+    "requirement": "A client MUST NOT use 'proof', 'proven', 'verified true', or a synonym about a state, a render, a provenance quantity, or a price; permitted words are recomputed, re-derived, witnessed, estimated, and asserted (merkle inclusion excepted).",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "Specification preamble",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No rendering/UI layer for derived collectibles exists in Bend, adapters, or wallet to inspect for proof-language.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Client/UI must use only recomputed/re-derived/witnessed/estimated/asserted vocabulary for states, renders, provenance quantities and prices; never proof synonyms."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a future marketplace UI captioning a render 'verified' would break this ban; no such UI exists at audited revisions to reproduce it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Language/UI-copy discipline with no renderer or client surface in either repo to audit (no BRC-210 code in wallet at 992d7e1; onboarding.bend has no display strings for works). The repo's own evidence prose says 'delivered-bounded', which makes no proof claim about a work. Absence of a client means compliance cannot be established, hence host-contract indeterminate rather than satisfied.",
+    "confidence": "HIGH",
+    "risk": "Medium: proof-synonym creep in marketplace copy is exactly the laundering Section 3.2 warns about; nothing in Bend can enforce copy.",
+    "recommended_verification": [
+      "Audit client copy once a renderer exists; grep UI strings for proof/proven/verified-true about derived values."
+    ],
+    "related_brcs": [
+      9,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R002",
+    "requirement": "Definitions: work (1Sat/BRC-147 object by origin), score, shared/local state, reference rendering, presentation, reading, confidence class, clock/record inputs, layer, mark, evaluation height, retrospective state; and the four-stage derivation table (stage 1-2 normative/reproducible, stage 3 client render, stage 4 viewer reading outside authority).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "1 Terminology; 2.1 The four derivations",
+      "lines": [
+        95,
+        126
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "type DerivedCollectible",
+        "lines": [
+          70,
+          76
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Record stub names score_id/height/lineage_id/confidence fields.",
+        "limitations": "Fields are uninterpreted 32-byte ids + height; confidence destructured and unused in derived_collectible_valid (78-84); no origin outpoint, locality, or stage types."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "type ConfidenceClass",
+        "lines": [
+          65,
+          68
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Legacy 3-constructor confidence type.",
+        "limitations": "Settled/Provisional/Unsettled do not map onto Section 3.1's settled/probable/witnessed/estimated/asserted; superseded in same file by EpistemicConfidence (100-105) but old type retained in sample record."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "BRC-147 custody and BRC-150 lineage are external substrates the definitions presuppose."
+    ],
+    "host_responsibilities": [
+      "Host indexer/wallet supplies origin, lineage and height facts the terms are defined over."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a caller rendering DerivedCollectible.confidence=Provisional{} would display a class the spec does not define; grep shows only sample_derived_* and closed laws use the record, so no production path was found to reproduce a violation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Grouped terminology+stage model. Bend mirrors fragments only: DerivedCollectible{score_id,height,lineage_id,confidence} at onboarding.bend:70-76 weakly names work/height/lineage/confidence, but its ConfidenceClass (65-68: Settled/Provisional/Unsettled) is a stale 3-class type, not the five spec classes, and no shared/local/presentation/reference/retrospective types exist. Definitions are therefore only partially modelled; no production caller uses the record beyond sample laws.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: two confidence types in one module invite callers to use the stale record type instead of EpistemicConfidence.",
+    "recommended_verification": [
+      "Retire or retype DerivedCollectible.confidence to EpistemicConfidence; add shared/local/presentation state types if a derivation engine is built."
+    ],
+    "related_brcs": [
+      147,
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R003",
+    "requirement": "Shared state at height h MUST be derivable only from: the score and digest-committed assets; the origin outpoint; h and Section 4 clock facts; lineage to h and Section 6 record facts. Nothing else (no other fetch, oracle, or non-Section-8.2 randomness).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.2 Shared state is a pure function of chain facts",
+      "lines": [
+        130,
+        139
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No shared-state derivation entry point in pkgs/, library.bend (onboarding not imported), cli/, adapters, or wallet.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host must supply score bytes/assets by digest, origin, height/headers and BRC-150 lineage; Bend must derive only from those inputs."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client/renderer following only the parts present in this repo (digest/band/confidence helpers) could claim a derived state without the missing parse/derive/render steps; no shipped client exists to confirm or refute this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No derivation function exists: search found no clock quantities, record vector, lineage walk, or score parser in onboarding.bend (only digest/band/repeat/ceiling/confidence helpers at 86-238). Inputs 1-4 themselves (inscription fetch, BRC-150 lineage) are host/indexer duties with no Bend caller. Purity cannot be assessed without an engine; indeterminate is the conservative verdict.",
+    "confidence": "HIGH",
+    "risk": "High: this purity is the document's whole determinism claim; any future oracle/fetch shortcut silently breaks cross-client agreement.",
+    "recommended_verification": [
+      "Implement derive_shared(score,origin,height,lineage) as a pure function; fixture: same inputs -> same state, oracle input -> asserted/not shared."
+    ],
+    "related_brcs": [
+      9,
+      147,
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R004",
+    "requirement": "A score MAY declare per-property local state only from the closed viewer-input list (utcOffset integer minutes -720..+840; hemisphere north/south never network/address-inferred; calendar identifier from score-enumerated set); score MUST enumerate every input it reads, MUST NOT read others, client MUST refuse scores naming others; locality declared per property and shown to viewer.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.3 Local state (1)-(2)",
+      "lines": [
+        145,
+        153
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No local-state/viewer-input model in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Viewer/platform supplies utcOffset/hemisphere/calendar settings; client must refuse unlisted inputs and disclose per-property locality."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client/renderer following only the parts present in this repo (digest/band/confidence helpers) could claim a derived state without the missing parse/derive/render steps; no shipped client exists to confirm or refute this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No score schema, locality field, or viewer-input types exist in Bend (grep utcOffset/hemisphere/local in onboarding.bend: no matches). Appendix A.6's utcOffset-to-blocks conversion is spec-prose only. Nothing to refuse or display; unimplemented.",
+    "confidence": "HIGH",
+    "risk": "Medium: unlisted browser-derived inputs are the exact irreproducibility Section 2.1 forbids; no guard exists.",
+    "recommended_verification": [
+      "Typed ViewerInputs with closed constructors + range checks (utcOffset -720..840); fixture refusing score naming e.g. geolocation."
+    ],
+    "related_brcs": [
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R005",
+    "requirement": "Local state displayed/exported/cached/transmitted MUST carry height and every consumed viewer input; every work MUST have a reference rendering (utcOffset 0, score-default hemisphere, first enumerated calendar) usable wherever works are compared/listed/priced/disputed; local state MUST NOT feed shared state, be written on chain, or derive values others must recompute. (Rule 6 discourages valuable local-only states.)",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.3 Local state (3)-(5)",
+      "lines": [
+        155,
+        161
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "type DerivedCollectible",
+        "lines": [
+          70,
+          76
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Closest existing record: carries height only; no viewer inputs, no reference/local distinction.",
+        "limitations": "Record validator ignores confidence and does not bind inputs to a state."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Client must attach inputs to any exported local state and use reference rendering for compare/list/price/dispute surfaces."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client/renderer following only the parts present in this repo (digest/band/confidence helpers) could claim a derived state without the missing parse/derive/render steps; no shipped client exists to confirm or refute this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No state type carries viewer inputs, no reference-rendering constructor, and no on-chain/cross-party derivation path exists to violate or satisfy these rules. DerivedCollectible has a height field but no viewer-input fields (onboarding.bend:70-76). Grouped rules 3-5 share the same missing substrate.",
+    "confidence": "HIGH",
+    "risk": "High for marketplaces: pricing a local rendering instead of reference breaks comparability the spec exists to guarantee.",
+    "recommended_verification": [
+      "Reference-rendering constructor + state envelope {height,viewerInputs}; fixture: local state exported without inputs is refused/labelled."
+    ],
+    "related_brcs": [
+      147
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R006",
+    "requirement": "Presentation (screen, fonts, colour, motion, easing, etc.) MAY vary freely but MUST NOT alter shared/local state, MUST NOT be recorded/transmitted as though it had, and MUST NOT be enumerated by a score.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.4 Presentation",
+      "lines": [
+        167,
+        169
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No work renderer/presentation layer in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Renderer must keep presentation out of state, exports and score enumeration."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a renderer recording viewport width into exported state would conflate presentation with state; no renderer exists to reproduce this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Pure renderer-boundary rule; no renderer exists in either repo. Generic PushDrop/script templates do not present works. Indeterminate host contract.",
+    "confidence": "HIGH",
+    "risk": "Low-Medium: boundary is conceptual until a renderer lands; then it is the main guard against irreproducible 'states'.",
+    "recommended_verification": [
+      "Renderer contract tests: same state + different presentation inputs -> identical exported state envelope."
+    ],
+    "related_brcs": [
+      147,
+      150,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R007",
+    "requirement": "Score MUST be inscribed at/before origin and committed by digest in the minting transaction; client MUST verify digest before rendering and MUST refuse (not render served bytes) on mismatch; no amendment/upgrade/author-key mechanism exists.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.5 A score is fixed at mint",
+      "lines": [
+        173,
+        177
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def verify_score_digest",
+        "lines": [
+          132,
+          133
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "SHA-256 compare over supplied canonical bytes with typed CollectibleError outcomes (119-133).",
+        "limitations": "Caller must supply already-canonical bytes; no JSON parse/RFC8785, no mint-tx or PushDrop field check, no client refusal path."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+        "symbol": "brc210-score-digest-valid",
+        "lines": [
+          154,
+          157
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "unknown",
+        "scope": "Lanes: valid digest, tampered-grid mismatch, non-byte input, short expected digest.",
+        "limitations": "TEST_PRESENT_UNCONFIRMED; bundled with BRC-300 cases in same suite; not executed this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates_extra.bend",
+        "symbol": "def pushdrop_lock_bytes",
+        "lines": [
+          972,
+          975
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Generic BRC-48 PushDrop lock builder substrate exists.",
+        "limitations": "Not bound to derived-collectibles fields/outpoint/inline location; no mint path calls it for scores."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host fetches inscription bytes by location and supplies canonical bytes + expected digest from mint transaction."
+    ],
+    "host_responsibilities": [
+      "Minter inscribes score <= origin and commits digest in mint tx; host indexer serves inscription+mint evidence; client refuses mismatch."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client rendering served score bytes without verify_score_digest would accept a substituted score; no such client exists in-repo, so this is not a reproduced violation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The verify-half exists as a pure helper: verify_score_digest (onboarding.bend:132-133) checks byte domain + 32-byte expected then compares SHA-256 over caller-supplied canonical bytes, with typed mismatch errors; fixture lanes pin valid/mismatch/nonbyte/short-expected. But mint-transaction PushDrop commitment (Section 2.6(3) fields), inscription retrieval, and the refuse-before-render client step are absent (generic PushDrop builders exist in templates_extra but are not bound to scores). Partial.",
+    "confidence": "HIGH",
+    "risk": "High: digest commitment is the anti-amendment mechanism; a render path bypassing it reintroduces editable works.",
+    "recommended_verification": [
+      "Bind verify_score_digest into a render entry point with mint PushDrop field checks; add Appendix A.2 canonical-score lane (see R040)."
+    ],
+    "related_brcs": [
+      48,
+      147,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R008",
+    "requirement": "Score is a JSON object with required protocol='derived-collectibles', version=1 (integer), type, grid [w,h], layers[]; conditional hemisphereDefault/seasonBoundaries (required iff any layer reads season), settlement resolve|hold (default hold), marks object; layer objects require slot (unique), locality, op, reads, conditional bands/variants/palettes/path/divisor+bound; asset objects are {storage inscribed|external, digest 64-hex, location required iff external}.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.6 The score object (schema)",
+      "lines": [
+        183,
+        209
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "type DerivedCollectible",
+        "lines": [
+          70,
+          76
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Only collectible record type; does not mirror score-object fields.",
+        "limitations": "No protocol/version/type/grid/layers/marks fields, no uniqueness or conditional checks."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No JSON score parser or RFC8785 canonicalizer in pkgs/ (auth/certificates modules explicitly defer RFC8785 to adapters); grep '8785' in pkgs finds only deferral comments.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host must parse JSON (restricted types per R010) and supply typed score; Bend-side parser absent."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client/renderer following only the parts present in this repo (digest/band/confidence helpers) could claim a derived state without the missing parse/derive/render steps; no shipped client exists to confirm or refute this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No score/layer/asset types or JSON parser exist in Bend. DerivedCollectible (70-76) is a record stub, not the score object; ceilings/bands helpers take already-extracted scalars (layers count, entry_count) from an imagined parser. Field-presence, uniqueness, conditional and enum rules are all unimplemented.",
+    "confidence": "HIGH",
+    "risk": "High: without schema validation, malformed scores (duplicate slots, missing season fields) render divergently.",
+    "recommended_verification": [
+      "Typed Score/Layer/Asset validation mirroring the tables; negative fixtures per conditional field."
+    ],
+    "related_brcs": [
+      48
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R009",
+    "requirement": "For value v and ascending bands, index = number of band entries v meets or exceeds (k bands -> k+1 entries); variants/palettes/path not exactly k+1 long is malformed and MUST be refused; repeat count = min(v/divisor, bound) integer division; absent index 0 renders nothing.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.6 Resolution by band count; repeat; absent",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def resolve_band_index",
+        "lines": [
+          169,
+          173
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "k+1 shape, ascending, ceiling checks; count of reached bands via count_bands_reached (156-160).",
+        "limitations": "entry_count is caller-supplied; no layer/op context; strictly-ascending is stricter than spec's 'ascending' (duplicate thresholds unaddressed)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def resolve_repeat_count",
+        "lines": [
+          202,
+          203
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "divisor>0, bound<=64, min(v/divisor,bound) by fuel-bounded stepping (188-199).",
+        "limitations": "No absent/select/palette/place dispatch; bound-absent refusal lives only at this helper signature."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+        "symbol": "brc210-band-at-first",
+        "lines": [
+          158,
+          168
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "unknown",
+        "scope": "Band boundary/at-top/wrong-count/non-ascending/ceiling and repeat exact/capped/u64max/zero-divisor/bound>64 lanes.",
+        "limitations": "Not executed this audit; repeat u64-max lane is the interesting overflow control if run."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: applying resolve_band_index to an 'absent' layer would return Done{0} as a renderable index rather than rendering nothing; no op dispatch exists to reproduce this in a production path.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend helpers implement the arithmetic core: resolve_band_index (169-173) enforces entry_count==k+1, strictly ascending bands, <=16 ceilings, then counts bands <= value (156-166); resolve_repeat_count (202-203) enforces divisor>0, bound<=64 and computes the capped count by bounded iteration (188-199). Fixture lanes pin boundaries. Gaps: no op dispatch (absent/select/palette/place not distinguished, so absent index-0-renders-nothing is not implemented), caller supplies entry_count, and the spec sentence conflicts with its own Appendix A.2 example (place/palette layers carry 1 variant with 2-3 bands; only path/palettes are k+1) - see MD contradictions. Spec ambiguity prevents a stronger verdict.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: the k+1 literal reading would declare the spec's own Appendix score malformed; implementers must guess which array (path/palettes vs variants) the count binds.",
+    "recommended_verification": [
+      "Spec erratum: scope k+1 rule per-op (variants for select, palettes for palette, path for place, 1 asset for palette/place); add op-dispatch fixtures incl. absent."
+    ],
+    "related_brcs": [
+      147,
+      150,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R010",
+    "requirement": "Score MUST contain only objects/arrays/strings/integers (no floats/null/booleans); scoreDigest = SHA-256 over RFC8785 canonical UTF-8; mint tx MUST carry BRC-48 PushDrop fields [derived-collectibles, 1, 32-byte scoreDigest, location outpoint-or-'inline']; client MUST recompute and refuse on mismatch; unknown version MUST be unrenderable (grouped next record).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.6 Canonicalisation, digest, PushDrop commitment",
+      "lines": [
+        213,
+        220
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def verify_score_digest",
+        "lines": [
+          124,
+          133
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Recompute SHA-256(canonical_bytes) and compare, typed errors for bad bytes/digest/mismatch.",
+        "limitations": "Bytes are caller-supplied canonical; restricted JSON types and RFC8785 ordering/escaping unchecked; PushDrop fields unchecked."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/apps/0210.md",
+        "symbol": "scoreDigest = 842f23000912be13e568bf222c19461a0db588d038ac791aec13e652e4bb4bdf",
+        "lines": [
+          884,
+          886
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "executed_this_audit",
+        "scope": "SHA-256 of Appendix A.2 printed canonical score (1712 bytes) recomputes to printed scoreDigest.",
+        "limitations": "Spec-vector consistency only; no Bend canonicalizer exercised."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+        "symbol": "brc210-score-digest-mismatch",
+        "lines": [
+          155,
+          157
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "unknown",
+        "scope": "Mismatch/nonbyte/short-expected lanes over hand-canonical minimal score.",
+        "limitations": "Does not exercise RFC8785 or A.2 bytes."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host supplies canonical bytes; spec restricts score JSON to strings/integers so canonicalisation is the uncontentious RFC8785 subset (still unimplemented)."
+    ],
+    "host_responsibilities": [
+      "Canonicalizer (host) produces RFC8785 bytes; minter builds PushDrop commitment; client recomputes before render."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: two hosts canonicalizing the same non-canonical score JSON differently (key order/escapes) would commit different digests for one work; no canonicalizer exists in-repo to reproduce which side diverges.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Digest-over-bytes half is implemented (verify_score_digest), but canonicalisation itself, the restricted-type rule, and PushDrop field binding are not: the fixture hand-supplies canonical bytes for a minimal invented score (verified_choice_and_collectible.mjs:87), bypassing RFC8785 entirely, and no pkgs module implements RFC8785 (deferred to adapters in auth/certificates comments). Appendix A.2's 1712-byte canonical form was recomputed this audit and matches the printed digest, proving the spec vector - not a Bend canonicalizer.",
+    "confidence": "HIGH",
+    "risk": "High: canonicalisation divergence is a silent split-brain for the same work; hand-canonical fixtures hide it.",
+    "recommended_verification": [
+      "Implement RFC8785 subset for restricted types or host-contract it explicitly; add A.2 1712-byte lane through the real canonicalizer."
+    ],
+    "related_brcs": [
+      48
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R011",
+    "requirement": "A client meeting a version it does not implement MUST treat the work as unrenderable and say so, and MUST NOT render the recognised subset of layers.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.6 Version",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No version handling for collectible scores in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Client must fail closed with explicit unrenderable signal on unknown version."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client/renderer following only the parts present in this repo (digest/band/confidence helpers) could claim a derived state without the missing parse/derive/render steps; no shipped client exists to confirm or refute this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No version dispatch or render entry point exists; version is only a field name in the spec schema (no Bend type). Partial-subset rendering cannot occur because rendering itself is absent.",
+    "confidence": "HIGH",
+    "risk": "Medium: subset rendering produces a picture the author did not write (spec's stated failure).",
+    "recommended_verification": [
+      "Version gate in any future render entry; fixture: version=2 score refused whole, not layer-subset."
+    ],
+    "related_brcs": [
+      147,
+      150,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R012",
+    "requirement": "Score ceilings (layers 16; entries in any bands/variants/palettes/path 16; repeat bound 64; mark slots 32; inscribed asset 1 MiB; total inscribed 8 MiB) MUST cause refusal rather than truncation when exceeded, identically in every client.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.6 Ceilings",
+      "lines": [
+        222,
+        233
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def score_ceilings_ok",
+        "lines": [
+          206,
+          212
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Layers/slots/asset/total ceilings as pure U32/U64 comparisons.",
+        "limitations": "ord_ok (max<=total) is an extra-spec stricter check; no measured asset bytes, no joined refusal."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def resolve_band_index",
+        "lines": [
+          169,
+          173
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Entry-count ceiling <=16 branch (CollectibleCeilingExceeded).",
+        "limitations": "Ceiling applies to caller-supplied entry_count, not a parsed score."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+        "symbol": "brc210-ceilings-at-limit",
+        "lines": [
+          169,
+          171
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "unknown",
+        "scope": "At-limit true; over-layers and over-total false lanes.",
+        "limitations": "Not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: a parser feeding truncated counts (e.g. capped at 16) into score_ceilings_ok would pass a 17-layer score as 16; no parser exists to reproduce this.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Numeric predicates exist: score_ceilings_ok (206-212) enforces 16/32/1MiB/8MiB (plus a stricter max<=total consistency check not in spec), resolve_band_index enforces 16-entry ceilings (171), resolve_repeat_count enforces bound<=64 (203). But these are disconnected scalar helpers: no score-level refusal path joins them, asset-size inputs are caller-supplied totals rather than measured bytes, and entry ceilings for variants/palettes/path depend on caller entry_count. Partial.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: per-client ceiling choices break determinism; disconnected helpers leave the join to each future caller.",
+    "recommended_verification": [
+      "Single score_ceiling gate over parsed score; fixtures at 16 vs 17 for each of the six ceilings incl. measured asset bytes."
+    ],
+    "related_brcs": [
+      147,
+      150,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R013",
+    "requirement": "Score and mark type identifiers MUST be the base64 SHA-256 of ASCII 'derived collectibles score v1' / 'derived collectibles mark v1' respectively (printed values normative, no local substitution); meaning changes MUST mint new types by changing the derivation string.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.7 Type identifiers by derivation",
+      "lines": [
+        237,
+        252
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def collectible_type_digest",
+        "lines": [
+          116,
+          117
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "SHA-256 over exact ASCII derivation strings (label helper 107-114).",
+        "limitations": "String bytes hand-encoded; no parse of spec text; unreachable from library/public API."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+        "symbol": "brc210-score-type-id",
+        "lines": [
+          152,
+          153
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "unknown",
+        "scope": "Both type ids pinned to printed base64 values.",
+        "limitations": "Not executed this audit; bundled BRC-300 suite."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/apps/0210.md",
+        "symbol": "iDB79v3araIhb1GLVn21KzfM6n8KJHT2qvXn9hUswpo=",
+        "lines": [
+          243,
+          247
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "executed_this_audit",
+        "scope": "Both printed derivation strings recompute (python, this audit) to the printed base64 identifiers.",
+        "limitations": "Spec-vector check; Bend helper separately inspected."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: a client substituting a locally chosen type constant would misclassify scores/marks; no client exists in-repo to reproduce substitution.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Computation is exact: collectible_type_label encodes both strings as bytes (107-114) and collectible_type_digest SHA-256s them (116-117); fixture lanes pin both printed base64 values; recomputed this audit (both match). Downgraded to partial only because onboarding.bend is not imported by library.bend and no production caller (mint/mark/render) reaches it - per methodology a helper without a production path is partial, not implemented. The v1-bump rule has no enforcing code (no registry to enforce it in - by design).",
+    "confidence": "HIGH",
+    "risk": "Low-Medium: computation is pinned; risk is purely reachability (future callers must actually call it).",
+    "recommended_verification": [
+      "Expose onboarding collectible helpers via library/consumer or document contract-only status; keep both b64 lanes in gate."
+    ],
+    "related_brcs": [
+      169,
+      52
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R014",
+    "requirement": "Every state MUST be accompanied by its evaluation height and every consumed viewer input wherever displayed/exported/cached/transmitted; cached state MUST be discarded when tip passes a change height, a viewer input changes, or any lineage event occurs.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.8 States carry height and inputs; cache invalidation",
+      "lines": [
+        256,
+        258
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "type DerivedCollectible",
+        "lines": [
+          70,
+          76
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Height field present; height!=0 checked in derived_collectible_valid (83).",
+        "limitations": "No viewer-input fields, no cache/invalidation, confidence unused."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Client/cache owner must tag states with height+inputs and invalidate on tip/input/lineage change."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client/renderer following only the parts present in this repo (digest/band/confidence helpers) could claim a derived state without the missing parse/derive/render steps; no shipped client exists to confirm or refute this.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Only the height half is representable today: DerivedCollectible carries height (70-76) but no viewer inputs and no cache. No state envelope, export format, or invalidation logic exists. Partial at record-shape level; the MUST behaviours (attach inputs, discard cache) are unimplemented.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: stale caches across a change height silently show a past/incorrect state.",
+    "recommended_verification": [
+      "State envelope type + cache-key/invalidation fixtures (height advance past change point, input change, lineage event)."
+    ],
+    "related_brcs": [
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R015",
+    "requirement": "Where offered, retrospective view MUST derive at a stated past height from lineage as it stood then (later marks excluded), be labelled retrospective (not current), use reference rendering unless viewer explicitly supplies inputs, render confidence as at evaluation height, and key on owner key (handle label only MAY, classed witnessed, with changed-hands warning). Tenure start/end SHOULD be offered.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "2.9 Retrospective state",
+      "lines": [
+        262,
+        273
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No retrospective/as-of-height derivation in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Indexer/client must provide as-of lineage and past-height derivation; labels must carry witnessed class for handles."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: rendering all marks (including post-height marks) in a retrospective view - the exact naive bug at line 264; no retrospective renderer exists to reproduce it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No retrospective derivation, as-of lineage, mark filtering, or owner-key labelling exists. Requires the missing derivation engine plus BRC-150 as-of walk; handle/key distinction is spec prose only. The naive all-marks bug the spec warns about cannot occur in-repo because marks themselves are unimplemented (R029).",
+    "confidence": "HIGH",
+    "risk": "Medium: past-holder mislabelling via reassigned handles is a real identity hazard (BRC-169 s4.4) once this view exists.",
+    "recommended_verification": [
+      "As-of lineage fixture: marks after evaluation height excluded; handle label witnessed + changed-hands warning lane."
+    ],
+    "related_brcs": [
+      150,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R016",
+    "requirement": "Every derived value MUST carry exactly one of settled/probable/witnessed/estimated/asserted (settlementDepth=100 blocks); a derived value takes the weakest class of its inputs; a client unable to establish a class MUST use asserted and MUST NOT omit the value silently.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "3.1 Five confidence classes",
+      "lines": [
+        283,
+        298
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "type EpistemicConfidence",
+        "lines": [
+          100,
+          105
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Five spec classes as constructors.",
+        "limitations": "No binding from quantities/sources to classes in code."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def confidence_join",
+        "lines": [
+          227,
+          229
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Weakest-class join via rank comparison; depth helper at 236-238 (100-block threshold).",
+        "limitations": "Rank order is an implementation choice for witnessed/estimated ordering; no unknown->asserted function."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_onboarding_confidence_join_asserted",
+        "lines": [
+          10626,
+          10629
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified over all EpistemicConfidence c: join(c, EpAsserted)==EpAsserted.",
+        "limitations": "Asserted case only; other joins rely on fixture lanes/inspection, not quantified laws. Proof present at PROOF.bend:8256-8267, not re-run this audit."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+        "symbol": "brc210-confidence-witnessed-beats-probable",
+        "lines": [
+          172,
+          175
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "unknown",
+        "scope": "99->probable, 100->settled, settled+asserted->asserted, probable+witnessed->witnessed.",
+        "limitations": "Not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host/indexer must supply derivation provenance (re-derived vs witnessed vs asserted source) per quantity; Bend only joins classes once assigned."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a caller joining confidences with confidence_from_depth for an indexer-sourced (witnessed) quantity would misclassify it settled/probable; no quantity-derivation caller exists to reproduce the misclassification.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Core algebra implemented: EpistemicConfidence five constructors (100-105), confidence_rank total order settled<probable<witnessed<estimated<asserted (214-220), confidence_join picks weaker (227-229), confidence_from_depth maps >=100 confirmations to settled else probable (236-238). One quantified law covers asserted-absorption for all classes (LAWS 10627-10629, proof by 5-case split PROOF 8256-8267); fixture lanes pin 99/100 and two joins. Gaps: no per-quantity class assignment (clock/record sources decide witnessed/estimated/asserted, not depth), no unknown->asserted fallback path (no unknown input to join), non-asserted joins unproved generally, and the legacy DerivedCollectible record still uses the stale 3-class type. Partial.",
+    "confidence": "HIGH",
+    "risk": "High if misused: class laundering (asserted rendered as settled) is the failure Section 3.2 exists to prevent; algebra here is sound but unbound to quantities.",
+    "recommended_verification": [
+      "Quantified laws for full join table (or ordering proof); per-quantity class-assignment fixtures for Section 6.1 table; unknown->asserted constructor."
+    ],
+    "related_brcs": [
+      169,
+      190
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R017",
+    "requirement": "Client MUST make every displayed value's class discoverable and distinguish asserted without interaction; MUST NOT render estimated in exact units; MUST carry class through export/transmission/interfaces; MUST NOT aggregate classes without reporting weakest; witnessed SHOULD name source and time.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "3.2 Rendering the class",
+      "lines": [
+        302,
+        306
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No work rendering/export/API surface in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Client must render classes discoverably, keep asserted visually distinct, preserve classes across exports/APIs, and report weakest on aggregation."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an export dropping confidence fields would launder asserted values into settled authority (spec line 824); no export path exists to reproduce it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "All five rules are client-rendering/export behaviours; no renderer, export format, or API surface for works exists in either repo. Bend confidence helpers (R016) compute classes but nothing attaches them to displayed/exported values.",
+    "confidence": "HIGH",
+    "risk": "High: stripped classes are 'worse than no class' per Security Considerations; unenforced until a client exists.",
+    "recommended_verification": [
+      "UI/API contract tests: asserted distinct without hover; export round-trip preserves class; aggregation reports weakest."
+    ],
+    "related_brcs": [
+      190
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R018",
+    "requirement": "Where a score renders probable properties unresolved, unresolved/resolved forms MUST derive from the same state (resolution = class change, not value change); score MUST NOT make unresolved more desirable than settled; client MUST NOT present unresolved as defect/error/load failure. (Score MAY do this; document recommends it.)",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "3.3 A work may render its own confidence",
+      "lines": [
+        310,
+        318
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No settlement/resolve rendering in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Score author chooses resolve rendering; client must not frame unresolved as failure."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a score making unresolved rarer/brighter would incentivise wash transfers to stay unsettled (spec 6.2/3.3(2)); no scores exist in-repo to reproduce this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No score settlement mode, unresolved rendering, or state engine exists (settlement field unimplemented per R008). The appendix A.5 tenure class transition (probable at 10-deep to settled at 4042-deep) was arithmetically verified this audit as spec prose, but no Bend code derives it.",
+    "confidence": "HIGH",
+    "risk": "Medium: desirable-unresolved is a manufactured-provenance incentive once scores exist.",
+    "recommended_verification": [
+      "Fixture: same derived value, class probable->settled across settlementDepth, render differs only by resolution treatment (A.5 pattern)."
+    ],
+    "related_brcs": [
+      147,
+      150,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R019",
+    "requirement": "A rendering MUST NOT be presented/implied as evidence of state/provenance/age/authenticity; client SHOULD export inputs of any displayed state; where parties derive different states, disagreement MUST be resolvable by comparing inputs in order height, viewer inputs, lineage digest, score digest.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "3.4 Not evidence; disagreement procedure",
+      "lines": [
+        322,
+        328
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No state export/disagreement procedure in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Client must export derivation inputs and support input-comparison dispute flow."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client/renderer following only the parts present in this repo (digest/band/confidence helpers) could claim a derived state without the missing parse/derive/render steps; no shipped client exists to confirm or refute this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Grouped with R001's language ban but covering the evidence/export/disagreement machinery: no state export, no lineage digest (R035), no comparison procedure exists. Nothing in-repo presents renders as evidence because nothing renders.",
+    "confidence": "HIGH",
+    "risk": "Medium: without input export, disputes degrade to comparing pictures - the failure 3.4(3) designs out.",
+    "recommended_verification": [
+      "Export-inputs fixture + dispute walkthrough: differing height/inputs/digests localized in stated order."
+    ],
+    "related_brcs": [
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R020",
+    "requirement": "Durations MUST be expressed in blocks (block quantities presented as days/years MUST be classed estimated, never as dates); clock quantities height/chainDay(h/144)/retargetEpoch(h/2016)/halvingEpoch(h/210000)/dayPhase/retargetPhase/halvingPhase/subsidy are integer functions with normative names; a score MUST NOT define an interval in seconds and MUST NOT label chainDay as a day without qualification.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "4.1-4.2 The clock quantities",
+      "lines": [
+        334,
+        357
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No clock quantity derivations in pkgs/ collectible code.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host supplies trusted height/headers; client labelling must qualify chainDay and class conversions estimated."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: labelling h/144 a 'day' in UI would invent calendar precision; no UI exists to reproduce it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No clock-quantity functions exist in Bend (grep chainDay/halvingEpoch/dayPhase in onboarding.bend and pkgs collectible code: none). Subsidy derivation is itself only 'per consensus' in spec. Integer-division helpers exist generically but are not bound to these names/units.",
+    "confidence": "HIGH",
+    "risk": "Medium: unit confusion (blocks as days) is the spec's named recurring mistake.",
+    "recommended_verification": [
+      "Pure clock-quantity functions with boundary fixtures (144/2016/210000 edges, h=0); subsidy source pinned or dropped."
+    ],
+    "related_brcs": [
+      9
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R021",
+    "requirement": "Block nTime MUST NOT be used; median-time-past (median of preceding 11) MUST be used for approximate wall-clock with no finer-than-day dependence, classed estimated, never rendered as clock time; seasons MAY derive from MTP by fixed UTC boundaries in score, MUST NOT be astronomically derived; score MUST state hemisphere or declare season local.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "4.3-4.4 Wall clock and seasons",
+      "lines": [
+        363,
+        373
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No MTP or season derivation in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host supplies 11 headers for MTP; score states boundaries+hemisphere; client classes estimated and avoids clock-time rendering."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: implementing season index as boundaries-passed (2 for Appendix A.5's August date) vs spec example's 1 selects a different ground variant; arithmetic reproduced from A.2/A.5 text this audit, no Bend implementation exists to diverge yet.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No MTP/season code exists. Additionally the season INDEX mapping is underspecified: Section 4.4 never defines which index a date maps to, and Appendix A.5 (2026-08-15, boundaries 03/06/09/12-01 -> 'season index 1') implies count-of-boundaries-passed minus one (mod 4 with winter wrap), not the count itself (which would give 2). Two implementers reading only 4.4 can legitimately differ. Ambiguity recorded; verdict indeterminate (nothing implemented to violate).",
+    "confidence": "MEDIUM",
+    "risk": "Medium: season boundary disagreement is visible exactly where users look (spec line 371).",
+    "recommended_verification": [
+      "Spec erratum defining season index incl. wrap (Dec-Mar winter) and boundary-inclusivity; MTP fixtures from 11 headers."
+    ],
+    "related_brcs": [
+      9
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R022",
+    "requirement": "Hash-derived values MUST be classed probable until tip >= k+settlementDepth (never settled earlier); a score MUST NOT derive a value whose miner payoff exceeds discard cost from a mineable block; origin-outpoint entropy (minter-grindable) MUST be disclosed under Section 9.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "4.5 Derivation by search",
+      "lines": [
+        387,
+        392
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def confidence_from_depth",
+        "lines": [
+          236,
+          238
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Depth>=100 -> settled else probable primitive usable for the probable-until-depth rule.",
+        "limitations": "Not bound to any hash-derived value; grinding/payoff rule unimplemented and non-mechanical."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host supplies block hashes/headers with heights."
+    ],
+    "host_responsibilities": [
+      "Score author must avoid grindable-payoff constructions or disclose under Section 9; client classes shallow hash values probable."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a miner grinding a mint-confirming block hash for a rare trait worth more than a block reward (spec line 390); no hash-derived traits exist in-repo to reproduce grinding.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No hash/chain-entropy derivation exists (Section 8.2 unimplemented, R034). Rule 2 is admittedly non-mechanical in spec ('cannot be checked mechanically', line 390) - author-disclosure territory. Depth-class half will be buildable once derivation exists; confidence_from_depth is the only related helper.",
+    "confidence": "HIGH",
+    "risk": "High for valuable reveals: grindable entropy silently centralizes trait assignment to miners/minters.",
+    "recommended_verification": [
+      "Depth-class fixtures for hash-derived values; author checklist/disclosure field for search-derived values (Section 9 item 10)."
+    ],
+    "related_brcs": [
+      9
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R023",
+    "requirement": "Composition is an ordered back-to-front layer list; each layer MUST resolve deterministically to exactly one of select/absent/palette/place/repeat; repeat MUST carry a score bound (client MUST refuse absent bound); every enumerated set MUST be fixed in score at mint; place positions are integers on the score's stated grid.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "5.1-5.3 Composition and layer operations",
+      "lines": [
+        398,
+        435
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def resolve_repeat_count",
+        "lines": [
+          202,
+          203
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Bounded repeat core incl. bound<=64 refusal.",
+        "limitations": "No layer/op types; place/palette/select/absent unimplemented; grid absent."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No layer/composition types in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: rendering layers front-to-back (reversed list) would occlude incorrectly; no renderer exists to reproduce reversal.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Only the numeric cores exist (band index R009, repeat count R009, ceilings R012). No layer type, ordering semantics, op dispatch, palette/place resolution, grid/waypoint types, or fixed-set validation. The worked 8-layer example (402-413) and Appendix 4-layer score are unexercised prose. Partial credit is for helpers only; composition itself is absent, hence LOW confidence.",
+    "confidence": "LOW",
+    "risk": "Medium: ordering/op mistakes are silent visual divergences between clients.",
+    "recommended_verification": [
+      "Typed Layer{slot,locality,op,reads,...} + deterministic resolver; fixtures for each op incl. repeat-bound-absent refusal."
+    ],
+    "related_brcs": [
+      224
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R024",
+    "requirement": "Every referenced asset MUST be digest-committed and labelled inscribed (fetchable, digest recomputed) or external (digest only); client MUST verify every rendered asset against digest, MUST refuse substitution on mismatch, and MUST show viewer external assets and their count.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "5.4 Asset storage labelling",
+      "lines": [
+        439,
+        448
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No score asset verification/disclosure in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host/indexer serves inscribed bytes by location; client verifies digests and discloses external count/names."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an author ending a work by letting an external URL lapse (digest detects absence, cannot supply bytes, spec line 448); no asset host exists in-repo to reproduce disappearance.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No asset fetching/digest verification for scores exists; generic SHA-256 helpers are not bound to asset objects, and inscription retrieval is host-side per requirements ledger ADAPTER row. External-asset disclosure UI absent.",
+    "confidence": "HIGH",
+    "risk": "High for collectors: on-chain-described works with external principals can be ended unilaterally.",
+    "recommended_verification": [
+      "Asset verification gate before render + external-count disclosure fixture (substituted bytes refused)."
+    ],
+    "related_brcs": [
+      160,
+      147
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R025",
+    "requirement": "At height h the record MUST yield age/hops/hands/holders/tenure/longestTenure/shortestTenure/returns/firstHolderHolds/ecosystems/marks/lineageDigest/valueMoved/lastPrice/merged with the table's derivations and normative classes (weakest-input propagation); all defined at mint (single running tenure: longest=shortest=tenure=age, hops=0, hands=holders=1, returns=marks=0, firstHolderHolds true); score MUST NOT read holder facts outside this list (incl. other holdings/balance/activity).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "6.1 Provenance vector",
+      "lines": [
+        458,
+        482
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "type DerivedCollectible",
+        "lines": [
+          70,
+          76
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "lineage_id present as opaque id only.",
+        "limitations": "No transfers, tenures, holders, marks count, valueMoved, merged - none of the 15 quantities computed."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No BRC-150 lineage traversal or record-vector code in pkgs/ collectible path (ordinal_provenance.bend handles basket/remittance records, not origin lineage walks).",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host/indexer provides BRC-150 lineage (transfer heights + owner keys) to h; Bend-side walk absent."
+    ],
+    "host_responsibilities": [
+      "Indexer supplies lineage evidence; client must not treat indexer output as settled without re-derivation (R036) and must not read extra holder facts."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a score reading a holder's other holdings (balance/activity) would violate the closed list; no score engine exists to reproduce such a read.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No provenance-vector computation exists: no BRC-150 lineage walk (ordinal-provenance ledger records the walk as GAP G2/dependency), no transfer/tenure arithmetic, no distinct-key counting. Appendix A.5 quantities were hand-checked this audit (all tenures/classes consistent) as spec prose only. DerivedCollectible.lineage_id is an opaque 32-byte id, not a vector.",
+    "confidence": "HIGH",
+    "risk": "High: record quantities are the katamari half of the design; without the walk none of Sections 6-7 can operate.",
+    "recommended_verification": [
+      "Lineage-vector derivation from BRC-150 walk; mint-edge fixtures (hops=0 case) + A.5 two-height lanes at HEAD."
+    ],
+    "related_brcs": [
+      150,
+      147,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R026",
+    "requirement": "Holder MAY mark (Section 7), merge/split where score defines it (6.7), and transfer (token layer); holder MUST NOT be able to change score, remove/alter marks, change record, prevent rendering, privatise work/record, or stop a future holder marking; viewing MUST NOT be gated on ownership (ownership buys adding, never seeing).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "6.4 Holder capabilities and limits",
+      "lines": [
+        517,
+        529
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No collectible custody/marking/rendering capability surface in wallet or Bend.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Wallet must keep transfer/marking authority with key holder while leaving rendering permissionless; no client may invent holder veto powers."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client gating rendering on ownership or offering mark deletion would invent authority the mechanism does not contain (line 527); no such client exists in-repo.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Authority-boundary definition spanning wallet custody (BRC-147), marks (R029) and rendering (absent). No wallet code for collectibles exists (wallet grep: no matches), so neither permitted nor forbidden capabilities are offered or withheld by shipped code. Token transfer itself is another BRC's surface.",
+    "confidence": "HIGH",
+    "risk": "Medium: invented holder powers (hide/delete work) undermine public-record premise once clients ship.",
+    "recommended_verification": [
+      "Wallet contract checks: non-holder can derive/render; holder cannot delete marks or block future marking (once marks land)."
+    ],
+    "related_brcs": [
+      147,
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R027",
+    "requirement": "A score MUST NOT derive and a client MUST NOT display holder/work ratings, rankings, grades or comparisons from records; a client MUST NOT caption/characterise/interpret a record (no adjectives/epithets/judgement summaries). Client MAY render quantities, classes, score constructions, and derivation descriptions.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "6.5-6.6 No holder ratings; client does not narrate",
+      "lines": [
+        533,
+        545
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No collectible display/ranking/caption surface in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Score authors must not encode ratings; clients/marketplaces must not caption records with judgement language."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: marketplace copy calling a work 'well loved'/'flipped' from hops/tenure would violate 6.6; no marketplace surface exists in-repo to reproduce it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "UI-language MUST_NOTs with no client/display surface to audit. Spec itself predicts frequent violation by marketing copy (line 545). Nothing in-repo rates or narrates holders (no collectible UI at all); compliance is vacuously untestable, hence indeterminate host contract grouped for 6.5+6.6 (same surface, same evidence).",
+    "confidence": "HIGH",
+    "risk": "Medium: leaderboards manufacture the provenance they measure (wash-trading incentive, R018/R25 quantities).",
+    "recommended_verification": [
+      "Copy review checklist for any future client; fixture: record rendered as quantities+classes only."
+    ],
+    "related_brcs": [
+      147,
+      150,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R028",
+    "requirement": "Where a score defines merge: child record MUST carry both parents' records and be marked merged permanently; hops/holders combination MUST be stated (sum|max|both) and shown; age MUST come from older parent; merge irreversible with pre-merge client statement that both parents cease. Split MAY be defined only for merge-produced works and MUST produce parents' records. Fractional ownership undefined - affected scores MUST state what they read instead of 'the owner'.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "6.7 Merge and split",
+      "lines": [
+        549,
+        558
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No merge/split implementation in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Wallet must consume both parents/produce child atomically per token layer; client must state irreversibility before merge."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: taking age from the newer parent would launder age (spec line 553); no merge path exists to reproduce laundering.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Conditional capabilities (score MAY define) with no merge/split code, no merged flag in record vector (R025 absent), and no token-consume/produce path. All MUSTs are conditional on a score defining merge, which no in-repo score does.",
+    "confidence": "HIGH",
+    "risk": "Medium: age laundering via merge is a concrete fraud shape once merges exist.",
+    "recommended_verification": [
+      "Merge fixtures: both-records carry, older-age rule, combination-mode display, irreversible pre-statement; split-restores-parents lane."
+    ],
+    "related_brcs": [
+      147,
+      150,
+      226
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R029",
+    "requirement": "Mark MUST be slot-bounded (fixed max size/count, count <= Section 2.6 ceiling 32; unbounded size/count scores MUST be refused; inherited merged marks excluded from slot count but carry/drop MUST be stated); MUST carry Section 2.7 mark type id and be signed by lineage holder at mark height (client verifies both, ignores failures); height derived from carrying tx confirmation (never a field), order by height then lowest txid; MUST NOT be removable by anyone; vocabulary enumerated in score, free bytes MUST NOT be permitted; mechanism (7.4) and eligibility (7.5) MUST be stated.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "7.1 Rules for every mark",
+      "lines": [
+        568,
+        575
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def collectible_type_digest",
+        "lines": [
+          116,
+          117
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Mark type identifier computation exists (CollectibleMarkType branch 112-114).",
+        "limitations": "Type id only; no mark object, signer check, height, ordering, slots or vocabulary enforcement."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def score_ceilings_ok",
+        "lines": [
+          206,
+          212
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Caller-supplied mark_slots <=32 predicate.",
+        "limitations": "Scalar check only; no mark counting or unbounded-score refusal path."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No mark verification/rendering code in either repo (grep: only the mark type-id branch).",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host supplies carrying transactions, lineage holder keys at heights, and score slot/vocabulary config."
+    ],
+    "host_responsibilities": [
+      "Indexer supplies mark-carrying txs + confirmations; client verifies type+signature-vs-lineage and ignores failures; nobody may offer removal."
+    ],
+    "counterexample": {
+      "description": "Hypothetical adversarial: a stranger's mark signed by a non-holder key, or a score with unbounded mark slots, reaching a renderer; no mark path exists in-repo to reproduce acceptance, and spec line 571 names exactly this graffiti attack.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Security-critical and entirely absent: no mark type, parser, signature-vs-lineage check, height derivation, ordering, slot accounting, or vocabulary validation exists. Only related substrate: collectible_type_digest for the mark type id (R013) and generic DER ECDSA verification elsewhere (used by BRC-300 choice signatures), neither bound to marks/lineage. score_ceilings_ok checks a caller-supplied slots scalar <=32 but cannot enforce per-mark bounds. Adversarial step: non-holder graffiti and unbounded-slot scores are the spec's named attacks (lines 571,568); no code path exists to confirm/refute handling, so hypothetical - NOT violated (no reachable production path claims to handle marks).",
+    "confidence": "HIGH",
+    "risk": "High: marks are permanent third-party content in every future wallet (Section 7.6); first implementation must get holder-signature + bounds right.",
+    "recommended_verification": [
+      "Mark gate: type id + lineage-holder ECDSA verify + derived height/order + slot/vocab bounds; negative fixtures: non-holder signer, unbounded slots, free bytes, extra field."
+    ],
+    "related_brcs": [
+      48,
+      150,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R030",
+    "requirement": "Mark JSON object fields exactly protocol='derived-collectibles-mark', version=1, type (2.7), origin <txid>_<vout>, kind (7.3 + score-enumerated), conditional value by kind (absent exactly for keyprint/weight; pairing shape undefined in this table), signature DER ECDSA hex; no other field permitted (unrecognised field -> ignore whole mark); restricted types only; preimage SHA-256 of RFC8785 canonical form without signature; signature by lineage holder at mark height verified before render (ignore on failure); carried as BRC-48 PushDrop fields [derived-collectibles-mark, 1, canonical object] with per-mechanism placement (commit-reveal commit carries SHA-256(canonical) instead). keyprint needs no object (derived from lineage).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "7.2 The mark object",
+      "lines": [
+        581,
+        616
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/apps/0210.md",
+        "symbol": "3044022075d5fadc6e985335f55e70b5d2a1be803cb7f4bbc164a0f08b1e60208210b80302200b327916c6ec2ca3d0150ec97423332d3530d6448e3b14fb82560a497becd62",
+        "lines": [
+          1022,
+          1034
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "executed_this_audit",
+        "scope": "A.8 preimage recomputes; Alice DER signature verifies against printed pubkey; value-altered mark fails (executed this audit).",
+        "limitations": "Spec-vector consistency only; no Bend mark verifier exists. Signature uses published compromised example keys."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No mark object/canonical-sign/verify code in onboarding.bend or either repo's collectible path.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "RFC8785 canonicalizer host-side (as R010); lineage holder keys from BRC-150 walk."
+    ],
+    "host_responsibilities": [
+      "Marker signs canonical-minus-signature preimage; carrier tx placement per mechanism; client re-canonicalizes and verifies before render."
+    ],
+    "counterexample": {
+      "description": "Hypothetical adversarial: replaying Alice's A.8-style mark onto another origin, or rendering a mark with an extra field partially parsed; origin binding + ignore-whole rule exist only as spec text, no Bend path to reproduce acceptance.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No mark object/parser/signature path in Bend. Spec-internal gaps compound the absence: (a) 'pairing' kind (7.3) has no entry in the value-by-kind table (595-603); (b) carry paragraph (616) specifies commit-reveal, which is absent from the 7.4 mechanism table, and gives no carry rule for countersigned/burn-weighted/delegated/conversational; (c) co-signed 'second signature appended to same field' encoding is prose-only. Appendix A.8 (canonical object, preimage, DER sig, tamper-fails) was recomputed and verified this audit (pure-python ECDSA: valid True, value 3->2 False), proving the intended core semantics are checkable - but no Bend code does so.",
+    "confidence": "MEDIUM",
+    "risk": "High: stranger bytes reach every renderer here (spec line 591); partial-parse acceptance is the classic smuggling shape.",
+    "recommended_verification": [
+      "Spec errata: pairing value shape; carry rules for all 8 mechanisms (+ commit-reveal in table); then Bend mark verifier with A.8 valid/tamper/replay lanes."
+    ],
+    "related_brcs": [
+      48,
+      52,
+      168,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R031",
+    "requirement": "Every mark kind resolves from a set fixed at mint (palette/position/variant/glyph/dial/order/pairing/string/dedication/kin/curated/keyprint/weight; score MUST enumerate each offered kind); score MUST name exactly one mechanism (on-acquisition/on-disposal/standalone/co-signed/countersigned/burn-weighted/delegated/conversational; client MUST reject marks made another way; timelock MAY additionally be required); score MUST name exactly one eligibility rule (once-per-holder/once-per-tenure/tenure-gated/slotted/epoch-gated/minter-opened).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "7.3-7.5 Kinds, mechanisms, eligibility",
+      "lines": [
+        620,
+        671
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No mark kind/mechanism/eligibility model in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Wallet must make marks via chosen mechanism; score author enumerates kinds and names exactly one mechanism+eligibility."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: admitting a standalone mark under an on-acquisition score, or a second mark under once-per-holder, would break 7.4/7.5; no admission path exists to reproduce acceptance.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Vocabulary tables only; no kind/mechanism/eligibility types or admission checks in Bend. Ambiguities: commit-reveal appears in carry prose but not mechanism table (R030); conversational mechanism admittedly claims no verb (line 655). keyprint derivation (8.2 substitution) unimplemented (R034).",
+    "confidence": "HIGH",
+    "risk": "Medium: mechanism confusion (e.g. burn output whose key may exist = gift not cost, line 653) silently reprices marks.",
+    "recommended_verification": [
+      "Closed enums for kind/mechanism/eligibility + admission fixtures per mechanism incl. wrong-mechanism rejection."
+    ],
+    "related_brcs": [
+      52,
+      169,
+      190,
+      218
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R032",
+    "requirement": "Client MUST treat marks as data: MUST NOT interpret as markup/script/style/font/URL/path/instruction; MUST render within score bounds and clip not reflow; MUST validate against declared kind before rendering and ignore non-conforming marks; string marks MUST be checked vs score charset + BRC-169 confusability skeleton beside names; dedication marks MUST resolve fully-qualified without implying named party's consent.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "7.6 Marks are untrusted content",
+      "lines": [
+        676,
+        684
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No mark renderer in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Renderer must sandbox marks as bounded data, validate kind/charset, clip to slots, and present dedications as marker claims only."
+    ],
+    "counterexample": {
+      "description": "Hypothetical adversarial: a string/dedication mark containing markup or a confusable impersonation reaching a future renderer unescaped; no renderer exists in-repo to reproduce injection.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Renderer-safety MUSTs; no renderer exists. This is the spec's strongest security section (permanent hostile content, line 684) and is entirely future-client obligation. Generic string/confusable handling for other BRCs does not bind mark kinds. Hypothetical markup-injection counterexample cannot be reproduced without a renderer.",
+    "confidence": "HIGH",
+    "risk": "High: successful injection is permanent across all wallets rendering the work (no deletion possible, R029).",
+    "recommended_verification": [
+      "Renderer sandbox tests with hostile marks (markup, URL, oversize, confusable) once rendering exists; kind-validation fixtures."
+    ],
+    "related_brcs": [
+      169,
+      218
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R033",
+    "requirement": "Every shared/local derived value MUST be derived in integer arithmetic; floating-point MUST NOT appear in any derivation; ratios MUST be integer pairs compared by cross-multiplication; curves belong to presentation.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "8.1 Integers only",
+      "lines": [
+        690,
+        694
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def resolve_band_index",
+        "lines": [
+          156,
+          173
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Band counting in U64/U32 integer arithmetic.",
+        "limitations": "Representative only; no position/ratio derivation exists to audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def resolve_repeat_count",
+        "lines": [
+          188,
+          203
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "Repeat counting by integer stepping with overflow-safe advance.",
+        "limitations": "No float anywhere in collectible helpers 86-238 (inspected)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: a future place-interpolation in doubles would diverge across clients at some heights; no float derivation exists in-repo to reproduce divergence.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "All existing BRC-210 helpers are integer-only by construction (U32/U64/U64 lists in onboarding.bend:86-238; no float types used). But there is no derivation engine whose arithmetic could be audited end-to-end (positions/ratios/curves from Sections 4-6 unimplemented), so compliance is established only for the helper slice. Partial.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: float bugs are silent and ship (spec line 692); absent engine means discipline is currently vacuous beyond helpers.",
+    "recommended_verification": [
+      "Lint/type ban on float in derivation modules when engine lands; cross-client differential fixtures on positions."
+    ],
+    "related_brcs": [
+      147,
+      150,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R034",
+    "requirement": "PRNG seed=SHA256(scoreDigest||origin32+uint32BE(vout)||uint32BE(domain)); stream(i)=SHA256(seed||uint32BE(i)); range draw by rejection sampling (discard words >= floor(2^32/n)*n, return survivor mod n); keyprint substitutes holder 33-byte key for origin; chain-entropy variant substitutes block hash at stated height subject to 4.5.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "8.2 Pseudorandom derivation",
+      "lines": [
+        700,
+        711
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/apps/0210.md",
+        "symbol": "draw(2500000000) = 331813804",
+        "lines": [
+          902,
+          915
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "executed_this_audit",
+        "scope": "Domain-6 seed recomputes; word0=3829205201 rejected >=2.5e9; first-word-per-block reading gives printed draw, concatenated-stream reading does not (both executed this audit).",
+        "limitations": "PYTHON_RECOMPUTATION of spec appendix; no Bend draw implementation."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/apps/0210.md",
+        "symbol": "seed  = SHA-256( scoreDigest || alicePubKey || uint32BE(3) )",
+        "lines": [
+          1000,
+          1004
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "executed_this_audit",
+        "scope": "Keyprint seed/domain-3 draw(7)=6 recomputes to printed palette entry.",
+        "limitations": "Spec-vector only."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No §8.2 derivation in onboarding.bend (grep stream/seed/rejection: none for collectibles).",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Reproduced this audit (python): concatenated 32-bit words of stream(0) give draw 194639827 for the A.3 hostile-n vector, not the printed 331813804; first-word-of-stream(i) reading matches the appendix. Spec-text ambiguity, not a Bend failure (no Bend implementation exists).",
+      "status": "reproducible_failure"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No seed/stream/draw code in Bend. Spec ambiguity reproduced this audit: 'successive 32-bit words from the stream' (707) under concatenated-block reading yields domain-6 draw 194639827 (third word of block 0), contradicting Appendix A.3's printed 331813804 - which matches only the first-word-of-each-successive-block reading (stream(1) first word). Appendix thus disambiguates, but Section 8.2 text alone does not; two prose-only implementers can diverge on the discard path. Domain-1 and keyprint draws match under both readings. Verdict indeterminate (unimplemented + ambiguous), not violated.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: discard-path divergence is cryptographically negligible for realistic n but determinism-breaking in principle; appendix vector must be treated as normative.",
+    "recommended_verification": [
+      "Spec erratum: define stream words explicitly as first word of successive blocks (or index words by (block,offset)); add Bend draw + A.3 discard lane."
+    ],
+    "related_brcs": [
+      147,
+      150,
+      169
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R035",
+    "requirement": "A score MAY commit to lineageDigest = SHA256(origin || uint32BE(height)||ownerKey33 per transfer in lineage order to evaluation height), usable for disagreement diagnosis (never call it proof).",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "8.3 Lineage digest",
+      "lines": [
+        715,
+        724
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/apps/0210.md",
+        "symbol": "lineageDigest = 6dd555fd41a03b270d8aa5725a7cd8d8268c30f4d9d3644c58a9bed4c0d8edf1",
+        "lines": [
+          934,
+          938
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "executed_this_audit",
+        "scope": "Origin||3 transfers (903600 Bob, 918000 Carol, 921590 Alice) recomputes to printed digest; mint-included variant does not (executed this audit).",
+        "limitations": "Spec-vector only; lineage walk itself host-side."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No lineageDigest function in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host lineage source must supply transfer heights+compressed owner keys in order."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: two clients following different indexers' lineages would diagnose via mismatched digests; no digest code exists to reproduce the comparison.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No lineageDigest code in Bend. Appendix A.4 recomputed this audit: digest over origin + the 3 transfers (excluding mint-to-Alice hop) matches printed 6dd555..., while including the mint hop does not - confirming 'transfers' excludes mint creation. Spec cross-refs to this section as '9.3' (lines 471,774) are stale (Section 9 is the collector checklist) - recorded in MD. MAY-strength: absence is non-adoption, not violation.",
+    "confidence": "HIGH",
+    "risk": "Low-Medium: without the digest every disagreement looks identical (spec line 724); MAY leaves diagnosis optional.",
+    "recommended_verification": [
+      "lineageDigest function + A.4 lane; fix stale 9.3 cross-references to 8.3."
+    ],
+    "related_brcs": [
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R036",
+    "requirement": "Client MUST NOT treat any indexer as authoritative, SHOULD prefer its own/trusted indexer, MUST NOT accept a score's indexer nomination as binding; indexer-sourced values not re-derived MUST be classed/rendered witnessed; unconfirmed spends MUST NOT advance the record; values from data shallower than settlementDepth MUST be classed probable.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "8.4 Indexer is a witness",
+      "lines": [
+        728,
+        732
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/onboarding.bend",
+        "symbol": "def confidence_from_depth",
+        "lines": [
+          236,
+          238
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "source_inspection_only",
+        "scope": "100-block depth primitive for the probable<100 rule.",
+        "limitations": "Not bound to any indexer/record value."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No indexer client or lineage source in either repo for BRC-210.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host operates or trusts an indexer; chain headers/BEEF evidence available for re-derivation (BRC-9/150 substrates)."
+    ],
+    "host_responsibilities": [
+      "Client must re-derive or label witnessed, ignore score-nominated indexers as binding, and never advance record on unconfirmed spends."
+    ],
+    "counterexample": {
+      "description": "Hypothetical adversarial: a captured/misreporting indexer changing every relying client's state invisibly (spec line 822); no indexer path exists in-repo to reproduce capture.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Indexer-trust discipline for a client/indexer that does not exist in-repo. No lineage source, re-derivation, or depth classification of record quantities is implemented (confidence_from_depth helper could serve the shallow rule once bound). Score-nomination non-binding rule has no enforcement point.",
+    "confidence": "HIGH",
+    "risk": "High: indexer capture silently decides the work's appearance for single-indexer clients.",
+    "recommended_verification": [
+      "Two-indexer disagreement fixtures + witnessed labelling; unconfirmed-spend non-advancement lane once lineage walk lands."
+    ],
+    "related_brcs": [
+      9,
+      150,
+      190
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R037",
+    "requirement": "A client offering a work for sale SHOULD show: reference rendering+height; every property's confidence (esp. asserted); shared/local split + buyer's local view; clock vs record derivation; external assets counted/named; next change height and to what; monotonicity; cheap-to-manufacture quantities read; marks/who/slots remaining; search-derived/grindable values; work under each previous holder.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "9. What a collector is shown",
+      "lines": [
+        736,
+        750
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No marketplace/sale surface for works in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Marketplace/client should present the 11-item schedule before sale, using reference rendering."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a buyer shown only tonight's picture (spec lines 736,750) would miss monotone-can-never-return works; no sale surface exists to reproduce the omission.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Marketplace disclosure SHOULD list for a client that does not exist. Items 6-7 (next-change, monotonicity) additionally presuppose a derivation engine that can predict change heights. No sale surface in either repo. SHOULD-strength: absence is not a violation, hence indeterminate rather than violated/partial.",
+    "confidence": "HIGH",
+    "risk": "Medium: undisclosed monotonicity/external/search-derived traits are the spec's collector-harm cases.",
+    "recommended_verification": [
+      "Checklist audit of any future sale UI against the 11 items; next-change/monotonicity derivation fixtures."
+    ],
+    "related_brcs": [
+      147
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R038",
+    "requirement": "A client MUST NOT describe a score as enforced, guaranteed, or unstrippable; consensus enforcement, sound companion, fractional ownership, oracles, renderer identity are expressly not specified here (properties hold by client convention only).",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "10. Enforcement honesty (Not Specified Here)",
+      "lines": [
+        754,
+        766
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [
+          null,
+          null
+        ],
+        "revision": null,
+        "execution_status": "unknown",
+        "scope": "No collectible client claims in either repo.",
+        "limitations": "Absence established by repository-wide search for derived-collectibles/scoreDigest/lineageDigest and the terms below; not proof no out-of-tree client exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Clients must not claim consensus enforcement/guarantees for convention-only score rules."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: marketing a score as 'guaranteed immutable by consensus' would violate this MUST NOT; no such claim exists in audited repos.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Negative-claim rule about client copy/claims; no client exists. Repo-side prose (capability-evidence 'delivered-bounded'; spot-check 'not whole-BRC conformance') makes no enforcement claim for scores. The reserved-companion definitions (11/226 covenant) are out of scope by the spec's own text.",
+    "confidence": "HIGH",
+    "risk": "Medium: overclaiming enforcement sells collectors a promise the mechanism does not make (line 758).",
+    "recommended_verification": [
+      "Copy audit once a client exists; keep capability-evidence wording convention-bounded."
+    ],
+    "related_brcs": [
+      226,
+      190
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R039",
+    "requirement": "Consolidated disclosures: what is recomputed/witnessed/estimated/asserted/not provided; nine limitations (metronome drift, day-resolution MTP, mutable tzdb, cheap provenance, key!=person, reorgs, invisible price, screenshots, performance rot); security restatements (mark injection, score DoS, external rug, grinding, wash trading, holder privacy, indexer capture, stripped classes, silent determinism failures).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "What Is Derived / Limitations / Security Considerations (restatements)",
+      "lines": [
+        770,
+        826
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Authors/collectors read these as risk disclosures; binding duties live in Sections 2-9 assessed separately."
+    ],
+    "counterexample": {
+      "description": "Not applicable: disclosure prose carries no independently falsifiable implementation predicate beyond clauses assessed in R016-R038.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Deferral rationale: these sections are prose restatements/trade-off disclosures, not independent obligations - every deterministic clause embedded in them (depth classes, bounds, classes, integer/rejection rules, mark-as-data) is assessed separately in R016/R018/R022/R025/R029/R032-R034 above. What remains (drift magnitudes, tzdb politics, screenshot circulation, century-scale performance rot) is explanatory risk prose with no decidable predicate a proof or fixture could carry; formalizing it would manufacture false precision. Hence NON_FORMAL/JUSTIFIED_DEFERRAL for this grouped restatement only, after the Section-3 scan the methodology requires.",
+    "confidence": "HIGH",
+    "risk": "Low as deferral (substance captured elsewhere); Medium if a reader treats limitations prose as satisfied by silence.",
+    "recommended_verification": [
+      "Keep as disclosure text; if any limitation gains a deterministic clause in a revision, split it into its own requirement."
+    ],
+    "related_brcs": [
+      190
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  },
+  {
+    "brc": 210,
+    "requirement_id": "BRC-0210-R040",
+    "requirement": "Appendix A vectors: A.1 type ids; A.2 1712-byte canonical score + scoreDigest 842f...; A.3 seed draws incl. hostile-n discard; A.4 lineage + lineageDigest; A.5 record/state at 921600 vs 925632 (tenure probable->settled); A.6 local utcOffset waypoints; A.7 keyprint draw; A.8 signed mark verifies, value-tampered fails. Spec states example.py/verify_vectors.py parse and check 81 values.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0210.md",
+      "sha256": "bebb8400ac636ed5db9261e8ebd79e67ecb2c90d2e8bd18da16718d15b6eff4f",
+      "section": "Appendix A worked example (normative vectors)",
+      "lines": [
+        844,
+        1034
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/apps/0210.md",
+        "symbol": "scoreDigest = 842f23000912be13e568bf222c19461a0db588d038ac791aec13e652e4bb4bdf",
+        "lines": [
+          878,
+          888
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "executed_this_audit",
+        "scope": "A.2 canonical score length+digest recomputed (1712 bytes).",
+        "limitations": "Bend fixture uses different minimal bytes (verified_choice_and_collectible.mjs:87); A.2 lane owed in Bend."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/apps/0210.md",
+        "symbol": "signature = 3044022075d5fadc6e985335f55e70b5d2a1be803cb7f4bbc164a0f08b1e60208210b80302200b327916c6ec2ca3d0150ec97423332d3530d6448e3b14fb82560a497becd62",
+        "lines": [
+          1022,
+          1034
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "executed_this_audit",
+        "scope": "A.8 signature verifies; tampered value fails (executed this audit, pure-python secp256k1).",
+        "limitations": "No Bend mark verifier; example keys are published/compromised by spec's own notice (849-850)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+        "symbol": "brc210-mark-type-id",
+        "lines": [
+          152,
+          157
+        ],
+        "revision": "f287df418712b55a8fcb344addf4eeb767f1fe16",
+        "execution_status": "unknown",
+        "scope": "Bend-covered subset: type ids + digest over hand-canonical bytes only.",
+        "limitations": "Appendix A.3-A.8 lanes absent in Bend suite."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Appendix keys are public test keys (SHA256(label) mod n per A.4); recomputation used printed pubkeys."
+    ],
+    "host_responsibilities": [
+      "example.py/verify_vectors.py live with spec, not this repo; Bend suite must add its own A.2-A.8 lanes to claim them."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a Bend change breaking A.3 discard or A.8 tamper detection would pass the current suite (no such lanes); concatenated-stream reading reproduced the A.3 mismatch this audit (see R034).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend exercises only a hand-canonical minimal score for type/digest lanes (fixture:87) - none of A.2 canonical bytes, A.3 draws, A.4 lineage digest, A.5 two-height state, A.6 offsets, A.7 keyprint, or A.8 mark signature run through Bend. This audit recomputed (python): both type ids, A.2 digest/length, domain-1 + domain-6 (first-word reading) draws, lineage digest (transfers-only), keyprint draw, A.8 preimage + ECDSA verify and tamper-failure - all match printed values; A.5 tenure arithmetic hand-verified consistent. So appendix is internally sound (modulo R034 stream-word reading and R021 season-index derivation) but Bend-unexercised beyond type/digest helpers. example.py/verify_vectors.py are not in this repo (spec-repo artifacts), so the 81-check claim is unreproducible here.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: appendix is the only end-to-end oracle the spec offers; leaving it unexercised in Bend lets helper-level correctness masquerade as conformance.",
+    "recommended_verification": [
+      "Add Bend lanes: A.2 canonical+digest, A.3 both draws, A.4 lineageDigest, A.5 two-height record/classes, A.6 offsets, A.7 keyprint, A.8 sign-verify+tamper."
+    ],
+    "related_brcs": [
+      48,
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.192"
+    ]
+  }
+]

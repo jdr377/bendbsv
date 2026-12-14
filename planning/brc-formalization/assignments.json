@@ -3358,8 +3358,8 @@
       "bead": "bsv-j64p.192",
       "existing_coverage_bead": "bsv-plan-cat-onboarding",
       "batch": "B068",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3374,8 +3374,8 @@
       "bead": "bsv-j64p.226",
       "existing_coverage_bead": "bsv-plan-cat-media",
       "batch": "B069",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3390,8 +3390,8 @@
       "bead": "bsv-j64p.228",
       "existing_coverage_bead": "bsv-plan-cat-token-markets",
       "batch": "B069",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3406,8 +3406,8 @@
       "bead": "bsv-j64p.230",
       "existing_coverage_bead": "bsv-plan-cat-onboarding",
       "batch": "B069",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3422,8 +3422,8 @@
       "bead": "bsv-j64p.237",
       "existing_coverage_bead": "bsv-plan-cat-subject-evidence",
       "batch": "B069",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3438,8 +3438,8 @@
       "bead": "bsv-j64p.16",
       "existing_coverage_bead": "bsv-plan-cat-asm",
       "batch": "B070",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3454,8 +3454,8 @@
       "bead": "bsv-j64p.20",
       "existing_coverage_bead": "bsv-plan-script-templates",
       "batch": "B070",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3470,8 +3470,8 @@
       "bead": "bsv-j64p.34",
       "existing_coverage_bead": "bsv-plan-cat-relay",
       "batch": "B070",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3486,8 +3486,8 @@
       "bead": "bsv-j64p.246",
       "existing_coverage_bead": "bsv-plan-cat-vaults",
       "batch": "B070",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3502,8 +3502,8 @@
       "bead": "bsv-j64p.49",
       "existing_coverage_bead": "bsv-plan-cat-actions",
       "batch": "B071",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3518,8 +3518,8 @@
       "bead": "bsv-j64p.52",
       "existing_coverage_bead": "bsv-plan-cat-dpp",
       "batch": "B071",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3534,8 +3534,8 @@
       "bead": "bsv-j64p.53",
       "existing_coverage_bead": "bsv-plan-cat-dpp",
       "batch": "B071",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3550,8 +3550,8 @@
       "bead": "bsv-j64p.99",
       "existing_coverage_bead": "bsv-plan-cat-identity-tokens",
       "batch": "B072",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {
@@ -3566,8 +3566,8 @@
       "bead": "bsv-j64p.103",
       "existing_coverage_bead": "bsv-plan-cat-proof-tokens",
       "batch": "B073",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round12",
       "prior_review": false
     },
     {

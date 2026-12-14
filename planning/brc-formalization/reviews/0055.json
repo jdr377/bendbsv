@@ -1,0 +1,163 @@
+[
+  {
+    "brc": 55,
+    "requirement_id": "BRC-0055-R001",
+    "requirement": "BRC-55 is the HTTPS transport for BRC-27 DPP, not implemented by current ts-sdk/wallet-toolbox substrates and distinct from BRC-100 HTTP routes and BRC-105/121 402 headers; treat as external/legacy unless a deployment opts into DPP",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0055.md", "sha256": "84f22bf1d53c4749356c389fd47fd453e16cd3d6d9fef51f2335c1d199213cc2", "section": "Status Note", "lines": [13, 17]},
+    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/dpp.bend", "symbol": "No DNS, no HTTPS, no HTTP client", "lines": [40, 42], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Header disclaims transport entirely; https_post_availability (190-191) is a typed DppUnavailable port, and no DPP route exists on library/CLI/adapter/wallet surfaces (search-verified), so DPP routes are not confused with BRC-100 routes in shipped code.", "limitations": "Scoping honesty is not transport delivery; the port is unreachable from production (module imported only by LAWS/PROOF/runners)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Repo policy: pkgs/ is pure Bend; HTTP belongs in cli/adapters/hosts, none of which implement DPP routes."],
+    "host_responsibilities": ["Deployments opting into DPP must provide the HTTPS client/server; Bend provides only an unavailable-port marker"],
+    "counterexample": {"description": "Hypothetical: a developer seeking the DPP HTTPS endpoint in BendBSV library or wallet APIs finds no route (search-verified absence), while BRC-100 /createAction-style routes do exist — matching the Status Note's warning. Inspected, not executed.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The repo's honest unavailable port and absence of DPP routes conform to the Status Note's legacy/not-in-current-SDK framing, but that is scoping, not delivery of the transport the BRC defines (see R003-R007).",
+    "confidence": "MEDIUM",
+    "risk": "Low: no false DPP transport claim on reachable surfaces; risk is misreading conformance-runner presence as a shipped client/server.",
+    "recommended_verification": ["Keep DPP transport MISSING in capability evidence; any future opt-in must implement R003-R007 in a host adapter, not in pure pkgs/."],
+    "related_brcs": [27, 100, 105],
+    "beads": ["bsv-j64p", "bsv-j64p.53"]
+  },
+  {
+    "brc": 55,
+    "requirement_id": "BRC-0055-R002",
+    "requirement": "The paymentID URL/path parameter is assumed known from prior client-server negotiation before DPP protocol operation",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0055.md", "sha256": "84f22bf1d53c4749356c389fd47fd453e16cd3d6d9fef51f2335c1d199213cc2", "section": "Specification (preamble)", "lines": [19, 21]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/dpp.bend", "symbol": "def payment_terms_decision.url", "lines": [508, 513], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "PaymentTerms.payment_url (86-87) must merely start with 'https://' (167-168, 508-513); no paymentID extraction, path-template check (/api/v1/payment/{paymentID}), or binding between negotiated id and URL/route exists.", "limitations": "Assuming prior knowledge is a host precondition; Bend cannot verify the negotiation, but it also never binds the id it is given to the terms it validates."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["paymentID is an opaque host-negotiated identifier embedded in the payment URL path."],
+    "host_responsibilities": ["Client/host must negotiate paymentID beforehand and ensure requests address that id; hosts must reject mismatched-id terms/payments"],
+    "counterexample": {"description": "Hypothetical by inspection: PaymentTerms with payment_url 'https://pay.example.com/api/v1/payment/OTHER-id' is 'accepted' by payment_terms_decision (508-513 checks https prefix only) even if the negotiated id was different. Not executed.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The https-URL precondition on terms is enforced, but the paymentID itself (known-beforehand assumption and id-to-URL/route binding) has no Bend representation or check anywhere.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: cross-payment confusion (terms for payment B used for payment A) is undetectable at the Bend boundary.",
+    "recommended_verification": ["Add a route/terms binding decision (expected paymentID, URL path template, extracted id equality) with mismatch negative lanes, at the future host-adapter layer."],
+    "related_brcs": [27],
+    "beads": ["bsv-j64p", "bsv-j64p.53"]
+  },
+  {
+    "brc": 55,
+    "requirement_id": "BRC-0055-R003",
+    "requirement": "PaymentTerms is fetched via GET /api/v1/payment/{paymentID} (application/json), returning 200 with PaymentTerms JSON, 404 if paymentID not found, or 500 on unexpected internal error",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0055.md", "sha256": "84f22bf1d53c4749356c389fd47fd453e16cd3d6d9fef51f2335c1d199213cc2", "section": "Specification (endpoint table)", "lines": [23, 25]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/dpp.bend", "symbol": "def https_post_availability()", "lines": [188, 191], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Only a POST port marker exists (DppUnavailable); there is no GET client, no route, no status-code handling (200/404/500), no content-type check and no JSON parsing anywhere in dpp.bend or adapters/cli (search-verified).", "limitations": "Terms record validation (network/version/https-url/memo/modes, 508-612) is BRC-27 scope and is credited there, not as transport delivery here."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["HTTP status semantics and JSON content-type are host-transport concerns; Bend-side acceptance rules (which statuses/bodies to accept) are the formalizable residue."],
+    "host_responsibilities": ["Wallet client host must GET the endpoint over HTTPS, require application/json, and map 200/404/500 to terms/not-found/internal-error outcomes", "Payment server host must serve the route with those statuses"],
+    "counterexample": {"description": "Hypothetical: a 404 response body parsed (by a future host) into a PaymentTerms record would be indistinguishable from a 200 body at every Bend decision, since no status enters any signature (508-612). Inspected, not executed.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "An honest unavailable HTTPS port marks the boundary, but the GET route, status mapping, content-type and JSON acceptance rules are entirely unimplemented/unmodelled on all surfaces; only downstream BRC-27 record checks exist (unreachable).",
+    "confidence": "MEDIUM",
+    "risk": "Medium: hosts implementing DPP HTTPS from Bend types alone must invent status/JSON handling, losing the standard's error semantics (404 vs 500).",
+    "recommended_verification": ["Specify a host-adapter contract: (status, content-type, body bytes) -> typed outcome, with 200/404/500/wrong-content-type lanes; keep pure-Bend record checks as the inner layer."],
+    "related_brcs": [27],
+    "beads": ["bsv-j64p", "bsv-j64p.53"]
+  },
+  {
+    "brc": 55,
+    "requirement_id": "BRC-0055-R004",
+    "requirement": "Payment is submitted via POST /api/v1/payment/{paymentID} (application/json), returning 201 with PaymentACK JSON, 400 for invalid user input (usually paymentID), 404 if not found, or 500 on unexpected internal error",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0055.md", "sha256": "84f22bf1d53c4749356c389fd47fd453e16cd3d6d9fef51f2335c1d199213cc2", "section": "Specification (endpoint table)", "lines": [26, 26]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/dpp.bend", "symbol": "def https_post_availability()", "lines": [188, 191], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "The named POST port is a constant DppUnavailable{} (190-191) with retained lane port-https=unavailable; no POST client/server, no 201/400/404/500 mapping, no content-type or JSON layer exists on any surface.", "limitations": "Generic payment/payment_ack record decisions (515-523) return accepted/rejected:* strings, not HTTP outcomes; wallet execution port is likewise unavailable (195-196)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["400 'usually an issue with the paymentID' is left to host interpretation; no Bend mapping from decision strings to statuses exists."],
+    "host_responsibilities": ["Wallet host must POST JSON and require 201+PaymentACK JSON; payment server host must validate paymentID/body and emit 201/400/404/500 appropriately"],
+    "counterexample": {"description": "Hypothetical: a 400 response (invalid paymentID) carrying a syntactically valid PaymentACK-shaped JSON body cannot be distinguished from 201 by any Bend signature, since status is not an input (515-523, 577-578). Inspected, not executed.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The unavailable POST port honestly marks the missing transport, but the POST route and its four-way status contract (including ACK-on-201) are unimplemented and unmodelled; only unreachable record-shape decisions exist.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: settlement ambiguity (rejected payment mistaken for acked) if hosts layer HTTP naively over record decisions without status gating.",
+    "recommended_verification": ["Define the host POST contract ((status, content-type, body) -> ack/rejected/not-found/internal-error) with lanes for each code, gating ACK acceptance on 201."],
+    "related_brcs": [27, 54],
+    "beads": ["bsv-j64p", "bsv-j64p.53"]
+  },
+  {
+    "brc": 55,
+    "requirement_id": "BRC-0055-R005",
+    "requirement": "PaymentTerms messages larger than 10 MB must be rejected by the wallet application (DoS mitigation)",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0055.md", "sha256": "84f22bf1d53c4749356c389fd47fd453e16cd3d6d9fef51f2335c1d199213cc2", "section": "Specification (size limits)", "lines": [28, 28]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/dpp.bend", "symbol": "table and size limits only (transport, not records)", "lines": [50, 52], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Header concedes BRC-55 is 'a route table and size limits only' and transport is not records; no size parameter exists in any dpp decision (508-612 take typed records, unbounded strings).", "limitations": "Absence by search: no 10485760/10000000-style bound or MB limit in pkgs/protocols/dpp.bend; generic resource limits elsewhere (tx_builder SizeLimit, wire bounds) are not bound to DPP message sizes and no transport receives bytes to measure."}
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["'10 MB' is unspecified as 10,000,000 bytes vs 10 MiB (10,485,760); either reading still requires a bound no audited surface enforces."],
+    "host_responsibilities": ["Wallet application must reject PaymentTerms bodies over the limit before parsing/processing; Bend record decisions impose no size bound"],
+    "counterexample": {"description": "Hypothetical: an 11 MB PaymentTerms JSON body delivered by a future host parser into a PaymentTerms record (e.g. oversized memo is bounded at 50 bytes, but mode descriptions/beneficiary strings are unbounded, 86-87) faces no size rejection in payment_terms_decision (508-612). Not executed; no transport exists to reproduce against.", "status": "hypothetical"},
+    "verdict": "INDETERMINATE",
+    "rationale": "The bound itself is trivially formalizable (byte-length <= limit) but applies to transport bodies that no audited surface receives, measures or rejects; with no reachable path, satisfaction is indeterminate and the duty is an unimplemented host contract.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high for future DPP hosts: unbounded terms parsing is the exact DoS vector the clause mitigates; current risk is nil only because no DPP client exists.",
+    "recommended_verification": ["In any host transport, enforce body-byte limit before JSON parse (pin MB as bytes explicitly), with at-limit/over-limit lanes for PaymentTerms."],
+    "related_brcs": [27],
+    "beads": ["bsv-j64p", "bsv-j64p.53"]
+  },
+  {
+    "brc": 55,
+    "requirement_id": "BRC-0055-R006",
+    "requirement": "Payment messages larger than 10 MB must be rejected by the payment host's server (DoS mitigation)",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0055.md", "sha256": "84f22bf1d53c4749356c389fd47fd453e16cd3d6d9fef51f2335c1d199213cc2", "section": "Specification (size limits)", "lines": [30, 30]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/dpp.bend", "symbol": "table and size limits only (transport, not records)", "lines": [50, 52], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "No DPP server exists on any surface (no POST route, R004); hybrid payment decision takes List<String> transactions with no aggregate/body size input (574-575, 418-423).", "limitations": "Duty bearer is the payment host's server, outside pure Bend; absence here proves no BendBSV server surface, not that external hosts disobey."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["'10 MB' decimal/binary reading unspecified (see R005); server-side enforcement point is before body processing."],
+    "host_responsibilities": ["Payment host server must reject Payment bodies over the limit before processing; Bend wallet-side checks cannot discharge a server duty"],
+    "counterexample": {"description": "Hypothetical: a >10 MB Payment POST body against a hypothetical BendBSV DPP server would meet no size gate (no server, no size input in hybrid_payment_decision); recorded as host-contract gap, not a reproduced failure. Not executed.", "status": "hypothetical"},
+    "verdict": "INDETERMINATE",
+    "rationale": "The obligation falls on the payment host's server, for which BendBSV provides no surface at all; as a host contract it is unimplemented in-repo and unverifiable here, hence indeterminate rather than violated.",
+    "confidence": "MEDIUM",
+    "risk": "Medium for DPP server operators copying Bend record checks: oversized payment bodies (many/large transactions) would be processed without the mandated early rejection.",
+    "recommended_verification": ["Document the server-side limit as an explicit host contract with the MB reading pinned; any future BendBSV DPP server adapter must enforce it pre-parse with over-limit lanes."],
+    "related_brcs": [27, 54],
+    "beads": ["bsv-j64p", "bsv-j64p.53"]
+  },
+  {
+    "brc": 55,
+    "requirement_id": "BRC-0055-R007",
+    "requirement": "PaymentACK messages larger than 11 MB must be rejected by the wallet application (ACK contains a full Payment message, hence the larger limit)",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0055.md", "sha256": "84f22bf1d53c4749356c389fd47fd453e16cd3d6d9fef51f2335c1d199213cc2", "section": "Specification (size limits)", "lines": [32, 32]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/dpp.bend", "symbol": "table and size limits only (transport, not records)", "lines": [50, 52], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "No ACK size input exists: hybrid_ack_decision (577-578) and payment_ack_decision (520-523) take txid lists/opaque mode_payload strings of unbounded length; no 11 MB (or 11 MiB) bound in any dpp/adapter/cli code (search-verified).", "limitations": "The wallet-side duty presupposes the missing POST transport (R004); generic payload caps elsewhere are not bound to PaymentACK bodies."}
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["'11 MB bytes' (spec wording, line 32) read as 11,000,000 or 11,534,336 bytes — unspecified; bound must be pinned by hosts either way.", "ACK embedding a full Payment (per spec rationale) is a BRC-27 message-shape property; Bend PaymentAck.mode_payload is opaque (98-99)."],
+    "host_responsibilities": ["Wallet application must reject PaymentACK bodies over the limit before processing; no Bend decision measures ACK size"],
+    "counterexample": {"description": "Hypothetical: a 12 MB PaymentACK body whose inner Payment is 10.5 MB passes every Bend ack decision (no size input, 520-523/577-578) if a host parses it into records first. Not executed; no transport exists.", "status": "hypothetical"},
+    "verdict": "INDETERMINATE",
+    "rationale": "Like R005, the 11 MB wallet-side bound is formalizable but attaches to transport bodies no audited surface receives or measures; it is an unimplemented host contract, indeterminate rather than a proven violation.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high for future DPP wallets: ACK is the largest message (embeds Payment) and thus the prime oversize-DoS vector, currently unbounded in Bend types.",
+    "recommended_verification": ["Enforce ACK body-byte limit (pin MB reading; note 11 MB ACK vs 10 MB Payment interplay at extraction) before parse in any host transport, with at/over-limit lanes."],
+    "related_brcs": [27, 54],
+    "beads": ["bsv-j64p", "bsv-j64p.53"]
+  }
+]
