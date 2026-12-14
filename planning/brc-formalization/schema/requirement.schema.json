@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "BRC requirement record",
+  "type": "object",
+  "required": ["brc", "requirement_id", "requirement", "normative_strength", "source", "nature", "implementation_status", "evidence", "surfaces", "assumptions", "host_responsibilities", "counterexample", "verdict", "rationale", "confidence", "risk", "recommended_verification", "related_brcs", "beads"],
+  "properties": {
+    "brc": {"type": "integer", "minimum": 1},
+    "requirement_id": {"type": "string", "pattern": "^BRC-[0-9]{4}-R[0-9]{3}$"},
+    "requirement": {"type": "string", "minLength": 10},
+    "normative_strength": {"enum": ["MUST", "MUST_NOT", "SHOULD", "SHOULD_NOT", "MAY", "DEFINITION", "AMBIGUOUS"]},
+    "source": {
+      "type": "object",
+      "required": ["path", "sha256", "section", "lines"],
+      "properties": {
+        "path": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "section": {"type": "string"},
+        "lines": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 2, "maxItems": 2}
+      }
+    },
+    "nature": {"type": "array", "minItems": 1, "items": {"enum": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE", "HOST_DEPENDENT", "INTEROPERABILITY_CHOICE", "NON_FORMAL", "AMBIGUOUS_SPECIFICATION"]}},
+    "implementation_status": {"enum": ["IMPLEMENTED", "PARTIAL", "UNIMPLEMENTED", "CONTRADICTION", "UNREACHABLE", "HOST_CONTRACT", "NOT_APPLICABLE", "UNKNOWN"]},
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["classification", "path", "symbol", "lines", "revision", "execution_status", "scope", "limitations"],
+        "properties": {
+          "classification": {"enum": ["PROVED", "KERNEL_VERIFIED", "EXECUTABLE", "BOUNDARY_CHECKED", "INTEROPERABILITY_TESTED", "IMPLEMENTATION_INSPECTED", "TEST_PRESENT_UNCONFIRMED", "INSUFFICIENT_EVIDENCE", "NO_EVIDENCE"]},
+          "path": {"type": "string"},
+          "symbol": {"type": "string"},
+          "lines": {"type": "array", "items": {"type": ["integer", "null"]}},
+          "revision": {"type": ["string", "null"]},
+          "execution_status": {"enum": ["executed_this_audit", "retained_record", "prior_review", "source_inspection_only", "stale", "unknown"]},
+          "scope": {"type": "string"},
+          "limitations": {"type": "string"}
+        }
+      }
+    },
+    "surfaces": {
+      "type": "object",
+      "required": ["bend", "library", "cli", "c", "js", "native_wallet", "js_wallet"],
+      "properties": {
+        "bend": {"enum": ["AVAILABLE", "PARTIAL", "MISSING", "HOST_REQUIRED", "NOT_APPLICABLE", "UNVERIFIED"]},
+        "library": {"enum": ["AVAILABLE", "PARTIAL", "MISSING", "HOST_REQUIRED", "NOT_APPLICABLE", "UNVERIFIED"]},
+        "cli": {"enum": ["AVAILABLE", "PARTIAL", "MISSING", "HOST_REQUIRED", "NOT_APPLICABLE", "UNVERIFIED"]},
+        "c": {"enum": ["AVAILABLE", "PARTIAL", "MISSING", "HOST_REQUIRED", "NOT_APPLICABLE", "UNVERIFIED"]},
+        "js": {"enum": ["AVAILABLE", "PARTIAL", "MISSING", "HOST_REQUIRED", "NOT_APPLICABLE", "UNVERIFIED"]},
+        "native_wallet": {"enum": ["AVAILABLE", "PARTIAL", "MISSING", "HOST_REQUIRED", "NOT_APPLICABLE", "UNVERIFIED"]},
+        "js_wallet": {"enum": ["AVAILABLE", "PARTIAL", "MISSING", "HOST_REQUIRED", "NOT_APPLICABLE", "UNVERIFIED"]}
+      }
+    },
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "host_responsibilities": {"type": "array", "items": {"type": "string"}},
+    "counterexample": {
+      "type": "object",
+      "required": ["description", "status"],
+      "properties": {
+        "description": {"type": "string"},
+        "status": {"enum": ["static_contradiction", "reproducible_failure", "hypothetical", "historical_repaired", "not_applicable", "unknown"]}
+      }
+    },
+    "verdict": {"enum": ["SATISFIED", "PARTIALLY_SATISFIED", "VIOLATED", "UNASSESSED", "INDETERMINATE", "JUSTIFIED_DEFERRAL"]},
+    "rationale": {"type": "string", "minLength": 20},
+    "confidence": {"enum": ["HIGH", "MEDIUM", "LOW"]},
+    "risk": {"type": "string"},
+    "recommended_verification": {"type": "array", "items": {"type": "string"}},
+    "related_brcs": {"type": "array", "items": {"type": "integer"}},
+    "beads": {"type": "array", "items": {"type": "string"}}
+  }
+}

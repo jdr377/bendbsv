@@ -1,0 +1,1957 @@
+[
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R001",
+    "requirement": "One compound BUMP format encodes multiple txids that exist within one particular block, together with the block height, with no need to convert between single and compound path forms.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Abstract; Motivation",
+      "lines": [
+        11,
+        41
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "Bump",
+        "lines": [
+          61,
+          62
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bump{block_height, tree_height, levels} is the single compound representation for all paths in one block.",
+        "limitations": "Representation only; content minimality is assessed in R002."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wire/fixtures.jsonl",
+        "symbol": "bump-published-813706",
+        "lines": [
+          30,
+          30
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Published compound example with three marked txids in one block (height 813706, tree height 12).",
+        "limitations": "Fixture present and hash-bound in capability-evidence.json; not re-executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "All marked txids in one BUMP belong to the single encoded block height."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: no single-path-only restriction was found in parse_bump or validate_bump.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The Bend Bump record and compound validator natively represent several marked txids in one block; the published-several-txids fixture is the retained witness.",
+    "confidence": "HIGH",
+    "risk": "Low for representation; inclusion trust still requires binding the computed root to a trusted header at the consumer (see R017).",
+    "recommended_verification": [
+      "Keep compound published and synthetic multi-marked fixtures in the conformance gate."
+    ],
+    "related_brcs": [
+      62,
+      95,
+      119
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R002",
+    "requirement": "A BUMP encodes blockHeight first, then level 0 containing txids of interest and their siblings, then only tree branches required to calculate the Merkle root for those txids (for one txid: it, its sibling, and one leaf per level).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Abstract",
+      "lines": [
+        13,
+        16
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_validate.bend",
+        "symbol": "validate_bump",
+        "lines": [
+          804,
+          807
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Validator accepts any internally consistent leaf set (including empty intermediate levels and extra consistent leaves); minimality is not enforced.",
+        "limitations": "No Bend function builds a BUMP directly from a block txid list; tree.bend path_of_txids returns PathSteps, not Bump leaves."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_ops.bend",
+        "symbol": "trim",
+        "lines": [
+          968,
+          975
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "trim = extract(marked txids) produces a minimal compound subset of an existing BUMP and revalidates root equality.",
+        "limitations": "Minimization of an existing proof only; generation from raw block txids by a transaction processor remains a host construction."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Tree height and sibling placement follow Bitcoin odd-tail duplication (duplicated, not dropped)."
+    ],
+    "host_responsibilities": [
+      "Transaction processor/host supplies block height, ordered block txids, and target selection when constructing a fresh BUMP."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a BUMP carrying extra consistent but unrequired leaves still passes validate_bump, so 'only required branches' minimality is a generation property Bend does not enforce on acceptance.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Parsing/validation and trim/extract minimization exist, but there is no checked generator from block txids to a minimal Bump and acceptance does not require minimality.",
+    "confidence": "HIGH",
+    "risk": "Medium for interop size expectations; low for soundness because extra consistent leaves do not change the marked-root fold.",
+    "recommended_verification": [
+      "Add a checked from-txids builder (or document host construction contract) plus a minimality fixture comparing builder output to TS MerklePath.fromTxids vectors."
+    ],
+    "related_brcs": [
+      62,
+      119
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R003",
+    "requirement": "Binary top-level layout is: block height VarInt, tree height one byte, then per-level leaf groups as defined in the Global, Level, and Leaf tables.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Global",
+      "lines": [
+        43,
+        52
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "parse_bump",
+        "lines": [
+          469,
+          470
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "parse_bump reads block-height CompactSize, one tree-height byte, then read_levels for treeHeight levels.",
+        "limitations": "Inspection only; byte-exact published example is fixture-backed (R012)."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: field order in parse_bump and encode_bump matches height, treeHeight, levels.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Parser and encoder both implement the documented field order with no length prefix ahead of block height.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain byte-exact published-example parse/encode fixtures."
+    ],
+    "related_brcs": [
+      12,
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R004",
+    "requirement": "Block height is a VarInt of 1-9 bytes encoding the block in which the transactions are encapsulated.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Global table",
+      "lines": [
+        48,
+        52
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/primitives/compactsize.bend",
+        "symbol": "decode",
+        "lines": [
+          233,
+          240
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "CompactSize decode accepts 1/3/5/9-byte canonical forms, rejects non-minimal forms, returns U64 value plus rest cursor.",
+        "limitations": "Bend enforces canonical minimality (stricter than the spec snippet's readVarIntNum); see rationale."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_bump_wire_nonminimal_bh",
+        "lines": [
+          1461,
+          1462
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: parse_bump([253,252,0]) == Fail{BadVarint{}} for non-minimal height 252.",
+        "limitations": "Single boundary case plus shared CompactSize laws; not a quantified canonicality theorem for BUMP itself."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "VarInt means Bitcoin CompactSize with canonical minimal encoding (BRC-12 sense)."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Divergence note, not a Bend failure: the spec snippet uses readVarIntNum which may accept non-minimal heights; Bend rejects them. No height-acceptance counterexample against the canonical reading was found.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Height decoding is canonical CompactSize in U64 (never unary Nat), matching the 1-9 byte table and BSV canonical-VarInt practice; stricter than the loose snippet reader.",
+    "confidence": "HIGH",
+    "risk": "Low; a non-canonical producer would be rejected by Bend while a lenient TS reader might accept it.",
+    "recommended_verification": [
+      "Retain non-minimal-height negative fixture through the wire runner."
+    ],
+    "related_brcs": [
+      12
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R005",
+    "requirement": "Tree height is a single byte, maximum 64 (and at least 1, since level 0 must exist).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Global table; Leaf prose",
+      "lines": [
+        50,
+        62
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "check_height",
+        "lines": [
+          362,
+          367
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "check_height rejects 0 and values >64 before reading levels.",
+        "limitations": "Encode path does not range-check tree_height (see R016)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_bump_wire_bad_height",
+        "lines": [
+          1457,
+          1458
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: parse_bump([1,65]) == Fail{BadHeight{}}.",
+        "limitations": "Boundary 65 only; 0 and 64-boundary behaviour inspected in code."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "A block has at least one transaction, hence treeHeight >= 1."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: 0 and 65..255 are rejected by check_height on the parse path.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Parse enforces 1..64 exactly; the 64 cap also bounds offset width in validation without constructing 2^64.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Add explicit parse fixtures for treeHeight 0 and 64-boundary truncation."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R006",
+    "requirement": "Each level is framed by a VarInt nLeaves count followed by that many leaves; level index increments implicitly, encoding stops after level treeHeight-1, and the root hash is not encoded because it is always calculable.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Level and Leaf prose",
+      "lines": [
+        53,
+        63
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "read_levels",
+        "lines": [
+          332,
+          337
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "read_levels iterates exactly tree_height levels, each read_level decoding a VarInt count then leaves.",
+        "limitations": "Empty non-zero levels parse (count 0); level-0 emptiness is rejected separately in parse_bump.done."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_bump_wire_empty_level0",
+        "lines": [
+          1453,
+          1454
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: [3,1,0] (height 3, treeHeight 1, zero level-0 leaves) == Fail{EmptyLevelZero{}}.",
+        "limitations": "Level-0 emptiness is Bend-stricter than the binary table alone (see rationale)."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Level count in the Bump record must equal treeHeight for validation (enforced in validate, not parse)."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed for framing/stop condition; note Bend additionally rejects empty level 0 at parse time, which the bare table does not forbid.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Level framing, implicit increment, stop after treeHeight levels, and absence of an encoded root all match; empty-level-0 rejection is a safe stricter reading backed by the marked-txid requirement.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain level-count mismatch negative law bsv_plan_bump_spv_security_fix_level_count in gate."
+    ],
+    "related_brcs": [
+      119
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R007",
+    "requirement": "Each leaf is: offset VarInt (1-9 bytes, offset from left within the tree), flags one byte, hash 0 or 32 bytes according to flags.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Leaf table",
+      "lines": [
+        61,
+        69
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "read_leaf",
+        "lines": [
+          179,
+          180
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "read_leaf decodes CompactSize offset (U64), one flags byte, then read_leaf_hash: exactly 32 bytes for flags 0/2, none for flag 1.",
+        "limitations": "Offset magnitude legality is deferred to validate_bump (R024); encode side is unchecked (R016)."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: truncated 31-byte hash on the wire fails exact-32 cursor read and surfaces as Truncated.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Leaf wire layout matches the table on the parse path with exact hash-length coupling to flags.",
+    "confidence": "HIGH",
+    "risk": "Low on parse; encode-side caveat tracked in R016.",
+    "recommended_verification": [
+      "Retain one-leaf exact parse law and published-example fixture."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R008",
+    "requirement": "Flag 00 means data follows (32-byte hash) and the leaf is not a client txid (sibling/internal hash).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Flags table",
+      "lines": [
+        70,
+        76
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_validate.bend",
+        "symbol": "leaf_to_node",
+        "lines": [
+          306,
+          309
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Flag 0 becomes NodeHash with marked = (flags==2) = False and exactly-32 hash required.",
+        "limitations": "Flag constant law alone is trivial; semantics come from validate_bump inspection and fixtures."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_bump_wire_flag_none",
+        "lines": [
+          1437,
+          1438
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law pinning flag_none() == 0.",
+        "limitations": "Constant only, not semantic behaviour."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: flag-00 leaves are never treated as marked by leaf_to_node.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Flag-00 sibling semantics are implemented in ingestion (unmarked NodeHash) and exercised by published/synthetic fixtures.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Keep bump5-unmarked negative fixture (all-zero flags reject NoMarkedTxid)."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R009",
+    "requirement": "Flag 01 means nothing follows: duplicate the working hash at this position (no 32-byte hash), used for the right-hand/odd-tail side of the tree.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Flags table; JSON leaf prose",
+      "lines": [
+        71,
+        77
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_validate.bend",
+        "symbol": "leaf_to_node",
+        "lines": [
+          290,
+          299
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Flag-1 leaf becomes NodeDup only when hash list is empty AND offset low word is odd; even-offset duplicates reject BadLeaf.",
+        "limitations": "Bend deliberately restricts duplicates to odd (right-sibling) slots; pair_of also aborts BadLeaf for a left duplicate."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_validate.bend",
+        "symbol": "hash_dup",
+        "lines": [
+          442,
+          443
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Right-duplicate pair computes hash256(left||left), the odd-tail rule, in pair_of.",
+        "limitations": "Left-duplicate pair (PairDupB in dead pair_case helper) is unreachable via validate_bump due to the odd check."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wire/fixtures.jsonl",
+        "symbol": "bump3-synthetic",
+        "lines": [
+          31,
+          31
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Synthetic 3-txid odd-tail BUMP whose Python-oracle root exercises duplicate pairing.",
+        "limitations": "Fixture present, not re-executed here; published example also contains duplicate leaves at offsets 3051/763/191/3."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Correct generators emit duplicate markers only as right siblings of odd-tail working hashes."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: a hand-built BUMP whose sibling slot is a left (even-offset) duplicate marker would be accepted by the spec snippet calculator (H(working||working) is side-symmetric) but Bend validate_bump rejects it BadLeaf; spec JSON prose ('right hand side') makes the intended domain ambiguous, so this is not claimed as VIOLATED.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Odd-tail/right duplicate semantics are implemented and fixture-backed; left/even duplicates are rejected by an explicit Bend restriction and a pinned internal law, leaving a literal-snippet interop gap.",
+    "confidence": "MEDIUM",
+    "risk": "Low for processor-generated BUMPs; medium for exotic hand-built proofs accepted by lenient JS calculators.",
+    "recommended_verification": [
+      "Decide/document the duplicate-side domain; add a left-duplicate fixture either accepting H(x||x) symmetrically or pinning rejection as local policy."
+    ],
+    "related_brcs": [
+      119
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R010",
+    "requirement": "Flag 02 means data follows (32-byte hash) and the leaf is a client txid (relevant txid of the receiving party), as opposed to a mere sibling hash.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Flags table",
+      "lines": [
+        71,
+        78
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_validate.bend",
+        "symbol": "leaf_to_node",
+        "lines": [
+          300,
+          304
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Flags 0/2 with exactly-32 valid bytes become NodeHash; marked = (flags==2).",
+        "limitations": "Marked collection is only from level 0 in validate_bump.seed (leaf_level with_marked True at level 0)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_spv_bump_unmarked",
+        "lines": [
+          2223,
+          2225
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: single flag-00 leaf SPV rejects Bump{NoMarkedTxid{}}.",
+        "limitations": "Single-leaf case; multi-leaf unmarked fixture also retained in wire fixtures."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Client-relevant marks occur at level 0."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: flag-02 leaves are the only leaves collected as marked, and zero marked leaves reject.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Marked-leaf ingestion, level-0 marked collection, and NoMarkedTxid rejection implement flag 02 as specified.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain unmarked negative fixtures."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R011",
+    "requirement": "The flags byte shall be one of 00, 01, or 02; other flag values are outside the binary format.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Leaf table and Flags table",
+      "lines": [
+        64,
+        78
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "read_leaf_hash",
+        "lines": [
+          147,
+          156
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Only flags 1, 0, 2 proceed; any other byte fails BadFlag at parse.",
+        "limitations": "Validate-side constructed leaves also reject other flags via leaf_to_node validity (0||2 required for hash leaves)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "json_leaf",
+        "lines": [
+          689,
+          698
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "JSON emitter likewise fails BadFlag outside 0/1/2.",
+        "limitations": "Emitter only; JSON input parsing is absent (R014/R015)."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No binary-path counterexample constructed: flag 03 (duplicate+txid bits combined by the spec JSON writer snippet) is rejected BadFlag by Bend parse, whereas the snippet reader would treat bit 1 as duplicate and ignore bit 2.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Binary flag domain 00/01/02 is enforced at parse, validate, and JSON-emit boundaries; the flag-03 divergence is a spec-snippet leniency, handled under R014/R015 for JSON input.",
+    "confidence": "HIGH",
+    "risk": "Low; strictness is fail-closed.",
+    "recommended_verification": [
+      "Add explicit BadFlag parse fixture for flag 0x03."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R012",
+    "requirement": "The binary format is carried as a hex string; the published hex example (blockHeight 813706, treeHeight 12) encodes the bytewise breakdown level by level.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Hex String and Bytewise Breakdown",
+      "lines": [
+        79,
+        157
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "hex_to_bump",
+        "lines": [
+          653,
+          654
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "hex_to_bump decodes even-length hex (upper/lowercase nibbles) then parse_bump; odd/invalid hex fails.",
+        "limitations": "No direct retained fixture exercises Bend hex_to_bump itself; wire runner decodes hex in its JS driver and feeds bytes to parse_bump."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wire/fixtures.jsonl",
+        "symbol": "bump-published-813706",
+        "lines": [
+          30,
+          30
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Exact published hex (450 bytes) with expected wire root b483b429...aa57, independent Python hashlib oracle.",
+        "limitations": "Retained fixture; file sha256 matches capability-evidence.json binding."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Hex strings are byte hex without 0x prefix, as in the spec example."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: an independent Python transcription parse of the published hex consumed exactly 450/450 bytes with the documented offsets/flags.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Hex decode plus binary parse and the retained published fixture cover the example; limitation is only that Bend's own hex decoder lacks a direct fixture.",
+    "confidence": "MEDIUM",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Add a direct hex_to_bump/bump_to_hex fixture for the published example in the wire runner."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R013",
+    "requirement": "JSON encoding is an object with blockHeight and a path array whose index is the Merkle-tree level (starting at level 0), each element an array of leaves.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "JSON Encoding",
+      "lines": [
+        158,
+        161
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "bump_to_json",
+        "lines": [
+          807,
+          816
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Emits {\"blockHeight\":N,\"path\":[[leaf,...],...]} with levels in record order.",
+        "limitations": "Emission only for U32-range height/offsets (hi word nonzero -> Unsupported); no JSON parser exists in Bend."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "JSON numbers for height/offsets fit in JS number / U32 range for realistic blocks."
+    ],
+    "host_responsibilities": [
+      "Host adapter must parse JSON text into a Bump record (or reject JSON input) since pkgs/ JSON parsing is out of scope by design."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: feeding the spec JSON example text to any Bend/library/CLI/consumer entry point has no parser to accept it; only binary bytes or a host-constructed Bump record can proceed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "JSON emission shape matches, but JSON input parsing and out-of-U32-range emission are missing across all production surfaces.",
+    "confidence": "HIGH",
+    "risk": "Medium for JSON-producing peers (mAPI-style); binary path remains complete.",
+    "recommended_verification": [
+      "Add host-side JSON->Bump adapter contract test with the spec example, or a Bend JSON parser for blockHeight/path/leaves."
+    ],
+    "related_brcs": [
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R014",
+    "requirement": "A JSON leaf has required offset and optional hash (hex of reversed hash bytes), txid (true only, marking a client txid), and duplicate (true meaning no data; duplicate the working hash, for the right-hand side).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "JSON Encoding leaf prose; JSON Example",
+      "lines": [
+        160,
+        261
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "json_leaf",
+        "lines": [
+          678,
+          687
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Emitter: flag0 {offset,hash:reverse-hex}, flag1 {offset,duplicate:true} (no hash), flag2 {offset,txid:true,hash:reverse-hex}; other flags BadFlag.",
+        "limitations": "Emitter does not check hash list length is 32 before reversing/printing, and cannot represent a JSON leaf carrying both duplicate:true and txid:true (binary flag 03) because the Bump model has a single flags word."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "duplicate and txid are not simultaneously true on a well-formed JSON leaf."
+    ],
+    "host_responsibilities": [
+      "Host JSON parser must reject or normalize leaves with duplicate+txid both true, missing offset, non-32-byte hash hex, missing hash on a non-duplicate leaf, or hash present on a duplicate leaf."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a JSON leaf {offset:1,duplicate:true,txid:true,hash:...} is encodable by the spec snippet writer as flag 03 but has no Bend Bump representation and no Bend parser to reject it explicitly.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Emitted JSON leaf semantics (including reversed display hashes) match the example, but there is no JSON parser and the emitter shares the unchecked-hash-length blind spot with encode_bump.",
+    "confidence": "HIGH",
+    "risk": "Medium for JSON interop correctness if a host parser is lenient; binary-validated Bumps emit correct leaf shapes.",
+    "recommended_verification": [
+      "Fixture: parse spec JSON example -> Bump -> validate root b483... (wire) and re-emit byte-identical JSON keys; add length/flag-combination negatives."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R015",
+    "requirement": "Binary-to-JSON conversion reads height VarInt, treeHeight byte, then per-level VarInt count and leaves (sorting each level by offset, reversing hash bytes for display); JSON-to-binary writes VarInt height, treeHeight as path length byte, per-level counts, offset VarInts, flag bits (1=duplicate, 2=txid), and reversed hash bytes when not duplicate.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Calculating the Merkle Root: bumpHexToJSON/bumpJSONtoHex",
+      "lines": [
+        278,
+        324
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "sort_level",
+        "lines": [
+          225,
+          226
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Parse sorts each level by offset like the snippet (read_leaves.finish applies sort_level), then rejects duplicate offsets.",
+        "limitations": "Sorting on parse means unsorted wire input is normalized, not rejected; snippet also sorts."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "encode_bump",
+        "lines": [
+          512,
+          517
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Binary writer emits CompactSize height, tree_height byte as stored, per-level CompactSize counts and leaves verbatim.",
+        "limitations": "No JSON->binary entry point in Bend; writer is unchecked for arbitrary Bump records (R016)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host constructs Bump records for JSON input; levels count equals tree_height."
+    ],
+    "host_responsibilities": [
+      "Host adapter implements JSON text -> Bump conversion and must enforce flag/hash/offset validation before encoding."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: JSON with duplicate:true and txid:true serializes to flag 03 under the snippet writer; Bend has no conversion path that accepts or explicitly rejects that combination.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Binary->JSON-object emission and level sorting are implemented; JSON->binary exists only as host-side construction plus the unchecked Bend encoder.",
+    "confidence": "HIGH",
+    "risk": "Medium for JSON peers; low for binary-only production paths.",
+    "recommended_verification": [
+      "Add a checked json_to_bump (Bend or qualified host adapter) with flag-03 and hash-length negatives."
+    ],
+    "related_brcs": [
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R016",
+    "requirement": "Serializing a BUMP object produces the canonical binary encoding (minimal VarInts, one-byte tree height, flag byte, 32-byte hash iff not duplicate) such that parsing the output reproduces the object.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Calculating the Merkle Root: bumpJSONtoHex",
+      "lines": [
+        305,
+        324
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "encode_leaf",
+        "lines": [
+          491,
+          494
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "encode_leaf appends CompactSize(offset), [flags], and the hash list verbatim with no flag/length/range checks; encode_bump likewise trusts tree_height and level counts.",
+        "limitations": "Total function returning List<U32>, not a Result; invalid Bump records encode to non-spec bytes instead of an error."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/wire_runner.bend",
+        "symbol": "bump_combine_out2",
+        "lines": [
+          585,
+          590
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Combine fixtures compare encode_bump output byte-exactly against independently generated Python-oracle hex.",
+        "limitations": "Covers validated production paths only; no fixture encodes a deliberately malformed Bump record expecting rejection."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Callers encode only parsed or validate_bump-checked Bump records."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: Bump{height,2,[[Leaf{0,2,[170]}]]} (1-byte hash, the shape used in merge_leaves toy laws) encodes without error to bytes parse_bump cannot read back as the same leaf; likewise flags>2 or tree_height>255 are emitted unchecked. Production parse/combine paths avoid this by construction.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Canonical bytes are produced for every validated/parsed Bump and pinned by independent-oracle fixtures, but the public encoder itself performs no validation, sorting, or range checks.",
+    "confidence": "HIGH",
+    "risk": "Medium for direct library callers constructing Bump records; low for parse->validate->encode production flows.",
+    "recommended_verification": [
+      "Add checked encode (validate-then-encode Result API) or document+test the validate-before-encode contract; add malformed-record encode negatives."
+    ],
+    "related_brcs": [
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R017",
+    "requirement": "Merkle root calculation walks levels from the txid's level-0 index, at each height taking the sibling at (index>>height)^1, pairing SHA256d(left||right) in positional order (odd sibling on the right when working hash is left, and vice versa), yielding the claimed example root for each included txid.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Calculating the Merkle Root from a BUMP",
+      "lines": [
+        326,
+        353
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_validate.bend",
+        "symbol": "pair_of",
+        "lines": [
+          484,
+          489
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Reduction pairs slot 2k (left) with 2k+1 (right) via hash_pair(hash256(left||right) over wire bytes); parents merge-checked against given upper leaves (ConflictingHash on mismatch).",
+        "limitations": "Compound reduction of all marked leaves at once, not a per-txid calculator (R019); no quantified Bend law proves validate root equals an independent tree fold for arbitrary valid BUMPs."
+      },
+      {
+        "classification": "BOUNDARY_CHECKED",
+        "path": "ReferenceRepos/BRCs/transactions/0074.md",
+        "symbol": "calculateMerkleRootFromBUMP",
+        "lines": [
+          326,
+          345
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Python transcription of the published example executed this audit: correct positional pairing gives wire root b483b429...aa57 for offsets 3048/3049/3050, matching the fixture oracle and the spec's claimed display root 57aab6...483b4 reversed.",
+        "limitations": "Oracle transcription, not a Bend execution; Bend evidence is source inspection plus retained fixtures."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_proof_spv_der_script_bump_marked_all_present_sound",
+        "lines": [
+          12860,
+          12867
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified: for all marked/current/h/m, marked_all_present==Done{True} implies every marked m resolves to a NodeHash at shr_repeated(h,m); paired proof in PROOF.bend via bump_proofs.bend.",
+        "limitations": "Proves marked-chain presence/slot-0 binding only; does not prove hash-pairing arithmetic equals a standalone Merkle fold."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Hash pairing is double-SHA256 over raw wire-order 32-byte hashes; display hex is byte-reversed."
+    ],
+    "host_responsibilities": [
+      "Consumer must bind the computed root+height to a trusted/PoW-verified header before treating inclusion as established; validate_bump alone returns a self-consistent root for any internally consistent leaf set."
+    ],
+    "counterexample": {
+      "description": "Reproduced this audit: a literal Python transcription of the spec snippet branches at lines 338-342 (odd sibling -> H(leaf||working)) yields wire roots 8e95b14e... for offsets 3048/3049 and dd95d2a1... for 3050, i.e. swapped operands, txid-dependent results, and neither equals the claimed root. Bend's positional pairing matches the claimed root; the failure is in the pinned snippet, not in Bend.",
+      "status": "reproducible_failure"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend implements correct positional left||right pairing matching the spec's claimed example outputs and independent-oracle fixtures, but contradicts the literal operand order in the spec snippet and lacks both a per-txid entry point and a general root-equivalence proof.",
+    "confidence": "HIGH",
+    "risk": "High if an implementer copies the snippet literally (wrong, txid-dependent roots); Bend avoids the trap by slot-positional reduction.",
+    "recommended_verification": [
+      "Record the snippet erratum in repo docs; add quantified law validate_bump root == tree fold for valid BUMPs built from txid lists (full-width fixture plus structural induction)."
+    ],
+    "related_brcs": [
+      9,
+      62,
+      67
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R018",
+    "requirement": "During root calculation, a duplicate sibling substitutes duplication of the working hash (H(working||working)); a txid or required sibling absent at any height is an error rather than a silently assumed value.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Calculating the Merkle Root from a BUMP",
+      "lines": [
+        326,
+        343
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_validate.bend",
+        "symbol": "pair_of",
+        "lines": [
+          469,
+          482
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Missing left or right partner aborts MissingSibling; right duplicate computes hash_dup(left); marked_all_present rejects absent ancestors.",
+        "limitations": "Left-duplicate domain restriction tracked in R009."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_bump_spv_security_fix_missing_final_mark",
+        "lines": [
+          11002,
+          11005
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified over hash: marked_all_present for marks [0,1] against only slot 0 fails MissingSibling (not just the head element).",
+        "limitations": "Helper-level law; sole-mark companion law at lines 11007-11009."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: missing-sibling and missing-mark paths fail closed with typed errors in validate_bump.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Duplicate substitution (right-side) and fail-closed missing-partner behaviour match the calculation, with quantified missing-final-mark laws.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain missing-sibling negative fixtures across several heights."
+    ],
+    "related_brcs": [
+      9,
+      67
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R019",
+    "requirement": "The root is calculable from any included level-0 txid hash in the BUMP (the snippet finds a leaf by hash regardless of its txid flag, and its examples include offset 3048, a flag-00 sibling).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Calculating the Merkle Root from a BUMP; worked calls",
+      "lines": [
+        326,
+        352
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_validate.bend",
+        "symbol": "validate_bump",
+        "lines": [
+          754,
+          768
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "validate_bump requires at least one flag-02 marked level-0 leaf (NoMarkedTxid) and folds all marked leaves to the single slot-0 root; there is no per-txid calculate(txid) entry point.",
+        "limitations": "Callers needing one specific txid must ensure it is marked and use the compound root; an all-unmarked (but internally chain-complete) BUMP is rejected."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_validate.bend",
+        "symbol": "validate_bump",
+        "lines": [
+          719,
+          731
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Singleton treeHeight=1 case explicitly requires the sole leaf at offset 0 to be marked hash_of_node0, correctly handling index 0 unlike the snippet's if(!index) throw.",
+        "limitations": "Offset-0 handling is a Bend strict improvement over the literal snippet."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Interpreting 'txid of interest' as flag-02 marked (the JSON/binary flag definition) makes Bend's restriction a safe local policy."
+    ],
+    "host_responsibilities": [
+      "Caller must check the specific subject txid is among the marked level-0 leaves; validate_bump/SPV root equality alone proves the marked set folds to the header root."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: flipping the published example's 02 flags to 00 leaves a chain-complete proof from which the snippet (correctly paired) calculates the root from offset 3048, while Bend validate_bump rejects NoMarkedTxid (cf. retained bump5-unmarked fixture expecting that error).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Compound marked-leaf root reduction is stronger than single-txid calculation and handles offset 0, but unmarked-only proofs and a direct per-txid API diverge from the snippet semantics.",
+    "confidence": "MEDIUM",
+    "risk": "Medium for consumers offered unmarked BUMPs by lenient peers; fail-closed direction (rejection) limits soundness risk.",
+    "recommended_verification": [
+      "Add a per-txid root API (or explicitly document marked-only contract) with offset-0 and unmarked-sibling fixtures."
+    ],
+    "related_brcs": [
+      62,
+      67
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R020",
+    "requirement": "When compounding multiple BUMPs, the blockHeight check comes first and paths with differing blockHeight must not be combined.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Merging",
+      "lines": [
+        356,
+        364
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_ops.bend",
+        "symbol": "combine",
+        "lines": [
+          494,
+          495
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "combine first evaluates heights_ok (block height U64 equality and tree_height equality) and fails HeightMismatch before validating/merging.",
+        "limitations": "Also requires equal treeHeight (stricter than the snippet text; the snippet itself breaks on unequal path lengths)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_bump_merge_combine_height_mismatch",
+        "lines": [
+          2083,
+          2084
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: height-200 fixture combined with height-100 fixture fails HeightMismatch.",
+        "limitations": "Single heights pair; code inspection covers generality."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: mismatched block heights (and tree heights) reject before any leaf merge.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Height equality is the first gate in combine, with closed-law and fixture witnesses.",
+    "confidence": "HIGH",
+    "risk": "Low in Bend/library; combine is not exposed via CLI/consumer/wallet surfaces.",
+    "recommended_verification": [
+      "Retain bump-combine-alt-height fixture."
+    ],
+    "related_brcs": [
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R021",
+    "requirement": "Paths must not be combined when their individually calculated Merkle roots differ; root equality is checked before merging.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Merging",
+      "lines": [
+        358,
+        370
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_ops.bend",
+        "symbol": "combine",
+        "lines": [
+          464,
+          480
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Both inputs must validate_bump; roots compared (RootMismatch), merged result revalidated against the shared root before return.",
+        "limitations": "Stricter than snippet (which calculates roots from first hash leaf without full validation)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_bump_merge_combine_root_mismatch",
+        "lines": [
+          2091,
+          2092
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: alt-sibling fixture (same offsets/flags, different sibling hash) combined with P1 fails RootMismatch.",
+        "limitations": "Closed fixture pair; retained wire fixture bump-combine-alt-sibling mirrors it."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: divergent roots reject, and revalidation of the merged proof prevents silent corruption.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Root-equality precondition plus merged-root revalidation implement the merging rule in a stricter, fail-closed form.",
+    "confidence": "HIGH",
+    "risk": "Low in Bend/library; merge is not reachable from CLI/consumer/wallet surfaces.",
+    "recommended_verification": [
+      "Retain root-mismatch combine fixtures in both argument orders."
+    ],
+    "related_brcs": [
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R022",
+    "requirement": "Combining is simple inclusion of all leaves from both BUMPs, dropping duplicates (same level and offset).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Merging",
+      "lines": [
+        358,
+        386
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_ops.bend",
+        "symbol": "merge_leaves",
+        "lines": [
+          261,
+          271
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Level-wise sorted merge keyed by offset: identical leaves deduplicated, disjoint leaves included.",
+        "limitations": "Conflicting same-offset hash (ConflictingHash) or duplicate-vs-hash flag (ConflictingFlag) rejects instead of the snippet's keep-first behaviour; fail-closed strengthening."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wire/fixtures.jsonl",
+        "symbol": "bump-combine-p1-p2",
+        "lines": [
+          38,
+          38
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Retained fixture: merging disjoint P1/P2 re-serializes byte-exactly to the Python-oracle merged hex.",
+        "limitations": "Fixture presence inspected; not re-executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Inputs are validated BUMPs with sorted levels after combine's sort_levels."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed for consistent duplicates; conflicting duplicates reject rather than being silently dropped, which is stricter than the snippet.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Inclusion/dedup semantics match the merging definition, with byte-exact independent-oracle fixtures and fail-closed conflict handling.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain combine p1+p2, p2+p1, and p1+p1 exact fixtures."
+    ],
+    "related_brcs": [
+      62,
+      119
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R023",
+    "requirement": "A leaf present in both BUMPs must not be downgraded to a non-txid: marked (txid) status from either input is preserved in the merged leaf.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Merging: combinePaths duplicate handling",
+      "lines": [
+        376,
+        386
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_ops.bend",
+        "symbol": "merge_leaves",
+        "lines": [
+          126,
+          161
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Same-offset same-hash leaves with flags 00 vs 02 keep the flag-02 leaf in either argument order (hx_txid/hy_txid branches).",
+        "limitations": "Snippet line 382 itself is buggy (find compares offset to the leaf object, so the upgrade assignment targets undefined); Bend implements the stated intent."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wire/fixtures.jsonl",
+        "symbol": "bump-combine-mark-upgrade",
+        "lines": [
+          100,
+          100
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Full-width retained fixtures for mark upgrade in both argument orders (bump-combine-mark-upgrade and -reverse).",
+        "limitations": "Fixture presence inspected; not re-executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample constructed: the toy-hash law merge_marked_leaf_preserved_ok and the full-width mark-upgrade fixtures both preserve flag 02; the spec snippet's own upgrade line would throw, which Bend does not reproduce.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Marked-status preservation matches the stated merging intent in both orders, unlike the literal buggy snippet line.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain both-orders mark-upgrade fixtures."
+    ],
+    "related_brcs": [
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R024",
+    "requirement": "Leaf offsets lie within their level of the tree (level h offsets bounded by tree width at that height) and are unique within a level.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Leaf table (offset from left within tree)",
+      "lines": [
+        61,
+        68
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_validate.bend",
+        "symbol": "offsets_fit",
+        "lines": [
+          772,
+          777
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "validate_bump check_level_shape requires offset >> (treeHeight-h) == 0 at every level h, i.e. offset < 2^(treeHeight-h), including height 64 without constructing 2^64.",
+        "limitations": "Bounds are enforced by validate_bump only; parse_bump alone accepts out-of-range offsets."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "read_leaves",
+        "lines": [
+          280,
+          285
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Parse sorts each level and finishes with canonical_order check, rejecting duplicate offsets with DuplicateOffset; validate node_insert also rejects duplicates.",
+        "limitations": "Spec binary table does not state uniqueness explicitly; Bend treats duplicates as malformed (retained fixture bump-duplicate-offset-parse)."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_bump_spv_security_fix_offset_bound",
+        "lines": [
+          10986,
+          10989
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified over hash: validate_bump of Bump{0,1,[[Leaf{offset 2, flag 2, hash}]]} == Fail{BadOffset{}}.",
+        "limitations": "TreeHeight=1 boundary only; general width rule is code inspection."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Offset semantics derive from tree position; width at level h is 2^(treeHeight-h)."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Static contradiction for parse-only use: parse_bump performs no offset-width check (header notes offsets are not checked in bump_wire), so a treeHeight=1 BUMP with offset 2 parses Done and only validate_bump rejects BadOffset. Production SPV/CLI/BEEF paths call validate_bump, so the gap is confined to parse-only library consumers.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Validation enforces per-level offset widths and uniqueness fail-closed, but the public parser alone accepts out-of-range offsets; the spec states the bound only implicitly via tree position.",
+    "confidence": "HIGH",
+    "risk": "Medium for parse-only consumers; low for SPV/BEEF production paths that always validate.",
+    "recommended_verification": [
+      "Document parse-vs-validate contract at the library surface or fold width checks into parse; add offset-bound fixtures at several heights."
+    ],
+    "related_brcs": [
+      119
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  },
+  {
+    "brc": 74,
+    "requirement_id": "BRC-0074-R025",
+    "requirement": "A standalone binary BUMP is exactly the described fields with no trailing bytes after the last level.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0074.md",
+      "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+      "section": "Binary Encoding: Leaf prose (stop at level treeHeight-1)",
+      "lines": [
+        61,
+        63
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "parse_bump",
+        "lines": [
+          410,
+          417
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "parse_bump.finish requires the remaining cursor to be Nil after treeHeight levels, else Fail{Trailing{}} (before EmptyLevelZero check).",
+        "limitations": "Standalone parse only; BEEF-embedded BUMPs are read from a shared cursor by beef_wire read_levels-style parsing where following bytes belong to the envelope."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Exact-consumption is the format definition even though the spec JS reader ignores leftover bytes."
+    ],
+    "host_responsibilities": [
+      "Hosts extracting a BUMP from a larger envelope must delimit the BUMP byte slice before standalone parse, or use the envelope cursor parser."
+    ],
+    "counterexample": {
+      "description": "No acceptance counterexample constructed: appending any byte to a valid standalone BUMP yields Trailing on the parse path; the lenient behaviour is only in the spec snippet reader, which Bend intentionally does not reproduce.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Standalone trailing-byte rejection is explicit and fail-closed; embedded-envelope parsing is a separate cursor-based path by design.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Add explicit trailing-byte parse fixture for a valid BUMP plus 0x00."
+    ],
+    "related_brcs": [
+      62,
+      119
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-bump-codec",
+      "bsv-j64p.70"
+    ]
+  }
+]

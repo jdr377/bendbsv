@@ -1,0 +1,1699 @@
+[
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R001",
+    "requirement": "Two parties can derive many child keys for each other in an open-ended manner: a sender derives a child's public key for a recipient without the recipient's private key, and the recipient later derives the corresponding private key from the sender's public key and the same invoice number.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Abstract",
+      "lines": [
+        7,
+        7
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc42_limb.bend",
+        "symbol": "def brc42_child_public(",
+        "lines": [
+          174,
+          175
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend primitive computes child public from sender private, recipient public SEC and invoice bytes; private primitive computes corresponding scalar on recipient side.",
+        "limitations": "No general quantified cross-party agreement law was found; consumer surfaces impose a maximum invoice/data length, so open-ended is bounded at the adapter layer."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/brc43-derive/fixtures.jsonl",
+        "symbol": "agree-explicit",
+        "lines": [
+          11,
+          11
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "One explicit-counterparty bilateral agreement fixture (sender public derivation vs recipient private derivation public image) via conformance/brc43_derive_driver.mjs agree lane.",
+        "limitations": "Bend driver was not executed in this audit; single fixed key pair and invoice."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Both parties supply matching master key pairs and exactly the same invoice bytes.",
+      "Invoice length is within adapter limits on C/JS surfaces."
+    ],
+    "host_responsibilities": [
+      "Supply matching sender/recipient master keys and identical invoice bytes to both derivations.",
+      "Keep master private keys inside the trusted signer (see R014-R017)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: valid matching pairs whose implemented ScalarMulBits/HMAC path yields aB != bA, or sender/recipient given different invoice bytes, producing different child keys. No concrete failing pair was confirmed by inspection.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The two-sided construction is present in brc42_limb and BRC-43 routing, and bilateral fixtures exist, but there is no quantified Bend law equating the remote sender public path with the recipient private path for arbitrary valid pairs, and adapter length limits bound the abstract open-ended claim.",
+    "confidence": "MEDIUM",
+    "risk": "Silent mismatch if counterparties disagree on invoice bytes or counterparty SEC encoding; funds sent to a child pubkey whose private counterpart the recipient cannot reproduce under a different invoice.",
+    "recommended_verification": [
+      "Add a quantified cross-party agreement law or a compiled bilateral fixture suite over multiple generated valid pairs/invoices, including changed-invoice and changed-counterparty mutations.",
+      "Retain executed conformance records naming revision and runner for the agree lane."
+    ],
+    "related_brcs": [
+      43,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R002",
+    "requirement": "Each party has a master private key and corresponding master public key derived on the secp256k1 elliptic curve.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Identity Keys",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/scalar256.bend",
+        "symbol": "def secret_from_bytes(",
+        "lines": [
+          951,
+          952
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Scalar.secret_from_bytes accepts exactly 32 bytes with 1<=d<n (range check at lines 924-936); pub_from_scalars in brc43_contract computes d*G on the limb backend.",
+        "limitations": "Bend validates supplied scalars and computes the public image; it does not generate entropy or mnemonic-derived master keys itself."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/root_keys.mjs",
+        "symbol": "deriveRootKeyFromMnemonic",
+        "lines": [
+          55,
+          60
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS wallet derives an identity private key from mnemonic via BRC-75/BRC-157 consumer calls, then uses consumer public-key derivation.",
+        "limitations": "Wallet-side generation is outside BendBSV pkgs and depends on host CSPRNG/mnemonic handling."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Master key generation/entropy is a host responsibility; Bend receives master scalars/SEC points as inputs."
+    ],
+    "host_responsibilities": [
+      "Generate or restore master private scalars with adequate entropy and keep them secret.",
+      "Supply only 32-byte scalars in [1,n) and valid SEC points to derivation."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host supplies a zero or >=n master scalar; secret_from_bytes returns None and derivation fails closed rather than producing an identity pair. No executed counterexample was obtained in this audit.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Checked scalar acceptance and public-image computation are implemented in Bend and used by C/JS/wallet paths, but master-key generation itself is a host/wallet obligation, not a Bend library function, so the requirement is only partially discharged in-repo.",
+    "confidence": "MEDIUM",
+    "risk": "Weak host entropy or mnemonic handling undermines every BKDS child; Bend validation cannot detect low-entropy but in-range scalars.",
+    "recommended_verification": [
+      "Retain wallet tests showing generated master scalars pass secret_from_bytes and that public images match consumer publicKeyFromPrivate.",
+      "State the host generation contract in consumer docs (already partly in adapters/consumer/README.md signer boundary)."
+    ],
+    "related_brcs": [
+      32,
+      75,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R003",
+    "requirement": "The sender computes the shared secret by multiplying the sender's master private key with the recipient's master public key using elliptic curve point multiplication.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Key Derivation / Steps for the Sender",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc42_limb.bend",
+        "symbol": "def brc42_tweak.k.done",
+        "lines": [
+          92,
+          100
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "brc42_tweak.k.done decodes the counterparty SEC point and computes ScalarMulBits(priv_scalar, pub_point) then affine_normalize before SEC encoding for HMAC.",
+        "limitations": "No quantified law proves ScalarMulBits equals mathematical scalar multiplication for all valid scalars/points; correctness rests on inspected code plus vector fixtures not re-executed here."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/crypto/fixtures.jsonl",
+        "symbol": "brc42-public-1",
+        "lines": [
+          95,
+          99
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Five published public-derivation vectors exercising sender-private ECDH plus HMAC/point-add; identical expected bytes to pinned text lines 120-149.",
+        "limitations": "Compiled Bend runner not executed in this audit; fixtures are evidence of intended vectors, not a general ECDH proof."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Sender private scalar is in [1,n) and recipient public input is a valid SEC point (see R013)."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Distinguishing hypothetical: a valid recipient point for which limb ScalarMulBits disagrees with affine secp256k1 multiplication. Code inspection shows the limb path is used consistently for both parties, so any such bug would affect both sides symmetrically in some cases and break published vectors, which are present but were not re-run.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Inspected production path (brc42_tweak.k.done -> ScalarMulBits -> affine_normalize -> SEC encode) implements exactly sender_priv * recipient_pub, reachable from library.bend Brc42 alias, bridge op_brc42, C bendbsv_brc42_derive_* and JS brc42Derive*; published public vectors are retained byte-identical in fixtures.",
+    "confidence": "MEDIUM",
+    "risk": "A limb-arithmetic bug would silently change shared secrets; mitigated by vectors and independent Python oracle fixture generation, not by a general proof inspected here.",
+    "recommended_verification": [
+      "Execute the compiled crypto fixture suite at audit HEAD and retain the report (not done in this audit per constraints).",
+      "Consider a quantified ScalarMulBits correctness law for the restricted BKDS domain."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R004",
+    "requirement": "The sender uses the shared secret as the HMAC key to generate an HMAC over the invoice number.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Key Derivation / Steps for the Sender",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc42_limb.bend",
+        "symbol": "def brc42_tweak.hmac",
+        "lines": [
+          78,
+          79
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "brc42_tweak.hmac calls Hmac.hmac_sha256(shared_sec, invoice) where shared_sec is Sec.encode_sec_pubkey of the normalized shared point (lines 81-90).",
+        "limitations": "Pinned prose says only 'HMAC' and 'shared secret'; SHA-256 and SEC-compressed encoding of the shared point are interoperability choices resolved by the published vectors and TS reference cited in module comments, not stated in the pinned lines."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hmac.bend",
+        "symbol": "def hmac_sha256(",
+        "lines": [
+          48,
+          51
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "RFC2104 HMAC-SHA256 with key normalization, ipad 0x36/opad 0x5c over exact invoice bytes.",
+        "limitations": "No quantified HMAC law inspected; RFC4231 vector evidence is referenced in comments but not re-executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "HMAC means HMAC-SHA256 and the shared secret key bytes are the SEC-compressed shared point, as in published vectors.",
+      "Invoice bytes are already the exact UTF-8 bytes (R011)."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Distinguishing hypothetical: an implementation using HMAC-SHA512, raw x-coordinate, or uncompressed shared point would still satisfy the prose literally but fail every published vector. Bend code inspection shows the vector-compatible choice, so this is a specification-ambiguity risk, not a confirmed code failure.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Code implements HMAC-SHA256 with SEC-compressed shared point exactly as vectors require, but the pinned text does not name the hash or shared-point encoding; satisfaction depends on treating the test vectors/TS behaviour as the disambiguation, which the prose alone does not state.",
+    "confidence": "MEDIUM",
+    "risk": "Independent implementers following only the prose may choose a different HMAC/encoding and fail bilateral interoperability while appearing conformant.",
+    "recommended_verification": [
+      "Record the SHA-256/SEC-compressed disambiguation explicitly in capability evidence for BRC-42 clause bkds-derive.",
+      "Retain executed vector runs at HEAD for both public and private published sets."
+    ],
+    "related_brcs": [
+      2,
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R005",
+    "requirement": "The HMAC output is converted into a scalar using big-endian encoding.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Key Derivation / Steps for the Sender",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/scalar256.bend",
+        "symbol": "def digest_to_scalar(",
+        "lines": [
+          963,
+          964
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "digest_to_scalar folds bytes left-to-right with acc*256+byte mod n (lines 956-961), i.e. big-endian interpretation with reduction mod n; scalar_to_be_bytes emits 32-byte big-endian.",
+        "limitations": "Pinned sender text does not explicitly say reduce mod n here (recipient line 55 says add mod N); equivalence for point multiplication relies on group order, not a specific Bend law inspected for digest_to_scalar."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "scripts/check_brc42_vectors.py",
+        "symbol": "def published",
+        "lines": [
+          19,
+          42
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Python oracle recomputed all ten published vectors from the pinned text and matched retained fixtures (script output L90-L99 etc.); leading-zero pair controls also matched.",
+        "limitations": "Executes independent Python arithmetic against fixtures; it does not execute the Bend digest_to_scalar code."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Reduction of the 256-bit HMAC modulo n before point multiplication is equivalent to using the unreduced integer, as module comments state."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a leading-zero HMAC (fixture case-179) would distinguish big-endian with fixed-width handling from trimmed/little-endian conversions. Oracle controls for case-179 match the retained Bend fixtures, but Bend execution was not re-run in this audit.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Inspected fold is big-endian and fixture/oracle evidence covers leading-zero digests, but the mod-n reduction step inserted by the implementation is not spelled out for the sender scalar in the pinned prose and no quantified digest_to_scalar law was found.",
+    "confidence": "MEDIUM",
+    "risk": "Endianness or reduction divergence would break agreement only for certain digests (e.g. leading-zero or >=n), making it easy to miss with small tests.",
+    "recommended_verification": [
+      "Add/retain a law or fixture set for digest_to_scalar covering leading-zero, >=n and n-1 digests at the Bend level.",
+      "Keep scripts/check_brc42_vectors.py in the gate to pin fixture-vs-pinned arithmetic."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R006",
+    "requirement": "The generator point G is multiplied by the HMAC-derived scalar to generate a new point on the (secp256k1) curve.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Key Derivation / Steps for the Sender",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc42_limb.bend",
+        "symbol": "def brc42_child_public.add",
+        "lines": [
+          158,
+          165
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Computes ScalarMulBits(tweak_be_bytes_to_fe256, SecpLimb.generator()) and CheckedAdd with the decoded counterparty point.",
+        "limitations": "No general ScalarMulBits correctness law inspected; generator constant inspected at secp256k1_limb.bend lines 33-38."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/secp256k1_limb.bend",
+        "symbol": "def generator() -> Point:",
+        "lines": [
+          33,
+          38
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Hard-coded secp256k1 generator G in Jacobian coordinates with z=1.",
+        "limitations": "Constant correctness is by inspection/vectors, not a proved law in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Tweak scalar is the reduced HMAC scalar from R005."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: an incorrect generator constant or bit-order bug in ScalarMulBits would change tweak*G for most invoices; published vectors retained in fixtures would detect common cases but were not executed on Bend in this audit.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Production code multiplies the tweak scalar by the inspected secp256k1 generator via ScalarMulBits on every public derivation path (Bend, library, C/JS bridge op 7 mode 1, BRC-43 Public).",
+    "confidence": "MEDIUM",
+    "risk": "Bit-order or generator errors are catastrophic but highly detectable by the retained published vectors when the suite is run.",
+    "recommended_verification": [
+      "Retain executed crypto-suite runs at HEAD including brc42-public-* rows.",
+      "Optionally pin generator/ScalarMulBits with small-scalar laws (tweak 1,2,3)."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R007",
+    "requirement": "The resulting tweak point is added to the recipient's master public key point, and the resulting point is used to generate the new child public key for the invoice number.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Key Derivation / Steps for the Sender",
+      "lines": [
+        31,
+        32
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc42_limb.bend",
+        "symbol": "def brc42_child_public.norm",
+        "lines": [
+          144,
+          153
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "CheckedAdd(recipient_pub, tweak*G) is affine-normalized; Infinity maps to Fail{Internal}, otherwise Done{Sec.encode_sec_pubkey(x,y)} (compressed SEC, matching 33-byte vector outputs).",
+        "limitations": "Pinned prose does not state compressed SEC encoding; it is fixed by vectors/implementation. No general point-addition law inspected."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/crypto/fixtures.jsonl",
+        "symbol": "brc42-public-tweak-infinity",
+        "lines": [
+          160,
+          160
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Injected-tweak fixture: G + (n-1)*G = infinity expected Internal error; companion zero-mod-n tweak fixture returns G.",
+        "limitations": "Test-only digest injection lane in crypto_runner.bend lines 481-488; Bend suite not executed in this audit. Zero tweak returning the recipient point is arithmetic-correct but see R013/R017 containment."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Child public key encoding is SEC-compressed as in published vectors.",
+      "Infinity is not a valid child public key and must fail closed (local rule)."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Distinguishing hypothetical: recipient_pub = -(tweak*G) gives infinity; code inspection shows Fail{Internal} via brc42_child_public.norm, and a law bsv_av1e_brc42_child_infinity covers an already-infinity sum. A full-path infinity from real HMAC was not constructed in this audit.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Inspected path adds tweak*G to the decoded recipient point with CheckedAdd, normalizes, rejects infinity, and emits compressed SEC matching published 33-byte outputs on Bend/library/C/JS/wallet public-derivation routes.",
+    "confidence": "MEDIUM",
+    "risk": "Uncompressed vs compressed mismatch would break interoperability; vectors pin compressed form. Infinity handling is fail-closed in inspected code.",
+    "recommended_verification": [
+      "Execute brc42-public-tweak-* and published public fixtures at HEAD and retain report.",
+      "Quantified CheckedAdd soundness remains a long-term proof goal, not claimed here."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R008",
+    "requirement": "To derive the corresponding private key, the recipient computes the shared secret by multiplying the recipient's master private key with the sender's master public key using elliptic curve point multiplication.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Key Derivation / Steps for the Recipient",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc42_limb.bend",
+        "symbol": "def brc42_child_private(",
+        "lines": [
+          141,
+          142
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "brc42_child_private(priv, pub_sec, invoice) calls the same brc42_tweak ECDH used by public derivation, here recipient_priv * sender_pub when caller supplies those roles.",
+        "limitations": "Roles are caller-supplied; Bend cannot know which party is sender vs recipient. No reciprocal-ECDH quantified law inspected."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/brc43-derive/fixtures.jsonl",
+        "symbol": "agree-explicit",
+        "lines": [
+          11,
+          11
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Driver agree lane computes sender Public with Explicit recipient pub and recipient Private with Explicit sender pub for one fixed pair.",
+        "limitations": "Driver/Bend execution not re-run in this audit; one fixed pair."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Recipient and sender are correctly matched valid key pairs for the same invoice."
+    ],
+    "host_responsibilities": [
+      "Supply the correct counterparty (sender) SEC public key on the recipient side."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: if recipient supplies a wrong sender pub, shared secret and tweak differ and child private will not match sender child pub. This is caller error outside the agreement domain; no code defect was confirmed.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Recipient private derivation reuses the identical inspected ECDH primitive with roles swapped by caller arguments, reachable through library Brc42, C/JS mode 0, BRC-43 Private (subject to BRC-44 gate) and wallet signer-internal paths.",
+    "confidence": "MEDIUM",
+    "risk": "Role/counterparty confusion at call sites yields unmatched children; BRC-43 Explicit/Self/Anyone typing reduces but does not eliminate caller error.",
+    "recommended_verification": [
+      "Retain executed agree-explicit driver runs across revisions.",
+      "Add cross-party quantified agreement law (see R012)."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R009",
+    "requirement": "The recipient generates the HMAC over the invoice number using the shared secret and computes the scalar in the same way as the sender (HMAC-SHA256 over invoice with SEC shared point, big-endian scalar).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Key Derivation / Steps for the Recipient",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc42_limb.bend",
+        "symbol": "def brc42_tweak.shared",
+        "lines": [
+          81,
+          90
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Single shared brc42_tweak implementation serves both public and private entrypoints, so recipient HMAC/scalar computation is code-identical to sender given equal shared point and invoice.",
+        "limitations": "Equality of shared points across parties is mathematical ECDH commutativity, not proved by a Bend cross-party law inspected here; HMAC/encoding ambiguity from R004 applies equally."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Same disambiguation as R004/R005: HMAC-SHA256, SEC-compressed shared point, big-endian reduced scalar."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: any divergence in shared-point normalization between the two sides (e.g. z=0/infinity handling) would make recipient tweak differ. Inspection shows both sides share brc42_tweak.shared including infinity rejection; no failing input was confirmed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Implementation literally reuses one tweak function for both roles, which is the strongest same-code evidence available, but the pinned prose ambiguity (R004/R005) and unproved ECDH commutativity mean recipient-equals-sender tweak is inspected, not generally proved.",
+    "confidence": "MEDIUM",
+    "risk": "As R004: prose-only implementers may diverge; as R012: no general proof that the two ECDH computations coincide on the limb backend.",
+    "recommended_verification": [
+      "Cross-party agreement law/fixture suite (R012).",
+      "Explicitly document HMAC-SHA256/SEC disambiguation in capability evidence."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R010",
+    "requirement": "The scalar is added to the recipient's master private key (mod N) to generate the corresponding child private key for the given invoice number.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Key Derivation / Steps for the Recipient",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc42_limb.bend",
+        "symbol": "def brc42_child_private.enc",
+        "lines": [
+          126,
+          132
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Scalar.add256s(priv_scalar, tweak) (mod n) then scalar_is_zero check; zero result fails Internal, otherwise 32-byte big-endian child private emitted.",
+        "limitations": "Zero-tweak (child == master) is not rejected at this primitive layer; see R013/R017. No quantified add256s correctness law inspected beyond closed vectors."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/crypto/fixtures.jsonl",
+        "symbol": "brc42-private-1",
+        "lines": [
+          90,
+          94
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Five published private vectors byte-identical to pinned lines 84-112, plus pair private rows lines 154-158.",
+        "limitations": "Bend runner not executed in this audit; Python oracle script was executed and matched fixtures (see R005 evidence)."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Master scalar and tweak are canonical mod-n scalars; zero-sum child is invalid and rejected (local fail-closed rule)."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Quantified boundary in code/law: priv + tweak == 0 mod n (e.g. priv=1, tweak=n-1) reaches brc42_child_private.enc and fails Internal; law bsv_plan_brc42_child_private_rejects_any_zero_sum quantifies over priv/tweak given zero sum (LAWS.bend lines 11337-11341, proof PROOF.bend line 8815). Status remains hypothetical for a real HMAC preimage, which is infeasible to construct.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Inspected private path implements (master + tweak) mod n via add256s with big-endian serialization and fail-closed zero-sum rejection, reachable on all derivation surfaces (signer-internal only for the returned scalar; see R016).",
+    "confidence": "MEDIUM",
+    "risk": "Returning the child scalar from low-level APIs is the containment hazard assessed in R016/R017; arithmetic itself is straightforward and vector-pinned.",
+    "recommended_verification": [
+      "Execute private published and tweak-sum fixtures at HEAD and retain report.",
+      "Consider rejecting zero tweak at primitive layer for defence in depth (currently guarded at signing layers)."
+    ],
+    "related_brcs": [
+      43,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R011",
+    "requirement": "The invoice number is treated as a string and converted into a buffer using UTF-8 encoding; both parties must HMAC over exactly those UTF-8 bytes. BKDS itself prescribes no nonce generation, freshness, or key-ID parsing (key IDs/counterparty selection are BRC-43 concepts layered on the invoice string).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Invoice Number",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/bridge.bend",
+        "symbol": "op_brc42.text",
+        "lines": [
+          501,
+          509
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Consumer bridge op_brc42 rejects invoice bytes failing Common.utf8_validate before either derivation mode.",
+        "limitations": "Raw Bend primitive brc42_tweak accepts any bytes <=255 with no UTF-8 decoding (brc42_limb.bend lines 41-44,116-117); UTF-8 validity is caller/bridge-owned below the C/JS layer."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/consumer.mjs",
+        "symbol": "brc42DerivePrivate",
+        "lines": [
+          497,
+          504
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "JS accepts string (UTF-8 encoded via TextEncoder, lone surrogates rejected) or pre-encoded bytes; C host passes explicit invoice bytes+length to the validating bridge.",
+        "limitations": "JS byte-array callers can still supply non-UTF-8 bytes, which the Bend bridge then rejects; raw Bend/library callers bypass that check."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def invoice43_bytes",
+        "lines": [
+          350,
+          353
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Structured BRC-43 invoice '<level>-<protocol>-<keyID>' assembled from already-validated UTF-8 component bytes; the keyID/counterparty/nonce-like differentiation lives at this BRC-43 layer, not in BKDS primitive.",
+        "limitations": "Component normalization/validation is BRC-43 scope; BKDS raw bytes path derive_child_bytes intentionally applies no namespace/keyID gate."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Callers needing text-to-bytes conversion use UTF-8 without normalization (no NFC/NFD transcoding), matching BRC-43 key-ID preservation guidance in consumer README."
+    ],
+    "host_responsibilities": [
+      "Encode invoice strings as exact UTF-8 bytes and ensure both parties use byte-identical invoices.",
+      "For BRC-43-built invoices, preserve key ID bytes exactly (case/spaces/composition) per BRC-43, not BKDS."
+    ],
+    "counterexample": {
+      "description": "Distinguishing hypothetical: raw Bend caller passes Latin-1 byte 0xE9 alone (valid byte <=255, invalid UTF-8) to brc42_tweak; primitive accepts it as opaque data while bridge op_brc42 would reject. Same invoice text encoded differently (e.g. normalization) by two parties yields unmatched tweaks. No Bend-level UTF-8 rejection exists in the primitive by design.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Consumer C/JS and bridge enforce UTF-8 at the adapter boundary and BRC-43 builds exact invoice bytes, but the core Bend primitive is deliberately byte-opaque, so UTF-8 conformance is a caller/host contract rather than a library guarantee; BKDS prescribes no nonce/key-ID handling to assess beyond exact invoice matching.",
+    "confidence": "MEDIUM",
+    "risk": "Invoice encoding mismatches (normalization, legacy double-encoding, C NUL truncation) silently break agreement; consumer README documents restore-compatibility hazards for historical key IDs.",
+    "recommended_verification": [
+      "Retain consumer UTF-8/NUL/astral fixture runs (wave1/wave2 artifacts cited in prior review) at HEAD.",
+      "Document that derive_child_bytes/Brc42 raw callers own UTF-8 validity."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R012",
+    "requirement": "Bilateral agreement: for matching valid master key pairs and the same invoice, the sender's child public key (counterparty_pub + tweak*G) equals the public image of the recipient's child private key ((recipient_priv + tweak) mod n)*G, with the same tweak on both sides.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Key Derivation (sender and recipient steps combined)",
+      "lines": [
+        27,
+        35
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_brc43_public_target_local_private_image",
+        "lines": [
+          11326,
+          11330
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified law: for all priv/inv/counterparty, for_self=True public derivation equals derived_public_sec of the same-side Private derivation. This is same-party projection, not cross-party agreement.",
+        "limitations": "Does not equate sender-side Public (counterparty target) with recipient-side Private public image; neither does bsv_plan_brc43_public_target_counterparty (lines 11318-11322), which only pins routing for for_self=False."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/brc43_derive_driver.mjs",
+        "symbol": "agree",
+        "lines": [
+          68,
+          79
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Driver agree lane computes both cross-party derivations and compares pub(childPriv) to childPub; fixture agree-explicit present, plus crypto pair fixtures lines 153-158 for three mutated inputs.",
+        "limitations": "Driver and Bend crypto suite not executed in this audit; evidence is test-present. Python oracle script (executed) independently checks the same correspondence mathematically for its controls, but that is not Bend execution."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "scripts/check_brc42_vectors.py",
+        "symbol": "def controls",
+        "lines": [
+          49,
+          69
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Oracle asserts point == priv_to_pub(child) for leading-zero/changed-invoice/changed-sender controls and matches retained Bend fixtures.",
+        "limitations": "Python secp256k1 oracle only; proves fixture internal consistency, not Bend ScalarMulBits/CheckedAdd correctness for arbitrary inputs."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Valid matching pairs (A=a*G, B=b*G), identical invoice bytes, non-infinity/non-zero child result."
+    ],
+    "host_responsibilities": [
+      "Ensure both parties use the same invoice and correct counterparties (see R001/R008/R011)."
+    ],
+    "counterexample": {
+      "description": "Distinguishing hypothetical: valid a,b,invoice where limb ECDH commutativity or tweak*G distributivity fails, i.e. a*(b*G) != b*(a*G) or B+t*G != (b+t)*G in the implemented arithmetic. No such concrete pair was found by inspection; shipped agree/pair fixtures cover only fixed cases and were not Bend-executed here.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Same-side projection and routing are quantified in LAWS.bend, and cross-party agreement is fixture-tested by design (agree lane + pair controls + oracle), but no quantified Bend law was found equating the two complete cross-party paths for arbitrary valid inputs, and this audit did not execute the Bend suites.",
+    "confidence": "MEDIUM",
+    "risk": "High impact if agreement fails for untested keys/invoices: sender funds a child pubkey the recipient cannot spend (or vice versa for signatures). Residual risk concentrated in limb EC arithmetic correctness.",
+    "recommended_verification": [
+      "Prove or fixture-test cross-party agreement over many generated valid pairs, including leading-zero digests, uncompressed inputs, Self/Anyone/Explicit counterparties.",
+      "Retain executed driver + crypto suite reports naming HEAD revisions for BendBSV."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R013",
+    "requirement": "Only valid secp256k1 master scalars (32 bytes, 1<=d<n), valid SEC curve points, byte-valued invoices, and valid non-zero/non-infinity child results may produce keys; invalid scalars, off-curve/bad-prefix points, non-byte invoices, zero-sum child private keys and infinity child/shared points must fail closed rather than emit a key. (Implicit in the identity/derivation definitions; rejection mechanics are local fail-closed policy.)",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Identity Keys / Key Derivation (validity domain)",
+      "lines": [
+        23,
+        35
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc42_limb.bend",
+        "symbol": "def brc42_tweak.inv",
+        "lines": [
+          109,
+          117
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Invoice bytes_ok checked first (BadInvoice), then secret_from_bytes (PrivateKeyInvalid), then Sec.decode_sec_pubkey (PublicKeyInvalid); shared infinity rejected in brc42_tweak.shared lines 86-88.",
+        "limitations": "Closed laws/fixtures cover representative cases (zero priv, >=n priv, short priv, bad prefix 0x06, off-curve uncompressed, invoice 256, infinity sums); no single quantified 'all malformed inputs reject' law was found."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/public_key.bend",
+        "symbol": "def decode_sec_pubkey",
+        "lines": [
+          331,
+          336
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "SEC dispatch accepts only prefixes 02/03 (33B, x<p, sqrt/on-curve with parity) and 04 (65B, x,y<p, curve equation); 00 infinity, 06/07 hybrid and others rejected (lines 314-329).",
+        "limitations": "Compressed x<p/on-curve and uncompressed cases are closed-tested at fixture/law level for pinned examples; exhaustive quantified decoder soundness not inspected."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc42_invalid_octet",
+        "lines": [
+          15865,
+          15869
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified over priv/pub/tail: leading invoice value 256 always BadInvoice. Companion quantified laws: zero-sum rejection (11337-11341), shared infinity for all invoices (15952-15954).",
+        "limitations": "Quantifiers cover the stated precondition shapes only (e.g. leading non-byte; zero-sum given scalar_is_zero(add)=True); they do not prove every malformed SEC/scalar class."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Local fail-closed rules (Internal on infinity/zero-sum) are acceptable refinements where pinned text is silent."
+    ],
+    "host_responsibilities": [
+      "Treat derivation Fail/Invalid outcomes as hard errors; never fall back to a default or identity key."
+    ],
+    "counterexample": {
+      "description": "Residual hypothetical: tweak == 0 mod n (injected digest n in fixture brc42-public-tweak-zero-mod-n returns recipient G; private analogue returns master scalar) passes the primitive because only derived-zero is checked, not tweak-zero. Realizing tweak==0 via a real HMAC invoice is a ~2^-256 preimage event, so this is a defence-in-depth gap handled at signing layers (R017), not a confirmed exploitable input.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Inspected validation is comprehensive and fail-closed for scalar/SEC/invoice/infinity/zero-sum classes with closed laws and fixtures, but proof coverage is per-class/closed rather than one quantified decoder+derivation soundness theorem, and the raw primitive does not reject a zero tweak (child==identity).",
+    "confidence": "MEDIUM",
+    "risk": "Accepting an invalid point/scalar could produce keys an attacker controls or cannot be spent; inspected code makes this unlikely for enumerated classes. Zero-tweak edge is cryptographically negligible but formally unexcluded at primitive layer.",
+    "recommended_verification": [
+      "Quantified rejection laws for each malformed class (scalar length/range/non-byte, SEC prefix/length/coordinate>=p/off-curve/hybrid/infinity, invoice non-byte at any position).",
+      "Consider explicit tweak-zero rejection in brc42_child_private/public or document signing-layer guard as the normative control."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R014",
+    "requirement": "Master private keys must remain secret; private-counterparty derivation relies on the shared secret remaining confidential for its privacy properties; access to a shared secret permits computing derivation tweaks and child public keys but by itself does not reveal a child private key; derived private keys require the same protection as the master private key.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Security Considerations",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc42_limb.bend",
+        "symbol": "def brc42_tweak.hmac",
+        "lines": [
+          78,
+          90
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Shared point/tweak are internal intermediates; no public API returns shared secret or tweak. Public derivation needs only sender priv + recipient pub, private needs recipient priv.",
+        "limitations": "Bend purity does not provide memory secrecy, side-channel, or transport protection; host must isolate inputs/outputs. Variable-time scalar code explicitly disclaims side-channel claims in scalar256.bend comments."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/README.md",
+        "symbol": "BRC-42 signer boundary",
+        "lines": [
+          245,
+          249
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Consumer docs designate C/JS packages as trusted signer components, require isolating key store/worker transport/raw crypto from applications, and warn anyone-counterparty child exposure reveals master.",
+        "limitations": "Documentation/contract only; no Bend noninterference proof that an application reachable path cannot obtain secrets."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Host OS/process isolation, worker transport protection and application authentication are provided by the wallet deployment."
+    ],
+    "host_responsibilities": [
+      "Keep master/derived private keys and shared secrets inside the protected wallet/signer process and memory.",
+      "Authenticate applications and authorize protocol/counterparty before any derivation/signing.",
+      "Protect worker transports (e.g. private socket pair in host.c) and scrub/avoid logging secrets."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: an application given the raw consumer worker channel or JS/C raw derivation functions plus a leaked child scalar for a private counterparty can compute that child's siblings only if it also knows shared secret; for anyone-counterparty see R015. No application-reachable leak was statically confirmed in the typed wallet paths inspected.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend APIs structurally avoid returning shared secret/tweak and typed wallet paths keep scalars signer-internal, but secrecy is fundamentally a host/deployment property (process, transport, memory, side channels) that pure Bend cannot establish; hence host-contract partial satisfaction.",
+    "confidence": "MEDIUM",
+    "risk": "Compromise of signer host, logs, backups or worker transport exposes master/derived keys; side-channel leakage is explicitly out of scope for the conformance scalar implementation.",
+    "recommended_verification": [
+      "Wallet operator tests showing applications have no route to raw derivation/signing (prior review cites native/JS tests; not re-executed here).",
+      "Threat-model documentation for production deployments; consider constant-time backend for signing outside conformance code."
+    ],
+    "related_brcs": [
+      43,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R015",
+    "requirement": "BKDS is additive (childPrivate=(masterPrivate+tweak) mod N): anyone obtaining both a child private key and its tweak can recover masterPrivate=(childPrivate-tweak) mod N; for BRC-43 counterparty=anyone the tweak is public (counterparty scalar 1), so exposure of any one such child private key compromises the master identity private key, regardless of child reuse or uniqueness.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Private-key containment and public counterparties",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def one_priv_bytes",
+        "lines": [
+          452,
+          453
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Anyone counterparty resolves to scalar 1 (G) in counterparty_sec_bytes lines 460-461, making its ECDH shared point (the local party's own public key) publicly computable and hence anyone tweaks public given invoice/identity pub.",
+        "limitations": "Anyone/Self/Explicit resolution is BRC-43 layer; raw BKDS primitive takes explicit SEC bytes and has no anyone notion."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/scalar256.bend",
+        "symbol": "def sub256s(",
+        "lines": [
+          389,
+          394
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Mod-n subtraction exists (sub256s) and add256s implements the additive relation; closed scalar laws pin wrap/borrow examples (LAWS.bend lines 1373-1378).",
+        "limitations": "No quantified law inspected stating sub256s(add256s(m,t),t)==m for all canonical m,t, nor an anyone-tweak public-computability proof."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Anyone tweak computability assumes attacker knows local identity public key and invoice, as BRC-43 anyone derivation intends."
+    ],
+    "host_responsibilities": [
+      "Never expose anyone-counterparty child scalars; disclose the risk before funding (R018)."
+    ],
+    "counterexample": {
+      "description": "Distinguishing hypothetical for a future/incomplete implementation: a child scalar exposed through logs/backups for an anyone invoice immediately yields master=(child-tweak) mod n. In inspected code the additive relation holds by construction (add256s), and no recovery API is exposed; the risk is inherent to the scheme, not a code bug.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The additive construction and anyone=G resolution are implemented exactly, embodying the stated risk, but the recovery identity and public-tweak computability are not quantified laws in Bend; satisfaction is therefore inspected-algebraic rather than proved.",
+    "confidence": "MEDIUM",
+    "risk": "Critical inherent risk: one leaked anyone-child scalar (even from a single-use address) compromises the identity root. Mitigation is signer containment + disclosure (R016-R018), not cryptography.",
+    "recommended_verification": [
+      "Quantified scalar law: for canonical m,t, sub256s(add256s(m,t),t)==m.",
+      "Fixture demonstrating anyone tweak recomputation from identity pub + invoice (public information only)."
+    ],
+    "related_brcs": [
+      43,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R016",
+    "requirement": "Master and derived private keys MUST remain inside a protected wallet or signer; they MUST NOT be exported to consumers or published in transactions, Scripts or messages.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Private-key containment and public counterparties",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def exec_get_public_key.finish",
+        "lines": [
+          3786,
+          3791
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Typed BRC-100 getPublicKey returns only SEC hex public key; createSignature returns DER only (exec_create_sig.der lines 3953-3958); no typed wallet response inspected carries a private scalar.",
+        "limitations": "WalletEngineContext carries identity_priv as a Bend input (line 3610); that the host never logs/exports it is a host contract."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/consumer.mjs",
+        "symbol": "brc42DerivePrivate",
+        "lines": [
+          497,
+          504
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Raw JS/C consumer APIs DO return child private bytes: brc42DerivePrivate (mode 0), bendbsv_brc42_derive_private, and structured wallet_bridge op_brc43 want_priv branch (wallet_bridge.bend lines 1250-1255). Callers must already supply the master private input.",
+        "limitations": "Adapters README (lines 245-249) frames these packages as trusted signer components that must be isolated from applications; Bend cannot enforce caller trust. This boundary is the main residual gap vs a literal no-export reading."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/adapters/custody_delegated.mjs",
+        "symbol": "exportPrivateKey",
+        "lines": [
+          69,
+          77
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Companion signer device throws on exportPrivateKey and exposes only derivePublicKey/signInput/message operations returning public results/signatures; local provider derivePublicKey uses wantPrivate:false.",
+        "limitations": "Software model only; JS wallet code runs in one process, so a malicious same-process caller with provider access bypasses this (README signer boundary acknowledges deployment dependence)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "'Consumer' in the requirement means application consumers, not the trusted signer component that must internally compute child scalars.",
+      "Callers of raw derive-private already possess the master input, so return of the child is not a new disclosure to them."
+    ],
+    "host_responsibilities": [
+      "Isolate raw derivation/signing packages and worker transports inside the protected signer; expose only public-key/signature results to applications.",
+      "Never place private scalars in transactions, Scripts, messages, logs, backups or analytics.",
+      "Authenticate/authorize applications before signer operations."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a host that imports @bendbsv/core/consumer or libbendbsv directly in application code and calls brc42DerivePrivate/ecdsaSign with a master scalar exports child private material to that application context, violating the separation the text requires. Static inspection confirms the API exists and returns scalars; whether a given deployment exposes it to applications is a host fact not established here, so this is not claimed as a proven application leak.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Typed BRC-100 and wallet custody paths return no private scalar and companion export throws, satisfying the requirement at the application boundary; however raw C/JS/Bridge derivation APIs return child private bytes to their caller and rely entirely on signer-isolation documentation/enforcement, so end-to-end non-export is a host contract, not a Bend guarantee.",
+    "confidence": "MEDIUM",
+    "risk": "High if raw signer packages are bundled into application JS or shared with untrusted code: provides both derivation and direct signing primitives. Mitigated in shipped wallet by extension/native endpoint design (tests present, not re-executed here).",
+    "recommended_verification": [
+      "Retain/execute application-boundary tests (wallet test_brc100_outputs.mjs private-method refusal, native operator smoke) at HEAD revisions.",
+      "Consider labelling/splitting raw private APIs as signer-only in package exports and docs.",
+      "Add a noninterference-style review of all consumer exports returning secrets (HD mnemonic paths are separate BRCs)."
+    ],
+    "related_brcs": [
+      43,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R017",
+    "requirement": "The master identity private key MUST NOT directly sign payments, Bitcoin transactions or application messages; signing must use an authorized protocol-derived child key through a signer/consumer interface (such as BRC-100) that returns no private scalar.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Private-key containment and public counterparties",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def exec_create_sig.guard",
+        "lines": [
+          3980,
+          3983
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "exec_create_sig.key derives ChildPrivate then guards bytes_eq(master, child) before ecdsa_sign; True identity equality returns ERR_IDENTITY_SIGNING with no signature. Law bsv_av1e_brc42_identity_denied quantifies over child/digest/state given equality detected (LAWS.bend lines 15890-15894).",
+        "limitations": "Guard triggers only on exact scalar equality (zero tweak). Raw consumer ecdsaSign/derivePrivate primitives have no such guard and will sign with any caller-supplied scalar including the master (see counterexample)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/messages_real.bend",
+        "symbol": "def sign_message.guard",
+        "lines": [
+          686,
+          691
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "BRC-77 sign_message derives child private then refuses BadIdentityKey when child equals signer scalar before signing; quantified guard/equality laws at LAWS.bend lines 15992-16005.",
+        "limitations": "Covers BRC-77 message path inspected; other protocol signers must apply equivalent guards (wallet signing_keys does for payments)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/adapters/signing_keys.mjs",
+        "symbol": "separateKey",
+        "lines": [
+          6,
+          20
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS wallet fundingKey defaults to BRC-42 self-child '2-wallet funding-1' and rejects identity-equal keys (separateKey); checkedInput (lines 54-63) re-checks separation and exact P2PKH script match before signing. Native wallet_spend.c separate_key/funding_key mirror this (lines 195-210).",
+        "limitations": "Supplied explicit fundingPriv is accepted if distinct from identity (custody_local line 19); provenance/authorization of a supplied distinct key is host policy, not Bend-verifiable."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Typed BRC-100 engine and shipped wallets are the intended signing interfaces; raw consumer crypto is signer-internal."
+    ],
+    "host_responsibilities": [
+      "Route all payment/tx/message signing through authorized child derivation with identity-equality rejection.",
+      "Isolate raw ecdsaSign/derivePrivate consumer functions inside the signer; never expose them to applications.",
+      "Reject legacy identity-locked outputs rather than signing with the master (wallet behaviour inspected)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case (two parts): (1) tweak==0 mod n makes child==master; typed guards reject, but raw bridge op_brc42 mode 0 / JS brc42DerivePrivate returns the master scalar itself and raw ecdsaSign would sign with it - realizing tweak==0 needs an infeasible HMAC preimage, so unconfirmed. (2) A host calling raw consumer ecdsaSign(digest, master) directly bypasses every guard - statically possible API use, deployment-dependent, not a confirmed shipped-wallet path.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "All inspected typed/wallet signing paths derive a child and reject identity equality before signing (interface100, BRC-77 messages, JS/native wallet payment signers), but the guard is equality-only plus deployment isolation of raw primitives; Bend primitive derivation itself can return master-equal child for zero tweak, so the MUST NOT is enforced at signer layers, not universally in the library.",
+    "confidence": "MEDIUM",
+    "risk": "Direct master signing exposes the root via ECDSA nonce/key leakage and anyone-child recovery; raw API misuse by a host is the main residual path. Shipped wallet extension/native endpoint tests (present, not re-run) assert private signing methods are refused to applications.",
+    "recommended_verification": [
+      "Execute interface100 identity-guard synthetic tests and wallet application-boundary tests at HEAD.",
+      "Add tweak-zero rejection at derivation primitive or prove signing-layer guards cover every production signer (grep audit for ecdsa_sign call sites)."
+    ],
+    "related_brcs": [
+      3,
+      29,
+      43,
+      77,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R018",
+    "requirement": "Public-counterparty (anyone) protocols MUST disclose the root-compromise consequence, identify the signing child key, and require signer separation before locking funds; transaction/witness construction never justifies exposing a private key, and signer separation cannot make a leaked child harmless.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Private-key containment and public counterparties",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/README.md",
+        "symbol": "BRC-42 signer boundary",
+        "lines": [
+          245,
+          249
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "BendBSV consumer docs disclose anyone-child exposure reveals master, require identifying signing child and confirming separation before accepting funds, and state typed signature guard limits.",
+        "limitations": "Documentation obligation for downstream protocol hosts; Bend library cannot force UI disclosure in third-party protocols."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/wallet.html",
+        "symbol": "receive-risk",
+        "lines": [
+          46,
+          46
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Extension receive-address UI names the public-counterparty child keyID and warns anyone learning its private key can recover the wallet identity private key; wallet.js populates child-key from returned keyId (lines 183-184).",
+        "limitations": "Disclosure shown on receive-address display; whether every funding flow in every host presents it before locking funds is deployment-specific and not Bend-verifiable."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Protocol hosts using anyone derivation present equivalent disclosure in their own UX/docs."
+    ],
+    "host_responsibilities": [
+      "Disclose anyone root-compromise consequence and identify the specific child keyID/address before users lock funds to it.",
+      "Require signer separation (child-only signing interface, no scalar export) as a precondition.",
+      "Never expose a private key to construct a transaction/witness."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a third-party protocol using BendBSV library anyone derivation without UI disclosure would violate this MUST while the library itself still functions. No such shipped protocol was inspected; BendBSV adapters README and wallet extension both disclose, so no static contradiction in-repo was confirmed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "In-repo hosts (consumer README, wallet extension receive UI, wallet README signer boundary) disclose and identify the child, but the obligation binds every public-counterparty protocol host and cannot be discharged by Bend code alone; native wallet UI disclosure was not separately inspected beyond README/code paths noted.",
+    "confidence": "MEDIUM",
+    "risk": "Users funding anyone-child addresses without understanding root compromise may expose child scalars via backups/exports, losing the identity root.",
+    "recommended_verification": [
+      "UI test asserting receive-risk text and keyID are shown before address use in JS wallet; equivalent native check.",
+      "Protocol-author guidance in consumer docs already present - keep linked from capability 10/11 notes."
+    ],
+    "related_brcs": [
+      43,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R019",
+    "requirement": "The five published private-key derivation test vectors (sender public key, recipient private key, invoice number -> child private key) must be reproduced exactly.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Test Vectors / For Testing Private Key Derivation",
+      "lines": [
+        81,
+        114
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "scripts/check_brc42_vectors.py",
+        "symbol": "def published",
+        "lines": [
+          19,
+          42
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed in this audit: script verifies pinned SHA-256, parses both published tables, recomputes with independent Python ECDH/HMAC arithmetic, and matched all five private fixtures (output brc42-private-1..5 at fixtures.jsonl lines 90-94).",
+        "limitations": "Validates fixture-vs-pinned arithmetic with Python oracle; does not execute Bend brc42_child_private at HEAD."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/crypto/fixtures.jsonl",
+        "symbol": "brc42-private-1",
+        "lines": [
+          90,
+          94
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Retained fixtures carry exact pinned inputs/outputs; crypto_runner routes brc42-child-private to Brc42.brc42_child_private (crypto_runner.bend route_brc42 lines 790-795).",
+        "limitations": "Compiled Bend suite not executed in this audit (prior Dec 2026 review reported pass at earlier revision; not claimed for HEAD here)."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Fixture runner capability brc42-child-private maps to production brc42_limb primitive (inspected)."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Distinguishing hypothetical: any HMAC/encoding/endianness deviation (R004/R005) would fail at least one of the five vectors; oracle execution confirms fixtures encode the pinned outputs, but Bend execution at HEAD remains unconfirmed in this audit.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "All five pinned private vectors are retained byte-identical in conformance fixtures, independently recomputed and matched by the executed oracle script in this audit, and routed to the production Bend primitive by the crypto runner.",
+    "confidence": "HIGH",
+    "risk": "Low for these vectors; residual risk is untested inputs (see R012), not the published set.",
+    "recommended_verification": [
+      "Execute compiled crypto suite at HEAD and retain report naming revision.",
+      "Keep check_brc42_vectors.py gate to detect pin/fixture drift."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  },
+  {
+    "brc": 42,
+    "requirement_id": "BRC-0042-R020",
+    "requirement": "The five published public-key derivation test vectors (sender private key, recipient public key, invoice number -> child public key) must be reproduced exactly.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+      "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+      "section": "Test Vectors / For Testing Public Key Derivation",
+      "lines": [
+        116,
+        151
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "scripts/check_brc42_vectors.py",
+        "symbol": "def published",
+        "lines": [
+          19,
+          42
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed in this audit: Python oracle recomputed all five public vectors from pinned text and matched fixtures brc42-public-1..5 (fixtures.jsonl lines 95-99), including SEC-compressed outputs.",
+        "limitations": "Python oracle only; Bend brc42_child_public not executed at HEAD in this audit."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/crypto/fixtures.jsonl",
+        "symbol": "brc42-public-1",
+        "lines": [
+          95,
+          99
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Retained public fixtures plus BRC-43 derive published-public-0..4 rows (brc43-derive fixtures lines 1-5) route to derive_child Public/brc42_child_public.",
+        "limitations": "Compiled suites not executed here; prior review pass claim belongs to its earlier revision."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Public derivation capability maps to production primitive (inspected in crypto_runner and bridge op_brc42 mode 1)."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Distinguishing hypothetical: uncompressed output encoding or wrong counterparty target (forSelf confusion) would fail these vectors; fixtures and BRC-43 target laws pin routing, but Bend execution at HEAD was not performed in this audit.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Pinned public vectors are retained byte-identical in two fixture suites, independently recomputed and matched by the executed oracle script, and inspected production routing computes counterparty_pub + tweak*G with compressed SEC output.",
+    "confidence": "HIGH",
+    "risk": "Low for published set; forSelf/counterparty target confusion in callers remains the main interoperability hazard (mitigated by BRC-43 typed target API and laws).",
+    "recommended_verification": [
+      "Execute compiled crypto + brc43-derive suites at HEAD and retain reports.",
+      "Keep oracle script in gate."
+    ],
+    "related_brcs": [
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.42"
+    ]
+  }
+]

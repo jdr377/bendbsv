@@ -1,0 +1,869 @@
+[
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R001",
+    "requirement": "There is no BRC-20 standard for tokenization on Bitcoin SV; BRC-20 does not exist on Bitcoin SV.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Title and Abstract",
+      "lines": [
+        1,
+        7
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "There is no BRC-20 on Bitcoin SV",
+        "lines": [
+          1,
+          7
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Complete pinned document (23 lines) read; this is the document's central negative definitional claim, restated in the summary at line 21.",
+        "limitations": "Negative existence claim about standards governance, not a computable protocol predicate; no input, output, format, bound, or algorithm is defined anywhere in the document."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "planning/brc-coverage.json",
+        "symbol": "Explicitly denies a BRC-20 protocol",
+        "lines": [
+          233,
+          242
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Catalogue entry number 20 records disposition=deferred with the reason that the document explicitly denies a BRC-20 protocol and there is no executable protocol to implement.",
+        "limitations": "Catalogue entry is a lead, not implementation evidence; corroborated independently by full-text read and by searches finding no BRC-20 claim in pkgs/, library.bend, conformance/, or planning/capability-evidence.json (see 0020.md)."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "The pinned text at the recorded SHA-256 is authoritative for what BRC-20 denotes; no later reassignment of number 20 is in scope for this audit."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample applies: there is no production path, input, or conformance predicate in BendBSV against which a distinguishing failing case could be constructed for a statement that a protocol does not exist.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The document's operative content is a denial that any BRC-20 tokenization protocol exists. It defines no wire format, field, function, bound, state transition, or error behaviour that Bend code could implement or violate, so there is nothing executable to defer implementing in the usual sense: the deferral correctly records absence of subject matter. The catalogue disposition matches the text, and no production Bend, library, conformance, or capability-evidence claim of a BRC-20 implementation was found that would contradict it.",
+    "confidence": "HIGH",
+    "risk": "Low. Residual risk is purely nominal: a future document could reuse or replace number 20, after which this deferral must be revisited against the new pinned text.",
+    "recommended_verification": [
+      "Retain deferred disposition; re-audit only if the pinned BRC-20 text is replaced by a document containing normative protocol clauses.",
+      "No Bend law, fixture, or kernel run is recommended: the statement has no computable input or output to formalize."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R002",
+    "requirement": "Ethereum has the ERC-20 standard for account-based tokens (stated as an external premise).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Abstract",
+      "lines": [
+        7,
+        7
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "ERC-20 standard for account-based tokens",
+        "lines": [
+          7,
+          7
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "External-background premise in the abstract, repeated in Motivation and Arguments; ERC-20's own specification is not pinned BRC text and is not reproduced in this document.",
+        "limitations": "Descriptive claim about another ecosystem; this audit does not verify ERC-20's contents and BendBSV correctly contains no ERC-20 implementation (exact-string search found no ERC-20 hits in pkgs/, library.bend, conformance/, or capability-evidence.json)."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "ERC-20 is referenced descriptively only; its specification is outside the pinned BRC set and outside BendBSV scope."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable: a background premise about Ethereum names no BendBSV behaviour, input, or output that could be attacked with a counterexample.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The claim exists solely to contrast account-based Ethereum tokens with BSV tokenization. It imposes no obligation on BendBSV, defines no BSV-facing format or algorithm, and must not be read as importing ERC-20 semantics into BSV. Deferral is justified because there is no BSV-side requirement to implement, partially implement, or test.",
+    "confidence": "HIGH",
+    "risk": "Low. Risk arises only if a reader mistakes the premise for an endorsement or a portability requirement, which the surrounding text expressly rejects.",
+    "recommended_verification": [
+      "No verification recommended beyond retaining this record; do not create ERC-20 fixtures or laws under BRC-20."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R003",
+    "requirement": "There is no equivalent to ERC-20 for UTXO-based systems such as Bitcoin SV; there is no direct equivalent for account-based ERC-20 tokens on a UTXO system.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Abstract (restated lines 11 and 15)",
+      "lines": [
+        7,
+        7
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "no equivalent for UTXO-based systems",
+        "lines": [
+          7,
+          7
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Negative equivalence claim asserted in the abstract and restated in Motivation (line 11: no direct equivalent) and Arguments (line 15).",
+        "limitations": "The document never defines what would count as an 'equivalent' (interface, state model, semantics, or compatibility), so the claim has no testable predicate; it functions as framing for R001, not as a specification."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "'Equivalent' is taken as the document's undefined intuitive notion; no equivalence relation is supplied to formalize."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable as a BendBSV counterexample: without a defined equivalence predicate there is no input case that could confirm or refute the claim within this repository, and no code path depends on it.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "This is an undefined negative equivalence assertion used to motivate R001. Because no criterion for equivalence, interface, or mapping is stated, there is no deterministic clause (format, bound, or algorithm) to extract into BendBSV. It neither requires nor forbids any particular UTXO token design; proposals are instead governed by R006 and R011.",
+    "confidence": "MEDIUM",
+    "risk": "Low for implementation. Medium interpretive risk only: the undefined word 'equivalent' could be over-read as barring functionally similar token proposals, which R011 expressly forecloses.",
+    "recommended_verification": [
+      "No formalization recommended; if a future revision defines equivalence, re-audit that revision as a new pinned text."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R004",
+    "requirement": "Ethereum is an account-based system and Bitcoin/Bitcoin SV is a UTXO-based system; the two architectures are fundamentally different.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Motivation and Arguments",
+      "lines": [
+        11,
+        15
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "Ethereum is an account-based system, Bitcoin is a UTXO-based system",
+        "lines": [
+          11,
+          11
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Architectural premise stated in Motivation and restated as the first Arguments bullet (line 15) and in the summary (line 21).",
+        "limitations": "General architectural characterization; the document supplies no model, invariant, or mapping that Bend code is asked to enforce under this BRC."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "The account/UTXO dichotomy is taken as rhetorical premise; BendBSV's transaction model is governed by its own planned BRCs, not by this premise."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable: no BendBSV predicate encodes 'fundamentally different architectures', so no distinguishing execution can be produced against this statement.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The premise explains why an ERC-20 analogue is not expected, but it is not itself an implementable requirement: it names no data representation, validation rule, or transition in BSV. UTXO handling in BendBSV is specified by other BRCs; BRC-20 adds no clause to them.",
+    "confidence": "HIGH",
+    "risk": "Low. The only risk is rhetorical overreach, e.g. treating architectural difference as proof that no token design can work, which R011 contradicts.",
+    "recommended_verification": [
+      "No separate verification; architectural premises belong to the documents that specify the UTXO transaction model."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R005",
+    "requirement": "The purpose of the document is to avoid confusion and prevent people from conflating ERC-20 with a (nonexistent) BRC-20; the goal is to prevent unnecessary confusion.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Abstract and Motivation",
+      "lines": [
+        7,
+        11
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "In order to avoid confusion",
+        "lines": [
+          7,
+          7
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Stated communicative purpose in the abstract, restated in Motivation line 11 (goal is to prevent unnecessary confusion).",
+        "limitations": "Purpose statements about readers are not behavioural requirements on software; no audience, message, channel, or measurable outcome is specified."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "The intended audience is developers and users generally; BendBSV documentation may echo the clarification, but no API behaviour follows."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable: confusion is a human-factor outcome with no operational definition in the text, so no reproducible BendBSV test can distinguish compliance from violation.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "A stated anti-confusion purpose is satisfied by the document's own existence and wording; it creates no library, CLI, wallet, or wire obligation. In particular it does not require BendBSV to reject names, strings, or protocols merely resembling ERC-20 or BSV-20 (see R011 and the BSV-21 distinction in 0020.md).",
+    "confidence": "HIGH",
+    "risk": "Low. Maintaining the clarification in catalogue prose is sufficient; engineering risk would arise only if it were misread as a naming prohibition, which the text does not state.",
+    "recommended_verification": [
+      "Keep the clarification discoverable in planning/brc-coverage.json (already present); no executable verification."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R006",
+    "requirement": "Tokenization proposals should be judged/evaluated on their own merits, based on their own technical merits and practical considerations (lowercase 'should' in the pinned text; restated lines 19 and 21).",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Abstract (restated Arguments line 19 and Summary line 21)",
+      "lines": [
+        7,
+        7
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "should be judged on their own merits",
+        "lines": [
+          7,
+          7
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Evaluation-policy sentence in the abstract; identical policy restated at line 19 ('evaluated based on their own technical merits and practical considerations') and line 21.",
+        "limitations": "No evaluator, criteria list, scoring rule, threshold, or appeal/process is defined; 'merits' and 'practical considerations' are open-textured, so the norm cannot be reduced to a Bend predicate over program inputs."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Strength is recorded as SHOULD because the text uses lowercase 'should' three times for this policy; it is not an RFC-2119 keyword clause with defined compliance conditions."
+    ],
+    "host_responsibilities": [
+      "Human reviewers and the BRC process (outside BendBSV) evaluate proposals on technical merit and practical considerations.",
+      "BendBSV host applications must not present BRC-20 association as evidence of merit, but no library function adjudicates merit."
+    ],
+    "counterexample": {
+      "description": "Not applicable: no BendBSV execution path accepts or rejects a proposal 'on its merits', and the text defines no decision procedure a counterexample could target.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "This is a governance/evaluation norm addressed to people, not to software. It contains no deterministic clause (no format, bound, or algorithm) that could be implemented in pkgs/ or checked by a law: any two honest evaluators can weight 'technical merits and practical considerations' differently. Deferral from the BendBSV implementation programme is therefore justified, while the norm remains recorded here for process readers.",
+    "confidence": "HIGH",
+    "risk": "Low for code. Process risk (name-based favouritism) is exactly what the sentence warns against, but it is mitigated by review practice, not by formalization.",
+    "recommended_verification": [
+      "No Bend verification possible or recommended; BRC process reviewers own this SHOULD.",
+      "Revisit only if a future pinned revision enumerates concrete evaluation criteria with decidable predicates."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R007",
+    "requirement": "Being associated with ERC-20 will not make a specific tokenization proposal better, and a proposal called BRC-20 will not be better on account of its name.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Abstract (restated Arguments line 19)",
+      "lines": [
+        7,
+        7
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "will not make any specific tokenization proposal better",
+        "lines": [
+          7,
+          7
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Causal/rhetorical claim in the abstract; the name variant is restated at line 19 ('A proposal called BRC-20 will not be better on account of its name').",
+        "limitations": "'Better' is undefined and unquantified; the claim is about persuasion/legitimacy, not about any measurable property of a protocol or program."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "The claim is read as anti-halo rhetoric supporting R006, not as a prohibition on identifiers; BSV-21's protocol string 'bsv-20' is a different namespace (see R011 evidence)."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable: 'better' has no operational definition in the document, so no BendBSV run or fixture could exhibit a proposal made better by association.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The sentence denies that naming/association confers merit. It specifies no behaviour for software to implement and no property to prove; formalizing it would require inventing a merit metric the text deliberately withholds. It is therefore correctly deferred from the implementation programme while remaining part of the recorded rationale.",
+    "confidence": "HIGH",
+    "risk": "Low. Over-reading it as a ban on the string 'bsv-20' would falsely condemn BSV-21 (BRC-161), whose identifier the text never mentions.",
+    "recommended_verification": [
+      "No executable verification; ensure BendBSV documentation does not market any token protocol as an 'ERC-20/BRC-20 equivalent'."
+    ],
+    "related_brcs": [
+      161
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R008",
+    "requirement": "There is not a desire to confer greater legitimacy to one tokenization proposal or another (by association with ERC-20/BRC-20).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Abstract",
+      "lines": [
+        7,
+        7
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "not a desire to confer greater legitimacy",
+        "lines": [
+          7,
+          7
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Statement of intent closing the abstract's clarification; paired with R007 in the same sentence.",
+        "limitations": "The holder of the 'desire' (author, BRC editors, community) is unspecified, and intent is not observable in program behaviour; no compliance predicate is definable from the text."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Read as the author's/process's stated intent not to use ERC-20 association as a legitimacy signal; BendBSV cannot attest to anyone's desires."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable: desires are unobservable in BendBSV executions, and the text names no actor or observable act that a hypothetical counterexample could target.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "A reported absence of desire is neither a format, bound, nor algorithm, and cannot be implemented or refuted by code. It is recorded because it is material to the document's intent (equal treatment of proposals, supporting R006), but it warrants no Bend law, fixture, or surface.",
+    "confidence": "MEDIUM",
+    "risk": "Low. Ambiguity about whose desire is reported does not affect BendBSV, since no behaviour depends on resolving it.",
+    "recommended_verification": [
+      "No verification recommended; treat as intent context for R006 in BRC process reading."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R009",
+    "requirement": "Tokenization (on Bitcoin SV) will necessarily require a different approach from ERC-20's account-based approach and should not be conflated with it; instead of trying to emulate ERC-20, proposals should be evaluated on their own merits.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Arguments and Summary",
+      "lines": [
+        15,
+        21
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "Tokenization will necessarily require a different approach",
+        "lines": [
+          15,
+          15
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Necessity claim closing Arguments bullet 1 (line 15), with the anti-emulation restatement in the summary (line 21: 'Instead of trying to emulate the ERC-20 standard').",
+        "limitations": "The 'different approach' is never specified (no model, format, or criteria), and the conflation norm ('should not be conflated') governs discourse, not program inputs; the necessity half is definitional, recorded under SHOULD for the operative non-conflation guidance."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "'Necessarily' is the author's modal claim, not a proved impossibility; no impossibility proof obligation is stated or undertaken here."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable within BendBSV: refuting 'necessarily different' would require a defined equivalence/emulation predicate (absent, cf. R003) and a candidate design, neither of which this document supplies.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Decomposed: a definitional necessity claim plus lowercase-should guidance against conflation/emulation. Neither half embeds a deterministic clause---no approach, interface, or anti-emulation test is defined---so there is nothing separable to implement despite the deferral. Concrete token approaches are assessed under their own BRCs (e.g. BRC-161 BSV-21), per R011.",
+    "confidence": "HIGH",
+    "risk": "Low. Reading 'necessarily different' as a blanket design prohibition would contradict R011; the text's own remedy is merit evaluation (R006), not prohibition.",
+    "recommended_verification": [
+      "No Bend verification; assess any concrete token proposal under its own pinned BRC, not under BRC-20."
+    ],
+    "related_brcs": [
+      161
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R010",
+    "requirement": "Avoiding confusion is essential because, counterfactually, if there were a BRC-20 standard for Bitcoin SV it would likely be confused with Ethereum's ERC-20, potentially causing lack of clarity and harming growth/adoption of tokenization on both Bitcoin and Ethereum.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Arguments (bullet 2)",
+      "lines": [
+        17,
+        17
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "confused with the ERC-20 standard",
+        "lines": [
+          17,
+          17
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Counterfactual causal chain in Arguments bullet 2: hypothetical BRC-20 -> likely confusion -> reduced clarity -> harm to growth/adoption on both chains.",
+        "limitations": "The antecedent is stipulated false by R001, and 'likely', 'could', and 'essential' are unquantified; this is a hypothetical motivation, never a testable software property (cf. METHODOLOGY: hypotheticals are never violations)."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "The counterfactual is taken at face value as the author's risk rationale for issuing the clarification."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable: the claim is explicitly counterfactual ('If there were a BRC-20...') over human confusion and ecosystem adoption; no BendBSV execution can instantiate or refute it.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "This bullet supplies the harm rationale for R005. It contains modal predictions ('likely', 'could ultimately harm') with no measurable predicate, actor, or behaviour for BendBSV. No deterministic sub-clause (format/bound/algorithm) is embedded in it, so separate implementation assessment correctly yields nothing to implement.",
+    "confidence": "MEDIUM",
+    "risk": "Low for BendBSV. Ecosystem-level risk asserted by the author is real-world and unquantified here; it does not translate into a code risk.",
+    "recommended_verification": [
+      "No verification recommended; retain as rationale context for R001/R005."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R011",
+    "requirement": "The absence of a BRC-20 standard on Bitcoin SV does not mean that tokenization is not possible; tokenization remains possible via proposals on their own merits.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Arguments (bullet 3)",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "does not mean that tokenization is not possible",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Boundary clarification in Arguments bullet 3 limiting R001: non-existence of BRC-20 is not a prohibition on tokenization.",
+        "limitations": "Negative clarification only; it specifies no token protocol. Possibility is instantiated by other BRCs, assessed under their own numbers."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/bsv21.bend",
+        "symbol": "BRC-161 BSV-21 Fungible Tokens",
+        "lines": [
+          10,
+          12
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "BSV-21 exists in BendBSV under BRC-161/BRC-163/BRC-176 (its JSON protocol field is the string 'bsv-20', line 19), demonstrating that a token protocol can proceed without any BRC-20 claim and without contradicting R001.",
+        "limitations": "Existence of BSV-21 code is consistency evidence for R011 only; BSV-21's own requirements are assessed under BRC-161/163/176, and the 'bsv-20' string must not be misread as a BRC-20 implementation claim."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "BSV-21 (BRC-161 family) is legally distinct from BRC-20: a protocol identifier string inside BRC-161 JSON is not a claim to be BRC number 20."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable: the statement blocks a misreading rather than asserting program behaviour; BSV-21's presence in pkgs/ is consistent with it, not a counterexample to any BRC-20 clause.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "This is the load-bearing boundary for the deferral: BRC-20's non-existence must not be propagated as 'tokens are out of scope'. BendBSV may (and does) implement token protocols under their own BRC numbers; BRC-20 itself still contributes no executable clause. The deferral is justified precisely because R011 keeps the door open elsewhere.",
+    "confidence": "HIGH",
+    "risk": "Low if read as written. Medium process risk if catalogue readers over-generalize 'deferred' to all tokenization; the BRC-161/163/176 entries are the corrective.",
+    "recommended_verification": [
+      "Cross-check that no BendBSV surface labels any protocol 'BRC-20' (exact search performed this audit: zero hits); keep assessing tokens under their own BRC numbers."
+    ],
+    "related_brcs": [
+      161,
+      163,
+      176
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R012",
+    "requirement": "Evaluating tokenization proposals on their own technical merits and practical considerations (rather than emulating ERC-20) will ultimately lead to a more mature and professional tokenization ecosystem.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Summary",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "more mature and professional ecosystem",
+        "lines": [
+          21,
+          21
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Closing prediction of the summary paragraph, following the restatement of R001/R004/R006.",
+        "limitations": "'Ultimately lead to' is an unbounded-horizon forecast with undefined outcome metrics ('mature', 'professional'); not falsifiable by any finite BendBSV test."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Read as the author's expectation about ecosystem evolution under merit-based evaluation."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Not applicable: an unbounded future-tense ecosystem forecast has no finite distinguishing execution; no BendBSV path produces or measures ecosystem maturity.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The prediction motivates R006 but asserts no present-tense, measurable obligation. It embeds no deterministic clause and cannot be turned into a law or fixture without inventing metrics the author did not supply, so deferral from the implementation programme is justified.",
+    "confidence": "HIGH",
+    "risk": "Negligible for BendBSV; rhetorical over-claiming risk only if the forecast were cited as evidence for a design decision.",
+    "recommended_verification": [
+      "No verification recommended; do not cite this prediction as conformance evidence for any protocol."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 20,
+    "requirement_id": "BRC-0020-R013",
+    "requirement": "As with any other BRC, tokenization proposals will be assigned sequential numbering (process statement closing the document).",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0020.md",
+      "sha256": "541796eea79befcb67634f9e9e6c39e592818a3b8462aa51a53d70f74bdec000",
+      "section": "Closing line after Summary",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "ReferenceRepos/BRCs/tokens/0020.md",
+        "symbol": "assigned sequential numbering",
+        "lines": [
+          23,
+          23
+        ],
+        "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+        "execution_status": "source_inspection_only",
+        "scope": "Sole process-flavoured sentence in the document; it is the only sentence that even gestures at a deterministic-seeming rule, and it is scanned here as the candidate embedded clause.",
+        "limitations": "No assignor, starting value, gap rule, reservation rule, file-naming rule, or conflict procedure is specified in BRC-20; 'sequential' is undefined against gaps/withdrawals, so no algorithm can be extracted. Number assignment is an act of the BRC repository process, not of BendBSV code."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Numbering is assigned by BRC-repository maintainers when a proposal is accepted into the repository; BendBSV consumes assigned numbers via planning/brc-coverage.json and assigns none itself."
+    ],
+    "host_responsibilities": [
+      "BRC repository maintainers assign numbers to accepted proposals (external process; BendBSV does not assign BRC numbers).",
+      "BendBSV catalogue maintainers merely record the assigned number, path, and SHA-256 in planning/brc-coverage.json."
+    ],
+    "counterexample": {
+      "description": "Not applicable to BendBSV: no Bend, library, CLI, or wallet surface assigns BRC numbers, so there is no execution that could violate or satisfy a numbering rule. Upstream governance consistency (e.g. sequential vs lowest-available readings) is outside this repository's code.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "This is the document's only quasi-deterministic candidate clause and it fails every implementability test on inspection: no inputs, outputs, bounds, or procedure are defined, and the actor is the external BRC process. It therefore warrants no BendBSV implementation despite superficially resembling a rule. Flagged uncertainty: the working-tree ReferenceRepos/BRCs AGENTS.md instructs lowest-available numbering for new proposals, which may or may not be consistent with 'sequential numbering' here; that upstream governance question does not create a BendBSV obligation either way.",
+    "confidence": "MEDIUM",
+    "risk": "Low for BendBSV code. Governance risk is upstream: if numbering policy changes, only catalogue bookkeeping (not library behaviour) is affected.",
+    "recommended_verification": [
+      "No Bend verification; if upstream numbering policy is revised, update catalogue-process notes only.",
+      "Re-audit if a future pinned BRC-20 replacement defines a numbering algorithm with decidable steps."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  }
+]
