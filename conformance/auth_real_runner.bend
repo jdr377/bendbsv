@@ -238,18 +238,36 @@ def run_handshake_pair.res(r: Result<&2, &2, AuthReal.AuthRealError, AuthReal.In
     case Fail{e}:
       err_str(e)
 
-def op_handshake.after_ir.check(r: Result<&2, &2, AuthReal.AuthRealError, AuthReal.InitialResponseOut>, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_pub: +List<U32>, +a_nonce: +List<U32>, +b_nonce: +List<U32>, +resp: AuthReal.InitialResponseMsg, +sig: +List<U32>, +is_replay2: Bool) -> String:
+def op_handshake.second(r: Result<&2, &2, AuthReal.AuthRealError, AuthReal.InitialRequestOut>, +accepted: AuthReal.AuthState, +a_priv: +List<U32>) -> String:
+  match r:
+    case Fail{e}:
+      err_str(e)
+    case Done{AuthReal.InitialRequestOut{_, +response}}:
+      match response:
+        case AuthReal.InitialResponseMsg{_, peer, fresh_nonce, challenge, _, _, signature}:
+          +preimage = List.append(&2, U32, challenge, fresh_nonce)
+          +valid = AuthReal.verify_auth_signature(a_priv, peer, challenge, fresh_nonce, preimage, signature)
+          bool_str(valid) ++ ":" ++ run_handshake_pair.res(AuthReal.receive_initial_response(accepted, base_time(), a_priv, response))
+
+def op_handshake.after_ir.accepted(identical: Bool, fresh_nonce: Bool, +st_a2: AuthReal.AuthState, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_pub: +List<U32>, +a_nonce: +List<U32>, +b_nonce: +List<U32>, +resp: AuthReal.InitialResponseMsg, +sig: +List<U32>) -> String:
+  match identical fresh_nonce:
+    case True{} _:
+      run_handshake_pair.res(AuthReal.receive_initial_response(st_a2, base_time(), a_priv, resp))
+    case False{} True{}:
+      +req : AuthReal.InitialRequestMsg = AuthReal.InitialRequestMsg{AuthReal.default_version(), a_pub, a_nonce, AuthReal.empty_cert_policy()}
+      +second = AuthReal.receive_initial_request(AuthReal.empty_state(), base_time(), b_priv, flip_first_byte(b_nonce), req, AuthReal.empty_cert_policy(), Nil{})
+      op_handshake.second(second, st_a2, a_priv)
+    case False{} False{}:
+      +pre = List.append(&2, U32, a_nonce, b_nonce)
+      +self_ok = AuthReal.verify_auth_signature_for_self(b_priv, a_pub, a_nonce, b_nonce, pre, sig)
+      "OK:" ++ byte_str(sig) ++ ":" ++ bool_str(self_ok)
+
+def op_handshake.after_ir.check(r: Result<&2, &2, AuthReal.AuthRealError, AuthReal.InitialResponseOut>, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_pub: +List<U32>, +a_nonce: +List<U32>, +b_nonce: +List<U32>, +resp: AuthReal.InitialResponseMsg, +sig: +List<U32>, +mode: U32) -> String:
   match r:
     case Fail{e}:
       err_str(e)
     case Done{AuthReal.InitialResponseOut{st_a2, _, _}}:
-      match is_replay2:
-        case True{}:
-          run_handshake_pair.res(AuthReal.receive_initial_response(st_a2, base_time(), a_priv, resp))
-        case False{}:
-          +pre = List.append(&2, U32, a_nonce, b_nonce)
-          +self_ok = AuthReal.verify_auth_signature_for_self(b_priv, a_pub, a_nonce, b_nonce, pre, sig)
-          "OK:" ++ byte_str(sig) ++ ":" ++ bool_str(self_ok)
+      op_handshake.after_ir.accepted(U32.is_eq(mode, 2), U32.is_eq(mode, 4), st_a2, a_priv, b_priv, a_pub, a_nonce, b_nonce, resp, sig)
 
 def op_handshake.after_ir.bad_echo(is_bad_echo: Bool, +st_a: AuthReal.AuthState, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_pub: +List<U32>, +a_nonce: +List<U32>, +b_nonce: +List<U32>, +resp: AuthReal.InitialResponseMsg, +mode: U32) -> String:
   match is_bad_echo resp:
@@ -257,7 +275,7 @@ def op_handshake.after_ir.bad_echo(is_bad_echo: Bool, +st_a: AuthReal.AuthState,
       +tampered : AuthReal.InitialResponseMsg = AuthReal.InitialResponseMsg{v, pk, in_n, flip_first_byte(yn), cs, rcs, sig}
       run_handshake_pair.res(AuthReal.receive_initial_response(st_a, base_time(), a_priv, tampered))
     case False{} AuthReal.InitialResponseMsg{v, pk, in_n, yn, cs, rcs, +sig}:
-      op_handshake.after_ir.check(AuthReal.receive_initial_response(st_a, base_time(), a_priv, resp), a_priv, b_priv, a_pub, a_nonce, b_nonce, resp, sig, U32.is_eq(mode, 2))
+      op_handshake.after_ir.check(AuthReal.receive_initial_response(st_a, base_time(), a_priv, resp), a_priv, b_priv, a_pub, a_nonce, b_nonce, resp, sig, mode)
 
 def op_handshake.after_ir(+st_a: AuthReal.AuthState, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_pub: +List<U32>, +a_nonce: +List<U32>, +b_nonce: +List<U32>, +resp: AuthReal.InitialResponseMsg, +mode: U32) -> String:
   op_handshake.after_ir.bad_echo(U32.is_eq(mode, 3), st_a, a_priv, b_priv, a_pub, a_nonce, b_nonce, resp, mode)

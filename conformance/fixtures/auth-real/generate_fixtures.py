@@ -331,6 +331,12 @@ def lanes():
         "BRC-103 §7.1 atomic initialResponse replay state",
         "Replaying accepted initialResponse into returned AuthState fails with ReplayedNonce")
 
+    add("auth-reject-reused-challenge-fresh-response", "handshake",
+        [A_PRIV, B_PRIV, C_PRIV, A_PUB, B_PUB, NONCE_A, NONCE_B, b"\x01", b"\x04"],
+        "1:ReplayedNonce",
+        "BRC-103 §§6.1–6.2, 7.1, one successful response per challenge",
+        "A second response carries a valid signature from the pinned key and a new responder nonce but echoes the previously consumed initiator challenge")
+
     add("auth-reject-bad-echo-initial-response", "handshake",
         [A_PRIV, B_PRIV, C_PRIV, A_PUB, B_PUB, NONCE_A, NONCE_B, b"\x00", b"\x03"],
         "SessionNotFound",

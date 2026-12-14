@@ -129,6 +129,7 @@ type FixtureOperation is Data:
   Binary{}
   BinaryPreimage{}
   BinaryReveal{}
+  DirectAcquisition{}
   FieldFrame{}
   Roundtrip{}
   Sign{}
@@ -143,13 +144,14 @@ def op_if(cond: Bool, hit: FixtureOperation, rest: FixtureOperation) -> FixtureO
 
 def operation.wire(+cap: String) -> FixtureOperation:
   op_if(String.eq(cap, "cert-sdk-trust-seal"), Trust{},
+  op_if(String.eq(cap, "direct-acquisition"), DirectAcquisition{},
   op_if(String.eq(cap, "binary"), Binary{},
   op_if(String.eq(cap, "binary-preimage"), BinaryPreimage{},
   op_if(String.eq(cap, "binary-reveal"), BinaryReveal{},
   op_if(String.eq(cap, "field-frame"), FieldFrame{},
   op_if(String.eq(cap, "keyring-roundtrip"), Roundtrip{},
   op_if(String.eq(cap, "sign"), Sign{},
-  Unknown{})))))))
+  Unknown{}))))))))
 
 def operation.reveal_b(+cap: String) -> FixtureOperation:
   op_if(String.eq(cap, "cert-sdk-reveal-missing"), Reveal{},
@@ -269,6 +271,20 @@ def sign_fixture(cert: Cert.Certificate, priv: +List<U32>) -> Result<&2, &2, Cer
     case Cert.Certificate{type_id, serial, subject, certifier, txid, vout, fields, signature}:
       Cert.sign_certificate(type_id, serial, subject, certifier, txid, vout, fields, priv)
 
+def direct_entries(parts: +List<+List<U32>>) -> +List<Cert.KeyringEntry>:
+  match parts:
+    case name <> wrapped <> tail:
+      Cert.KeyringEntry{name, wrapped} <> direct_entries(tail)
+    case _:
+      Nil{}
+
+def direct_result(result: Result<&2, &2, Cert.RevealError, Unit>) -> String:
+  match result:
+    case Done{_}:
+      "Accepted"
+    case Fail{e}:
+      reveal_err(e)
+
 def core.operation(op: FixtureOperation, +id: String, +cert: Cert.Certificate, type_id: +List<U32>, serial: +List<U32>, certifier: +List<U32>, extra: +List<+List<U32>>, expected: String) -> (String & Bool):
   match op extra:
     case Verify{} Nil{}:
@@ -301,6 +317,9 @@ def decoded(parsed: Maybe<+List<+List<U32>>>, op: FixtureOperation, +id: String,
       expect(id, parsed_preimage(Cert.parse_certificate_binary(wire)), expected)
     case Some{wire <> name <> priv <> peer <> wrapped <> Nil{}} BinaryReveal{}:
       expect(id, reveal_binary(Cert.parse_certificate_binary(wire), name, priv, peer, wrapped), expected)
+    case Some{wire <> priv <> peer <> entries} DirectAcquisition{}:
+      +result = Result.bind(&2, &2, Cert.RevealError, Cert.Certificate, Unit, Cert.parse_certificate_binary(wire), cert => Cert.validate_direct_acquisition(cert, direct_entries(entries), peer, priv))
+      expect(id, direct_result(result), expected)
     case Some{name <> value <> Nil{}} FieldFrame{}:
       expect(id, byte_str(Cert.field_frame(name, value)), expected)
     case Some{name <> Nil{}} MasterFieldInvoice{}:

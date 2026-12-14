@@ -16935,3 +16935,31 @@ law bsv_av1e_hist_brc46_relinquish_empty_fails:
   for +basket: +List<U32>
   for +op: Prevout.Outpoint
   {Actions100.relinquish_output(Actions100.WalletState{drafts, rel, Nil{}, ns}, basket, op) == Fail{Actions100.InvalidTransition{}} : Result<&2, &2, Actions100.ActionError, Actions100.WalletState>}
+
+law bsv_plan_auth_real_initial_response_consumed_challenge:
+  # BRC-103 §§6.1–6.2 and 7.1: only an outstanding initiator challenge can
+  # accept a response. Any session with an assigned peer nonce rejects it.
+  for +state: AuthReal.AuthState
+  for +time: AuthReal.TimePolicy
+  for +local_priv: +List<U32>
+  for +challenge: +List<U32>
+  for +old_nonce: +List<U32>
+  for +key: Maybe<&2, +List<U32>>
+  for authenticated: Bool
+  for required: Bool
+  for validated: Bool
+  for +policy: AuthReal.CertificatePolicy
+  for last_used: U64.U64
+  for +used: +List<+List<U32>>
+  for +peer_pub: +List<U32>
+  for +fresh_nonce: +List<U32>
+  for +sig: +List<U32>
+  for +certs: +List<CertificatesReal.CertificateWithKeyring>
+  {AuthReal.receive_initial_response.sess(Some{AuthReal.AuthSession{challenge, Some{old_nonce}, key, authenticated, required, validated, policy, last_used, used}}, state, time, local_priv, peer_pub, fresh_nonce, sig, certs) == Fail{AuthReal.ReplayedNonce{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.InitialResponseOut>}
+
+law bsv_plan_certificates_real_master_keyring_empty_incomplete:
+  # BRC-52 Master Certificates: a certificate with a field requires a master
+  # keyring entry. The direct-acquisition path uses this completeness check.
+  for +field: CertificatesReal.CertField
+  for +rest: +List<CertificatesReal.CertField>
+  {CertificatesReal.complete_keyring(Nil{}, Con{field, rest}) == False{} : Bool}

@@ -181,6 +181,19 @@ def lanes():
     core = PREIMAGE_HEX + SIGNATURE_DER
     add("cert-binary-signed", "binary", "value", "SigValid:" + core,
         "exact pinned Certificate.toBinary bytes preserved", [core])
+    direct = [core, SUBJECT_PRIV_HEX, CERTIFIER_HEX]
+    alpha = [ALPHA_NAME_HEX, ALPHA_MASTER_HEX]
+    beta = [BETA_NAME_HEX, BETA_MASTER_HEX]
+    add("cert-direct-complete-master", "direct-acquisition", "value", "Accepted",
+        "subject owns the signed core and both independently generated master entries open their fields", direct + alpha + beta)
+    add("cert-direct-missing-master-entry", "direct-acquisition", "value", "InvalidField",
+        "a valid signature and usable alpha entry do not compensate for the absent beta entry", direct + alpha)
+    add("cert-direct-substituted-master-entry", "direct-acquisition", "value", "DecryptionFailed",
+        "move alpha's real wrapped key into the signed beta field's entry", direct + alpha + [BETA_NAME_HEX, ALPHA_MASTER_HEX])
+    add("cert-direct-wrong-subject", "direct-acquisition", "value", "DecryptionFailed",
+        "a third wallet cannot claim ownership of the original subject's valid certificate", [core, VERIFIER_PRIV_HEX, CERTIFIER_HEX] + alpha + beta)
+    add("cert-direct-wrong-keyring-revealer", "direct-acquisition", "value", "DecryptionFailed",
+        "the subject and issuer signature remain valid, with a substituted curve-valid revealer", [core, SUBJECT_PRIV_HEX, SUBJECT_HEX] + alpha + beta)
     add("cert-binary-truncated", "binary", "value", "InvalidCertificate",
         "fixed-width header is truncated", [core[:320]], expectation="BRC-52 Certificate Binary Format")
     duplicate = bytes.fromhex(core).replace(b"\x04beta", b"\x05alpha", 1).hex()

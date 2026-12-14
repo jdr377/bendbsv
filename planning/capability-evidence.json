@@ -14963,7 +14963,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "wire",
               "scope": "wire",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "fixture",
@@ -14971,7 +14971,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "fixture",
@@ -14979,7 +14979,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "fixture",
@@ -14987,7 +14987,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "law",
@@ -15003,7 +15003,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "wire",
               "scope": "wire",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "fixture",
@@ -15011,7 +15011,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "law",
@@ -15028,6 +15028,69 @@
               "statement_sha256": "9c33a046f356f0e9ac0aa4e36fbf35e2a312cd7f3d7fc6d86039a31787bd6f30",
               "statement_bytes": 930,
               "proof_ref": "PROOF.bend:Laws.bsv_plan_proof_certificate_prefix_signed_field_span"
+            }
+          ]
+        },
+        {
+          "id": "cl-52-direct-acquisition",
+          "clause": "Direct validation derives the local subject key, verifies the signed core, and requires a complete, decryptable master keyring.",
+          "kind": "validation",
+          "required_scope": [
+            "validation"
+          ],
+          "status": "delivered-bounded",
+          "assumptions": [
+            "The caller authenticates the keyring revealer and persists only after validation. Certifier authorization and outpoint revocation are separate policy decisions."
+          ],
+          "evidence": [
+            {
+              "type": "law",
+              "id": "bsv_plan_certificates_real_master_keyring_empty_incomplete",
+              "kind": "validation",
+              "scope": "validation",
+              "statement_bytes": 387,
+              "statement_sha256": "dcea0b66a732d0ae6bccc02dc1e3ad56f8736a4523db2275326b506b360b9d1c",
+              "proof_ref": "PROOF.bend:Laws.bsv_plan_certificates_real_master_keyring_empty_incomplete"
+            },
+            {
+              "type": "fixture",
+              "id": "cert-direct-complete-master",
+              "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
+            },
+            {
+              "type": "fixture",
+              "id": "cert-direct-missing-master-entry",
+              "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
+            },
+            {
+              "type": "fixture",
+              "id": "cert-direct-substituted-master-entry",
+              "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
+            },
+            {
+              "type": "fixture",
+              "id": "cert-direct-wrong-subject",
+              "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
+            },
+            {
+              "type": "fixture",
+              "id": "cert-direct-wrong-keyring-revealer",
+              "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             }
           ]
         }
@@ -15058,7 +15121,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "fixture",
@@ -15066,7 +15129,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "fixture",
@@ -15074,7 +15137,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "fixture",
@@ -15082,7 +15145,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "law",
@@ -15098,7 +15161,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "vector",
               "scope": "vector",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "fixture",
@@ -15106,7 +15169,7 @@
               "file": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "9c00ed0c055f2d277bcb8879e970e8e5954d9133937bcecb93ffd08c89de877b"
+              "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
             },
             {
               "type": "law",
@@ -15453,7 +15516,7 @@
               "type": "fixture",
               "id": "auth-handshake-accepted",
               "file": "conformance/fixtures/auth-real/fixtures.jsonl",
-              "file_sha256": "4afa67698f9a68a43c64cdd838f51271389a11bb176591283814bfe0b54ba372",
+              "file_sha256": "68d04eab2fd77af6e004d4782d62c545b83ccf131c5caf68f82b3f6c3b7512d7",
               "kind": "vector",
               "scope": "vector"
             },
@@ -15461,7 +15524,7 @@
               "type": "fixture",
               "id": "auth-reject-wrong-identity-initial-response",
               "file": "conformance/fixtures/auth-real/fixtures.jsonl",
-              "file_sha256": "4afa67698f9a68a43c64cdd838f51271389a11bb176591283814bfe0b54ba372",
+              "file_sha256": "68d04eab2fd77af6e004d4782d62c545b83ccf131c5caf68f82b3f6c3b7512d7",
               "kind": "vector",
               "scope": "vector"
             },
@@ -15514,6 +15577,37 @@
               "statement_sha256": "7c64bca78d7439fd8274bd0a04e7af028a8af623d5f61b6fc149bb46b399fa4e"
             }
           ]
+        },
+        {
+          "id": "cl-103-initial-challenge-consumption",
+          "clause": "The initiator challenge is consumed after the first successful response. A selected session with an assigned peer nonce rejects subsequent initial responses even when they use a fresh peer nonce.",
+          "kind": "validation",
+          "required_scope": [
+            "validation"
+          ],
+          "status": "delivered-bounded",
+          "assumptions": [
+            "The host uses the accepted successor AuthState and serializes transitions for the same session."
+          ],
+          "evidence": [
+            {
+              "type": "law",
+              "id": "bsv_plan_auth_real_initial_response_consumed_challenge",
+              "kind": "validation",
+              "scope": "validation",
+              "statement_bytes": 1041,
+              "statement_sha256": "54f3b284bfde6b736888247fb51d7d16ca83489bd0d6caa263de7110539f3731",
+              "proof_ref": "PROOF.bend:Laws.bsv_plan_auth_real_initial_response_consumed_challenge"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-reject-reused-challenge-fresh-response",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "68d04eab2fd77af6e004d4782d62c545b83ccf131c5caf68f82b3f6c3b7512d7"
+            }
+          ]
         }
       ]
     },
@@ -15540,7 +15634,7 @@
               "type": "fixture",
               "id": "auth-http-req-preimage-post-query-body",
               "file": "conformance/fixtures/auth-real/fixtures.jsonl",
-              "file_sha256": "4afa67698f9a68a43c64cdd838f51271389a11bb176591283814bfe0b54ba372",
+              "file_sha256": "68d04eab2fd77af6e004d4782d62c545b83ccf131c5caf68f82b3f6c3b7512d7",
               "kind": "vector",
               "scope": "vector"
             },
@@ -15548,7 +15642,7 @@
               "type": "fixture",
               "id": "auth-http-req-parse-roundtrip",
               "file": "conformance/fixtures/auth-real/fixtures.jsonl",
-              "file_sha256": "4afa67698f9a68a43c64cdd838f51271389a11bb176591283814bfe0b54ba372",
+              "file_sha256": "68d04eab2fd77af6e004d4782d62c545b83ccf131c5caf68f82b3f6c3b7512d7",
               "kind": "vector",
               "scope": "vector"
             },

@@ -11975,3 +11975,9 @@ def Laws.bsv_av1e_hist_brc164_id_tag_ci_vs_ordinary_exact():
 
 def Laws.bsv_av1e_hist_brc46_relinquish_empty_fails(drafts, rel, ns, basket, op):
   {==}
+
+def Laws.bsv_plan_auth_real_initial_response_consumed_challenge(state, time, local_priv, challenge, old_nonce, key, authenticated, required, validated, policy, last_used, used, peer_pub, fresh_nonce, sig, certs):
+  {==}
+
+def Laws.bsv_plan_certificates_real_master_keyring_empty_incomplete(field, rest):
+  {==}

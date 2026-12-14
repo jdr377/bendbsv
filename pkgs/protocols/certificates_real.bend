@@ -855,9 +855,9 @@ def encrypt_certificate_fields.loop(input: +List<PlainField>, +priv: +List<U32>,
   match input:
     case Nil{}:
       Done{MasterFields{List.reverse(&2, CertField, fields), List.reverse(&2, KeyringEntry, entries)}}
-    case PlainField{+name, plaintext, +key, field_iv, keyring_iv} <> tail:
+    case PlainField{+name, +plaintext, +key, field_iv, keyring_iv} <> tail:
       do Result<&2, &2, RevealError, MasterFields>:
-        _ : Unit <- require_field(valid_field_name(name) && unique_name(names, name) && exactly_bytes(32n, key))
+        _ : Unit <- require_field(valid_field_name(name) && unique_name(names, name) && exactly_bytes(32n, key) && Common.utf8_validate(plaintext))
         encrypted : +List<U32> <- encrypt_wrapped(plaintext, key, field_iv)
         wrapped : +List<U32> <- wrap_field_key(False{}, Nil{}, name, priv, peer, key, keyring_iv)
         more : MasterFields <- encrypt_certificate_fields.loop(tail, priv, peer, Set.add(names, utf8_to_string(name)), CertField{name, encrypted} <> fields, KeyringEntry{name, wrapped} <> entries)
@@ -893,6 +893,33 @@ def keyring_names(entries: +List<KeyringEntry>, +fields: +List<CertField>, +name
     case KeyringEntry{+name, wire} <> rest:
       valid_field_name(name) && unique_name(names, name) && has_field(find_field(fields, name)) && keyring_names(rest, fields, Set.add(names, utf8_to_string(name)))
 
+def complete_keyring(+entries: +List<KeyringEntry>, +fields: +List<CertField>) -> Bool:
+  keyring_names(entries, fields, Set.new()) && Nat.is_eq(List.length(&2, KeyringEntry, entries), List.length(&2, CertField, fields))
+
+def validate_master_fields(fields: +List<CertField>, +entries: +List<KeyringEntry>, +keyring_revealer: +List<U32>, +subject_priv: +List<U32>) -> Result<&2, &2, RevealError, Unit>:
+  match fields:
+    case Nil{}:
+      Done{Unit{}}
+    case CertField{+name, encrypted} <> rest:
+      do Result<&2, &2, RevealError, Unit>:
+        wrapped : +List<U32> <- find_keyring_entry(entries, name)
+        plaintext : +List<U32> <- decrypt_revealed_field(Nil{}, name, encrypted, wrapped, keyring_revealer, subject_priv, False{})
+        _ : Unit <- require_field(Common.utf8_validate(plaintext))
+        result : Unit <- validate_master_fields(rest, entries, keyring_revealer, subject_priv)
+        return result
+
+# BRC-52 Direct Acquisition. The host authenticates the keyring revealer and
+# persists only after this result succeeds. Certificate trust is separate.
+def validate_direct_acquisition(+cert: Certificate, +master: +List<KeyringEntry>, +keyring_revealer: +List<U32>, +subject_priv: +List<U32>) -> Result<&2, &2, RevealError, Unit>:
+  match cert:
+    case Certificate{_, _, subject, _, _, _, +fields, _}:
+      do Result<&2, &2, RevealError, Unit>:
+        _ : Unit <- require_counterparty(matches_identity(Brc43Contract.pub_from_scalars(Scalar.secret_from_bytes(subject_priv)), subject))
+        _ : Unit <- require_signature(cert)
+        _ : Unit <- require_field(valid_sec(keyring_revealer) && complete_keyring(master, fields))
+        result : Unit <- validate_master_fields(fields, master, keyring_revealer, subject_priv)
+        return result
+
 def create_keyring_for_verifier.loop(requests: +List<RevealRequest>, +cert: Certificate, +master: +List<KeyringEntry>, +subject_priv: +List<U32>, +verifier_sec: +List<U32>, +names: Set(), entries: +List<KeyringEntry>) -> Result<&2, &2, RevealError, +List<KeyringEntry>>:
   match requests:
     case Nil{}:
@@ -905,7 +932,8 @@ def create_keyring_for_verifier.loop(requests: +List<RevealRequest>, +cert: Cert
             encrypted : +List<U32> <- find_field(fields, name)
             wrapped : +List<U32> <- find_keyring_entry(master, name)
             +key : +List<U32> <- decrypt_revealed_field.keyring(serial, name, wrapped, certifier, subject_priv, False{})
-            _ : +List<U32> <- decrypt_revealed_field.field(encrypted, Done{key})
+            plaintext : +List<U32> <- decrypt_revealed_field.field(encrypted, Done{key})
+            _ : Unit <- require_field(Common.utf8_validate(plaintext))
             keyring : +List<U32> <- wrap_field_key(True{}, serial, name, subject_priv, verifier_sec, key, iv)
             more : +List<KeyringEntry> <- create_keyring_for_verifier.loop(rest, cert, master, subject_priv, verifier_sec, Set.add(names, utf8_to_string(name)), KeyringEntry{name, keyring} <> entries)
             return more
@@ -915,7 +943,7 @@ def create_keyring_for_verifier(+cert: Certificate, +master: +List<KeyringEntry>
     case Certificate{type_id, serial, subject, certifier, txid, vout, +fields, signature}:
       do Result<&2, &2, RevealError, +List<KeyringEntry>>:
         _ : Unit <- require_signature(cert)
-        _ : Unit <- require_field(keyring_names(master, fields, Set.new()) && Nat.is_eq(List.length(&2, KeyringEntry, master), List.length(&2, CertField, fields)))
+        _ : Unit <- require_field(complete_keyring(master, fields))
         _ : Unit <- require_field(valid_sec(verifier_sec) && matches_identity(Brc43Contract.pub_from_scalars(Scalar.secret_from_bytes(subject_priv)), subject))
         keyring : +List<KeyringEntry> <- create_keyring_for_verifier.loop(requests, cert, master, subject_priv, verifier_sec, Set.new(), Nil{})
         return keyring

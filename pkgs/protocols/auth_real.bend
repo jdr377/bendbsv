@@ -867,7 +867,7 @@ def receive_initial_request.signed(sig_res: Result<&2, &2, AuthRealError, +List<
     case Done{sig} TimePolicy{now, _, _}:
       +req_certs = policy_requires_certs(server_policy)
       # Unsigned initialRequest leaves is_authenticated = False{} until peer sends a signed follow-up.
-      +sess : AuthSession = AuthSession{server_nonce, Some{peer_nonce}, Some{peer_pub}, False{}, req_certs, Bool.not(req_certs), server_policy, now, Nil{}}
+      +sess : AuthSession = AuthSession{server_nonce, Some{peer_nonce}, Some{peer_pub}, False{}, req_certs, Bool.not(req_certs), server_policy, now, Con{peer_nonce, Nil{}}}
       +st1 : AuthState = record_initial_nonce(add_session(state, sess), peer_pub, peer_nonce)
       +resp : InitialResponseMsg = InitialResponseMsg{default_version(), local_pub, server_nonce, peer_nonce, certs_to_send, server_policy, sig}
       Done{InitialRequestOut{st1, resp}}
@@ -969,7 +969,10 @@ def receive_initial_response.sess(found: Maybe<&2, AuthSession>, state: AuthStat
       Fail{SessionNotFound{}}
     case Some{+sess}:
       match sess:
-        case AuthSession{_, _, _, _, _, _, _, lu, _}:
+        # Only the initiator's pending challenge has no assigned peer nonce.
+        case AuthSession{_, Some{_}, _, _, _, _, _, _, _}:
+          Fail{ReplayedNonce{}}
+        case AuthSession{_, None{}, _, _, _, _, _, lu, _}:
           receive_initial_response.time(check_time_policy(lu, time), state, sess, time, local_priv, peer_pub, peer_nonce, sig, certs)
 
 def receive_initial_response.fields(v_ok: Bool, k_ok: Bool, n_ok: Bool, +state: AuthState, +time: TimePolicy, +local_priv: +List<U32>, +peer_pub: +List<U32>, +peer_nonce: +List<U32>, +your_nonce: +List<U32>, +sig: +List<U32>, certs: +List<Cert.CertificateWithKeyring>) -> Result<&2, &2, AuthRealError, InitialResponseOut>:
