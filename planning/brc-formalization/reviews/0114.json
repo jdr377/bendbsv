@@ -1,0 +1,933 @@
+[
+ {
+  "brc": 114,
+  "requirement_id": "BRC-0114-R001",
+  "requirement": "Reserved query-control namespace: only the exact label forms 'action time from <unixMillis>' and 'action time to <unixMillis>' are reserved query controls; other labels (including those beginning 'time ' or 'action time ') remain valid ordinary labels unless they exactly match a reserved form.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0114.md",
+   "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+   "section": "Reserved Query Label Namespace",
+   "lines": [
+    21,
+    28
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def parse_action_labels.one",
+    "lines": [
+     1070,
+     1079
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Production partition in queries100: a label is a time control only when it starts with the exact byte prefixes prefix_action_time_from/prefix_action_time_to (lowercase, single trailing space built into the prefix at lines 456-460); every other label is appended verbatim to the ordinary list.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/labels.bend",
+    "symbol": "def classify_label(",
+    "lines": [
+     529,
+     544
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Classifier lane (imported only by LAWS/PROOF and the labels contract runner, not by the production engine): same exact-prefix dispatch, then response-time, reference and id-tag classes.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The production queries100 partition recognizes exactly the two reserved forms and leaves all other labels ordinary, matching the reservation. The separate labels.bend classifier agrees on prefix recognition but is not reachable from the engine (see R003/R009 notes), so the verdict rests on queries100.",
+  "confidence": "HIGH",
+  "risk": "Low: misclassification of an ordinary label as a control would silently change filtering; prefix bytes are exact in both lanes.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   65,
+   100,
+   111,
+   153
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.104"
+  ]
+ },
+ {
+  "brc": 114,
+  "requirement_id": "BRC-0114-R002",
+  "requirement": "Timestamp filter labels: '<unixMillis>' is an unsigned decimal integer (Unix ms); prefixes must be lowercase with a single space; at most one 'from' and one 'to' per request; invalid timestamp values, duplicates, and 'from >= to' must return an error.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0114.md",
+   "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+   "section": "Validation Rules",
+   "lines": [
+    97,
+    105
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def parse_u64_dec(",
+    "lines": [
+     490,
+     512
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "parse_u64_dec accepts non-empty ASCII digit strings and rejects non-digits and values above 2^64-1 (fail via u64_mul10_add overflow to None).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def parse_action_labels.from_set",
+    "lines": [
+     1058,
+     1068
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Duplicate from/to and invalid payload (None parse) both produce ActionQueryBad; finish at lines 1092-1100 rejects from >= to via u64_ge.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/interface100/fixtures.jsonl",
+    "symbol": "engine-brc114-from-ge-to-reject",
+    "lines": [
+     380,
+     382
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Engine fixtures pin from>=to rejection, duplicate-from rejection and near-miss ordinary handling (present, not executed this audit).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/labels/contract_fixtures.jsonl",
+    "symbol": "time-from-ok",
+    "lines": [
+     1,
+     4
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Labels contract fixtures time-from-ok/time-to-ok/from-ge-to-reject against the classifier lane (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must supply bounds as canonical decimal u64 millisecond values; values >= 2^64 are rejected as query errors by design in Bend."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case read from code: 'action time from 18446744073709551616' (2^64) is a valid unsigned decimal integer under the spec text (no bound stated) but parse_u64_dec overflows to None and the query errors. Labelled hypothetical because the spec's intent for out-of-u64 millisecond values is ambiguous and no executed failure was produced.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "All stated validation rules are enforced on the production path except that the spec states no upper bound for the unsigned decimal value while Bend bounds it to u64 (and the unreachable labels.bend classifier additionally caps at 20 digits including leading zeros, lines 262-283). Realistic Unix-ms values are far below 2^64, so this is a boundary divergence, not a reachable realistic failure; hence PARTIAL rather than SATISFIED.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-low: an interoperable peer accepting >u64 bounds would get an error here; no realistic timestamp is affected.",
+  "recommended_verification": [
+   "Decide and record the intended bound (spec amendment or documented u64 local policy) and add a >2^64 boundary fixture clarifying the chosen behaviour.",
+   "Re-run engine-brc114-from-ge-to-reject / duplicate-from-reject fixtures at HEAD."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.104"
+  ]
+ },
+ {
+  "brc": 114,
+  "requirement_id": "BRC-0114-R003",
+  "requirement": "Request/response role separation: the response form 'action time <unixMillis>' must NOT be interpreted as a filter control in requests, and any request label beginning 'action time ' that matches neither reserved control form must be treated as an ordinary label.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0114.md",
+   "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+   "section": "Request vs Response Label Forms; Validation Rules",
+   "lines": [
+    44,
+    51
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def parse_action_labels.one",
+    "lines": [
+     1070,
+     1079
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "In queries100 any label not starting with the exact from/to prefixes (including 'action time <digits>' and 'action time foo') falls through to the ordinary append with bytes unchanged.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/labels.bend",
+    "symbol": "def classify_response_time(",
+    "lines": [
+     505,
+     513
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Classifier lane: a non-from/to 'action time ' label whose remainder parses as millis becomes ResponseTime, otherwise Ordinary; its fold (lines 415-416) rebuilds the label from significant digits only.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/interface100/fixtures.jsonl",
+    "symbol": "engine-brc114-near-miss-ordinary",
+    "lines": [
+     382,
+     382
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Engine fixture: 'action time foo' matches only the row carrying that ordinary label (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case in the unreachable classifier lane only: request label 'action time 000123' would be rebuilt as 'action time 123' by labels.bend fold_label ResponseTime dispatch (significant_digits strips leading zeros). Production queries100 appends the label verbatim, so no reachable path was found; labelled hypothetical.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Production queries100 keeps near-miss and response-form labels as verbatim ordinary labels, satisfying lines 51 and 105. The unreachable labels.bend classifier strips leading zeros when rebuilding a ResponseTime label in its fold, which would corrupt such a label if that lane were wired in; it is imported only by LAWS/PROOF/runner, so the production verdict is SATISFIED with the classifier caveat recorded.",
+  "confidence": "MEDIUM",
+  "risk": "Low on production paths; medium if a future host wires labels.bend build_filter into a query path without fixing the rebuild.",
+  "recommended_verification": [
+   "If labels.bend is ever wired into production, preserve the original label bytes in the ResponseTime fold and add a leading-zero fixture."
+  ],
+  "related_brcs": [
+   65,
+   153
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.104"
+  ]
+ },
+ {
+  "brc": 114,
+  "requirement_id": "BRC-0114-R004",
+  "requirement": "Partition and filter order: when a time filter is present the wallet must partition args.labels into time controls and remaining ordinary labels, must not match time controls as ordinary labels, must filter by timestamp first, then apply BRC-100 ordinary label rules to the remainder.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0114.md",
+   "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+   "section": "Required Behavior",
+   "lines": [
+    53,
+    66
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def brc114_action_match(",
+    "lines": [
+     1154,
+     1160
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "brc114_action_match evaluates brc114_row_time_ok first and only then brc114_labels_ok over the ordinary remainder (conjunction in that order).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def query_actions_parsed(",
+    "lines": [
+     1180,
+     1187
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Time-filtered requests take the select_actions_brc114_go branch using the partitioned ordinary list; unfiltered requests keep the legacy select_actions path.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/interface100/fixtures.jsonl",
+    "symbol": "engine-brc114-time-range-before-pagination",
+    "lines": [
+     378,
+     378
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Fixture pins time-range selection plus pagination/total on the fully filtered set (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Partitioning, non-matching of controls as ordinary labels, and timestamp-first ordering are all present in the reachable queries100 path and pinned by the engine fixture expectation.",
+  "confidence": "HIGH",
+  "risk": "Low: ordering is observable only through ordinary-label semantics, which the partitioned branch preserves.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   65,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.104"
+  ]
+ },
+ {
+  "brc": 114,
+  "requirement_id": "BRC-0114-R005",
+  "requirement": "Bound semantics: 'action time from' is inclusive (timestamp >= from), 'action time to' is exclusive (timestamp < to); with no remaining ordinary labels a time-filtered request means all permitted actions within the range.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0114.md",
+   "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+   "section": "Required Behavior",
+   "lines": [
+    62,
+    63
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def brc114_lo_ok(",
+    "lines": [
+     1128,
+     1139
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "brc114_lo_ok uses u64_ge (inclusive) and brc114_hi_ok uses u64_lt (exclusive).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def brc114_labels_ok(",
+    "lines": [
+     1149,
+     1152
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Empty ordinary remainder matches True (all permitted actions in range), unlike the non-time path where an empty Some label list matches nothing.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_av1e_hist_brc114_inclusive_from_exclusive_to",
+    "lines": [
+     16906,
+     16908
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Closed law pins bound_ok(1000 in [1000,2000)) == True and bound_ok(2000) == False; single case only, name does not widen scope.",
+    "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/interface100/fixtures.jsonl",
+    "symbol": "engine-brc114-time-range-before-pagination",
+    "lines": [
+     378,
+     378
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Fixture rows at exactly 1000 (included), 2000, 3000 (excluded) and untimed (excluded) pin both bounds end-to-end (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host supplies each row's canonical creation millis; Bend compares them as u64."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Inclusive/exclusive semantics and the empty-ordinary remainder rule are implemented in queries100 and independently pinned by the retained engine fixture expectation (total 2 over rows at 1000/2000/3000/none).",
+  "confidence": "HIGH",
+  "risk": "Low: boundary inclusivity is the classic off-by-one risk and is fixture-pinned.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.104"
+  ]
+ },
+ {
+  "brc": 114,
+  "requirement_id": "BRC-0114-R006",
+  "requirement": "Permissions and response shape: timestamp filters must not bypass or weaken normal permission checks; the normal listActions response shape is returned with no new fields; totalActions, limit and offset are computed against the fully filtered result set.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0114.md",
+   "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+   "section": "Required Behavior",
+   "lines": [
+    67,
+    69
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def query_100_actions(",
+    "lines": [
+     1208,
+     1211
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "query_actions_gate checks perm_is_authorized before any selection (lines 1196-1201); totals are computed from the selected list before paginate_actions slices (answer_actions_after lines 1042-1045).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def filter_out_time_controls(",
+    "lines": [
+     5248,
+     5262
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "resource_permissions strips time-control labels from the 'admin label list' permission scope so controls never widen or narrow label permission, while the method-level policy decision still applies.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "async listActions",
+    "lines": [
+     2141,
+     2183
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet: approval is requested for ordinary labels only (line 2152), rows are selected through the Bend consumer op, disclosed non-query labels are re-approved (line 2180), and a version change mid-listing aborts.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host/policy layer must produce the WalletDecision and must not assert 'authorized' for a time-filtered query it has not approved; Bend never prompts itself."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Permission gating precedes selection in both the Bend engine and the JS wallet, time controls are excluded from label-permission scopes rather than treated as ordinary labels, and total/pagination are computed post-filter. The permission decision itself is a host/policy input to Bend, recorded as a host responsibility.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: the security property depends on hosts not asserting an authorized decision without checking; Bend enforces the gate once a decision exists.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   65,
+   100,
+   116
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.104"
+  ]
+ },
+ {
+  "brc": 114,
+  "requirement_id": "BRC-0114-R007",
+  "requirement": "Returned timestamp labels: when time-filter labels are used and includeLabels is true, each returned action includes exactly one 'action time <unixMillis>' label with the canonical filtering value; only then, deduplicated if already present, and never persisted as a normal label.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0114.md",
+   "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+   "section": "Returned Timestamp Labels",
+   "lines": [
+    77,
+    89
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def with_brc114_label(",
+    "lines": [
+     4525,
+     4530
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "with_brc114_label appends the synthetic label only when time_filtered and a creation ms is present, deduping the identical label via append_unique_label.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def selected_action_labels(",
+    "lines": [
+     4532,
+     4535
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "selected_action_labels returns None (no labels at all) when show/includeLabels is false, quantified by law bsv_av1e_hist_brc153_include_labels_false_hides_synthetic (LAWS.bend:16915).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "function projectAction",
+    "lines": [
+     238,
+     260
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet projectAction appends 'action time <createdAtMs>' only when timeFilterActive and includeLabels, skipping an identical existing label; stored labels are never mutated.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/native-c/wallet_history.c",
+    "symbol": "action_labels",
+    "lines": [
+     226,
+     250
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "Native projection filters a stored label identical to the synthetic timestamp then appends it once when time_filter and created != 0.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must not persist synthetic labels (all audited wallets project only); hosts supply the canonical creation ms used for both filtering and the label."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: an action stored with ordinary label 'action time 999' (valid ordinary label per line 105) returned in a time-filtered includeLabels query yields two 'action time ...' labels (stored 999 plus synthetic canonical value) on Bend/JS/native projections. Spec-ambiguous (line 88 only dedupes the identical label); labelled hypothetical, not VIOLATED.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Emission gating (time-filtered AND includeLabels), dedupe of the identical label, canonical-value use and non-persistence are implemented in the Bend engine, JS wallet and native wallet. Two qualifications keep this PARTIAL: (1) a stored ordinary label 'action time <other>' with different digits coexists with the synthetic label, so 'exactly one timestamp label' holds only for the synthetic one (spec lines 79 vs 88/105 are in tension here); (2) the C/JS consumer selection ops return only IDs/totals and never project labels, so that surface is PARTIAL by design.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: clients parsing 'the' timestamp label could pick the stored ordinary one; no security effect.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100,
+   153
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.104"
+  ]
+ },
+ {
+  "brc": 114,
+  "requirement_id": "BRC-0114-R008",
+  "requirement": "Timestamp source: use the canonical wallet-tracked per-action timestamp (creation, preferred over update); exclude actions with no timestamp whenever filtering is requested; update timestamps must not affect bucket membership or the response label.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0114.md",
+   "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+   "section": "Timestamp Source",
+   "lines": [
+    91,
+    95
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def action_created_ms(",
+    "lines": [
+     356,
+     361
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Meta rows expose an optional created ms; brc114_row_time_opt (lines 1141-1144) returns False for None, excluding untimed actions under any time filter.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_av1e_hist_brc114_missing_timestamp_excluded",
+    "lines": [
+     16895,
+     16904
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified law: for all id/labels/sats/t/status/bounds, a Meta row with None timestamp gives brc114_row_time_ok == False.",
+    "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "function storeAction",
+    "lines": [
+     172,
+     199
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS storeAction stamps createdAtMs at first store (Date.now() when absent, line 174) and preserves the prior value on merge (line 189), so later updates cannot move bucket membership.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/native-c/wallet_history.c",
+    "symbol": "old.created",
+    "lines": [
+     186,
+     186
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "Native merge rewrites the record with old.created preserved (line 186); new records stamp created_now().",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must supply the immutable canonical creation millis per action (null/None when none exists) and must use the legacy ActionHistory shape only when a real timestamp exists."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a host supplying an action's updated_at as the row timestamp would bucket and label by update time contrary to line 95; Bend cannot detect this from the row. No in-repo wallet path does this (both preserve first-stamped creation time), hence hypothetical.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Exclusion of untimed actions is proved for Meta-shaped rows and enforced in both wallets, which also preserve the first-stamped creation time across merges/updates. The residual gap is host-shaped: the Bend library cannot verify that a caller-supplied row ms is the creation (not update) time, and the legacy ActionHistory row shape always carries Some{t} (t=0 sentinel cannot express 'no timestamp'), so library-level satisfaction depends on host row discipline.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: wrong-source timestamps silently mis-bucket analytics queries; wallets in-repo are disciplined, library hosts may not be.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.104"
+  ]
+ },
+ {
+  "brc": 114,
+  "requirement_id": "BRC-0114-R009",
+  "requirement": "General label compliance: request/response prefixes are exact (lowercase, single space) and all labels must still comply with BRC-100 general label constraints and BRC-111 module label rules.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0114.md",
+   "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+   "section": "Validation Rules",
+   "lines": [
+    99,
+    106
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def query_label_ok(",
+    "lines": [
+     1366,
+     1377
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "query_label_ok requires ident_in (1..300 UTF-8 bytes, trimmed, no controls; lines 1134-1135) and rejects CI 'p ' labels (BRC-111); the from/to prefix bytes themselves are exact lowercase with single spaces in queries100 lines 456-460.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "unsupported p-label",
+    "lines": [
+     1070,
+     1073
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "queries100 partition rejects p/P-space labels for listActions before any time handling.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/labels.bend",
+    "symbol": "def classify_label(",
+    "lines": [
+     529,
+     544
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Classifier lane applies the same exact prefixes; its 1..300 ordinary_label_ok predicate (lines 598-599) is not enforced in its build_filter fold.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: a host wiring labels.bend build_filter directly would accept >300-byte ordinary labels the engine rejects; no production path does this (classifier imported only by LAWS/PROOF/runner).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Prefix exactness and the BRC-111 p-label ban are enforced on production paths, and BRC-100 label bounds are enforced by interface100 validation. Full BRC-100/BRC-111 label compliance is incorporated by reference and assessed in those BRCs' reviews (BRC-100 R024-family, BRC-111), so this requirement is only PARTIALLY discharged here; the unreachable classifier lane also does not enforce the 300-byte bound in its fold.",
+  "confidence": "MEDIUM",
+  "risk": "Low: incorporation-by-reference risk is tracked under BRC-100/BRC-111, not duplicated here.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   65,
+   100,
+   111
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.104"
+  ]
+ },
+ {
+  "brc": 114,
+  "requirement_id": "BRC-0114-R010",
+  "requirement": "Timezone guidance: locale day/week/month views are achieved by the application computing local window boundaries, converting to Unix milliseconds UTC, and supplying them via 'action time from/to' (no wallet timezone behaviour is defined).",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0114.md",
+   "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+   "section": "Timezone Guidance",
+   "lines": [
+    108,
+    110
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def parse_u64_dec(",
+    "lines": [
+     490,
+     512
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend only ever sees UTC Unix-millis bounds (u64); no timezone or calendar logic exists or is needed on wallet paths - boundary computation is entirely application-side as the guidance states.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "HOST_REQUIRED",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Applications must convert local windows to UTC unixMillis; wallets must not apply local timezone adjustments."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: guidance text imposes no wallet predicate; an application computing boundaries wrongly is outside wallet scope.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "The guidance places timezone computation explicitly on the application, with wallets consuming UTC millis; there is no wallet predicate to implement or falsify. Deferral is justified by the text while the deterministic parts (value grammar, bounds, source) are assessed in R002/R005/R008. Non-formality rationale: an explanatory 'are achieved by' sentence with no MUST/SHOULD/MAY keyword imposing wallet behaviour.",
+  "confidence": "HIGH",
+  "risk": "Low for wallets; applications own locale-boundary correctness (DST etc.).",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.104"
+  ]
+ }
+]

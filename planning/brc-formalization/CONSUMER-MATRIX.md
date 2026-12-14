@@ -3,56 +3,56 @@
 Counts of surface classifications per requirement (denominator = requirements recorded).
 
 ## bend
-- AVAILABLE: 322
-- HOST_REQUIRED: 23
-- MISSING: 41
+- AVAILABLE: 431
+- HOST_REQUIRED: 64
+- MISSING: 50
 - NOT_APPLICABLE: 20
-- PARTIAL: 166
+- PARTIAL: 292
 
 ## library
-- AVAILABLE: 288
-- HOST_REQUIRED: 23
-- MISSING: 75
+- AVAILABLE: 397
+- HOST_REQUIRED: 64
+- MISSING: 132
 - NOT_APPLICABLE: 19
-- PARTIAL: 167
+- PARTIAL: 245
 
 ## cli
-- AVAILABLE: 83
-- HOST_REQUIRED: 8
-- MISSING: 202
-- NOT_APPLICABLE: 231
-- PARTIAL: 48
+- AVAILABLE: 116
+- HOST_REQUIRED: 9
+- MISSING: 310
+- NOT_APPLICABLE: 329
+- PARTIAL: 93
 
 ## c
-- AVAILABLE: 174
-- HOST_REQUIRED: 20
-- MISSING: 136
+- AVAILABLE: 217
+- HOST_REQUIRED: 62
+- MISSING: 220
 - NOT_APPLICABLE: 18
-- PARTIAL: 210
+- PARTIAL: 326
 - UNVERIFIED: 14
 
 ## js
-- AVAILABLE: 174
-- HOST_REQUIRED: 20
-- MISSING: 128
+- AVAILABLE: 217
+- HOST_REQUIRED: 62
+- MISSING: 211
 - NOT_APPLICABLE: 18
-- PARTIAL: 218
+- PARTIAL: 335
 - UNVERIFIED: 14
 
 ## native_wallet
-- AVAILABLE: 54
-- HOST_REQUIRED: 16
-- MISSING: 179
+- AVAILABLE: 104
+- HOST_REQUIRED: 29
+- MISSING: 381
 - NOT_APPLICABLE: 18
-- PARTIAL: 292
+- PARTIAL: 312
 - UNVERIFIED: 13
 
 ## js_wallet
-- AVAILABLE: 113
-- HOST_REQUIRED: 11
-- MISSING: 187
+- AVAILABLE: 186
+- HOST_REQUIRED: 25
+- MISSING: 310
 - NOT_APPLICABLE: 18
-- PARTIAL: 230
+- PARTIAL: 305
 - UNVERIFIED: 13
 
 ## Per-requirement surface detail
@@ -315,6 +315,56 @@ Counts of surface classifications per requirement (denominator = requirements re
 - BRC-0044-R009: bend=PARTIAL, library=PARTIAL, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
 - BRC-0044-R010: bend=PARTIAL, library=PARTIAL, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
 - BRC-0044-R011: bend=PARTIAL, library=PARTIAL, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0046-R001: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0046-R002: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0046-R003: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0046-R004: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0046-R005: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0046-R006: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0046-R007: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0046-R008: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0046-R009: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0046-R010: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0046-R011: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0052-R001: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R002: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R003: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0052-R004: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R005: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R006: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R007: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0052-R008: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R009: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R010: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R011: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R012: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R013: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R014: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R015: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R016: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R017: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R018: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0052-R019: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R020: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R021: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R022: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R023: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=HOST_REQUIRED, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=HOST_REQUIRED
+- BRC-0052-R024: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R025: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R026: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0052-R027: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=MISSING, js_wallet=AVAILABLE
+- BRC-0053-R001: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R002: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R003: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R004: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R005: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R006: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R007: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R008: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R009: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R010: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R011: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0053-R012: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
 - BRC-0058-R001: bend=AVAILABLE, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0058-R002: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0058-R003: bend=AVAILABLE, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
@@ -340,6 +390,17 @@ Counts of surface classifications per requirement (denominator = requirements re
 - BRC-0062-R016: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=PARTIAL, js_wallet=PARTIAL
 - BRC-0062-R017: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
 - BRC-0062-R018: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0065-R001: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0065-R002: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0065-R003: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=PARTIAL
+- BRC-0065-R004: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0065-R005: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0065-R006: bend=MISSING, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0065-R007: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0065-R008: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0065-R009: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=PARTIAL, js_wallet=AVAILABLE
+- BRC-0065-R010: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0065-R011: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=PARTIAL, js_wallet=AVAILABLE
 - BRC-0067-R001: bend=NOT_APPLICABLE, library=NOT_APPLICABLE, cli=NOT_APPLICABLE, c=NOT_APPLICABLE, js=NOT_APPLICABLE, native_wallet=NOT_APPLICABLE, js_wallet=NOT_APPLICABLE
 - BRC-0067-R002: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=PARTIAL, js_wallet=PARTIAL
 - BRC-0067-R003: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=PARTIAL, js_wallet=PARTIAL
@@ -353,11 +414,27 @@ Counts of surface classifications per requirement (denominator = requirements re
 - BRC-0067-R011: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=UNVERIFIED, js_wallet=UNVERIFIED
 - BRC-0067-R012: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=PARTIAL, js_wallet=PARTIAL
 - BRC-0067-R013: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=AVAILABLE, js=AVAILABLE, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0069-R001: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0069-R002: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0069-R003: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0069-R004: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0069-R005: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0069-R006: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0069-R007: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0069-R008: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0069-R009: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0071-R001: bend=AVAILABLE, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0071-R002: bend=AVAILABLE, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0071-R003: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0071-R004: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0071-R005: bend=AVAILABLE, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0072-R001: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0072-R002: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0072-R003: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0072-R004: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0072-R005: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0072-R006: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0072-R007: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0073-R001: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0073-R002: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0073-R003: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
@@ -530,6 +607,84 @@ Counts of surface classifications per requirement (denominator = requirements re
 - BRC-0100-R054: bend=PARTIAL, library=PARTIAL, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
 - BRC-0100-R055: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=MISSING
 - BRC-0100-R056: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0103-R001: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R002: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R003: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R004: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R005: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R006: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R007: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R008: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R009: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R010: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R011: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R012: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R013: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R014: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R015: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R016: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R017: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0103-R018: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R001: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R002: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R003: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R004: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R005: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R006: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R007: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R008: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R009: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R010: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R011: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R012: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R013: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R014: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R015: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R016: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R017: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R018: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R019: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R020: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R021: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R022: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0104-R023: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0104-R024: bend=PARTIAL, library=PARTIAL, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0111-R001: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0111-R002: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0111-R003: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0111-R004: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0111-R005: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0111-R006: bend=MISSING, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0111-R007: bend=MISSING, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0111-R008: bend=MISSING, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0111-R009: bend=MISSING, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0111-R010: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0112-R001: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0112-R002: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0112-R003: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0112-R004: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0112-R005: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0112-R006: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0112-R007: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0112-R008: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0112-R009: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0112-R010: bend=MISSING, library=MISSING, cli=MISSING, c=MISSING, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0112-R011: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0112-R012: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0112-R013: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0112-R014: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=AVAILABLE, js=AVAILABLE, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0112-R015: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=PARTIAL
+- BRC-0112-R016: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0114-R001: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0114-R002: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0114-R003: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0114-R004: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0114-R005: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0114-R006: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0114-R007: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0114-R008: bend=PARTIAL, library=PARTIAL, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0114-R009: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0114-R010: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
 - BRC-0116-R001: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
 - BRC-0116-R002: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
 - BRC-0116-R003: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
@@ -594,6 +749,14 @@ Counts of surface classifications per requirement (denominator = requirements re
 - BRC-0140-R010: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0140-R011: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
 - BRC-0140-R012: bend=AVAILABLE, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0153-R001: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0153-R002: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0153-R003: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0153-R004: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0153-R005: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0153-R006: bend=PARTIAL, library=PARTIAL, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0153-R007: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0153-R008: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
 - BRC-0155-R001: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=PARTIAL, js_wallet=AVAILABLE
 - BRC-0155-R002: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=PARTIAL, js_wallet=AVAILABLE
 - BRC-0155-R003: bend=PARTIAL, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=PARTIAL, js_wallet=AVAILABLE
@@ -629,3 +792,125 @@ Counts of surface classifications per requirement (denominator = requirements re
 - BRC-0157-R010: bend=AVAILABLE, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=PARTIAL
 - BRC-0157-R011: bend=PARTIAL, library=PARTIAL, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
 - BRC-0157-R012: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=HOST_REQUIRED, js_wallet=PARTIAL
+- BRC-0162-R001: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0162-R002: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R003: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R004: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R005: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R006: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R007: bend=PARTIAL, library=PARTIAL, cli=AVAILABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0162-R008: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R009: bend=AVAILABLE, library=AVAILABLE, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R010: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R011: bend=MISSING, library=MISSING, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R012: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R013: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R014: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0162-R015: bend=MISSING, library=MISSING, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0162-R016: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0162-R017: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=PARTIAL, js=PARTIAL, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0162-R018: bend=PARTIAL, library=PARTIAL, cli=AVAILABLE, c=PARTIAL, js=PARTIAL, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0162-R019: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R020: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R021: bend=PARTIAL, library=PARTIAL, cli=MISSING, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R022: bend=PARTIAL, library=PARTIAL, cli=AVAILABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R023: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R024: bend=PARTIAL, library=PARTIAL, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0162-R025: bend=PARTIAL, library=PARTIAL, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R026: bend=PARTIAL, library=PARTIAL, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R027: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R028: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R029: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R030: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R031: bend=MISSING, library=MISSING, cli=MISSING, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0162-R032: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R033: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0162-R034: bend=AVAILABLE, library=AVAILABLE, cli=AVAILABLE, c=MISSING, js=MISSING, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0164-R001: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0164-R002: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0164-R003: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0164-R004: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0164-R005: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0164-R006: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=HOST_REQUIRED, js_wallet=HOST_REQUIRED
+- BRC-0164-R007: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0164-R008: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0164-R009: bend=PARTIAL, library=PARTIAL, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0164-R010: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0164-R011: bend=PARTIAL, library=PARTIAL, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=PARTIAL, js_wallet=PARTIAL
+- BRC-0164-R012: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0164-R013: bend=AVAILABLE, library=AVAILABLE, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=AVAILABLE, js_wallet=AVAILABLE
+- BRC-0207-R001: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R002: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R003: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R004: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R005: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R006: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R007: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R008: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R009: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R010: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R011: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R012: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R013: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R014: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R015: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R016: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R017: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R018: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R019: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R020: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R021: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R022: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R023: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R024: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R025: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R026: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R027: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R028: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R029: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R030: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R031: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R032: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R033: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R034: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R035: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R036: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R037: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R038: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R039: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R040: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R041: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R042: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R043: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R044: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R045: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R046: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R047: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R048: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R049: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R050: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R051: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R052: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R053: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R054: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R055: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R056: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R057: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R058: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R059: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R060: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R061: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R062: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R063: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R064: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R065: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R066: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R067: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=MISSING
+- BRC-0207-R068: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R069: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R070: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R071: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R072: bend=AVAILABLE, library=AVAILABLE, cli=PARTIAL, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R073: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R074: bend=HOST_REQUIRED, library=HOST_REQUIRED, cli=NOT_APPLICABLE, c=HOST_REQUIRED, js=HOST_REQUIRED, native_wallet=MISSING, js_wallet=PARTIAL
+- BRC-0207-R075: bend=PARTIAL, library=MISSING, cli=NOT_APPLICABLE, c=PARTIAL, js=PARTIAL, native_wallet=MISSING, js_wallet=MISSING

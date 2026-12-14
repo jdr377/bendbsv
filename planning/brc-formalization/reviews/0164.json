@@ -1,0 +1,977 @@
+[
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R001",
+  "requirement": "Tag form: 'id:<key>' with prefix exactly 'id:' (lowercase ASCII) and a non-empty <key> string chosen by the writer that stamps the tag; tags beginning 'id:' are used for this output list-key role.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Tag form",
+   "lines": [
+    17,
+    29
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def is_id_tag(",
+    "lines": [
+     435,
+     440
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "is_id_tag requires at least 4 bytes (prefix plus >=1 key byte) with ASCII-case-insensitive 'i','d' and exact ':'; 'id:' alone (empty key) is not an id tag (pinned by law at LAWS.bend:16927).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/labels.bend",
+    "symbol": "def classify_after_blank_id(",
+    "lines": [
+     346,
+     361
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Classifier lane rejects empty keys with InvalidIdTag, but that lane is not reachable from production (imported only by LAWS/PROOF/runner).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Writers adopting the profile must stamp exact lowercase 'id:' with a non-empty key."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a writer stamping 'ID:' or 'id:' (empty key) produces tags Bend treats as ordinary exact tags rather than identity tags; no audited writer stamps id tags at all, and spec defines no reader rejection duty for empty keys.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Reader-side recognition (prefix + non-empty key) is exactly implemented in queries100. Writer-side form (exact lowercase prefix, non-empty key chosen by the stamper) is not enforced anywhere in Bend or the audited wallets because neither stamps id tags (see R009); production validation accepts 'id:' as an ordinary tag (ident_in bounds only). Hence PARTIAL: definition recognized, writer discipline is an adopter/host duty.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: empty-key tags simply never get CI identity semantics; no false matches observed.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   37,
+   46,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R002",
+  "requirement": "Writer alphabet: because reference clients commonly trim and lowercase tags before store and match, writers SHOULD use a case-insensitive alphabet for <key> (e.g. lowercase hex or decimal digits).",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Tag form",
+   "lines": [
+    27,
+    27
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def bytes_eq_ci(",
+    "lines": [
+     417,
+     433
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Reader CI equality (both-id-tag case) absorbs writer case variation, which is the spec's stated reason for the SHOULD; Bend imposes no alphabet restriction on stored tags (host rows).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "HOST_REQUIRED",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Adopting writers should stamp lowercase-hex/decimal keys and must not put case-sensitive secrets in <key>."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a writer using case-sensitive keys 'AbC'/'aBc' for two rows would see them collide under CI matching; this is the documented folding hazard, mitigated by the SHOULD itself, not a Bend code path.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "No audited component is a writer of id tags, so the SHOULD is discharged only indirectly: Bend's CI reader equality (R003) makes case-sensitive writer alphabets still match, at the cost of possible key collisions after folding (the spec's own warning, lines 64-66). Recorded PARTIAL with the writer duty on adopters.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopters choosing case-sensitive keys (collision -> wrong row targeted); nil for generic wallets that never stamp.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R003",
+  "requirement": "Reader equality: readers MUST treat tag equality for 'id:<key>' tags as case-insensitive (ordinary non-id tags keep their normal equality).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Tag form",
+   "lines": [
+    27,
+    27
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def output_tag_eq(",
+    "lines": [
+     442,
+     450
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "output_tag_eq uses bytes_eq_ci only when BOTH tags are id tags, exact bytes otherwise; ascii_lower folds A-Z only.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def tags_match_opt(",
+    "lines": [
+     788,
+     797
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "tags_match_opt routes listOutputs/balance tag filters through output_tag_list_match, so CI id matching applies in any/all modes and balance queries alike.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_av1e_hist_brc164_id_tag_ci_vs_ordinary_exact",
+    "lines": [
+     16926,
+     16928
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Closed law pins id:AbC==id:abc, ID:AbC==id:abc, Open!=open, is_id_tag('id:')==False.",
+    "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/interface100/fixtures.jsonl",
+    "symbol": "engine-brc164-id-tag-mixed-case-match",
+    "lines": [
+     385,
+     387
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Engine fixtures pin CI id match, ordinary case-sensitivity and balance-basket CI match (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "CI equality scoped to id tags (both sides) with ordinary tags unchanged is implemented in the reachable production matcher and fixture-pinned, including accepting an uppercase 'ID:' query prefix as a consequence of whole-tag CI equality (consistent with line 27's reader MUST).",
+  "confidence": "HIGH",
+  "risk": "Low: scoping CI to id tags prevents loosening ordinary tag semantics.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   46,
+   100,
+   112
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R004",
+  "requirement": "Meaning: 'id:<key>' identifies a held output row for list/spend targeting inside that wallet storage; it is not a global asset id, token id, origin, outpoint, remittance field, or proof of ownership.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Meaning",
+   "lines": [
+    31,
+    34
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def output_tag_eq(",
+    "lines": [
+     442,
+     450
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "The only special treatment of id tags anywhere in Bend is CI equality in matching; no code path interprets the key as an asset/token identity, origin, outpoint or ownership proof.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Bend (and the audited wallets, which carry tags as opaque row metadata) attach no semantics beyond list-key matching, exactly the definitional boundary stated.",
+  "confidence": "HIGH",
+  "risk": "Low: misreading id as asset identity is an application-layer error the spec warns against; no code path encourages it.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   46,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R005",
+  "requirement": "Key encoding is defined by the writer (e.g. decimal storage primary key, UUID); only that writer must round-trip it.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Meaning",
+   "lines": [
+    35,
+    35
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def map_output_row(",
+    "lines": [
+     4617,
+     4620
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend returns stored tags verbatim (selected_labels over the row's stored tag bytes) without decoding or re-encoding the key.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "async listOutputs",
+    "lines": [
+     2209,
+     2243
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet rows carry o.tags from state verbatim into the Bend query and back; no key decoding occurs.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "The stamping writer alone must round-trip its key encoding; generic Bend/wallet layers must not normalize stored tags (they do not)."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Generic layers preserve tag bytes verbatim, leaving encoding/round-trip to the writer as specified. Byte-verbatim pass-through is directly inspected on both Bend and JS paths (native put_output likewise copies stored tag blobs).",
+  "confidence": "HIGH",
+  "risk": "Low: any lossy normalization would break writer round-trip; none was found (CI equality is comparison-only, stored bytes unchanged).",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R006",
+  "requirement": "Uniqueness: <key> SHOULD be unique among the wallet's held outputs (or a documented narrower scope such as per basket).",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Meaning",
+   "lines": [
+    36,
+    36
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def output_tag_list_match(",
+    "lines": [
+     781,
+     786
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Matching returns every row whose tags match; queries100 dedupes/selects by outpoint identity, not by id key, so duplicate id keys yield multiple rows by construction.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "HOST_REQUIRED",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Adopting writers must ensure per-wallet (or documented per-basket) key uniqueness; generic storage is not required to enforce it."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: two held rows stamped 'id:7' in one basket cause an id query to return both, defeating stable targeting; requires a non-conforming writer, none in audited wallets (they never stamp).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Uniqueness is a writer SHOULD with no stamper in the audited components; generic wallets neither mint keys nor check duplicates. Query behaviour with duplicates (both rows returned) is the ordinary-tag consequence the spec's SHOULD exists to avoid at write time. PARTIAL with host duty recorded.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopters (spend targeting ambiguity); generic surfaces unaffected.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   46,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R007",
+  "requirement": "Stability: for a given held row, 'id:' SHOULD remain stable for the life of that row (including unproven/unmined outputs if they are listable).",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Meaning",
+   "lines": [
+    37,
+    37
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "async listOutputs",
+    "lines": [
+     2231,
+     2242
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS rows are built from state outputs each call, so any id tag stamped into state tags persists for the row's life; Bend selection is over those same rows including unproven ones (spendable flag separate).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/native-c/wallet_history.c",
+    "symbol": "tracked->tags",
+    "lines": [
+     268,
+     276
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "Native output projection copies tags from the tracked output record verbatim.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Storage/writers must keep a row's id tag unchanged for the row's life, including while unproven/unmined."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a storage layer that re-stamps tags on reindex/restart would break stability; no audited path rewrites tags (state tags are carried through CAS commits unchanged in sampled code).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Nothing in Bend or the wallets rewrites tags after stamping, and unproven/unmined rows are listable with tags intact. The SHOULD itself binds the (external) stamper/storage, which audited generic wallets do not perform, so satisfaction is by non-interference plus host duty.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: instability only matters to adopters holding id keys across restarts.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   46,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R008",
+  "requirement": "No special storage semantics: 'id:' is an ordinary BRC-100 output tag; no special listOutputs semantics, peel, inject, or foreign-tag overwrite is required of generic wallet storage.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Behavior",
+   "lines": [
+    39,
+    41
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def query_100_outputs(",
+    "lines": [
+     1255,
+     1259
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "query_100_outputs runs the ordinary output selection; the sole id-specific behaviour is CI equality in tags_match_opt (R003), with no peel/inject/overwrite paths anywhere in queries100.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Generic Bend/wallet storage treats id tags as ordinary tags (plus the mandated CI reader equality), matching the explicit non-requirement. No peel/inject/foreign-overwrite machinery exists on the traced paths.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   46,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R009",
+  "requirement": "Adopters SHOULD: stamp 'id:<key>' when the row is created/first taken into custody; query with the full 'id:<key>' tag via ordinary tags/tagQueryMode; treat 'id:' as their own list-key vocabulary (not token/origin/on-chain identity).",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Behavior",
+   "lines": [
+    43,
+    47
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def tags_match_opt(",
+    "lines": [
+     788,
+     797
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Querying by full id tag through ordinary tags/tagQueryMode (any/all, incl. balance baskets) is fully supported (R003).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "async listOutputs",
+    "lines": [
+     2209,
+     2243
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet accepts arbitrary caller tags on outputs and never stamps id keys itself (grep of wallet src finds no 'id:' stamping); stamping would be an adopter tool/profile on top.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Adopting tools/wallets must stamp id:<key> at row creation/first custody and use CI-safe keys (R002/R006)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical gap: an application expecting the audited wallets to mint 'id:' keys on custody receives none; it must stamp via ordinary output tags at creation (supported) using its own key scheme.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The query half of the adopter profile is completely supported by generic infrastructure; the stamp-on-custody half is performed by no audited component (Bend library, JS wallet and native wallet are generic and id-agnostic beyond CI matching). Since the pinned text addresses tools/wallets 'that adopt this profile', generic non-adopters are not in breach, but the profile itself is not exercised end-to-end in-repo. PARTIAL accordingly.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for profile adopters (they must build the stamper); low for generic wallet users.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   46,
+   100,
+   147,
+   165
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R010",
+  "requirement": "Applications MAY read 'id:<key>' from listOutputs (with includeTags) and reuse it in later filters or app state.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Behavior",
+   "lines": [
+    49,
+    49
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def map_output_row(",
+    "lines": [
+     4617,
+     4620
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend includes stored tags verbatim when includeTags is set (selected_labels over row tags), preserving writer casing for later reuse.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/native-c/wallet_history.c",
+    "symbol": "tracked->tags",
+    "lines": [
+     268,
+     276
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "Native output projection emits stored tag blobs verbatim when tags are included.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Stored tags (including any id tags) are returned byte-verbatim on the Bend and native listOutputs projections, and JS rows carry state tags through, so applications can read and reuse full id tags as permitted.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R011",
+  "requirement": "Related BRC-165 spend labels: BRC-165 uses the bare <key> in createAction labels 'p 1sat input id <key>'; the holding wallet resolves that key by querying tag 'id:<key>' under basket '1sat'; this BRC defines only the list-key vocabulary those labels reference.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Related: spend labels (BRC-165)",
+   "lines": [
+    51,
+    53
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def tags_match_opt(",
+    "lines": [
+     788,
+     797
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Resolving a bare key is an ordinary basket+tag query (basket '1sat', tag 'id:<key>'), which Bend supports generically including CI matching.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "BRC-165/profile wallets must parse their spend labels and resolve bare keys via basket-scoped id-tag queries."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a 1Sat profile wallet built only on audited generic surfaces still needs its own p-label parsing and basket-scoped resolution; BRC-164 alone does not provide it (by design).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The vocabulary half (id:<key> tags queryable per basket) is satisfied generically. The spend-label half ('p 1sat input id <key>' parsing/resolution) belongs to BRC-165/profile wallets and is explicitly not defined here; Bend's listActions rejects p-labels outright (BRC-111) and no audited component implements the 1sat spend-label resolution. PARTIAL by the spec's own scoping.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for 1Sat adopters (profile work remains); nil for generic wallets.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   46,
+   100,
+   111,
+   147,
+   165
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R012",
+  "requirement": "Out of scope: changing BRC-100 schemas/WalletWire, basket names/token economics/provenance proofs, requiring a particular key-generation algorithm, and mandating peel/inject storage paths.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Out of scope",
+   "lines": [
+    55,
+    60
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def query_100_outputs(",
+    "lines": [
+     1255,
+     1259
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "listOutputs wire/schema handling is unchanged BRC-100 machinery; id tags ride ordinary tag fields with no encoding change.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: a scope exclusion imposes no runtime predicate.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Explicit scope exclusions impose no checkable predicate; assessed here only to record that Bend/wallets correctly require none of them. Non-formality rationale: exclusion lists define non-goals, which cannot be falsified by an input and need no Bend mechanism.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   37,
+   46,
+   100,
+   147,
+   165
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ },
+ {
+  "brc": 164,
+  "requirement_id": "BRC-0164-R013",
+  "requirement": "Security considerations: knowing 'id:<key>' is not authentication; the tag is only as trustworthy as the storage that stamped it (counterparty remittance is no substitute for the holder's own stamp); assume tags are lowercased in storage (no case-sensitive secrets in keys); the short prefix is not reserved exclusively beyond the list-key meaning for adopters.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0164.md",
+   "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+   "section": "Security considerations",
+   "lines": [
+    62,
+    67
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def query_100_outputs(",
+    "lines": [
+     1255,
+     1259
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend listOutputs is permission-gated before selection (query_100_outputs -> query_outputs_gate), so presenting an id tag alone grants nothing.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "async listOutputs",
+    "lines": [
+     2226,
+     2228
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet requires approval authorization for listOutputs before building rows (line 2227), preserving the not-authentication boundary.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Holding wallets/tools must stamp their own id tags (not trust counterparty stamps) and must keep listOutputs permission-gated."
+  ],
+  "counterexample": {
+   "description": "Hypothetical adversarial-host case: a counterparty remitting an output pre-tagged 'id:<key>' could cause a naive adopter to trust addressing from the stamp; spec assigns stamp authority to the holding wallet/tool, and audited wallets neither stamp nor verify provenance of tags (Bend cannot distinguish stamp origin in host rows).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The enforceable consequence (id knowledge does not bypass authorization) holds: Bend and JS gate listOutputs by permission/approval independent of tags. Stamp authority and case-folding discipline are storage/writer duties (R002/R006/R007); Bend accepts host-row tags as authoritative, which is precisely the trust boundary the text describes, hence PARTIAL with host duties recorded rather than a code violation.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopters trusting foreign stamps; low for generic wallets that treat tags as unauthenticated metadata behind permission gates.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   46,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.149"
+  ]
+ }
+]

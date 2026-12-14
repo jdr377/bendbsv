@@ -1,0 +1,2289 @@
+[
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R001",
+  "requirement": "Terminology: Subject/Certifier/Verifier, core vs master vs verifiable certificates, field revelation key (random 32-byte) and keyring map are defined; MUST/SHOULD/MAY keywords are normative.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Terminology",
+   "lines": [
+    18,
+    29
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "type Certificate is Data:",
+    "lines": [
+     33,
+     46
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "The Certificate record models the core certificate (type/serial/subject/certifier/revocation/fields/signature); MasterFields/CertificateWithKeyring (lines 856-1005) model master/verifiable forms.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: glossary definitions impose no runtime predicate of their own.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Terminology is documentary and is realized by the typed records assessed in R002-R021; no independent predicate exists to falsify. Records exist for every defined concept (core, master keyring, verifier keyring, 32-byte revelation keys enforced at encrypt/wrap boundaries), so deferral of the glossary itself is justified while its consequences are assessed downstream. Non-formality rationale: definitions alone impose no runtime behaviour beyond the clauses that use them.",
+  "confidence": "HIGH",
+  "risk": "Low; concept drift risk is carried by the format/crypto requirements below.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   42,
+   100,
+   103,
+   104
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R002",
+  "requirement": "Primitive types: CertificateTypeID and CertificateSerialNumber are 32-byte Base64; PublicKey is a 33-byte compressed secp256k1 key (hex JSON); RevocationOutpoint is '<txid>.<vout>' (32-byte txid + VarInt vout in binary, disabled sentinel all-zero.0); Signature is DER ECDSA (hex JSON); CertificateFieldName is 1..50 UTF-8 bytes; field values are Base64 text (UTF-8 bytes of the Base64 string in binary); keyring values are Base64 of the BRC-2 ciphertext (decoded bytes in keyring-map binary).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Primitive Types",
+   "lines": [
+    31,
+    42
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def certificate_preimage.build(",
+    "lines": [
+     602,
+     606
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Preimage build enforces exactly-32-byte type/serial/revocation txid, on-curve SEC decode for subject/certifier, field names 1..50 UTF-8 bytes with unique names, and Base64-decodable field values.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "def certificate_type(",
+    "lines": [
+     455,
+     468
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Contract layer gates 32-byte type/serial, identity-key shape and outpoint text form (certificates.bend lines 455-549 sampled).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_cat_certificates_field_entry_ac_fixture",
+    "lines": [
+     5257,
+     5263
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Closed laws pin U+00E9 (2-byte) vs e+U+0301 (3-byte) field-name framing from the spec's conformance checks.",
+    "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Every primitive width/encoding in the table is enforced at the checked boundaries (preimage build for signing/verifying/serializing; binary parser for wire input). Resource caps beyond the table (field count, value length) are local policy and fail closed (see R008).",
+  "confidence": "HIGH",
+  "risk": "Low: width/encoding mismatches fail closed rather than mis-verifying.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   2,
+   42
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R003",
+  "requirement": "Core certificate JSON: exactly the signed members type, serialNumber, subject, certifier, revocationOutpoint, fields (map name->encrypted value) and signature.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Core Certificate JSON",
+   "lines": [
+    44,
+    56
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "type Certificate is Data:",
+    "lines": [
+     33,
+     46
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "The Bend core record has exactly the seven signed members (keyrings and decrypted fields are separate types, never core members).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "adapters/consumer/wallet_certificates.mjs",
+    "symbol": "function inspect(binary)",
+    "lines": [
+     115,
+     127
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "JS consumer inspect reconstructs exactly these JSON members from parsed binary (fields as a JSON object; see R007 ordering caveat).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "type AcquireCertificateArgs is Data:",
+    "lines": [
+     376,
+     377
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-100 engine certificate argument types mirror the core members plus protocol-specific acquire fields, shape-validated at lines 3131-3157.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts parsing certificate JSON must accept exactly the core members (plus keyring extensions per context) and preserve field names/values verbatim into Bend records."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a JSON certificate object carrying an extra member is accepted by hosts that only read known fields; Bend binary/record layers cannot see JSON extras at all, so exact-member enforcement is necessarily host-side.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The signed member set is exact in the Bend model and in consumer inspect output. JSON-level exactness (no extra/missing members, JSON parse preserving field text/order) is a host/consumer duty: Bend has no JSON parser for certificates, and the JS wallet's object reconstruction can reorder integer-like field names (R007). Hence PARTIAL at the JSON boundary, SATISFIED at the binary/record boundary.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-low: extra JSON members are unsigned metadata (cannot affect the signature), but strict consumers may diverge.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R004",
+  "requirement": "Signature exclusion: the signature member MUST NOT be included in the preimage; keyrings and decrypted fields MUST NOT be included in the core signature; there is no validationKey field - verify with the certifier identity key via the BRC-100 derivation below.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Core Certificate JSON",
+   "lines": [
+    75,
+    77
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def certificate_preimage(",
+    "lines": [
+     326,
+     339
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "certificate_preimage.encode serializes type..fields only; the signature field of the record is dropped before framing.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def verify_certificate_signature(",
+    "lines": [
+     654,
+     657
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Verification der_parse's the stored signature separately and verifies over certificate_preimage.build(cert), never over bytes including keyrings/decrypted data.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Preimage construction structurally excludes signature/keyring/decrypted material, and no validationKey concept exists in any audited type or path.",
+  "confidence": "HIGH",
+  "risk": "Low: including decrypted data would break interop visibly against SDK vectors.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R005",
+  "requirement": "CertificateBinary exact order: type(32), serialNumber(32), subject(33), certifier(33), revocation txid(32), revocation vout (VarInt), fields.count (VarInt), each field (VarInt nameLen, name bytes, VarInt valueLen, value bytes), then DER signature only when included.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Certificate Binary Format",
+   "lines": [
+    79,
+    93
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def certificate_preimage.encode(",
+    "lines": [
+     326,
+     333
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Preimage order is type||serial||subject||certifier||revocation_txid||VarInt(vout)||fields_frame(count+entries); serialize_certificate_binary (lines 848-850) appends the DER signature last.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def parse_certificate_binary(",
+    "lines": [
+     833,
+     834
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Parser reads the 162-byte fixed header (32+32+33+33+32), VarInt vout, field table, and treats the remainder as the signature.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+    "symbol": "cert-binary-signed",
+    "lines": [
+     26,
+     26
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "SDK binary fixture verifies Bend accepts the full signed byte sequence (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+    "symbol": "cert-mixed-signed",
+    "lines": [
+     42,
+     42
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Mixed-case/Unicode signed binary fixture (line 42; present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Serializer, parser and preimage all use the pinned order; SDK-produced binary fixtures exist for both plain and mixed-name certificates.",
+  "confidence": "HIGH",
+  "risk": "Low: order errors break SDK signature verification immediately.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R006",
+  "requirement": "Field encoding preservation: name/value length prefixes count UTF-8 bytes (not characters); binary field values are the UTF-8 bytes of the Base64 string (not decoded ciphertext); serializers/verifiers MUST preserve signed field names and Base64 text with no Unicode normalization, case folding, locale conversion, or Base64 decode/re-encode of existing signed fields.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Field Encoding and Historical Ordering",
+   "lines": [
+    95,
+    97
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def field_frame(",
+    "lines": [
+     308,
+     313
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "field_frame prefixes List.length of the byte lists (UTF-8 bytes as stored), framing names and Base64-text values verbatim.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def valid_fields(",
+    "lines": [
+     588,
+     593
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "valid_fields checks byte-domain UTF-8 names and Base64-decodability of values without normalizing, folding or re-encoding them; duplicate names reject.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+    "symbol": "cert-mixed-frame-composed",
+    "lines": [
+     50,
+     51
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Fixtures pin the composed-form entry bytes 02 c3 a9 04 41 51 3d 3d and decomposed form (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Byte-length framing and verbatim preservation are structural in Bend: names/values are byte lists end-to-end and no normalization/folding/re-encoding function is applied on serialize, parse, sign or verify paths. The JS consumer layer adds a canonical-Base64 requirement for newly supplied JSON strings (wallet_certificates.mjs fromB64 re-encode check), which is stricter but fail-closed.",
+  "confidence": "HIGH",
+  "risk": "Low on binary paths; JSON-host re-encoding hazards are assessed in R007/R011.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R007",
+  "requirement": "Historical field ordering: the TS reference orders Object.keys(fields) by host-locale localeCompare (stable, distinct-equal strings keep key order) - not UTF-8 byte order; reconstructing a preimage MUST reproduce the issuer's order and text and MUST NOT substitute another comparator; no single locale/comparator is designated canonical; JSON-only exchange SHOULD document the serialization environment, field-name schema and complete preimage vectors.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Field Encoding and Historical Ordering",
+   "lines": [
+    99,
+    101
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE",
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "localeCompare",
+    "lines": [
+     31,
+     37
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "certificates.bend header records the rule: field order is part of the signed representation, kept exactly as given, never reordered/normalized, and nothing reproduces the TS locale comparator.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def fields_frame(",
+    "lines": [
+     315,
+     324
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "fields_frame emits entries in list order; parse read_fields (lines 765-770) reverses its accumulator to restore wire order.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "adapters/consumer/wallet_certificates.mjs",
+    "symbol": "function serialize(certificate)",
+    "lines": [
+     129,
+     136
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "JS serialize builds rows via Object.entries(fields) (insertion order, integer-like keys first per JS semantics) into the Bend table; inspect uses Object.fromEntries. Order preservation therefore depends on the caller's object construction.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+    "symbol": "async direct(",
+    "lines": [
+     140,
+     166
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet direct acquisition serializes from JSON when no certificateBinary is supplied, then compares against signed fields; a wrong order fails closed at Bend signature verification, never silently passes.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts exchanging JSON-only certificates must preserve issuer field order and text, document their collation environment/schema, and preferably retain original binary (R008)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a TS-signed certificate whose fields object is rebuilt in alphabetical (Go sort.Strings-like) order and presented as JSON fails Bend verification with SigInvalid - correct fail-closed behaviour, but the certificate is unverifiable from that JSON. No executed reproduction this audit; ordering behaviour read from code + retained swapped fixture expectation.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend satisfies the MUST NOT half perfectly: it never substitutes a comparator, never reorders, and a wrongly ordered reconstruction simply fails verification (fail-closed, see R025). It cannot satisfy the MUST-reproduce half for JSON-only inputs whose issuer order was lost, because the spec designates no replacement comparator and JSON objects in JS hosts may not even retain enumeration order for integer-like names. Environment documentation exists in fixture provenance (cert-mixed-frame fixtures record node/icu/locale en-AU and signed order). Hence PARTIAL: availability gap for order-lost JSON, no false-acceptance.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: JSON-only exchange without retained bytes/order is fragile across implementations (the spec's own warning); binary retention (R008) is the mitigation.",
+  "recommended_verification": [
+   "Add a fixture/verifier case: TS-signed JSON with mixed-case/punctuation/non-ASCII names presented in issuer order (accept) vs sorted order (SigInvalid), recording the collation environment.",
+   "Document in consumer READMEs that JS Object.entries order (incl. integer-key reordering) is the reconstruction order."
+  ],
+  "related_brcs": [
+   203
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R008",
+  "requirement": "Retained-bytes verification: a reader verifying retained bytes MUST parse and validate the same bytes it authenticates and bind every accepted value to that parsed representation; malformed UTF-8, duplicate field names, invalid length prefixes and malformed signatures MUST NOT be made acceptable by retaining bytes.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Field Encoding and Historical Ordering",
+   "lines": [
+    103,
+    103
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def parse_certificate_binary.validated(",
+    "lines": [
+     806,
+     821
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "parse validates the DER-shaped signature suffix and re-runs certificate_preimage.build (widths, SEC decode, UTF-8 names, unique names, Base64 values) on the parsed record before accepting.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def read_varint(",
+    "lines": [
+     727,
+     735
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "All length/count prefixes go through canonical CompactSize decode with explicit limits (canonical-minimal enforced in compactsize.bend decode_u16_canon/decode_u32_canon).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_proof_certificate_prefix_accepted_wire",
+    "lines": [
+     13834,
+     13839
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified law: for all wire/cert, parse acceptance implies CertificatePrefixProofs.CheckedBytes (parsed values bound to the accepted wire span).",
+    "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+    "symbol": "cert-mixed-malformed-utf8",
+    "lines": [
+     44,
+     45
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Fixtures pin malformed-UTF8 rejection and trailing-byte-after-DER rejection (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Adversarial case considered and rejected by construction: append a byte after the DER signature or swap two field entries - the former fails DER/trailing checks (fixture cert-mixed-appended-after-der, line 45), the latter fails ECDSA over the changed preimage (fixture cert-mixed-swapped-unicode, line 43). Labelled hypothetical only because fixtures were not re-executed this audit; code inspection shows both fail closed. No VIOLATED claim made.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The binary path parses, validates and binds exactly the retained bytes: canonical varints, bounded lengths, UTF-8/unique/Base64/SEC checks, strict DER suffix (der_parse requires consumed-empty rest, der.bend lines 371-379). Reordering any field changes the reconstructed preimage and fails signature verification (R011), and the prefix proof laws cover parse->binding for all inputs. Note the spec's caveat that retained-bytes verification is stricter than the TS fromBinary().verify() re-serialize path; Bend's binary path is the retained kind.",
+  "confidence": "HIGH",
+  "risk": "Medium-high if binding were absent (parse/authenticate mismatch is a classic smuggling vector); inspected binding plus proof laws reduce it to low residual.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   103
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R009",
+  "requirement": "Enclosing formats: because the signature is the final unprefixed field, any enclosing binary protocol appending extension data MUST length-prefix the complete CertificateBinary first.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Field Encoding and Historical Ordering",
+   "lines": [
+    105,
+    105
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def encode_certificate_with_keyring(",
+    "lines": [
+     1021,
+     1030
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Envelope encoding writes VarInt(core length) || core || keyring map; decode (lines 1052-1062) reads the length-prefixed core first and requires the keyring table to consume the rest exactly.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Other enclosing protocols used by hosts must length-prefix CertificateBinary before appending data."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The only Bend enclosing format length-prefixes the complete signed binary before extension data, as required; hosts building other envelopes take the same obligation (host responsibility).",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R010",
+  "requirement": "Signature creation: preimage is the exact unsigned prefix (CertificateBinary without signature); it MUST be SHA-256 hashed by the BRC-100 signature method; protocolID [2,'certificate signature'], keyID '<type> <serialNumber>' (JSON Base64 strings, one space), anyone-counterparty semantics, data = preimage bytes.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Signature Creation and Verification",
+   "lines": [
+    107,
+    118
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def sign_certificate(",
+    "lines": [
+     608,
+     623
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "sign_certificate checks the signer private key derives the stated certifier public key, then BRC-42 anyone-child derives with invoice '2-certificate signature-<b64(type)> <b64(serial)>' (lines 341-354) and ECDSA-signs SHA-256(preimage), DER-encoded.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+    "symbol": "cert-sdk-verify",
+    "lines": [
+     1,
+     1
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Retained SDK vector: Bend verifier accepts the SDK-produced certificate, cross-checking the same invoice derivation (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Creation path implements the pinned derivation exactly for records Bend itself serializes (canonical Base64 from raw type/serial bytes, matching what Bend emits as JSON). The canonical-re-encoding caveat for foreign non-canonical Base64 strings belongs to verification (R011).",
+  "confidence": "HIGH",
+  "risk": "Low for Bend-created certificates; interop pinned by SDK vectors.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   42,
+   43,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R011",
+  "requirement": "Signature verification: protocolID [2,'certificate signature'], keyID '<type> <serialNumber>', counterparty = certifier public key, data = same preimage, signature = DER bytes from the hex string; top-level JSON member order is not signed but field enumeration order can matter - JSON maps MUST NOT be assumed to preserve the preimage and stable JSON stringification MUST NOT be used as the preimage.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Signature Creation and Verification",
+   "lines": [
+    120,
+    130
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def verify_certificate_signature(",
+    "lines": [
+     625,
+     657
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Verification builds the checked preimage, derives the certifier child public key from the anyone scalar with the certificate-signature invoice, SHA-256 hashes, and ECDSA-verifies strict DER (trailing bytes rejected).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def certificate_key_id(",
+    "lines": [
+     341,
+     345
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "keyID is rebuilt as canonical Base64(type) + space + canonical Base64(serial) from raw bytes, not from the issuer's JSON strings.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+    "symbol": "cert-sdk-verify-sig-tampered",
+    "lines": [
+     2,
+     8
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Tamper fixtures (signature/subject/certifier/serial/txid/vout/field byte flips) all expect SigInvalid (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must present canonical Base64 type/serial strings (or retained binary) so keyID reconstruction matches the issuer's."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: issuer signs with keyID built from an unpadded/non-canonical Base64 type string that decodes to the same 32 bytes; Bend re-encodes canonically, derives a different child key, and reports SigInvalid for a genuinely valid signature. Unconfirmed (no such fixture; SDK emits canonical strings), hence hypothetical.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Derivation, counterparty handling and strict DER are correct and SDK-fixture-pinned; Bend never uses JSON stringification as a preimage. The one divergence: keyID uses canonically re-encoded Base64 of the decoded type/serial bytes. For canonical issuer strings (all SDK fixtures) this is identical; for a hypothetical non-canonical-but-decodable issuer Base64 string, Bend would compute a different keyID and reject a valid certificate (fail-closed availability loss, never false acceptance). The JS consumer additionally rejects non-canonical Base64 at its boundary.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-low: availability/interop edge for non-canonical encoders; security direction is fail-closed.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   42,
+   43,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R012",
+  "requirement": "Field encryption: each field independently uses a random 32-byte revelation key Kf, UTF-8 plaintext, AES-256-GCM, encoded Base64(IV||ciphertext||tag) with IV MUST be 32 bytes and tag MUST be 16 bytes, no AAD in the current reference; only the encrypted fields map is signed - plaintext, revelation keys, keyrings and decrypted caches MUST NOT be signed.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Field Encryption",
+   "lines": [
+    132,
+    143
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def encrypt_certificate_fields(",
+    "lines": [
+     900,
+     916
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "encrypt_certificate_fields requires exactly-32-byte Kf, valid unique field names and UTF-8 plaintext; encrypt_wrapped (lines 865-881) enforces exactly-32-byte IV and emits Base64(IV||ct||tag) with no AAD (aes_gcm_encrypt(..., Nil{})).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def decrypt_wrapped(",
+    "lines": [
+     400,
+     403
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Decryption splits IV(32)||body||tag(16) after Base64 decode and fails closed on any GCM error; minimum wrapped length 48 enforced.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+    "symbol": "async issue(",
+    "lines": [
+     168,
+     190
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS issuance preparation draws key/iv/wrapIv from wallet entropy (32 bytes each) per field before calling Bend prepare.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must generate a fresh random 32-byte Kf and fresh 32-byte IV per field from a CSPRNG; Bend validates sizes only."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host reusing an IV/Kf pair across fields would leak GCM keystream XORs; Bend cannot detect reuse across separate calls. No audited caller reuses (JS draws fresh per field); labelled hypothetical.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "All structural requirements (key/IV/tag sizes, no AAD, Base64 text form, encrypted-only signing) are enforced by Bend. Randomness/freshness of Kf and IVs is necessarily host-supplied entropy (pure Bend takes them as inputs); the audited JS wallet draws fresh 32-byte values per field. PARTIAL only for the entropy obligation.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: IV/key reuse is catastrophic for confidentiality but entirely host-entropy-controlled; reveal paths remain authenticated regardless.",
+  "recommended_verification": [
+   "Add a consumer-level fixture asserting distinct IVs/keys across fields of one prepared certificate (host-side check)."
+  ],
+  "related_brcs": [
+   2
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R013",
+  "requirement": "Keyring encryption: keyring values are BRC-2/BRC-100 encrypted 32-byte revelation keys, Base64(IV||ct||tag); protocolID [2,'certificate field encryption'] for both; master keyID = field name, verifier keyID = '<serialNumber> <fieldName>'; master counterparty is the party that must decrypt (normally certifier or subject by flow); verifier re-encryption is subject->verifier and verifier decryption uses counterparty=subject.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Keyring Encryption",
+   "lines": [
+    145,
+    159
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def certificate_field_encryption_invoice_master(",
+    "lines": [
+     356,
+     361
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Master invoice is '2-certificate field encryption-<fieldName>'; verifier invoice appends Base64(serial)+space+fieldName (lines 359-361), selected by verifier_kind in field_sym_key_for (lines 425-433).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def wrap_field_key(",
+    "lines": [
+     883,
+     884
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "wrap_field_key derives the BRC-42 symmetric key for (priv, peer, invoice) and wraps the raw 32-byte Kf; reveal paths require the expected counterparty (reveal_field_decrypted lines 683-699: verifier_kind demands subject, master demands certifier/revealer-supplied party).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def create_keyring_for_verifier.loop(",
+    "lines": [
+     969,
+     985
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Selective revelation decrypts master entries (master invoice, revealer counterparty) and re-wraps each Kf for the verifier (verifier invoice, subject_priv -> verifier_sec).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must supply the correct master counterparty (certifier vs subject by flow) and the verifier/subject keys; Bend enforces the resulting cryptography."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Both invoice forms, counterparty bindings and the subject-mediated re-encryption flow match the pinned parameters; wrong-counterparty decryption fails in ECDH/GCM rather than producing plaintext. The generic from-revealer entry point lets hosts supply the correct master counterparty for certifier-issued flows (the certifier-default wrapper create_keyring_for_verifier is used only where that convention holds).",
+  "confidence": "MEDIUM",
+  "risk": "Medium-low: counterparty confusion would fail decryption closed; residual risk is host wiring of the revealer identity (authenticated at lifecycle boundaries, R019).",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   2,
+   42,
+   43
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R014",
+  "requirement": "Master certificates: core plus a keyring revealing every field; 'masterKeyring' MUST contain exactly one non-empty entry for every field; 'keyringForSubject'/'keyring' aliases in SDK/wallet contexts MUST NOT alter signature semantics.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Master Certificates",
+   "lines": [
+    161,
+    184
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def complete_keyring(",
+    "lines": [
+     942,
+     943
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "complete_keyring requires every entry to name a real field exactly once (keyring_names lines 935-940) and entry count == field count; with unique fields this is exactly-one-per-field.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def decode_keyring(",
+    "lines": [
+     1032,
+     1040
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Envelope decode requires each wrapped value to decode to exactly 80 bytes (32 IV + 32 key + 16 tag), so entries are non-empty and well-formed at transport boundaries.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_certificates_real_master_keyring_empty_incomplete",
+    "lines": [
+     16960,
+     16965
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified law: an empty keyring never covers a nonempty field list.",
+    "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+    "symbol": "async direct(",
+    "lines": [
+     140,
+     166
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet passes the BRC-100 keyringForSubject map into Bend direct acquisition unchanged in meaning (alias handling at the API layer).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Completeness (exactly one per field) and non-emptiness (80-byte decoded wraps; decryption of every entry required before storage, R015) are enforced on all admission paths; alias names exist only at JSON/API layers and never enter the signed core.",
+  "confidence": "HIGH",
+  "risk": "Low: incomplete master keyrings fail acquisition closed.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   53,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R015",
+  "requirement": "Before storing/accepting a master certificate, a wallet SHOULD verify: core signature valid; master keyring covers every field; every master entry decrypts to a revelation key that decrypts its field.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Master Certificates",
+   "lines": [
+    186,
+    190
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def validate_direct_acquisition(",
+    "lines": [
+     959,
+     967
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "validate_direct_acquisition requires subject-key match, require_signature, complete_keyring, and validate_master_fields decrypting every entry to a UTF-8 plaintext (lines 945-955) - i.e. Bend makes the SHOULD a MUST-order gate.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/certificate_lifecycle.bend",
+    "symbol": "def accept_direct(",
+    "lines": [
+     54,
+     66
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Lifecycle accept_direct additionally requires the authenticated-revealer match and a Trusted trust status before producing the stored envelope.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must not persist master certificates except through the validating admission path (or equivalent checks)."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "All three SHOULD checks (plus subject authentication) are mandatory gates before Bend returns a storable envelope, exceeding the pinned SHOULD. Hosts using lower-level Bend primitives directly must call the same validators (documented in code).",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   53,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R016",
+  "requirement": "Verifiable certificates: core plus verifier keyring for zero or more selected fields; 'keyring' MUST contain only fields present in fields, MAY be empty/omitted; verifier MUST verify the core signature before relying on any decrypted field and MUST decrypt only fields with keyring entries; proveCertificate returns keyringForVerifier while transmitted certificates use 'keyring'.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Verifiable Certificates",
+   "lines": [
+    192,
+    220
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def reveal_field_decrypted(",
+    "lines": [
+     690,
+     699
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Reveal order is find_field -> authorized -> counterparty -> require_signature -> decrypt, so no plaintext is produced before signature verification, and only the requested field with a supplied wrapped entry is decrypted.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def keyring_names(",
+    "lines": [
+     935,
+     940
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "keyring_names (used by envelope encode/decode and verifier creation) rejects entries naming absent fields and duplicates; empty keyrings pass.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/certificate_lifecycle.bend",
+    "symbol": "def disclose(",
+    "lines": [
+     200,
+     217
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Lifecycle disclose checks the disclosure grant (origin/core/verifier/fields), core-byte equality, Trusted status, then creates only the granted verifier wraps; zero-field requests return an empty keyring.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Verifiers must check core signature and certifier trust (via Bend require paths) before relying on revealed plaintext; subjects must only wrap granted fields."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Subset-only keyrings, optional emptiness, signature-before-reliance and decrypt-only-present-fields are all enforced in the reveal/disclose paths. The JS wallet proveCertificate returns {keyringForVerifier} (certificate_runtime lines 208-232), matching the pinned naming; omitting the optional BRC-100 certificate/verifier result fields is a BRC-100 surface matter (R018).",
+  "confidence": "MEDIUM",
+  "risk": "Medium-low: the dangerous failure (decrypting under an invalid signature) is order-prevented; authorization is a host-supplied boolean/grant checked before cryptography.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   53,
+   100,
+   103
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R017",
+  "requirement": "Extension binary encodings: KeyringMapBinary = VarInt entryCount + entries (VarInt nameLen, name, VarInt valueLen, Base64-decoded value bytes); CertificateWithKeyringBinary = VarInt certificateLength + CertificateBinary + KeyringMapBinary, used for both master and verifiable certificates (context determines interpretation); absent keyring SHOULD use raw CertificateBinary.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Extension Binary Encodings",
+   "lines": [
+    222,
+    241
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def encode_certificate_with_keyring(",
+    "lines": [
+     1021,
+     1030
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Encoding is VarInt(len(core))||core||fields_frame(keyring entries with decoded 80-byte values); decode_certificate_with_keyring (lines 1042-1062) reverses it and rejects trailing bytes.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "adapters/consumer/certificate_bridge.bend",
+    "symbol": "def call(",
+    "lines": [
+     163,
+     177
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Consumer bridge exposes inspect/serialize/direct/prepare/complete/prove ops (selectors 0-5) over these encodings; envelope interpretation (master vs verifier) is caller context as specified.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Both envelope formats are implemented byte-exactly with strict length/trailing checks and the 80-byte wrap invariant. The SHOULD-prefer-raw-binary guidance is a host transport choice; Bend's raw serialize/parse paths support it directly.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R018",
+  "requirement": "BRC-100 wallet-wire envelopes (proveCertificate submit/receive, listCertificates length-prefixing and optional keyring/verifier appends) do not change the BRC-52 core format.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Extension Binary Encodings",
+   "lines": [
+    243,
+    243
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def validate_prove_certificate_args(",
+    "lines": [
+     3149,
+     3152
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Engine validates prove/list certificate argument shapes (base64 widths, DER hex, fields subsets, identity keys) and forwards execution to host adapters; core certificate bytes are never redefined by the engine.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+    "symbol": "async proveCertificate(",
+    "lines": [
+     208,
+     232
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet proveCertificate returns only {keyringForVerifier}, omitting the optional certificate/verifier fields the BRC-100 result type allows.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts implementing BRC-100 wallet-wire certificate methods must wrap the unchanged BRC-52 core primitives in their method envelopes and must populate any optional proveCertificate result fields their BRC-100 surface promises."
+  ],
+  "counterexample": {
+   "description": "Hypothetical interop friction: a BRC-100 client expecting proveCertificate's optional certificate/verifier echo fields gets their absence from the JS wallet; core/keyring bytes are unaffected.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Core-format invariance holds (wire envelopes wrap the same primitives; Bend engine never alters signed bytes). The PARTIAL mark is for BRC-100 result-shape completeness on the JS wallet surface (optional result fields unpopulated), which belongs primarily to the BRC-100 assessment; no BRC-52 core deviation was found.",
+  "confidence": "LOW",
+  "risk": "Low for BRC-52; tracked under BRC-100 for result shapes.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R019",
+  "requirement": "Direct acquisition: the wallet MUST set/confirm subject as its own identity key before storage, MUST verify the signature, and MUST confirm the master keyring decrypts the fields before storing.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Certificate Acquisition and Revelation",
+   "lines": [
+    247,
+    249
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/certificate_lifecycle.bend",
+    "symbol": "def accept_direct(",
+    "lines": [
+     54,
+     66
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "accept_direct requires revealer == authenticated_revealer (host-authenticated), revealer not anyone, then validate_direct_acquisition (subject = subject_priv's public key, signature, complete decrypting keyring) and Trusted status.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+    "symbol": "async direct(",
+    "lines": [
+     140,
+     166
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS direct(): asserts certificate subject == wallet identityPub and metadata matches the signed core, authenticates the revealer via policy for the exact signed bytes, runs Bend custody 'direct' (which re-verifies), and only then stores the row.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must authenticate the keyring revealer for the exact signed bytes/origin and persist atomically after Bend validation succeeds."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Subject confirmation, signature verification and full master decryption all precede any storage return on both Bend lifecycle and JS wallet paths; storage itself is a host CAS duty performed after Bend success (atomic row add with duplicate-serial rejection).",
+  "confidence": "HIGH",
+  "risk": "Low: storing an unverified/foreign-subject certificate is prevented by construction on traced paths.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   53,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R020",
+  "requirement": "Issuance acquisition: subject prepares encrypted fields + master keyring for the certifier, sends encrypted fields for signing, stores the returned core with its master keyring after verifying returned type, subject, certifier, fields, serial derivation, revocation outpoint and signature are acceptable for the issuance protocol in use.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Certificate Acquisition and Revelation",
+   "lines": [
+    251,
+    253
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/certificate_lifecycle.bend",
+    "symbol": "def begin_issuance(",
+    "lines": [
+     147,
+     153
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "begin_issuance derives the local subject, builds the client nonce challenge, and encrypts fields + master wraps for the issuer via Bend (counterparty = issuer).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/certificate_lifecycle.bend",
+    "symbol": "def complete_issuance(",
+    "lines": [
+     169,
+     187
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "complete_issuance requires authenticated issuer == certifier, subject/type match, encrypted-field set equality, both nonce challenges valid and distinct, serial == HMAC-derived expected serial (Toolbox profile), then full direct-admission validation including signature, decryptable master and trust/revocation policy.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+    "symbol": "async issue(",
+    "lines": [
+     168,
+     190
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS issue() requires a policy.issue transport returning {certificate, authenticatedIssuer, serverNonce} for the exact prepared request, then Bend 'complete' custody before storage.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Issuance transports must authenticate the issuer for the exact response and supply the protocol's serial derivation, nonces and revocation evidence; Bend enforces the Toolbox profile checks."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a non-Toolbox issuer using a different serial derivation would be rejected by complete_issuance's profile check despite presenting a validly signed certificate; spec allows protocol-specific derivation, so this is a profile-coverage gap, fail-closed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Every enumerated check is performed, with serial derivation instantiated as the current Toolbox HMAC profile (the spec deliberately leaves derivation protocol-defined). Two qualifications: field equality is set-based (issuer could reorder fields if it re-signs - but the returned signature is then verified in admission, so integrity still binds to the certifier), and 'acceptable' revocation/type policy is delegated to the host trust policy. Hence PARTIAL rather than a clean SATISFIED for the generic (non-Toolbox) issuance space.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for non-Toolbox issuers (availability); low for security (all checks fail closed).",
+  "recommended_verification": [
+   "Record which issuance profiles are supported (Toolbox today) in consumer docs; add a generic-profile admission path only if a second profile is required."
+  ],
+  "related_brcs": [
+   53,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R021",
+  "requirement": "Selective revelation procedure: verify requested names are a subset of certificate fields, decrypt master entries to Kf, re-encrypt each for the verifier under verifier parameters, and return keyringForVerifier or embedded 'keyring'.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Certificate Acquisition and Revelation",
+   "lines": [
+    255,
+    263
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def create_keyring_from_revealer(",
+    "lines": [
+     987,
+     1000
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Creation requires valid signature, complete master keyring, subject identity match; the loop (lines 969-985) rejects non-field/duplicate names, decrypts master and field (UTF-8 check), then wraps for the verifier.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/certificate_lifecycle.bend",
+    "symbol": "def disclose(",
+    "lines": [
+     200,
+     217
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Lifecycle disclose binds origin/core/verifier/field grant, stored-core equality and Trusted status before creating the verifier keyring; wrong-origin/verifier/grant cases are law-pinned (LAWS.bend:16994-17010).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must construct disclosure grants from authenticated origin/verifier context; Bend re-validates the grant triple before revealing."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Each procedural step is implemented in order with fail-closed errors, and unauthorized disclosure (wrong origin/verifier/core/fields) is rejected before any key material is produced.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: disclosure authorization correctness depends on host grant construction, which Bend re-checks against origin/core/verifier/fields.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   53,
+   100,
+   116
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R022",
+  "requirement": "Revocation: if the revocation UTXO has been spent the certificate MUST be treated as revoked; the all-zero.0 sentinel disables UTXO revocation and verifiers MUST rely on the certificate type's policy.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Revocation",
+   "lines": [
+    265,
+    267
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def trust_status(",
+    "lines": [
+     159,
+     176
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "trust_status maps exact spent observations to Revoked (spent dominates), unspent to Trusted only when the certifier is allowlisted, missing evidence to UnknownRevocation, and the disabled sentinel to Trusted only when the type is policy-allowed, else DisabledRevocationPolicyRequired.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/certificate_lifecycle.bend",
+    "symbol": "def trusted(",
+    "lines": [
+     41,
+     47
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Lifecycle trusted() rejects Revoked/Unknown/DisabledPolicy/Untrusted at both admission and disclosure; only Trusted proceeds.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_av1e_brc52_wrong_revocation_vout_unknown",
+    "lines": [
+     16967,
+     16985
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified laws pin wrong-vout irrelevance, spent-dominates-unspent, and disabled-without-type-policy rejection.",
+    "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+    "symbol": "async revocation(",
+    "lines": [
+     70,
+     76
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet obtains revocation evidence only from an authenticated policy.revocation callback; absent policy fails 'missing-dependency' before custody calls.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must supply current, authenticated observations for the exact signed outpoint and the certifier allowlist/type policy; Bend never infers trust from signature validity."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The revocation decision logic (exact outpoint match, spent dominance, sentinel handling, unknown=fail-closed) is fully implemented in Bend and required at admission/disclosure; current authenticated chain observation is a host duty (freshness/authentication cannot be Bend-internal).",
+  "confidence": "HIGH",
+  "risk": "Medium: stale/forged observations are host-controlled; Bend correctly refuses to guess (Unknown) but trusts supplied 'unspent' claims - host authentication is the control.",
+  "recommended_verification": [
+   "Keep wrong-outpoint/spent/unknown/disabled CLI cases (cli verify_core certificate lane) in the gate."
+  ],
+  "related_brcs": [
+   100,
+   103
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R023",
+  "requirement": "Certifiers SHOULD publish clear revocation monitoring, reissuance and key-compromise rules; on certifier key compromise SHOULD revoke affected certificates and reissue under a new certifier identity key.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Revocation",
+   "lines": [
+    269,
+    269
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def trust_status(",
+    "lines": [
+     159,
+     176
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend supplies the revocation/trust status machinery (per-serial lists, outpoint observations, issuer allowlists) that a certifier's published rules would operate through; publication itself is an off-code certifier duty.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "HOST_REQUIRED",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "MISSING",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Certifiers should publish monitoring/reissuance/compromise handling; wallets must consume revocation evidence per R022."
+  ],
+  "counterexample": {
+   "description": "No counterexample applicable: an operating-practice SHOULD for external certifiers imposes no wallet-code predicate.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "This SHOULD binds certifier operations (publication, monitoring, reissuance under a new key), not wallet/library code. Bend provides the technical prerequisites (revocation statuses, serial policies, new-issuer admission) and defers the operating practice to certifiers/hosts, which is the correct layering; hence JUSTIFIED_DEFERRAL rather than a code verdict. Non-formality rationale: no deterministic predicate in wallet code can verify that a certifier published rules.",
+  "confidence": "HIGH",
+  "risk": "Low for Bend/wallets; real-world revocation-practice risk sits with certifiers (cf. BRC-200).",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   200
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R024",
+  "requirement": "Implementation basis (informative): this revision is grounded in ts-sdk Certificate/MasterCertificate/VerifiableCertificate and wallet-toolbox lifecycle behaviour.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Implementation Basis",
+   "lines": [
+    271,
+    277
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "ReferenceRepos/ts-stack",
+    "lines": [
+     20,
+     20
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "certificates.bend header cites the same ts-sdk/wallet-toolbox basis as interoperability provenance (never as normative source).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: provenance statements impose no runtime predicate.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Pure provenance text: it neither adds obligations nor changes bytes. Recorded so the audit trail shows the reference basis was treated as interop evidence only, per AGENTS.md section 3.1 (pinned BRC text is normative).",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   53,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R025",
+  "requirement": "Compatibility: existing TS signature/field encodings are preserved (no new field order, no new signature); silently reordered certificates MUST NOT be represented as verified and an implementation MUST report it cannot verify when the original ordering cannot be recovered; Go sort.Strings ordering is a different, non-equivalent serialization.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Compatibility and Serialization Checks",
+   "lines": [
+    279,
+    283
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "def verify_certificate_signature(",
+    "lines": [
+     654,
+     657
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Verification is over the exact supplied order; any reordering that changes the preimage yields SigInvalid (a cannot-verify report), never a silently verified reordered certificate.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+    "symbol": "cert-mixed-swapped-unicode",
+    "lines": [
+     43,
+     43
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Fixture: swapping two signed field entries invalidates verification under the unchanged signature (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Adversarial case considered: present a reordered-but-otherwise-valid certificate hoping the verifier 'helpfully' re-sorts; Bend has no sorting path to abuse (order is data, verification is over it verbatim). Labelled hypothetical only because the fixture was not re-executed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Fail-closed semantics match the compatibility contract exactly: byte-identical encodings verify, reordered ones report invalid, and no alternative comparator is endorsed anywhere in Bend code or docs.",
+  "confidence": "HIGH",
+  "risk": "Low: the failure mode is refusal, not acceptance.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   203
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R026",
+  "requirement": "Conformance checks SHOULD include: composed vs decomposed name lengths (2 vs 3 bytes, distinct signed names); the composed field-entry bytes 02 c3 a9 04 41 51 3d 3d with value length 4; recording the reference collation environment and verifying complete mixed-case/punctuation/non-ASCII signed preimage vectors by actual bytes; retained-prefix verification with exact parsed-value binding where reordering MUST fail.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Compatibility and Serialization Checks",
+   "lines": [
+    285,
+    290
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+    "symbol": "cert-mixed-frame-composed",
+    "lines": [
+     50,
+     51
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Fixtures pin both published checks with issuer provenance (node/icu/locale en-AU, enumeration and signed order recorded) (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl",
+    "symbol": "cert-mixed-prefix",
+    "lines": [
+     41,
+     41
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Complete signed-preimage vector with mixed-case, punctuation and non-ASCII field names (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_proof_certificate_prefix_signed_field_span",
+    "lines": [
+     13856,
+     13873
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified law binds accepted wire -> parsed cert -> revealed field span in one statement.",
+    "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical residual: a future runtime/collation change in fixture generation could silently alter expected orders; retained provenance (node/icu/locale + signed_order) makes such drift detectable by byte comparison.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "All four SHOULD checks have concrete artifacts: published-check laws/fixtures with recorded collation environment, a complete mixed preimage vector, swapped-order and retained-prefix fixtures, and quantified prefix-binding laws. Residual gap: fixtures/laws were not re-executed under this audit's allocation (no verify/proof runs), and no machine-readable ordering-profile identifier exists (the spec itself notes JSON carries none).",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: checks exist and are byte-exact; assurance is retained-record, not this-audit execution.",
+  "recommended_verification": [
+   "Re-run certificates-interop fixtures (SDK verify/tamper, mixed, frame) at HEAD in the normal gate and retain records.",
+   "Keep collation-environment provenance in any new preimage fixture."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ },
+ {
+  "brc": 52,
+  "requirement_id": "BRC-0052-R027",
+  "requirement": "Revision notes and references (2026-09-30 clarification history; TS Certificate/utils/UTF8, Go serializer and ECMA-402 references) are informative provenance for this revision.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0052.md",
+   "sha256": "31aeb7d62abf7efed7227f1b20ab24f21a068fd3bcb289f597a4861a09e8709f",
+   "section": "Revision Notes; References",
+   "lines": [
+    292,
+    301
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates.bend",
+    "symbol": "localeCompare",
+    "lines": [
+     35,
+     37
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend module comments cite the same TS localeCompare provenance as interop evidence; normative clauses above were assessed against the pinned text itself.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "MISSING",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: revision notes/references impose no runtime predicate.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Revision history and bibliography impose no additional predicate; recorded for completeness of the document-order decomposition. The substantive clarification content (UTF-8 byte lengths, locale ordering, preserved signed representation) is assessed in R006-R008/R025.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.50"
+  ]
+ }
+]

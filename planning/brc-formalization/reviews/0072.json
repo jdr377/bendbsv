@@ -1,0 +1,628 @@
+[
+  {
+    "brc": 72,
+    "requirement_id": "BRC-0072-R001",
+    "requirement": "Counterparty-revelation payload: {type:'counterparty-revelation', prover, verifier, counterparty (hex identity keys), revelationTime (ISO string, also the BRC-43 key ID at security level 2 with protocol 'counterparty linkage revelation'), encryptedLinkage (base64 root shared secret)}.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0072.md",
+      "sha256": "5f40845de0b05abc231eca86ac8434617646516e7f591e52f6b2c7871348c9b0",
+      "section": "Counterparty Revelation Payload; Payload Fields",
+      "lines": [
+        15,
+        37
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "type CounterpartyRevelation",
+        "lines": [
+          105,
+          106
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend record carries prover/verifier/counterparty/revelation_time/encrypted_linkage plus encrypted_proof (BRC-94/BRC-100 profile addition, not in the BRC-72 field table).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "def counterparty_revelation_invoice",
+        "lines": [
+          740,
+          741
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Invoice builder: [2,'counterparty linkage revelation'] with keyID=revelation_time string.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/linkage.bend",
+        "symbol": "def counterparty_record_type_ok",
+        "lines": [
+          105,
+          106
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Record-type string 'counterparty-revelation' pinned; record layer carries no proof field (CounterpartyRec L95-97).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Clock (current ISO timestamp) is a host input; Bend never generates it.",
+    "host_responsibilities": "Host must supply a current, well-formed ISO revelationTime; Bend record gate checks only non-empty (cp_gate_time), invoice accepts any BRC-43 key-ID string.",
+    "counterexample": {
+      "description": "Hypothetical: a non-ISO or stale revelationTime string still forms an invoice and decrypts successfully in the crypto layer - freshness/ISO syntax are not established by counterparty_revelation_invoice (interface100 iso_timestamp_bool validates wallet results, but that path is denied/hostless).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Field set, protocol ID and key-ID construction match at module level (with the documented encrypted_proof profile addition); ISO/freshness semantics are host-side, hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Medium: timestamp is the only freshness signal; replayed payloads decrypt (R003).",
+    "recommended_verification": [
+      "Add ISO-8601 validation at the record/crypto boundary (or document host duty) plus a stale-timestamp fixture if freshness is required."
+    ],
+    "related_brcs": [
+      69,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.68"
+    ]
+  },
+  {
+    "brc": 72,
+    "requirement_id": "BRC-0072-R002",
+    "requirement": "Counterparty encryption: compute the BRC-69 Method-1 root shared secret, then BRC-2-encrypt it to the verifier's public key under protocol [2,'counterparty linkage revelation'] with key ID = current ISO timestamp.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0072.md",
+      "sha256": "5f40845de0b05abc231eca86ac8434617646516e7f591e52f6b2c7871348c9b0",
+      "section": "Counterparty Revelation Payload - Encryption",
+      "lines": [
+        19,
+        22
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "def schnorr_prove(",
+        "lines": [
+          526,
+          527
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Prover primitive producing the root shared point bundle (S + BRC-94 proof).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "def brc2_encrypt.iv",
+        "lines": [
+          664,
+          671
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Generic BRC-2 encryptor over the revelation invoice (IV supplied by caller).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "ReqRevealCounterpartyKeyLinkage{_}:",
+        "lines": [
+          4953,
+          4954
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Wallet production path statically denied (same line as BRC-100 R029) - no shipped sender composition reaches these primitives.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Entropy (IV, Schnorr nonce) and clock are caller inputs.",
+    "host_responsibilities": "A future sender must compose schnorr_prove + brc2_encrypt into a CounterpartyRevelation record under explicit authorisation.",
+    "counterexample": {
+      "description": "Missing composition (hypothetical reachability): no function builds a CounterpartyRevelation record from prover keys (searched constructors - only verifier-side destructuring in decrypt paths and the conformance runner), and the wallet method is hard-denied; the procedure is therefore implementable from primitives but not producible end-to-end today.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Consistency with BRC-100 R029: R029 VIOLATED assesses the callable BRC-100 method; BRC-72 defines a payload procedure whose primitives/decryptor exist at module level, so PARTIAL (unreachable composition) rather than VIOLATED is the consistent verdict for this row. Agrees with planning/brc-reviews/0072.md.",
+    "confidence": "HIGH",
+    "risk": "Medium: no shipped sender means no live disclosure risk; audit/interop use-cases are blocked.",
+    "recommended_verification": [
+      "Add the composed sender (or explicitly de-scope it) once the BRC-69 R007 product decision is made; fixture byte-compare with pinned SDK ProtoWallet output."
+    ],
+    "related_brcs": [
+      69,
+      94,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.68"
+    ]
+  },
+  {
+    "brc": 72,
+    "requirement_id": "BRC-0072-R003",
+    "requirement": "Counterparty decryption: the verifier decrypts the payload with its private key against the prover's public key under the specified protocol ID and key ID (timestamp).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0072.md",
+      "sha256": "5f40845de0b05abc231eca86ac8434617646516e7f591e52f6b2c7871348c9b0",
+      "section": "Counterparty Revelation Payload - Decryption",
+      "lines": [
+        24,
+        26
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "def decrypt_and_verify_counterparty_revelation",
+        "lines": [
+          841,
+          842
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "End-to-end verifier: pubkey-of-priv must equal record verifier, prover/counterparty keys validated and self rejected, BRC-2 decrypt of linkage+proof under the timestamp invoice, then BRC-94 verify_counterparty_linkage_bytes.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/key-linkage/fixtures.jsonl",
+        "symbol": "brc72-brc94-counterparty-revelation-ok",
+        "lines": [
+          21,
+          21
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Positive protected-revelation lane (present, not executed).",
+        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/key-linkage/fixtures.jsonl",
+        "symbol": "brc72-brc94-counterparty-wrong-verifier",
+        "lines": [
+          23,
+          23
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Wrong-verifier negative lane (present, not executed).",
+        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Verifier private key and expected claim context are caller inputs (checked layer in linkage.bend).",
+    "host_responsibilities": "Verifiers should bind expected prover/verifier/counterparty via linkage.verify_counterparty_revelation and decide replay tolerance (timestamp is not freshness).",
+    "counterexample": {
+      "description": "Hypothetical replay: an old counterparty-revelation payload re-decrypts and re-verifies indefinitely (timestamp only selects the invoice key); Bend has no replay cache at this layer - hosts requiring freshness must enforce it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Verifier-side procedure is complete at module level (including BRC-94 proof check binding prover/counterparty/S) but has no production caller outside the conformance runner; replay/freshness is host-side.",
+    "confidence": "HIGH",
+    "risk": "Medium: replayed root disclosures remain valid knowledge by design (BRC-69 R006); freshness claims would be false.",
+    "recommended_verification": [
+      "Document replay semantics at the verifier API; add a stale-timestamp host-policy fixture if any surface claims freshness."
+    ],
+    "related_brcs": [
+      69,
+      94
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.68"
+    ]
+  },
+  {
+    "brc": 72,
+    "requirement_id": "BRC-0072-R004",
+    "requirement": "Specific-revelation payload: {type:'specific-revelation', prover, verifier, counterparty, protocolID [level, protocol], keyID, encryptedLinkage} where encryption uses protocol 'specific linkage revelation <s> <p>' at level 2 with key ID equal to the disclosed specific key ID.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0072.md",
+      "sha256": "5f40845de0b05abc231eca86ac8434617646516e7f591e52f6b2c7871348c9b0",
+      "section": "Specific Revelation Payload; Payload Fields",
+      "lines": [
+        39,
+        62
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "type SpecificRevelation",
+        "lines": [
+          108,
+          109
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Record carries prover/verifier/counterparty/security_level/protocol/key_id/encrypted_linkage (+encrypted_proof for the BRC-97 envelope profile).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "def specific_revelation_invoice(",
+        "lines": [
+          751,
+          752
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Outer invoice: [2, 'specific linkage revelation <level> <normalised protocol>'] with keyID = disclosed key_id.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/linkage.bend",
+        "symbol": "SpecificRec{prover",
+        "lines": [
+          98,
+          99
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Record-layer SpecificRec mirrors the payload fields plus proof_type/proof (BRC-97 profile).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "JSON array framing of protocolID and any proof envelope are host/profile choices; Bend record splits level/protocol/key.",
+    "host_responsibilities": "Hosts must serialise protocolID as [level, protocol] faithfully; BRC-43 name length limits apply to the composed outer protocol string.",
+    "counterexample": {
+      "description": "Hypothetical: a specific protocol name near the BRC-43 length limit makes the composed 'specific linkage revelation <s> <p>' name exceed limits and the invoice builder fails (BadContext) - fail-closed, but long names are simply unusable (see BRC-44 review).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Payload/invoice construction matches the spec at module level, modulo the BRC-97 proof-envelope profile addition and host JSON framing.",
+    "confidence": "HIGH",
+    "risk": "Low-medium: fail-closed on long protocol names; interop framing is host-defined.",
+    "recommended_verification": [
+      "Fixture: maximal-length protocol name through specific_revelation_invoice + decrypt roundtrip."
+    ],
+    "related_brcs": [
+      43,
+      69,
+      97
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.68"
+    ]
+  },
+  {
+    "brc": 72,
+    "requirement_id": "BRC-0072-R005",
+    "requirement": "Specific encryption: compute the BRC-69 Method-2 child offset for the specific protocol/key/counterparty, then encrypt the offset to the verifier's public key under the specific-revelation protocol above.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0072.md",
+      "sha256": "5f40845de0b05abc231eca86ac8434617646516e7f591e52f6b2c7871348c9b0",
+      "section": "Specific Revelation Payload - Encryption",
+      "lines": [
+        43,
+        46
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "def derive_offset_from_shared_secret(",
+        "lines": [
+          585,
+          586
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Method-2 offset derivation (HMAC of shared point under the specific invoice).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def exec_reveal_specific_key_linkage_with_host",
+        "lines": [
+          4900,
+          4903
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Wallet specific path: payment namespace denied, otherwise forwards to host reply; no shipped host provider in JS/native wallets (extension unsupported).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Authorisation, identity key, entropy (IV) and verifier key authentication are host inputs.",
+    "host_responsibilities": "Host provider must derive+encrypt under scoped consent and refuse payment-namespace/self/anyone cases per local policy.",
+    "counterexample": {
+      "description": "Hypothetical absence-of-provider: an authorised application calling revealSpecificKeyLinkage through either shipped wallet receives unsupported/no-reply (extension rejects; runtime has no provider), so Method-2 BRC-72 payloads cannot be produced today - fail-closed, not a secrecy leak.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Primitives and wallet forwarding exist; the producing composition/provider does not ship, hence PARTIAL/HOST_CONTRACT in substance.",
+    "confidence": "HIGH",
+    "risk": "Medium for audit use-cases; low secrecy risk (fail-closed).",
+    "recommended_verification": [
+      "Qualify one host provider (JS wallet policy) producing specific payloads accepted by decrypt_and_check_specific_revelation."
+    ],
+    "related_brcs": [
+      44,
+      69,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.68"
+    ]
+  },
+  {
+    "brc": 72,
+    "requirement_id": "BRC-0072-R006",
+    "requirement": "Specific decryption: the verifier decrypts with its private key against the prover's public key under the specified protocol ID and key ID; proof-type-0 payloads yield an explicitly unverified linkage result.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0072.md",
+      "sha256": "5f40845de0b05abc231eca86ac8434617646516e7f591e52f6b2c7871348c9b0",
+      "section": "Specific Revelation Payload - Decryption",
+      "lines": [
+        48,
+        50
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "def decrypt_and_check_specific_revelation",
+        "lines": [
+          959,
+          960
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Verifier path: verifier-key match, self rejection, inner+outer invoices, offset must be exactly 32 bytes, proof envelope parsed (type 0 empty only).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "def parse_proof_envelope",
+        "lines": [
+          561,
+          562
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Envelope: tag 0 + empty payload -> NoProofZero; tag 0 + payload -> BadProofPayload; tags 1..255 -> UnsupportedProofType.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/key-linkage/fixtures.jsonl",
+        "symbol": "brc72-brc97-specific-proof-type-0-ok",
+        "lines": [
+          24,
+          24
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Specific proof-type-0 positive lane (present, not executed).",
+        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Expected claim context binding is in linkage.check_specific_revelation (before crypto).",
+    "host_responsibilities": "Verifiers must treat UnverifiedSpecificLinkage as prover-asserted, never as proved (BRC-93/97).",
+    "counterexample": {
+      "description": "Hypothetical forged offset: a malicious prover encrypts an arbitrary 32-byte offset with a valid proof-type-0 envelope; decryption succeeds and returns UnverifiedSpecificLinkage - correct by design only if callers honour the unverified type.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Decryption procedure is implemented and type-separated from verified results; production reachability is conformance-only and correctness of the link remains prover-asserted for proof-type 0.",
+    "confidence": "HIGH",
+    "risk": "Medium: caller confusion between delivery-authenticated and link-verified is the residual hazard (types mitigate).",
+    "recommended_verification": [
+      "Keep UnverifiedSpecificLinkage distinct in any future consumer API; add a forged-offset fixture asserting the unverified type."
+    ],
+    "related_brcs": [
+      69,
+      93,
+      97
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.68"
+    ]
+  },
+  {
+    "brc": 72,
+    "requirement_id": "BRC-0072-R007",
+    "requirement": "Implementation: use precise protocol/key IDs matching the linkage, accurate timestamps as counterparty-revelation key IDs, ensure secure decryption, verify received payloads are legitimate (accurate key linkages), and store linkage information encrypted away from less sensitive data.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0072.md",
+      "sha256": "5f40845de0b05abc231eca86ac8434617646516e7f591e52f6b2c7871348c9b0",
+      "section": "Implementation",
+      "lines": [
+        97,
+        99
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/linkage.bend",
+        "symbol": "def verify_counterparty_revelation(",
+        "lines": [
+          600,
+          603
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Checked path binds the record to the caller's ClaimContext (record_ok) before BRC-94 verification.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/linkage.bend",
+        "symbol": "def check_specific_revelation(",
+        "lines": [
+          629,
+          630
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Checked specific path requires specific_context_matches (prover/verifier/counterparty/level/protocol/keyID) before any decryption.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/linkage.bend",
+        "symbol": "def cp_gate_time",
+        "lines": [
+          381,
+          386
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Record gate for revelationTime is non-empty-string only - no ISO syntax or freshness at this layer (crypto invoice accepts any key-ID string).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Claim-context expectations, clock/freshness policy and encrypted storage are host responsibilities; Bend provides the checked binding layer.",
+    "host_responsibilities": "Hosts must supply the expected ClaimContext, enforce timestamp policy, and store any retained linkage material encrypted and access-controlled.",
+    "counterexample": {
+      "description": "Static finding (mitigated): in the low-level Crypto.decrypt_and_check_specific_revelation the specific record's counterparty field enters only the self-check - the BRC-2 invoice/decrypt uses prover public key + outer invoice (level/protocol/keyID), so editing the claimed counterparty preserves low-level decryption; linkage.check_specific_revelation mitigates by context equality before crypto, and no production caller uses the low-level path unchecked.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Checked-layer binding implements 'verify legitimacy' for both payloads and counterparty proof verification is cryptographic; gaps are timestamp ISO/freshness (presence only), low-level specific counterparty non-binding (mitigated upstream), and encrypted storage (host, no Bend store). Agrees with planning/brc-reviews/0072.md.",
+    "confidence": "HIGH",
+    "risk": "Medium: unchecked low-level use could misattribute a specific offset to the wrong counterparty; checked path prevents it.",
+    "recommended_verification": [
+      "Document 'never call Crypto.decrypt_and_check_specific_revelation without linkage context' at the API, or bind counterparty into the specific transcript; add ISO timestamp validation fixture."
+    ],
+    "related_brcs": [
+      69,
+      93
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.68"
+    ]
+  }
+]

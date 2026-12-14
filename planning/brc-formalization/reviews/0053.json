@@ -1,0 +1,1000 @@
+[
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R001",
+    "requirement": "BRC-53 is historical as an application-to-wallet method set: current certificate behaviour is BRC-100/BRC-52 (acquireCertificate, listCertificates, proveCertificate, relinquishCertificate) and legacy createCertificate/findCertificates naming is deprecated.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Status Note",
+      "lines": [
+        13,
+        15
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/substrates.bend",
+        "symbol": "def call_name_valid",
+        "lines": [
+          122,
+          163
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Substrates name table accepts only current BRC-100 names (acquire/list/prove/relinquishCertificate at 156-162); historical aliases rejected by the default arm.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_substrates_legacy_alias_rejected",
+        "lines": [
+          8815,
+          8816
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: call_name_valid(createCertificate) == False.",
+        "limitations": "Law statement inspected in LAWS.bend; paired PROOF.bend proof presence spot-checked only, proofs not re-run this audit, so not claimed PROVED/KERNEL_VERIFIED."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "Capability{22, 53",
+        "lines": [
+          150,
+          152
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Library Capability 22 advertises BRC-53 selective revelation over the Certificates module; Capability 21 covers BRC-52.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "Current BRC-100 method names are the only interoperable names.",
+    "host_responsibilities": "Wallet hosts must not expose legacy createCertificate/findCertificates entrypoints.",
+    "counterexample": {
+      "description": "Hypothetical: a host exposing a legacy createCertificate alias would be rejected by substrates validation but could still be wired around it in host code; no such alias was found in Bend/wallet surfaces.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Deprecation is enforced in the name table and pinned by a closed law, and the current methods are validated in interface100 and implemented in the JS wallet, but Bend forwards certificate execution to a host reply, so end-to-end currency is host-dependent.",
+    "confidence": "HIGH",
+    "risk": "Low: legacy-name confusion is fail-closed in checked layers; residual risk is host code bypassing the name table.",
+    "recommended_verification": [
+      "Add a wallet-surface driver case proving createCertificate/findCertificates are rejected at the extension boundary."
+    ],
+    "related_brcs": [
+      52,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R002",
+    "requirement": "An application may request certificate creation by providing certificateType, fieldObject, certifierUrl and certifierPublicKey (current profile: acquireCertificate issuance args type/certifier/fields/certifierUrl).",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Certificate Creation Request",
+      "lines": [
+        23,
+        30
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def validate_acquire_certificate_args",
+        "lines": [
+          3131,
+          3134
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Acquire validation: base64 type, pubkey certifier, fields, protocol-conditional parts (issuance requires https certifierUrl and forbids direct-only fields).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+        "symbol": "async acquireCertificate",
+        "lines": [
+          115,
+          138
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS wallet acquireCertificate scopes approval by type/certifier/protocol/field names (and certifierUrl for issuance) before direct/issue custody.",
+        "limitations": "Wallet-repo source inspection only this audit at 992d7e1; no execution run."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "Issuance acquisitionProtocol in the current profile replaces the legacy parameter-only request.",
+    "host_responsibilities": "Host supplies approval policy and (for issuance) an authenticated certifier transport.",
+    "counterexample": {
+      "description": "Hypothetical: an application supplies a certifierUrl whose TLS endpoint is not controlled by certifierPublicKey; Bend validates URL shape (https_url_ok) but endpoint-to-key binding is the host transport's duty.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The four legacy parameters map cleanly onto current issuance validation in Bend and the JS wallet; execution (HTTP exchange) is host-supplied, so only the contract half is Bend-satisfied.",
+    "confidence": "HIGH",
+    "risk": "Medium: certifierUrl impersonation redirects issuance fields/keyring material to an attacker endpoint if the host transport does not authenticate the issuer.",
+    "recommended_verification": [
+      "Qualify a default wallet issuance transport that binds certifierUrl to the certifier identity key and returns authenticatedIssuer."
+    ],
+    "related_brcs": [
+      52,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R003",
+    "requirement": "Legacy creation steps MUST be followed: initialise BRC-53 client with primary identity key, generate client nonce, POST /initialRequest, validate serialNumber/validationKey via nonces, BRC-2-encrypt fields and store concealed fields + revelation keyring, build CSR, POST /signCertificate, verify signed certificate, store it (current Toolbox profile: begin_issuance encrypts fields, complete_issuance verifies nonce tokens, serial, authenticated issuer, field equality and trust before storage).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Certificate Creation Request (steps 1-9)",
+      "lines": [
+        32,
+        42
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/certificate_lifecycle.bend",
+        "symbol": "def begin_issuance",
+        "lines": [
+          147,
+          153
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "begin_issuance derives subject from subject_priv, makes HMAC client nonce token over supplied salt, and BRC-2-encrypts fields into MasterFields via CertificatesReal.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/certificate_lifecycle.bend",
+        "symbol": "def complete_issuance(",
+        "lines": [
+          169,
+          187
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "complete_issuance.parsed checks authenticated issuer == certifier == cert.issuer, subject, type, issued_fields_match, client!=server nonce, both nonce tokens, HMAC serial, then accept_direct.parsed (signature+trust+master decryption).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+        "symbol": "async issue(args, certifier, origin)",
+        "lines": [
+          168,
+          190
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS wallet issue(): entropy-supplied field keys/IVs, custody prepare, host policy.issue(request) transport, custody complete with authenticatedIssuer+serverNonce+revocation.",
+        "limitations": "Wallet-repo source inspection only this audit at 992d7e1; no execution run."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "Entropy (salt, field keys, IVs) and the certifier HTTP transport are host inputs; Bend receives authenticatedIssuer/serverNonce as trusted host assertions to be cross-checked.",
+    "host_responsibilities": "Host must run the real certifier exchange over authenticated HTTPS, return the authenticated issuer identity for that exact response, and supply fresh entropy and revocation evidence.",
+    "counterexample": {
+      "description": "Hypothetical: a compromised or lazy policy.issue callback returns a certificate for a different issuer/fields; Bend complete_issuance rejects issuer/subject/type/field/serial mismatches, but cannot itself establish that authenticatedIssuer was really authenticated by the transport.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The security-relevant halves of the legacy steps (subject-authenticated client, nonce-bound serial, encrypted fields+keyring, signature/trust verification before store) are implemented in the current HMAC profile; the literal /initialRequest+/signCertificate HTTP sequence and SHA-256 derivations are superseded and absent, and transport is host-only. Agrees with planning/brc-reviews/0053.md (historical only).",
+    "confidence": "HIGH",
+    "risk": "Medium-high: issuance is the trust root for later revelation; a host transport that lies about authenticatedIssuer defeats the Bend cross-checks.",
+    "recommended_verification": [
+      "End-to-end issuance fixture with a real (test) certifier HTTP server: wrong-issuer, substituted-fields and replayed-serverNonce negatives through prepare->issue->complete."
+    ],
+    "related_brcs": [
+      52,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R004",
+    "requirement": "The certificate creation response constitutes a valid, fully-signed BRC-52 identity certificate with no keyring.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Certificate Creation Response",
+      "lines": [
+        44,
+        46
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+        "symbol": "present(row, certificate)",
+        "lines": [
+          134,
+          137
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "acquireCertificate returns present(row, certificate): the inspected signed core (no keyring field) plus certificateBinary; master envelope stays in wallet storage.",
+        "limitations": "Wallet-repo source inspection only this audit at 992d7e1; no execution run."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def verify_certificate_signature(",
+        "lines": [
+          654,
+          657
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_certificate_signature parses DER and checks the BRC-52 preimage signature (used by accept_direct before storage).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "Current acquireCertificate result shape replaces the legacy response; 'no keyring' means no master/verifier keyring is returned to the application.",
+    "host_responsibilities": "Host returns only the signed core to the application; master envelope retention is wallet storage.",
+    "counterexample": {
+      "description": "Hypothetical: a host returns the master envelope alongside the certificate; sampled JS wallet present() returns only the inspected core, and Bend lifecycle keeps envelope in StoredCertificate (internal), so no such leak was found.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Signature validity is checked before storage in Bend custody paths and the JS wallet returns only the signed public core; the exact legacy response framing is superseded by BRC-100 result shapes validated in interface100.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: returning keyring material to applications would break selective disclosure; sampled paths do not.",
+    "recommended_verification": [
+      "Pin a driver assertion that acquireCertificate results contain no keyring/envelope fields."
+    ],
+    "related_brcs": [
+      52,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R005",
+    "requirement": "If certificate creation cannot be fulfilled, the wallet SHOULD respond with a JSON Certificate Creation Error {status:\"error\", code (machine-readable string), description (human-readable, required)}.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Certificate Creation Error",
+      "lines": [
+        48,
+        56
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "WalletError{status: String",
+        "lines": [
+          435,
+          436
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "WalletError record carries status/code/description/context - the BRC-100 descendant of the legacy error object.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def engine_err",
+        "lines": [
+          3647,
+          3648
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "engine_err normalises status to \"error\" with normalised code/description for engine errors.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "Error-code strings are extensible; description is mandatory in the Bend WalletError record.",
+    "host_responsibilities": "Wallet hosts must map custody/transport failures into WalletError with a human-readable description and must not leak keyring material in errors.",
+    "counterexample": {
+      "description": "Hypothetical: JS wallet WalletError kinds (permission-denied/auth-failed/...) are internal; the extension mapping to BRC-100 error objects was sampled only at acquire/prove dispatch, so a malformed mapping would be a host-layer deviation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend's WalletError exactly carries the legacy triple and engine errors normalise status=\"error\"; the JS wallet/extension error mapping was sampled, not exhaustively traced, and legacy-specific codes (e.g. ERR_CERTIFIER_REJECTED_CSR) are not produced by Bend custody (transport is host-side).",
+    "confidence": "MEDIUM",
+    "risk": "Low-medium: purely presentational unless error objects leak sensitive detail.",
+    "recommended_verification": [
+      "Driver cases: denied approval, certifier rejection and bad-signature issuance each yield status/code/description with no keyring bytes."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R006",
+    "requirement": "Certificate proof steps: verify certificate authenticity; ensure application and verifier are granted access to requested fields; decrypt field revelation keys with the primary identity key; encrypt them for verifierPublicIdentityKey; attach verifier keyring; return certificate for presentation.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Certificate Proof Request (steps 1-7)",
+      "lines": [
+        78,
+        86
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/certificate_lifecycle.bend",
+        "symbol": "def disclose(",
+        "lines": [
+          210,
+          217
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "disclose() requires DisclosureGrant matching origin+core bytes+verifier and subset-of-grant fields, verifier not anyone-pub, then trust and create_keyring_from_revealer.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+        "symbol": "async proveCertificate",
+        "lines": [
+          208,
+          232
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS proveCertificate requires the exact stored core, approves a frozen scope (type/certifier/serial/subject/verifier/fields), revocation evidence, custody disclose with grant, and re-checks store version after authorisation.",
+        "limitations": "Wallet-repo source inspection only this audit at 992d7e1; no execution run."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "ReqProveCertificate{_}: InvalidScope{}",
+        "lines": [
+          5142,
+          5144
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Engine scopes proveCertificate permission to (cert type, verifier, fieldsToReveal) via CertificateOp; malformed scope is InvalidScope.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "User consent is the host approval callback; Bend receives a DisclosureGrant to cross-check, it does not prompt.",
+    "host_responsibilities": "Host must obtain/encode consent for the exact origin, verifier and fields; Bend lifecycle re-checks the grant against origin/core/verifier/request subset before any key is wrapped.",
+    "counterexample": {
+      "description": "Hypothetical: a host constructs DisclosureGrant broader than the user approved; lifecycle check_grant would pass (it trusts the grant record), so consent fidelity is a host contract - sampled JS wallet builds grant from the approved scope names only.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "All cryptographic steps (verify signature first, subset decrypt from master, rewrap only for the verifier) are implemented in Bend lifecycle/certificates_real and driven by the JS wallet; the legacy 'return cert+keyring' framing is superseded (BRC-100 returns keyringForVerifier only) and consent itself is host-side.",
+    "confidence": "HIGH",
+    "risk": "High if consent/grant construction is sloppy: over-broad grant = over-revelation. Cross-checks bind origin/core/verifier/fields but not the human prompt.",
+    "recommended_verification": [
+      "Negative driver: grant with extra field, wrong origin, wrong verifier and replaced core each fail disclose() with state unchanged."
+    ],
+    "related_brcs": [
+      52,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R007",
+    "requirement": "The certificate proof response constitutes a valid, fully-signed BRC-52 certificate with the attached field revelation keyring for the verifier.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Certificate Proof Response",
+      "lines": [
+        88,
+        90
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+        "symbol": "keyringForVerifier: result.keyringForVerifier",
+        "lines": [
+          231,
+          232
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS proveCertificate returns only {keyringForVerifier} (BRC-100 profile); the signed core is already held by the requesting application.",
+        "limitations": "Wallet-repo source inspection only this audit at 992d7e1; no execution run."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def encode_certificate_with_keyring",
+        "lines": [
+          1021,
+          1030
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "encode_certificate_with_keyring produces the length-prefixed signed-core + keyring envelope used when a verifiable certificate must be carried whole (e.g. BRC-103).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "BRC-100 splits proof into core (already known) + keyringForVerifier; BRC-53's combined response survives only in envelope-carrying peers.",
+    "host_responsibilities": "Host assembles whichever profile the peer requires; Bend provides both the keyring and the envelope encoder.",
+    "counterexample": {
+      "description": "Hypothetical: attaching the master keyring instead of the verifier keyring - encode_certificate_with_keyring accepts any subset names (keyring_names), so caller discipline (create_keyring_for_verifier output) is the control; sampled lifecycle disclose feeds only verifier wraps.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Functionally satisfied in the current profile (verifier keyring created by Bend custody; envelope encoding available), but the literal combined response object is a superseded framing, hence PARTIAL rather than SATISFIED.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: wrong-keyring attachment is the central selective-disclosure failure; controls are in the sampled paths.",
+    "recommended_verification": [
+      "Fixture: prove -> encode envelope -> verifier decrypts exactly the revealed fields and no others."
+    ],
+    "related_brcs": [
+      52,
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R008",
+    "requirement": "If certificate proof cannot be fulfilled, the wallet SHOULD respond with a JSON Certificate Proof Error {status:\"error\", code, description} (e.g. ERR_PERMISSION_DENIED).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Certificate Proof Error",
+      "lines": [
+        92,
+        100
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "WalletError{status: String",
+        "lines": [
+          435,
+          436
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Same WalletError triple as R005.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/certificate_lifecycle.bend",
+        "symbol": "def check_grant",
+        "lines": [
+          195,
+          198
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Denied/wrong grant fails disclose() with NotAuthorized before any key material is produced (lifecycle layer).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "Legacy example code ERR_PERMISSION_DENIED is illustrative; BRC-100 codes govern.",
+    "host_responsibilities": "Host maps consent denial to a WalletError with description and no partial keyring.",
+    "counterexample": {
+      "description": "Hypothetical: returning a partial keyring alongside an error would leak revealed keys for fields the user partially denied; sampled lifecycle disclose is all-or-nothing (Result), and JS proveCertificate throws before returning.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend error plumbing and all-or-nothing disclosure are in place; exact legacy code strings are host-mapped in the current profile.",
+    "confidence": "MEDIUM",
+    "risk": "Low-medium.",
+    "recommended_verification": [
+      "Driver case: denied proveCertificate yields error triple and zero keyring entries."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R009",
+    "requirement": "Wallet-to-certifier communication occurs over a BRC-31 protected HTTPS interface; the wallet MUST engage BRC-31 authentication with the certifier and MUST authenticate using the same key that is the subject of the certificate.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Wallet-to-Certifier Interface",
+      "lines": [
+        112,
+        116
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/certificate_lifecycle.bend",
+        "symbol": "def complete_issuance.parsed",
+        "lines": [
+          169,
+          181
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "complete_issuance.parsed requires issuer == authenticatedIssuer == cert.issuer and issuer != anyone public key; subject is derived from subject_priv in begin_issuance.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+        "symbol": "authenticated for this exact response",
+        "lines": [
+          179,
+          181
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS issue() comment/contract: the transport must return the identity authenticated for this exact response; Bend-complete cross-checks it against the certifier.",
+        "limitations": "Wallet-repo source inspection only this audit at 992d7e1; no execution run."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "No default HTTP/BRC-31 certifier transport exists in Bend or the wallet repo (policy.issue is a host callback; wallet tests inject a fake).",
+    "host_responsibilities": "Host transport must authenticate the certifier endpoint (TLS/BRC-31), using the subject identity key, and truthfully report authenticatedIssuer.",
+    "counterexample": {
+      "description": "Hypothetical (adversarial): certifierUrl points to an attacker server that returns a self-signed cert with certifier=attacker; Bend trust_status (allowlisted certifier) and authenticatedIssuer equality reject it inside custody - but a host transport that fabricates authenticatedIssuer=expectedCertifier for an unauthenticated endpoint defeats the check. This is the residual host trust assumption.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The subject-key authentication requirement is encoded as cross-checks (subject derived from priv; issuer identity triple-equality; anyone-pub rejected), but the BRC-31/HTTPS engagement itself is entirely host-side with no shipped transport to audit.",
+    "confidence": "HIGH",
+    "risk": "High: this is the issuance trust root; see counterexample.",
+    "recommended_verification": [
+      "Ship/qualify a default issuance transport (TLS + BRC-31/AuthReal or Toolbox profile) in the wallet with endpoint-substitution negatives."
+    ],
+    "related_brcs": [
+      31,
+      52,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R010",
+    "requirement": "InitialRequest: clientNonce is a randomly generated 32-byte base64 string; certifier returns validationKey=SHA256(clientNonce||validationNonce) and serialNumber=SHA256(clientNonce||serialNonce) (base64) with both server nonces.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Wallet-to-Certifier Interface - Initial Request",
+      "lines": [
+        118,
+        133
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/certificate_lifecycle.bend",
+        "symbol": "def make_issuance_nonce",
+        "lines": [
+          114,
+          118
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Current profile instead: client nonce = salt(16B, host entropy) || HMAC tag (48B wire), keyed via the issuer-pair child key - a different derivation from the legacy SHA-256 concatenation.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/certificate_lifecycle.bend",
+        "symbol": "def issuance_serial",
+        "lines": [
+          135,
+          137
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Serial is HMAC(childKey, serverNonce||clientNonce) under invoice '2-certificate issuance-<b64 server><b64 client>', not SHA256(clientNonce||serialNonce); no validationKey exists in the BRC-52 format.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "Legacy derivations are superseded by BRC-52 (no validationKey field) and the Toolbox HMAC-token profile; literal SHA-256 equations are intentionally not implemented.",
+    "host_responsibilities": "Certifier endpoints implementing the current profile must mint/verify the HMAC nonce tokens; legacy-profile certifiers are out of scope/interop-unproven.",
+    "counterexample": {
+      "description": "Hypothetical: a legacy-profile certifier expecting SHA256 validationKey/serial derivation cannot interoperate with begin_issuance/complete_issuance (different nonce lengths and MAC), so issuance against such a certifier fails closed at nonce/serial checks rather than silently issuing.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Literal legacy equations are absent everywhere (searched: no validationKey/serialNonce handling in Bend or wallet); the current profile provides equivalent nonce/serial binding with HMAC tokens, which is why this is PARTIAL (superseded) rather than satisfied verbatim. Agrees with planning/brc-reviews/0053.md.",
+    "confidence": "HIGH",
+    "risk": "Medium: interop dead-end for legacy certifiers; no secrecy impact in the current profile.",
+    "recommended_verification": [
+      "Document the profile break in wallet UX for certifierUrl issuance (which certifier profiles are supported) and add a legacy-profile rejection fixture."
+    ],
+    "related_brcs": [
+      52
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R011",
+    "requirement": "Certificate Signing Request: wallet POSTs {messageType:\"certificateSigningRequest\", type, clientNonce, serverSerialNonce, serverValidationNonce, validationKey, serialNumber, fields (encrypted), keyring (encrypted)} to /signCertificate; certifier signs and returns {status:\"success\"|\"error\", description, code, certificate}.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Wallet-to-Certifier Interface - Certificate Signing Request",
+      "lines": [
+        135,
+        158
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/wallet_certificates.mjs",
+        "symbol": "clientNonce = b64(r.read(48))",
+        "lines": [
+          148,
+          157
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Consumer prepare() returns request {type, subject, certifier, clientNonce(48B b64), fields, masterKeyring} - the current-profile CSR analogue sent by the host transport.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/src/runtime/certificate_runtime.mjs",
+        "symbol": "async issue(args, certifier, origin)",
+        "lines": [
+          168,
+          183
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS issue() hands structuredClone(prepared.request) to policy.issue({origin,url,issuer}) and completes custody from the returned certificate+authenticatedIssuer+serverNonce.",
+        "limitations": "Wallet-repo source inspection only this audit at 992d7e1; no execution run."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "Current profile CSR contains no validationKey/server nonces fields; serial/nonce binding is re-derived in complete_issuance instead of echoed in the CSR.",
+    "host_responsibilities": "Host transport serialises the CSR to the certifier profile it implements and maps its response/error shape to {certificate, authenticatedIssuer, serverNonce}.",
+    "counterexample": {
+      "description": "Hypothetical: certifier returns status success with a certificate over different fields - complete_issuance issued_fields_match + serial HMAC reject it (see R003); a certifier returning an error object has no Bend-side parser (host transport must normalise to failure).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Field/keyring encryption into a CSR and signed-certificate return are implemented in the current profile across Bend custody + consumer bridge + JS wallet; the literal CSR field set and /signCertificate endpoint semantics are superseded and host-transported.",
+    "confidence": "HIGH",
+    "risk": "Medium: CSR substitution is well controlled in Bend; endpoint profile mismatch fails closed.",
+    "recommended_verification": [
+      "Qualify one concrete certifier profile end-to-end in the shipped wallet (default policy.issue) with CSR-substitution negatives."
+    ],
+    "related_brcs": [
+      52,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  },
+  {
+    "brc": 53,
+    "requirement_id": "BRC-0053-R012",
+    "requirement": "Disclosure MUST NOT over-reveal: only field revelation keys for fieldsToReveal are decrypted (after signature verification) and re-encrypted for the named verifier; requested names are valid and unique, and app/verifier access is checked before release.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0053.md",
+      "sha256": "8d4a3517e6e507d7a3fbf66d0e6b7ed2efd15cc914e23a9b296b7a30672329d2",
+      "section": "Certificate Proof Request",
+      "lines": [
+        68,
+        86
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def create_keyring_for_verifier.loop",
+        "lines": [
+          969,
+          985
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Loop per requested name only: valid+unique name, find field and master entry, decrypt keyring key and field (UTF-8 check), wrap solely for verifier_sec; any failure aborts the whole Result.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def reveal_field_decrypted(",
+        "lines": [
+          690,
+          699
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "reveal_field_decrypted orders find_field -> authorised -> counterparty match -> require_signature -> decrypt, so no field is accepted from an invalidly signed core.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/certificate_lifecycle.bend",
+        "symbol": "def reveals_granted",
+        "lines": [
+          189,
+          193
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "reveals_granted requires every RevealRequest name to be contained in the grant fields (subset check before wrapping).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "E:/bendbsv-wallet/test/test_certificates.mjs",
+        "symbol": "requestedField",
+        "lines": [
+          116,
+          126
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Wallet test asserts proveCertificate keyringForVerifier keys deep-equal exactly [requestedField] (present, not executed this audit).",
+        "limitations": "Wallet-repo source inspection only this audit at 992d7e1; no execution run."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": "Quantified prefix laws (bsv_plan_proof_certificate_prefix_*) bind successful reveals to authorised, signature-valid inputs; inspected, not re-run.",
+    "host_responsibilities": "Host grant construction (R006) remains the consent root; Bend loops and lifecycle subset checks are the over-reveal controls.",
+    "counterexample": {
+      "description": "Hypothetical: through the BRC-100 engine alone, prove_certificate_result_ok (interface100.bend:3313-3316) validates keyring entry shapes but does NOT subset-check returned keys against fieldsToReveal, so a faulty host reply could over-reveal at that layer; sampled JS/lifecycle paths subset-check, hence hypothetical not static.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Core selective-disclosure cryptography is fail-closed and subset-only in certificates_real + lifecycle, with a wallet test pinning exact-key output; the gap is the BRC-100 shape-validation layer, which is why this stays PARTIAL. This is the allocation's central BRC-53 risk and is controlled in the sampled production paths.",
+    "confidence": "HIGH",
+    "risk": "High impact if bypassed (full identity disclosure), low likelihood in sampled paths; the interface100 layer gap is the residual.",
+    "recommended_verification": [
+      "Quantified law or driver fixture: host reply with extra keyring names vs fieldsToReveal must be rejected by the BRC-100 layer (or documented as trusted-host).",
+      "Execute wallet test_certificates.mjs prove/disclose lanes at HEAD and retain the record."
+    ],
+    "related_brcs": [
+      52,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.51"
+    ]
+  }
+]

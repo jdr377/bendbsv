@@ -1,0 +1,1454 @@
+[
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R001",
+    "requirement": "BRC-103 messages MUST NOT define an alternate certificate binary layout or signature preimage; JSON carries the BRC-52 core plus unsigned extensions such as verifier keyring, binary carries BRC-52 CertificateBinary or the length-prefixed certificate-with-keyring envelope.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "4.1 Certificate Format",
+      "lines": [
+        40,
+        42
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def encode_certificate_with_keyring",
+        "lines": [
+          1021,
+          1030
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Envelope = varint(len(core)) || BRC-52 binary core || field-framed keyring entries (80-byte wraps); no alternate layout is introduced.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def encode_certificate_bundle",
+        "lines": [
+          731,
+          732
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "auth_real encodes CertificateWithKeyring values via CertificatesReal encode (encode_one_cert L711-718).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "JSON framing of messages is host-side; Bend records are typed values.",
+    "host_responsibilities": "Host JSON adapters must emit BRC-52 core + keyring members verbatim, never re-serialise the signed preimage.",
+    "counterexample": {
+      "description": "Hypothetical: a host JSON layer that reorders certificate fields or regenerates the binary could break BRC-52 signature validity - Bend verifies signatures over its parsed core, so such tampering fails verification rather than passing with a Bend-defined alternate layout.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Binary path (the security-relevant one) reuses BRC-52 exactly; JSON carry is host-defined and unimplemented in Bend, hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Medium: field reordering by intermediaries would be caught by signature verification.",
+    "recommended_verification": [
+      "Fixture: JSON-carried certificate parsed by a reference host adapter must verify identically (byte-exact core)."
+    ],
+    "related_brcs": [
+      52
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R002",
+    "requirement": "Master Certificate = BRC-52 core + complete master keyring, normally wallet-stored and not sent to ordinary verifiers; Verifiable Certificate = core + verifier-specific keyring with all encrypted fields present but revelation keys only for disclosed fields.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "4.2 Master Certificate; 4.3 Verifiable Certificate",
+      "lines": [
+        44,
+        50
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "type CertificateWithKeyring",
+        "lines": [
+          1004,
+          1005
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Envelope type pairs the signed core with a keyring entry list (master or verifier subset, distinguished by caller construction).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def create_keyring_for_verifier(",
+        "lines": [
+          997,
+          1000
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Verifier keyring constructor wraps only requested fields for the verifier; master completeness is separately required in create_keyring_from_revealer L987-994.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Whether a presented envelope is master or verifiable is determined by which keyring the holder constructed; Bend encode checks names subset + signature presence, not completeness for verifier envelopes.",
+    "host_responsibilities": "Holders must never attach complete master keyrings to peer messages; receive_initial_request certs_to_send is a host-supplied list Bend does not itself minimise (see R011).",
+    "counterexample": {
+      "description": "Hypothetical: a host passes master-keyring certificates as certs_to_send to receive_initial_request; Bend encodes them into initialResponse without a completeness/verifier-binding check (encode_one_cert only checks encodability) - holder-side discipline is the control, sampled SDK-style flows use create_keyring_for_verifier outputs.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Types and constructors model both forms correctly; the not-sent-to-verifiers half is holder/host discipline with no Bend enforcement at the envelope encoder.",
+    "confidence": "HIGH",
+    "risk": "High impact if a holder leaks a master keyring (full field disclosure); constructors in sampled paths produce verifier subsets only.",
+    "recommended_verification": [
+      "Optional Bend guard: encode_certificate_bundle variant requiring verifier-wrapped entries for peer exchange."
+    ],
+    "related_brcs": [
+      52,
+      53
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R003",
+    "requirement": "Certificate creation, signature verification, field decryption and revocation checks MUST follow BRC-52; the verifier MUST verify the BRC-52 core signature before accepting any decrypted field and MUST treat a spent non-sentinel revocationOutpoint as revoked.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "4.4 Selective Field Encryption; 4.5 Creation and Verification Processes",
+      "lines": [
+        52,
+        62
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "verify_one_cert.subject",
+        "lines": [
+          817,
+          829
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_one_cert order: subject==peer -> verify_certificate_signature -> trust_status -> requested-field allowlist decrypt. No field is decrypted before signature+trust pass.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def trust_status(",
+        "lines": [
+          168,
+          176
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "trust_status maps spent outpoint observation to Revoked, unknown to UnknownRevocation, disabled sentinel to Trusted only for policy-allowed types; certifier must be allowlisted.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def reveal_field_decrypted(",
+        "lines": [
+          690,
+          699
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Field decryption itself re-checks authorised flag, counterparty kind match and require_signature before decrypt_revealed_field.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Revocation observations and trusted-certifier policy are supplied views; UnknownRevocation fails closed.",
+    "host_responsibilities": "Host must install a fresh authenticated RevocationView (set_session_revocation_view clears prior validation) before accepting exchanges.",
+    "counterexample": {
+      "description": "Hypothetical stale-view attack: host accepts certificates against an old unspent observation after the outpoint is spent elsewhere; Bend cannot detect staleness - session TTL/time policy and host view refresh are the controls (fixtures include revocation-refresh-blocks-use).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Signature-before-decrypt ordering and spent-outpoint revocation are implemented in the reachable library path with fixtures present; freshness of the revocation view is a host contract, hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "High if views go stale (revoked cert accepted); mitigated by fail-closed unknown + TTL.",
+    "recommended_verification": [
+      "Execute auth-real revocation lanes at HEAD and retain record; add a stale-view expiry fixture."
+    ],
+    "related_brcs": [
+      52
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R004",
+    "requirement": "Each peer message contains version, messageType (initialRequest|initialResponse|certificateRequest|certificateResponse|general), identityKey, nonce fields, signature, and optional certificates/requestedCertificates/payload.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "5.1 Message Types",
+      "lines": [
+        66,
+        78
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "type InitialRequestMsg",
+        "lines": [
+          128,
+          177
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Typed records for all five message forms (InitialRequest/Response L128-145, CertificateRequest/Response L147-167, General L169-177) with version/identity/nonces/signature/payload fields.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Bend messages are typed records; JSON/binary wire framing and field-name mapping are host adapters (BRC-104 covers HTTP framing separately).",
+    "host_responsibilities": "Hosts must map wire fields exactly (initialNonce/yourNonce/nonce semantics differ per type) and reject unknown messageTypes.",
+    "counterexample": {
+      "description": "Hypothetical: a host adapter accepting unknown messageType strings or mis-mapping yourNonce would bypass session lookup binding; Bend constructors only produce the five typed forms and receive_* dispatch on records.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Record-level message model is complete in the library; wire/JSON encoding is not implemented in Bend (legacy auth.bend record parsing is BRC-31-scoped and distinct), hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Medium: framing bugs are the usual interop failure; typed records prevent semantic confusion inside Bend.",
+    "recommended_verification": [
+      "Publish a reference JSON mapping fixture (one message of each type) against auth_real records."
+    ],
+    "related_brcs": [
+      31,
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R005",
+    "requirement": "The protocol mandates no specific transport; any medium that delivers messages reliably/semi-reliably and allows receiving peer messages (HTTP, WebSockets, Bluetooth, NFC, local calls) can be used.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "5.2 Transports",
+      "lines": [
+        80,
+        86
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "Pure state machine",
+        "lines": [
+          29,
+          33
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Design guarantee 1: replay cache and time policy are explicit caller inputs; persistence/clocks/RNG/network remain adapters - transport-agnostic by construction.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Transport reliability/ordering/confidentiality are entirely host-provided.",
+    "host_responsibilities": "Host must deliver each message once to the state machine and publish only accepted successor AuthState values (see R012).",
+    "counterexample": {
+      "description": "Hypothetical: a duplicating/reordering transport is safe only if the host serialises transitions per session; Bend functions are pure over caller-supplied AuthState snapshots, so concurrent application of two successors would fork replay state (host contract).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Transport independence is genuinely achieved (pure transitions, HTTP helpers belong to BRC-104); no transport implementation ships, which the MAY permits - PARTIAL reflects host delivery duties, not a Bend defect.",
+    "confidence": "HIGH",
+    "risk": "Medium: state-fork on concurrent delivery is the main hazard.",
+    "recommended_verification": [
+      "Document the serialise-and-publish-successor contract at any future transport binding."
+    ],
+    "related_brcs": [
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R006",
+    "requirement": "A session record contains isAuthenticated, locally generated random 256-bit sessionNonce, peerNonce, and peerIdentityKey; it is created/updated when a handshake starts or completes, and nonces+signatures make replay fail.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "5.3 Session & Nonce Management",
+      "lines": [
+        88,
+        97
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "type AuthSession",
+        "lines": [
+          103,
+          114
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "AuthSession{session_nonce, peer_nonce, peer_identity_key, is_authenticated, certificates_required/validated, certificate_policy, last_update, used_message_nonces} plus AuthState replay entries L116-126.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def nonce_ok",
+        "lines": [
+          365,
+          366
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "nonce_ok enforces exactly 32 bytes (256-bit) for every session/message nonce.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Hypothetical: host persists AuthState non-atomically (crash between certificate release and successor-state commit) - replay window is a host persistence property; Bend transitions return state+result atomically for the host to commit together.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Session model matches the spec field-for-field in the library; creation/update points are the transition functions (R007/R011), persistence is host-side.",
+    "confidence": "HIGH",
+    "risk": "Medium: replay protection is exactly as strong as host state persistence/serialisation.",
+    "recommended_verification": [
+      "Retain a host-integration fixture: crash-restart between transitions replays fail."
+    ],
+    "related_brcs": [
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R007",
+    "requirement": "Handshake: A sends initialRequest{messageType, identityKey=A, initialNonce=A_Nonce[, requestedCertificates]}; B replies initialResponse{identityKey=B, initialNonce=B_Nonce, yourNonce=A_Nonce[, certificates], signature over (A_Nonce+B_Nonce)}; A verifies via that signature and marks the session authenticated.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "6.1 Handshake Sequence",
+      "lines": [
+        101,
+        123
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "receive_initial_request.signed",
+        "lines": [
+          910,
+          920
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "B signs preimage peer_nonce||server_nonce (A_Nonce+B_Nonce) with the pairwise BRC-43 auth key; responder session starts is_authenticated=False with peer_nonce consumed into used list.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def receive_initial_response.sig",
+        "lines": [
+          977,
+          982
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "A verifies the signature (invoice keyID binds both nonces) before certificates/session update; bad signature -> InvalidSignature.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-handshake-accepted",
+        "lines": [
+          7,
+          7
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Compiled handshake acceptance lane (present, not executed).",
+        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-reject-reused-challenge-fresh-response",
+        "lines": [
+          11,
+          11
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Consumed-challenge negative lane (present, not executed).",
+        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Adversarial note (by-design asymmetry): §6.1 authenticates only B; A's claimed identity in the unsigned initialRequest is unproved until A's first signed follow-up (certificateRequest/Response or general), which Bend treats as A's proof (receive_* set is_authenticated only after signature+identity checks). Hosts must not release A's certificates to an unproved claimant (R002/R011).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Handshake transcripts, echo and responder authentication match §6.1 in the pure state machine (capability cl-103-handshake-replay); mutual authentication completes on the first signed follow-up, and nonce-size profile differs from the SDK's 48-byte nonces (R018).",
+    "confidence": "HIGH",
+    "risk": "Medium: pending-session privilege confusion is the hazard; Bend gates sends on is_authenticated + certificate validation.",
+    "recommended_verification": [
+      "Fixture: responder must not release certificates in initialResponse before initiator proof in deployments requiring mutual auth pre-release."
+    ],
+    "related_brcs": [
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R008",
+    "requirement": "Each party uses a cryptographically secure random generator for nonces (e.g. 32 bytes); the verifying side must ensure the nonce is matched/echoed in subsequent messages (optional HMAC-based nonce tracking).",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "6.2 Nonce Creation & Verification",
+      "lines": [
+        125,
+        129
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def nonce_ok",
+        "lines": [
+          365,
+          366
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Every nonce input is length-checked to exactly 32 bytes; freshness/uniqueness itself is a function of host RNG + replay state.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "find_session(sessions, your_nonce)",
+        "lines": [
+          1033,
+          1034
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Echo enforcement: initialResponse/general/cert messages are accepted only if your_nonce selects a live session (consumed challenges rejected at L1019-1023).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Hypothetical: weak/reused host RNG nonces (predictable session_nonce) would let an attacker precompute or collide sessions; Bend enforces width/uniqueness-in-state only, not entropy quality.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Echo-matching is structural (session lookup by your_nonce + consumed-challenge rejection); CSPRNG quality is unprovable in Bend and correctly a host input.",
+    "confidence": "HIGH",
+    "risk": "Medium-high if host RNG is weak (session hijack); no entropy source is trusted inside Bend.",
+    "recommended_verification": [
+      "Host qualification: CSPRNG-backed nonce generation + uniqueness across restarts (persisted counter/state)."
+    ],
+    "related_brcs": [
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R009",
+    "requirement": "Message signing: collect relevant data (general messages sign payload plus ephemeral requestNonce+peerNonce binding), sign via BKDS BRC-100 mechanisms, place in signature field; verification recomputes the preimage and verifies with the alleged identityKey, rejecting invalid signatures.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "6.3 Message Signing & Verification",
+      "lines": [
+        131,
+        143
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def sign_auth_message(",
+        "lines": [
+          614,
+          615
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "sign_auth_message derives the BRC-43 child private key under invoice [2,'auth message signature'] with keyID=b64(nonceA)+' '+b64(nonceB) (auth_invoice L529-540) and ECDSA-signs SHA256(data).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_auth_signature(",
+        "lines": [
+          638,
+          639
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Verification derives the peer child public key from local_priv+peer_pub under the same invoice and ECDSA-verifies; identity is bound by pairwise derivation, not a standalone pubkey verify.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_auth_real_initial_response_bad_sig_rejected",
+        "lines": [
+          12307,
+          12317
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified branch law: invalid initialResponse signature fails closed (statement inspected).",
+        "limitations": "Law statement inspected in LAWS.bend; paired PROOF.bend proof presence spot-checked only, proofs not re-run this audit, so not claimed PROVED/KERNEL_VERIFIED."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Hypothetical transcript gaps: the initialResponse signature covers only the nonce pair - version, identityKey fields and attached certificates are not in the preimage (identity is bound via the pairwise child-key derivation; certificates are separately BRC-52-verified; version is only shape-checked). A MITM downgrading the version string to another valid value is not detected by the signature; certificate substitution fails BRC-52/subject checks.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Signing/verification is real secp256k1/BRC-43 (no caller-supplied sig_ok booleans) and general/cert follow-ups sign payload/policy/bundle data with nonce-bound invoice keyIDs; the §6.1 preimage is exactly the spec's (A_Nonce+B_Nonce), so gaps above are spec-inherent rather than Bend deviations - but they bound the MITM claim, hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Medium: version/identity-field tampering outside the preimage is the residual MITM surface; payload/cert tampering is caught.",
+    "recommended_verification": [
+      "Consider documenting (not silently changing) the unsigned transcript fields; interop fixtures vs SDK JSON signing profile (bsv-av1e.44)."
+    ],
+    "related_brcs": [
+      100,
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R010",
+    "requirement": "Certificate exchange: certificateRequest carries RequestedCertificates{certifiers[], types: certTypeID->fields[]}; certificateResponse carries verifiable certificates matching requested type/certifier with encrypted fields, re-encrypted verifier keys and certifier signature.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "6.4 Certificate Requests & Responses",
+      "lines": [
+        145,
+        163
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def send_certificate_request(",
+        "lines": [
+          1093,
+          1094
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Outbound request signs encode_certificate_policy(policy) (certifiers + requested types/fields) under the session invoice; requires authenticated session (L1072).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_certificate_exchange",
+        "lines": [
+          841,
+          846
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Response verification: nonempty exchange, per-cert subject==peer, BRC-52 signature, certifier allowlist/trust, requested-type field allowlist, keyring decrypt (verify_one_cert L824-829).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def receive_certificate_response.verified",
+        "lines": [
+          1206,
+          1212
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Accepted response marks certificates_validated and consumes msg_nonce in the successor session.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Hypothetical: a peer returns a valid certificate of an unrequested type - rejected (find_requested_fields None -> CertificatePolicyMismatch L792-793) or an extra unrequested field key - rejected by allowed-fields decrypt gate (L777). A minimum-set policy (all requested types must be present) is host-side: Bend requires a nonempty accepted subset when certificates are required, not exact-set completeness.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Request signing, response matching (type/certifier/fields), verifier-key decryption and signature checks are implemented; exact-set completeness of requested disclosures is a host policy above Bend's nonempty gate.",
+    "confidence": "HIGH",
+    "risk": "Medium: partial-disclosure acceptance could violate a peer's minimum-set policy if the host does not check.",
+    "recommended_verification": [
+      "Host-level exact-set check fixture: response missing one requested type/field must be treated as policy failure by the host."
+    ],
+    "related_brcs": [
+      52
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R011",
+    "requirement": "General messages: after handshake completion (isAuthenticated=true both sides) peers exchange arbitrary payloads; the general message carries a fresh nonce, references the peer nonce, and its signature covers payload plus nonces.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "6.5 General Message Exchange",
+      "lines": [
+        165,
+        172
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def send_general_message.time",
+        "lines": [
+          1299,
+          1306
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Send side requires session with peer nonce+identity and is_authenticated=True plus certificate gate, else SessionNotAuthenticated/CertificateRequired.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def receive_general_message.cert_gate",
+        "lines": [
+          1327,
+          1333
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Receive side checks time policy, session identity pin, replay, signature over payload with invoice binding (msg_nonce, session_nonce), then certificate gate before returning VerifiedGeneral + successor state.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Adversarial semantics: receive_general_message sets is_authenticated=True on the first validly signed general message (L1332) - on the responder side this is the initiator's first key proof (see R007), so 'both sides authenticated after handshake' holds only once each side has signed; hosts must not treat the pending responder session as authenticated before that proof.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "General exchange is fully transactional in Bend (auth+cert gates, replay consumption, payload signature with nonce-bound keyID); the both-sides-authenticated invariant is reached asymmetrically across the first signed follow-ups, as §6.1's single signature implies.",
+    "confidence": "HIGH",
+    "risk": "Medium: premature-privilege risk is host interpretation of pending sessions (R016).",
+    "recommended_verification": [
+      "Document first-signed-follow-up authentication semantics for embedders; fixture both directions."
+    ],
+    "related_brcs": [
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R012",
+    "requirement": "Replay protection: nonces MUST be unique and used once; the receiver ensures the same nonce is not accepted more than once.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "7.1 Replay Attacks",
+      "lines": [
+        176,
+        177
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def initial_nonce_used",
+        "lines": [
+          344,
+          348
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Responder records every accepted initial nonce per peer (record_initial_nonce) and rejects reuse; per-session used_message_nonces gate follow-ups. Quantified branch laws: bsv_plan_auth_real_receive_initial_request_replayed_rejected (LAWS L12258), ..._receive_general_replayed_rejected (L12283), ..._receive_cert_resp_replayed_rejected (L12295).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_auth_real_initial_response_consumed_challenge",
+        "lines": [
+          16939,
+          16958
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified law: any session with an assigned peer nonce rejects further initialResponses (consumed challenge), even with a fresh valid peer nonce.",
+        "limitations": "Law statement inspected in LAWS.bend; paired PROOF.bend proof presence spot-checked only, proofs not re-run this audit, so not claimed PROVED/KERNEL_VERIFIED."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-reject-replayed-initial-request",
+        "lines": [
+          9,
+          9
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Replay negative lanes present (present, not executed).",
+        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Hypothetical state-fork replay: if a host applies two different messages to the same AuthState snapshot and keeps both successors, the same nonce can be accepted once per branch - Bend functions are pure, so serialisation/atomic publish is the host's replay guarantee (capability-evidence states this assumption).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Single-use enforcement is complete inside the state machine (branch-quantified laws + consumed-challenge law + fixtures); cross-restart/fork durability is host-side by design.",
+    "confidence": "HIGH",
+    "risk": "High impact if host forks state (full replay); likelihood depends on embedder discipline.",
+    "recommended_verification": [
+      "Host integration test: concurrent/forked successor publishing must be rejected by the embedder's store CAS."
+    ],
+    "related_brcs": [
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R013",
+    "requirement": "Man-in-the-middle protection: the handshake uses mutual signature verification; if a middle party modifies data, signature verification fails.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "7.2 Man-in-the-Middle",
+      "lines": [
+        178,
+        179
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_auth_signature(",
+        "lines": [
+          638,
+          639
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "All signed forms (initialResponse, certificateRequest/Response, general, HTTP lane) verify real ECDSA over reconstructed preimages; bad-signature branch laws e.g. LAWS L12307 (initialResponse), L12318 (general), L12328 (certResponse).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-reject-altered-body",
+        "lines": [
+          16,
+          16
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Altered-body HTTP-lane negative (present, not executed).",
+        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Hypothetical residual MITM surface: fields outside signed preimages (initialResponse version; identityKey is derivation-bound but not preimage-bound; certificates separately verified) - see R009. Payload/policy/bundle tampering in follow-ups fails signature verification.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Modification of signed data fails closed throughout; the claim is PARTIAL only via the spec-inherent unsigned transcript fields of §6.1 and host transport duties.",
+    "confidence": "HIGH",
+    "risk": "Medium.",
+    "recommended_verification": [
+      "Mutation fixtures per message type at HEAD (altered identity/version/cert-list) with retained records."
+    ],
+    "related_brcs": [
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R014",
+    "requirement": "Certificate revocation: the revocationOutpoint can be polled/monitored on the ledger; a spent outpoint implies revocation and non-zero outpoints MUST be checked.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "7.3 Certificate Revocation",
+      "lines": [
+        180,
+        181
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def revocation_status",
+        "lines": [
+          152,
+          157
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Spent observation -> Revoked; unspent -> Trusted; unknown -> UnknownRevocation (fail-closed at verify_one_cert.trust, auth_real L803-804); zero-txid/vout sentinel requires per-type policy allowance.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def set_session_revocation_view(",
+        "lines": [
+          699,
+          702
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Installing a fresh view clears certificates_validated for required sessions, forcing revalidation before privilege use.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-reject-cert-spent-outpoint",
+        "lines": [
+          34,
+          34
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Spent-outpoint negative lane (present, not executed).",
+        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Hypothetical: host never refreshes the view after session establishment - a certificate revoked mid-session remains accepted until TTL/expiry; Bend provides the refresh hook and invalidation, polling itself is host/ledger work.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Revocation semantics (spent/unknown/sentinel/wrong-txid/vout) are implemented with fail-closed unknowns; ledger polling/freshness is host-side.",
+    "confidence": "HIGH",
+    "risk": "High if views go stale; TTL + refresh hook mitigate.",
+    "recommended_verification": [
+      "Host fixture: spend revocation outpoint mid-session -> refresh view -> general/cert use blocked."
+    ],
+    "related_brcs": [
+      52
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R015",
+    "requirement": "Selective disclosure security: fields are properly encrypted with randomly derived keys and revelation keys are re-encrypted only for intended verifiers.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "7.4 Selective Disclosure",
+      "lines": [
+        182,
+        184
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def decrypt_disclosed_entries",
+        "lines": [
+          771,
+          779
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Receiver decrypts only keyring entries whose names are in the requested-fields allowlist (else CertificatePolicyMismatch), via BRC-52 verifier-key decryption bound to subject/signature checks.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def create_keyring_for_verifier.loop",
+        "lines": [
+          969,
+          985
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Holder side (BRC-52/53 custody) wraps only requested field keys for the named verifier - the re-encryption half of this row (audited under BRC-53 R012).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Hypothetical: holder-side random key derivation quality is caller entropy (field keys/IVs are inputs); Bend enforces shapes/subsets, not RNG quality - see BRC-53 R003/R012.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Receiver allowlist + holder subset wrapping implement the rule in Bend; key-generation entropy is host-side.",
+    "confidence": "HIGH",
+    "risk": "Medium-high: over-broad keyring issuance is the catastrophic case; sampled paths subset-check.",
+    "recommended_verification": [
+      "Execute cert-exchange fixtures (unrequested-field, tampered-keyring negatives) at HEAD."
+    ],
+    "related_brcs": [
+      52,
+      53
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R016",
+    "requirement": "Privilege escalation: session state must be carefully managed so a partially authenticated session does not gain privileges.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "7.5 Privilege Escalation",
+      "lines": [
+        185,
+        186
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def send_certificate_response.time",
+        "lines": [
+          1178,
+          1185
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "All send_* transitions require is_authenticated=True sessions (SessionNotAuthenticated otherwise); receive_initial_response keeps certificates_validated=False while certs are pending (L970-973) even though transport auth is marked.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def receive_general_message.cert_gate",
+        "lines": [
+          1327,
+          1333
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Receive gates: certificates_required && !validated -> CertificateRequired before any VerifiedGeneral is returned.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Hypothetical host-side escalation: treating InitialRequestOut (responder pending session, is_authenticated=False) or an initialResponse with pending certificates as fully privileged - Bend returns the flags explicitly, butembedders must honour certificates_validated, not is_authenticated alone.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend state machine separates transport authentication from certificate validation and gates every privileged send/receive; residual risk is embedder misreading of the two flags.",
+    "confidence": "HIGH",
+    "risk": "Medium-high: flag confusion is a classic escalation path; types/fields make the distinction explicit.",
+    "recommended_verification": [
+      "Embedder guidance + fixture: general before cert-validated and cert-response before auth each fail closed."
+    ],
+    "related_brcs": [
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R017",
+    "requirement": "Transport security: although messages are authenticated, transport-level encryption (e.g. TLS) can still be beneficial to hide lengths/frequencies; this protocol does not encrypt any data by itself (payloads/certificates travel readable).",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "7.6 Transport Security",
+      "lines": [
+        187,
+        189
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "Transport parsing cannot bypass",
+        "lines": [
+          42,
+          48
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module guarantees cover signature-gating only; no transport encryption exists in Bend - payloads are opaque bytes to the state machine.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Confidentiality/integrity of the channel below message signatures is the transport's.",
+    "host_responsibilities": "Deployments needing metadata confidentiality must run BRC-103 over TLS/WebSocket-TLS or equivalent; Bend cannot provide it.",
+    "counterexample": {
+      "description": "Hypothetical metadata leak: over plaintext HTTP/localhost-style transports, payloads, certificate fields-present and message timing are observable despite valid signatures - spec-acknowledged, host-mitigated only.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Host-contract by the spec's own text ('does not encrypt any data by itself'); Bend correctly implements authentication without pretending confidentiality. NON_FORMAL marks the deployment advice; the absence is documented, not hidden.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: metadata/content exposure on plaintext transports.",
+    "recommended_verification": [
+      "Deployment checklist in any future transport binding: TLS required for sensitive payloads."
+    ],
+    "related_brcs": [
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  },
+  {
+    "brc": 103,
+    "requirement_id": "BRC-0103-R018",
+    "requirement": "Data types/storage: nonces are 32 bytes, public keys 33-byte compressed DER, certificate fields use varint length-prefixing; a session manager maps sessionNonce+peerIdentityKey to a single in-memory record.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0103.md",
+      "sha256": "014561dcae0a13ad232970a63be06b6ebc9535b131db453d0718f2336a2f8c18",
+      "section": "8. Implementation Notes",
+      "lines": [
+        195,
+        201
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def valid_identity_key",
+        "lines": [
+          368,
+          369
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Identity keys enforced as exactly 33 bytes compressed (Msg.valid_compressed on-curve/shape check); nonce_ok exactly 32 bytes (L365).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def encode_len_prefixed",
+        "lines": [
+          1412,
+          1413
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Varint length-prefix encoders used for bundle/policy/http framing (nat_varint CompactSize family L378-387).",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def find_session",
+        "lines": [
+          483,
+          484
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Session store is a caller-supplied list searched by session_nonce; peerIdentityKey is carried on the session record and pin-checked at receive gates.",
+        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": "Host supplies CSPRNG nonces (exactly 32 bytes enforced), wall-clock/TimePolicy values, and persists AuthState serially - publishing only accepted successor states.",
+    "host_responsibilities": "Host supplies certificate trust policy, revocation views and expected-peer pinning; TLS/transport confidentiality is host-side (R017).",
+    "counterexample": {
+      "description": "Hypothetical interop break: the pinned SDK profile uses 48-byte HMAC nonces (prior reviews, bsv-av1e.44); Bend's exactly-32 nonce_ok rejects SDK-profile sessions outright (fail-closed, but cross-profile sessions are unestablished today).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Width/encoding rules match §8 within Bend's profile; the SDK 48-byte profile divergence and host session-manager persistence keep this PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Medium: interop dead-end with SDK-profile peers until a profile negotiation exists.",
+    "recommended_verification": [
+      "Decide nonce-profile interop (accept 48B SDK nonces in a compat lane or document Bend-only profile) - bsv-av1e.44."
+    ],
+    "related_brcs": [
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.94"
+    ]
+  }
+]

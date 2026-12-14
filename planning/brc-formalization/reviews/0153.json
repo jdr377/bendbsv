@@ -1,0 +1,732 @@
+[
+ {
+  "brc": 153,
+  "requirement_id": "BRC-0153-R001",
+  "requirement": "Reserved label form: 'reference <hex>' where the prefix is exactly 'reference ' (lowercase, single trailing space) and <hex> is the lowercase hexadecimal encoding (chars 0-9a-f, even length, no 0x) of the raw bytes of the action's BRC-100 Base64 reference.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0153.md",
+   "sha256": "b9449898c0d5bd11ebc4e8938c89a6a721d3cac3fb9f1f9d9882efa14233466c",
+   "section": "Reserved label form",
+   "lines": [
+    21,
+    29
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def bytes_to_hex(",
+    "lines": [
+     3777,
+     3782
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "bytes_to_hex emits two lowercase hex chars per byte (nibble +87 gives 'a'-'f'), used for the synthetic label value.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def with_brc153_label(",
+    "lines": [
+     4518,
+     4523
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Emission is exactly the string 'reference ' ++ bytes_to_hex(ref_bytes).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/labels/contract_fixtures.jsonl",
+    "symbol": "ref-ok",
+    "lines": [
+     17,
+     21
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Classifier contract fixtures ref-ok/ref-bad-uppercase/ref-bad-prefix/ref-empty-value pin the form (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: no distinguishing input was found that the traced production path mishandles for this clause.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The emitted form matches the reserved grammar byte-for-byte on the Bend engine path; the C/JS consumer selection does not project labels (host wallets do), hence PARTIAL only on those surfaces for emission-shaped requirements.",
+  "confidence": "HIGH",
+  "risk": "Low: hex case/length errors would break recovery decoding; encoder is shared and pinned by fixtures.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   65,
+   100,
+   114
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.139"
+  ]
+ },
+ {
+  "brc": 153,
+  "requirement_id": "BRC-0153-R002",
+  "requirement": "Reserved prefix: labels beginning 'reference ' are reserved for this response annotation and the synthetic label must not be persisted as ordinary action metadata (caller-supplied 'reference ' labels must not enter stored label sets).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0153.md",
+   "sha256": "b9449898c0d5bd11ebc4e8938c89a6a721d3cac3fb9f1f9d9882efa14233466c",
+   "section": "Reserved prefix",
+   "lines": [
+    31,
+    33
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def create_label_ok(",
+    "lines": [
+     1369,
+     1370
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "create_label_ok (used for createAction/internalizeAction label validation) rejects any label starting with 'reference ', so reserved labels cannot be stored through the engine.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/interface100/fixtures.jsonl",
+    "symbol": "engine-brc153-create-action-reference-label-reject",
+    "lines": [
+     376,
+     377
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Engine validation fixtures pin rejection on createAction and internalizeAction (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "function checkActionLabels",
+    "lines": [
+     101,
+     118
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet checkActionLabels rejects 'reference ' labels unless allowTimeControls is set; create/internalize/store paths call it with the default (lines 188, 1212, 1566 in the same file).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/native-c/wallet_history.c",
+    "symbol": "action_history_labels",
+    "lines": [
+     72,
+     89
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "Native history label validation rejects 'reference ' labels when storing (query=false branch, line 89).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must keep synthetic labels out of stored metadata (audited wallets enforce at store boundaries)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical divergence: a caller filtering listActions by 'reference <hex>' expecting control-label semantics (per the classifier/capability text) gets ordinary-label matching instead (no stored label can match, empty result) on production paths. The pinned BRC-153 text defines no request-side reference filtering (recovery is via ordinary correlator labels, lines 58-67), so this is recorded as a documentation/lane divergence, not a spec violation.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Non-persistence is enforced at every audited store boundary (Bend engine validation, JS checkActionLabels, native history validation), and synthetic labels are added only at projection time. Note: listActions *query* labels beginning 'reference ' are not special on production paths (queries100 treats them as ordinary non-matching labels; JS listActions passes allowTimeControls:true), whereas the unreachable labels.bend build_filter extracts one as a control (lines 398-403) — the capability-evidence clause describes that classifier lane, not production.",
+  "confidence": "MEDIUM",
+  "risk": "Low: fail direction is an empty result, not a wrong-action disclosure.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   65,
+   100,
+   114
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.139"
+  ]
+ },
+ {
+  "brc": 153,
+  "requirement_id": "BRC-0153-R003",
+  "requirement": "Synthetic emission: when listActions is called with includeLabels true, each returned action must include exactly one synthetic 'reference <hex>' label derived from its stable wallet reference, and only then.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0153.md",
+   "sha256": "b9449898c0d5bd11ebc4e8938c89a6a721d3cac3fb9f1f9d9882efa14233466c",
+   "section": "Response reference label",
+   "lines": [
+    35,
+    49
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def with_brc153_label(",
+    "lines": [
+     4518,
+     4523
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "With ref bytes present (Some non-empty), with_brc153_label strips existing 'reference ' labels and appends exactly one synthetic label; with None or Some{Nil} it returns the labels unchanged.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def selected_action_labels(",
+    "lines": [
+     4532,
+     4535
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Labels are emitted only when show (includeLabels) is true; quantified law bsv_av1e_hist_brc153_include_labels_false_hides_synthetic (LAWS.bend:16915) pins the false case for all inputs.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "function projectAction",
+    "lines": [
+     238,
+     260
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS projectAction appends the synthetic label only under includeLabels and only when record.referenceHex is present.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/native-c/wallet_history.c",
+    "symbol": "action_labels",
+    "lines": [
+     226,
+     250
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "Native projection always appends the hex of row.reference when labels are included (listed rows are validated to carry an 18- or 32-byte reference, lines 495-497).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must supply ActionHistoryMeta.reference_bytes (decoded BRC-100 reference bytes) for every row they expect label recovery on; legacy rows cannot satisfy this clause."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a legacy-shaped ActionRow (or Meta row with ref None/empty) returned with includeLabels true carries zero 'reference ' labels, breaching 'exactly one' if that row represents a real action. Reachable only through host-supplied legacy rows; audited wallets always supply references, hence hypothetical rather than VIOLATED.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Exactly-one emission holds whenever the host supplies reference bytes (Meta rows in Bend, referenceHex in JS, stored reference key in native). It fails on the Bend legacy ActionHistory row shape, which carries no reference (map_action_row passes None at interface100 line 4540), so such rows emit no synthetic label and do not even strip forged ones. Hence PARTIAL, host-row dependent.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: recovery-by-label silently unavailable for legacy-row hosts; applications would see a missing label, not a wrong reference.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100,
+   114
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.139"
+  ]
+ },
+ {
+  "brc": 153,
+  "requirement_id": "BRC-0153-R004",
+  "requirement": "Forged/stale replacement: if returned labels already contain any entry beginning 'reference ', those entries must be replaced by the single wallet-authored synthetic label, leaving no forged or stale values alongside it.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0153.md",
+   "sha256": "b9449898c0d5bd11ebc4e8938c89a6a721d3cac3fb9f1f9d9882efa14233466c",
+   "section": "Response reference label",
+   "lines": [
+    50,
+    50
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def strip_ref_labels(",
+    "lines": [
+     4493,
+     4502
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "strip_ref_labels removes every label with prefix 'reference ' before the synthetic append in with_brc153_label.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_av1e_hist_brc153_replaces_forged_reference",
+    "lines": [
+     16922,
+     16924
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Closed law: with_brc153_label(['pay','reference deadbeef','reference 00'], Some{[1,171]}) == ['pay','reference 01ab'].",
+    "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/interface100/fixtures.jsonl",
+    "symbol": "engine-brc153-reference-replaces-forged",
+    "lines": [
+     383,
+     384
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "Engine fixture pins replacement and includeLabels=false hiding end-to-end (present, not executed).",
+    "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "reference ",
+    "lines": [
+     249,
+     254
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS projectAction filters all 'reference '-prefixed stored labels before pushing the synthetic one (only when referenceHex present).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: legacy row with stored label 'reference deadbeef' and no ref_bytes passes the forged label through unchanged in the Bend engine. Host-supplied rows only; audited wallets strip unconditionally (native) or whenever referenceHex exists (JS).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Replacement is unconditional within with_brc153_label/projectAction when a reference exists, and forged entries stored by a hostile/buggy host are dropped. The same legacy-row gap as R003 applies: with no reference bytes supplied, Bend returns labels unchanged including any forged 'reference ' entries.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-low: a forged label could mislead a recovery client only on legacy-row hosts; signing still requires the real draft reference.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.139"
+  ]
+ },
+ {
+  "brc": 153,
+  "requirement_id": "BRC-0153-R005",
+  "requirement": "Round-trip: '<hex>' is Base64-decode(reference) re-encoded as lowercase hex (decode reference Base64 to raw bytes, then hex), and the value must round-trip to the same reference accepted by signAction/abortAction (recovery: hex-decode, standard-base64-encode, present as reference).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0153.md",
+   "sha256": "b9449898c0d5bd11ebc4e8938c89a6a721d3cac3fb9f1f9d9882efa14233466c",
+   "section": "Response reference label; Recovery",
+   "lines": [
+    43,
+    51
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/queries100.bend",
+    "symbol": "def action_reference_bytes(",
+    "lines": [
+     363,
+     368
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Meta rows carry reference_bytes; legacy ActionHistory rows yield None. Bend emits hex of exactly these host-supplied bytes and cannot check they equal a draft's reference.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "function referenceToHex",
+    "lines": [
+     134,
+     140
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS referenceToHex: strict-Base64 references are decoded to raw bytes then hexed; non-Base64 strings fall back to UTF-8 bytes of the string. Internal JS references are plain strings whose draft reference bytes are that UTF-8 (wallet_runtime line 1027 bytesEq encodeReference(ref)), so hex->base64->signAction round-trips on that path.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/native-c/wallet_history.c",
+    "symbol": "action_labels",
+    "lines": [
+     226,
+     250
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "Native row.reference is the Bend draft reference bytes; the label is their lowercase hex, so hex-decode + base64 yields the signable reference.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must derive reference_bytes from the same stored reference that signAction/abortAction accept (Base64-decoded), and keep history rows and draft state in one snapshot."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a Bend-library host supplies Meta ref_bytes differing from the draft reference (corrupt import); the emitted label then fails signAction recovery. No audited wallet path produces mismatched pairs; labelled hypothetical.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Encoding direction (raw reference bytes -> lowercase hex) is exact everywhere, and native/JS-internal flows round-trip by construction. The Bend library path trusts host-supplied ref bytes: nothing in the engine ties ActionHistoryMeta.reference_bytes to the draft store, so a host supplying wrong bytes would emit a label that does not round-trip (fail-closed at sign time, but the label would be wrong). JS strict-Base64 detection also means a plain-text reference that happens to be canonical Base64 would be decoded rather than UTF-8-encoded; internal refs contain '-' separators, avoiding this in practice.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: wrong labels break recovery loudly (sign failure), never silently sign the wrong draft, because signAction looks up by exact reference bytes.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   42,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.139"
+  ]
+ },
+ {
+  "brc": 153,
+  "requirement_id": "BRC-0153-R006",
+  "requirement": "Stability: the underlying reference remains stable for the life of the action record across all statuses exposed by the wallet (including unsigned, nosend, sending, unproven, completed and failed).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0153.md",
+   "sha256": "b9449898c0d5bd11ebc4e8938c89a6a721d3cac3fb9f1f9d9882efa14233466c",
+   "section": "Response reference label",
+   "lines": [
+    52,
+    52
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def map_action_row(",
+    "lines": [
+     4537,
+     4542
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend projection is status-agnostic: both row shapes pass their reference bytes through selected_action_labels regardless of status; stability is a property of the host-supplied rows.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "function pendingActionRecord",
+    "lines": [
+     225,
+     236
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS pending drafts are projected under status 'unsigned' with reference from the pending record; storeAction merge keeps prior referenceHex (line 190) across later records.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/native-c/wallet_history.c",
+    "symbol": "action_labels",
+    "lines": [
+     226,
+     250
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "Native history rows are keyed by the draft reference bytes, which persist until abort removes the record; projection reads the same key for every status.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must keep one reference per action record across status transitions and restarts (single snapshot/CAS commit for state+metadata)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host that re-keys history rows on status transitions would break recovery; no audited wallet re-keys (JS merges by origin+txid keeping prior referenceHex, native keys by reference).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "In-wallet flows (JS pending->settled, native draft-keyed history) keep one reference per action across the statuses those wallets expose, and Bend's projection does not depend on status. Residual gaps: Bend cannot enforce stability for host rows, and the JS projection exposes unsigned/nosend/unproven/completed (no sending/failed statuses were observed in projectAction), so the full pinned status list is only partly exercised in audited wallets.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: instability breaks recovery after restart, the exact failure this BRC exists to prevent; in-repo wallets are stable by construction.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.139"
+  ]
+ },
+ {
+  "brc": 153,
+  "requirement_id": "BRC-0153-R007",
+  "requirement": "The synthetic label must satisfy the general BRC-100 label constraints.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0153.md",
+   "sha256": "b9449898c0d5bd11ebc4e8938c89a6a721d3cac3fb9f1f9d9882efa14233466c",
+   "section": "Response reference label",
+   "lines": [
+    53,
+    53
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def ident_in(",
+    "lines": [
+     1134,
+     1135
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-100 label validation (ident_in: 1..300 UTF-8 bytes, trimmed, no controls) governs stored labels; the synthetic label is 'reference ' + 2*len(ref) hex chars, within bounds for realistic (<=145-byte) references.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "function checkActionLabels",
+    "lines": [
+     101,
+     118
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS stored-label validation enforces the same 300-byte/trimmed/no-control bounds at store time; the synthetic label is added only at projection.",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "AVAILABLE",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: a 200-byte draft reference would emit a 410-char synthetic label exceeding BRC-100 limits; unreachable with in-repo reference sizes (18-32 bytes).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Synthetic labels constructed by Bend/JS/native satisfy BRC-100 label shape for any reference up to ~145 bytes (the audited wallets use <=32-byte references). A hypothetical >145-byte reference would exceed the 300-byte label bound on emission; no length guard exists on the emission path (host references in-repo are short). Full BRC-100 label compliance is incorporated by reference and assessed under BRC-100.",
+  "confidence": "LOW",
+  "risk": "Low: realistic references are far below the bound.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.139"
+  ]
+ },
+ {
+  "brc": 153,
+  "requirement_id": "BRC-0153-R008",
+  "requirement": "Scope: no listActions behaviour beyond BRC-100 is required; how a wallet obtains the reference internally (local/remote storage) is an implementation concern outside the specification.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0153.md",
+   "sha256": "b9449898c0d5bd11ebc4e8938c89a6a721d3cac3fb9f1f9d9882efa14233466c",
+   "section": "listActions",
+   "lines": [
+    56,
+    60
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/wallet/interface100.bend",
+    "symbol": "def exec_list_actions(",
+    "lines": [
+     4713,
+     4727
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "exec_list_actions adds only the projection-time synthetic labels to otherwise ordinary BRC-100 listActions processing; reference supply is entirely in host rows (R003/R005).",
+    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "HOST_REQUIRED",
+   "cli": "NOT_APPLICABLE",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applicable: a scope declaration imposes no runtime predicate that an input could falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "This is an explicit scope boundary, not an implementable predicate: the spec itself places reference acquisition outside the specification. Bend/wallets consequently treat supply as a host duty (documented in R003/R005 host responsibilities); deferring the acquisition mechanism is justified by the text, while every deterministic consequence (form, emission, replacement, round-trip) is assessed in R001-R007. Non-formality rationale: no deterministic clause in these lines can be checked beyond that declared boundary.",
+  "confidence": "HIGH",
+  "risk": "Low for BRC-153 itself; acquisition risk is carried by R003/R005/R006 host responsibilities.",
+  "recommended_verification": [
+   "Re-run the cited conformance fixtures at the audited revision and retain the records."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.139"
+  ]
+ }
+]
