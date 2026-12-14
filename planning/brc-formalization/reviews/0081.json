@@ -1,0 +1,141 @@
+[
+  {
+    "brc": 81,
+    "requirement_id": "BRC-0081-R001",
+    "requirement": "The abstract explores various private-overlay models (off-chain secrets, offsets, data linkages revealed off-chain) built on a BRC-22 overlay network; no single model is normatively pinned in the abstract.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0081.md", "sha256": "1c5c5eb6e15b56a15bb4de8af52394d209da33e12c067b53d443027d61a8bc0f", "section": "Abstract", "lines": [7, 7]},
+    "nature": ["NON_FORMAL", "HOST_DEPENDENT"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/private_overlays.bend", "symbol": "BRC-81 (Private Overlays with P2PKH)", "lines": [25, 34], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Module header scopes this codebase to Use Case #1 only (network-access secret claim boundary) plus sibling BRC-183/BRC-195 records; the abstract's other models (overlay network secrets, off-chain data linkages) have no pinned predicate in the BRC text itself.", "limitations": "The BRC contains no MUST/SHOULD clause for these exploratory models; only the deterministic fragments in R002-R006 are assessable."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Overlay operators choose and document which private-tracking model (if any) a given overlay uses; Bend records only the Use Case #1 claim shape."],
+    "counterexample": {"description": "No counterexample sought: the abstract's 'various models will be explored' is exploratory prose with no decidable predicate; the document in fact specifies only Use Case #1 (lines 9-16).", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Justified deferral: the abstract promissory models are non-formal exploration (no fields, encodings or acceptance rules are pinned), so there is nothing decidable to implement or prove; the one concrete model (Use Case #1) is assessed separately in R002-R006 per methodology.",
+    "confidence": "HIGH",
+    "risk": "Low. Risk is specification incompleteness (only one of the promised models is written down), not a Bend defect.",
+    "recommended_verification": ["If BRC-81 is ever completed with further use cases, assess each newly pinned model as separate requirements before crediting any implementation."],
+    "related_brcs": [22, 183, 195],
+    "beads": ["bsv-j64p", "bsv-j64p.76"]
+  },
+  {
+    "brc": 81,
+    "requirement_id": "BRC-0081-R002",
+    "requirement": "A private overlay may be tracked among transactions that on the surface appear to be normal P2PKH spends, using off-chain secrets and offset values, so private off-chain data can be recorded on-chain and revealed later while owners retain spendability via the curve's isomorphic offset properties.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0081.md", "sha256": "1c5c5eb6e15b56a15bb4de8af52394d209da33e12c067b53d443027d61a8bc0f", "section": "Abstract", "lines": [7, 7]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_overlays.bend", "symbol": "def claim_ok(", "lines": [243, 255], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "NetworkAccessClaim carries d, h and the two SEC-1 keys; claim_ok validates only field shapes (h exactly 32 bytes, both keys 33-byte 0x02/0x03-prefixed). No P2PKH output construction, tracking server or spendability derivation exists in this module.", "limitations": "Shape-only boundary; the isomorphic spendability property is a host crypto duty (claim_verify_availability is PrivateUnavailable, lines 916-919), and the module is not imported by library.bend."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["'Normal P2PKH spends' means outputs whose locking script is an ordinary P2PKH script for the final (offset) key; the BRC pins no script template or address encoding."],
+    "host_responsibilities": ["Hosts must construct the P2PKH output for the final key, track the UTXO off-chain, and preserve the owner's ability to spend (host-held offset secret)."],
+    "counterexample": {"description": "Hypothetical: a claimant who does not know a d matching h, or whose final key is unrelated to the recipient key, still passes claim_ok shape checks; access is granted or refused only by the host's unavailable crypto port, which no production caller in-tree exercises.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The data record for a private P2PKH claim exists and validates shapes fail-closed, but neither the on-chain P2PKH construction nor the spendability-preserving offset derivation nor any overlay tracking is implemented in reachable Bend code.",
+    "confidence": "MEDIUM",
+    "risk": "Medium. Shape-only acceptance must never be mistaken for admission: a host that grants overlay access on claim_ok alone would admit fabricated claims.",
+    "recommended_verification": ["Implement the key equation behind a typed port (once the BRC pins hash and lifting) and add full-width fixtures: valid offset key spendable by owner, unrelated final key rejected, off-curve keys rejected."],
+    "related_brcs": [22, 183, 195],
+    "beads": ["bsv-j64p", "bsv-j64p.76"]
+  },
+  {
+    "brc": 81,
+    "requirement_id": "BRC-0081-R003",
+    "requirement": "Use Case #1 flow: a user sends a transaction to an overlay paying some Bitcoins to a P2PKH address, and reveals the (final) public key to the overlay node at the time of transaction submission.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0081.md", "sha256": "1c5c5eb6e15b56a15bb4de8af52394d209da33e12c067b53d443027d61a8bc0f", "section": "Use Case #1 — Network Access Secrets", "lines": [11, 11]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/private_overlays.bend", "symbol": "def trusted_context_availability", "lines": [909, 914], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "trusted_context_availability() is PrivateUnavailable{} and the module header (lines 53-64) disclaims storage, clock, HTTP and trusted-context evaluation; no transaction submission or overlay-node reveal protocol exists in pkgs.", "limitations": "Absence is by documented scope ('WHAT THIS MODULE IS NOT'), so this is a host contract, not a hidden defect; the BRC pins no submission/reveal wire format to implement against."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Overlay node must accept the transaction submission, bind the revealed final public key to that submission, and decide admission; the wallet/host must build and broadcast the paying transaction."],
+    "counterexample": {"description": "Hypothetical: a user reveals a final public key for a transaction never submitted (or submitted to a different output); nothing in Bend binds reveal to submission, so only the host node can detect the mismatch.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend models the claim record that the reveal carries, but the submission-then-reveal flow, its binding and its timing are entirely host duties with no implementation or wire format in-tree or in the BRC.",
+    "confidence": "MEDIUM",
+    "risk": "Medium. Unbound reveals are the obvious abuse path (claiming credit for others' payments); mitigation is wholly host-side today.",
+    "recommended_verification": ["Specify (upstream or as local policy) the reveal binding - e.g. final key plus outpoint in one signed/authenticated submission - and fixture-test mismatched bindings."],
+    "related_brcs": [22, 183, 195],
+    "beads": ["bsv-j64p", "bsv-j64p.76"]
+  },
+  {
+    "brc": 81,
+    "requirement_id": "BRC-0081-R004",
+    "requirement": "The user computes h by hashing the off-chain data d (take off-chain data d and hash it to get h).",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0081.md", "sha256": "1c5c5eb6e15b56a15bb4de8af52394d209da33e12c067b53d443027d61a8bc0f", "section": "Use Case #1 — Network Access Secrets", "lines": [13, 13]},
+    "nature": ["FORMALIZABLE", "AMBIGUOUS_SPECIFICATION"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_overlays.bend", "symbol": "def claim_ok(", "lines": [243, 255], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "claim_ok requires h to be exactly 32 bytes and ignores d entirely (matched as '_'); it never hashes d. The 32-byte width is a local strengthening: the BRC pins no hash function and no output length.", "limitations": "Because the hash is unpinned, hash-to-h correctness cannot be assessed against the BRC; evidence is shape inspection plus the claim-rej-secret-hash fixture lane (31-byte h rejected), present but not executed this audit."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/private-overlays/contract_fixtures.jsonl", "symbol": "claim-rej-secret-hash", "lines": [1, 4], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "First four lanes are the BRC-81 lanes: claim-ok, claim-rej-secret-hash (31 bytes), claim-rej-key-prefix, claim-rej-final-key-short. Remaining 64 lanes belong to BRC-183/BRC-195 and are not credited here.", "limitations": "Runner present (conformance/private_overlays_contract_runner.bend claim_fixture lines 61-71 uses toy keys [2,10,...] that are not curve points); not executed this audit."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["h is a 32-byte hash output (the only reading under which the module's width check is meaningful); the BRC itself does not state the length."],
+    "host_responsibilities": ["Hosts must actually compute h = Hash(d) with an agreed hash function before submission; Bend never recomputes it."],
+    "counterexample": {"description": "Hypothetical: h set to 32 zero bytes with an arbitrary d passes claim_ok (d is ignored), so a host relying on claim_ok alone would accept a claim whose h is not the hash of the revealed d.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The width of h is enforced fail-closed and fixture-pinned, but hashing itself is neither specified by the BRC nor performed by Bend; the d-to-h link is entirely a host duty.",
+    "confidence": "MEDIUM",
+    "risk": "Medium. Unverified h/d linkage is compounded by R005's unverified key equation; together they mean claim_ok is not an admission decision.",
+    "recommended_verification": ["Pin the hash function (upstream erratum or local policy label), then add quantified law/fixture: h == Hash(d) accepted, any other 32-byte h rejected, for at least the pinned hash."],
+    "related_brcs": [22],
+    "beads": ["bsv-j64p", "bsv-j64p.76"]
+  },
+  {
+    "brc": 81,
+    "requirement_id": "BRC-0081-R005",
+    "requirement": "The user adds the hash h to the actual recipient key to obtain the final public key (the public key used for the P2PKH output).",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0081.md", "sha256": "1c5c5eb6e15b56a15bb4de8af52394d209da33e12c067b53d443027d61a8bc0f", "section": "Use Case #1 — Network Access Secrets", "lines": [14, 14]},
+    "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE", "AMBIGUOUS_SPECIFICATION", "HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/private_overlays.bend", "symbol": "def claim_verify_availability", "lines": [916, 919], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "claim_verify_availability() returns PrivateUnavailable{}; claim_ok checks only that both keys are 33-byte 0x02/0x03-prefixed (compressed_key_ok lines 176-177) - no curve membership, no point addition, no scalar interpretation of h.", "limitations": "The BRC does not pin how h lifts into the curve equation (scalar multiplication h*G added to recipient key is the natural reading but is unstated), so satisfaction cannot be decided from the pinned text alone."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Natural reading: final_pubkey = recipient_pubkey + h*G, with spendability retained because the owner knows the recipient private key plus h (derived from d). This is an assumption, not BRC text."],
+    "host_responsibilities": ["The wallet/user host must compute the offset key; the overlay host must verify the equation and curve membership before admission (typed unavailable port in Bend)."],
+    "counterexample": {"description": "Hypothetical: recipient and final keys both compressed-shaped but unrelated (as in the runner's toy keys key_a/key_b differing arbitrarily) pass claim_ok; only a host implementing the unstated equation could reject them.", "status": "hypothetical"},
+    "verdict": "INDETERMINATE",
+    "rationale": "Indeterminate: the core equation is the one concrete mechanism in the BRC-81 use case, yet the pinned text never defines the hash, the scalar/point lifting, or validation; Bend deliberately leaves it to an unavailable port. Neither satisfaction nor violation is decidable until the lifting is pinned.",
+    "confidence": "LOW",
+    "risk": "High if misread as implemented: this is the security core of the scheme (who may claim the overlay credit), and today it exists only as a shape check.",
+    "recommended_verification": ["Pin the construction (hash function; final = recipient + Hash(d)*G or the intended variant), then implement behind claim_verify port with limb-arithmetic point-addition laws and full-width fixtures (valid offset spendable; wrong-offset and off-curve keys rejected)."],
+    "related_brcs": [22, 42],
+    "beads": ["bsv-j64p", "bsv-j64p.76"]
+  },
+  {
+    "brc": 81,
+    "requirement_id": "BRC-0081-R006",
+    "requirement": "The user can also reveal to the overlay node the value d that produced h, and can identify the party who is receiving the payment.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0081.md", "sha256": "1c5c5eb6e15b56a15bb4de8af52394d209da33e12c067b53d443027d61a8bc0f", "section": "Use Case #1 — Network Access Secrets", "lines": [16, 16]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_overlays.bend", "symbol": "type NetworkAccessClaim", "lines": [223, 226], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "NetworkAccessClaim{d, h, recipient_pubkey, final_pubkey} can carry the revealed d verbatim, but has no field identifying the receiving party and no reveal protocol; claim_ok imposes no rule on d (not even nonemptiness).", "limitations": "Party identification format is unpinned in the BRC (identity key? account name?); nothing in Bend binds d to h (see R004/R005), so 'reveal' here is data carriage only."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Hosts must transmit d over an authenticated channel to the overlay node and supply the receiving-party identity; Bend only carries d as opaque bytes."],
+    "counterexample": {"description": "Hypothetical: an empty or unrelated d is carried as happily as the true preimage, and there is no party-identity field to misuse or to check; a host that does not recompute Hash(d) and the key equation learns nothing from the reveal.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "d can be carried in the claim record, satisfying the data-carriage half of the sentence; the reveal protocol, party identification and preimage verification are absent/host-side, and the BRC pins none of their formats.",
+    "confidence": "MEDIUM",
+    "risk": "Medium. Revealing d to the wrong party (or unauthenticated) destroys the privacy/off-chain-secret property; Bend cannot enforce channel security.",
+    "recommended_verification": ["Add an identity field only if the BRC pins one; fixture-test reveal-before-admission ordering and wrong-preimage rejection once R004/R005 are pinned."],
+    "related_brcs": [22],
+    "beads": ["bsv-j64p", "bsv-j64p.76"]
+  }
+]

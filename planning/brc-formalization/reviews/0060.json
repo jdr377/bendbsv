@@ -1,0 +1,120 @@
+[
+  {
+    "brc": 60,
+    "requirement_id": "BRC-0060-R001",
+    "requirement": "A hash chain is a succession of data hashes where each hash contains the hash of its predecessor, so altering any element would necessitate recomputing all following hashes",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/state-machines/0060.md", "sha256": "31d4fbe917e5cb80c35ff800a9639cedffd9606c0080a2e3f0d04398fe4cb81d", "section": "Background", "lines": [24, 24]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/state_machines.bend", "symbol": "def event_hash", "lines": [186, 189], "revision": "195d1f8888ef9377a840fd6b4030bcb7fee001b9", "execution_status": "source_inspection_only", "scope": "Local profile: event_hash = SHA256d(event_id || sequence LE64 || prev_hash || payload_hash); event_valid requires nonempty event_id, 32-byte prev/payload hashes, sequence > 0.", "limitations": "The BRC pins no event encoding, hash function, field widths or payload representation; this encoding is Bend local policy (requirements ledger), so interoperability with other BRC-60 encoders is unproven. Module outside library.bend."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/state-machines/event_chain.mjs", "symbol": "single-event", "lines": [26, 42], "revision": "195d1f8888ef9377a840fd6b4030bcb7fee001b9", "execution_status": "source_inspection_only", "scope": "15 compiled cases present: single/two-event acceptance, id/sequence/payload changes, wrong anchor, payload-as-previous, equal/zero sequence, non-byte domains, empty-batch edges.", "limitations": "Present but not executed this audit (no proof/fixture runs per constraints); expected heads computed in Node independently of Bend."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["SHA256d collision/preimage resistance holds; both endpoints (seed predecessor and expected head) are authenticated by the caller."],
+    "host_responsibilities": ["Supply the authenticated starting predecessor and expected head; agree the local event encoding with counterparties before claiming interop."],
+    "counterexample": {"description": "Hypothetical: two independent implementations choosing different event encodings (field order, hash function, payload form) both satisfy the BRC text yet reject each other's chains; Bend's profile is one such choice, not a pinned standard.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The predecessor-hash construction is implemented as a concrete local profile with compiled mutation lanes, but the BRC defines no encoding to conform to, so only profile-internal linkage is satisfied.",
+    "confidence": "HIGH",
+    "risk": "Medium: interop failure between independently built BRC-60 chains is likely without an encoding agreement; no security loss within one profile.",
+    "recommended_verification": ["Publish the local encoding as an explicit profile (not BRC-60 itself) and add a quantified tamper law: any single-field change makes event_chain_valid false for fixed endpoints."],
+    "related_brcs": [171, 172],
+    "beads": ["bsv-j64p", "bsv-j64p.56"]
+  },
+  {
+    "brc": 60,
+    "requirement_id": "BRC-0060-R002",
+    "requirement": "Model: one non-final transaction holds the whole chain; the first event is in an output, and for each subsequent event the sequence number is incremented and the hash of the previous event is included, continually updating the transaction",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/state-machines/0060.md", "sha256": "31d4fbe917e5cb80c35ff800a9639cedffd9606c0080a2e3f0d04398fe4cb81d", "section": "Discussion: Hash Chains versus Dependent Transactions", "lines": [31, 31]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/state_machines.bend", "symbol": "def event_chain_go", "lines": [198, 208], "revision": "195d1f8888ef9377a840fd6b4030bcb7fee001b9", "execution_status": "source_inspection_only", "scope": "event_chain_go requires each event's prev_hash to equal the running digest and sequence strictly greater than the previous sequence (first must exceed 0 via event_valid), threading the recomputed digest forward.", "limitations": "Sequence rule is strictly-increasing (gap allowed), not necessarily +1; the starting predecessor (prev_seq 0) and the non-final transaction/output placement are caller/host matters - no transaction is built, updated or broadcast by this validator."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/state_machines.bend", "symbol": "def event_chain_valid", "lines": [210, 213], "revision": "195d1f8888ef9377a840fd6b4030bcb7fee001b9", "execution_status": "source_inspection_only", "scope": "event_chain_valid requires 32-byte caller predecessor and head, then folds events from the predecessor at sequence 0.", "limitations": "Across batches the caller must authenticate prior sequence; nothing binds the chain to an on-chain non-final transaction or its outputs (requirements ledger records this as open)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Host maintains the single non-final transaction and its event outputs; Bend validates an abstracted event list against supplied endpoints."],
+    "host_responsibilities": ["Create/update the non-final transaction, place events in outputs, increment sequence per event, and authenticate seed predecessor/head and cross-batch sequence."],
+    "counterexample": {"description": "Hypothetical distinguishing case: a validator caller supplying a different seed predecessor and a head recomputed from it accepts a wholly fabricated chain; endpoint authentication is entirely the caller's duty, so Bend acceptance alone proves only internal linkage.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The deterministic core (prev-hash inclusion plus increasing sequence) is implemented and mutation-covered, but the on-chain non-final-transaction model, +1 interpretation and endpoint authentication are outside Bend.",
+    "confidence": "HIGH",
+    "risk": "Medium-high if abstract validation is presented as on-chain anchoring: a fabricated chain with self-consistent endpoints passes.",
+    "recommended_verification": ["Bind the validator to a real non-final transaction output in a host integration lane, or scope claims to abstract chain validation with authenticated endpoints."],
+    "related_brcs": [171, 172],
+    "beads": ["bsv-j64p", "bsv-j64p.56"]
+  },
+  {
+    "brc": 60,
+    "requirement_id": "BRC-0060-R003",
+    "requirement": "The final output includes the final event's data and the hash of the previous event",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/state-machines/0060.md", "sha256": "31d4fbe917e5cb80c35ff800a9639cedffd9606c0080a2e3f0d04398fe4cb81d", "section": "Discussion", "lines": [31, 31]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/state_machines.bend", "symbol": "case Nil{} Some{digest}:", "lines": [202, 203], "revision": "195d1f8888ef9377a840fd6b4030bcb7fee001b9", "execution_status": "source_inspection_only", "scope": "At chain end the running digest (hash over final event including its prev_hash) must byte-equal the supplied head_hash; empty batch likewise requires head == predecessor digest.", "limitations": "Head is a caller-supplied abstract value, not read from a final transaction output; no output construction/parsing exists in this validator."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Host places the final event and its prev hash in the final output and supplies the resulting head to the validator."],
+    "host_responsibilities": ["Bind head_hash to the actual final output bytes; Bend only compares it to the recomputed digest."],
+    "counterexample": {"description": "Hypothetical: a final output carrying different event data than the validated list still passes if the caller supplies the list's digest as head_hash; output-to-list binding is host-side and absent here.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Final-digest equality (the checkable essence of the clause) is implemented, including empty-batch edges, but placement in a final output is unmodelled host behaviour.",
+    "confidence": "HIGH",
+    "risk": "Medium: unbound head supply lets a host validate one chain while publishing another.",
+    "recommended_verification": ["Host lane: derive head/input events from the actual final output script/data and validate end-to-end; add closed law for empty-at-seed vs empty-bad-head."],
+    "related_brcs": [171],
+    "beads": ["bsv-j64p", "bsv-j64p.56"]
+  },
+  {
+    "brc": 60,
+    "requirement_id": "BRC-0060-R004",
+    "requirement": "Anyone with the correct set of events can validate the chain was properly recorded; no one can tamper with the event set because tampering breaks the hash chain",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/state-machines/0060.md", "sha256": "31d4fbe917e5cb80c35ff800a9639cedffd9606c0080a2e3f0d04398fe4cb81d", "section": "Discussion", "lines": [33, 33]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/state_machines.bend", "symbol": "def event_chain_valid", "lines": [210, 213], "revision": "195d1f8888ef9377a840fd6b4030bcb7fee001b9", "execution_status": "source_inspection_only", "scope": "Validation recomputes every link from the supplied predecessor and compares the final digest to the supplied head, so any altered event id/payload/sequence/prev_hash in the list breaks acceptance for fixed endpoints.", "limitations": "Tamper evidence is relative to authenticated endpoints and the local encoding (R001/R002); Bend laws for event_chain are closed reject/empty cases only (LAWS 10849-10853), no quantified tamper theorem was found."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_cat_state_machines_event_chain_empty_hash_rejected", "lines": [10849, 10853], "revision": "195d1f8888ef9377a840fd6b4030bcb7fee001b9", "execution_status": "source_inspection_only", "scope": "Closed laws pin empty-hash rejection and sample invalid-chain rejection.", "limitations": "Closed single-input laws; the former single-event ok law was moved to compiled fixtures (legacy ledger), not a quantified general proof."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Validator/verifier agree on encoding and share authenticated seed/head; SHA256d remains collision resistant."],
+    "host_responsibilities": ["Distribute the correct event set plus authenticated endpoints to verifiers; anchor endpoints independently of the prover."],
+    "counterexample": {"description": "Hypothetical: a prover who also supplies seed and head can fabricate a self-consistent alternate history that validates; tamper-evidence holds only against endpoint-fixing verifiers, which the BRC text does not spell out.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Detection of in-list tampering for fixed endpoints is genuinely implemented and fixture-covered (unexecuted here), but endpoint authentication and a quantified tamper proof are missing, so the absolute no-tamper claim is only partially formalized.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: overstating tamper-proofness without endpoint authentication invites fabricated-history acceptance.",
+    "recommended_verification": ["Add quantified law: for fixed predecessor/head, changing any event field (id/payload/sequence/prev) from a valid chain yields False; document endpoint-authentication duty at the API."],
+    "related_brcs": [171, 172],
+    "beads": ["bsv-j64p", "bsv-j64p.56"]
+  },
+  {
+    "brc": 60,
+    "requirement_id": "BRC-0060-R005",
+    "requirement": "Claimed advantages: computational efficiency/cost reduction, integrity/security, auditability, reduced complexity and scalability versus dependent-transaction chains, with promising applications",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/state-machines/0060.md", "sha256": "31d4fbe917e5cb80c35ff800a9639cedffd9606c0080a2e3f0d04398fe4cb81d", "section": "Discussion advantages and Conclusion", "lines": [35, 47]},
+    "nature": ["NON_FORMAL"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/state_machines.bend", "symbol": "def event_chain_valid", "lines": [210, 213], "revision": "195d1f8888ef9377a840fd6b4030bcb7fee001b9", "execution_status": "source_inspection_only", "scope": "The only assessable slice of the advantages list (auditability/tamper-evidence) is the validator assessed in R004; efficiency/cost/scalability/complexity comparisons have no metric, workload or measurement in the BRC or in Bend.", "limitations": "Rationale for NON_FORMAL: comparative engineering claims without thresholds, baselines or units are not falsifiable obligations; deferring them is justified provided the deterministic core (R001-R004) is assessed separately, as done here. Before deferring, the document was scanned for embedded deterministics: sequence increment (R002), predecessor inclusion (R002), final-event hash (R003) and hash-chain definition (R001) were extracted and assessed."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Any efficiency/scalability claim for a deployment must be measured by the operator; Bend provides no benchmark evidence."],
+    "counterexample": {"description": "Not applicable: unquantified comparative claims have no counterexample; the assessable tamper-evidence slice is handled in R004.", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "BRC-60 is an expository proposal essay; after extracting its embedded deterministic clauses (R001-R004), the remaining advantage/application claims are non-formal and correctly deferred with no Bend obligation.",
+    "confidence": "HIGH",
+    "risk": "Low, provided no efficiency/scalability guarantee is marketed from the abstract validator.",
+    "recommended_verification": ["None for the claims; if a deployment needs cost bounds, benchmark the host transaction model separately."],
+    "related_brcs": [171, 172],
+    "beads": ["bsv-j64p", "bsv-j64p.56"]
+  }
+]
