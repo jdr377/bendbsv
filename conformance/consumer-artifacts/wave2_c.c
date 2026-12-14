@@ -492,6 +492,51 @@ int main(int argc, char **argv) {
     print_hex("intern_state", resp + 34, st_int_len);
     print_hex("intern_events", resp + 34 + st_int_len, resp_len - 34 - st_int_len);
 
+    /* Reimport the fixture into a separate state with an application basket name. */
+    writer release_specs = w_specs;
+    static const uint8_t original_basket[] = "tokens-basket";
+    static const uint8_t release_basket[] = "tokens assets";
+    size_t basket_offset = 0;
+    while (basket_offset + sizeof original_basket - 1 <= release_specs.pos &&
+           memcmp(release_specs.buf + basket_offset, original_basket, sizeof original_basket - 1)) ++basket_offset;
+    REQ(basket_offset + sizeof original_basket - 1 <= release_specs.pos);
+    memcpy(release_specs.buf + basket_offset, release_basket, sizeof release_basket - 1);
+    REQ(bendbsv_wallet_internalize_action(w2, empty_wst1, sizeof empty_wst1,
+        atomic_beef, atomic_len, priv42, release_specs.buf, release_specs.pos, &spv_atomic,
+        resp, sizeof resp, &resp_len) == BENDBSV_OK);
+    size_t releasable_len = r_u16(resp + 32);
+    const uint8_t *releasable = resp + 34;
+
+    /* BRC-46 release changes only the exact basket field of the tracked output. */
+    const uint8_t basket_marker[] = "\1\15\0tokens assets";
+    size_t marker = 0;
+    while (marker + sizeof basket_marker - 1 <= releasable_len &&
+           memcmp(releasable + marker, basket_marker, sizeof basket_marker - 1)) ++marker;
+    REQ(marker + sizeof basket_marker - 1 <= releasable_len);
+    uint8_t basket_point[36] = {0}, released[BENDBSV_MAX_REPLY_BYTES];
+    memcpy(basket_point, intern_txid, 32);
+    basket_point[32] = 1;
+    size_t released_len = 0;
+    REQ(bendbsv_wallet_relinquish_output(w2, releasable, releasable_len, (const uint8_t *)"other tokens", 12,
+        basket_point, released, sizeof released, &released_len) == BENDBSV_INVALID_TRANSITION);
+    REQ(released_len == 0);
+    basket_point[32] = 2;
+    REQ(bendbsv_wallet_relinquish_output(w2, releasable, releasable_len, release_basket, sizeof release_basket - 1,
+        basket_point, released, sizeof released, &released_len) == BENDBSV_INVALID_TRANSITION);
+    REQ(released_len == 0);
+    basket_point[32] = 1;
+    bendbsv_session *release_session = NULL;
+    REQ(bendbsv_session_open(w1, w2, 5000, &release_session) == BENDBSV_OK);
+    REQ(bendbsv_session_wallet_relinquish_output(release_session, releasable, releasable_len,
+        release_basket, sizeof release_basket - 1, basket_point, released, sizeof released, &released_len) == BENDBSV_OK);
+    REQ(released_len == releasable_len - sizeof basket_marker + 2);
+    REQ(!memcmp(released, releasable, marker) && released[marker] == 0);
+    REQ(!memcmp(released + marker + 1, releasable + marker + sizeof basket_marker - 1, released_len - marker - 1));
+    print_hex("relinquished_state", released, released_len);
+    REQ(bendbsv_session_wallet_relinquish_output(release_session, released, released_len,
+        release_basket, sizeof release_basket - 1, basket_point, NULL, 0, NULL) == BENDBSV_INVALID_TRANSITION);
+    bendbsv_session_close(release_session);
+
     /* Negative: untrusted anchor */
     bendbsv_spv_options spv_no_anchor = spv_atomic;
     spv_no_anchor.has_anchor = 0;

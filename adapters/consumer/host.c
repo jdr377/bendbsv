@@ -1839,6 +1839,19 @@ static bendbsv_status impl_wallet_abort_action(exec_target t,
                        next_state_out, out_cap, out_len);
 }
 
+static bendbsv_status impl_wallet_relinquish_output(exec_target t,
+                                                     const uint8_t *state, size_t state_len,
+                                                     const uint8_t *basket, size_t basket_len,
+                                                     const uint8_t outpoint[36],
+                                                     uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(state, state_len) || !valid_buf(basket, basket_len) ||
+        !outpoint || (!out && out_cap > 0) || basket_len < 5 || basket_len > 300)
+        return BENDBSV_BAD_ARGUMENT;
+    if (state_len > BENDBSV_MAX_REPLY_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    field fields[3] = {{state, state_len}, {basket, basket_len}, {outpoint, 36}};
+    return execute_raw(t, OP_WALLET_RELINQUISH_OUTPUT, fields, 3, (size_t)-1, out, out_cap, out_len);
+}
+
 static bendbsv_status impl_wallet_internalize_action(exec_target t,
                                                      const uint8_t *state_wst1, size_t state_len,
                                                      const uint8_t *atomic_beef, size_t atomic_len,
@@ -2152,6 +2165,8 @@ bendbsv_status bendbsv_wallet_sign_action(const char *w, const uint8_t *st, size
 { return impl_wallet_sign_action(oneshot(w), st, slen, ref, rlen, sp, splen, o, out, cap, olen); }
 bendbsv_status bendbsv_wallet_abort_action(const char *w, const uint8_t *st, size_t slen, const uint8_t *ref, size_t rlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_wallet_abort_action(oneshot(w), st, slen, ref, rlen, out, cap, olen); }
+bendbsv_status bendbsv_wallet_relinquish_output(const char *w, const uint8_t *st, size_t slen, const uint8_t *basket, size_t blen, const uint8_t outpoint[36], uint8_t *out, size_t cap, size_t *olen)
+{ return impl_wallet_relinquish_output(oneshot(w), st, slen, basket, blen, outpoint, out, cap, olen); }
 bendbsv_status bendbsv_wallet_internalize_action(const char *w, const uint8_t *st, size_t slen, const uint8_t *abeef, size_t alen, const uint8_t priv[32], const uint8_t *specs, size_t spl, const bendbsv_spv_options *o, uint8_t *out, size_t cap, size_t *olen)
 { return impl_wallet_internalize_action(oneshot(w), st, slen, abeef, alen, priv, specs, spl, o, out, cap, olen); }
 bendbsv_status bendbsv_wallet_page_beef(const char *worker, const uint8_t *page, size_t plen,
@@ -2345,6 +2360,8 @@ bendbsv_status bendbsv_session_wallet_sign_action(bendbsv_session *s, const uint
 { return impl_wallet_sign_action(sess_t(s), st, slen, ref, rlen, sp, splen, o, out, cap, olen); }
 bendbsv_status bendbsv_session_wallet_abort_action(bendbsv_session *s, const uint8_t *st, size_t slen, const uint8_t *ref, size_t rlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_wallet_abort_action(sess_t(s), st, slen, ref, rlen, out, cap, olen); }
+bendbsv_status bendbsv_session_wallet_relinquish_output(bendbsv_session *s, const uint8_t *st, size_t slen, const uint8_t *basket, size_t blen, const uint8_t outpoint[36], uint8_t *out, size_t cap, size_t *olen)
+{ return impl_wallet_relinquish_output(sess_t(s), st, slen, basket, blen, outpoint, out, cap, olen); }
 bendbsv_status bendbsv_session_wallet_internalize_action(bendbsv_session *s, const uint8_t *st, size_t slen, const uint8_t *abeef, size_t alen, const uint8_t priv[32], const uint8_t *specs, size_t spl, const bendbsv_spv_options *o, uint8_t *out, size_t cap, size_t *olen)
 { return impl_wallet_internalize_action(sess_t(s), st, slen, abeef, alen, priv, specs, spl, o, out, cap, olen); }
 bendbsv_status bendbsv_session_wallet_page_beef(bendbsv_session *session, const uint8_t *page, size_t plen,

@@ -33,6 +33,7 @@ const OP_WALLET_ATOMIC_SUBJECT = 51;
 const OP_WALLET_SIGNABLE = 52;
 const OP_WALLET_ACTION_BEEF = 53;
 const OP_WALLET_WIRE100 = 54;
+const OP_WALLET_RELINQUISH_OUTPUT = 55;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -620,13 +621,31 @@ export function abortAction(state, reference) {
   const ref = toBytes(reference);
   if (!isBytes(ref)) return failed(1);
   if (stateBytes.length > MAX_REPLY_BYTES || ref.length > MAX_DATA_BYTES) return failed(17);
-  const r = callWallet(OP_WALLET_ABORT, [stateBytes, ref]);
+  return stateTransition(callWallet(OP_WALLET_ABORT, [stateBytes, ref]));
+}
+
+function stateTransition(r) {
   if (!r.ok) return r.res;
   try {
     return { status: 'ok', nextStateBytes: r.payload, nextState: decodeWalletState(r.payload) };
   } catch {
     return runtimeFailed();
   }
+}
+
+/** Apply a host-authorized basket removal to the supplied working set. */
+export function relinquishOutput(request) {
+  if (!request || typeof request !== 'object') return failed(1);
+  const { state, basket, txid, vout } = request;
+  const name = toBytes(basket);
+  if (state == null || !isBytes(name) || name.length < 5 || name.length > 300 ||
+      !isBytes(txid, 32) || !isU32(vout)) return failed(1);
+  const stateBytes = isBytes(state) ? state : encodeWalletState(state);
+  if (stateBytes.length > MAX_REPLY_BYTES) return failed(17);
+  const point = new Writer();
+  point.raw(txid);
+  point.u32(vout);
+  return stateTransition(callWallet(OP_WALLET_RELINQUISH_OUTPUT, [stateBytes, name, point.finish()]));
 }
 
 export function internalizeAction(request) {

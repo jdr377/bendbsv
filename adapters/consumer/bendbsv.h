@@ -638,6 +638,14 @@ bendbsv_status bendbsv_wallet_abort_action(const char *wallet_worker,
                                            const uint8_t *ref, size_t ref_len,
                                            uint8_t *next_state_out, size_t out_cap,
                                            size_t *out_len);
+/* Host authorizes the exact basket and outpoint before applying this transition.
+ * Outpoint is 32 internal-order TXID bytes plus a little-endian U32 index.
+ * Success writes the next wallet state. INVALID_TRANSITION means no matching association. */
+bendbsv_status bendbsv_wallet_relinquish_output(const char *wallet_worker,
+                                               const uint8_t *state, size_t state_len,
+                                               const uint8_t *basket, size_t basket_len,
+                                               const uint8_t outpoint[36],
+                                               uint8_t *out, size_t out_cap, size_t *out_len);
 bendbsv_status bendbsv_wallet_internalize_action(const char *wallet_worker,
                                                  const uint8_t *state_wst1, size_t state_len,
                                                  const uint8_t *atomic_beef, size_t atomic_len,
@@ -1005,6 +1013,11 @@ bendbsv_status bendbsv_session_wallet_abort_action(bendbsv_session *session,
                                                    const uint8_t *ref, size_t ref_len,
                                                    uint8_t *next_state_out, size_t out_cap,
                                                    size_t *out_len);
+bendbsv_status bendbsv_session_wallet_relinquish_output(bendbsv_session *session,
+                                                       const uint8_t *state, size_t state_len,
+                                                       const uint8_t *basket, size_t basket_len,
+                                                       const uint8_t outpoint[36],
+                                                       uint8_t *out, size_t out_cap, size_t *out_len);
 bendbsv_status bendbsv_session_wallet_internalize_action(bendbsv_session *session,
                                                          const uint8_t *state_wst1, size_t state_len,
                                                          const uint8_t *atomic_beef, size_t atomic_len,

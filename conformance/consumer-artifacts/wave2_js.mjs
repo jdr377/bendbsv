@@ -341,6 +341,24 @@ console.log('intern_txid', toHex(intern.txid));
 console.log('intern_state', toHex(intern.nextStateBytes));
 console.log('intern_events', toHex(encodeEvents(intern.events)));
 
+const releaseBasket = 'tokens assets';
+const releasable = wallet.internalizeAction({
+  state: wallet.emptyWalletState(), atomicBeef, walletPriv: priv42, spv: spvAtomic,
+  outputs: [specs[0], { ...specs[1], basket: releaseBasket }],
+});
+assert.equal(releasable.status, 'ok');
+const release = { state: releasable.nextStateBytes, txid: releasable.txid, vout: 1, basket: releaseBasket };
+assert.equal(wallet.relinquishOutput({ ...release, basket: 'other tokens' }).status, 'invalid-transition');
+assert.equal(wallet.relinquishOutput({ ...release, vout: 2 }).status, 'invalid-transition');
+assert.equal(wallet.relinquishOutput({ ...release, basket: 'default' }).status, 'bad-argument');
+const relinquished = wallet.relinquishOutput(release);
+assert.equal(relinquished.status, 'ok');
+assert.deepEqual(relinquished.nextState.outputs, releasable.nextState.outputs.map(row =>
+  row.vout === release.vout ? { ...row, basket: null } : row));
+assert.equal(relinquished.nextState.outputs.find(row => row.vout === release.vout).status, 'unspent');
+assert.equal(wallet.relinquishOutput({ ...release, state: relinquished.nextStateBytes }).status, 'invalid-transition');
+console.log('relinquished_state', toHex(relinquished.nextStateBytes));
+
 assert.equal(wallet.internalizeAction({
   state: wallet.emptyWalletState(), atomicBeef, walletPriv: priv42, outputs: specs,
   spv: { ...spvAtomic, anchor: null },

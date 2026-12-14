@@ -32,6 +32,7 @@ Both foreign consumers execute the exact same Bend implementations and pass byte
 | **BRC-78 Encrypted Messages** | `brc78Encrypt`, `brc78Decrypt` | `bendbsv_brc78_encrypt`, `bendbsv_brc78_decrypt` | BRC-78 (authenticated counterparty encryption) |
 | **BRC-100 Scoped Actions** | `createAction`, `signAction`, `abortAction`, `internalizeAction` | `bendbsv_wallet_create_action`, `bendbsv_wallet_sign_action`, `bendbsv_wallet_abort_action`, `bendbsv_wallet_internalize_action` | BRC-100, BRC-29, BRC-46, BRC-95, BRC-67 |
 | **BRC-100 Queries** | `listOutputs` | `bendbsv_wallet_list_outputs` | BRC-100, BRC-73 (permission-gated basket/tag queries) |
+| **BRC-46 Basket Release** | `relinquishOutput` | `bendbsv_wallet_relinquish_output` and its session equivalent | Clear the exact basket association and return the next wallet state. The host authorizes the exact origin, basket, and outpoint before the call. |
 | **State & Outbox Codecs** | `emptyWalletState`, `encodeWalletState`, `decodeWalletState`, `decodeAdapterEvents` | Canonical `WST1` / `WST2` and `EVS1` binary wire formats | Scoped working-set CAS + durable outbox |
 
 ## Mainnet Header Verification

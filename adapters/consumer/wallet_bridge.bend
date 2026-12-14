@@ -1,4 +1,5 @@
 import Base
+import ../../pkgs/wallet/interface100.bend as Interface100
 import ../../pkgs/wallet/action_package100.bend as ActionPackage100
 import ../../pkgs/transactions/atomic_beef.bend as Atomic
 import ../../pkgs/wallet/method_types.bend as Methods
@@ -1629,7 +1630,7 @@ def op_sign(args: +List<+List<U32>>) -> +List<U32>:
 # OP 39: WALLET ABORT ACTION (BRC-100)
 # ==============================================================================
 
-def op_abort.res(r: Result<&2, &2, Actions.ActionError, Actions.WalletState>) -> +List<U32>:
+def state_transition_reply(r: Result<&2, &2, Actions.ActionError, Actions.WalletState>) -> +List<U32>:
   match r:
     case Fail{e}:
       action_err_code(e)
@@ -1641,7 +1642,7 @@ def op_abort.run(mst: Maybe<&2, Actions.WalletState>, ref: +List<U32>) -> +List<
     case None{}:
       [1]
     case Some{st}:
-      op_abort.res(Actions.abort_action(st, ref))
+      state_transition_reply(Actions.abort_action(st, ref))
 
 def op_abort(args: +List<+List<U32>>) -> +List<U32>:
   match args:
@@ -3402,8 +3403,27 @@ def op_wallet_wire100(args: +List<+List<U32>>) -> +List<U32>:
     case [[1, code, +flags], frame]: wire100_resp_go(Bool.not(U32.is_gt(flags, 3)), code, flags, frame)
     case _: [1]
 
+# OP 55: release only the matching basket association (BRC-46 / BRC-100).
+def op_relinquish_output.checked(valid: Bool, +st: Actions.WalletState, +basket: +List<U32>, +target: Outpoint.Outpoint) -> +List<U32>:
+  match valid:
+    case False{}: [1]
+    case True{}: state_transition_reply(Actions.relinquish_output(st, basket, target))
+
+def op_relinquish_output.run(st: Maybe<&2, Actions.WalletState>, name: Result<&2, &2, Common.Diagnostic, +List<U32>>, target: Maybe<&2, ReadOutpoints>, +basket: +List<U32>) -> +List<U32>:
+  match st name target:
+    case Some{+current} Done{chars} Some{ReadOutpoints{[point], []}}:
+      op_relinquish_output.checked(Interface100.basket_in(Brc43.from_points(chars)), current, basket, point)
+    case _ _ _: [1]
+
+def op_relinquish_output(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state, +basket, point]:
+      op_relinquish_output.run(decode_wallet_state(state), Common.utf8_decode(basket), read_outpoints(1n, point), basket)
+    case _: [1]
+
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 55] <> args: op_relinquish_output(args)
     case [66, 83, 86, 54] <> args: op_wallet_wire100(args)
     case [[66, 83, 86, 51], bytes]: subject_bytes(Actions.extract_atomic_subject(Atomic.atomic_parse(bytes)))
     case [66, 83, 86, 50] <> args: op_list_actions(args)

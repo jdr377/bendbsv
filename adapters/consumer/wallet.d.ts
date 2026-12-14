@@ -229,6 +229,17 @@ export declare function abortAction(
   nextState: WalletWorkingSet;
 }>;
 
+/** Apply a host-authorized basket removal. TXID bytes use internal order. */
+export declare function relinquishOutput(request: {
+  state: Uint8Array | Partial<WalletWorkingSet>;
+  basket: string | Uint8Array;
+  txid: Uint8Array;
+  vout: number;
+}): WalletResult<{
+  nextStateBytes: Uint8Array;
+  nextState: WalletWorkingSet;
+}>;
+
 export declare function internalizeAction(request: {
   state: Uint8Array | Partial<WalletWorkingSet>;
   atomicBeef: Uint8Array;
