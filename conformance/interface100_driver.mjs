@@ -175,6 +175,17 @@ const buildOutputRows = (rows) => cons((rows || []).map((r) => ({
   created_at_s: u64(r.created_at_s ?? 1000),
 })))
 
+const buildTrackedOutputs = (rows) => cons((rows || []).map((r) => ({
+  $: 'TrackedOutput',
+  outpoint: { $: 'Outpoint', txid: hexToCons(r.txid_hex), vout: r.vout },
+  satoshis: u64(r.satoshis),
+  locking_script: hexToCons(r.locking_script_hex || '51'),
+  basket: r.basket != null ? { $: 'Some', value: utf8ToCons(r.basket) } : { $: 'None' },
+  tags: cons((r.tags || []).map(utf8ToCons)),
+  custom_instructions: r.custom_instructions != null ? { $: 'Some', value: utf8ToCons(r.custom_instructions) } : { $: 'None' },
+  status: { $: r.status || 'Unspent' },
+})))
+
 const buildActionRows = (rows) => cons((rows || []).map((r) => ({
   $: 'ActionRow',
   id: hexToCons(r.txid_hex),
@@ -182,11 +193,19 @@ const buildActionRows = (rows) => cons((rows || []).map((r) => ({
   satoshis: u64(r.satoshis),
   created_at_s: u64(r.created_at_s ?? 1000),
   status: { $: r.status || 'ActionCompleted' },
-  history: {
-    $: 'ActionHistory', outgoing: r.outgoing, description: r.description,
-    version: r.version, lock_time: r.lock_time,
-    inputs: cons(r.inputs || []), outputs: cons(r.outputs || []),
-  },
+  history: (r.created_at_ms !== undefined || r.reference_hex !== undefined)
+    ? {
+        $: 'ActionHistoryMeta', outgoing: r.outgoing, description: r.description,
+        version: r.version, lock_time: r.lock_time,
+        inputs: cons(r.inputs || []), outputs: cons(r.outputs || []),
+        created_at_ms: r.created_at_ms != null ? { $: 'Some', value: u64(r.created_at_ms) } : { $: 'None' },
+        reference_bytes: r.reference_hex != null ? { $: 'Some', value: hexToCons(r.reference_hex) } : { $: 'None' },
+      }
+    : {
+        $: 'ActionHistory', outgoing: r.outgoing, description: r.description,
+        version: r.version, lock_time: r.lock_time,
+        inputs: cons(r.inputs || []), outputs: cons(r.outputs || []),
+      },
 })))
 
 const buildPerm = (p) => {
@@ -195,19 +214,25 @@ const buildPerm = (p) => {
   return { $: 'PermitPromptRequired', reason: 'prompt required' }
 }
 
-const buildEngineCtx = (spec, stateOverride = null) => ({
-  $: 'WalletEngineContext',
-  identity_priv: spec.identity_priv_hex ? hexToCons(spec.identity_priv_hex) : { $: 'Nil' },
-  encrypt_iv: spec.encrypt_iv_hex ? hexToCons(spec.encrypt_iv_hex) : { $: 'Nil' },
-  action_state: stateOverride || emptyWalletState(),
-  chain_view: buildChainView(spec.chain_view),
-  spv_policy: defaultPolicy(),
-  pending_draft: spec.funding ? { $: 'Some', value: { $: 'SigningEvidence', input_beef: cons(spec.funding) } }
-    : buildDraftCtx(spec.pending_draft),
-  output_rows: buildOutputRows(spec.output_rows),
-  action_rows: buildActionRows(spec.action_rows),
-  perm_decision: buildPerm(spec.perm),
-})
+const buildEngineCtx = (spec, stateOverride = null) => {
+  const action_state = stateOverride || emptyWalletState()
+  if (!stateOverride && spec.tracked_outputs) {
+    action_state.outputs = buildTrackedOutputs(spec.tracked_outputs)
+  }
+  return {
+    $: 'WalletEngineContext',
+    identity_priv: spec.identity_priv_hex ? hexToCons(spec.identity_priv_hex) : { $: 'Nil' },
+    encrypt_iv: spec.encrypt_iv_hex ? hexToCons(spec.encrypt_iv_hex) : { $: 'Nil' },
+    action_state,
+    chain_view: buildChainView(spec.chain_view),
+    spv_policy: defaultPolicy(),
+    pending_draft: spec.funding ? { $: 'Some', value: { $: 'SigningEvidence', input_beef: cons(spec.funding) } }
+      : buildDraftCtx(spec.pending_draft),
+    output_rows: buildOutputRows(spec.output_rows),
+    action_rows: buildActionRows(spec.action_rows),
+    perm_decision: buildPerm(spec.perm),
+  }
+}
 
 const formatEngineResp = (resp) => {
   if (!resp || typeof resp !== 'object') return 'invalid-resp'
@@ -251,6 +276,8 @@ const formatEngineResp = (resp) => {
       const acts = uncons(resp.result.actions).map((a) => `${a.txid}:${u64ToBigInt(a.satoshis)}`)
       return `actions:${resp.result.totalActions}:[${acts.join(',')}]`
     }
+    case 'RespRelinquishOutput':
+      return `relinquished:${resp.result.relinquished}`
     case 'RespDiscoverByIdentityKey':
     case 'RespDiscoverByAttributes':
       return `discover:${resp.result.totalCertificates}`
@@ -333,6 +360,19 @@ const handleEngineCall = (fx) => {
   if (fx.check_response_valid) {
     const vr = lib['validate_response'](outcome.response)
     if (vr.$ !== 'Done') return `invalid-response:${formatEngineResp(outcome.response)}`
+  }
+  if (fx.include_labels_in_output && outcome.response.$ === 'RespListActions') {
+    const acts = uncons(outcome.response.result.actions).map((a) => {
+      const ls = a.labels.$ === 'Some' ? uncons(a.labels.value).join('|') : 'none'
+      return `${a.txid}:${ls}`
+    })
+    return `actions:${outcome.response.result.totalActions}:[${acts.join(',')}]`
+  }
+  if (fx.check_relinquish_cleared && outcome.response.$ === 'RespRelinquishOutput') {
+    const outs = uncons(outcome.action_state.outputs)
+    if (outs.length !== 1 || outs[0].basket.$ !== 'None' || outs[0].status.$ !== 'Unspent') {
+      return 'relinquish-state-mismatch'
+    }
   }
   return formatEngineResp(outcome.response)
 }

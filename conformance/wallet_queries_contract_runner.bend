@@ -239,54 +239,112 @@ def list_outputs_detail_str(+o: Q.QueryOutcome) -> String:
 def action_rows() -> +List<Q.ActionRow>:
   Con{a_row_a(), Con{a_row_b(), Nil{}}}
 
-def pick_verdict(+cap: String) -> String:
-  match cap:
-    case "qb-unauthorized-empty":
+type CapTag is Data:
+  Cap0{}
+  Cap1{}
+  Cap2{}
+  Cap3{}
+  Cap4{}
+  Cap5{}
+  Cap6{}
+  Cap7{}
+  Cap8{}
+  Cap9{}
+  Cap10{}
+  Cap11{}
+  Cap12{}
+  Cap13{}
+  Cap14{}
+  Cap15{}
+  Cap16{}
+  Cap17{}
+  Cap18{}
+  Cap19{}
+  Cap20{}
+  Cap21{}
+  CapUnknown{}
+
+def cap_pick(eq: Bool, hit: CapTag, fallback: CapTag) -> CapTag:
+  match eq:
+    case True{}: hit
+    case False{}: fallback
+
+def cap_lookup(+cap: String) -> CapTag:
+  cap_pick(String.eq(cap, "qb-unauthorized-empty"), Cap0{},
+  cap_pick(String.eq(cap, "qb-list-savings"), Cap1{},
+  cap_pick(String.eq(cap, "qb-empty-filter"), Cap2{},
+  cap_pick(String.eq(cap, "qb-first-page"), Cap3{},
+  cap_pick(String.eq(cap, "qb-last-page"), Cap4{},
+  cap_pick(String.eq(cap, "qb-offset-beyond"), Cap5{},
+  cap_pick(String.eq(cap, "qb-time-window"), Cap6{},
+  cap_pick(String.eq(cap, "qb-duplicate-identities"), Cap7{},
+  cap_pick(String.eq(cap, "qb-balance-sum-32bit-boundary"), Cap8{},
+  cap_pick(String.eq(cap, "qb-balance-module-reject"), Cap9{},
+  cap_pick(String.eq(cap, "qb-tags-tagall"), Cap10{},
+  cap_pick(String.eq(cap, "qb-actions-basic"), Cap11{},
+  cap_pick(String.eq(cap, "qb-actions-tagall-empty"), Cap12{},
+  cap_pick(String.eq(cap, "qb-actions-first-page"), Cap13{},
+  cap_pick(String.eq(cap, "qb-actions-last-page"), Cap14{},
+  cap_pick(String.eq(cap, "qb-actions-unauthorized"), Cap15{},
+  cap_pick(String.eq(cap, "qb-list-mixed-spendable-only"), Cap16{},
+  cap_pick(String.eq(cap, "qb-list-all-nonspendable-empty"), Cap17{},
+  cap_pick(String.eq(cap, "qb-list-unspendable-no-dedup-shadow"), Cap18{},
+  cap_pick(String.eq(cap, "qb-balance-mixed-32bit-exact"), Cap19{},
+  cap_pick(String.eq(cap, "qb-balance-all-nonspendable-zero"), Cap20{},
+  cap_pick(String.eq(cap, "qb-balance-spendable-overflow-reject"), Cap21{},
+  CapUnknown{}))))))))))))))))))))))
+
+def pick_verdict.go(tag: CapTag) -> String:
+  match tag:
+    case Cap0{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{None{}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_denied()}, Nil{}))
-    case "qb-list-savings":
+    case Cap1{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{savings()}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, rows_all()))
-    case "qb-empty-filter":
+    case Cap2{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{None{}, Some{Nil{}}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, rows_all()))
-    case "qb-first-page":
+    case Cap3{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{savings()}, None{}, Q.TagAny{}, None{}, None{}}, 1, 0, consent_authorized()}, rows_all()))
-    case "qb-last-page":
+    case Cap4{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{savings()}, None{}, Q.TagAny{}, None{}, None{}}, 1, 2, consent_authorized()}, rows_all()))
-    case "qb-offset-beyond":
+    case Cap5{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{savings()}, None{}, Q.TagAny{}, None{}, None{}}, 1, 99, consent_authorized()}, rows_all()))
-    case "qb-time-window":
+    case Cap6{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{savings()}, None{}, Q.TagAny{}, Some{U64.U64{1500000, 0}}, Some{U64.U64{2500000, 0}}}, 20, 0, consent_authorized()}, rows_all()))
-    case "qb-duplicate-identities":
+    case Cap7{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{savings()}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, rows_with_dup()))
-    case "qb-balance-sum-32bit-boundary":
+    case Cap8{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{balance_savings()}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, outputs_5x_900m()))
-    case "qb-balance-module-reject":
+    case Cap9{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{module_balance()}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, outputs_5x_900m()))
-    case "qb-tags-tagall":
+    case Cap10{}:
       Q.list_outputs_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{savings()}, Some{tags_1_only()}, Q.TagAll{}, None{}, None{}}, 20, 0, consent_authorized()}, rows_all()))
-    case "qb-actions-basic":
+    case Cap11{}:
       Q.list_actions_str(Q.query_100_actions(Q.QueryA100{Q.ActFilter{None{}, Q.TagAny{}, None{}, None{}, None{}}, 20, 0, consent_authorized()}, action_rows()))
-    case "qb-actions-tagall-empty":
+    case Cap12{}:
       Q.list_actions_str(Q.query_100_actions(Q.QueryA100{Q.ActFilter{Some{Nil{}}, Q.TagAll{}, None{}, None{}, None{}}, 20, 0, consent_authorized()}, action_rows()))
-    case "qb-actions-first-page":
+    case Cap13{}:
       Q.list_actions_str(Q.query_100_actions(Q.QueryA100{Q.ActFilter{None{}, Q.TagAny{}, None{}, None{}, None{}}, 1, 0, consent_authorized()}, action_rows()))
-    case "qb-actions-last-page":
+    case Cap14{}:
       Q.list_actions_str(Q.query_100_actions(Q.QueryA100{Q.ActFilter{None{}, Q.TagAny{}, None{}, None{}, None{}}, 1, 1, consent_authorized()}, action_rows()))
-    case "qb-actions-unauthorized":
+    case Cap15{}:
       Q.list_actions_str(Q.query_100_actions(Q.QueryA100{Q.ActFilter{None{}, Q.TagAny{}, None{}, None{}, None{}}, 20, 0, consent_denied()}, action_rows()))
-    case "qb-list-mixed-spendable-only":
+    case Cap16{}:
       list_outputs_detail_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{savings()}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, rows_mixed()))
-    case "qb-list-all-nonspendable-empty":
+    case Cap17{}:
       list_outputs_detail_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{savings()}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, rows_all_unspendable()))
-    case "qb-list-unspendable-no-dedup-shadow":
+    case Cap18{}:
       list_outputs_detail_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{savings()}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, rows_unspendable_then_spendable()))
-    case "qb-balance-mixed-32bit-exact":
+    case Cap19{}:
       list_outputs_detail_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{balance_savings()}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, outputs_mixed_32bit()))
-    case "qb-balance-all-nonspendable-zero":
+    case Cap20{}:
       list_outputs_detail_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{balance_savings()}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, rows_all_unspendable()))
-    case "qb-balance-spendable-overflow-reject":
+    case Cap21{}:
       list_outputs_detail_str(Q.query_100_outputs(Q.Query100{Q.OutFilter{Some{balance_savings()}, None{}, Q.TagAny{}, None{}, None{}}, 20, 0, consent_authorized()}, outputs_overflow_spendable()))
-    case _:
+    case CapUnknown{}:
       "UNKNOWN-CAPABILITY"
+
+def pick_verdict(+cap: String) -> String:
+  pick_verdict.go(cap_lookup(cap))
 
 def run_fields(r: +List<String>) -> (String & Bool):
   match r:

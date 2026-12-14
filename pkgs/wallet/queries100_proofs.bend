@@ -34,3 +34,35 @@ def order_spendable(newest: Bool, +rows: +List<WQ.OutputRow>) ->
   match newest:
     case True{}: reverse_acc(rows, Nil{})
     case False{}: right(WQ.all_spendable(rows))
+
+def parse_bad_sticky(+xs: +List<+List<U32>>, +reason: String) ->
+  {WQ.parse_action_labels.go(xs, WQ.ActionQueryBad{reason}) == WQ.ActionQueryBad{reason} : WQ.ActionQueryParse}:
+  match xs:
+    case Nil{}: {==}
+    case _ <> t: parse_bad_sticky(t, reason)
+
+def answer_balance_spendable(picked: WQ.OutputSelect) ->
+  {WQ.outcome_rows_spendable(WQ.answer_balance_match(picked)) == True{} : Bool}:
+  match picked:
+    case WQ.OutputSelect{_, _, ovf}:
+      match ovf:
+        case True{}: {==}
+        case False{}: {==}
+
+def balance_target_spendable(+filter: WQ.OutputFilter, +target: +List<U32>, +rows: +List<WQ.OutputRow>, is_bad: Bool) ->
+  {WQ.outcome_rows_spendable(WQ.query_balance_target(filter, target, rows, False{}, is_bad)) == True{} : Bool}:
+  match is_bad:
+    case True{}: {==}
+    case False{}: answer_balance_spendable(WQ.select_outputs(rows, WQ.filter_balance_target(filter, target)))
+
+def balance_target_ignores_nonspendable(+filter: WQ.OutputFilter, +target: +List<U32>, +rows: +List<WQ.OutputRow>, is_bad: Bool,
+  h_sel: {WQ.select_outputs(rows, WQ.filter_balance_target(filter, target)) == WQ.select_outputs(WQ.filter_spendable(rows), WQ.filter_balance_target(filter, target)) : WQ.OutputSelect}) ->
+  {WQ.query_balance_target(filter, target, rows, False{}, is_bad) == WQ.query_balance_target(filter, target, WQ.filter_spendable(rows), False{}, is_bad) : WQ.QueryOutcome}:
+  match is_bad:
+    case True{}: {==}
+    case False{}:
+      Equal.cong(WQ.OutputSelect, WQ.QueryOutcome,
+        s => WQ.answer_balance_match(s),
+        WQ.select_outputs(rows, WQ.filter_balance_target(filter, target)),
+        WQ.select_outputs(WQ.filter_spendable(rows), WQ.filter_balance_target(filter, target)),
+        h_sel)

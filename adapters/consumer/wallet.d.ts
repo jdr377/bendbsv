@@ -269,7 +269,7 @@ export declare function listActions(request: {
   labelQueryMode?: 'any' | 'all';
   limit?: number;
   offset?: number;
-  rows: Array<{ txid: Uint8Array; satoshis: bigint; labels: string[] }>;
+  rows: Array<{ txid: Uint8Array; satoshis: bigint; labels: string[]; createdAtMs?: bigint | null }>;
 }): WalletResult<{ total: number; rows: Array<{ txid: Uint8Array }> }>;
 
 export declare function listOutputs(request: {

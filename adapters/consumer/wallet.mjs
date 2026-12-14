@@ -733,7 +733,8 @@ export function listActions({ permission, labels = [], labelQueryMode = 'any', l
   if (!Array.isArray(rows) || !isU32(offset) || !isU32(limit) || !limit || limit > 10000 ||
       !['any', 'all'].includes(labelQueryMode) ||
       !['authorized', 'prompt-required', 'denied'].includes(permission)) return failed(1);
-  let remaining = MAX_REPLY_BYTES - 14 - 42 * rows.length;
+  const withTime = rows.some(row => row && row.createdAtMs !== undefined);
+  let remaining = MAX_REPLY_BYTES - 14 - (withTime ? 51 : 42) * rows.length;
   if (remaining < 0) return failed(17);
   const w = new Writer();
   function terms(values) {
@@ -751,7 +752,7 @@ export function listActions({ permission, labels = [], labelQueryMode = 'any', l
     return 0;
   }
   w.u8(permission === 'authorized' ? 0 : permission === 'prompt-required' ? 1 : 2);
-  w.u8(labelQueryMode === 'all' ? 1 : 0);
+  w.u8((labelQueryMode === 'all' ? 1 : 0) | (withTime ? 2 : 0));
   w.u32(limit);
   w.u32(offset);
   const error = terms(labels);
@@ -763,6 +764,16 @@ export function listActions({ permission, labels = [], labelQueryMode = 'any', l
     w.u64(row.satoshis);
     const err = terms(row.labels);
     if (err) return failed(err);
+    if (withTime) {
+      if (row.createdAtMs == null) {
+        w.u8(0);
+      } else if (isU64(row.createdAtMs)) {
+        w.u8(1);
+        w.u64(row.createdAtMs);
+      } else {
+        return failed(1);
+      }
+    }
   }
   const r = callWallet(OP_WALLET_LIST_ACTIONS, [w.finish()]);
   if (!r.ok) return r.res;

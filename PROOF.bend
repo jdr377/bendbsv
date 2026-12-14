@@ -5576,8 +5576,8 @@ def Laws.bsv_plan_wallet_brc100_queries_query_balance_spendable(filter, b, rows,
     case True{}:
       {==}
     case False{}:
-      Laws.bsv_plan_wallet_brc100_queries_answer_balance_match_spendable(
-        WQ.select_outputs(rows, WQ.filter_balance_target(filter, WQ.strip_balance(b))))
+      WQProofs.balance_target_spendable(filter, WQ.strip_balance(b), rows,
+        WQ.or_bool(WQ.is_empty_bytes(WQ.strip_balance(b)), WQ.is_32(WQ.strip_balance(b))))
 
 def Laws.bsv_plan_wallet_brc100_queries_query_with_basket_spendable(newest, filter, limit, offset, rows, b, is_balance):
   match is_balance:
@@ -5671,10 +5671,10 @@ def Laws.bsv_plan_wallet_brc100_queries_query_balance_ignores_nonspendable(filte
     case True{}:
       {==}
     case False{}:
-      Equal.cong(WQ.OutputSelect, WQ.QueryOutcome,
-        s => WQ.answer_balance_match(s),
-        WQ.select_outputs(rows, WQ.filter_balance_target(filter, WQ.strip_balance(b))),
-        WQ.select_outputs(WQ.filter_spendable(rows), WQ.filter_balance_target(filter, WQ.strip_balance(b))),
+      WQProofs.balance_target_ignores_nonspendable(
+        filter, WQ.strip_balance(b),
+        rows,
+        WQ.or_bool(WQ.is_empty_bytes(WQ.strip_balance(b)), WQ.is_32(WQ.strip_balance(b))),
         Laws.bsv_plan_wallet_brc100_queries_select_outputs_ignores_nonspendable(rows, WQ.filter_balance_target(filter, WQ.strip_balance(b))))
 
 def Laws.bsv_plan_wallet_brc100_queries_query_with_basket_ignores_nonspendable(newest, filter, limit, offset, rows, b, is_balance):
@@ -11930,4 +11930,48 @@ def Laws.bsv_av1e_tsc_root_mismatch_rejected(h, hid, txid, root):
   {==}
 
 def Laws.bsv_av1e_tsc_header_json_wire_order():
+  {==}
+
+def Laws.bsv_av1e_hist_brc111_p_label_rejected(suffix, rest, rows, lim, off, mode):
+  Equal.cong(WQ.ActionQueryParse, WQ.ActionOutcome,
+    p => WQ.query_actions_parsed(WQ.ActFilter{Some{Con{Con{112, Con{32, suffix}}, rest}}, mode, None{}, None{}, None{}}, lim, off, rows, p),
+    WQ.parse_action_labels.go(rest, WQ.ActionQueryBad{"unsupported p-label"}),
+    WQ.ActionQueryBad{"unsupported p-label"},
+    WQProofs.parse_bad_sticky(rest, "unsupported p-label"))
+
+def Laws.bsv_av1e_hist_brc111_upper_p_label_rejected(suffix, rest, rows, lim, off, mode):
+  Equal.cong(WQ.ActionQueryParse, WQ.ActionOutcome,
+    p => WQ.query_actions_parsed(WQ.ActFilter{Some{Con{Con{80, Con{32, suffix}}, rest}}, mode, None{}, None{}, None{}}, lim, off, rows, p),
+    WQ.parse_action_labels.go(rest, WQ.ActionQueryBad{"unsupported p-label"}),
+    WQ.ActionQueryBad{"unsupported p-label"},
+    WQProofs.parse_bad_sticky(rest, "unsupported p-label"))
+
+def Laws.bsv_av1e_hist_brc112_empty_balance_rejected(rows, lim, off, mode):
+  {==}
+
+def Laws.bsv_av1e_hist_brc112_double_space_balance_rejected(tail, rows, lim, off, mode):
+  {==}
+
+def Laws.bsv_av1e_hist_brc112_upper_p_balance_rejected(tail, rows, lim, off, mode):
+  {==}
+
+def Laws.bsv_av1e_hist_brc114_missing_timestamp_excluded(id, labels, sats, t, status, from_ms, to_ms):
+  {==}
+
+def Laws.bsv_av1e_hist_brc114_inclusive_from_exclusive_to():
+  {==}
+
+def Laws.bsv_av1e_hist_brc114_near_miss_ordinary():
+  {==}
+
+def Laws.bsv_av1e_hist_brc153_include_labels_false_hides_synthetic(tf, xs, ms, ref_bs):
+  {==}
+
+def Laws.bsv_av1e_hist_brc153_replaces_forged_reference():
+  {==}
+
+def Laws.bsv_av1e_hist_brc164_id_tag_ci_vs_ordinary_exact():
+  {==}
+
+def Laws.bsv_av1e_hist_brc46_relinquish_empty_fails(drafts, rel, ns, basket, op):
   {==}

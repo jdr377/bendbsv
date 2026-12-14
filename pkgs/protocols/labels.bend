@@ -412,8 +412,8 @@ def fold_label.dispatch(+from: Maybe<&2, Millis>, +to: Maybe<&2, Millis>, +ordin
       fold_label.dispatch_to(from, to, ordinary, reference_hex, error, millis)
     case ReferenceHex{hex}:
       fold_label.dispatch_ref(from, to, ordinary, reference_hex, error, hex)
-    case ResponseTime{millis}:
-      FoldAcc{from, to, ordinary, reference_hex, error}
+    case ResponseTime{Millis{bs}}:
+      FoldAcc{from, to, Con{List.append(&2, U32, prefix_action_time(), bs), ordinary}, reference_hex, error}
     case IdTag{key}:
       FoldAcc{from, to, Con{key, ordinary}, reference_hex, error}
     case Invalid{error}:
@@ -502,15 +502,15 @@ def millis_ge.go(+a: +List<U32>, +b: +List<U32>, +state: GeState) -> Bool:
         case +hb <> tb:
           millis_ge.go(ta, tb, ge_step(state, ha, hb))
 
-def classify_response_time.visit(+r: Result<&2, &2, LabelError, Millis>) -> NatLabel:
+def classify_response_time.visit(+bs: +List<U32>, +r: Result<&2, &2, LabelError, Millis>) -> NatLabel:
   match r:
     case Done{m}:
       ResponseTime{m}
-    case Fail{e}:
-      Invalid{e}
+    case Fail{_}:
+      Ordinary{bs}
 
 def classify_response_time(+bs: +List<U32>) -> NatLabel:
-  classify_response_time.visit(parse_millis(drop_prefix(12n, bs)))
+  classify_response_time.visit(bs, parse_millis(drop_prefix(12n, bs)))
 
 def classify_label.pick3(+bs: +List<U32>, +is_time: Bool, +is_ref: Bool, +is_id: Bool) -> NatLabel:
   match is_time:

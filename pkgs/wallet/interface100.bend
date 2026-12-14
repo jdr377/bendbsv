@@ -1257,6 +1257,26 @@ def str_eq_ci(+a: String, +b: String) -> Bool:
     case _ _:
       False{}
 
+def str_starts_with(+s: String, +pfx: String) -> Bool:
+  match s pfx:
+    case _ SNil{}:
+      True{}
+    case SNil{} SCon{_, _}:
+      False{}
+    case SCon{Chr{c}, st} SCon{Chr{p}, pt}:
+      (U32.is_eq(c, p) && str_starts_with(st, pt))
+
+def str_drop(+n: Nat, +s: String) -> String:
+  match n:
+    case 0n:
+      s
+    case 1n+p:
+      match s:
+        case SNil{}:
+          SNil{}
+        case SCon{_, t}:
+          str_drop(p, t)
+
 def str_starts_with_ci(+s: String, +pfx: String) -> Bool:
   match s pfx:
     case _ SNil{}:
@@ -1332,6 +1352,43 @@ def basket_brc100_rules(+s: String, min_n: Nat, max_n: Nat) -> Bool:
 
 def basket_in(+s: String) -> Bool:
   basket_brc100_rules(s, 5n, 300n)
+
+def list_outputs_basket_in.pick(is_bal: Bool, +s: String) -> Bool:
+  match is_bal:
+    case True{}:
+      (utf8_byte_len_ok(s, 5n, 300n) && basket_in(str_drop(8n, s)))
+    case False{}:
+      basket_in(s)
+
+def list_outputs_basket_in(+s: String) -> Bool:
+  list_outputs_basket_in.pick(str_starts_with(s, "balance "), s)
+
+def query_label_ok(+s: String) -> Bool:
+  (ident_in(s) && notb(str_starts_with_ci(s, "p ")))
+
+def create_label_ok(+s: String) -> Bool:
+  (query_label_ok(s) && notb(str_starts_with(s, "reference ")))
+
+def query_labels_ok(+xs: +List<String>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case x <> t:
+      (query_label_ok(x) && query_labels_ok(t))
+
+def create_labels_ok(+xs: +List<String>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case x <> t:
+      (create_label_ok(x) && create_labels_ok(t))
+
+def opt_create_labels_ok(+v: Maybe<&2, +List<String>>) -> Bool:
+  match v:
+    case None{}:
+      True{}
+    case Some{xs}:
+      create_labels_ok(xs)
 
 def brc100_prose_basket_in(+s: String) -> Bool:
   basket_brc100_rules(s, 5n, 400n)
@@ -2408,7 +2465,7 @@ def validate_abort_action_args(+args: AbortActionArgs) -> Result<&2, &2, Common.
       finish_method(base64_in(reference, 1n, 1024n), Methods.AbortAction{})
 
 def list_actions_ok(+labels: +List<String>, +labelQueryMode: Maybe<&2, LabelQuery>, +includeLabels: Maybe<&2, Bool>, +includeInputs: Maybe<&2, Bool>, +includeInputSourceLockingScripts: Maybe<&2, Bool>, +includeInputUnlockingScripts: Maybe<&2, Bool>, +includeOutputs: Maybe<&2, Bool>, +includeOutputLockingScripts: Maybe<&2, Bool>, +limit: Maybe<&2, U32>, +offset: Maybe<&2, U32>, +seekPermission: Maybe<&2, Bool>) -> Bool:
-  (str_list_in(labels) && opt_bool_ok(includeLabels) && opt_bool_ok(includeInputs) && opt_bool_ok(includeInputSourceLockingScripts) && opt_bool_ok(includeInputUnlockingScripts) && opt_bool_ok(includeOutputs) && opt_bool_ok(includeOutputLockingScripts) && opt_u32_bool(limit, 1, 10000) && opt_u32_bool(offset, 0, 4294967295) && opt_bool_ok(seekPermission))
+  (query_labels_ok(labels) && opt_bool_ok(includeLabels) && opt_bool_ok(includeInputs) && opt_bool_ok(includeInputSourceLockingScripts) && opt_bool_ok(includeInputUnlockingScripts) && opt_bool_ok(includeOutputs) && opt_bool_ok(includeOutputLockingScripts) && opt_u32_bool(limit, 1, 10000) && opt_u32_bool(offset, 0, 4294967295) && opt_bool_ok(seekPermission))
 
 def validate_list_actions_args(+args: ListActionsArgs) -> Result<&2, &2, Common.Diagnostic, Methods.Method>:
   match args:
@@ -2514,7 +2571,7 @@ def internalize_output_list_ok(+xs: +List<InternalizeOutput>) -> Bool:
       (internalize_output_ok(h) && internalize_output_list_ok(t))
 
 def internalize_action_ok(+tx: +List<U32>, +outputs: +List<InternalizeOutput>, +description: String, +labels: Maybe<&2, +List<String>>, +seekPermission: Maybe<&2, Bool>) -> Bool:
-  (atomic_bool(tx) && at_least_one(outputs) && internalize_output_list_ok(outputs) && action_description_ok(description) && opt_labels_ok(labels) && opt_bool_ok(seekPermission))
+  (atomic_bool(tx) && at_least_one(outputs) && internalize_output_list_ok(outputs) && action_description_ok(description) && opt_create_labels_ok(labels) && opt_bool_ok(seekPermission))
 
 def validate_internalize_action_args(+args: InternalizeActionArgs) -> Result<&2, &2, Common.Diagnostic, Methods.Method>:
   match args:
@@ -2522,7 +2579,7 @@ def validate_internalize_action_args(+args: InternalizeActionArgs) -> Result<&2,
       finish_method(internalize_action_ok(tx, outputs, description, labels, seekPermission), Methods.InternalizeAction{})
 
 def list_outputs_ok(+basket: String, +tags: Maybe<&2, +List<String>>, +tagQueryMode: Maybe<&2, TagQuery>, +include: Maybe<&2, IncludeMode>, +includeEntireTransactions: Maybe<&2, Bool>, +includeCustomInstructions: Maybe<&2, Bool>, +includeTags: Maybe<&2, Bool>, +includeLabels: Maybe<&2, Bool>, +limit: Maybe<&2, U32>, +offset: Maybe<&2, ListOffset>, +seekPermission: Maybe<&2, Bool>) -> Bool:
-  (basket_in(basket) && opt_str_list_in(tags) && opt_bool_ok(includeEntireTransactions) && opt_bool_ok(includeCustomInstructions) && opt_bool_ok(includeTags) && opt_bool_ok(includeLabels) && opt_u32_bool(limit, 1, 10000) && opt_bool_ok(seekPermission))
+  (list_outputs_basket_in(basket) && opt_str_list_in(tags) && opt_bool_ok(includeEntireTransactions) && opt_bool_ok(includeCustomInstructions) && opt_bool_ok(includeTags) && opt_bool_ok(includeLabels) && opt_u32_bool(limit, 1, 10000) && opt_bool_ok(seekPermission))
 
 def validate_list_outputs_args(+args: ListOutputsArgs) -> Result<&2, &2, Common.Diagnostic, Methods.Method>:
   match args:
@@ -2807,7 +2864,7 @@ def opt_action_options_ok(+v: Maybe<&2, CreateActionOptions>) -> Bool:
       action_options_ok(o)
 
 def create_action_ok(+description: String, +inputBEEF: Maybe<&2, +List<U32>>, +inputs: Maybe<&2, +List<CreateActionInput>>, +outputs: Maybe<&2, +List<CreateActionOutput>>, +lockTime: Maybe<&2, U32>, +version: Maybe<&2, U32>, +labels: Maybe<&2, +List<String>>, +options: Maybe<&2, CreateActionOptions>) -> Bool:
-  (action_description_ok(description) && opt_beef_v2_ok(inputBEEF) && opt_action_inputs_ok(inputs) && opt_action_outputs_ok(outputs) && opt_u32_bool(lockTime, 0, 4294967295) && opt_u32_bool(version, 0, 4294967295) && opt_str_list_in(labels) && opt_action_options_ok(options))
+  (action_description_ok(description) && opt_beef_v2_ok(inputBEEF) && opt_action_inputs_ok(inputs) && opt_action_outputs_ok(outputs) && opt_u32_bool(lockTime, 0, 4294967295) && opt_u32_bool(version, 0, 4294967295) && opt_create_labels_ok(labels) && opt_action_options_ok(options))
 
 def validate_create_action_args(+args: CreateActionArgs) -> Result<&2, &2, Common.Diagnostic, Methods.Method>:
   match args:
@@ -4393,7 +4450,7 @@ def newest_first(offset: Maybe<&2, ListOffset>) -> Bool:
 # History comes from the host. Only project requested fields, and reject
 # malformed projected rows before returning a successful response.
 type HistoryFields is Data:
-  HistoryFields{labels: Bool, inputs: Bool, source: Bool, unlock: Bool, outputs: Bool, lock: Bool}
+  HistoryFields{labels: Bool, inputs: Bool, source: Bool, unlock: Bool, outputs: Bool, lock: Bool, time_filtered: Bool}
 
 def history_script(show: Bool, script: Maybe<&2, String>) -> Maybe<&2, String>:
   match show:
@@ -4433,10 +4490,56 @@ def selected_labels(show: Bool, xs: +List<+List<U32>>) -> Maybe<&2, +List<String
     case False{}: None{}
     case True{}: Some{history_labels(xs)}
 
+def strip_ref_labels.step(is_ref: Bool, h: String, rest: +List<String>) -> +List<String>:
+  match is_ref:
+    case True{}: rest
+    case False{}: Con{h, rest}
+
+def strip_ref_labels(+xs: +List<String>) -> +List<String>:
+  match xs:
+    case Nil{}: Nil{}
+    case +h <> t:
+      strip_ref_labels.step(str_starts_with(h, "reference "), h, strip_ref_labels(t))
+
+def label_list_contains(+xs: +List<String>, +target: String) -> Bool:
+  match xs:
+    case Nil{}: False{}
+    case +h <> t:
+      (String.eq(h, target) || label_list_contains(t, target))
+
+def append_unique_label.pick(present: Bool, +xs: +List<String>, +label: String) -> +List<String>:
+  match present:
+    case True{}: xs
+    case False{}: List.append(&2, String, xs, [label])
+
+def append_unique_label(+xs: +List<String>, +label: String) -> +List<String>:
+  append_unique_label.pick(label_list_contains(xs, label), xs, label)
+
+def with_brc153_label(+xs: +List<String>, ref_bytes: Maybe<&2, +List<U32>>) -> +List<String>:
+  match ref_bytes:
+    case None{}: xs
+    case Some{Nil{}}: xs
+    case Some{bs}:
+      List.append(&2, String, strip_ref_labels(xs), ["reference " ++ bytes_to_hex(bs)])
+
+def with_brc114_label(time_filtered: Bool, +xs: +List<String>, created_ms: Maybe<&2, U64.U64>) -> +List<String>:
+  match time_filtered created_ms:
+    case True{} Some{ms}:
+      append_unique_label(xs, "action time " ++ WQ.u64_to_dec(ms))
+    case _ _:
+      xs
+
+def selected_action_labels(show: Bool, time_filtered: Bool, xs: +List<+List<U32>>, created_ms: Maybe<&2, U64.U64>, ref_bytes: Maybe<&2, +List<U32>>) -> Maybe<&2, +List<String>>:
+  match show:
+    case False{}: None{}
+    case True{}: Some{with_brc114_label(time_filtered, with_brc153_label(history_labels(xs), ref_bytes), created_ms)}
+
 def map_action_row(r: WQ.ActionRow, fields: HistoryFields) -> WalletAction:
   match r fields:
-    case WQ.ActionRow{id_bs, labels, sats, _, status, WQ.ActionHistory{outgoing, desc, version, lt, ins, outs}} HistoryFields{l, i, src, sig, o, lock}:
-      WalletAction{bytes_to_hex(List.reverse(&2, U32, id_bs)), sats, status, outgoing, desc, selected_labels(l, labels), version, lt, selected_inputs(i, ins, src, sig), selected_outputs(o, outs, lock)}
+    case WQ.ActionRow{id_bs, labels, sats, t, status, WQ.ActionHistory{outgoing, desc, version, lt, ins, outs}} HistoryFields{l, i, src, sig, o, lock, tf}:
+      WalletAction{bytes_to_hex(List.reverse(&2, U32, id_bs)), sats, status, outgoing, desc, selected_action_labels(l, tf, labels, Some{t}, None{}), version, lt, selected_inputs(i, ins, src, sig), selected_outputs(o, outs, lock)}
+    case WQ.ActionRow{id_bs, labels, sats, _, status, WQ.ActionHistoryMeta{outgoing, desc, version, lt, ins, outs, ms, ref_bs}} HistoryFields{l, i, src, sig, o, lock, tf}:
+      WalletAction{bytes_to_hex(List.reverse(&2, U32, id_bs)), sats, status, outgoing, desc, selected_action_labels(l, tf, labels, ms, ref_bs), version, lt, selected_inputs(i, ins, src, sig), selected_outputs(o, outs, lock)}
 
 def map_action_rows(rows: +List<WQ.ActionRow>, +fields: HistoryFields) -> +List<WalletAction>:
   match rows:
@@ -4610,8 +4713,9 @@ def exec_list_actions.res(fields: HistoryFields, out: WQ.ActionOutcome, +st: Act
 def exec_list_actions(+args: ListActionsArgs, +rows: +List<WQ.ActionRow>, +perm: WP.WalletDecision, +st: Actions100.WalletState) -> EngineOutcome:
   match args:
     case ListActionsArgs{+labels, +lmode, l, i, src, sig, o, lock, +limit, +offset, _}:
+      +label_bytes = str_list_to_utf8(labels)
       exec_list_actions.res(
-        HistoryFields{bool_is_true(l), bool_is_true(i), bool_is_true(src), bool_is_true(sig), bool_is_true(o), bool_is_true(lock)},
+        HistoryFields{bool_is_true(l), bool_is_true(i), bool_is_true(src), bool_is_true(sig), bool_is_true(o), bool_is_true(lock), WQ.query_uses_time_filter(label_bytes)},
         WQ.query_100_actions(
           WQ.QueryA100{
             WQ.ActFilter{labels_to_opt_filter(labels), map_label_mode(lmode), None{}, None{}, None{}},
@@ -4621,6 +4725,71 @@ def exec_list_actions(+args: ListActionsArgs, +rows: +List<WQ.ActionRow>, +perm:
           },
           rows),
         st)
+
+# --- BRC-46 relinquishOutput execution ---
+
+def str_take(+n: Nat, +s: String) -> String:
+  match n:
+    case 0n: SNil{}
+    case 1n+p:
+      match s:
+        case SNil{}: SNil{}
+        case SCon{h, t}: SCon{h, str_take(p, t)}
+
+def parse_u32_dec.digit(ok: Bool, +acc: U32, d: U32) -> Maybe<&2, U32>:
+  match ok:
+    case False{}: None{}
+    case True{}: Some{U32.add(U32.mul(acc, 10), d)}
+
+def parse_u32_dec.step(state: Maybe<&2, U32>, +c: U32) -> Maybe<&2, U32>:
+  match state:
+    case None{}: None{}
+    case Some{+acc}:
+      +d = digit_value(c)
+      +ok = (is_digit(c) && notb(U32.is_ge(acc, 429496730)) && notb(U32.is_eq(acc, 429496729) && U32.is_lt(5, d)))
+      parse_u32_dec.digit(ok, acc, d)
+
+def parse_u32_dec.go(+s: String, state: Maybe<&2, U32>) -> Maybe<&2, U32>:
+  match s:
+    case SNil{}: state
+    case SCon{Chr{c}, t}:
+      parse_u32_dec.go(t, parse_u32_dec.step(state, c))
+
+def parse_display_outpoint.finish(r_txid: Result<&2, &2, Common.Diagnostic, +List<U32>>, r_idx: Maybe<&2, U32>) -> Maybe<&2, Prevout.Outpoint>:
+  match r_txid r_idx:
+    case Done{display_bs} Some{idx}:
+      Some{Prevout.Outpoint{List.reverse(&2, U32, display_bs), idx}}
+    case _ _:
+      None{}
+
+def parse_display_outpoint.tail(+txid_str: String, rest: String) -> Maybe<&2, Prevout.Outpoint>:
+  match rest:
+    case SCon{Chr{46}, vout_str}:
+      parse_display_outpoint.finish(Common.hex_decode(txid_str), parse_u32_dec.go(vout_str, Some{0}))
+    case _:
+      None{}
+
+def parse_display_outpoint(+s: String) -> Maybe<&2, Prevout.Outpoint>:
+  parse_display_outpoint.tail(str_take(64n, s), str_drop(64n, s))
+
+def exec_relinquish_output.res(r: Result<&2, &2, Actions100.ActionError, Actions100.WalletState>, +st: Actions100.WalletState) -> EngineOutcome:
+  match r:
+    case Done{st2}:
+      engine_ok(st2, RespRelinquishOutput{RelinquishOutputResult{True{}}}, Nil{})
+    case Fail{_}:
+      engine_err(st, "ERR_OUTPUT_NOT_FOUND", "tracked output not found in target basket")
+
+def exec_relinquish_output.go(op: Maybe<&2, Prevout.Outpoint>, +basket: String, +st: Actions100.WalletState) -> EngineOutcome:
+  match op:
+    case None{}:
+      engine_err(st, "ERR_INVALID_ARGS", "malformed outpoint in relinquishOutput")
+    case Some{outpoint}:
+      exec_relinquish_output.res(Actions100.relinquish_output(st, str_to_utf8(basket), outpoint), st)
+
+def exec_relinquish_output(+args: RelinquishOutputArgs, +st: Actions100.WalletState) -> EngineOutcome:
+  match args:
+    case RelinquishOutputArgs{basket, output}:
+      exec_relinquish_output.go(parse_display_outpoint(output), basket, st)
 
 # --- Top-level Pure Engine Dispatcher ---
 
@@ -4795,6 +4964,8 @@ def execute_engine_with_host.authorized(+ctx: WalletEngineContext, +host: HostAd
           exec_internalize_action(args, st, view, policy, priv)
         case ReqListOutputs{args}:
           exec_list_outputs(args, view, fund, act_rows, out_rows, perm, st)
+        case ReqRelinquishOutput{args}:
+          exec_relinquish_output(args, st)
         case ReqListActions{args}:
           exec_list_actions(args, act_rows, perm, st)
         case _:
@@ -4936,6 +5107,14 @@ def policy_create(pending: Maybe<&2, ActionDraftContext>) -> RequestScope:
       policy_draft(tx, sources)
     case _: InvalidScope{}
 
+def list_outputs_scope_basket.pick(is_bal: Bool, +basket: String) -> +List<U32>:
+  match is_bal:
+    case True{}: str_to_utf8(str_drop(8n, basket))
+    case False{}: str_to_utf8(basket)
+
+def list_outputs_scope_basket(+basket: String) -> +List<U32>:
+  list_outputs_scope_basket.pick(str_starts_with(basket, "balance "), basket)
+
 def policy_scope(ctx: WalletEngineContext, req: Request) -> RequestScope:
   match ctx:
     case WalletEngineContext{_, _, st, _, _, pending, _, _, _}:
@@ -4957,7 +5136,7 @@ def policy_scope(ctx: WalletEngineContext, req: Request) -> RequestScope:
         case ReqVerifySignature{VerifySignatureArgs{p, _, peer, _, _, _, _, _, _, _}}:
           policy_crypto(p, peer, Perms.CpSelf{})
         case ReqListOutputs{ListOutputsArgs{basket, _, _, _, _, _, _, _, _, _, _}}:
-          Scoped{WP.BasketOp{str_to_utf8(basket)}}
+          Scoped{WP.BasketOp{list_outputs_scope_basket(basket)}}
         case ReqRelinquishOutput{RelinquishOutputArgs{basket, _}}:
           Scoped{WP.BasketOp{str_to_utf8(basket)}}
         case ReqProveCertificate{ProveCertificateArgs{PartialWalletCertificate{Some{ct}, _, _, _, _, _, _}, fields, verifier, _, _}}:
@@ -5013,8 +5192,8 @@ def require_both(+a: WP.WalletDecision, +b: WP.WalletDecision) -> WP.WalletDecis
     case WP.PermitPromptRequired{_} WP.PermitUnknownExtension{_}: b
     case _ _: a
 
-def reserved_name(+name: +List<U32>) -> Bool:
-  Perms.bytes_starts_with(name, str_to_utf8("admin")) || Perms.bytes_starts_with(name, [112, 32])
+def reserved_name(+label: String) -> Bool:
+  (str_starts_with_ci(label, "admin") || str_starts_with_ci(label, "p "))
 
 def label_granted(reserved: Bool, broad: Bool, narrow: Bool) -> WP.WalletDecision:
   match reserved broad narrow:
@@ -5028,7 +5207,7 @@ def label_resource(prefix: String, label: String) -> WP.OperationScope:
 def label_access(policy: WP.RequestPolicy, +label: String, prefix: String) -> WP.WalletDecision:
   match policy:
     case WP.RequestPolicy{+origin, +grants, _, +now, _, _, _}:
-      label_granted(reserved_name(str_to_utf8(label)),
+      label_granted(reserved_name(label),
         WP.any_grant_matches(grants, label_resource("action label ", label), now, origin, Done{U64.U64{0, 0}}),
         WP.any_grant_matches(grants, label_resource(prefix, label), now, origin, Done{U64.U64{0, 0}}))
 
@@ -5066,10 +5245,21 @@ def create_output_baskets(+policy: WP.RequestPolicy, outputs: Maybe<&2, +List<Cr
     case None{}: decision
     case Some{xs}: create_output_basket_list(policy, xs, decision)
 
+def filter_out_time_controls.step(is_ctl: Bool, h: String, rest: +List<String>) -> +List<String>:
+  match is_ctl:
+    case True{}: rest
+    case False{}: Con{h, rest}
+
+def filter_out_time_controls(+xs: +List<String>) -> +List<String>:
+  match xs:
+    case Nil{}: Nil{}
+    case +h <> t:
+      filter_out_time_controls.step(str_starts_with(h, "action time from ") || str_starts_with(h, "action time to "), h, filter_out_time_controls(t))
+
 def resource_permissions(+policy: WP.RequestPolicy, req: Request, decision: WP.WalletDecision) -> WP.WalletDecision:
   match req:
     case ReqListActions{ListActionsArgs{labels, _, _, _, _, _, _, _, _, _, _}}:
-      label_permissions(policy, labels, "admin label list ", decision)
+      label_permissions(policy, filter_out_time_controls(labels), "admin label list ", decision)
     case ReqCreateAction{CreateActionArgs{_, _, _, outputs, _, _, labels, _}}:
       create_output_baskets(policy, outputs, apply_labels(policy, labels, decision))
     case ReqInternalizeAction{InternalizeActionArgs{_, outputs, _, labels, _}}:

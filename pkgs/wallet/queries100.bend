@@ -170,6 +170,7 @@ type HistoryOutput is Data:
 
 type ActionHistory is Data:
   ActionHistory{outgoing: Bool, description: String, version: U32, lock_time: U32, inputs: +List<HistoryInput>, outputs: +List<HistoryOutput>}
+  ActionHistoryMeta{outgoing: Bool, description: String, version: U32, lock_time: U32, inputs: +List<HistoryInput>, outputs: +List<HistoryOutput>, created_at_ms: Maybe<&2, U64.U64>, reference_bytes: Maybe<&2, +List<U32>>}
 
 type ActionRow is Data:
   ActionRow{id: +List<U32>, labels: +List<+List<U32>>, satoshis: U64.U64, created_at_s: U64.U64, status: Methods.ActionStatus, history: ActionHistory}
@@ -352,18 +353,35 @@ def action_status_of(+row: ActionRow) -> Methods.ActionStatus:
     case ActionRow{_, _, _, _, s, _}:
       s
 
+def action_created_ms(+row: ActionRow) -> Maybe<&2, U64.U64>:
+  match row:
+    case ActionRow{_, _, _, t, _, ActionHistory{_, _, _, _, _, _}}:
+      Some{t}
+    case ActionRow{_, _, _, _, _, ActionHistoryMeta{_, _, _, _, _, _, ms, _}}:
+      ms
+
+def action_reference_bytes(+row: ActionRow) -> Maybe<&2, +List<U32>>:
+  match row:
+    case ActionRow{_, _, _, _, _, ActionHistory{_, _, _, _, _, _}}:
+      None{}
+    case ActionRow{_, _, _, _, _, ActionHistoryMeta{_, _, _, _, _, _, _, ref_bs}}:
+      ref_bs
+
 def balance_prefix() -> +List<U32>:
   [98, 97, 108, 97, 110, 99, 101, 32]
 
 def strip_balance(+basket: +List<U32>) -> +List<U32>:
   drop_prefix(8n, basket)
 
+def is_p_char(+b: U32) -> Bool:
+  or_bool(U32.is_eq(b, 112), U32.is_eq(b, 80))
+
 def is_112(+bs: +List<U32>) -> Bool:
   match bs:
     case Nil{}:
       False{}
     case +h <> _:
-      U32.is_eq(h, 112)
+      is_p_char(h)
 
 def is_32(+bs: +List<U32>) -> Bool:
   match bs:
@@ -372,8 +390,171 @@ def is_32(+bs: +List<U32>) -> Bool:
     case +h <> _:
       U32.is_eq(h, 32)
 
+def is_empty_bytes(+bs: +List<U32>) -> Bool:
+  match bs:
+    case Nil{}:
+      True{}
+    case _ <> _:
+      False{}
+
 def p_space_rest(+rest: +List<U32>) -> Bool:
   is_32(rest)
+
+# --------------------------------------------------------------------------
+# BRC-164 case-insensitive id:<key> output tag equality (ordinary tags exact)
+# --------------------------------------------------------------------------
+
+def ascii_lower.pick(+b: U32, upper: Bool) -> U32:
+  match upper:
+    case True{}:
+      U32.add(b, 32)
+    case False{}:
+      b
+
+def ascii_lower(+b: U32) -> U32:
+  ascii_lower.pick(b, andb(U32.is_ge(b, 65), U32.is_le(b, 90)))
+
+def bytes_eq_ci_go(+a: +List<U32>, +b: +List<U32>, +eq: Bool) -> Bool:
+  match a:
+    case Nil{}:
+      match b:
+        case Nil{}:
+          eq
+        case _:
+          False{}
+    case +x <> xa:
+      match b:
+        case Nil{}:
+          False{}
+        case +y <> xb:
+          bytes_eq_ci_go(xa, xb, andb(eq, U32.is_eq(ascii_lower(x), ascii_lower(y))))
+
+def bytes_eq_ci(+a: +List<U32>, +b: +List<U32>) -> Bool:
+  bytes_eq_ci_go(a, b, True{})
+
+def is_id_tag(+bs: +List<U32>) -> Bool:
+  match bs:
+    case +b0 <> +b1 <> +b2 <> _ <> _:
+      andb(andb(U32.is_eq(ascii_lower(b0), 105), U32.is_eq(ascii_lower(b1), 100)), U32.is_eq(b2, 58))
+    case _:
+      False{}
+
+def output_tag_eq.pick(both_id: Bool, +a: +List<U32>, +b: +List<U32>) -> Bool:
+  match both_id:
+    case True{}:
+      bytes_eq_ci(a, b)
+    case False{}:
+      bytes_eq_go(a, b, True{})
+
+def output_tag_eq(+a: +List<U32>, +b: +List<U32>) -> Bool:
+  output_tag_eq.pick(andb(is_id_tag(a), is_id_tag(b)), a, b)
+
+# --------------------------------------------------------------------------
+# BRC-114 / BRC-111 action query label parsing and U64 decimal helpers
+# --------------------------------------------------------------------------
+
+def prefix_action_time_from() -> +List<U32>:
+  [97, 99, 116, 105, 111, 110, 32, 116, 105, 109, 101, 32, 102, 114, 111, 109, 32]
+
+def prefix_action_time_to() -> +List<U32>:
+  [97, 99, 116, 105, 111, 110, 32, 116, 105, 109, 101, 32, 116, 111, 32]
+
+def u64_mul10_add.step5(r: Result<&2, &2, U64.AmountError, U64.U64>) -> Maybe<&2, U64.U64>:
+  match r:
+    case Done{v}: Some{v}
+    case Fail{_}: None{}
+
+def u64_mul10_add.step4(r: Result<&2, &2, U64.AmountError, U64.U64>, digit: U32) -> Maybe<&2, U64.U64>:
+  match r:
+    case Done{v10}: u64_mul10_add.step5(U64.add(v10, U64.U64{digit, 0}))
+    case Fail{_}: None{}
+
+def u64_mul10_add.step3(r: Result<&2, &2, U64.AmountError, U64.U64>, +v2: U64.U64, digit: U32) -> Maybe<&2, U64.U64>:
+  match r:
+    case Done{v8}: u64_mul10_add.step4(U64.add(v8, v2), digit)
+    case Fail{_}: None{}
+
+def u64_mul10_add.step2(r: Result<&2, &2, U64.AmountError, U64.U64>, +v2: U64.U64, digit: U32) -> Maybe<&2, U64.U64>:
+  match r:
+    case Done{+v4}: u64_mul10_add.step3(U64.add(v4, v4), v2, digit)
+    case Fail{_}: None{}
+
+def u64_mul10_add.step1(r: Result<&2, &2, U64.AmountError, U64.U64>, digit: U32) -> Maybe<&2, U64.U64>:
+  match r:
+    case Done{+v2}: u64_mul10_add.step2(U64.add(v2, v2), v2, digit)
+    case Fail{_}: None{}
+
+def u64_mul10_add(+acc: U64.U64, digit: U32) -> Maybe<&2, U64.U64>:
+  u64_mul10_add.step1(U64.add(acc, acc), digit)
+
+def parse_u64_dec.digit(ok: Bool, +acc: U64.U64, +h: U32) -> Maybe<&2, U64.U64>:
+  match ok:
+    case False{}: None{}
+    case True{}: u64_mul10_add(acc, U32.sub(h, 48))
+
+def parse_u64_dec.step(state: Maybe<&2, U64.U64>, +h: U32) -> Maybe<&2, U64.U64>:
+  match state:
+    case None{}: None{}
+    case Some{acc}: parse_u64_dec.digit(andb(U32.is_ge(h, 48), U32.is_le(h, 57)), acc, h)
+
+def parse_u64_dec.go(+xs: +List<U32>, state: Maybe<&2, U64.U64>) -> Maybe<&2, U64.U64>:
+  match xs:
+    case Nil{}:
+      state
+    case +h <> t:
+      parse_u64_dec.go(t, parse_u64_dec.step(state, h))
+
+def parse_u64_dec(+xs: +List<U32>) -> Maybe<&2, U64.U64>:
+  match xs:
+    case Nil{}:
+      None{}
+    case _ <> _:
+      parse_u64_dec.go(xs, Some{u64_zero()})
+
+type DivMod10 is Data:
+  DivMod10{quot: U64.U64, rem: U32}
+
+def u64_divmod10(+x: U64.U64) -> DivMod10:
+  match x:
+    case U64.U64{+lo, +hi}:
+      +a3 = U32.shrn(hi, 16n)
+      +a2 = U32.and(hi, 65535)
+      +a1 = U32.shrn(lo, 16n)
+      +a0 = U32.and(lo, 65535)
+      +q3 = U32.div(a3, 10)
+      +r3 = U32.mod(a3, 10)
+      +v2 = U32.add(U32.shln(r3, 16n), a2)
+      +q2 = U32.div(v2, 10)
+      +r2 = U32.mod(v2, 10)
+      +v1 = U32.add(U32.shln(r2, 16n), a1)
+      +q1 = U32.div(v1, 10)
+      +r1 = U32.mod(v1, 10)
+      +v0 = U32.add(U32.shln(r1, 16n), a0)
+      +q0 = U32.div(v0, 10)
+      +r0 = U32.mod(v0, 10)
+      DivMod10{U64.U64{U32.or(U32.shln(q1, 16n), q0), U32.or(U32.shln(q3, 16n), q2)}, r0}
+
+def divmod10_quot(dm: DivMod10) -> U64.U64:
+  match dm:
+    case DivMod10{q, _}: q
+
+def divmod10_rem(dm: DivMod10) -> U32:
+  match dm:
+    case DivMod10{_, r}: r
+
+def u64_to_dec.loop(fuel: Nat, done: Bool, +x: U64.U64, +acc: String) -> String:
+  match fuel done:
+    case 0n _:
+      acc
+    case _ True{}:
+      acc
+    case 1n+p False{}:
+      +dm = u64_divmod10(x)
+      +q = divmod10_quot(dm)
+      u64_to_dec.loop(p, U64.is_zero(q), q, SCon{Chr{U32.add(48, divmod10_rem(dm))}, acc})
+
+def u64_to_dec(+x: U64.U64) -> String:
+  u64_to_dec.loop(21n, False{}, x, SNil{})
 
 # --------------------------------------------------------------------------
 # Dedup by outpoint (first wins); rows are counted after dedup
@@ -563,6 +744,47 @@ def labels_match(+row_labels: +List<+List<U32>>, +query_labels: Maybe<&2, +List<
         case _:
           tag_list_match(row_labels, q, mode)
 
+def has_output_tag_any.go(+row_tags: +List<+List<U32>>, +target: +List<U32>, hit: Bool) -> Bool:
+  match row_tags:
+    case Nil{}:
+      hit
+    case +t <> rest:
+      has_output_tag_any.go(rest, target, or_bool(hit, output_tag_eq(t, target)))
+
+def has_output_tag_any(+row_tags: +List<+List<U32>>, +target: +List<U32>) -> Bool:
+  has_output_tag_any.go(row_tags, target, False{})
+
+def output_tag_all_match.go(+row_tags: +List<+List<U32>>, +query_tags: +List<+List<U32>>, ok: Bool) -> Bool:
+  match query_tags:
+    case Nil{}:
+      ok
+    case +h <> t:
+      output_tag_all_match.go(row_tags, t, andb(ok, has_output_tag_any(row_tags, h)))
+
+def output_tag_all_match(+row_tags: +List<+List<U32>>, +query_tags: +List<+List<U32>>) -> Bool:
+  match query_tags:
+    case Nil{}:
+      False{}
+    case _:
+      output_tag_all_match.go(row_tags, query_tags, True{})
+
+def output_tag_any_matched.go(+row_tags: +List<+List<U32>>, +q: +List<+List<U32>>, hit: Bool) -> Bool:
+  match q:
+    case Nil{}:
+      hit
+    case +h <> t:
+      output_tag_any_matched.go(row_tags, t, or_bool(hit, has_output_tag_any(row_tags, h)))
+
+def output_tag_any_match(+row_tags: +List<+List<U32>>, +query_tags: +List<+List<U32>>) -> Bool:
+  output_tag_any_matched.go(row_tags, query_tags, False{})
+
+def output_tag_list_match(+row_tags: +List<+List<U32>>, +query_tags: +List<+List<U32>>, mode: TagMode) -> Bool:
+  match mode:
+    case TagAny{}:
+      output_tag_any_match(row_tags, query_tags)
+    case TagAll{}:
+      output_tag_all_match(row_tags, query_tags)
+
 def tags_match_opt(+row_tags: +List<+List<U32>>, +tags: Maybe<&2, +List<+List<U32>>>, mode: TagMode) -> Bool:
   match tags:
     case None{}:
@@ -572,7 +794,7 @@ def tags_match_opt(+row_tags: +List<+List<U32>>, +tags: Maybe<&2, +List<+List<U3
         case Nil{}:
           False{}
         case _:
-          tag_list_match(row_tags, q, mode)
+          output_tag_list_match(row_tags, q, mode)
 
 def action_filter_match(+row: ActionRow, +filter: ActionFilter) -> Bool:
   match filter:
@@ -825,10 +1047,156 @@ def answer_actions_after(+picked: ActionSelect, limit: U32, offset: U32) -> Acti
 def query_rows(newest: Bool, +filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>) -> QueryOutcome:
   answer_rows_match(newest, limit, offset, select_outputs(rows, filter))
 
+# --------------------------------------------------------------------------
+# BRC-111 / BRC-114 action query label partitioning & timestamp-first filter
+# --------------------------------------------------------------------------
+
+type ActionQueryParse is Data:
+  ActionQueryOk{has_time: Bool, from_ms: Maybe<&2, U64.U64>, to_ms: Maybe<&2, U64.U64>, ordinary: +List<+List<U32>>}
+  ActionQueryBad{reason: String}
+
+def parse_action_labels.from_set(+from_ms: Maybe<&2, U64.U64>, +to_ms: Maybe<&2, U64.U64>, +ord: +List<+List<U32>>, parsed: Maybe<&2, U64.U64>) -> ActionQueryParse:
+  match from_ms parsed:
+    case Some{_} _: ActionQueryBad{"duplicate action time from"}
+    case None{} None{}: ActionQueryBad{"invalid action time from"}
+    case None{} Some{v}: ActionQueryOk{True{}, Some{v}, to_ms, ord}
+
+def parse_action_labels.to_set(+from_ms: Maybe<&2, U64.U64>, +to_ms: Maybe<&2, U64.U64>, +ord: +List<+List<U32>>, parsed: Maybe<&2, U64.U64>) -> ActionQueryParse:
+  match to_ms parsed:
+    case Some{_} _: ActionQueryBad{"duplicate action time to"}
+    case None{} None{}: ActionQueryBad{"invalid action time to"}
+    case None{} Some{v}: ActionQueryOk{True{}, from_ms, Some{v}, ord}
+
+def parse_action_labels.one(+h: +List<U32>, has_time: Bool, +from_ms: Maybe<&2, U64.U64>, +to_ms: Maybe<&2, U64.U64>, +ord: +List<+List<U32>>, is_p: Bool, is_from: Bool, is_to: Bool) -> ActionQueryParse:
+  match is_p is_from is_to:
+    case True{} _ _:
+      ActionQueryBad{"unsupported p-label"}
+    case False{} True{} _:
+      parse_action_labels.from_set(from_ms, to_ms, ord, parse_u64_dec(drop_prefix(17n, h)))
+    case False{} False{} True{}:
+      parse_action_labels.to_set(from_ms, to_ms, ord, parse_u64_dec(drop_prefix(15n, h)))
+    case False{} False{} False{}:
+      ActionQueryOk{has_time, from_ms, to_ms, List.append(&2, +List<U32>, ord, [h])}
+
+def parse_action_labels.step(acc: ActionQueryParse, +h: +List<U32>) -> ActionQueryParse:
+  match acc:
+    case ActionQueryBad{reason}: ActionQueryBad{reason}
+    case ActionQueryOk{has_time, from_ms, to_ms, ord}:
+      parse_action_labels.one(h, has_time, from_ms, to_ms, ord, p_space_starts(h), bytes_starts_with(h, prefix_action_time_from()), bytes_starts_with(h, prefix_action_time_to()))
+
+def parse_action_labels.cmp(bad: Bool, has_time: Bool, +f: U64.U64, +t: U64.U64, +ord: +List<+List<U32>>) -> ActionQueryParse:
+  match bad:
+    case True{}: ActionQueryBad{"action time from >= to"}
+    case False{}: ActionQueryOk{has_time, Some{f}, Some{t}, ord}
+
+def parse_action_labels.finish(acc: ActionQueryParse) -> ActionQueryParse:
+  match acc:
+    case ActionQueryBad{reason}: ActionQueryBad{reason}
+    case ActionQueryOk{has_time, from_ms, to_ms, ord}:
+      match from_ms to_ms:
+        case Some{+f} Some{+t}:
+          parse_action_labels.cmp(u64_ge(f, t), has_time, f, t, ord)
+        case _ _:
+          ActionQueryOk{has_time, from_ms, to_ms, ord}
+
+def parse_action_labels.go(+xs: +List<+List<U32>>, acc: ActionQueryParse) -> ActionQueryParse:
+  match xs:
+    case Nil{}:
+      parse_action_labels.finish(acc)
+    case +h <> t:
+      parse_action_labels.go(t, parse_action_labels.step(acc, h))
+
+def parse_action_query_labels(+xs: +List<+List<U32>>) -> ActionQueryParse:
+  parse_action_labels.go(xs, ActionQueryOk{False{}, None{}, None{}, Nil{}})
+
+def query_uses_time_filter.go(p: ActionQueryParse) -> Bool:
+  match p:
+    case ActionQueryOk{has_time, _, _, _}: has_time
+    case ActionQueryBad{_}: False{}
+
+def query_uses_time_filter(+xs: +List<+List<U32>>) -> Bool:
+  query_uses_time_filter.go(parse_action_query_labels(xs))
+
+def ordinary_query_labels.go(+xs: +List<+List<U32>>, p: ActionQueryParse) -> +List<+List<U32>>:
+  match p:
+    case ActionQueryOk{_, _, _, ord}: ord
+    case ActionQueryBad{_}: xs
+
+def ordinary_query_labels(+xs: +List<+List<U32>>) -> +List<+List<U32>>:
+  ordinary_query_labels.go(xs, parse_action_query_labels(xs))
+
+def brc114_lo_ok(+ms: U64.U64, +from_ms: Maybe<&2, U64.U64>) -> Bool:
+  match from_ms:
+    case None{}: True{}
+    case Some{f}: u64_ge(ms, f)
+
+def brc114_hi_ok(+ms: U64.U64, +to_ms: Maybe<&2, U64.U64>) -> Bool:
+  match to_ms:
+    case None{}: True{}
+    case Some{t}: u64_lt(ms, t)
+
+def brc114_bound_ok(+ms: U64.U64, +from_ms: Maybe<&2, U64.U64>, +to_ms: Maybe<&2, U64.U64>) -> Bool:
+  andb(brc114_lo_ok(ms, from_ms), brc114_hi_ok(ms, to_ms))
+
+def brc114_row_time_opt(opt_ms: Maybe<&2, U64.U64>, +from_ms: Maybe<&2, U64.U64>, +to_ms: Maybe<&2, U64.U64>) -> Bool:
+  match opt_ms:
+    case None{}: False{}
+    case Some{ms}: brc114_bound_ok(ms, from_ms, to_ms)
+
+def brc114_row_time_ok(+row: ActionRow, +from_ms: Maybe<&2, U64.U64>, +to_ms: Maybe<&2, U64.U64>) -> Bool:
+  brc114_row_time_opt(action_created_ms(row), from_ms, to_ms)
+
+def brc114_labels_ok(+row_labels: +List<+List<U32>>, +ordinary: +List<+List<U32>>, mode: TagMode) -> Bool:
+  match ordinary:
+    case Nil{}: True{}
+    case _ <> _: tag_list_match(row_labels, ordinary, mode)
+
+def brc114_action_match.go(time_ok: Bool, +row: ActionRow, +ordinary: +List<+List<U32>>, mode: TagMode, +status: Maybe<&2, Methods.ActionStatus>) -> Bool:
+  match time_ok:
+    case False{}: False{}
+    case True{}: andb(brc114_labels_ok(action_labels_of(row), ordinary, mode), status_match_opt(action_status_of(row), status))
+
+def brc114_action_match(+row: ActionRow, +from_ms: Maybe<&2, U64.U64>, +to_ms: Maybe<&2, U64.U64>, +ordinary: +List<+List<U32>>, mode: TagMode, +status: Maybe<&2, Methods.ActionStatus>) -> Bool:
+  brc114_action_match.go(brc114_row_time_ok(row, from_ms, to_ms), row, ordinary, mode, status)
+
+def fold_row_actions_brc114.go(matched: Bool, +h: ActionRow, +acc: +List<ActionRow>, +acc_sum: U64.U64, ovf: Bool) -> RowFlowA:
+  match matched:
+    case True{}:
+      fold_row_actions_sum(h, acc, acc_sum, ovf, U64.add(acc_sum, action_satoshis_of(h)))
+    case False{}:
+      RowFlowA{acc, acc_sum, ovf}
+
+def fold_row_actions_brc114(+h: ActionRow, +from_ms: Maybe<&2, U64.U64>, +to_ms: Maybe<&2, U64.U64>, +ordinary: +List<+List<U32>>, mode: TagMode, +status: Maybe<&2, Methods.ActionStatus>, +acc: +List<ActionRow>, +acc_sum: U64.U64, ovf: Bool) -> RowFlowA:
+  fold_row_actions_brc114.go(brc114_action_match(h, from_ms, to_ms, ordinary, mode, status), h, acc, acc_sum, ovf)
+
+def select_actions_brc114_go(+rows: +List<ActionRow>, +from_ms: Maybe<&2, U64.U64>, +to_ms: Maybe<&2, U64.U64>, +ordinary: +List<+List<U32>>, +mode: TagMode, +status: Maybe<&2, Methods.ActionStatus>, +acc: +List<ActionRow>, +acc_sum: U64.U64, +ovf: Bool) -> ActionSelect:
+  match rows:
+    case Nil{}:
+      ActionSelect{acc, acc_sum, ovf}
+    case +h <> t:
+      +step = fold_row_actions_brc114(h, from_ms, to_ms, ordinary, mode, status, acc, acc_sum, ovf)
+      select_actions_brc114_go(t, from_ms, to_ms, ordinary, mode, status, RowFlowA.rows(step), RowFlowA.sum(step), RowFlowA.ovf(step))
+
+def query_actions_parsed(+filter: ActionFilter, limit: U32, offset: U32, +rows: +List<ActionRow>, parsed: ActionQueryParse) -> ActionOutcome:
+  match filter parsed:
+    case _ ActionQueryBad{reason}:
+      QueryErrorA{reason}
+    case ActFilter{_, mode, _, _, status} ActionQueryOk{True{}, from_ms, to_ms, ord}:
+      answer_actions_after(select_actions_brc114_go(rows, from_ms, to_ms, ord, mode, status, Nil{}, u64_zero(), False{}), limit, offset)
+    case _ ActionQueryOk{False{}, _, _, _}:
+      answer_actions_after(select_actions(rows, filter), limit, offset)
+
+def query_actions_run(+filter: ActionFilter, limit: U32, offset: U32, +rows: +List<ActionRow>) -> ActionOutcome:
+  match filter:
+    case ActFilter{None{}, _, _, _, _}:
+      answer_actions_after(select_actions(rows, filter), limit, offset)
+    case ActFilter{Some{ql}, _, _, _, _}:
+      query_actions_parsed(filter, limit, offset, rows, parse_action_query_labels(ql))
+
 def query_actions_gate(+filter: ActionFilter, limit: U32, offset: U32, +rows: +List<ActionRow>, +perm: WP.WalletDecision, allowed: Bool, +reason: String) -> ActionOutcome:
   match allowed:
     case True{}:
-      answer_actions_after(select_actions(rows, filter), limit, offset)
+      query_actions_run(filter, limit, offset, rows)
     case False{}:
       QueryDeniedA{reason}
 
@@ -845,12 +1213,18 @@ def query_100_actions(+query: ListActionsQuery, +rows: +List<ActionRow>) -> Acti
 def query_balance_go(+filter: OutputFilter, +target: +List<U32>, +rows: +List<OutputRow>) -> QueryOutcome:
   answer_balance_match(select_outputs(rows, filter_balance_target(filter, target)))
 
-def query_balance(+filter: OutputFilter, +b: +List<U32>, +rows: +List<OutputRow>, is_module: Bool) -> QueryOutcome:
-  match is_module:
-    case True{}:
+def query_balance_target(+filter: OutputFilter, +target: +List<U32>, +rows: +List<OutputRow>, is_module: Bool, is_bad_target: Bool) -> QueryOutcome:
+  match is_module is_bad_target:
+    case True{} _:
       QueryError{"module balance unsupported"}
-    case False{}:
-      query_balance_go(filter, strip_balance(b), rows)
+    case False{} True{}:
+      QueryError{"invalid balance target"}
+    case False{} False{}:
+      query_balance_go(filter, target, rows)
+
+def query_balance(+filter: OutputFilter, +b: +List<U32>, +rows: +List<OutputRow>, is_module: Bool) -> QueryOutcome:
+  +target = strip_balance(b)
+  query_balance_target(filter, target, rows, is_module, or_bool(is_empty_bytes(target), is_32(target)))
 
 def query_with_basket(newest: Bool, +filter: OutputFilter, limit: U32, offset: U32, +rows: +List<OutputRow>, +b: +List<U32>, is_balance: Bool) -> QueryOutcome:
   match is_balance:

@@ -1245,3 +1245,43 @@ def internalize_action.spv_checked(spv_res: Result<&2, &2, SpvPackage.PackageErr
 
 def internalize_action(+state: WalletState, +atomic_beef_bytes: +List<U32>, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy, +wallet_identity_priv: +List<U32>, +outputs: +List<InternalizeOutputSpec>) -> Result<&2, &2, ActionError, InternalizeOutcome>:
   internalize_action.spv_checked(SpvPackage.verify_atomic_internalize_default(atomic_beef_bytes, view, policy), atomic_beef_bytes, state, wallet_identity_priv, outputs)
+
+# ==============================================================================
+# BRC-46 relinquishOutput: remove basket tracking without spending the output
+# ==============================================================================
+
+type RelinquishStep is Data:
+  RelinquishStep{found: Bool, outputs: +List<TrackedOutput>}
+
+def basket_matches_some(mb: Maybe<&2, +List<U32>>, +target: +List<U32>) -> Bool:
+  match mb:
+    case None{}: False{}
+    case Some{b}: bytes_eq(b, target)
+
+def relinquish_scan.hit(hit: Bool, +h: TrackedOutput, +rest: RelinquishStep) -> RelinquishStep:
+  match hit h rest:
+    case True{} TrackedOutput{op, sats, lock, _, tags, ci, st} RelinquishStep{_, tail}:
+      RelinquishStep{True{}, Con{TrackedOutput{op, sats, lock, None{}, tags, ci, st}, tail}}
+    case False{} _ RelinquishStep{found, tail}:
+      RelinquishStep{found, Con{h, tail}}
+
+def relinquish_scan(+outs: +List<TrackedOutput>, +basket: +List<U32>, +target: Prevout.Outpoint) -> RelinquishStep:
+  match outs:
+    case Nil{}:
+      RelinquishStep{False{}, Nil{}}
+    case +h <> t:
+      match h:
+        case TrackedOutput{op, _, _, mb, _, _, _}:
+          relinquish_scan.hit(andb(outpoint_eq(op, target), basket_matches_some(mb, basket)), h, relinquish_scan(t, basket, target))
+
+def relinquish_output.finish(step: RelinquishStep, +drafts: +List<Draft>, +released: +List<+List<U32>>, +no_send: +List<+List<U32>>) -> Result<&2, &2, ActionError, WalletState>:
+  match step:
+    case RelinquishStep{False{}, _}:
+      Fail{InvalidTransition{}}
+    case RelinquishStep{True{}, updated}:
+      Done{WalletState{drafts, released, updated, no_send}}
+
+def relinquish_output(+state: WalletState, +basket: +List<U32>, +target: Prevout.Outpoint) -> Result<&2, &2, ActionError, WalletState>:
+  match state:
+    case WalletState{drafts, released, outputs, no_send}:
+      relinquish_output.finish(relinquish_scan(outputs, basket, target), drafts, released, no_send)

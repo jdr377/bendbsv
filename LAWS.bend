@@ -16840,3 +16840,98 @@ law bsv_av1e_tsc_root_mismatch_rejected:
 # BRC-10 JSON header target keeps wire byte order while 32-byte txid uses display order.
 law bsv_av1e_tsc_header_json_wire_order:
   {TscWire.to_json(TscWire.TscProof{U64.U64{0, 0}, False{}, [1, 2], TscWire.TscBlockHeader{[1, 2, 255]}, Nil{}}) == Done{"{\"index\":0,\"txOrId\":\"0201\",\"target\":\"0102ff\",\"targetType\":\"header\",\"nodes\":[]}"} : Result<&2, &2, TscWire.TscWireError, String>}
+
+# ==============================================================================
+# BRC-46/65/111/112/114/153/164 wallet history, labels, tags & baskets
+# (bsv-av1e.19 / bsv-h1wa.8)
+# ==============================================================================
+
+# BRC-111/65: any `p ` label in listActions is rejected as unsupported across all inputs.
+law bsv_av1e_hist_brc111_p_label_rejected:
+  for +suffix: +List<U32>
+  for +rest: +List<+List<U32>>
+  for +rows: +List<WQ.ActionRow>
+  for +lim: U32
+  for +off: U32
+  for +mode: WQ.TagMode
+  {WQ.query_100_actions(WQ.QueryA100{WQ.ActFilter{Some{Con{Con{112, Con{32, suffix}}, rest}}, mode, None{}, None{}, None{}}, lim, off, WP.PermitAuthorized{"ok"}}, rows) == WQ.QueryErrorA{"unsupported p-label"} : WQ.ActionOutcome}
+
+# BRC-111/65: uppercase `P ` label prefix is also rejected as unsupported across all inputs.
+law bsv_av1e_hist_brc111_upper_p_label_rejected:
+  for +suffix: +List<U32>
+  for +rest: +List<+List<U32>>
+  for +rows: +List<WQ.ActionRow>
+  for +lim: U32
+  for +off: U32
+  for +mode: WQ.TagMode
+  {WQ.query_100_actions(WQ.QueryA100{WQ.ActFilter{Some{Con{Con{80, Con{32, suffix}}, rest}}, mode, None{}, None{}, None{}}, lim, off, WP.PermitAuthorized{"ok"}}, rows) == WQ.QueryErrorA{"unsupported p-label"} : WQ.ActionOutcome}
+
+# BRC-112 validation: empty target after `balance ` rejects with an explicit error across all rows.
+law bsv_av1e_hist_brc112_empty_balance_rejected:
+  for +rows: +List<WQ.OutputRow>
+  for +lim: U32
+  for +off: U32
+  for +mode: WQ.TagMode
+  {WQ.query_100_outputs(WQ.Query100{WQ.OutFilter{Some{WQ.balance_prefix()}, None{}, mode, None{}, None{}}, lim, off, WP.PermitAuthorized{"ok"}}, rows) == WQ.QueryError{"invalid balance target"} : WQ.QueryOutcome}
+
+# BRC-112 validation: double-space target (`balance  ...`) rejects with an explicit error across all rows.
+law bsv_av1e_hist_brc112_double_space_balance_rejected:
+  for +tail: +List<U32>
+  for +rows: +List<WQ.OutputRow>
+  for +lim: U32
+  for +off: U32
+  for +mode: WQ.TagMode
+  {WQ.query_100_outputs(WQ.Query100{WQ.OutFilter{Some{List.append(&2, U32, WQ.balance_prefix(), Con{32, tail})}, None{}, mode, None{}, None{}}, lim, off, WP.PermitAuthorized{"ok"}}, rows) == WQ.QueryError{"invalid balance target"} : WQ.QueryOutcome}
+
+# BRC-112/99: uppercase `balance P ...` rejects as module balance unsupported across all rows.
+law bsv_av1e_hist_brc112_upper_p_balance_rejected:
+  for +tail: +List<U32>
+  for +rows: +List<WQ.OutputRow>
+  for +lim: U32
+  for +off: U32
+  for +mode: WQ.TagMode
+  {WQ.query_100_outputs(WQ.Query100{WQ.OutFilter{Some{List.append(&2, U32, WQ.balance_prefix(), Con{80, Con{32, tail}})}, None{}, mode, None{}, None{}}, lim, off, WP.PermitAuthorized{"ok"}}, rows) == WQ.QueryError{"module balance unsupported"} : WQ.QueryOutcome}
+
+# BRC-114 timestamp source: actions without a canonical creation timestamp are excluded whenever time filtering is requested.
+law bsv_av1e_hist_brc114_missing_timestamp_excluded:
+  for +id: +List<U32>
+  for +labels: +List<+List<U32>>
+  for +sats: U64.U64
+  for +t: U64.U64
+  for +status: MethodTypes.ActionStatus
+  for +from_ms: Maybe<&2, U64.U64>
+  for +to_ms: Maybe<&2, U64.U64>
+  {WQ.brc114_row_time_ok(WQ.ActionRow{id, labels, sats, t, status, WQ.ActionHistoryMeta{False{}, "", 1, 0, Nil{}, Nil{}, None{}, None{}}}, from_ms, to_ms) == False{} : Bool}
+
+# BRC-114 bounds: `action time from` is inclusive (`>=`) and `action time to` is exclusive (`<`).
+law bsv_av1e_hist_brc114_inclusive_from_exclusive_to:
+  {(WQ.brc114_bound_ok(U64.U64{1000, 0}, Some{U64.U64{1000, 0}}, Some{U64.U64{2000, 0}}), WQ.brc114_bound_ok(U64.U64{2000, 0}, Some{U64.U64{1000, 0}}, Some{U64.U64{2000, 0}})) == (True{}, False{}) : (Bool & Bool)}
+
+# BRC-114 validation rule (line 105): near-miss `action time <non-digits>` stays an ordinary label.
+law bsv_av1e_hist_brc114_near_miss_ordinary:
+  {Lbls.classify_label([97, 99, 116, 105, 111, 110, 32, 116, 105, 109, 101, 32, 102, 111, 111]) == Lbls.Ordinary{[97, 99, 116, 105, 111, 110, 32, 116, 105, 109, 101, 32, 102, 111, 111]} : Lbls.NatLabel}
+
+# BRC-114/153: synthetic timestamp and reference labels are never emitted when includeLabels is false.
+law bsv_av1e_hist_brc153_include_labels_false_hides_synthetic:
+  for +tf: Bool
+  for +xs: +List<+List<U32>>
+  for +ms: Maybe<&2, U64.U64>
+  for +ref_bs: Maybe<&2, +List<U32>>
+  {Interface100.selected_action_labels(False{}, tf, xs, ms, ref_bs) == None{} : Maybe<&2, +List<String>>}
+
+# BRC-153 replacement rule: pre-existing forged/stale `reference ` labels are replaced by the single wallet-authored `reference <hex>`.
+law bsv_av1e_hist_brc153_replaces_forged_reference:
+  {Interface100.with_brc153_label(["pay", "reference deadbeef", "reference 00"], Some{[1, 171]}) == ["pay", "reference 01ab"] : +List<String>}
+
+# BRC-164 case-insensitive `id:<key>` equality does not change ordinary tag case sensitivity.
+law bsv_av1e_hist_brc164_id_tag_ci_vs_ordinary_exact:
+  {(WQ.output_tag_eq([105, 100, 58, 65, 98, 67], [105, 100, 58, 97, 98, 99]), WQ.output_tag_eq([73, 68, 58, 65, 98, 67], [105, 100, 58, 97, 98, 99]), WQ.output_tag_eq([79, 112, 101, 110], [111, 112, 101, 110]), WQ.is_id_tag([105, 100, 58])) == (True{}, True{}, False{}, False{}) : (Bool & Bool & Bool & Bool)}
+
+# BRC-46 relinquishOutput: relinquishing from an empty output set always rejects with InvalidTransition.
+law bsv_av1e_hist_brc46_relinquish_empty_fails:
+  for +drafts: +List<Actions100.Draft>
+  for +rel: +List<+List<U32>>
+  for +ns: +List<+List<U32>>
+  for +basket: +List<U32>
+  for +op: Prevout.Outpoint
+  {Actions100.relinquish_output(Actions100.WalletState{drafts, rel, Nil{}, ns}, basket, op) == Fail{Actions100.InvalidTransition{}} : Result<&2, &2, Actions100.ActionError, Actions100.WalletState>}
