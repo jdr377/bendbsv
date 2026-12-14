@@ -185,6 +185,12 @@ def pkg_err_name(e: SpvPackage.PackageError) -> String:
       "PaymentTermsSequenceMismatch"
     case SpvPackage.PaymentTermsSequenceCountMismatch{}:
       "PaymentTermsSequenceCountMismatch"
+    case SpvPackage.EmptyPaymentExpectation{}:
+      "EmptyPaymentExpectation"
+    case SpvPackage.PaymentScriptMismatch{_}:
+      "PaymentScriptMismatch"
+    case SpvPackage.PaymentAmountShort{_}:
+      "PaymentAmountShort"
 
 def err_name(e: Act.ActionError) -> String:
   match e:
