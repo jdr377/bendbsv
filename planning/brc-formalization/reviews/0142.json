@@ -1,0 +1,2922 @@
+[
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R001",
+    "requirement": "A bundle is a 66-byte header plus a member section, identified by Frame Version 0x08, not layout-compatible with BRC-124 (no single Transaction ID), all multi-byte integers big-endian",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format (66 bytes)",
+      "lines": [
+        36,
+        40
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "BRC-142 (FrameVer 0x08, 66-byte bundle header)",
+        "lines": [
+          29,
+          34
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Header comment states the 66-byte bundle layout field-for-field (magic, proto, version 0x08, flags, subtree, hashkey, seqnum, groupidx, shardbits, reserved, txcount, payloadlen, members).",
+        "limitations": "Parser only: no serializer exists, BundleFrame retains only group_idx/shard_bits/txids_present/tx_count/member_count/payload_len (652-653) and discards subtree/hashkey/seqnum/member bytes."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def parse_bundle_frame",
+        "lines": [
+          946,
+          947
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "parse_bundle_frame reads preamble (magic+proto) then bundle_ver byte (895-913), then sequentially flags/subtree/hashkey/seqnum/groupidx/shardbits/reserved/txcount/payloadlen via cursor BE readers, totalling 66 bytes before members.",
+        "limitations": "Pkgs-only; offsets are structural (cursor sequence), not alignment-checked."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-valid",
+        "lines": [
+          14,
+          14
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane mc142-valid (TxIDsPresent set, members parse) expects accepted; header-truncated lane pins the 66-byte minimum.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: a datagram with trailing bytes after 66+PayloadLen is accepted identically to the exact bundle because bundle_members_payload discards the rest cursor (759-766); the text defines PayloadLen as the member-section length but never expressly forbids trailing bytes, so this is partial, not violated. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The 66-byte BE header sequence and 0x08 discriminant are implemented field-for-field in the pkgs parser with a truncated-header lane, but there is no encoder, the parsed record drops most header values and member bytes, and no public surface exposes it.",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124,
+      130
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R002",
+    "requirement": "Network Magic at offset 0 is 0xE3E1F3E8 (BSV mainnet P2P magic)",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - Network Magic",
+      "lines": [
+        42,
+        48
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def preamble_go",
+        "lines": [
+          477,
+          485
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Magic bytes compared to [227,225,243,232] (0xE3E1F3E8); mismatch yields Fail{BadMagic{}} tagged rejected:magic, shared preamble for all multicast_data profiles.",
+        "limitations": "No dedicated mc142 bad-magic lane was found; 124 profile has mc124-bad-magic. Bundle path reuses the same preamble."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: flipping the last magic byte must reject rejected:magic on the bundle path via the shared preamble; inspected comparison does so. No accepting path for wrong magic was found on inspection, and no mc142-specific lane pins it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Magic value and offset are exact in the shared preamble, so bundle parsing rejects non-BSV magic, but no bundle-specific bad-magic lane exists and the parser is pkgs-only with no receiver surface.",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R003",
+    "requirement": "Protocol Ver at offset 4 is 0x02BF (703)",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - Protocol Ver",
+      "lines": [
+        42,
+        52
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def preamble_go",
+        "lines": [
+          481,
+          483
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "ProtoVer bytes are composed into McPreamble.proto_ver (b4*256+b5) and never compared to 703 in the bundle chain (parse_bundle_frame_pre 915-922 discards it).",
+        "limitations": "BRC-142, unlike BRC-124, never states receivers must not validate Protocol Ver; code follows the BRC-124 informational convention (module header 63-64)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a bundle with protover 0x0000 is accepted by inspection (value never compared); a validating BRC-142 receiver might reject it, but the text gives no validation rule to refute decode-and-ignore. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The field is width-read at the correct offset but its value is ignored; whether a bundle receiver should validate 0x02BF is unresolved in the pinned text, so decode-and-ignore is recorded partial/ambiguous rather than satisfied or violated.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R004",
+    "requirement": "Frame Version at offset 6 must be 0x08 for a BRC-142 bundle",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - Frame Version",
+      "lines": [
+        42,
+        52
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_ver_after",
+        "lines": [
+          902,
+          910
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Byte 6 must equal 8 (U32.is_eq(value,8)), otherwise Fail{BadFrameVersion{}} tagged rejected:frame-version.",
+        "limitations": "This is the bundle profile only; dispatch of other versions to their own decoders is a host duty (R031)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-valid",
+        "lines": [
+          14,
+          14
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Accepted lanes all carry FrameVer 0x08; no lane feeds a 0x02/0x09 frame to the bundle parser expecting rejected:frame-version.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "A receiver serving multiple profiles must dispatch on byte 6 (0x01/0x02/0x08/0x09) before invoking parse_bundle_frame"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: FrameVer 0x02 fed to parse_bundle_frame must reject rejected:frame-version by the equality check; inspected code does so, but no dispatcher exists to route it to the BRC-124 parser instead. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Version-8 enforcement is exact in the bundle parser, but there is no byte-6 dispatcher in Bend and no wrong-version bundle lane, so satisfaction is partial at the pkgs codec slice only.",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124,
+      128,
+      149
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R005",
+    "requirement": "Flags at offset 7: bit0 TxIDsPresent (per-member TxID present, all-or-none); bits 1-7 reserved (0)",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - Flags",
+      "lines": [
+        42,
+        53
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_flags_after",
+        "lines": [
+          881,
+          890
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "flags_ok = value < 2 and txids = (value == 1); values 2-255 fail BadFlags (rejected:flags), exactly enforcing bit0-only with reserved bits zero.",
+        "limitations": "All-or-none semantics follow from the single Bool threaded through the member walk (671-694); per-member variation is unrepresentable by construction."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-bad-flags",
+        "lines": [
+          16,
+          16
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane with Flags=2 expects rejected:flags.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: Flags=0x03 (bit0+bit1) must reject rejected:flags; inspected <2 check does so. No accepting path for reserved bits was found.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Flags enforcement is exact (only 0x00/0x01 accepted) and lane-pinned, with the all-or-none member layout derived from the single Bool; partial only because the parser is pkgs-only and drops the carried TxIDs it skips.",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R006",
+    "requirement": "Subtree ID at offset 8 is the single 32-byte subtree shared by all members; zeros = unset",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - Subtree ID",
+      "lines": [
+        42,
+        54
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def common_first3",
+        "lines": [
+          535,
+          536
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Subtree is read as the first 32-byte field after Flags (read_32, 445-446) via common_first3, but bundle_common_first discards it: CommonFirst{_,_,_,rest1} (862-869).",
+        "limitations": "Width-checked only: BundleFrame (652-653) has no subtree field, so the value (and zero-unset distinction) cannot reach any decoalescer or filter through this API."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "type BundleFrame is Data:",
+        "lines": [
+          652,
+          653
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "BundleFrame fields are group_idx, shard_bits, txids_present, tx_count, member_count, payload_len only - no subtree/hashkey/seqnum/member bytes.",
+        "limitations": "Confirmed by inspection of the record type and bundle_common_first discard."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts needing the subtree (filtering, decoalesce inheritance R026) must re-read raw datagram bytes or extend BundleFrame to carry it"
+    ],
+    "counterexample": {
+      "description": "Static by inspection: two bundles differing only in Subtree ID bytes produce identical BundleFrame values (field discarded at 862-869, absent from type at 652-653), so no Bend consumer of parse_bundle_frame can distinguish or inherit the subtree the spec requires members to share. Recorded PARTIALLY because no incorrect acceptance of the wire field itself occurs.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The 32-byte width/offset are correct, but the parsed record discards the subtree value entirely, so the shared-subtree and zeros-unset semantics are unavailable to any Bend consumer; partial as a width slice only.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124,
+      130
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R007",
+    "requirement": "HashKey at offset 40 is XXH64(senderIPv6 || groupIdx || subtreeID), the bundle flow identity",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - HashKey",
+      "lines": [
+        42,
+        55
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def read_u64_be",
+        "lines": [
+          430,
+          431
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "HashKey is read as an 8-byte BE U64 (second field of common_first3) with width checking; the value is then discarded by bundle_common_first (862-869).",
+        "limitations": "No XXH64 implementation exists in pkgs (repo-wide search: XXH64 only in comments/ledgers); derivation/stamping is an ingress-proxy host duty and the value is not even surfaced."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places HashKey derivation/stamping outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(a) World provides sender IPv6, group index and subtree ID at the coalescing node; (b) host proxy trusted to compute XXH64 correctly; (c) Bend validates width/BE only; (d) truncated header fails closed; (e) adversarial proxy can stamp arbitrary HashKeys undetectably; (f) discoverability via module header/ledger only."
+    ],
+    "host_responsibilities": [
+      "Ingress/coalescing proxy must compute XXH64(senderIPv6||groupIdx||subtreeID) and stamp it; 0/unset handling follows BRC-124"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: two flows sharing (sender,group,subtree) must share HashKey while different subtrees must not collide intentionally; Bend accepts any 8 bytes and discards them, so neither property is checkable on the Bend path. Absence of XXH64 verified by search; not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BE width at the correct offset is handled, but the XXH64 derivation, per-flow constancy and senderIPv6 ingredient are entirely host-side with no Bend code or typed port, and the parsed value is dropped; partial as a codec slice.",
+    "confidence": "MEDIUM",
+    "risk": "Flow identity integrity rests wholly on the external proxy; Bend consumers cannot verify or even read the HashKey from the parsed record.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124,
+      129
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R008",
+    "requirement": "SeqNum at offset 48 is a per-flow monotonic counter starting at 1; 0 = unset",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - SeqNum",
+      "lines": [
+        42,
+        56
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def common_first3",
+        "lines": [
+          535,
+          536
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "SeqNum is read as the second 8-byte BE U64 in common_first3 (offset 48) and discarded by bundle_common_first (862-869); BundleFrame has no seqnum field.",
+        "limitations": "No monotonicity, gap detection, sequencing state or (HashKey,SeqNum) cache exists in Bend; all are receiver/proxy state (BRC-126 boundary)."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places SeqNum monotonic assignment/gap tracking outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(a) World provides per-flow bundle streams; (b) coalescing node trusted to assign monotonic SeqNums from 1 per flow; (c) Bend validates width/BE only; (d) truncated/malformed headers fail closed; (e) adversarial node can forge SeqNums causing false gaps/NACK storms downstream - undetectable here."
+    ],
+    "host_responsibilities": [
+      "Coalescing node must assign monotonic SeqNum from 1 per (sender,group,subtree) flow; receivers must implement gap detection on the bundle SeqNum stream"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: bundles SeqNum 5 then 9 for one HashKey indicate gaps 6-8; the parser accepts both independently (and discards the values), so gap handling cannot be evidenced in Bend. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BE width decoding at offset 48 is correct, but monotonic-from-1 assignment, the 0-unset convention beyond width, and every behavioural use (gap detection, bundle-unit retransmission R028) are absent host state, and the value is dropped from the parsed record.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124,
+      126
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R009",
+    "requirement": "GroupIdx at offset 56 is the uint16 BE shard group index this bundle was built for",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - GroupIdx",
+      "lines": [
+        42,
+        57
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_tail_next",
+        "lines": [
+          850,
+          857
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "GroupIdx is read via read_u16_be (370-371, b0*256+b1) after HashKey/SeqNum and retained in BundleFrame.group_idx (652-653); bundle_shard_check gates it against ShardBits (829-836).",
+        "limitations": "The <2^ShardBits gate (when pinned) is derived from BRC-129 group derivation, not spelled as a decoder rule in BRC-142; see R010/R019."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-bad-group-idx",
+        "lines": [
+          18,
+          18
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane GroupIdx=16 at ShardBits=3 expects rejected:group-idx.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "GroupIdx < 2^ShardBits when ShardBits is pinned follows from the BRC-129 top-bits derivation (ledger resolution); when ShardBits=0 the index is unchecked by design."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: GroupIdx=16 at ShardBits=3 must reject rejected:group-idx; inspected shrn top-bits check (833-834) does so and the lane pins it. At ShardBits=0 any GroupIdx passes, which matches generation-not-pinned semantics.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BE decoding, retention in BundleFrame and the pinned-width range gate are implemented and lane-pinned; partial because the gate is an interpreted consistency rule and member-to-group equality itself is encoder-side (R019/R033).",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      129
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R010",
+    "requirement": "ShardBits at offset 58 is the shard-bit width GroupIdx was computed at (1-12), pinning the generation; 0 means unset - a decoder MUST treat it as generation not pinned and MUST NOT read it as a width",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - ShardBits",
+      "lines": [
+        51,
+        53
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_shard_check",
+        "lines": [
+          829,
+          836
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "bits_ok = shard_bits < 13 (0-12 accepted, >12 BadShardBits); group_ok = is_zero_bits OR (group_idx >> shard_bits == 0), so ShardBits=0 never shifts/masks and never gates GroupIdx.",
+        "limitations": "13+ rejection matches the 1-12 table range; zero handling is explicit in code and ledger."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-bad-shard-bits",
+        "lines": [
+          17,
+          17
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane ShardBits=13 expects rejected:shard-bits.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: ShardBits=0 with GroupIdx=0xFFFF must be accepted as generation-not-pinned (no width gate), whereas reading 0 as width 0 would reject/shift wrongly; inspected or_bool(is_zero_bits,...) at 835 accepts it. No zero-bits lane was found, so this is by inspection, not execution.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The 1-12 range, >12 rejection and the crucial 0-means-unset MUST NOT-read-as-width rule are implemented exactly (zero short-circuits the range gate) and lane-pinned for the >12 case; partial only by pkgs-only surface.",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      129,
+      139
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R011",
+    "requirement": "Reserved byte at offset 59 must be 0x00",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - Reserved",
+      "lines": [
+        52,
+        54
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_reserved_after",
+        "lines": [
+          802,
+          810
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Reserved byte compared to 0 via U32.is_eq(value,0); nonzero yields Fail{BadReserved{}} tagged rejected:reserved.",
+        "limitations": "Checked after the ShardBits/GroupIdx gate, before TxCount (795-813)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-bad-reserved",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane Reserved=1 expects rejected:reserved.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: Reserved=0xFF must reject rejected:reserved; inspected equality check does so. No accepting path for nonzero reserved was found.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Reserved-zero enforcement is exact and lane-pinned in the bundle parser (and duplicated in the verify path 1705-1717); partial only by pkgs-only surface.",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R012",
+    "requirement": "TxCount at offset 60 is the uint16 BE number of members in the bundle (ceiling 65535)",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - TxCount",
+      "lines": [
+        54,
+        56
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_counts_next",
+        "lines": [
+          783,
+          790
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "TxCount read via read_u16_be and retained in BundleFrame.tx_count; bundle_finish (731-740) requires parsed member_count == tx_count else MemberCountMismatch.",
+        "limitations": "TxCount==0 is accepted when PayloadLen=0 (member walk ends immediately, count 0); no clause forbids a zero-member bundle and no lane pins either reading - recorded AMBIGUITY in the ledger."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-member-count-mismatch",
+        "lines": [
+          25,
+          25
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane TxCount=2 with one member expects rejected:member-count.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "TxCount==0 bundles are accepted as framing-valid (no normative clause forbids them); PayloadLen must then be 0 for the walk to end consistently."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: a zero-member bundle (TxCount=0, PayloadLen=0) parses as accepted by inspection whereas a receiver expecting >=1 member would reject; the text states no minimum, so this cannot be recorded violated. Not executed; no lane exists.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BE decoding, retention and the cross-check against actually-parsed members are implemented and lane-pinned; the zero-member case is genuinely ambiguous in the text and Bend accepts it as framing-valid, hence partial/ambiguous.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      130
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R013",
+    "requirement": "PayloadLen at offset 62 is the uint32 BE total byte length of the member section that follows the 66-byte header",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Bundle Header Format - PayloadLen",
+      "lines": [
+        54,
+        56
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_payloadlen_next",
+        "lines": [
+          771,
+          778
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "PayloadLen read via read_u32_be (389-390, BE) and passed to bundle_members, which reads exactly that many bytes from the cursor (759-769); short datagrams fail TruncatedPayload.",
+        "limitations": "Read is bounded by a local 16 MiB work limit (read_payload_exact 319-320), not a protocol maximum; trailing bytes after the slice are discarded (McBytes32{bytes,_})."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-header-truncated",
+        "lines": [
+          20,
+          20
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "40-byte truncated datagram expects rejected:truncated; member-past-end lane (21) pins PayloadLen-bounded member reads.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Application/path maximum bundle size is deployment policy; Bend 16 MiB cap is a labelled local resource limit (module header 59-62), never a protocol maximum."
+    ],
+    "host_responsibilities": [
+      "Hosts must announce their maximum accepted bundle/datagram size; bundles above the 16 MiB Bend work limit need a different reader"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing cases: PayloadLen exceeding the datagram remainder must reject (inspected read_exact does); conversely a valid >16MiB member section would reject ResourceLimitExceeded under local policy though BRC-142 imposes no such ceiling, and trailing garbage after the slice is ignored. Neither executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BE decoding and exact member-section slicing are implemented with truncation/past-end lanes, but satisfaction is partial due to trailing-byte tolerance, the undocumented-in-spec 16 MiB local ceiling, and pkgs-only surface.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R014",
+    "requirement": "Member format: TxLen uint16 BE at relative offset 0, TxID 32 bytes at offset 2 only when Flags.TxIDsPresent, then TxLen bytes of serialised transaction at offset 2 or 34",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Member Format",
+      "lines": [
+        58,
+        66
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_members_go",
+        "lines": [
+          671,
+          719
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Member walk: PendHead reads 2-byte BE TxLen (683-688), PendTx reads/skips 32-byte TxID iff txids_present (689-702), PendSpan reads TxLen bytes (703-713) and PendVerdict requires member_tx_ok (714-719), looping until the PayloadLen slice is consumed.",
+        "limitations": "parse_bundle_frame discards member bytes and TxIDs (PendSkipRead drops the 32 bytes; BundleFrame carries no members), so this is a validation walk, not a decoalescing decode."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-valid",
+        "lines": [
+          14,
+          14
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Lanes mc142-valid (TxIDs present) and mc142-valid-no-txids (absent) both accepted, pinning both offsets.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: a member with TxLen claiming more than the remaining PayloadLen slice must reject MemberPastEnd; inspected read_payload_exact failure mapping (707-708 -> MemberPastEnd) does so and lane mc142-member-past-end pins it. Not executed here.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The length-prefixed member grammar, conditional 32-byte TxID offset and PayloadLen-bounded walk are implemented exactly and lane-pinned both ways; partial because parsed members/TxIDs are discarded (no decoalesce output) and the module is pkgs-only.",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      12,
+      30
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R015",
+    "requirement": "TxLen is a fixed uint16: a member must fit one datagram, so 16 bits suffices; a transaction that would exceed the path MTU is ineligible for bundling and uses BRC-130",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Member Format - TxLen sizing",
+      "lines": [
+        68,
+        70
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_members_go",
+        "lines": [
+          683,
+          688
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "TxLen is decoded as exactly two BE bytes into a U32, so the uint16 width is structural; no MTU/path check exists in Bend.",
+        "limitations": "MTU eligibility and BRC-130 fallback are sender/coalescer host duties; module header excludes sockets/streams (53-56)."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places MTU sizing and BRC-130 fallback outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Coalescing node must route transactions exceeding path MTU (or the uint16 member limit in context) to BRC-130 fragmentation instead of bundling"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a coalescer packing a >MTU transaction as a bundle member would violate this clause; Bend has no coalescer to refute or commit the violation, and the parser would accept the resulting well-formed bundle. Host-duty absence, not a codec contradiction.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The uint16 width is structural in the parser, but path-MTU eligibility, ineligibility routing to BRC-130 and the never-fragment rule are coalescer/host behaviours with no Bend implementation; partial as a host contract.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      130
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R016",
+    "requirement": "Per-member TxID is optional: omit by default and receivers recompute SHA256d(Tx) (for EF members the canonical id is the hash of the de-extended base transaction, not of the EF bytes); carry it only when a receiver needs the id without recompute; it is not a retransmission aid",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Member Format - optional TxID rationale",
+      "lines": [
+        71,
+        80
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def verify_mc142_bundle_frame",
+        "lines": [
+          1803,
+          1804
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_mc142_bundle_frame recomputes each member TxID (raw: Hash.hash256 = SHA256d at hash.bend:562-563; EF: EfWire.txid via to_raw de-extension at ef_bytes.bend:196-197) and, when carried, requires equality (member_verify_txid_res 1597-1606); when absent it computes and discards (None -> Done).",
+        "limitations": "The fixture/decision path mc142_frame_decision does NOT bind carried TxIDs: PendSkipRead discards the 32 bytes (695-702) and PendVerdict checks only member deserialisation, so a wrong carried TxID is accepted there."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/verified_data.mjs",
+        "symbol": "mc-data-142-bundle-txids-valid",
+        "lines": [
+          149,
+          151
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Verified lanes: valid raw+EF bundle with correct TxIDs returns count 2; EF member with SHA256d(EF bytes) instead of de-extended id rejects HashMismatch; no-TxIDs bundle returns 2.",
+        "limitations": "Presence only in registered verified-case module; runner not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Whether receivers must reject a mismatched carried TxID is ambiguous: the text defines the field as the TxID and describes recomputation, but states no decoder rejection rule."
+    ],
+    "host_responsibilities": [
+      "Receivers that need TxID integrity must call verify_mc142_bundle_frame, not mc142_frame_decision; recomputation for downstream delivery is a decoalescer duty (R025-R026)"
+    ],
+    "counterexample": {
+      "description": "Static by inspection: mc142-valid-shaped bundle with one carried TxID byte flipped is accepted by mc142_frame_decision (TxID bytes discarded at PendSkipRead 695-702, verdict depends only on member_tx_ok 714-719) yet rejected HashMismatch by verify_mc142_bundle_frame (1597-1606) - the verified lane mc-data-142-bundle-txid-mismatch pins the latter. Because the pinned text states no decoder MUST for mismatch, recorded PARTIALLY, not VIOLATED.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend implements the correct canonical-id semantics only on the stricter verify path (including the EF de-extended subtlety, lane-pinned), while the primary contract/decision path accepts wrong TxIDs; the text never states a decoder MUST reject a mismatched carried TxID, so this split-strength is PARTIAL/AMBIGUOUS, not VIOLATED.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Route receivers through verify_mc142_bundle_frame or document the decision/verify strength split at the API; add a wrong-carried-TxID lane for mc142_frame_decision to pin whichever strength is chosen."
+    ],
+    "related_brcs": [
+      12,
+      30,
+      126
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R017",
+    "requirement": "A member is a BRC-12 raw or BRC-30 Extended Format transaction; an EF member self-identifies by its 6-byte marker at payload bytes 4-9, so raw and EF members may be mixed in one bundle with no per-member type flag",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Member Format - raw/EF members",
+      "lines": [
+        81,
+        88
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def member_tx_ok",
+        "lines": [
+          273,
+          274
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "member_tx_ok dispatches on has_ef_marker (skip 4, compare next 6 to [0,0,0,0,0,239], 212-230): EF members must pass EfWire.deserialize_checked, others TBytes.deserialize_checked (266-274).",
+        "limitations": "EF/raw consensus validity (scripts, amounts vs UTXO set) is out of scope; only checked deserialisation is enforced."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-member-valid-ef",
+        "lines": [
+          23,
+          24
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Lanes: valid EF member accepted; EF member with declared input count exceeding remaining bytes rejected:member-tx; mc142-member-tx rejects non-transaction member bytes.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_multicast_data_ef_marker_ok",
+        "lines": [
+          8888,
+          8892
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed laws pin marker-positive True and last-byte-238 False for has_ef_marker (one input each).",
+        "limitations": "Closed vectors only; no law proves raw payloads can never match the marker."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/transactions/ef_bytes.bend",
+        "symbol": "def deserialize_checked(",
+        "lines": [
+          512,
+          512
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Checked EF parser entry (marker, counts with fits guard, inputs/outputs/locktime, exact consumption) used for EF members.",
+        "limitations": "EF grammar audited under BRC-30; this review reuses that boundary."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: a raw member whose bytes 4-9 coincidentally equal the EF marker would be dispatched to the EF parser and rejected; inspected dispatch (266-274) shows marker-only routing with no fallback to raw. The spec asserts EF self-identification by marker, so this follows the text; not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Mixed raw/EF membership with marker self-identification is implemented exactly via the checked BRC-12/BRC-30 parsers and lane-pinned (valid EF, invalid-count EF, bad member), but parsed members are discarded (no decoalesce output) and the surface is pkgs-only.",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      12,
+      30,
+      128
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R018",
+    "requirement": "Parsers read members until PayloadLen bytes are consumed; TxCount is a cross-check",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Member Format - parser rule",
+      "lines": [
+        89,
+        90
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_finish",
+        "lines": [
+          731,
+          740
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "After walking the PayloadLen-bounded slice to exhaustion, bundle_finish requires member_count == tx_count (U32.is_eq) else MemberCountMismatch (rejected:member-count).",
+        "limitations": "Walk termination is slice exhaustion (PendHead Nil -> Done{count}, 681-682), so PayloadLen (not TxCount) drives parsing exactly as specified."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-member-count-mismatch",
+        "lines": [
+          25,
+          25
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane TxCount=2 with one parsed member expects rejected:member-count.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: TxCount=1 but PayloadLen containing two members must reject rejected:member-count (count 2 != 1); inspected bundle_finish equality does so, symmetric to the lane (count 1 != 2). Not executed here.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PayloadLen-driven walking with TxCount as cross-check is implemented exactly and lane-pinned; partial only because member bytes are discarded after validation and the surface is pkgs-only (zero-count ambiguity in R012).",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R019",
+    "requirement": "Every member satisfies GroupIndex(member TxID) == GroupIdx at ShardBits (BRC-129) and carries the bundle Subtree ID; a bundle is a single (sender, group, subtree) flow with one HashKey and one monotonic SeqNum, as a BRC-124 frame",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Group, Subtree, and Flow Identity",
+      "lines": [
+        92,
+        99
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_shard_check",
+        "lines": [
+          829,
+          836
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Parser gates only GroupIdx < 2^ShardBits when pinned; it never computes GroupIndex(member TxID) (derivation exists separately in multicast_control group_index_checked:605, never composed into the bundle walk) and discards subtree/hashkey/seqnum.",
+        "limitations": "Spec error table (160) expressly makes same-group packing an encoder invariant, not decoder-enforced; subtree-carriage and flow constancy are coalescer duties."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places per-member group/subtree/flow enforcement at the coalescer outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(a) World provides member TxIDs, BRC-129 derivation and subtree assignments; (b) coalescer trusted to pack only same-group/same-subtree members; (c) Bend validates header GroupIdx range only; (d) malformed bundles fail closed on framing/member grounds; (e) a lying coalescer packing mixed-group members is undetectable at this decoder by spec design."
+    ],
+    "host_responsibilities": [
+      "Coalescing node must pack only members with GroupIndex(TxID)==GroupIdx at ShardBits and the bundle Subtree ID, under one HashKey/SeqNum flow"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a bundle packing members from two different groups parses as accepted by inspection (parser gates only the header GroupIdx range, 829-836) - correctly so per the not-decoder-enforced error-table row, but nothing in Bend evidences the encoder invariant positively. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend correctly does not decoder-enforce the encoder invariant, but it also cannot evidence the positive invariant: GroupIndex derivation is never composed with member TxIDs, subtree/hashkey/seqnum are discarded, and no coalescer exists; partial as an honoured non-enforcement plus header-width slice.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124,
+      129
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R020",
+    "requirement": "A bundle is transport-agnostic: identical wire bytes under ASM and SSM multicast; addressing/scopes/(S,G) join model are those of the underlying BRC-129 shard group, and the bundle source is the coalescing node (senderIPv6, first HashKey ingredient)",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Group, Subtree, and Flow Identity - transport",
+      "lines": [
+        101,
+        106
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places multicast addressing, scopes and (S,G) joins outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "BRC-142 (FrameVer 0x08, 66-byte bundle header)",
+        "lines": [
+          29,
+          34
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module is a pure byte parser (no sockets/streams, 53-56), so wire bytes are transport-independent by construction; no addressing/join code exists.",
+        "limitations": "Transport identity is a host/network property; nothing in Bend evidences ASM/SSM equivalence beyond byte purity."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(a) World provides ASM/SSM multicast fabric and BRC-129 group addressing; (b) host joins (S,G) with S = coalescing node senderIPv6 exactly as for BRC-124 frames of the group."
+    ],
+    "host_responsibilities": [
+      "Receiver host must join the same (senderIPv6, group) (S,G) it would use for the group's BRC-124 frames; fabric must deliver identical bytes under ASM and SSM"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host joining (0::,G) ASM instead of (senderIPv6,G) SSM for a bundle flow would miss bundles; Bend contains no join code to refute such a host. Host-duty absence, not a codec contradiction.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Transport-agnosticism holds trivially for a pure parser and all addressing/(S,G) semantics are BRC-129 host duties with no Bend implementation; recorded as host contract, partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      129
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R021",
+    "requirement": "GroupIdx and ShardBits are carried explicitly rather than derived from member TxIDs, so any node can classify and re-bucket a bundle deterministically during a BRC-139 shard-bit transition",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Group, Subtree, and Flow Identity - explicit carriage",
+      "lines": [
+        108,
+        111
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "type BundleFrame is Data:",
+        "lines": [
+          652,
+          653
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "BundleFrame retains group_idx and shard_bits (the carried-explicit fields) while discarding subtree/hashkey/seqnum, so classification inputs survive parsing.",
+        "limitations": "Deterministic re-bucketing during a transition is a relay behaviour (R029) with no Bend implementation; carriage alone does not evidence re-bucket correctness."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_tail_next",
+        "lines": [
+          850,
+          857
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "GroupIdx/ShardBits are read from the header (offsets 56/58), never derived from member TxIDs during parse.",
+        "limitations": "Explicit carriage only; transition behaviour is R029."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Relays must classify/re-bucket using the carried GroupIdx/ShardBits (and BRC-139 manifest for target generation), not by re-deriving from members at the old width"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: during a ShardBits transition a node deriving group from member TxIDs at the new width misclassifies old-generation bundles; inspected parser reads carried fields only (850-860), but no transition logic exists in Bend to evidence correct re-bucketing. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Explicit carriage is implemented (both fields parsed from header offsets and retained, never derived), but the deterministic classify/re-bucket behaviour during BRC-139 transitions is host relay logic with no Bend code; partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      139,
+      129
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R022",
+    "requirement": "A coalescing node buckets input frames by (group, subtree) and packs each bucket into bundles, starting a new bundle when the next member would exceed the path MTU or TxCount = 65535",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Coalescing and Decoalescing",
+      "lines": [
+        113,
+        118
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places coalescing bucketing/packing outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_counts_next",
+        "lines": [
+          783,
+          790
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "TxCount is a uint16 BE field (max 65535 structurally); no bucketing, packing or new-bundle-on-limit logic exists in Bend.",
+        "limitations": "The 65535 ceiling is structural in the wire format only; packing behaviour is entirely host-side."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Coalescing host must bucket by (group,subtree), start a new bundle before exceeding path MTU or TxCount=65535, and source members from BRC-124/128 frames or raw/EF transactions"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host packing 65536 members or exceeding MTU in one bundle cannot be represented/checked in Bend (no coalescer, TxCount wraps only if a host encoder wraps); the parser would reject only via framing side-effects. Host-duty absence, hence partial not violated.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "No coalescer exists in Bend: bucketing by (group,subtree), MTU/count-triggered new bundles and member selection are unspecified host behaviours with no typed port; the uint16 TxCount ceiling is the only Bend-visible residue. Host contract, partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124,
+      128
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R023",
+    "requirement": "A bundle never exceeds the path MTU and never fragments: BRC-142 and BRC-130 are mutually exclusive per datagram",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Coalescing and Decoalescing - MTU/fragmentation",
+      "lines": [
+        115,
+        118
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places path-MTU sizing and fragmentation exclusion outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def read_payload_exact",
+        "lines": [
+          319,
+          320
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Local 16 MiB payload work limit is a resource ceiling, not path MTU; no MTU parameter or fragment check exists in the bundle path.",
+        "limitations": "16 MiB is labelled local policy (header 59-62), unrelated to path MTU."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Coalescer must size bundles to the path MTU and must never emit BRC-130 fragments inside a bundle datagram (or bundle bytes inside a fragment)"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a >MTU bundle datagram or a BRC-130 fragment carrying bundle bytes would violate this clause; Bend has no coalescer/fragmenter to commit or detect it, and the parser accepts any well-formed bundle up to the local 16 MiB cap. Host-duty absence, not a proven codec contradiction.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The never-exceeds-MTU / never-fragments / mutually-exclusive-with-BRC-130 rule is a sender/host invariant with no Bend enforcement or representation (no MTU input, no fragment detector in the bundle parser); host contract, partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      130
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R024",
+    "requirement": "Coalescing is bounded so a partial bundle is not held indefinitely (bound implementation-defined: maximum delay or batch window), is opt-in, and at an implementation-defined granularity (per node or per flow; latency-sensitive relay opts out)",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Coalescing and Decoalescing - bounds/opt-in",
+      "lines": [
+        118,
+        122
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places coalescing delay/batch bounds and opt-in granularity outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Coalescing host must pick a maximum-delay or batch-window bound, an opt-in switch and a granularity; latency-sensitive relays opt out"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host holding a one-member partial bundle forever violates the boundedness clause; Bend has no coalescer, timer or queue to evidence either compliance or violation. Implementation-defined policy, hence host contract not violated.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Delay/batch bounds, opt-in and granularity are expressly implementation-defined host policy with no deterministic predicate to formalise (latency/queueing), and no coalescer exists in Bend; recorded as host contract with NON_FORMAL rationale: the bound itself is a deployment choice, only its existence is normative.",
+    "confidence": "MEDIUM",
+    "risk": "Unbounded holding would stall small transactions indefinitely in a misconfigured host coalescer; Bend cannot evidence the bound.",
+    "recommended_verification": [
+      "Host contract must name the bound/granularity/opt-in; no Bend proof obligation beyond documenting the policy at the coalescer boundary."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R025",
+    "requirement": "Decoalescing splits a bundle into individual transactions in the downstream consumer's format (BRC-124 raw / BRC-128 EF multicast frames, Frame Version 0x02, or the transaction's own BRC-12 / BRC-30 format); the default is edge-decoalesce at the fabric edge, leaving the consumer contract unchanged; the bundle carries only transaction bytes and egress format is the consumer's contract, not the bundle's",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Coalescing and Decoalescing - decoalescing/egress",
+      "lines": [
+        124,
+        129
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places edge decoalescing and per-consumer re-emission outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def parse_bundle_frame",
+        "lines": [
+          946,
+          947
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Parser validates members but returns only counts (BundleFrame 652-653) - no member bytes, TxIDs, subtree or egress frames are produced for any consumer format.",
+        "limitations": "No decoalescer, egress formatter or BRC-124/128 frame builder exists in Bend (searched)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Edge host must split bundles into per-consumer BRC-124/128 frames or BRC-12/30 transactions per the consumer contract, by default at the edge"
+    ],
+    "counterexample": {
+      "description": "Static by inspection: parse_bundle_frame output (BundleFrame, 652-653) contains no member bytes or subtree, and no decoalesce/emit function exists in the module, so the mandated edge split cannot be performed from Bend output alone - a host must bypass/re-parse raw bytes. Recorded PARTIALLY (absence of a host duty, no incorrect codec acceptance).",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Edge-decoalesce is the default architecture of the spec yet has no Bend implementation at all: the parser deliberately discards everything a decoalescer needs (member bytes, TxIDs, subtree), and no egress emission exists in any format. Host contract, partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      12,
+      30,
+      124,
+      128
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R026",
+    "requirement": "Each emitted frame inherits the bundle Subtree ID, carries its own (carried or recomputed) Transaction ID, and is assigned a per-transaction SeqNum on the egress flow",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Coalescing and Decoalescing - emitted-frame inheritance",
+      "lines": [
+        129,
+        132
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "type BundleFrame is Data:",
+        "lines": [
+          652,
+          653
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "BundleFrame drops subtree (862-869) and member TxIDs/bytes, and carries no seqnum - none of the three inheritance inputs survives parsing.",
+        "limitations": "verify_mc142_bundle_frame returns only the member count (U32), not TxIDs for emitted frames."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places egress SeqNum assignment and frame inheritance outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Decoalescer must stamp each emitted frame with the bundle Subtree ID, the member TxID (carried or recomputed incl. EF de-extended id), and a fresh per-transaction egress SeqNum"
+    ],
+    "counterexample": {
+      "description": "Static by inspection: the three values this clause requires on emitted frames (subtree, per-member TxID, egress SeqNum source) are respectively discarded (862-869), skipped (695-702) and never read into BundleFrame (652-653), so conformity cannot be built on Bend parse output. Recorded PARTIALLY as a missing host function, not violated codec behaviour.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Subtree inheritance, carried-or-recomputed TxID carriage and per-transaction egress SeqNum assignment are all decoalescer behaviours whose inputs Bend discards; no emitted-frame construction exists. Host contract, partial, with the discard statically proven.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124,
+      128
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R027",
+    "requirement": "A consumer may opt to receive bundles directly instead of decoalesced individual transactions",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Coalescing and Decoalescing - consumer opt-in",
+      "lines": [
+        130,
+        132
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places direct-bundle consumer delivery outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def mc142_frame_decision",
+        "lines": [
+          1359,
+          1360
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "mc142_frame_decision accepts a whole bundle as a unit (accepted/rejected string), which is the only Bend surface a direct-bundle consumer could build on; it returns no members.",
+        "limitations": "No consumer negotiation/delivery mechanism exists in Bend, library, CLI or wallets."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Consumers opting in must receive and walk bundles themselves (verify_mc142_bundle_frame for TxID binding); negotiation is out-of-band host policy"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a consumer expecting per-transaction delivery from mc142_frame_decision receives only the string accepted; inspected signature (1359-1360) shows no member output. Optional path, hence partial not violated.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Direct-bundle delivery is a MAY consumer choice; Bend offers only an accept/reject decision for a whole bundle with no member delivery, negotiation or consumer surface, so the option is host-side and partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R028",
+    "requirement": "The retransmission unit is the whole bundle: a lost bundle is requested by its SeqNum (not a member), and a retry endpoint caches and retransmits a bundle keyed on (HashKey, SeqNum) exactly as a BRC-124 frame, reusing BRC-126 unchanged",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Retransmission",
+      "lines": [
+        134,
+        139
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places bundle-unit caching/retransmission keyed on (HashKey,SeqNum) outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_common_first",
+        "lines": [
+          862,
+          869
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "HashKey/SeqNum are width-read then discarded (CommonFirst{_,_,_,rest}), so the (HashKey,SeqNum) cache key is unavailable from Bend parse output.",
+        "limitations": "BRC-126 machinery is a separate boundary; no cache/NACK code is composed with bundles in Bend."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Retry endpoint must cache whole bundles by (HashKey,SeqNum), answer bundle-SeqNum requests only, and reuse BRC-126 gap/NACK unchanged"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a receiver NACKing an individual member TxID of a lost bundle violates bundle-unit retransmission; Bend has no NACK/cache code to commit or refute it, and discards the SeqNum needed to request correctly. Host-duty absence.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bundle-unit retransmission semantics are entirely receiver/retry-endpoint state; Bend discards both key components and implements no cache, gap or NACK behaviour. Host contract (BRC-126), partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124,
+      126
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R029",
+    "requirement": "A relay forwarding a bundle into a domain/generation with a different ShardBits MUST re-bucket it (decoalesce and re-coalesce at the target ShardBits learned from the BRC-139 manifest), routing each member to its correct group, preserving the Subtree ID, and re-stamping HashKey and SeqNum",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Re-bucketing",
+      "lines": [
+        141,
+        147
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places re-bucketing at ShardBits transitions outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_shard_check",
+        "lines": [
+          829,
+          836
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Parser exposes carried group_idx/shard_bits (retained in BundleFrame) but performs no reclassification, decoalesce/re-coalesce, subtree preservation or re-stamping.",
+        "limitations": "Target ShardBits source (BRC-139 manifest) is a separate control-plane boundary, never composed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Relay must learn target ShardBits from the BRC-139 manifest, decoalesce/re-coalesce per correct groups, preserve Subtree ID, and re-stamp HashKey/SeqNum"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: forwarding a ShardBits=4 bundle verbatim into a ShardBits=8 domain misroutes members whose group differs at 8 bits; Bend has no relay/re-bucket path to commit or prevent this, and drops the subtree/hashkey/seqnum re-stamping inputs. Host-duty absence, hence partial not violated.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Re-bucketing is a mandatory relay behaviour with zero Bend implementation (no decoalescer, coalescer, manifest consumer, re-stamping or subtree carriage); only the carried classification fields that enable it are parsed. Host contract, partial - the MUST is discharged nowhere in Bend.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      129,
+      139
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R030",
+    "requirement": "A relay MUST NOT deliver a bundle to a subscriber whose interest is finer than the bundle ShardBits without re-bucketing (that subscriber would receive, and on loss re-request, transactions outside its interest)",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Re-bucketing - finer-interest prohibition",
+      "lines": [
+        147,
+        149
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places subscriber-interest filtering at relays outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_shard_check",
+        "lines": [
+          829,
+          836
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "ShardBits is parsed and GroupIdx range-gated, but no subscriber-interest comparison exists anywhere in the bundle path.",
+        "limitations": "Interest/finer-than comparison requires subscriber state (host) plus the carried ShardBits."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Relays must compare subscriber interest fineness-valued against bundle ShardBits and re-bucket first, or withhold delivery"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: delivering a coarse ShardBits=2 bundle to a ShardBits=8-interested subscriber leaks out-of-interest transactions and poisons its NACK stream; Bend contains no relay or subscriber code to refute such a host. Host-duty absence.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The finer-interest MUST NOT is relay/subscriber policy with no Bend representation (no subscriber model, no comparison, no re-bucket gate); Bend parses the ShardBits field that enables the check but enforces nothing. Host contract, partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      129,
+      139
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R031",
+    "requirement": "Frame Version not equal to 0x08 means the datagram is not a bundle and is decoded per its own version",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Error Handling - version dispatch",
+      "lines": [
+        153,
+        155
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_ver_after",
+        "lines": [
+          902,
+          910
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Bundle profile rejects non-8 with BadFrameVersion; separate 0x02 (data_frame_ver_after 623-631) and 0x09 (beef_ver_after 998-1006) parsers exist in the same module but no byte-6 dispatcher routes between them.",
+        "limitations": "Dispatch on shared ports is a host duty; each profile parser is a standalone Bend entry point."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places cross-version dispatch outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host dispatcher must read byte 6 and route 0x08 to the bundle parser, other versions to their own decoders, never feeding a bundle to parse_data_frame/parse_beef_frame"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host feeding every datagram to parse_bundle_frame loses all 0x02/0x09 traffic (rejected:frame-version); inspected profile separation (895-913 vs 616-634) shows correct rejection but no routing. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Per-version decoding exists as three isolated pkgs parsers whose rejections are correct, but no dispatcher composes them, so a Bend receiver must be hand-wired per profile by the host; partial as a host contract.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      12,
+      124,
+      128,
+      149
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R032",
+    "requirement": "Error handling silent drops: bad magic, datagram shorter than the 66-byte header, PayloadLen exceeding the datagram remainder (truncated), and a member running past PayloadLen (malformed) are all silently dropped",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Error Handling - silent drops",
+      "lines": [
+        156,
+        159
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_members_go",
+        "lines": [
+          671,
+          719
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Member past PayloadLen: TxID/body read_exact failures map to MemberPastEnd (695-713) and short TxLen to MemberPastEnd (685-686); PayloadLen beyond remainder fails read_payload TruncatedPayload (759-769).",
+        "limitations": "Decisions return typed rejected:* strings/flows to the fixture runner; literal silence (no log/response on a socket) is a host transport behaviour - Bend has no socket to be silent on."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-member-past-end",
+        "lines": [
+          21,
+          21
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Lanes: mc142-member-past-end expects rejected:member; mc142-header-truncated (40 bytes) expects rejected:truncated; bad-magic drop follows the shared preamble (R002).",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiving host must drop silently (no NACK/response is generated for these conditions at the transport layer)"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a datagram with PayloadLen larger than the datagram must be silently dropped, not partially decoded; inspected read_payload_exact failure (759-769) rejects the whole bundle. No partial-accept path was found on inspection; socket-level silence is host-side and unexecuted.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "All four silent-drop conditions map to typed rejections with the correct boundaries (header <66, PayloadLen>remainder, member>PayloadLen) and two are lane-pinned; partial because silence itself is host transport behaviour and the bad-magic condition has no bundle-specific lane.",
+    "confidence": "HIGH",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R033",
+    "requirement": "Member group not equal to GroupIdx at ShardBits is an encoder invariant: the origin MUST pack only same-group members; it is not decoder-enforced",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Error Handling - encoder invariant",
+      "lines": [
+        159,
+        161
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_members_go",
+        "lines": [
+          671,
+          719
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Member walk checks TxLen/Tx bounds and member deserialisation only; no GroupIndex(member TxID) computation or comparison appears (cf. R019).",
+        "limitations": "Non-enforcement is exactly what the error-table row prescribes; the positive invariant is the coalescer duty."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places encoder same-group packing outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Decoder rejection of mixed-group bundles would itself deviate from the error table; embedders must not add such a gate expecting spec support."
+    ],
+    "host_responsibilities": [
+      "Origin/coalescer MUST pack only same-group (at ShardBits) members; decoders must not be relied on to catch violations"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a malicious origin packing a foreign-group member is accepted by inspection - spec-compliant decoder behaviour per this row, but the encoder MUST is unenforceable in Bend. Recorded partial, expressly not violated, because the text forbids expecting decoder enforcement.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend honours the not-decoder-enforced half exactly (mixed-group bundles are not rejected for group reasons) while the origin-MUST half is a coalescer duty with no Bend implementation or evidence; partial by design split.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      129
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R034",
+    "requirement": "BRC-12 (0x01) and BRC-124/128 (0x02) receivers MUST discard datagrams with Frame Version 0x08; a bundle does not parse as a single-transaction frame",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Compatibility - legacy receivers discard bundles",
+      "lines": [
+        162,
+        165
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def data_frame_ver_after",
+        "lines": [
+          623,
+          631
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "The 0x02 profile requires byte6 == 2 else BadFrameVersion, so a 0x08 bundle fed to parse_data_frame/mc124_frame_decision is rejected, never misparsed as a single transaction.",
+        "limitations": "No lane feeds a bundle to the 124 parser; the 0x01 legacy profile has no Bend parser at all (its discard behaviour is by the same discriminant logic in the text, not Bend code)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_ver_after",
+        "lines": [
+          902,
+          910
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Symmetrically the bundle profile rejects 0x02, so cross-profile misparse is prevented in both Bend directions that exist.",
+        "limitations": "Discriminant-only; no dispatcher (R031)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Legacy/0x02 receiver hosts must discard 0x08 datagrams (never attempt single-transaction parse)"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: feeding a valid bundle to mc124_frame_decision must reject rejected:frame-version, not misread TxID/HashKey/SeqNum fields at BRC-124 offsets; inspected byte6==2 gate (630) does so. Not executed and no lane exists, hence partial not satisfied.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Cross-profile discard is structurally guaranteed between the Bend 0x02 and 0x08 parsers by discriminant equality, but the 0x01 legacy receiver does not exist in Bend and no cross-feed lane pins the behaviour; partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      12,
+      124,
+      128
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R035",
+    "requirement": "BRC-142 receivers implement decoalescing (or re-bucketing at a relay) and deliver individual transactions downstream as BRC-124/128 multicast frames or in base BRC-12/BRC-30 format per the consumer contract, preserving existing consumer behaviour",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Compatibility - receiver duties",
+      "lines": [
+        166,
+        169
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places receiver decoalesce/re-bucket and downstream delivery outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def verify_mc142_bundle_frame",
+        "lines": [
+          1803,
+          1804
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Validation half exists (framing + member count + raw/EF parse + carried-TxID verification when present, returning count), but no delivery of individual transactions in any format follows it.",
+        "limitations": "Delivery, consumer-contract selection and behaviour preservation are edge-host duties; parsed members are discarded (R025/R026)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Edge/receiver host must decoalesce (or re-bucket at relays) and deliver per-consumer BRC-124/128 or BRC-12/30 transactions"
+    ],
+    "counterexample": {
+      "description": "Static by inspection: the strongest Bend entry point returns a U32 count (1803-1804) and the decision entry returns a String (1359-1360); neither can deliver an individual transaction downstream, so the compatibility MUST has no Bend path. Recorded PARTIALLY as missing host function (no wrong delivery occurs in Bend).",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The receiver MUST is only half-discharged: Bend validates bundles (and optionally binds TxIDs) but implements no decoalescing, re-bucketing or downstream delivery in any consumer format, so existing consumer behaviour cannot be preserved by Bend code. Host contract, partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      12,
+      30,
+      124,
+      128
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R036",
+    "requirement": "Network Magic and Protocol Version sit at the BRC-124 offsets so firewall/classifier rules matching them still apply, but Transaction ID, HashKey and SeqNum offsets differ from BRC-124, so a classifier reading those fields must branch on Frame Version 0x08",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Compatibility - classifier offsets",
+      "lines": [
+        170,
+        173
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def preamble_go",
+        "lines": [
+          477,
+          483
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Magic(0-3)+ProtoVer(4-5) are read by the identical shared preamble as BRC-124, then byte6 branches (bundle_ver 908-910 vs data_frame_ver 629-631) before any offset-sensitive field.",
+        "limitations": "No firewall/classifier code exists in Bend; branching is a host/operator duty enabled by the shared preamble layout."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places classifier branching on Frame Version outside this boundary: no sockets/streams/retransmission/NACK/gap handling (lines 53-56) and no serializer/coalescer/decoalescer/re-bucketer is defined in the module.",
+        "limitations": "Absence by inspection of the module profile header and search for coalesce/decoalesce/rebucket/serialize symbols; host duty is documented only in code comments and the requirements ledger."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Classifier/firewall hosts must branch on byte6==0x08 before reading TxID/HashKey/SeqNum at BRC-124 offsets; magic/proto matching may be shared"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a classifier reading HashKey at BRC-124 offset 40 on a bundle actually reads bundle HashKey at 40 (coincidentally aligned) but TxID/SeqNum semantics diverge (bundle subtree occupies the TxID slot 8-39); inspected sequential reads (535-536) show the divergence, and no Bend classifier exists to misread. Host-duty absence.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The offset facts are structurally true in Bend (shared 6-byte preamble, version branch before TxID/HashKey/SeqNum), but no classifier/firewall implementation exists to discharge the must-branch duty; host contract, partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Execute the cited mc142 contract/verified lanes at this revision and retain results."
+    ],
+    "related_brcs": [
+      124
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  },
+  {
+    "brc": 142,
+    "requirement_id": "BRC-0142-R037",
+    "requirement": "Constants: FrameVerBundle = 8 (0x08), BundleHeaderSize = 66 (0x42), FlagTxIDsPresent = 1 (0x01), MaxMembers = 65535 (0xFFFF), MaxMemberTxLen = 65535 (0xFFFF)",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0142.md",
+      "sha256": "ff5b8dee312130cb483decc1eddd267dc10099d0011ec76a3cdafd4494ec7a68",
+      "section": "Constants Reference",
+      "lines": [
+        194,
+        202
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def bundle_ver_after",
+        "lines": [
+          902,
+          910
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "FrameVer 8 enforced (908-910); Flags bit0 value 1 recognised (888-889); TxCount/TxLen are two-byte BE reads (370-371, 683-688) giving the 65535 ceilings structurally; 66-byte header is the fixed preamble+fields sequence before members.",
+        "limitations": "No named Bend constants exist for these values (literals in code); MaxMembers ceiling is enforced only as uint16 width, not as a coalescer packing rule."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc142-valid",
+        "lines": [
+          14,
+          14
+        ],
+        "revision": "6608e52a337180a5ef57c7259a6f96cf54a3de45",
+        "execution_status": "source_inspection_only",
+        "scope": "Accepted lanes carry header+members consistent with 66-byte header and small TxCount/TxLen; no lane exercises 65535 members or 65535-byte member.",
+        "limitations": "Presence only; runner not executed in this audit (constraints: no verify/proofs run)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: TxLen=65535 with a 65535-byte member must parse if the member deserialises; inspected two-byte decode (683-688) admits the width, but fuel (10 steps/byte +16, 751-754) and the 16 MiB cap bound execution - resource behaviour at the extreme is unexecuted and unlane-pinned.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "All five constants are reflected accurately as literals/widths in the parser (8, 66-byte sequence, flag 1, uint16 ceilings), but they exist as unnamed literals with no boundary lanes at 65535; partial as definition-level agreement.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; host surfaces must not over-claim.",
+    "recommended_verification": [
+      "Add boundary lanes at TxCount/TxLen 65535/65536-wrap constructions for the parser ceiling; consider naming the constants in multicast_data.bend."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.131"
+    ]
+  }
+]
