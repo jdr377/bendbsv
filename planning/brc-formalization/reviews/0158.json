@@ -1,0 +1,713 @@
+[
+ {
+  "brc": 158,
+  "requirement_id": "BRC-0158-R001",
+  "requirement": "Outpoint BEEF is Atomic BEEF (BRC-95) with a subject outpoint instead of a subject transaction id; encoding, inclusion and validation follow BRC-95 except as specified in the comparison table; the body is a standard BRC-62/BRC-96 BEEF; use is for proofs scoped to a specific output (e.g. 1Sat tip provenance in BRC-150)",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0158.md",
+   "sha256": "dd050f7a44377f09d9c5f3bc791c5a9c4c2acaf76f4c69f8ed42b3182f773c79",
+   "section": "Abstract",
+   "lines": [
+    7,
+    7
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/subject_evidence.bend",
+    "symbol": "def verify_outpoint_beef",
+    "lines": [
+     561,
+     562
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_outpoint_beef = parse envelope, decode body (V1 projected / V2 checked), select raw subject record, run strict SPV package verification (Package.verify_beef_v2), return the named output — i.e. BRC-95-style checked inclusion validation with outpoint subject binding substituted.",
+    "limitations": "subject_evidence.bend is NOT imported by library.bend (pkgs-only); the production envelope path is the separate Bsv21Validate module in library/cli (capability 34, BRC-176) which implements its own OutpointBeefEnv parsing — two implementations of the same envelope exist with no shared type."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Chain view + Script policy supplied by host (Spv.ChainView/PackagePolicy); BRC-62/96 body rules are dependencies."
+  ],
+  "host_responsibilities": [
+   "Host supplies trusted chain view/policy; profile defines required proof bundle (R005)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: divergence between subject_evidence envelope parser and bsv21_validate envelope parser (e.g. one accepting a body the other rejects) would split conformance by surface; no cross-implementation differential lane was found.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The BRC-95-with-outpoint-subject model is faithfully realised in the checked verifier (exact body decode, subject selection, strict SPV package check, named-output return), but it lives outside the public library graph while a second envelope implementation serves library/CLI via BSV-21 — conformance is therefore split across two code paths with no shared proof.",
+  "confidence": "MEDIUM",
+  "risk": "Two envelope implementations can drift (version acceptance, txid-only handling) producing surface-dependent verdicts for the same wire bytes.",
+  "recommended_verification": [
+   "Differential fixture: same Outpoint BEEF bytes through subject_evidence verify_outpoint_beef and Bsv21Validate packet path asserting equal accept/reject and subject identity."
+  ],
+  "related_brcs": [
+   95,
+   62,
+   96,
+   150,
+   176
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.143"
+  ]
+ },
+ {
+  "brc": 158,
+  "requirement_id": "BRC-0158-R002",
+  "requirement": "Outpoint BEEF prefix (4 bytes) must be 0x16a7beef (Atomic BEEF prefix 0x01010101 must not be accepted as Outpoint BEEF)",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0158.md",
+   "sha256": "dd050f7a44377f09d9c5f3bc791c5a9c4c2acaf76f4c69f8ed42b3182f773c79",
+   "section": "Specification table: Prefix",
+   "lines": [
+    13,
+    13
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/subject_evidence.bend",
+    "symbol": "def outpoint_prefix",
+    "lines": [
+     228,
+     229
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "outpoint_prefix requires exactly [22,167,190,239]; parse_outpoint_beef gates on it via prefix_gate -> BadPrefix{} (outpoint_beef.after_magic:395-402). Atomic/Subject prefixes therefore fail as BadPrefix.",
+    "limitations": "subject_evidence not in library.bend; see R001 for the parallel Bsv21Validate implementation."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def magic_outpoint_beef",
+    "lines": [
+     1441,
+     1442
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Production library/CLI path: magic_outpoint_beef()=[22,167,190,239], classify_magic distinguishes MagicOutpoint from MagicAtomic/MagicSubject/MagicBare (1476-1483), parse_envelope builds OutpointBeefEnv only on the outpoint magic (1492-1495ff).",
+    "limitations": "Bsv21Validate is BRC-176-scoped; its Outpoint acceptance also admits BSV-21 profile checks beyond BRC-158 framing."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/subject-evidence/contract_fixtures.jsonl",
+    "symbol": "se-outpoint-bad-prefix",
+    "lines": [
+     11,
+     11
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Retained lane: Subject-Beef prefix 5709beef refused as BadPrefix by parse_outpoint_beef.",
+    "limitations": "Retained gate fixture record; not re-executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Prefix occupies first 4 wire bytes in stream order."
+  ],
+  "host_responsibilities": [
+   "Callers must dispatch on prefix before choosing Atomic/Subject/Outpoint/Bare parsers."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: first bytes 01 01 01 01 (Atomic) or 57 09 be ef (Subject) fed to parse_outpoint_beef must yield BadPrefix — prefix_gate conjunction proves it by inspection; lane se-outpoint-bad-prefix covers the Subject prefix.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Exact 4-byte prefix gating is implemented in both the pkgs envelope parser and the production BSV-21 library/CLI path, with a retained bad-prefix lane; Atomic BEEF cannot be mistaken for Outpoint BEEF on either surface.",
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "None needed; optional Atomic-prefix lane for symmetry (bsv21-reject-atomic-beef exists in bsv21-validate fixtures)."
+  ],
+  "related_brcs": [
+   95,
+   176
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.143"
+  ]
+ },
+ {
+  "brc": 158,
+  "requirement_id": "BRC-0158-R003",
+  "requirement": "Subject must be TXID (32 bytes) followed by vout as uint32 little-endian (4 bytes), immediately after the prefix and before the BEEF body",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0158.md",
+   "sha256": "dd050f7a44377f09d9c5f3bc791c5a9c4c2acaf76f4c69f8ed42b3182f773c79",
+   "section": "Specification table: Subject; example",
+   "lines": [
+    14,
+    22
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/subject_evidence.bend",
+    "symbol": "def parse_outpoint_beef",
+    "lines": [
+     404,
+     415
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Parser reads exact 4 prefix, exact 32 txid, exact 4 vout bytes decoded LE via vout_le/u32_from_le4 (214-215,286-291), then exact 4 body-version bytes; short input at any stage -> Truncated{}. outpoint_beef_to_bytes (429-432) re-emits [22,167,190,239]++txid++u32_to_le4(vout)++version++body.",
+    "limitations": "txid carried in internal (wire) byte order per module header (62-66); retained lanes use symmetric 0x22 txid so byte-order is not distinguished by fixtures."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def parse_envelope.outpoint_vout",
+    "lines": [
+     1492,
+     1495
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Production path requires vout_bs length exactly 4 (list_len_u32==4n else BadEnvelope) and decodes via le32_scan (1490).",
+    "limitations": "le32_scan arithmetic inspected at call site only."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/subject-evidence/contract_fixtures.jsonl",
+    "symbol": "se-outpoint-ok",
+    "lines": [
+     8,
+     8
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Retained lane: 16a7beef + 32x0x22 + vout LE 03000000 parse accepts.",
+    "limitations": "Retained gate fixture record; not re-executed this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/subject-evidence/contract_fixtures.jsonl",
+    "symbol": "se-outpoint-roundtrip-ok",
+    "lines": [
+     9,
+     9
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Retained lane: parse->outpoint_beef_to_bytes identity on cited vector.",
+    "limitations": "Retained gate fixture record; not re-executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "TXID in internal byte order (BEEF convention); vout unsigned 32-bit LE."
+  ],
+  "host_responsibilities": [
+   "Hosts must present subject TXID in internal order; display-order (reversed) txids will simply not match (R006 subject selection fails closed)."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: vout bytes [3,0,0,0] must decode as 3 not 0x03000000 — u32_from_le4 shifts b1<<8 etc. prove LE; a BE misread would bind vout 50331648 and fail OutputMissing downstream.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Fixed-width exact reads, LE decode/encode symmetry, truncation failures and a roundtrip lane pin the subject encoding on the pkgs surface, and the library/CLI BSV-21 path independently enforces the same 4-byte LE vout; the only residual is fixture txid symmetry (byte order) which is documented in-module.",
+  "confidence": "HIGH",
+  "risk": "Display-vs-internal txid confusion by host callers would fail subject selection (fail-closed), not silently misbind.",
+  "recommended_verification": [
+   "Add asymmetric-txid lane (e.g. txid 00..1f) to pin wire order in fixtures."
+  ],
+  "related_brcs": [
+   95
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.143"
+  ]
+ },
+ {
+  "brc": 158,
+  "requirement_id": "BRC-0158-R004",
+  "requirement": "Body must be a standard BEEF (BRC-62 V1 / BRC-96 V2) following the same inclusion/validation rules; example shows BEEF V2 tag 0200beef after the subject",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0158.md",
+   "sha256": "dd050f7a44377f09d9c5f3bc791c5a9c4c2acaf76f4c69f8ed42b3182f773c79",
+   "section": "Specification table: Body; example",
+   "lines": [
+    15,
+    23
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/subject_evidence.bend",
+    "symbol": "def verify_outpoint_version",
+    "lines": [
+     547,
+     552
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Framing parser admits body version V1 (0100beef) or V2 (0200beef) via outpoint_version_gate (273-279) and carries body opaquely; checked verifier decodes exactly: V1 via Wire.deserialize_checked + Graph.project_v1, V2 via Wire.deserialize_v2_checked (attachment_v1/v2:504-516), then strict package verification.",
+    "limitations": "BRC-158 text says 'BEEF (same rules)' without pinning V1-vs-V2; admitting both is Bend's documented reading (comment 276). Body-content validity itself is BRC-62/96 + SPV dependency, assessed under those BRCs, not here."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/subject-evidence/contract_fixtures.jsonl",
+    "symbol": "se-outpoint-v1-body-ok",
+    "lines": [
+     10,
+     10
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Retained lane: V1 body framing accepted by envelope parser.",
+    "limitations": "Retained gate fixture record; not re-executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC-62/BRC-96 wire rules; host chain view/policy for SPV validation."
+  ],
+  "host_responsibilities": [
+   "Host supplies ChainView/PackagePolicy; body verification depends on beef_wire/beef_validate/spv_package modules."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an envelope-valid Outpoint BEEF whose body is garbage accepts at parse layer (opaque drain) — only verify_outpoint_beef rejects it; hosts using parse-only routing must not treat framing acceptance as body validity.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Envelope version gating (V1|V2) plus exact-body decode in the checked verifier implement the BRC-62/96 body rule as a dependency, and V1 acceptance is fixture-backed; partial because framing acceptance alone carries an opaque body and body-content conformance rests on separate BRC-62/95/96 surfaces, with V1-vs-V2 admission being Bend's documented interpretation of underspecified text.",
+  "confidence": "MEDIUM",
+  "risk": "Hosts that route on parse_outpoint_beef success alone may forward unverified bodies believing them validated.",
+  "recommended_verification": [
+   "Document parse-vs-verify distinction at call sites (already in header); keep V1/V2 admission rationale linked to R008 ambiguity note."
+  ],
+  "related_brcs": [
+   62,
+   96,
+   95
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.143"
+  ]
+ },
+ {
+  "brc": 158,
+  "requirement_id": "BRC-0158-R005",
+  "requirement": "Graph must be the bundle of transaction proofs needed for the subject outpoint (profile-defined; not limited to subject-transaction ancestors), in contrast to Atomic BEEF whose graph is ancestors of the subject transaction",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0158.md",
+   "sha256": "dd050f7a44377f09d9c5f3bc791c5a9c4c2acaf76f4c69f8ed42b3182f773c79",
+   "section": "Specification table: Graph",
+   "lines": [
+    16,
+    16
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/subject_evidence.bend",
+    "symbol": "def verify_outpoint_beef",
+    "lines": [
+     554,
+     562
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Verifier checks the decoded body as a strict SPV package around the subject transaction (attachment_subject selection + Package.verify_beef_v2/projected-V1) but imposes no ancestry-only restriction and no profile completeness predicate — there is no representation of 'the bundle this profile requires'.",
+    "limitations": "Module header (53-59) and requirement ledger (planning/requirements/subject-evidence.md A9) record completeness as profile/host matter; no profile type exists in the module."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World: profile (e.g. BRC-150 1Sat tip) defines which proofs the outpoint needs; (b) host trusted to define/know the profile; (c) Bend validates subject binding + SPV package integrity of whatever bundle is supplied; (d) missing profile-required tx outside subject ancestry is not detectable by Bend; (e) adversarial prover can supply ancestor-complete but profile-incomplete bundle that passes Bend; (f) discoverability via module header/ledger only."
+  ],
+  "host_responsibilities": [
+   "Profile owner must state required bundle; host verifier must check profile completeness (funding sources, side inputs) beyond Bend's subject-anchored SPV check."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: profile requires funding tx F spent beside the tip, bundle omits F but is ancestor-complete for subject tx — verify_outpoint_beef accepts though BRC-158 graph rule (with R006) demands failure. Plausible by design; profile-defined so not a Bend contradiction.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Header: ideal guarantee = bundle exactly meets profile need; current guarantee = subject tx present as raw record + whole body SPV-verifies as a package + named output exists; gap = profile-required set is unrepresented, so completeness beyond subject ancestry is host/adapter duty — exactly as the BRC's 'profile-defined' wording intends, but Bend offers no typed profile hook to check it against.",
+  "confidence": "MEDIUM",
+  "risk": "Profile-incomplete bundles pass Bend verification; relying hosts may accept under-proven outpoints.",
+  "recommended_verification": [
+   "Host/profile contract naming the required-bundle predicate per profile; optionally a Bend predicate taking a required-txid list supplied by host (formalizable once profile supplies the set)."
+  ],
+  "related_brcs": [
+   95,
+   150
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.143"
+  ]
+ },
+ {
+  "brc": 158,
+  "requirement_id": "BRC-0158-R006",
+  "requirement": "Validation must fail if any transaction required for the (profile-defined) proof is missing — in contrast to Atomic BEEF failing when subject tx is missing or unrelated transactions are present",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0158.md",
+   "sha256": "dd050f7a44377f09d9c5f3bc791c5a9c4c2acaf76f4c69f8ed42b3182f773c79",
+   "section": "Specification table: Fail if",
+   "lines": [
+    17,
+    17
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/subject_evidence.bend",
+    "symbol": "def attachment_subject",
+    "lines": [
+     476,
+     483
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Subject-missing fails closed: attachment_subject skips txid-only records and non-matching records; verify_subject_envelope path returns SubjectMissing{} when no raw record matches subject txid (attachment_verify_subject:492-497); package verification failure propagates as PackageFailure; named output absent -> OutputMissing{} (attachment_output_pick:528-538).",
+    "limitations": "Profile-required-but-not-subject transactions missing from bundle are not detectable (R005); unrelated/non-ancestor transactions present do NOT fail (correct per R007) — verify_beef_v2 package check is subject-anchored, not Atomic's unrelated-rejection (which lives in verify_atomic_wire, spv_package:546)."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/subject-evidence/contract_fixtures.jsonl",
+    "symbol": "se-outpoint-binding-mismatch-vout",
+    "lines": [
+     14,
+     14
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Retained lane: envelope vout 4 vs selector 3 -> OutpointMismatch (binding layer).",
+    "limitations": "Retained gate fixture record; not re-executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Host ChainView/PackagePolicy; profile-required set per R005."
+  ],
+  "host_responsibilities": [
+   "Host must supply chain view/policy and any profile-required-txid checks; Bend fails closed on subject/output/package failures."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: bundle missing a profile-required side funding tx (R005 case) passes — the precise gap; subject-tx-missing and output-missing variants fail closed by inspection (SubjectMissing/OutputMissing).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "All Bend-checkable missing cases fail closed (subject raw record, package integrity, named output, envelope binding), and the Atomic-only unrelated-present rejection is correctly absent; the residual 'any required tx' obligation is profile-defined and only host-checkable, so the MUST holds at the Bend boundary but not end-to-end for profile completeness.",
+  "confidence": "MEDIUM",
+  "risk": "Under-proven bundles for strict profiles (see R005).",
+  "recommended_verification": [
+   "Host profile-completeness check (R005 recommendation); add verified-attachment lanes for subject-missing/output-missing through verify_outpoint_beef (verified_attachments.mjs exists — cite counts in MD)."
+  ],
+  "related_brcs": [
+   95,
+   150
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.143"
+  ]
+ },
+ {
+  "brc": 158,
+  "requirement_id": "BRC-0158-R007",
+  "requirement": "The embedded BEEF MAY include transactions that are not ancestors of the subject transaction (e.g. funding spent beside a 1Sat tip); this is intentional for profiles such as BRC-150",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0158.md",
+   "sha256": "dd050f7a44377f09d9c5f3bc791c5a9c4c2acaf76f4c69f8ed42b3182f773c79",
+   "section": "Notes (informative)",
+   "lines": [
+    29,
+    29
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/subject_evidence.bend",
+    "symbol": "def attachment_subject",
+    "lines": [
+     476,
+     496
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Neither envelope parser nor verifier imposes Atomic BEEF's ancestor-only/unrelated-rejection rule: parser carries body opaquely (no graph walk), verifier selects subject raw record wherever it appears and package-verifies the body without failing on extra records.",
+    "limitations": "This is absence-of-restriction evidence: correct behaviour is that non-ancestor cases are not rejected; a dedicated non-ancestor-accepted lane through verify_outpoint_beef would strengthen it (subject-evidence ledger row 42 cites a descendant-after-subject case for BRC-233 analogously)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Profile may include side transactions (R005)."
+  ],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Distinguishing case: bundle = [side funding tx (non-ancestor), subject tx] with valid SPV package must accept; by inspection no code path rejects on non-ancestry (contrast verify_atomic_wire). Not executed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The MAY is honoured by construction: no ancestry restriction exists in either the envelope parser or the subject-anchored package verifier, matching the deliberate BRC-95 contrast in the table; confidence is medium-high because the evidence is absence-of-check plus code-path reading rather than a dedicated executed lane.",
+  "confidence": "MEDIUM",
+  "risk": "If the shared Package.verify_beef_v2 ever tightens to ancestor-only completeness, this MAY would silently break; no lane guards it today.",
+  "recommended_verification": [
+   "Add retained lane: verify_outpoint_beef accepts bundle with explicit non-ancestor side tx."
+  ],
+  "related_brcs": [
+   95,
+   150
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.143"
+  ]
+ },
+ {
+  "brc": 158,
+  "requirement_id": "BRC-0158-R008",
+  "requirement": "Completeness is profile-defined: Outpoint BEEF alone does not define sat ordering, inscription rules, or BSV-21 admission (see BRC-159/160/150/176)",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0158.md",
+   "sha256": "dd050f7a44377f09d9c5f3bc791c5a9c4c2acaf76f4c69f8ed42b3182f773c79",
+   "section": "Notes (informative)",
+   "lines": [
+    30,
+    30
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/subject_evidence.bend",
+    "symbol": "def verify_outpoint_beef",
+    "lines": [
+     561,
+     562
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_outpoint_beef returns only the verified TxOutBytes at the named vout; it performs no sat-ordering, inscription or token-admission reasoning — those live (if anywhere) in BRC-150/159/160/176 modules, not in the envelope verifier.",
+    "limitations": "Negative-scope claim: assessed by inspection of the verifier's return type and call graph (parse -> body decode -> package verify -> output pick), no other semantic layer interposed."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Profiles BRC-150/159/160/176 define ordering/inscription/admission."
+  ],
+  "host_responsibilities": [
+   "Consumers must not treat a verified Outpoint BEEF as sat-ordering/inscription/token-admission proof; profile layers must add those checks."
+  ],
+  "counterexample": {
+   "description": "Hypothetical misuse: host treats verify_outpoint_beef success as 1Sat provenance — Bend returns output bytes only, so misuse requires host over-claiming beyond the typed result.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The negative scope is honoured exactly: the Bend verifier establishes subject binding, body SPV integrity and output existence, and nothing about ordering/inscription/admission; partial only because the distinction is discoverable via headers/ledgers rather than a typed 'provenance-not-established' marker on the result.",
+  "confidence": "LOW",
+  "risk": "Over-claiming by consuming hosts is the residual risk; Bend's typed return (raw output) mitigates it.",
+  "recommended_verification": [
+   "Host docs: state explicitly that Outpoint verification proves output existence/binding only (pair with BRC-150 profile checks)."
+  ],
+  "related_brcs": [
+   150,
+   159,
+   160,
+   176
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.143"
+  ]
+ },
+ {
+  "brc": 158,
+  "requirement_id": "BRC-0158-R009",
+  "requirement": "Outpoint BEEF must not be nested inside BRC-150 beefB64: basket remittance stays the JSON object; Outpoint BEEF is a parallel binary wire format for gateways/other transports",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0158.md",
+   "sha256": "dd050f7a44377f09d9c5f3bc791c5a9c4c2acaf76f4c69f8ed42b3182f773c79",
+   "section": "Notes (informative)",
+   "lines": [
+    32,
+    32
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/subject_evidence.bend",
+    "symbol": "type OutpointBeef",
+    "lines": [
+     98,
+     99
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "OutpointBeef is a distinct typed envelope (txid,vout,version,body); subject_evidence.bend contains no beefB64/JSON basket field and no code path embeds the envelope inside a BRC-150 object — separation is by type absence.",
+    "limitations": "Repo-wide wallet search (E:\\bendbsv-wallet HEAD 992d7e1, *.bend/*.ts/*.js/*.mjs) found no 16a7beef handling at all, so no nesting path exists there either; BRC-150 basket code was not exhaustively audited for a beefB64 sink accepting Outpoint prefixes."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "PARTIAL",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC-150 basket remittance format (dependency)."
+  ],
+  "host_responsibilities": [
+   "Gateways/hosts must keep Outpoint BEEF as parallel binary transport and never place it in beefB64; JSON basket hosts use Subject/Atomic forms per BRC-150."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a gateway base64-wrapping Outpoint BEEF into beefB64 would violate the note; no such code was found, but absence-of-evidence across all basket consumers was not exhaustively proven.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "No Bend or wallet code path nests Outpoint BEEF inside a BRC-150 beefB64 field and the typed envelope keeps the formats disjoint, satisfying the prohibition positively; confidence is limited because 'no nesting anywhere' is a universal negative over host/gateway code outside this audit's exhaustive reach.",
+  "confidence": "LOW",
+  "risk": "Interop confusion (double-wrapping) at gateways, mitigated by prefix distinctness (16a7beef parsers reject JSON/basket forms and vice versa).",
+  "recommended_verification": [
+   "Optional: grep-guard lane in basket fixtures rejecting beefB64 starting 16a7beef."
+  ],
+  "related_brcs": [
+   150
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.143"
+  ]
+ }
+]

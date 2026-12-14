@@ -1,0 +1,781 @@
+[
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R001",
+  "requirement": "This is a framework and definitional document: it prescribes no new protocol, establishes no new wire formats, changes no existing BRC requirements, settles no synchronization/completeness/lookup/payment/facilitator design, and neither certifies implementations nor automatically classifies existing topics",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Scope",
+   "lines": [
+    24,
+    26
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/private_overlays.bend",
+    "symbol": "def overlay_declaration_ok",
+    "lines": [
+     291,
+     303
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "private_overlays.bend header (lines 35-40) and overlay_declaration_ok docstring (292-296) claim exactly and only a declaration boundary ('nothing else is implied'); no admission/sync/lookup behaviour is wired to the declaration (overlay_validate.topic_admission_valid at overlay_validate.bend:66 has no model field).",
+    "limitations": "Header-level evidence; full-repo absence of a BRC-183 protocol implementation is by search, not exhaustive proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [
+   "Topic authors/readers use the vocabulary; no runtime world fact."
+  ],
+  "host_responsibilities": [
+   "Authors must not cite BRC-183 as a protocol requirement source; substantive behaviour belongs in topic BRCs."
+  ],
+  "counterexample": {
+   "description": "Not applicable: no executable claim exists to contradict; a hypothetical implementation treating the declaration string as an admission decision would exceed the spec, and Bend's unwired validator shows the opposite.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "The document explicitly forecloses formalization targets (no protocol/wire/certification), and Bend's single declaration-shaped validator respects that boundary. This is shared vocabulary with no wire, state-transition or admission predicate to formalize or violate; Bend correctly implements none, so the obligation is discharged by non-implementation rather than by a check.",
+  "confidence": "HIGH",
+  "risk": "Misreading the framework as normative protocol could invent obligations; Bend code does not.",
+  "recommended_verification": [
+   "Retain as vocabulary-only; revisit only if a topic BRC normatively incorporates the terms."
+  ],
+  "related_brcs": [
+   22,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ },
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R002",
+  "requirement": "An Overlay organizes application-relevant Bitcoin transactions/outputs/data under topical rules (in BRC-22/24 architecture Topic Managers determine admission/lifecycle and Lookup Services answer queries); the term implies neither universal storage, a single canonical lookup answer, nor public/on-chain data; an ordinary web endpoint is not automatically an overlay absent a common topical protocol",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Definitions: Overlay",
+   "lines": [
+    30,
+    36
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/private_overlays.bend",
+    "symbol": "type OverlayDeclaration",
+    "lines": [
+     261,
+     262
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "OverlayDeclaration{model,topic,scope,expectation} models a topic's declared stance only; it carries no storage/replication/lookup semantics, consistent with the term implying none of those guarantees.",
+    "limitations": "Record shape is the only Bend artifact; definition itself is prose."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [
+   "BRC-22/24 architecture as dependency context."
+  ],
+  "host_responsibilities": [
+   "Readers must not infer replication/canonical-answer/publicity guarantees from the word 'overlay'."
+  ],
+  "counterexample": {
+   "description": "Not applicable as a code claim; hypothetical misuse (assuming every overlay host holds every record) is a documentation-reading error the definition warns against.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "The general term is defined precisely by what it does not imply, leaving no checkable predicate for Bend and no Bend artifact claiming otherwise. This is shared vocabulary with no wire, state-transition or admission predicate to formalize or violate; Bend correctly implements none, so the obligation is discharged by non-implementation rather than by a check.",
+  "confidence": "HIGH",
+  "risk": "Assumption drift in consumer docs (universal-replication expectations) — documentation risk, not code risk.",
+  "recommended_verification": [
+   "None."
+  ],
+  "related_brcs": [
+   22,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ },
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R003",
+  "requirement": "A Strict Overlay is an overlay whose topical rules define a common state that all conforming hosts serving the same topic, rules version and scope are expected to agree upon at the same chain checkpoint; characteristic model is on-chain deterministically ordered state converging on the same result, where personal catalogue preferences or local arrival order do not define an equally valid different version",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Definitions: Strict Overlay",
+   "lines": [
+    40,
+    42
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/private_overlays.bend",
+    "symbol": "def model_ok",
+    "lines": [
+     264,
+     266
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "model_ok admits the exact string 'Strict Overlay' as one of two declaration tokens; Bend records the label a topic claims, never whether the topic's rules actually achieve common state (spec: intended state, lines 44-46).",
+    "limitations": "Token presence only; strictness semantics are topic-rule properties outside Bend."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [
+   "Topic rules version/scope identity (host/documentation fact)."
+  ],
+  "host_responsibilities": [
+   "Topic authors claiming 'Strict' must actually define common checkpoint state; Bend cannot verify the claim (by spec design)."
+  ],
+  "counterexample": {
+   "description": "Not applicable to code; hypothetical false-strict topic (rules permit divergent state) would be a documentation falsehood Bend's label check cannot detect — spec explicitly declines certification (R001).",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Strictness is a property of topical rules and chain checkpoints, not a computable predicate over Bend inputs; the spec's 'expected to agree' + intended-state caveats confirm no formal invariant is offered. This is shared vocabulary with no wire, state-transition or admission predicate to formalize or violate; Bend correctly implements none, so the obligation is discharged by non-implementation rather than by a check.",
+  "confidence": "HIGH",
+  "risk": "False strict labelling could mislead integrators expecting convergence; mitigated only by topic documentation review.",
+  "recommended_verification": [
+   "None in Bend; topic reviewers check strict claims against topic rules."
+  ],
+  "related_brcs": [
+   136
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ },
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R004",
+  "requirement": "'Agree' for Strict Overlays describes intended state, not instantaneous synchronization (hosts may lag/be offline/observe different unconfirmed txs — synchronization matters, not permission for permanently different state); common logical state requires neither identical databases nor byte-identical lookup responses, and strictness introduces no new host consensus mechanism",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Definitions: Strict Overlay (nuances)",
+   "lines": [
+    44,
+    46
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/private_overlays.bend",
+    "symbol": "def overlay_declaration_ok",
+    "lines": [
+     291,
+     303
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No Bend code asserts synchronization, database identity, response byte-identity or consensus for declared-strict topics; declaration validator is deliberately silent on all four nuances.",
+    "limitations": "Absence evidence by inspection of the declaration boundary and module header."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [
+   "Synchronization behaviour of topic hosts."
+  ],
+  "host_responsibilities": [
+   "Integrators must not demand instantaneous/byte-identical agreement from strict-labelled topics, nor treat strictness as a consensus protocol."
+  ],
+  "counterexample": {
+   "description": "Not applicable; hypothetical test demanding byte-identical lookup responses across strict hosts would contradict this clause but no such Bend test exists.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "These are anti-requirements delimiting the term; they constrain reader expectations, not implementations, and Bend asserts nothing they would forbid. This is shared vocabulary with no wire, state-transition or admission predicate to formalize or violate; Bend correctly implements none, so the obligation is discharged by non-implementation rather than by a check.",
+  "confidence": "HIGH",
+  "risk": "Over-strict integration tests could reject conforming strict topics (availability friction).",
+  "recommended_verification": [
+   "None."
+  ],
+  "related_brcs": [
+   136
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ },
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R005",
+  "requirement": "A Federated Overlay is an overlay whose topical rules permit conforming hosts to maintain/expose different collections within a common protocol; lookup results may be complementary contributions rather than interchangeable copies; differences may reflect publisher coverage/subscriptions/curation; applications may query several hosts and combine/select results; there need not be one complete network-wide catalogue or single canonical broad-discovery response",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Definitions: Federated Overlay",
+   "lines": [
+    50,
+    52
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/private_overlays.bend",
+    "symbol": "def model_ok",
+    "lines": [
+     264,
+     266
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "model_ok admits exact 'Federated Overlay' token symmetrically with Strict; Bend attaches no completeness/replication expectation to either label (expectation field is free-standing local vocabulary, R007).",
+    "limitations": "Label only; federated semantics are topic-rule properties."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [
+   "Publisher coverage/curation choices by hosts."
+  ],
+  "host_responsibilities": [
+   "Applications must combine/select across hosts and must not treat one host's federated result as the network catalogue."
+  ],
+  "counterexample": {
+   "description": "Not applicable to code; hypothetical client treating a single federated host's catalogue as complete contradicts the definition — no Bend client code makes that assumption because no overlay client was found in scope.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Permitted diversity is the definitional content; there is no invariant (completeness, canonicality) for Bend to enforce or violate, and the spec frames absence of guarantees as the point. This is shared vocabulary with no wire, state-transition or admission predicate to formalize or violate; Bend correctly implements none, so the obligation is discharged by non-implementation rather than by a check.",
+  "confidence": "HIGH",
+  "risk": "Single-host catalogue fallacy in consuming applications (completeness illusion).",
+  "recommended_verification": [
+   "None in Bend; application docs should state multi-host querying for federated topics."
+  ],
+  "related_brcs": [
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ },
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R006",
+  "requirement": "'Federated' describes permitted data diversity, not a requirement for permissioned membership or trusted operators, and does not weaken Bitcoin or topical validity rules (collections can hold individually verifiable on-chain records); a host may still promise completeness for its particular collection, and the federated label does not excuse violating that promise nor imply a universal replication promise",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Definitions: Federated Overlay (nuances)",
+   "lines": [
+    54,
+    56
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "planning/capability-evidence.json",
+    "symbol": "cl-183-strict-federated",
+    "lines": [
+     9417,
+     9417
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Capability framing for 183 was spot-checked as misframing federated as an ACL/membership notion (planning/brc-spot-checks/0183... §6); Bend code itself (private_overlays.bend) attaches no ACL/membership semantics to the Federated label.",
+    "limitations": "Evidence-record defect noted, code-inspection based; capability file not re-audited line-by-line here."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [
+   "Host collection promises (host-specific)."
+  ],
+  "host_responsibilities": [
+   "Hosts must honour any completeness promise they individually make; readers must not infer permissioned membership from 'Federated'."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: treating Federated as ACL-gated membership would contradict lines 54-56; Bend code does not, but the capability-evidence framing flirts with it (documentation-level, hence hypothetical not static).",
+   "status": "hypothetical"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "The clause is definitional anti-implication (not permissioned, not weakened validation, promises still bind) with no Bend-checkable predicate; Bend's label validator neither gates membership nor relaxes validity, so the vocabulary is respected by non-assertion. This is shared vocabulary with no wire, state-transition or admission predicate to formalize or violate; Bend correctly implements none, so the obligation is discharged by non-implementation rather than by a check.",
+  "confidence": "MEDIUM",
+  "risk": "ACL misframing in evidence/docs could mislead implementers into adding membership gates the spec disclaims.",
+  "recommended_verification": [
+   "Correct capability-evidence assumption for 183 (remove ACL framing) in a follow-up evidence pass (outside this allocation)."
+  ],
+  "related_brcs": [
+   24,
+   81
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ },
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R007",
+  "requirement": "Topical protocol rules and Topic Manager documentation adopting this framework should explicitly state 'Strict Overlay' or 'Federated Overlay' and explain the state or collection the term applies to; associated Lookup Service documentation should make clear whether answers are intended to be equivalent or may differ by provider",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Using the Terms",
+   "lines": [
+    60,
+    60
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/private_overlays.bend",
+    "symbol": "def overlay_declaration_ok",
+    "lines": [
+     291,
+     303
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "overlay_declaration_ok requires model exactly 'Strict Overlay'|'Federated Overlay' (model_ok:264-266), nonempty topic and scope strings (explain state/collection, minimally), and expectation exactly 'equivalent'|'differs-by-provider' (expectation_ok:268-270) — mapping the SHOULD's three documentation elements onto a typed record.",
+    "limitations": "Expectation tokens are Bend-invented vocabulary: the BRC gives prose ('equivalent or may differ by provider'), no literal strings, and no metadata schema (line 68). Validator does not cross-check model<->expectation coherence (e.g. Strict+'differs-by-provider' or Federated+'equivalent' both pass), and nonempty-string checks cannot judge explanation quality. Code comment (292-296) upgrades spec SHOULD to MUST locally. Nothing forces real topic documentation to contain a declaration; the validator is opt-in shape checking of a record a host constructs."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/private-overlays/contract_fixtures.jsonl",
+    "symbol": "decl-ok-strict",
+    "lines": [
+     5,
+     5
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Retained lanes: strict+federated declarations ok; bad model/topic/expectation rejected (lines 5-9).",
+    "limitations": "Retained records; architecture-shape only, not executed this audit."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_private_overlays_declaration_strict",
+    "lines": [
+     7942,
+     7943
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Closed laws pin strict-ok and Strictish-model-reject (7942-7947).",
+    "limitations": "Single-input pins; federated-ok rests on fixture lane, not a named law found."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "(a) World: topic documentation exists outside Bend; (b) host authors supply declaration strings; (c) Bend validates exact model tokens + nonempty topic/scope + invented expectation tokens; (d) malformed declarations fail closed with typed BadModel/BadTopic/BadScope/BadExpectation; (e) adversarial author can write empty-headed but nonempty scope ('x') that passes — explanation quality uncheckable; (f) discoverability poor: private_overlays.bend not in library.bend, no public descriptor."
+  ],
+  "host_responsibilities": [
+   "Topic/documentation authors should state model + explained scope + equivalence expectation using the record; hosts must not present validator acceptance as BRC certification of the topic's actual strictness."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: OverlayDeclaration{'Strict Overlay','tm','x','differs-by-provider'} passes overlay_declaration_ok though strict semantics (R003) expect equivalent answers — model/expectation incoherence is unchecked. Static reading of declaration_pick (272-289): four independent gates, no cross-field rule.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Ideal guarantee: adopting docs state model, explained scope and equivalence stance; current guarantee: a host-constructed record passes iff model token exact, topic/scope nonempty (any nonempty string counts as 'explained'), expectation one of two invented tokens — with no model/expectation coherence check, no docs parsing, and the module outside the public library graph. The SHOULD is thus shape-checked in pkgs but neither enforced on real documentation nor semantically verified; gap is inherent (explanation quality is not formalizable) yet the invented-token and MUST-upgrade choices should be labelled local policy.",
+  "confidence": "MEDIUM",
+  "risk": "False assurance: integrators may treat declaration_ok as topic classification (spec R001 forbids), and incoherent Strict+differs declarations pass silently.",
+  "recommended_verification": [
+   "Label expectation tokens + MUST-upgrade as local policy in code/docs; consider model<->expectation coherence gate (Strict=>equivalent, Federated=>differs-by-provider) as stricter local rule clearly marked non-BRC; expose via library if hosts are meant to use it."
+  ],
+  "related_brcs": [
+   22,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ },
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R008",
+  "requirement": "Worked Strict/Federated statements are documentation examples, not a new metadata schema; the distinction belongs to the topical protocol and its stated scope, not to a particular server/operator/library; one host can serve both kinds and systems can combine them (federated discovery over strict registries) with per-component guarantees discussed separately; neither term is a quality ranking",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Using the Terms (examples/scope-of-distinction)",
+   "lines": [
+    62,
+    72
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/private_overlays.bend",
+    "symbol": "type OverlayDeclaration",
+    "lines": [
+     261,
+     262
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend's record is a local validation shape, not presented as a BRC metadata schema; no wire/metadata emission of the declaration was found, and nothing binds the model to a server/operator/library identity (topic+scope strings only).",
+    "limitations": "Local-record status rests on code comments/header; no schema registry exists to contradict."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [
+   "Topic documentation authorship."
+  ],
+  "host_responsibilities": [
+   "Readers must treat example sentences as illustrations; classification rhetoric must attach to topic/scope, and combined systems must state guarantees per component."
+  ],
+  "counterexample": {
+   "description": "Not applicable; hypothetical metadata-schema mandate built on example sentences would invent a schema the BRC disclaims (line 68).",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Anti-schema and scope-of-attribution guidance is documentation ethics for the vocabulary, not a predicate; Bend's unexported record shape does not masquerade as the disclaimed schema. This is shared vocabulary with no wire, state-transition or admission predicate to formalize or violate; Bend correctly implements none, so the obligation is discharged by non-implementation rather than by a check.",
+  "confidence": "HIGH",
+  "risk": "Schema invention by downstream frameworks claiming BRC-183 mandate.",
+  "recommended_verification": [
+   "None."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ },
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R009",
+  "requirement": "Both models can use BRC-22 submission, BRC-24 lookup, BEEF data, BRC-64 history, BRC-87 naming and BRC-88 SHIP/SLAP discovery and share engines/SDKs/validation/sync without sharing replication/query-result assumptions; GASP (BRC-76) is compatible with both (common sync mechanism does not force identical collections); a common record schema/template does not by itself require identical records (schema design outside this document)",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Relationship: Shared infrastructure",
+   "lines": [
+    76,
+    82
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/private_overlays.bend",
+    "symbol": "def overlay_declaration_ok",
+    "lines": [
+     291,
+     303
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No Bend code branches protocol behaviour on the Strict/Federated label (admission in overlay_validate.bend has no model field), consistent with 'share machinery, differ in assumptions'; assessed under BRC-22/24/76/88 themselves, not here.",
+    "limitations": "Compatibility claims are cross-BRC prose; no joint test exists or is required by this framework."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [
+   "Sibling BRC implementations (dependencies)."
+  ],
+  "host_responsibilities": [
+   "Shared-infrastructure adopters must state replication/query assumptions per topic instead of inheriting them from shared engines."
+  ],
+  "counterexample": {
+   "description": "Not applicable; hypothetical engine hard-coding identical-collections assumption for federated topics would contradict line 80's GASP note but no such engine code is in Bend scope.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Compatibility-of-vocabularies prose across sibling BRCs; formalizable content (if any) lives in BRC-22/24/76/88, and this document adds only the non-implication warnings recorded here. This is shared vocabulary with no wire, state-transition or admission predicate to formalize or violate; Bend correctly implements none, so the obligation is discharged by non-implementation rather than by a check.",
+  "confidence": "HIGH",
+  "risk": "Assumption leakage from shared engines into federated topics.",
+  "recommended_verification": [
+   "None for 183; assurance belongs to sibling BRC reviews."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   62,
+   64,
+   76,
+   87,
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ },
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R010",
+  "requirement": "BRC-136 block-anchored deterministic admission/ordering/commitments fit the Strict model (its agreement model must not be assumed for federated catalogues; strict topics need not select BRC-136); BRC-178 race-settled markets fit strict lookups with equivalent answers (matching hash proves byte agreement, not complete/correct query answers; common-state commitment does not define canonical lookup response); BRC-101 facilitator capabilities are orthogonal to the data-model distinction (composite URI schemes aspirational, no automatic client negotiation implied)",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Relationship: BRC-136 / BRC-178 / BRC-101",
+   "lines": [
+    84,
+    102
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/private_overlays.bend",
+    "symbol": "def overlay_declaration_ok",
+    "lines": [
+     291,
+     303
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend declaration boundary neither selects BRC-136 sync, nor implements race markets, nor negotiates facilitators — orthogonality preserved by construction; hash-agreement-vs-correctness warning (line 96) is prose Bend does not operationalize.",
+    "limitations": "Cross-BRC relationship prose; sibling behaviours assessed in their own reviews."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [
+   "BRC-136/178/101 implementations."
+  ],
+  "host_responsibilities": [
+   "Integrators must not assume 136 agreement or 178 hash-equality for federated discovery, and must evaluate completeness/correctness in topic/lookup/market specs."
+  ],
+  "counterexample": {
+   "description": "Not applicable; hypothetical federated deployment forced through BRC-136 topic-wide commitment would contradict lines 86-88 but no such wiring exists in Bend.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Inter-BRC fit notes with explicit non-implications; the only quasi-formal sentence (hash agreement != completeness) is a warning about proof obligations owned by topic/lookup/market specs, not a Bend predicate. This is shared vocabulary with no wire, state-transition or admission predicate to formalize or violate; Bend correctly implements none, so the obligation is discharged by non-implementation rather than by a check.",
+  "confidence": "HIGH",
+  "risk": "Category errors (hash equality treated as query correctness) in consuming services.",
+  "recommended_verification": [
+   "None for 183."
+  ],
+  "related_brcs": [
+   101,
+   136,
+   178
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ },
+ {
+  "brc": 183,
+  "requirement_id": "BRC-0183-R011",
+  "requirement": "Topic authors can use Strict/Federated terms to make assumptions explicit; substantive behaviour changes belong in the topic specification and normal versioning; calling a system strict does not make it synchronized, and calling it federated does not remove obligations it has already promised",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0183.md",
+   "sha256": "2979d8f404ffb6b23a1e40f3fd3d6bdc0adb619948bc2239cf298ab9bd6847cb",
+   "section": "Adoption",
+   "lines": [
+    104,
+    106
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/private_overlays.bend",
+    "symbol": "def overlay_declaration_ok",
+    "lines": [
+     291,
+     303
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Declaration validator changes no topic behaviour (no versioning/admission/sync hooks read the model), embodying label!=behaviour: acceptance certifies string shape only.",
+    "limitations": "Process guidance; no code evidence possible beyond non-wiring."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [
+   "Topic spec versioning process (host/project)."
+  ],
+  "host_responsibilities": [
+   "Authors must route substantive changes through topic specs/versioning; hosts must honour pre-existing promises regardless of label."
+  ],
+  "counterexample": {
+   "description": "Not applicable; hypothetical relabelling a topic federated to escape a completeness promise contradicts line 106 — Bend neither relabels topics nor tracks promises.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Adoption/process guidance (SHOULD-level exhortation about documentation practice) with no executable predicate; Bend's inert label check is consistent with label!=obligation-change. This is shared vocabulary with no wire, state-transition or admission predicate to formalize or violate; Bend correctly implements none, so the obligation is discharged by non-implementation rather than by a check.",
+  "confidence": "MEDIUM",
+  "risk": "Label-shopping to shed obligations in topic governance (process risk).",
+  "recommended_verification": [
+   "None in Bend; topic governance review."
+  ],
+  "related_brcs": [
+   22,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.168"
+  ]
+ }
+]
