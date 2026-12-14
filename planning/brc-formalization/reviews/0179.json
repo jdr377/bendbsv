@@ -1,0 +1,1661 @@
+[
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R001",
+    "requirement": "Implementations MUST use the exact domain-separation string bsv-capability-manifest/v1 as DOMAIN, in both the manifest schema field and the fingerprint preimage; a manifest whose schema is not byte-equal to DOMAIN MUST be rejected at load.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "2. Domain constant",
+      "lines": [
+        33,
+        41
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def domain_schema_bytes()",
+        "lines": [
+          223,
+          227
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "domain_schema_bytes encodes the 26 ASCII bytes of bsv-capability-manifest/v1 and manifest_schema_ok byte-compares via bytes_eq; manifest_schema_str renders schema-ok/schema-malformed (lines 229-234, 258-259).",
+        "limitations": "No manifest loader calls manifest_schema_ok: features.bend is not imported by library.bend (v2 graph lines 1-78 contain no features import), cli/ or adapters/consumer/, so load-time rejection has no production caller. The constant is also never placed into a fingerprint preimage because fingerprinting is absent (R009/R010)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/features/contract_fixtures.jsonl",
+        "symbol": "ft-domain-schema-ok",
+        "lines": [
+          5,
+          6
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Retained lanes ft-domain-schema-ok (exact DOMAIN accepted) and ft-domain-schema-mismatch (other/v1 rejected), dispatched by conformance/features_contract_runner.bend pick_verdict (lines 129-132). Runner not executed in this audit.",
+        "limitations": "Closed two-case vector over the byte comparator only; binder into a real manifest load and into the fingerprint preimage is unimplemented (R007/R009)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Manifest document parsing and load orchestration are host/loader duties; Bend supplies only the schema byte equality predicate."
+    ],
+    "host_responsibilities": [
+      "Hosts/loaders must read the schema field, call the byte-equality check, and refuse any non-equal schema before any capability is exposed."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a manifest document with schema other/v1 handed to a host loader that never calls manifest_schema_ok - inspected Bend has no loader, so the schema-malformed lane exists only in the conformance runner; no production path is proven to reject it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The DOMAIN constant and byte-equality predicate are exactly implemented and fixture-laned. Partial because the MUST-reject-at-load half has no reachable production caller: features.bend is outside the library v2 import graph and no loader, CLI, consumer or wallet path invokes it.",
+    "confidence": "HIGH",
+    "risk": "A host that ships a manifest loader without wiring this predicate (or wiring a loose prefix comparison) would accept a wrong-domain manifest; nothing in Bend prevents that omission.",
+    "recommended_verification": "Wire manifest_schema_ok into any future manifest loader and add a compiled lane where a full manifest document with a mismatched schema fails to load.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R002",
+    "requirement": "A Capability record carries id, product, surface, method, tier, description (default empty), grounded_in (default empty) and allow (boolean or null, default null); id and tier are trust-bearing, product/surface/method are bound via id, description/grounded_in are never trust-bearing, and allow affects the fingerprint only via effective-enabled.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "3. Capability record",
+      "lines": [
+        43,
+        58
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "type CapabilityRecord is Data",
+        "lines": [
+          182,
+          183
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "CapabilityRecord{product, surface, method, tier, allow: Maybe<Bool>} carries the three components as separate byte lists, the closed tier type, and allow as a typed Maybe<Bool> (null/Some(true)/Some(false) exactly).",
+        "limitations": "No id field is stored (the joined id is never constructed, so the Section 4 byte-equality check against a supplied id cannot be performed on this type), and description/grounded_in fields are absent entirely; document defaults for omitted JSON fields belong to the absent parser (R007)."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_features_capability_valid",
+        "lines": [
+          7738,
+          7739
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Closed single-input law: one well-formed wallet.agent-mcp.getPublicKey TierRead/None record decides capability-valid. PROOF.bend lines 5780-5781 by reflexivity (no kernel claim in this audit).",
+        "limitations": "One closed case only; proves nothing about id join, defaults, or trust-bearing partitioning, which is where the definition mostly lives."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Separating components instead of storing a joined id is a local representation choice; it is stronger against id/component disagreement only if every loader constructs records from components rather than parsing a supplied id."
+    ],
+    "host_responsibilities": [
+      "Document parsers must supply description/grounded_in/allow defaults when JSON fields are omitted and must carry the joined id through fingerprinting exactly as Section 4 requires."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a JSON row whose supplied id disagrees with its product/surface/method fields (the Section 4 mislabelling attack) - the Bend record type cannot even represent the supplied id, so the required rejection depends entirely on the absent document parser, not on inspected Bend code.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The typed record captures tier, components and the null/true/false allow tri-state exactly, and its closed valid-case law matches. Partial because id, description and grounded_in are unrepresented, so the trust-bearing partition of Section 3 is enforced nowhere in Bend.",
+    "confidence": "HIGH",
+    "risk": "Hosts reconstructing ids from components in different ways (separator, casing, ordering) than the fingerprint preimage expects would silently diverge; no canonical constructor exists to pin that choice.",
+    "recommended_verification": "Add a joining constructor id_of(product,surface,method) used by both loader validation and fingerprint projection, with closed lanes for mismatch rejection.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R003",
+    "requirement": "A Capability id MUST be byte-equal to product.surface.method joined with dots, every component MUST consist solely of printable ASCII (U+0020 to U+007E), and an implementation constructing or loading a Capability MUST reject any id or component violating these rules with a structural error.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "4. Capability id grammar",
+      "lines": [
+        62,
+        68
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def decide_capability(+cap: CapabilityRecord)",
+        "lines": [
+          281,
+          284
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "decide_capability pipeline: all_printable3 (lines 242-249, printable = U32 32..126 at line 121-122) rejects non-printable-ASCII as id-not-printable-ascii (lines 264-269), then nonempty per component (empty-component, lines 251-256), then interior-dot rejection (lines 213-218).",
+        "limitations": "The byte-equality half (supplied id equals join of components) is not checked because no id value exists in CapabilityRecord (R002); the printable/nonempty/dot checks run only for callers of decide_capability, of which the production library has none."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/features/contract_fixtures.jsonl",
+        "symbol": "ft-capability-nonprintable-id",
+        "lines": [
+          3,
+          4
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Retained lanes: ft-capability-valid (line 1), ft-capability-interior-dot (line 2), ft-capability-nonprintable-id (byte 7 in method, line 3), ft-capability-empty-component (line 4), dispatched at features_contract_runner.bend lines 121-128. Not executed in this audit.",
+        "limitations": "Lanes pin decide_capability string outcomes for four fixed records; no lane supplies a mismatched external id, because the type cannot represent one."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_features_capability_interior_dot_reject",
+        "lines": [
+          7740,
+          7741
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Closed law: product bytes wal.let decides capability-malformed:id-has-interior-dot (PROOF.bend lines 5783-5784, reflexivity).",
+        "limitations": "Single closed input; name and scope must not be read as the quantified grammar theorem. The printable-ASCII and empty-component branches rest on fixtures/inspection only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Bend additionally rejects interior dots and empty components; the dot rule is stricter than the spec SHOULD and the empty rule is a local strengthening, recorded here as local policy rather than spec text."
+    ],
+    "host_responsibilities": [
+      "Loaders that parse a serialized id string must split it into exactly three components and only then apply the Bend component checks; a loader that accepts a pre-joined id without splitting bypasses the grammar."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: serialized id wallet.agent-mcp.getPublicKey together with method field getBalance (join mismatch) - inspected Bend cannot express the mismatch (no id field), so rejection would have to come from the absent parser; conversely a spec-legal dotted component that Section 4 only discourages with SHOULD is rejected by Bend, an over-rejection deviation in the safe direction.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Printable-ASCII, nonempty and no-interior-dot component checks are correctly and completely implemented over the typed record, with fixture and closed-law backing. Partial because the central MUST - reject a supplied id that is not byte-equal to the joined components - is unrepresentable in CapabilityRecord and unimplemented in any loader.",
+    "confidence": "HIGH",
+    "risk": "An external manifest whose id labels a SPEND method with a READ-looking name is exactly the mislabelling Section 4 exists to stop; Bend currently contributes nothing to that check on serialized input.",
+    "recommended_verification": "Introduce a parsed-id representation plus join-equality rejection at load, with a compiled negative lane (id/field mismatch) alongside the existing component lanes.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R004",
+    "requirement": "Within a single manifest every Capability id MUST be unique and a duplicate id MUST be rejected at construction; components SHOULD additionally avoid embedding a dot so an id remains parseable back into its three parts.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "4. Capability id grammar (uniqueness)",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "type CapabilityRecord is Data",
+        "lines": [
+          182,
+          183
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The module defines a single record and a single-record decision; no manifest container type, capability list, membership or dedup function exists anywhere in features.bend (whole-file inspection, 872 lines).",
+        "limitations": "Absence was also checked by repo-wide search for manifest-container/enforcer symbols (CapabilityManifest, dedup) outside ReferenceRepos and prior spot-checks: zero Bend hits. The dot half of this requirement is over-satisfied (hard rejection, R003); the uniqueness half is wholly absent."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Uniqueness could in principle be a loader duty, but the spec places rejection at construction/load (Sections 4, 6, 8), which no audited code implements."
+    ],
+    "host_responsibilities": [
+      "Any future loader/container must reject a manifest containing two rows with the same joined id, even if the rows differ in tier, allow or description."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a manifest listing wallet.agent-mcp.createAction twice, once as SPEND/enabled and once as READ/disabled - inspected Bend has no container in which the duplicate could even be detected, and a last-write-wins host map would silently pick one exposure state; labelled hypothetical because no production manifest path exists to exploit.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Uniqueness-at-construction is unimplemented in every audited surface (no manifest type exists to hold duplicates), while the SHOULD-avoid-dot half is exceeded by hard rejection. With no loader to assess, satisfaction of the MUST cannot be established; graded INDETERMINATE rather than VIOLATED because the code makes no false uniqueness claim (module header scopes itself to record validation only).",
+    "confidence": "MEDIUM",
+    "risk": "Duplicate-id manifests are a classic widening vector (one row reviewed, its twin enabled); until a container exists this MUST is unenforced anywhere.",
+    "recommended_verification": "When a manifest container lands, add duplicate-rejection at construction plus a compiled negative lane with the same id at two tiers/allows.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R005",
+    "requirement": "There are exactly eight risk tiers in canonical order READ, VERIFY, OPS, CRYPTO, IDENTITY, NETWORK, SPEND, ADMIN with the meanings tabled in Section 5; OPS membership is heterogeneous (it includes a money-in path deriving a wallet key) and MUST be reviewed per capability, not inferred safe from the tier name.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "5. Risk-tier taxonomy and default-exposure rule",
+      "lines": [
+        70,
+        87
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "type CapabilityTier is Data",
+        "lines": [
+          142,
+          172
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "CapabilityTier is a closed 8-constructor data type in canonical order (lines 142-150), tier_all enumerates exactly those eight (lines 171-172), and tier_name renders lowercase tags read/verify/ops/crypto/identity/network/spend/admin (lines 152-169).",
+        "limitations": "Spec tier names in JSON and fingerprint preimages are uppercase (READ, SPEND; Vector preimages lines 276/299); tier_name emits lowercase and is used only internally for the read/verify test (lines 176-180, 239-240). No string-to-tier parser exists, so a serialized tier is never validated by Bend, and a host serializing via tier_name would produce preimages that disagree with the spec vectors (R010/R021). The per-capability OPS review duty is documentation for operators; no inventory exists to review."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Lowercase tier_name tags are treated as an internal Bend rendering detail, not the spec wire spelling; no audited code serializes a manifest."
+    ],
+    "host_responsibilities": [
+      "Serializers must emit the uppercase spec tier spellings in documents and preimages; operators must review each OPS capability individually instead of trusting tier defaults beyond the on/off rule."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a host building the Section 7 preimage from tier_name output would emit tier spend instead of SPEND and compute a fingerprint matching no spec vector - inspected code has no preimage builder to catch this, and tier_name is the only tier-to-string function Bend offers.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The closed eight-tier taxonomy and canonical order are represented exactly as a data type, so an unknown tier is unrepresentable in typed code. Partial because the spec-facing uppercase spellings and any tier-string parsing are absent, and the OPS per-capability review warning has no inventory or tooling to attach to.",
+    "confidence": "HIGH",
+    "risk": "Lowercase internal names leaking into serialized manifests/preimages would break fingerprint interoperability silently; the OPS money-in member risks being misread as safe if reviewers pattern-match on tier names.",
+    "recommended_verification": "Add an explicit spec-spelling renderer (uppercase) tested against Vector 1-3 preimages, and a tier parser lane rejecting lowercase/unknown tier strings in documents.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R006",
+    "requirement": "Default exposure is on if and only if the tier is READ or VERIFY and off for OPS, CRYPTO, IDENTITY, NETWORK, SPEND and ADMIN; an implementation MUST reject a Capability whose tier is not one of the eight listed values, and tier ordering alone does not imply graduated denial among off-by-default tiers.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "5. Risk-tier taxonomy and default-exposure rule (default-exposure rule)",
+      "lines": [
+        89,
+        95
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def tier_default_enabled",
+        "lines": [
+          271,
+          272
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "tier_default_enabled = is_read_or_verify(tier) = tier_name in {read, verify} (lines 239-244, 261-262, 176-180), evaluated over the closed type, so READ/VERIFY default on and the other six default off by construction; unknown tiers are unrepresentable typed values.",
+        "limitations": "Unknown-tier rejection for serialized documents (a string tier in JSON) needs the absent parser (R007); the conformance runner has no tier-default lane at all (pick_verdict lines 121-154 cover record/schema/version/flag/registry only)."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_features_tier_read_default_enabled",
+        "lines": [
+          7742,
+          7745
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Two closed laws: tier_default_enabled(TierRead)==True and tier_default_enabled(TierSpend)==False (PROOF.bend lines 5786-5789, reflexivity).",
+        "limitations": "Closed endpoints only: VERIFY-on and OPS/CRYPTO/IDENTITY/NETWORK/ADMIN-off rest on source inspection of the two-name predicate, not on laws or fixtures."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Closed-type unrepresentability of unknown tiers is accepted as the typed-code half of the MUST-reject rule; string-tier rejection remains a document-layer duty."
+    ],
+    "host_responsibilities": [
+      "Document parsers must reject tier strings outside the eight spec spellings rather than mapping unknown tiers to a default."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a JSON capability with tier STEAL - no inspected Bend path can receive it (parser absent and type closed), so whether it is rejected depends entirely on unwritten host code; the typed half cannot be bypassed, which is why this stays hypothetical rather than a contradiction.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The on-iff-READ-or-VERIFY rule is implemented exactly over all eight typed tiers and closed-pinned at both endpoints (READ on, SPEND off). Partial because unknown-tier rejection is only structural (closed type) with no document parser, laws cover two of eight tiers, and the predicate sits outside the library v2 graph with no production caller.",
+    "confidence": "HIGH",
+    "risk": "A permissive host parser mapping unknown tiers to READ (or to tier_name lowercase spellings) would defeat the rule at the document boundary Bend does not control.",
+    "recommended_verification": "Add closed laws or fixture lanes for all eight tier defaults, plus a document lane rejecting an unknown tier string once a parser exists.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R007",
+    "requirement": "A serialized manifest is a JSON object with required schema (MUST equal DOMAIN) and capabilities array; manifest_version (default 0.0.0) and note (default empty) are not fingerprinted; an optional fingerprint field MUST byte-equal the recomputed fingerprint else the load is rejected as tampering; a capability row missing id, product, surface, method or tier MUST cause a load error, while description, grounded_in and allow MAY be omitted with defaults empty, empty and null.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "6. Manifest document format",
+      "lines": [
+        99,
+        109
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def manifest_schema_ok",
+        "lines": [
+          226,
+          227
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Only the schema-field equality predicate exists (R001); there is no manifest document type, no JSON parser for this format, no required-field enforcement, and no stored-fingerprint comparison anywhere in features.bend or, by search, in cli/, adapters/consumer/ or library.bend.",
+        "limitations": "JSON parsing for other BRC-179-adjacent formats (version strings, registries) does not transfer: no code reads a capabilities array, supplies the Section 6 defaults, or distinguishes missing-required-field rows. planning/requirements/features.md itself assigns this layer to ADAPTER."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "JSON document handling is treated as a host/loader duty in the existing requirements ledger, but the spec assigns its MUSTs to implementations generally, so Bend-side absence is recorded rather than assumed conformant."
+    ],
+    "host_responsibilities": [
+      "Loaders must enforce required fields and defaults, refuse missing-required rows, and compare any stored fingerprint field before exposing capabilities."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a manifest JSON missing the tier field on a SPEND row, or carrying a stale stored fingerprint from a narrower manifest - inspected Bend has no document path that could raise either load error; acceptance would be a purely host-side failure, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Section 6 document obligations are unimplemented in Bend (schema predicate aside, R001) and no audited host loader performs them. Satisfaction therefore cannot be established from audited surfaces; graded INDETERMINATE with UNIMPLEMENTED status rather than VIOLATED, since no audited code accepts a malformed document either.",
+    "confidence": "MEDIUM",
+    "risk": "Lenient JSON loaders (missing-field defaults to enabled, ignored stored fingerprints) would accept exactly the tampered/narrowed documents Sections 6 and 8 require rejecting.",
+    "recommended_verification": "Specify the loader as a host contract with negative fixtures: missing tier, missing schema, stale stored fingerprint, omitted optional fields defaulting per Section 6.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R008",
+    "requirement": "Effective-enabled resolves as the tier default when allow is null and as bool(allow) otherwise; allow MUST be a JSON boolean or null and any other value MUST be rejected as a structural error rather than coerced (a string false must not resolve to enabled).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "7.1 Per-capability projection (effective-enabled and allow typing)",
+      "lines": [
+        115,
+        134
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def effective_enabled",
+        "lines": [
+          274,
+          279
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "effective_enabled(tier, allow) returns Some(v) verbatim and tier_default_enabled(tier) for None, over the typed Maybe<Bool> - exactly the Section 5 rule for typed records, all tiers and all three allow states by construction.",
+        "limitations": "No law names effective_enabled and no conformance lane exercises it (runner pick_verdict has no effective lane); the JSON string-false coercion hazard Section 7.1 warns about lives in the absent document parser, where Maybe<Bool> typing gives no protection."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Typed Maybe<Bool> is accepted as enforcing boolean-or-null inside Bend; coercion rejection is a parser obligation."
+    ],
+    "host_responsibilities": [
+      "JSON parsers must reject non-boolean non-null allow values (strings, numbers, objects) instead of truthiness-coercing them."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: allow given as the JSON string false on a SPEND capability - a truthiness-coercing host parser resolves effective=true and the fingerprint faithfully records the widened exposure; inspected Bend cannot receive the string (typed Maybe<Bool>), so the hazard is entirely at the parser boundary Bend does not implement.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The resolution rule itself is exact and total over the typed domain. Partial because the MUST-reject-non-boolean half is a parser duty with no parser, and the pure predicate has neither a law nor a fixture lane pinning it.",
+    "confidence": "HIGH",
+    "risk": "The string-false trap is silent and fingerprint-faithful: downstream pin checks pass on the widened surface if the pin was minted after coercion.",
+    "recommended_verification": "Add closed laws effective_enabled(READ,Some(false))==False, (SPEND,Some(true))==True and defaults, footnoted as typed-domain only; add a parser negative lane for string allow when a loader exists.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R009",
+    "requirement": "The fingerprint is computed only over the trust-bearing projection of each capability - an object with exactly the keys id, tier and enabled (effective-enabled), with no other capability field appearing - inside a preimage object with keys domain and capabilities.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "7.1 Per-capability projection",
+      "lines": [
+        117,
+        130
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def manifest_fingerprint_availability()",
+        "lines": [
+          487,
+          494
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "manifest_fingerprint_availability() returns FeatureUnavailable{} unconditionally (lines 493-494); module header self-scopes: No fingerprint computation/verification - typed UNAVAILABLE port (lines 27-30). No projection builder, sorter, canonicalizer or preimage type exists in the module.",
+        "limitations": "A SHA-256 primitive exists at pkgs/primitives/hash.bend sha256 (line 558) in the library graph, but no caller in any audited surface builds a capability preimage with it; repo-wide search for the spec fingerprint values f99054..., 5f1cbe..., 058a0c... outside the pinned spec returns zero Bend hits."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Fingerprinting is pure computation over typed records and therefore Bend-feasible; it is not inherently host-dependent, despite the port labelling it unavailable."
+    ],
+    "host_responsibilities": [
+      "Hosts that fingerprint externally must implement the projection exactly (three keys, effective-enabled, domain object) and must not let description/grounded_in leak into the preimage."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: two manifests differing only in a description fingerprint identically under Section 7 (Vector 4) while a SPEND toggle re-fingerprints (Vector 2) - inspected Bend computes neither, so both properties are untestable on any Bend path; labelled hypothetical because the port makes no false claim.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The trust-bearing projection - the core commitment object of the BRC - is explicitly unimplemented (typed Unavailable port, self-scoped header, zero fingerprint-value hits). With no computation to assess against Section 7.1, the verdict is INDETERMINATE/UNIMPLEMENTED; escalating to VIOLATED was considered and rejected because the module honestly declares the absence and no production path claims fingerprint enforcement.",
+    "confidence": "HIGH",
+    "risk": "Without a Bend fingerprint, every downstream guarantee (load integrity, build pin, provenance seal) is vacuous in this repo; external host implementations are the only possible enforcers and are unaudited here.",
+    "recommended_verification": "Implement projection+canonicalization+SHA-256 reusing Hash.sha256, qualify with Vectors 1-4 as compiled conformance lanes (positive and altered-expectation controls), per planning/requirements/features.md follow-up.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R010",
+    "requirement": "Canonicalization MUST sort capabilities by id in ascending Unicode code-point order (never UTF-16 code-unit order), serialize with keys sorted at every level, tight separators, no solidus escaping, lowercase-hex US-escaped non-ASCII (surrogate pairs above U+FFFF), ASCII-encode and take SHA-256 as lowercase hex; this exact form, not RFC 8785 JCS, is authoritative.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "7.2 Assembly and canonicalization",
+      "lines": [
+        136,
+        152
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def manifest_fingerprint_availability()",
+        "lines": [
+          493,
+          494
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No sorter, canonical JSON writer, escaper or digest-to-hex function for capability preimages exists in features.bend; the fingerprint port is FeatureUnavailable{} (R009).",
+        "limitations": "Spec-internal tension recorded: Section 4 (line 68) MUST-rejects non-printable-ASCII ids, while the Section 7.2 aside (line 152) says Section 4 permits non-ASCII ids - Bend follows Section 4 (printable-ASCII ids, R003), under which the Section 7.2 and JCS forms agree. This ambiguity is in the pinned text, not introduced by Bend."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/wallet/0179.md",
+        "symbol": "f99054c516d0a079194338004f5cb7439331374fa2c219f15c4691d4904f85fc",
+        "lines": [
+          273,
+          283
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Independently recomputed SHA-256 (python hashlib) over the three stated Vector 1-3 preimage byte strings: all three digests match the pinned fingerprints exactly, confirming the canonicalization rules as written are self-consistent.",
+        "limitations": "Executes the spec vectors with a host SHA-256, not any Bend implementation; it qualifies the spec text, not Bend conformance (see R021)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Printable-ASCII ids (Section 4) are assumed for canonicalization agreement; the line-152 aside is treated as a spec erratum to be resolved upstream."
+    ],
+    "host_responsibilities": [
+      "External fingerprinters must reproduce the exact byte sequence (sorted keys, tight separators, lowercase escapes, unescaped solidus) and must not delegate to a default JCS/JSON library."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a serializer escaping the solidus in bsv-capability-manifest/v1, or sorting ids by UTF-16 code units, produces a different digest for every manifest - inspected Bend has no serializer to make or catch this error, and the python recomputation confirms only the spec-side byte form.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Canonical fingerprinting is unimplemented in Bend (Unavailable port), so conformance of the sort/escape/digest rules cannot be assessed on any Bend path. The spec vectors themselves recompute correctly (executed check), and the Section 4 vs Section 7.2 non-ASCII tension is flagged as an ambiguity in the pinned text rather than a Bend deviation.",
+    "confidence": "HIGH",
+    "risk": "Independent host fingerprinters diverging on any canonicalization degree of freedom will mint incompatible pins/seals; with no Bend reference implementation, divergence is undetectable in this repo.",
+    "recommended_verification": "Implement the canonicalizer in Bend with Vectors 1-3 as compiled lanes plus adversarial lanes: solidus-containing domain, id ordering above U+FFFF (expectation: rejected before fingerprinting per Section 4), uppercase-hex escape attempt.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R011",
+    "requirement": "Any change to adding/removing a capability, its id, its tier, or its effective-enabled MUST change the fingerprint, while description, grounded_in, manifest_version, note and the default-vs-explicit-allow distinction MUST NOT influence it; a build contract version changes only when the fingerprint moves (update coupling).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "7.3 What the fingerprint covers and deliberately excludes",
+      "lines": [
+        154,
+        159
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "No fingerprint computation/verification",
+        "lines": [
+          27,
+          30
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Header self-scope declares fingerprint computation out of scope (lines 27-30) and the port returns Unavailable (R009); description/grounded_in are not even fields of CapabilityRecord, so their exclusion is vacuous in typed code while their inclusion/exclusion in fingerprints is unimplemented.",
+        "limitations": "Both directions (sensitivity to trust-bearing changes, insensitivity to documentation) are consequences of the missing fingerprint (R009/R010) and are exercised only by the spec vectors, recomputed host-side in R021."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Update coupling (contract version as a function of fingerprint) is a release-process convention for hosts; no versioning code in this repo consumes a capability fingerprint."
+    ],
+    "host_responsibilities": [
+      "Release tooling must treat fingerprint equality as the contract-change test and must not re-mint provenance seals for documentation-only edits."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: Vector 4 (description-only edit, fingerprint unchanged) versus Vector 2 (single allow toggle, fingerprint changed) - both properties hold of the spec arithmetic (recomputed in R021) but neither is testable in Bend, where no fingerprint exists to compare.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Covered/excluded sensitivity is a property of the unimplemented fingerprint function; audited Bend code neither violates it (no fingerprint to leak documentation into) nor establishes it. INDETERMINATE/UNIMPLEMENTED, consistent with R009.",
+    "confidence": "MEDIUM",
+    "risk": "Hosts folding descriptions into fingerprints (or omitting tier from the projection) would break auditor comparability; nothing in this repo detects either error.",
+    "recommended_verification": "Once fingerprinting lands, pin both directions with Vectors 1, 2 and 4 lanes including an altered-expectation negative control.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R012",
+    "requirement": "At load an implementation MUST reject a non-DOMAIN schema, enforce the id grammar, tier check and id uniqueness for every row, recompute the fingerprint, and fail the load if a stored fingerprint field does not byte-equal the recomputed value.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "8. Load-time integrity",
+      "lines": [
+        161,
+        168
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def decide_capability(+cap: CapabilityRecord)",
+        "lines": [
+          281,
+          284
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Load steps present in Bend: schema byte-equality predicate (R001) and single-record grammar/tier checks (R003/R006). Absent: document parsing, uniqueness across rows (R004), fingerprint recomputation (R009), and stored-fingerprint comparison.",
+        "limitations": "No load entrypoint exists in library.bend, cli/ or adapters/consumer/ for capability manifests (search-verified); the four-step Section 8 sequence has no orchestrating code."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Manifest loading is a host/loader function; Bend predicates are the reusable validation core only."
+    ],
+    "host_responsibilities": [
+      "Loaders must perform all four Section 8 steps in order and must fail closed on any step before capabilities become eligible for exposure."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a manifest body widened after its stored fingerprint was minted (stored value left stale) - Section 8 step 4 must catch it, but inspected Bend has no recomputation or comparison to catch anything; a host loader omitting step 4 would accept the widened body silently.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Load-time integrity is a pipeline property; only its cheapest predicate (schema equality) and per-record grammar exist in Bend, while uniqueness, recomputation and stored-value comparison are absent and no loader orchestrates them. Satisfaction cannot be established; no audited code falsely claims a load succeeded.",
+    "confidence": "MEDIUM",
+    "risk": "Tamper-evidence at load is the BRC's stated defence against swapped manifest files (with the pin, R013); without it a swapped file is indistinguishable from a legitimate one at every audited surface.",
+    "recommended_verification": "Implement load_manifest as a host-contract pipeline with negative lanes: wrong schema, duplicate id, unknown tier, stale stored fingerprint.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R013",
+    "requirement": "The build pin MUST be embedded in the build artifact and MUST NOT be read from a runtime-mutable source in production (runtime override only for review/testing and reported at startup); at enforcer construction a non-null pin MUST byte-equal the recomputed fingerprint or construction MUST be refused; a null pin disables the check and MUST be testing-only, never shipped in production.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "9. Build-pin enforcement",
+      "lines": [
+        170,
+        177
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def unsigned_verify_availability()",
+        "lines": [
+          479,
+          494
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No enforcer type, pinned_fingerprint parameter, pin comparison or construction refusal exists in features.bend; the signature/pin-adjacent ports unsigned_verify_availability, registry_lookup_availability and manifest_fingerprint_availability all return FeatureUnavailable{} (lines 487-494), and the header declares signature verification unavailable (lines 28-32).",
+        "limitations": "Repo-wide search finds no pinned_fingerprint, CapabilityEnforcer or pin-comparison code in pkgs/, library.bend, cli/ or adapters/; the wallet repo (992d7e1) likewise contains no capability-manifest enforcer (search-verified). Pin embedding is a build/host duty that no audited build performs."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Embedding a constant in a build artifact and reporting runtime overrides are host/build responsibilities; the pure compare-and-refuse half is Bend-feasible but absent.",
+      "Per the spec itself (lines 176/195), the pin defends only against a caller who controls neither host nor build; it is not host-compromise protection, and no audited text claims otherwise."
+    ],
+    "host_responsibilities": [
+      "Release tooling must embed the pin in the artifact, forbid production null pins and runtime-suppliable pins, and surface any testing override at startup.",
+      "Wallet/tool-server hosts must construct the enforcer with the build pin before serving any method (see R014/R016)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case (spec Vector 5): pin set to the Vector 1 fingerprint but handed the widened Vector 2 manifest - Section 9 MUST refuse construction, yet inspected Bend has no constructor to refuse with, and no production build embeds any pin; the widening would proceed wherever a host forgot to enforce, hence hypothetical rather than a reproduced bypass.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Build-pin enforcement - the mechanism that stops a swapped manifest widening exposure - is entirely absent from audited Bend and wallet surfaces (no enforcer, no embedded pin, Unavailable ports). Graded INDETERMINATE/UNIMPLEMENTED rather than VIOLATED because the ports honestly report unavailability and no shipped surface claims a pin check occurred.",
+    "confidence": "HIGH",
+    "risk": "This is the load-bearing runtime guarantee of the BRC: its absence means manifest files are advisory in every audited deployment, and a swapped file widening SPEND/ADMIN exposure would not be refused by any code in either repo.",
+    "recommended_verification": "Implement enforcer construction (recompute, byte-compare, refuse, null-pin testing-only typing) with Vector 5 as a compiled lane; add a release-check that production artifacts embed a non-null pin.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R014",
+    "requirement": "A pin (and manifest enforcement generally) covers only surfaces whose process constructs an enforcer and routes calls through it; a declared surface reachable without an enforcer is non-conformant, and an implementation MUST state which declared surfaces construct an enforcer (or MUST NOT claim conformance if it cannot).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "9. Build-pin enforcement (pin scope)",
+      "lines": [
+        179,
+        193
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def effective_enabled",
+        "lines": [
+          274,
+          279
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No surface in the audited repos constructs an enforcer (none exists, R013): library.bend v2 dispatch (Interface100/Actions/Queries100 imports, lines 60-65) routes BRC-100 methods without any capability gate, cli/ has no manifest surface, and the wallet repos contain no manifest/enforcer wiring (search-verified at 992d7e1).",
+        "limitations": "Per-surface conformance statements are deployment documentation; no deployment manifest or statement exists in either repo to audit against Sections 9/11."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Which surfaces a deployment exposes is a host/build fact; Bend can only supply the gate (absent) and predicates."
+    ],
+    "host_responsibilities": [
+      "Each declared product.surface must either construct an enforcer and route every method through it, or not expose those methods in the build at all.",
+      "Deployments must publish the list of enforcer-constructing surfaces and must not claim BRC-179 conformance for declared-but-unguarded surfaces."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a manifest declaring wallet.agent-mcp capabilities while only a marketplace surface constructs an enforcer - Section 9 deems the deployment non-conformant, but inspected code contains neither surface wiring nor a conformance statement, so the failure mode is unobservable in Bend and purely deployment-side.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Pin scope is a deployment/wiring obligation whose precondition (an enforcer, R013/R016) does not exist in any audited surface, and no enforcer-surface statement is published. INDETERMINATE as a host contract: Bend neither satisfies it nor makes a false conformance claim for any declared surface.",
+    "confidence": "MEDIUM",
+    "risk": "Readers counting declared capabilities as enforced capabilities overstate containment exactly as Section 9 warns; with no statement and no gate, every declared surface in a future manifest would be unguarded by default.",
+    "recommended_verification": "Publish a per-surface enforcer statement template in host contracts; mechanically check (CI/release) that every exposed method's surface constructs an enforcer before release.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R015",
+    "requirement": "The enforcer MUST render exactly one decision per id: ALLOW iff declared and effective-enabled, DENY_UNKNOWN iff undeclared, DENY_TIER_DEFAULT iff declared, disabled and allow is null, DENY_OPERATOR iff declared, disabled and allow is false; there MUST be no unknown-equals-allow path and an undeclared id is never allowed.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "10. Decision semantics (fail-closed)",
+      "lines": [
+        197,
+        219
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def effective_enabled",
+        "lines": [
+          274,
+          279
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "effective_enabled is the only exposure predicate: a bare Bool over (tier, allow). It cannot express the four-valued decision - undeclared vs tier-default-off vs operator-off are indistinguishable without a manifest lookup, and no manifest type, decision enum or decide(id) function exists (whole-module inspection; DENY_* strings have zero hits in pkgs/).",
+        "limitations": "The Bool predicate correctly answers enabled? for a known typed record (R008), but fail-closed DENY_UNKNOWN - the security-critical branch - is a manifest-membership property no audited code computes."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Decision rendering needs a manifest container (absent, R004); it is pure Bend-feasible once one exists."
+    ],
+    "host_responsibilities": [
+      "Hosts must not add default-allow or wildcard fallbacks around the decision function (Security Considerations, line 366)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: decide(example.agent-mcp.sweepBsv) on an undeclared id must return DENY_UNKNOWN (Vector 1) - inspected Bend offers only effective_enabled(tier,allow) for a known record, so an undeclared method has no defined Bend outcome at all; no production dispatch consults it, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Four-valued fail-closed decision semantics are unimplemented: no decision type, no manifest lookup, no DENY_UNKNOWN path. The single Bool predicate is correct as far as it goes (R008) but cannot distinguish the three denial reasons the spec requires. INDETERMINATE/UNIMPLEMENTED; no audited code allows an unknown id through a gate, because no gate exists to audit.",
+    "confidence": "HIGH",
+    "risk": "A newly registered SDK/tool method is live-by-default in every audited surface (nothing consults a manifest), which is precisely the supply-side failure this BRC exists to prevent.",
+    "recommended_verification": "Implement manifest lookup + four-valued Decision with Vector 1-3 decision lanes (ALLOW, DENY_TIER_DEFAULT, DENY_OPERATOR, DENY_UNKNOWN) as compiled conformance cases.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R016",
+    "requirement": "Every exposed SDK and tool-server method MUST call the enforcer fail-loud gate with its own capability id before performing any work (before side effects, BRC-100 permissioning and BRC-103 authentication); the gate MUST permit iff the decision is ALLOW, otherwise raise a loud error carrying the id and reason, and MUST NOT fall through to execution.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "11. Enforcement boundary",
+      "lines": [
+        221,
+        231
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def decide_capability(+cap: CapabilityRecord)",
+        "lines": [
+          281,
+          284
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No gate/enforce function exists; decide_capability is a record-grammar validator whose name must not be confused with the Section 10 decision. Library v2 method dispatch (library.bend imports Actions/Interface100/Queries100/Messages etc., lines 60-75) performs no capability gating, and neither cli/ nor the wallet repo (search-verified) calls any manifest gate before BRC-100/103 handling.",
+        "limitations": "Wiring every method through a gate is inherently host-spanning work; Bend could supply the gate function (absent, R015) but cannot by itself prove call-site ordering in hosts. The per-method own-id rule (Security Considerations line 369: a shared/hardcoded id would let one enabled capability gate an unrelated method) is likewise unenforced and unauditable without call sites."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Method tables live in hosts (wallet SDK, MCP server); the gate-first ordering obligation binds those hosts, with Bend supplying the decision primitive."
+    ],
+    "host_responsibilities": [
+      "Every exposed method handler must invoke the gate with that method's own id as its first action and must treat denial as terminal (no fall-through, no partial work).",
+      "Hosts must propagate the loud denial (id plus spec reason string) to callers/operators instead of a generic failure."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a newly added tool-server method sweepBsv registered without a manifest entry performs work after only BRC-100 prompting, because no inspected dispatch path calls a manifest gate first - the exact supply-side bypass Sections 10-11 forbid; unconfirmed as an exploit because the audited wallet/Bend surfaces expose no MCP tool-server at all.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The enforcement boundary - the BRC's runtime raison d'etre - has no implementing code in any audited surface: no gate, no call sites, no ordering. Graded INDETERMINATE as a host-spanning contract rather than VIOLATED, since no audited method claims to pass through a manifest gate and fall through on denial.",
+    "confidence": "HIGH",
+    "risk": "Manifest conformance theatre: a perfectly fingerprinted manifest still exposes everything if methods never call the gate; Section 9 explicitly warns declared-but-unguarded surfaces are non-conformant.",
+    "recommended_verification": "Ship gate(id) in Bend once R015 lands; qualify hosts with a dispatch-order test (denied method with an invalid argument must fail with the gate reason, proving the gate ran before argument handling).",
+    "related_brcs": [
+      100,
+      103,
+      104,
+      98,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R017",
+    "requirement": "Applying an operator overlay (id to true/false/null) MUST yield a new manifest with referenced allow values replaced and unreferenced rows unchanged, MUST fail loud if it references any undeclared id, and selector expansion (product, product.surface or tier) MUST resolve to explicit per-id entries before application; overlay changes MUST move the fingerprint.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "12. Operator allow-overlay",
+      "lines": [
+        233,
+        235
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def effective_enabled",
+        "lines": [
+          274,
+          279
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "effective_enabled implements only the resolution half of an overlay toggle for a single typed record (R008). No overlay type, apply function, undeclared-id rejection, selector expansion or new-manifest construction exists in the module or, by search, elsewhere in pkgs/, cli/ or the wallet repo.",
+        "limitations": "Operator review UX and overlay storage are host duties; the pure apply-and-fail-loud half is Bend-feasible but absent, as is the fingerprint movement check (R009/R011)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Overlay application presupposes a manifest container (absent, R004); tier_name list (tier_all, lines 171-172) is the only selector-adjacent data present."
+    ],
+    "host_responsibilities": [
+      "Operator tooling must refuse overlays naming undeclared ids, expand selectors to explicit per-id entries, and re-pin/re-seal whenever an overlay moves effective states."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: an overlay setting allow=true for a not-yet-declared SPEND id (pre-authorization) - Section 12 MUST fail loud, but inspected Bend has no apply function to fail with, and a silent-ignore host tool would leave the operator believing a capability was toggled when the manifest never changed.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Only the per-record resolution rule exists; overlay application semantics (new manifest, fail-loud on undeclared ids, selector resolution, fingerprint movement) are unimplemented everywhere audited. INDETERMINATE rather than VIOLATED: no audited tool silently applies a bad overlay, because no audited tool applies overlays at all.",
+    "confidence": "HIGH",
+    "risk": "Without fail-loud overlay application, operator intent and actual exposure can diverge silently - the operator-gating story of the BRC collapses to documentation.",
+    "recommended_verification": "Implement apply_overlay over a manifest container with lanes: toggle moves fingerprint (Vector 2), undeclared id refused, tier selector expands to per-id entries.",
+    "related_brcs": [
+      98,
+      100,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R018",
+    "requirement": "Errors MUST distinguish at least structural/manifest errors (unknown tier, id-grammar violation, duplicate id, missing required field, schema mismatch, overlay on undeclared id), pin/tamper errors (stored or loaded fingerprint disagreeing with the recomputed/pinned value), and decision errors (fail-loud gate denial).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "13. Error taxonomy",
+      "lines": [
+        237,
+        243
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "type CapabilityDecision is Data",
+        "lines": [
+          199,
+          208
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "CapabilityDecision{CapabilityValid, CapabilityMalformed{reason:String}} with reasons id-not-printable-ascii, empty-component, id-has-interior-dot (lines 213-284) plus schema-ok/schema-malformed strings (lines 229-259) covers part of the structural class at record level.",
+        "limitations": "Missing-required-field, duplicate-id and overlay-on-undeclared structural errors have no representation (no parser/container/overlay, R004/R007/R017); pin/tamper and decision error classes are wholly absent (R013/R015). Reasons are unstructured strings, not a distinguished sum type, so callers cannot pattern-match classes without string comparison."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "String reasons are acceptable at the record-validator boundary; the taxonomy obligation binds the full manifest/enforcer error surface."
+    ],
+    "host_responsibilities": [
+      "Hosts must surface pin/tamper errors distinctly from structural errors (a possible swap is an operator-alerting event, not a routine parse failure)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a swapped manifest whose fingerprint mismatches the pin must raise a pin/tamper error distinct from a malformed row - inspected Bend has no such error type or code path, so the distinction currently cannot be made by any audited caller.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The structural subclass is partially represented with distinct reason strings for grammar failures and schema mismatch. Partial because two of the three mandated classes (pin/tamper, decision) are absent with their machinery, and structured class distinction is absent even within the structural subclass.",
+    "confidence": "HIGH",
+    "risk": "Conflating tamper signals with parse errors trains operators to ignore swaps; the taxonomy exists precisely to prevent that habituation.",
+    "recommended_verification": "Define a three-class error sum type (Structural/PinTamper/Decision) when loader and enforcer land, with lanes proving a pin mismatch is not reported as structural.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R019",
+    "requirement": "The manifest gate runs before BRC-100 permissioning and BRC-103/104 authentication and bounds the menu consent can be asked about without replacing either; a BRC-98 module dispatch point is unreachable when its underlying method is denied (modules SHOULD get their own capability id), BRC-111 labels claim no reserved namespace here, and the fingerprint is the value a code-provenance ordinal seals over build_identity joined with manifest_fingerprint.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "14. Relationship to BRC-100 / BRC-103 / BRC-104, the reserved namespaces, and provenance sealing",
+      "lines": [
+        245,
+        252
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "import ./pkgs/wallet/interface100.bend as Interface100",
+        "lines": [
+          60,
+          65
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Library v2 exposes BRC-100 method surfaces (Actions/Interface100/Permissions/Queries100, lines 60-65) with no manifest gate import or call anywhere in the 78-import graph; features.bend is not imported, so gate-before-permission ordering (R016) has no Bend caller to compose with BRC-100/103.",
+        "limitations": "Composition ordering is a host dispatch property; the wallet repo implements BRC-100 handling and origin approval without any capability-manifest check (search-verified at 992d7e1), so no audited deployment composes the layers as Section 14 requires. The BRC-145 provenance seal is external to this repo and unaudited here."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "BRC-45/BRC-145 sealing, BRC-98 module dispatch and BRC-111 label handling are external/host systems; this requirement assesses only the ordering and non-substitution claims audited surfaces make."
+    ],
+    "host_responsibilities": [
+      "Wallet hosts must consult the manifest gate before session permission prompts and caller authentication, for every method including BRC-98-dispatched specializations.",
+      "Builds must mint provenance seals over build_identity||manifest_fingerprint if they claim the Section 14 tamper-evidence property."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a BRC-98 module specializing an already-denied method (e.g. a BRC-229-style ecpm dispatch on a withheld method) - Section 14 requires the manifest denial to win, but inspected library/wallet dispatch consults no manifest, so the module's reachability in audited deployments is governed solely by BRC-100 permissioning.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Composition claims presuppose the gate (R016) and fingerprint (R009) that do not exist in audited code, and the provenance seal belongs to external BRC-145 infrastructure. No audited surface violates the ordering by gating late (none gates at all), and none satisfies it; INDETERMINATE as a host contract.",
+    "confidence": "MEDIUM",
+    "risk": "Treating BRC-100 consent or BRC-103 authentication as substitutes for supply-side exposure control repeats the gap the Motivation (lines 11-18) identifies; BRC-98 modules widening a denied method's meaning are the sharpest instance.",
+    "recommended_verification": "In host contracts, mandate gate-first composition tests including a BRC-98-dispatched method on a denied capability; track BRC-145 seal composition under that BRC's audit, not here.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      111,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R020",
+    "requirement": "A manifest MUST list exposed capabilities only: air-gap co-signer internals, raw key material, egress choke points, deniability containers, subscription/issuer keys and admin/issuer operations MUST NOT be listed merely to document them, because listing makes a method eligible for enablement; non-exposed internals stay absent until added and reviewed.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "15. What is deliberately absent from a manifest",
+      "lines": [
+        254,
+        256
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "type CapabilityRecord is Data",
+        "lines": [
+          182,
+          183
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No capability inventory or manifest document exists in either audited repo (search: no manifest JSON with capabilities rows, no pinned fingerprint), so no audited artifact lists any internal - compliance is vacuous in current code. CapabilityRecord itself carries no marker distinguishing listable methods from internals.",
+        "limitations": "Vacuous satisfaction only: the moment a host authors an inventory, nothing in Bend prevents listing air-gap/issuer/egress internals (even disabled), which Section 15 forbids because presence creates toggle-eligibility."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Inventory authorship is an operator/host act; Bend predicates cannot judge whether a real method is an internal."
+    ],
+    "host_responsibilities": [
+      "Manifest authors must omit permanently-non-exposed internals entirely (not list them disabled) and must add-and-review any future exposure explicitly."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: an inventory listing a signer.cosign capability with allow=false for documentation - Section 15 forbids it because the row makes cosigning overlay-eligible; no inspected code or lint would reject such a row, though no current inventory exists to commit the error.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The MUST NOT is satisfied vacuously today: audited repos contain no manifest listing anything, internal or otherwise. Partial (not SATISFIED) because satisfaction rests on the absence of inventories rather than any enforced authoring rule, and the first real inventory would be unpoliced by Bend.",
+    "confidence": "MEDIUM",
+    "risk": "Documentation-driven listing of sensitive surfaces is the exact footgun Section 15 names; disabled-but-listed internals become one overlay toggle from exposure.",
+    "recommended_verification": "Add inventory linting (host-side) rejecting rows for known internal surfaces, wired into the loader once inventories exist.",
+    "related_brcs": [
+      98,
+      100,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R021",
+    "requirement": "Test Vectors 1-5 define expected fingerprints and decisions: tier defaults and an operator SPEND toggle and an operator READ disable produce fingerprints f99054..., 5f1cbe... and 058a0c... respectively, documentation edits leave the Vector 1 fingerprint unchanged, and an enforcer pinned to Vector 1 MUST refuse the Vector 2 manifest at construction.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "Test Vectors 1-5",
+      "lines": [
+        258,
+        345
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/wallet/0179.md",
+        "symbol": "5f1cbe881b0df89e4c7f37f5e6d0b9cfe0156e1a8f7e7776e318e615e35a3d4e",
+        "lines": [
+          287,
+          308
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Recomputed SHA-256 over the exact Vector 1/2/3 preimage strings from the pinned text with python hashlib: f99054c5..., 5f1cbe88... and 058a0c22... all match; Vector 4 identity follows from Vector 1 projection equality as stated.",
+        "limitations": "Qualifies the spec arithmetic only. No Bend code reproduces any vector: repo-wide search for the three fingerprint strings outside ReferenceRepos returns zero hits in pkgs/, library.bend, cli/, adapters/ and conformance/, and no compiled lane covers Vectors 1-5 (contract_fixtures.jsonl covers record/schema lanes only)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def manifest_fingerprint_availability()",
+        "lines": [
+          493,
+          494
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Vector 5 pin refusal has no subject in Bend: no enforcer exists to refuse construction with (R013), and Vectors 1-3 decisions (ALLOW/DENY_TIER_DEFAULT/DENY_OPERATOR/DENY_UNKNOWN, lines 285/308/331) have no decision function (R015).",
+        "limitations": "Existing features fixtures pin adjacent record grammar (R003), not the fingerprint/decision vectors."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host-side hashlib recomputation is accepted as executed evidence for the spec vectors themselves, explicitly not as Bend executable evidence."
+    ],
+    "host_responsibilities": [
+      "Any implementation claiming BRC-179 conformance must reproduce Vectors 1-5 exactly, including the Vector 5 construction refusal."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: handed the Vector 2 manifest under a Vector 1 pin, a conformant enforcer refuses to construct - inspected Bend cannot reproduce this because the enforcer and fingerprint are both absent; the python recomputation confirms the inputs differ, not that Bend would refuse.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The pinned vectors are arithmetically correct (independently recomputed this audit) but unimplemented as Bend conformance: zero fingerprint hits, no decision lanes, no pin-refusal test subject. INDETERMINATE for Bend conformance to the vectors, with the spec-side correctness noted as executed evidence.",
+    "confidence": "HIGH",
+    "risk": "Without compiled vector lanes, a future fingerprint implementation could diverge on canonicalization while passing all existing (record-shape) fixtures.",
+    "recommended_verification": "Add Vectors 1-5 as compiled conformance fixtures with positive and altered-expectation controls before any fingerprint/pin claim is upgraded.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  },
+  {
+    "brc": 179,
+    "requirement_id": "BRC-0179-R022",
+    "requirement": "Allocation-focus gap: despite the Signed title and Motivation, the pinned text defines no cryptographic signature field, signer identity, signature algorithm, expiry, or manifest revocation list; integrity rests solely on fingerprint-versus-build-pin (Section 9) plus the optional external BRC-145 provenance seal, so unsigned, expired or revoked manifests have no spec-defined acceptance rule beyond pin mismatch.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0179.md",
+      "sha256": "4e2fd46b3925e932a4fd6766ee2534f8847c312f4430eb7d26d220bd127eb07a",
+      "section": "9. Build-pin enforcement; 14. provenance sealing (absence of signature/expiry/revocation mechanisms)",
+      "lines": [
+        170,
+        177
+      ]
+    },
+    "nature": [
+      "AMBIGUOUS_SPECIFICATION",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/features.bend",
+        "symbol": "def unsigned_verify_availability()",
+        "lines": [
+          487,
+          488
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "unsigned_verify_availability() (and the fingerprint port beside it) returns FeatureUnavailable{}; the header states No signature verification of manifests/registry records - typed UNAVAILABLE ports (lines 28-32). Full-text search of the pinned BRC-179 finds no signature field, expiry time, revocation list or signer key: signed appears only in the title/Motivation narrative (lines 1, 7, 16) and the sealing design (lines 18, 250).",
+        "limitations": "Absence-of-mechanism is assessed against the pinned text and Bend/wallet search; an external BRC-145 seal (if a deployment mints one) is outside these repos and unaudited here. Operator allow=false (R017) is the only spec-defined withdrawal of exposure, and it works by changing the fingerprint/pin, not by revoking a signed artifact."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "The allocation focus (signature verification; unsigned/expired manifests must not widen exposure; revocation) is mapped to the closest spec mechanisms - build pin and operator deny - rather than inventing signature obligations the pinned text does not contain."
+    ],
+    "host_responsibilities": [
+      "Hosts must not present fingerprint/pin matching as signature verification, and must treat any future signature/expiry/revocation requirement as unspecified until the BRC defines fields, algorithms and failure modes.",
+      "If deployments add signing externally, unsigned or pin-mismatched manifests must fail closed (no widened exposure) by local policy, recorded as local policy not BRC-179 text."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: an attacker-supplied manifest with a widened SPEND row - under the pinned text it is stopped only if its fingerprint differs from an honestly embedded build pin (R013, itself unimplemented); there is no signature to forge and no expiry to lapse, so signature-verification and expiry arguments neither help nor are violated - the server-side question is entirely pin integrity, currently absent.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No signature, expiry or revocation obligation exists in the pinned text to assess Bend against; the title terminology overstates the defined mechanism (fingerprint pin plus external provenance seal). Recorded as an ambiguous-specification gap per the allocation focus: the widest defensible reading is that pin mismatch (and operator deny) are the only fail-closed levers, and both are unimplemented (R013/R015/R017).",
+    "confidence": "HIGH",
+    "risk": "Deployments may believe manifests are cryptographically signed (title) when tamper-evidence depends entirely on build-pin secrecy/integrity and optional BRC-145 anchoring; a runtime-suppliable pin collapses the whole property (spec lines 172/367).",
+    "recommended_verification": "Upstream: either define signature/expiry/revocation fields with algorithms and failure modes, or retitle/annotate the proposal so signed is not read as a defined mechanism. Locally: keep grading signature claims INDETERMINATE until such text is pinned.",
+    "related_brcs": [
+      98,
+      100,
+      103,
+      104,
+      145,
+      229
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.164"
+    ]
+  }
+]

@@ -1,0 +1,2901 @@
+[
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R001",
+    "requirement": "Scope: synchronization between wallet storage providers for a single wallet user; BRC-100 APIs, backup formats and at-rest/in-transit encryption are out of scope; the protocol is transport-agnostic provided the transport faithfully conveys the structures.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Scope",
+      "lines": [
+        31,
+        41
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "No storage, no transport, no network",
+        "lines": [
+          64,
+          71
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header: no storage/transport/network; this module is the validator/consumer-side boundary (see also ledger in planning/requirements/outpoint-metadata.md).",
+        "limitations": "Scope exclusions are honoured by disclaimer; no transport or storage exists to assess faithfulness."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "type SyncCursor is Data:",
+        "lines": [
+          159,
+          163
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "SyncCursor{since, counts} carries no wallet-user identity, so the single-user scope is not represented in the state type.",
+        "limitations": "Scope is host-enforced if at all."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A cursor shared across two wallet users would be indistinguishable in Bend's SyncCursor; the single-user scope rests entirely on host keying that does not exist in-repo.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Exclusions and transport-agnosticism are consistent with Bend's pure cursor boundary. The single-user scoping itself has no representation (no identity field), so scope conformance is host-asserted, not checked.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - cross-user cursor reuse would corrupt sync silently.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R002",
+    "requirement": "Terminology: Producer supplies records, Consumer receives/merges, a sync cycle shares one since until completion, sync state is per remote+identity, entity offset counts records received this cycle, ID map maps producer-local to consumer-local numeric IDs.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Terminology",
+      "lines": [
+        43,
+        50
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def sync_entity_names()",
+        "lines": [
+          1406,
+          1407
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Entity-offset vocabulary is present via sync_entity_names/SyncOffset; IdMapEntry typifies the ID map (167-168).",
+        "limitations": "Producer/Consumer role types and cycle object do not exist; terminology is only partially typed."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "Two producers with the same storage identity key would share one consumer cursor in any host built naively on SyncCursor; terminology-level ambiguity, no host exists to exhibit it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Core vocabulary (offset, idMap, since/cycle via cursor+completion) is typed; producer/consumer/cycle as actors are unmodelled. Recorded as definition-level partial.",
+    "confidence": "MEDIUM",
+    "risk": "LOW.",
+    "recommended_verification": [
+      "Name host-side producer/consumer/cycle types explicitly when an adapter is built; keep Bend terms aligned."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R003",
+    "requirement": "Entity names in exact order: provenTx, outputBasket, outputTag, txLabel, transaction, output, txLabelMap, outputTagMap, certificate, certificateField, commission, provenTxReq; a producer may return a single user record.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Record Model",
+      "lines": [
+        54,
+        69
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def sync_entity_names()",
+        "lines": [
+          1406,
+          1407
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "sync_entity_names returns exactly the twelve spec names in spec order as string literals.",
+        "limitations": "Function is called only by validate_offsets in LAWS/runner paths; no producer emits the order. The optional user record has no type (see R004 scope)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "The twelve-name list matches the spec verbatim; no distinguishing counterexample exists for the list itself. Recorded not_applicable.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The exact twelve-entity order list is statically correct in Bend. PARTIALLY overall because no producer/consumer path consumes it in production (library.bend imports the module but never calls validate_offsets/sync_entity_names), and the optional user record is untyped.",
+    "confidence": "HIGH",
+    "risk": "LOW for the list; MEDIUM for downstream ordering semantics (R018).",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R004",
+    "requirement": "A producer may return a single user record describing the synchronized user.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Record Model",
+      "lines": [
+        69,
+        70
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "sync cursor/delta fields",
+        "lines": [
+          49,
+          56
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module scope lists cursor/delta fields and idMap/completion rules - no user record type, chunk type or user.updated_at logic appears in the BRC-40 section (1399-1610).",
+        "limitations": "Producer user-inclusion rule is scored at R017; here only the MAY return itself is absent."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A consumer expecting the user record to learn user.updated_at for since-advance cannot obtain it from any Bend type; advance instead takes a caller-supplied cycle max (R032).",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Optional record with no representation and no reachable consumer: nothing to satisfy or violate. INDETERMINATE records the absence honestly for a MAY.",
+    "confidence": "MEDIUM",
+    "risk": "LOW-MEDIUM - user-record-driven advance is unavailable to Bend-based consumers.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R005",
+    "requirement": "Each synchronized entity record MUST belong to the wallet user identified by the request identityKey.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Record Model",
+      "lines": [
+        71,
+        75
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "type SyncCursor is Data:",
+        "lines": [
+          162,
+          163
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "SyncCursor{since, counts} has no identityKey or user field; no sync record type in the module carries a user identity (OutputDelta 170-173 likewise).",
+        "limitations": "Identity scoping of records is entirely host-side and unimplemented in both repos (no SyncChunk types found)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A producer returning another user's records in a chunk: no Bend validator can detect it because no record carries identityKey to check. Cross-user leakage is the adversarial case for this MUST; unexecuted because no producer/consumer exists.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PARTIALLY by absence: the module honestly scopes identity to hosts, but the MUST itself has no implementation on any surface. A future adapter must filter by identityKey before merge.",
+    "confidence": "HIGH",
+    "risk": "HIGH - cross-user wallet-data leakage/copying is the worst sync failure.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R006",
+    "requirement": "Each synchronized entity record MUST include created_at and updated_at.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Record Model",
+      "lines": [
+        73,
+        75
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "type OutputDelta is Data:",
+        "lines": [
+          170,
+          173
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "OutputDelta{output_id, transaction_id, vout, satoshis, txid} - the only sync-shaped entity delta in Bend carries no timestamps at all.",
+        "limitations": "Header/ledger GAP G10 records per-record timestamps as not carried; freshness arbitration is thereby impossible in Bend (merge_output_delta comment 1525-1531)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "Two versions of an output record with different updated_at merge in arbitrary order through any host built on OutputDelta, since the delta cannot express freshness; wrong-version-wins is plausible and undetectable in Bend.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PARTIALLY by absence: since/counts/idMap machinery exists, but the per-record timestamps that drive inclusive filtering, maxUpdated_at and freshness are absent from every sync type. This is a principal gap, not a predicate error.",
+    "confidence": "HIGH",
+    "risk": "HIGH - stale records can overwrite fresh ones in a naive consumer.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R007",
+    "requirement": "Synchronized entity records MUST NOT contain null values; omitted fields MUST be omitted rather than sent as null.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Record Model",
+      "lines": [
+        71,
+        75
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "No `null` JSON handling",
+        "lines": [
+          75,
+          76
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Header: no null JSON handling and no JCS canonicalization - JSON framing is the host's; typed Bend records have no null value by construction.",
+        "limitations": "By-construction safety applies only after host JSON decoding, which does not exist in-repo; a host mapping JSON null to a typed default would defeat it undetectably."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A chunk JSON record with \"customInstructions\": null decoded leniently by a host into an absent/empty field passes every Bend check (no JSON is ever inspected), violating omit-don't-null at the wire layer.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Typed-record no-null-by-construction is a real if narrow guarantee. The wire-level MUST NOT is unimplemented because there is no JSON layer in any surface to reject nulls.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - null-vs-omitted ambiguity is a classic sync divergence source.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R008",
+    "requirement": "When serialized through JSON, timestamps SHOULD use RFC 3339 / ISO 8601 date-time strings.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Record Model",
+      "lines": [
+        71,
+        77
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def valid_timestamp",
+        "lines": [
+          336,
+          337
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "valid_timestamp delegates to ts_windows: exactly 24 code points YYYY-MM-DDTHH:MM:SS.sssZ with range checks (319-334).",
+        "limitations": "Exact .sssZ form is narrower than RFC 3339 (rejects offsets/no-millis forms the SHOULD allows) yet day range is 1-31 for every month."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "d2_in(byte_at(8n, cs), byte_at(9n, cs), 1, 31)",
+        "lines": [
+          323,
+          325
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Day-of-month check is d2_in(...,1,31) with no per-month day count or leap-year logic.",
+        "limitations": "Calendar-invalid dates such as Feb 31 / Apr 31 / Feb 29 on non-leap years validate as timestamps."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "sync_cursor(Some{\"2026-02-31T00:00:00.000Z\"}, twelve counts) is Done-accepted: ts_windows (outpoint_metadata.bend 323-325) bounds day only to 1-31, so a non-existent calendar date becomes a valid since watermark. Conversely a valid RFC 3339 '2026-04-23T12:34:56Z' (no millis) is rejected. Both directions statically derivable; PARTIALLY overall because the .sssZ subset is consistently enforced and fixture-pinned.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Timestamp form checking exists and is law/fixture-pinned for the .sssZ subset, but it is simultaneously stricter than RFC 3339 (exact millis/Z) and looser than the calendar (Feb 31). The BRC-38 §5.1 exact form is Bend's stated source; BRC-40's SHOULD is broader.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - invalid watermarks accepted; interoperable RFC 3339 timestamps rejected.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R009",
+    "requirement": "The consumer MUST maintain a sync state for each pair of wallet user identity and remote producer storage identity.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Sync State",
+      "lines": [
+        79,
+        84
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "type SyncCursor is Data:",
+        "lines": [
+          162,
+          163
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "SyncCursor{since, counts} is keyed by nothing: no user identity, no storage identity fields.",
+        "limitations": "Per-pair keying is host state management; module header assigns storage to adapters (68-71)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "One SyncCursor reused for two (user, producer) pairs interleaves counts/since and skips or repeats records; Bend cannot detect the reuse because the type carries no pair identity.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The cursor payload (since+counts) that a per-pair state would hold is modelled; the per-pair keying that makes it a sync state is absent (ledger GAP G3). Partial, host-contract shaped.",
+    "confidence": "HIGH",
+    "risk": "HIGH - shared cursors across users/producers corrupt both syncs.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R010",
+    "requirement": "Sync state MUST include producer storageIdentityKey, storageName, current since watermark if any, per-entity count offsets for the cycle, per-entity maxUpdated_at observed this cycle, and per-entity idMap.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Sync State",
+      "lines": [
+        86,
+        93
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def sync_cursor(+since",
+        "lines": [
+          1502,
+          1503
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "sync_cursor validates exactly-12 counts and since form, producing SyncCursor{since, counts} - two of six required contents.",
+        "limitations": "storageIdentityKey/storageName/maxUpdated_at are fields of no Bend type; idMap exists only as a single-entry helper (R028)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "type SyncCursor is Data:",
+        "lines": [
+          162,
+          163
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Type declaration confirms the full state surface: {since: Maybe<String>, counts: List<U32>}.",
+        "limitations": "Underscores GAP G3: three required contents have no representation."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A host persisting only SyncCursor loses maxUpdated_at, so on cycle completion it must recompute or guess the new since (advance takes caller-supplied max, R032) - wrong watermark risks skipped records. Plausible composition failure, unexecuted.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Two required contents (since, counts) are carried and validated; three (storage identities, maxUpdated_at) are absent and idMap is a helper, not state. This is the documented GAP G3 shape.",
+    "confidence": "HIGH",
+    "risk": "HIGH - incomplete state cannot safely resume or advance.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R011",
+    "requirement": "The consumer MUST treat sync state as durable; if synchronization is interrupted, the next attempt MUST resume from the stored since and offsets.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Sync State",
+      "lines": [
+        86,
+        95
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def network_sync_port_availability",
+        "lines": [
+          1559,
+          1560
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "network_sync_port_availability() returns Unavailable{} - the sync port is typed unavailable, and the header states no storage (68-71).",
+        "limitations": "Durability/resume is a host property with no host implementation in either repo; JS wallet backup/restore is a different format (see R038)."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Persistence is a host storage duty; Bend transition functions are pure.",
+      "No BRC-40 host exists in bendbsv-wallet (backup format differs)."
+    ],
+    "host_responsibilities": [
+      "Persist sync state durably before advancing; resume interrupted cycles from stored since+offsets."
+    ],
+    "counterexample": {
+      "description": "No distinguishing counterexample can be established: there is no durable sync state anywhere to interrupt or resume. Recorded unknown rather than hypothetical-specific.",
+      "status": "unknown"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Durability is a host-environment fact the Bend cursor cannot establish; and no host in either repo implements BRC-40 sync state at all. INDETERMINATE (host contract unimplemented) rather than satisfied/violated.",
+    "confidence": "HIGH",
+    "risk": "HIGH - non-durable since/counts cause re-sync storms or skipped records after interruption.",
+    "recommended_verification": [
+      "Host contract must persist {since, counts, maxUpdated_at, idMap} atomically per chunk; crash-resume fixture required before any claim."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R012",
+    "requirement": "Request structure: fromStorageIdentityKey, toStorageIdentityKey, identityKey, since, maxRoughSize, maxItems and offsets[{name,offset} x12] as exemplified.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Request Structure",
+      "lines": [
+        97,
+        107
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "type SyncOffset is Data:",
+        "lines": [
+          155,
+          157
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "SyncOffset{name, offset: U32} types the offsets entries; SyncCursor types since+counts.",
+        "limitations": "No request type exists carrying storage keys, identityKey or bounds; the JSON example has no Bend counterpart."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A request JSON with swapped from/to storage keys is indistinguishable to any Bend validator because neither key has a representation to check.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Two request ingredients (offsets entries, since form) are typed/validated; the request as a structure is absent. Definition-level partial.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - misdirected sync requests cannot be validated in Bend.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R013",
+    "requirement": "fromStorageIdentityKey MUST identify the producer, toStorageIdentityKey MUST identify the consumer, and identityKey MUST identify the wallet user being synchronized.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Request Rules",
+      "lines": [
+        126,
+        130
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "production/consumption are ADAPTER duties",
+        "lines": [
+          68,
+          71
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Header at 68-71 assigns BRC-40 chunk production/consumption to adapters; no request type in the module carries any of the three identity fields (full-module grep: fromStorageIdentityKey absent).",
+        "limitations": "Absence evidence is the header disclaimer plus type inventory; symbol is the adapter-duty phrase."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "Requests naming a different producer/user than intended pass unnoticed through Bend (nothing to compare); cross-user sync is the adversarial case shared with R005/R034.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PARTIALLY by absence: identity fields of the request are completely unmodelled. The MUSTs are straightforwardly host-implementable once a request type exists.",
+    "confidence": "HIGH",
+    "risk": "HIGH - wrong-identity sync is a data-leak/corruption vector.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R014",
+    "requirement": "since MUST be omitted for an initial full sync.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Request Rules",
+      "lines": [
+        128,
+        131
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "`since == None{}`",
+        "lines": [
+          159,
+          163
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "SyncCursor comment: since == None{} means the initial full sync (per Request Rules); since_check maps None to Done{None{}} (1484-1489).",
+        "limitations": "Representation exists; no request builder enforces omission-vs-present at JSON level, and None is also the state after a no-max completed cycle (R033), overloading the sentinel."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A host serialising None since as explicit null or epoch-0 instead of omitting it would deviate from the MUST at the wire layer; Bend cannot observe the serialisation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The omitted-initial-sync state is represented distinctly (None) and validated, which is the formalizable core. Wire omission itself is host JSON behaviour with no implementation to inspect.",
+    "confidence": "HIGH",
+    "risk": "LOW-MEDIUM - sentinel overloading (initial vs no-max-complete) may confuse hosts.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R015",
+    "requirement": "maxItems MUST bound the total records returned across all entity arrays, and maxRoughSize MUST bound the approximate serialized size of the returned chunk.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Request Rules",
+      "lines": [
+        132,
+        133
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "production/consumption are ADAPTER duties",
+        "lines": [
+          68,
+          71
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No maxItems/maxRoughSize symbol exists in the BRC-40 section or module (grep-verified); chunk sizing is producer behaviour assigned to adapters.",
+        "limitations": "Producer-side bounds with no producer."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "An unbounded producer returning the whole wallet in one chunk exhausts consumer memory; no Bend code bounds chunk size because no chunk exists. Resource-exhaustion hazard is plausible, not demonstrated.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PARTIALLY by absence: both bounds are entirely unimplemented, honestly delegated. A consumer-side Bend validator cannot enforce producer sizing without a chunk type.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - unbounded chunks are a denial-of-service surface for consumers.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R016",
+    "requirement": "offsets MUST be supplied in the exact entity order; if an offsets entry is missing, duplicated or out of order, the producer MUST reject the request.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Request Rules",
+      "lines": [
+        134,
+        136
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def validate_offsets",
+        "lines": [
+          1436,
+          1437
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "validate_offsets folds supplied offsets against sync_entity_names positionally (offsets_check.go 1418-1427): missing, duplicated, extra or reordered entries fail BadOffsetOrder.",
+        "limitations": "Validator exists; the rejecting producer does not. Offset VALUES are unchecked (any U32)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_outpoint_metadata_offsets_reversed_fixture",
+        "lines": [
+          6775,
+          6776
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: reversed first-two offsets -> Fail{BadOffsetOrder}.",
+        "limitations": "Single closed vector; TEST_PRESENT via fixture om-offsets-reversed/missing as well, not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A producer that never calls validate_offsets accepts malformed offsets; the Bend rule is correct but unreachable from any producer path (none exists).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The exact-order rejection rule is correctly and completely implemented as a validator (positional equality covers missing/dup/out-of-order). Partial because rejection must happen in a producer that does not exist, and offset values are unconstrained.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - rule is sound but unenforced end-to-end.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R017",
+    "requirement": "Producer MUST initialise the response with from/to storage keys and userIdentityKey, and include the user record iff since is absent or user.updated_at is later than since.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Producer Behavior",
+      "lines": [
+        140,
+        143
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "production/consumption are ADAPTER duties",
+        "lines": [
+          68,
+          71
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No SyncChunk/response type and no user.updated_at comparison exist in the module; producer behaviour is assigned to adapters (header 64-71).",
+        "limitations": "Steps 1-2 have no Bend counterpart whatsoever."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A producer omitting a newer user record (or including a stale one) deviates undetectably; consumer advance based on user.updated_at would then use a wrong watermark. No producer exists to exhibit it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PARTIALLY by absence: producer steps 1-2 are unimplemented on every surface, including both wallets (no getSyncChunk anywhere).",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - stale user record/watermark divergence between providers.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R018",
+    "requirement": "Producer MUST process entity types in spec order and return, per entity, records for the requested user with updated_at >= since (inclusive lower bound).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Producer Behavior + Inclusive since",
+      "lines": [
+        144,
+        145
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def since_check",
+        "lines": [
+          1484,
+          1489
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "since_check validates only the watermark's timestamp form (valid_timestamp); no record filtering by updated_at >= since exists in any Bend function.",
+        "limitations": "Inclusive-bound semantics are producer-side and absent; cursor holds the bound, never applies it."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A producer using updated_at > since (exclusive) silently skips records exactly at the watermark on resume; Bend cannot detect this because filtering is unimplemented. Boundary-record loss is the canonical inclusive-since bug.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PARTIALLY by absence: the watermark is form-validated and carried, but the normative filter (user-scoped, inclusive) has no implementation. R026 scores the consumer-repeat half.",
+    "confidence": "HIGH",
+    "risk": "HIGH - exclusive-bound producers lose boundary records permanently.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R019",
+    "requirement": "Producer MUST skip the first offset matching records for each entity type.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Producer Behavior",
+      "lines": [
+        144,
+        146
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "type SyncCursor is Data:",
+        "lines": [
+          162,
+          163
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Counts/offsets are carried in SyncCursor, but no skipping function applies them to any record list.",
+        "limitations": "Offset application is producer behaviour; absent with the producer."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A producer ignoring offsets repeats the first page forever and the consumer never advances; counts in Bend would still validate, so the failure is invisible to the cursor machinery.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PARTIALLY by absence: offset values are carried and count-validated, never applied. Resume-by-offset - the protocol's core mechanism - is unimplemented.",
+    "confidence": "HIGH",
+    "risk": "HIGH - non-resumable sync or infinite repeat loops.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R020",
+    "requirement": "Producer MUST stop adding records at entity exhaustion, maxItems exhaustion or maxRoughSize excess, and MUST include the record that causes maxRoughSize to be exceeded before stopping.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Producer Behavior",
+      "lines": [
+        147,
+        152
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "production/consumption are ADAPTER duties",
+        "lines": [
+          68,
+          71
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No chunk builder, size accounting or stop-condition logic exists in the module; R015 bounds are likewise absent.",
+        "limitations": "Include-the-exceeding-record is a subtle producer MUST with zero implementation."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A producer stopping before the exceeding record (strict-below-size) diverges from peers that include it, shifting every subsequent offset by one record and causing skips/duplicates. Classic chunk-boundary divergence, unexhibited (no producer).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PARTIALLY by absence: stop conditions and the include-exceeding-record rule are wholly unimplemented. The rule's subtlety (include, then stop) makes host implementation error-prone without fixtures.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM-HIGH - off-by-one chunk boundaries corrupt resume offsets.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R021",
+    "requirement": "If the producer begins an entity type it MUST include that entity property even if empty; if it stops before a later entity type due to limits, unattempted later properties MUST be omitted.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Producer Behavior",
+      "lines": [
+        154,
+        156
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def sync_cycle_complete(+entity_states",
+        "lines": [
+          1467,
+          1468
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "sync_cycle_complete takes twelve booleans ('present and empty' per entity, comment 1456-1459) - the attempted/empty distinction is preserved as host-supplied booleans.",
+        "limitations": "No SyncChunk type encodes present-empty vs omitted; the distinction exists only as caller interpretation of the boolean list."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A host decoding omitted properties as [] would falsely complete cycles (R025); Bend's boolean interface trusts the decoder completely, so the MUST is unenforceable in Bend as built.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The present-empty vs omitted distinction is representable in the completion interface and correctly consumed there. Encoding/decoding it faithfully is host work with no implementation or fixture at JSON level.",
+    "confidence": "HIGH",
+    "risk": "HIGH - omitted-as-empty decoding causes premature cycle completion and data skips.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R022",
+    "requirement": "The producer MUST use a deterministic record order stable throughout a sync cycle so the consumer can safely resume by offset.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Producer Behavior",
+      "lines": [
+        154,
+        158
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "production/consumption are ADAPTER duties",
+        "lines": [
+          68,
+          71
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No producer exists to order records; stability across chunk requests is a producer+storage property (e.g. ORDER BY updated_at, id) entirely outside Bend's pure cursor.",
+        "limitations": "No ordering function, sort key, or stability check exists in the module."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Producer must guarantee stable deterministic order for the whole cycle, including under concurrent writes."
+    ],
+    "counterexample": {
+      "description": "No counterexample established: ordering stability is a runtime property of a nonexistent producer/storage pair. Recorded unknown.",
+      "status": "unknown"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Deterministic stable order cannot be assessed without a producer, and Bend's cursor (counts by position) silently assumes it. INDETERMINATE/host-contract is correct; the assumption must be documented wherever the cursor is consumed.",
+    "confidence": "HIGH",
+    "risk": "HIGH - unstable order makes offset resume skip/duplicate records nondeterministically.",
+    "recommended_verification": [
+      "Producer contract must pin a total stable order (e.g. updated_at,id) per entity; fixture two chunks from a mutating store."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R023",
+    "requirement": "The producer returns a SyncChunk with from/to storage keys, userIdentityKey, optional user, and the twelve entity arrays provenTxs..provenTxReqs.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Response Structure",
+      "lines": [
+        160,
+        168
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def sync_cycle_complete.go",
+        "lines": [
+          1460,
+          1465
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Completion folding over twelve entity_states is the only SyncChunk-shaped logic in Bend.",
+        "limitations": "No SyncChunk type, no field set, no JSON mapping (response field pluralisation provenTxs/outputBaskets/... is host-side)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A chunk misnaming provenTxReqs as provenTxReq (singular) is undetectable in Bend; field-name fidelity is a JSON-layer property with no implementation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Response structure is definitionally clear in the spec and reduced in Bend to its completion-relevant projection (twelve states). The chunk object itself is unmodelled. Partial.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - field-name/shape divergence breaks Toolbox interop silently.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R024",
+    "requirement": "Entity arrays interpret as: omitted = not attempted this chunk; [] = attempted, no further matching records; non-empty = records to merge.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Response Structure",
+      "lines": [
+        185,
+        189
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def sync_cycle_complete(+entity_states",
+        "lines": [
+          1467,
+          1468
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Caller collapses (attempted-and-empty) to True per entity; omitted and non-empty both collapse to not-True for completion purposes.",
+        "limitations": "The three-way distinction is partially erased at the Bend boundary: omitted vs non-empty is indistinguishable downstream, which the host decoder must nevertheless preserve for merge/counts."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A host that sends omitted for an attempted-empty entity (or vice versa) still satisfies sync_cycle_complete inputs if it sets booleans itself; the semantic distinction is trusted, not checked.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Completion-relevant semantics are correctly consumed; merge-relevant semantics (non-empty records, counts) never reach Bend. Definition partially realised as a boolean projection.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - semantic erasure at the boundary invites decoder bugs.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R025",
+    "requirement": "A sync cycle is complete only when all entity-array properties are present and each is empty; the optional user record's presence/absence does not by itself determine completion.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Completion Condition",
+      "lines": [
+        191,
+        195
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def sync_cycle_complete(+entity_states",
+        "lines": [
+          1467,
+          1468
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Exactly-12 boolean gate (states_gate BadCursor otherwise) then AND-fold (1460-1465): complete iff all twelve present-empty; signature has no user input, so user presence cannot affect completion.",
+        "limitations": "Presence is host-decoded into booleans (R021/R024); function correct over its inputs."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/outpoint-metadata/contract_fixtures.jsonl",
+        "symbol": "om-cycle-complete",
+        "lines": [
+          50,
+          50
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture lane 50 expects true for twelve True states; lane 51 incomplete, lane 52 bad-length.",
+        "limitations": "Present, not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A host passing eleven Trues plus a defaulted twelfth (length bug) is rejected BadCursor - good; but a host decoding omitted as empty passes twelfth=True wrongly (see R021). The Bend fold itself has no counterexample; the decoder trust is the gap.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The completion predicate is implemented exactly (all-twelve-present-empty, user-irrelevant by signature) and fixture-pinned. PARTIALLY for host-decoded presence inputs and unreachable production path.",
+    "confidence": "HIGH",
+    "risk": "HIGH if decoder conflates omitted/empty - premature completion skips data.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R026",
+    "requirement": "since is an inclusive lower bound (updated_at >= since matches); resumed cycles typically repeat at least one record, so consumers MUST merge idempotently and MUST NOT treat repeats as errors.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Inclusive since Semantics",
+      "lines": [
+        197,
+        203
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def since_check",
+        "lines": [
+          1484,
+          1489
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Watermark form is validated; no consumer merge in Bend treats repeats specially except id_map_advance same-mapping idempotence (1516-1523, R028).",
+        "limitations": "Idempotent merge of repeated records (update-same-row) is host behaviour; merge_output_delta always refreshes fields from the delta (1543-1551)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A consumer counting a repeated boundary record as a new insert (duplicate local row) instead of merging violates idempotence; no Bend merge path exists for 11 of 12 entities to exhibit or prevent it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Inclusive bound is carried as the cursor watermark; idempotent-repeat handling is fragmentary (idMap repeat only). Producer filter scored at R018, consumer idempotence here remains host-unimplemented.",
+    "confidence": "HIGH",
+    "risk": "HIGH - duplicate-insert consumers diverge storage on every resume.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R027",
+    "requirement": "Consumer merge per record: (1) match existing local record under convergent equality, (2) update it or insert a new local record.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Consumer Merge Behavior",
+      "lines": [
+        205,
+        210
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def merge_output_delta(+row",
+        "lines": [
+          1543,
+          1551
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "merge_output_delta handles the output entity's update branch only: exact-outpoint delta refreshes transaction_id/satoshis, preserving local identity; mismatch -> OutpointMismatch.",
+        "limitations": "No insert path (row must pre-exist), no convergent-equality matching for the other 11 entities, no freshness (delta has no timestamp, comment 1525-1531)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A chunk containing a genuinely new output (no local row) cannot be merged by merge_output_delta at all - the caller must invent insert logic; eleven entity types have no merge function whatsoever.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "One entity's update branch is correctly bound to exact-outpoint identity (the module's cross-cutting invariant) with a mismatch law. Insert, convergent matching and 11 entities are absent - the principal merge gap (ledger G2/G5).",
+    "confidence": "HIGH",
+    "risk": "HIGH - incomplete merge loses or misbinds synced wallet data.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R028",
+    "requirement": "Consumer merge per record: (3) update idMap producer-ID -> local-ID, (4) track per-entity maxUpdated_at for the cycle, (5) increase per-entity count by records received in the chunk.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Consumer Merge Behavior",
+      "lines": [
+        211,
+        213
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def id_map_advance",
+        "lines": [
+          1516,
+          1523
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Single-entry idMap advance: None records mapping, same local id idempotent, different -> IdMapConflict.",
+        "limitations": "Steps 4-5 have no implementation: maxUpdated_at is not a field (caller supplies cycle max to advance, R032) and count increment does not exist - advance_complete False branch returns counts unchanged (1589-1592)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "Two records in one chunk for the same entity: count must rise by 2, but no Bend function performs the increment, so a host must do it unvalidated; a host forgetting it resumes at the same offset and re-merges the chunk (idempotence saves correctness, not liveness).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Step 3 is implemented for a single entry chosen by the caller; steps 4-5 are absent. The merge bookkeeping core of the protocol is therefore one-third realised in Bend.",
+    "confidence": "HIGH",
+    "risk": "HIGH - missing count/max bookkeeping breaks resume and advance.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R029",
+    "requirement": "The consumer MUST preserve idMap consistency: if an existing producer ID maps to a different local ID than previously recorded, synchronization MUST fail.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Consumer Merge Behavior",
+      "lines": [
+        211,
+        215
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def id_map_advance",
+        "lines": [
+          1516,
+          1523
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "id_map_decide fails IdMapConflict when the existing entry's local id differs (1505-1510); law pins producer 7 -> local 9 then 10 as conflict (LAWS 6783-6784).",
+        "limitations": "Existing entry's producer_id is discarded (match IdMapEntry{_, cur_local}, 1522): correctness trusts the caller to fetch the entry for the right producer id."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/outpoint-metadata/contract_fixtures.jsonl",
+        "symbol": "om-idmap-conflict",
+        "lines": [
+          47,
+          47
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture lane 47 expects IdMapConflict; lanes 48-49 repeat/new accepted.",
+        "limitations": "Present, not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "Caller passes existing=Some{IdMapEntry{999,10}} with producer_id=7, local_id=10: id_map_advance returns Done echoing producer 7 (1520-1523 never compares 999), silently blessing a mapping never recorded. Plausible caller-bug counterexample; no caller exists to exhibit it, hence hypothetical not static-scored.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The conflict rule is correctly decided for a correctly-fetched entry and law/fixture-pinned. The discarded producer_id makes the helper's contract caller-trusting in a way the spec's MUST-fail does not contemplate.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM-HIGH - wrong-entry fetch defeats conflict detection silently.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R030",
+    "requirement": "For relationship-based entity types (certificateField, txLabelMap, outputTagMap) an implementation MAY omit idMap usage.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Consumer Merge Behavior",
+      "lines": [
+        217,
+        221
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "type IdMapEntry is Data:",
+        "lines": [
+          167,
+          168
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "IdMapEntry is generic over entities; nothing in the module distinguishes relationship-based types or waives idMap for them.",
+        "limitations": "Neither mandated nor omitted-by-design: unmodelled (ledger ambiguity A6 in planning/requirements/outpoint-metadata.md)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A host omitting idMap for txLabelMap (permitted) vs a host requiring it produce different local IDs for the same remote rows; Bend takes no position, so interop divergence is unconstrained here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "A MAY with no modelling either way: absence is permitted by the spec, presence is not required, and no implementation exists to assess. INDETERMINATE is correct.",
+    "confidence": "MEDIUM",
+    "risk": "MEDIUM - relationship-entity identity divergence across implementations.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R031",
+    "requirement": "If a chunk does not complete the cycle, the consumer MUST retain since, retain updated counts, and request the next chunk with those offsets.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Advancing Sync State",
+      "lines": [
+        223,
+        229
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def advance_complete",
+        "lines": [
+          1589,
+          1592
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "advance_complete(False) returns SyncCursor{since, counts} unchanged - retain-since/retain-counts transition is exactly modelled.",
+        "limitations": "Retained counts are whatever the caller supplies (no count-increment function, R028); 'request next chunk' is a host loop that does not exist."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A host loop that re-requests with stale offsets after merge (forgetting caller-side count updates Bend cannot see) repeats chunks forever; the pure transition cannot detect it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The retain transition is implemented verbatim and fixture-pinned (om-cursor-advance-incomplete). PARTIALLY because counts arrive from an unimplemented increment step and no request loop exists.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - liveness depends entirely on host bookkeeping.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R032",
+    "requirement": "If a chunk completes the cycle, the consumer MUST set since to the maximum updated_at observed during the cycle (if any), reset every count to 0, and begin the next cycle from the new since.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Advancing Sync State",
+      "lines": [
+        231,
+        235
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def sync_cursor_advance",
+        "lines": [
+          1606,
+          1609
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Complete branch: advance_max validates caller-supplied cycle_max timestamp form and resets counts to twelve_zeros (1582-1587, 1572-1573).",
+        "limitations": "The maximum itself is caller-supplied - Bend validates its form, never that it is the cycle maximum (steps 4/maxUpdated_at absent, R028)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_outpoint_metadata_advance_complete_with_max_fixture",
+        "lines": [
+          6803,
+          6804
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: complete + max 2026-04-23T12:34:56.789Z -> since=max, counts zeroed.",
+        "limitations": "TEST_PRESENT lanes om-cursor-advance-complete-with-max/no-max/bad-max mirror it; not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "Caller supplies cycle_max older than the true maximum: advance dutifully sets a too-old since (safe: repeats records) - or newer than observed (unsafe: permanent skip). Bend form-checks only; the unsafe direction is undetectable at this boundary.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Reset-to-zero and validated-watermark transition is exact and law/fixture-pinned. The semantic obligation (since := true cycle maximum) is delegated to a caller-supplied value Bend cannot verify. Partial in the honest capability-evidence shape ('wallet supplies the validated cycle maximum').",
+    "confidence": "HIGH",
+    "risk": "HIGH - too-new watermark permanently skips records.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R033",
+    "requirement": "If a completed cycle produced no merged records and no new maximum timestamp, the consumer MAY leave since unchanged.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Advancing Sync State",
+      "lines": [
+        233,
+        237
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def advance_max",
+        "lines": [
+          1582,
+          1585
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "advance_max(None cycle_max) retains since and zeroes counts - exactly the MAY-leave-unchanged branch, with mandatory count reset (R032).",
+        "limitations": "Caller must pass None only when truly no maximum was observed; Bend cannot verify (R028 step 4 absent)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "Passing None after a non-empty cycle zeroes counts while retaining old since: next cycle re-reads from old since (correct but wasteful) - safe direction; passing a fabricated max is R032's hazard.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The MAY branch is implemented as specified (retain since, reset counts) and fixture-pinned (om-cursor-advance-complete-no-max). Partial only via the caller-supplied-max trust shared with R032.",
+    "confidence": "HIGH",
+    "risk": "LOW - retained-since failure mode is re-read, not loss.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R034",
+    "requirement": "A producer MUST only return data for the authenticated wallet identity associated with identityKey and MUST reject requests attempting to synchronize another user's records.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Authentication and Authorization",
+      "lines": [
+        239,
+        243
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "No storage, no transport, no network",
+        "lines": [
+          68,
+          71
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No producer exists; authentication/authorization have no Bend representation (sync types carry no identity or credential fields) and the network port is Unavailable.",
+        "limitations": "Spec mandates no auth protocol but requires the outcome; no surface implements any part of it."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Producer must authenticate the caller, bind identityKey to that identity, and reject mismatches before building any chunk."
+    ],
+    "counterexample": {
+      "description": "An unauthenticated request for victim identityKey receiving victim records is the canonical attack this MUST forbids; with no producer or auth layer in either repo there is nothing to test - hypothetical by necessity, severity noted in risk.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PARTIALLY by total absence with honest host-contract framing in the module header. The MUST outcome (only-authenticated-user data, cross-user reject) is implemented nowhere, including both wallets.",
+    "confidence": "HIGH",
+    "risk": "HIGH - wallet-data disclosure / cross-user copy if a producer is built without auth.",
+    "recommended_verification": [
+      "Producer contract: authenticated identity == identityKey enforced server-side; cross-user and unauthenticated negative fixtures required before deployment."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R035",
+    "requirement": "An implementation MUST ensure the caller is authorized to read the requested user's wallet data and that from/to storage identity keys are not forgeable within the sync context.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Authentication and Authorization",
+      "lines": [
+        245,
+        248
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "No storage, no transport, no network",
+        "lines": [
+          68,
+          71
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Storage identity keys appear in no Bend sync type; forgeability is a property of the (absent) transport/context binding.",
+        "limitations": "Entirely host-contextual: Bend receives already-decoded records and cannot assess key authenticity."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "type SyncCursor is Data:",
+        "lines": [
+          162,
+          163
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Cursor carries no storage keys to bind, sign or compare (cf. R009/R010).",
+        "limitations": "Nothing to forge-proof remains in Bend."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host must establish unforgeable storage-identity binding and per-user read authorization before sync."
+    ],
+    "counterexample": {
+      "description": "No counterexample can be constructed against a nonexistent sync context; recorded unknown. The forgeable-key scenario is specified but untestable here.",
+      "status": "unknown"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Authorization and key-unforgeability are properties of the host execution context, which does not exist for BRC-40 in either repo. INDETERMINATE (host contract) rather than satisfied: Bend neither provides nor can provide this assurance.",
+    "confidence": "HIGH",
+    "risk": "HIGH - forged storage keys redirect sync to attacker-controlled state.",
+    "recommended_verification": [
+      "Host must bind storage keys to the authenticated transport context; forgery-attempt fixtures at adapter level."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R036",
+    "requirement": "Synchronization MUST fail if: identityKey unknown/unauthorized, offsets malformed/out of order, required timestamps missing/invalid, any returned entity contains null values, or consumer detects conflicting idMap assignment.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Error Handling",
+      "lines": [
+        250,
+        258
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "BadOffsetOrder{}",
+        "lines": [
+          112,
+          114
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Error type carries BadOffsetOrder (offsets), BadCursor (counts/completion), IdMapConflict (idMap) - three of five failure classes have typed failures.",
+        "limitations": "Unknown/unauthorized identity and null-valued entities have no checks anywhere (no identity/null representation, R005/R007); missing per-record timestamps likewise (R006)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A chunk with null fields and unknown identityKey fails none of Bend's five available checks because none of its types can express those inputs; failure-class coverage is exactly the typed subset.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Three of five mandated failure classes are typed and implemented (offsets, timestamp form via BadTimestamp at 98, idMap conflict); identity and null classes are absent with their missing representations.",
+    "confidence": "HIGH",
+    "risk": "HIGH - silent acceptance of unauthorized/null-bearing chunks if hosts trust Bend errors as complete.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R037",
+    "requirement": "On failure, the consumer MUST preserve enough sync state to either retry safely or report the last durable state to the operator.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Error Handling",
+      "lines": [
+        256,
+        260
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def network_sync_port_availability",
+        "lines": [
+          1559,
+          1560
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Sync port Unavailable; no state persistence exists whose preservation could be assessed (see R011).",
+        "limitations": "Pure transitions return new cursors without mutating caller state, which helps retry-safety but is not durable preservation."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Persist pre-failure durable state; make chunk application atomic or idempotently retryable."
+    ],
+    "counterexample": {
+      "description": "No failure/retry cycle exists in any surface to observe state loss; recorded unknown.",
+      "status": "unknown"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Preservation-on-failure is a durability property of the missing host store. Bend's pure functions cannot lose state they never held, but that is not the MUST. INDETERMINATE.",
+    "confidence": "HIGH",
+    "risk": "HIGH - crash-after-partial-merge without preserved state corrupts resume.",
+    "recommended_verification": [
+      "Host must commit chunk merges + cursor atomically or not at all; failure-injection fixture (fail mid-merge, retry, converge)."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R038",
+    "requirement": "Interoperability follows the Wallet Toolbox chunked model: producer getSyncChunk, consumer processSyncChunk, durable per-remote syncState, persistent syncMap for ID reconciliation.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Interoperability Notes",
+      "lines": [
+        262,
+        269
+      ]
+    },
+    "nature": [
+      "INTEROPERABILITY_CHOICE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "ReferenceRepos/ts-stack/packages/sdk/src/storage",
+        "lines": [
+          25,
+          27
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module references ts-stack storage/Wallet.interfaces as non-normative background (local BRC text wins, line 20).",
+        "limitations": "Reference is not an implementation; no getSyncChunk/processSyncChunk symbol exists in bendbsv (grep) or bendbsv-wallet."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "async exportBackup",
+        "lines": [
+          1763,
+          1775
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS wallet persistence is its own backup/restore (exportBackup 1763, restoreBackup 1775) plus unrelated outbox/header sync - a different format, not Toolbox syncState/syncMap.",
+        "limitations": "Cited only to bound what the wallet's persistence actually is; it is not a BRC-40 consumer."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "A BendBSV consumer built on SyncCursor cannot exchange chunks with a Toolbox storage manager (no getSyncChunk/processSyncChunk surface on either side) - interop failure by absence, stated in the spec's own terms.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PARTIALLY by absence: cursor/idMap primitives are Toolbox-shaped, but the named interop surface (getSyncChunk/processSyncChunk/syncState/syncMap) exists in neither repo. Any Toolbox-interop claim today would be false.",
+    "confidence": "HIGH",
+    "risk": "HIGH for interop claims; LOW for the bounded cursor contract itself.",
+    "recommended_verification": [
+      "Build the missing producer/consumer adapter and fixture a full chunked cycle end-to-end."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  },
+  {
+    "brc": 40,
+    "requirement_id": "BRC-0040-R039",
+    "requirement": "An implementation is conformant if it produces compatible request/response objects, honors inclusive since and resumable offsets, merges convergently, and durably maintains sync state.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0040.md",
+      "sha256": "3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c",
+      "section": "Specification/Implementation (conformance)",
+      "lines": [
+        277,
+        281
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "sync cursor/delta fields",
+        "lines": [
+          49,
+          56
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Delivered bounded scope: cursor/delta fields, offset-order rule, idMap consistency, completion and advance - with capability-evidence clauses 40/cl-40-sync and 40/cl-40-merge scoped identically ('wallet supplies cycle maximum and persists cursor'; 'wallet maps IDs, handles persistence and atomic merge').",
+        "limitations": "Conformance as defined (compatible objects + inclusive/resumable + convergent + durable) requires the absent producer, merge and store; ledger GAPs G2/G3/G5/G10 match the code."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
+    ],
+    "host_responsibilities": [
+      "Host storage must persist sync state, build/filter chunks and merge records; Bend validates cursor/idMap transitions only."
+    ],
+    "counterexample": {
+      "description": "Quoting 'BRC-40 delivered' from capability-evidence without its bounded clauses would overstate by the whole producer/merge/store surface; the ledger clauses themselves are accurate, so the hazard is quotation, not the evidence record.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Against the spec's own conformance definition, BendBSV satisfies only the cursor-transition fragment. The bounded capability clauses and planning ledger state exactly this; unqualified BRC-40 conformance is not achieved on any surface.",
+    "confidence": "HIGH",
+    "risk": "HIGH for conformance claims; the bounded contract is honestly scoped.",
+    "recommended_verification": [
+      "Use the spec conformance sentence as the acceptance checklist for any future adapter build; do not quote bounded clauses as whole-BRC conformance."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      38,
+      39,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.40"
+    ]
+  }
+]

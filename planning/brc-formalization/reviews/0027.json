@@ -1,0 +1,1829 @@
+[
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R001",
+    "requirement": "BRC-27 is a standalone invoice/payment protocol, not part of the current ts-sdk/wallet-toolbox BRC-100 surface; it should not be inferred as required BRC-100 wallet behaviour and is external/legacy unless BRC-27/54/55 are intentionally adopted.",
+    "normative_strength": "SHOULD_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Concepts/Status Note",
+      "lines": [
+        17,
+        19
+      ]
+    },
+    "nature": [
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "No DNS, no HTTPS",
+        "lines": [
+          39,
+          47
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header scopes dpp.bend to typed records with DNS/HTTPS/wallet execution as typed unavailable ports; module is imported only by LAWS.bend and conformance runners, not library.bend/adapters/cli (import scan).",
+        "limitations": "Isolation proves non-integration, not conformance of the standalone protocol itself."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A BRC-100 wallet developer assuming DPP acceptance is required by BRC-100 would be misled; no code in either repo wires DPP into the BRC-100 path, so the hazard is documentary, not observed in execution.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The repos are consistent with the Status Note: DPP exists as an isolated record boundary outside library.bend and both wallets, and capability-evidence scopes it 'delivered-bounded'. Partial because the standalone protocol itself is only record-shape-deep (see later records).",
+    "confidence": "MEDIUM",
+    "risk": "MEDIUM - status caveat must travel with any DPP conformance claim.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R002",
+    "requirement": "Three primary JSON messages - PaymentTerms (host to customer), Payment (customer after authorisation), PaymentACK (host in response) - initiate, execute and acknowledge the payment.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Concepts/Messages",
+      "lines": [
+        23,
+        29
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "type PaymentTerms is Data:",
+        "lines": [
+          86,
+          99
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Typed records exist for all three messages (PaymentTerms 86-87, Payment 92-93, PaymentAck 98-99) with per-message decision functions.",
+        "limitations": "No JSON encoding/decoding, no message sequencing, no transport: runner constructs Bend records directly (dpp_contract_runner.bend)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def https_post_availability",
+        "lines": [
+          185,
+          196
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "HTTPS/DNS/wallet-execution ports all return DppUnavailable{} - transport is explicitly not performed in Bend.",
+        "limitations": "Ports are honest unavailable results; no host adapter in adapters/ implements them (grep: no Dpp. usage outside LAWS/runners)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "An end-to-end DPP exchange (fetch terms over HTTPS, post payment, receive ACK) cannot be executed by any shipped surface; only the three record shapes can be decided in isolation. Plausible integration gap, not a demonstrated wrong acceptance.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Message inventory is faithfully typed, which is the formalizable core. The protocol as a running exchange - JSON wire, sequencing, HTTPS - is absent from Bend, library, CLI, C/JS consumer and both wallets (targeted greps found no PaymentTerms/PaymentACK consumers).",
+    "confidence": "HIGH",
+    "risk": "HIGH for anyone claiming end-to-end DPP support; the bounded record contract itself is honest.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R003",
+    "requirement": "PaymentTerms.network (string) is required.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms",
+      "lines": [
+        73,
+        74
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def payment_terms_decision(+t: PaymentTerms)",
+        "lines": [
+          609,
+          612
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Decision requires network == \"bitcoin-sv\" (String.eq at 612); a typed PaymentTerms always carries the field.",
+        "limitations": "Presence is structural in Bend records; no JSON parser enforces presence on the wire. Unreachable from library/adapters."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A JSON PaymentTerms missing network is rejected only if a future host parser maps missing fields to rejection; today no parser exists to observe either behaviour.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Required-field presence is modelled by the typed record and the decision checks the exact production value. Partial due to absent JSON layer and unreachable production path, not due to the predicate itself.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R004",
+    "requirement": "In production, PaymentTerms.network should always be \"bitcoin-sv\".",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms",
+      "lines": [
+        73,
+        74
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def payment_terms_decision(+t: PaymentTerms)",
+        "lines": [
+          609,
+          612
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Exact-equality check accepts only \"bitcoin-sv\"; any other network (fixture terms-bad-network) is rejected:network.",
+        "limitations": "Stricter than SHOULD: non-production networks the spec tolerates are rejected; recorded in fixture oracle as production policy."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_dpp_payment_terms_ok",
+        "lines": [
+          8619,
+          8623
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed laws pin terms-ok accepted and http-url rejected; no law pins a non-bitcoin-sv network case.",
+        "limitations": "Closed vectors only; not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A testnet PaymentTerms (network != bitcoin-sv) that the spec's SHOULD tolerates outside production is rejected by the Bend decision; fail-closed interop cost, not a security failure.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The SHOULD is implemented as an exact production-only equality - safe direction, but stronger than the text and undocumented as a testnet exclusion in the decision's contract. Fail-closed strictness is recorded rather than scored violated.",
+    "confidence": "HIGH",
+    "risk": "LOW-MEDIUM - testnet DPP interop excluded by construction.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R005",
+    "requirement": "PaymentTerms.version (string) is required.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms",
+      "lines": [
+        74,
+        75
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def payment_terms_decision.network",
+        "lines": [
+          602,
+          607
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Network gate passes version to string_nonempty check; empty version yields rejected:version before memo/url/mode checks.",
+        "limitations": "Nonempty-only: any nonempty string (e.g. 'x') passes; no DPP version grammar exists in the spec to check against."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "version='x' or version with whitespace passes the Bend decision; the spec pins no version values, so no concrete contradicting value can be derived from BRC-27 text alone.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Presence/nonemptiness of the required version field is correctly decided over typed records. No JSON presence enforcement and no production caller keep this partial.",
+    "confidence": "HIGH",
+    "risk": "LOW.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R006",
+    "requirement": "PaymentTerms.outputs (array of outputs) is optional and deprecated, for backward compatibility only.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms",
+      "lines": [
+        75,
+        76
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "type PaymentTerms is Data:",
+        "lines": [
+          86,
+          87
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "PaymentTerms record has no outputs field (network, version, timestamps, memo, payment_url, beneficiary, modes, policies only) - the deprecated field is dropped at the typed boundary.",
+        "limitations": "Module header (48-52) declares BRC-27 outputs deprecated pass-through out of scope; no JSON pass-through exists to preserve it."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A legacy host emitting deprecated outputs would have them silently dropped by a Bend-record adapter; because the field is deprecated and optional, impact is limited to backward-compat payloads. Not observed in any shipped adapter (none exists).",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Optional deprecated surface is neither implemented nor contradicted on a reachable path: there is no JSON layer to pass it through and no caller to observe loss. INDETERMINATE rather than violated for a MAY-deprecated field.",
+    "confidence": "MEDIUM",
+    "risk": "LOW - deprecated field; risk is silent data loss if a host adapter is built on these records.",
+    "recommended_verification": [
+      "If backward compatibility is claimed, preserve unknown/deprecated fields in the host JSON layer and fixture a terms message carrying outputs."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R007",
+    "requirement": "PaymentTerms.creationTimestamp (number, Unix seconds) is required.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms",
+      "lines": [
+        76,
+        77
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "type PaymentTerms is Data:",
+        "lines": [
+          86,
+          87
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Record carries creation_timestamp: U64.U64, so typed presence is structural.",
+        "limitations": "Decision wildcards both timestamps (609-612 pattern discards fields 3-4): any U64 incl. 0 passes unchecked; no range/plausibility check."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "payment_terms_decision matches PaymentTerms{network, version, _, _, memo, ...} (dpp.bend 611), discarding creation_timestamp entirely - a terms record with creationTimestamp 0 or far-future is accepted exactly like a fresh one. Static in the only decision code; scored PARTIALLY because presence-by-type is met and no reachable caller exists.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Required presence is represented structurally, but the decision performs no validity check on the timestamp value at all. The wildcard is statically visible in dpp.bend:611.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - stale/future terms cannot be distinguished by the decision.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R008",
+    "requirement": "PaymentTerms.expirationTimestamp (optional): after it, the PaymentTerms should be considered invalid.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms",
+      "lines": [
+        77,
+        78
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "PaymentTerms{network, version, _, _, memo",
+        "lines": [
+          609,
+          612
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Both timestamps are wildcarded in the decision pattern; expiration_timestamp is never compared to creation or any clock.",
+        "limitations": "No clock input exists in the decision signature, so expiry cannot be evaluated in Bend as written."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Bend checks are pure; 'now' must be a host input (clock is an adapter input per AGENTS.md)."
+    ],
+    "host_responsibilities": [
+      "Host supplies trusted current time; Bend must compare it to expirationTimestamp."
+    ],
+    "counterexample": {
+      "description": "A PaymentTerms with expirationTimestamp in the past (e.g. creation 1730000000, expiration 1730000001, evaluated a year later) is 'accepted' by payment_terms_decision because the pattern discards both timestamp fields (dpp.bend 611). Static contradiction of the should-be-invalid rule within the decision function; PARTIALLY overall as no production caller applies it.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Expiry semantics are entirely absent from the only DPP decision code. This is the clearest static gap in BRC-27's Bend boundary: the field is typed but semantically ignored.",
+    "confidence": "HIGH",
+    "risk": "HIGH if the decision is ever wired to a wallet - expired invoices would be payable.",
+    "recommended_verification": [
+      "Thread a host-supplied 'now' into the decision and reject now > expiration; fixture expired-terms rejection."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R009",
+    "requirement": "PaymentTerms.memo (optional string) has a maximum length of 50 characters.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms",
+      "lines": [
+        78,
+        79
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def memo_ok",
+        "lines": [
+          350,
+          355
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "memo_ok bounds utf8_bytes(memo) <= 50 - byte length, not character count.",
+        "limitations": "Stricter for multibyte text than the spec's 50 characters; fixture oracle itself notes 'a 51-byte memo'."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/dpp/contract_fixtures.jsonl",
+        "symbol": "terms-bad-memo",
+        "lines": [
+          4,
+          4
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture terms-bad-memo expects rejected:memo for the 51-char ASCII memo in the runner.",
+        "limitations": "ASCII lane only; no multibyte boundary lane."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A 30-character memo of two-byte UTF-8 characters (60 bytes) satisfies the spec's 50-character maximum but is rejected: byte-vs-character mismatch, statically derivable from memo_ok yet no such fixture/caller was executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The bound is enforced and fixture-pinned for ASCII. Implementing it as UTF-8 bytes diverges from the character specification in the safe (stricter) direction for multibyte memos.",
+    "confidence": "HIGH",
+    "risk": "LOW - stricter rejection of valid multibyte memos; no acceptance of overlong memos.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R010",
+    "requirement": "PaymentTerms.paymentUrl (string, required) is the secure HTTPS location where a Payment will be sent to obtain a PaymentACK.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms",
+      "lines": [
+        79,
+        80
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def https_url",
+        "lines": [
+          167,
+          168
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "https_url checks only the 'https://' codepoint prefix via PayIdent.cps_starts_with.",
+        "limitations": "No host, port, path, TLS or reachability validation - 'https://' alone passes the prefix check."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def payment_terms_decision.url",
+        "lines": [
+          508,
+          513
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "URL gate precedes modes/beneficiary checks; http:// fixture is rejected:payment-url.",
+        "limitations": "Prefix-only HTTPS policy, as capability-evidence itself states."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "paymentUrl='https://' or 'https://attacker.invalid/pay' passes the Bend prefix gate; TLS/host validation is BRC-55/host duty, so the gap is at the transport layer this module disclaims. Plausible phishing surface if a host trusts the decision alone.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Required presence + https scheme are decided, matching the bounded capability clause. Secure-location semantics (real TLS endpoint) are host/BRC-55 matters with no implementation in any surface.",
+    "confidence": "HIGH",
+    "risk": "HIGH if trusted alone - prefix check proves scheme spelling, not a secure endpoint.",
+    "recommended_verification": [
+      "Host contract: validate URL host/TLS in adapter; fixture empty-host and non-URL negatives at JSON layer."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R011",
+    "requirement": "PaymentTerms.beneficiary and PaymentTerms.policies are optional objects.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms",
+      "lines": [
+        80,
+        82
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "type PaymentTerms is Data:",
+        "lines": [
+          86,
+          87
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "beneficiary and policies are Maybe fields in the record; beneficiary is checked when present (385-390), policies are wildcarded in the decision (611).",
+        "limitations": "Optional-in-terms presence is modelled; policies semantics are not (see R020)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A terms message carrying policies is accepted identically to one without, because the decision discards the policies field; enforcement gap is scored at R020, not here.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Optionality is correctly represented (Maybe) and beneficiary content is validated when present. Policies optionality is represented but inert, which R020 scores.",
+    "confidence": "HIGH",
+    "risk": "LOW for optionality itself.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R012",
+    "requirement": "PaymentTerms.modes (required key-value map) lists the supported payment modes, and the customer must choose one of these modes to proceed.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms + Concepts/Modes",
+      "lines": [
+        81,
+        82
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def modes_nonempty",
+        "lines": [
+          241,
+          242
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "modes_nonempty checks only list length >= 1 (Nat.is_le(1n, length)).",
+        "limitations": "Mode entries' mode_id/description/nonemptiness and requirements are unchecked here; map duplicate-id semantics absent in a list model."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "Modes=[PaymentMode{\"\",\"\"}] (empty modeId and description) passes modes_nonempty and can reach 'accepted' if other fields pass (448-453 chain), although Mode modeId/description are required (R018). Statically derivable from dpp.bend 241-242 + 448-453; PARTIALLY overall because the >=1 mode requirement itself is enforced.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The required-nonempty-map half is enforced. Everything that makes an entry a usable mode (ids, descriptions, requirements, uniqueness) is not, and the choice half is scored at R014.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - empty/duplicated mode entries accepted as valid terms.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R013",
+    "requirement": "Payment.modeId (string, required) and Payment.mode (object, required) specify the chosen mode and its mode-specific data.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.1 PaymentTerms/1.2 Payment",
+      "lines": [
+        90,
+        91
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "type Payment is Data:",
+        "lines": [
+          92,
+          93
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Payment{mode_id, mode_payload: String, originator, memo} - the spec's mode OBJECT is collapsed to an opaque String.",
+        "limitations": "Runner proves '{}' passes as mode payload (dpp_contract_runner.bend payment()): JSON object-ness is not checked."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def payment_decision(+p: Payment)",
+        "lines": [
+          515,
+          518
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Decision checks mode_id nonempty, then mode_payload nonempty, then originator (455-467 chain).",
+        "limitations": "Opaque-payload decision; no structure validation possible."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "mode='not-json' (any nonempty string) is accepted by payment_decision as a mode payload; a host JSON layer might reject it, but no such layer exists in-repo to observe. Scored hypothetical because acceptance depends on the missing host parser.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Required-field presence is decided over the collapsed record. Collapsing the mode object to a string loses all mode-specific structure (HybridPaymentMode contents are only surface-checked by separate BRC-54 decisions).",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - malformed mode payloads pass the Bend boundary.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R014",
+    "requirement": "Payment.modeId is the ID of a chosen mode from the PaymentTerms message (the customer must choose a listed mode).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.2 Payment + Concepts/Modes",
+      "lines": [
+        90,
+        91
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def payment_decision(+p: Payment)",
+        "lines": [
+          515,
+          518
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "payment_decision takes only a Payment - it has no PaymentTerms input, so mode membership in terms.modes cannot be checked at all.",
+        "limitations": "Cross-message binding absent by signature, not merely by omission in a branch."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "Payment{modeId:'invented-mode', mode:'{}'} is accepted by payment_decision (515-518) although 'invented-mode' appears in no PaymentTerms; the function signature lacks the terms it would need to reject it. Static contradiction of the choose-a-listed-mode rule in the only payment validator; PARTIALLY because no production caller exists to be exploited today.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Mode choice binding is the central cross-message obligation of DPP and it is unrepresentable in the current decision signatures (payment and ACK decisions likewise take no terms). This is a static gap, bounded by non-reachability.",
+    "confidence": "HIGH",
+    "risk": "HIGH if wired as-is - any modeId would be honoured by a trusting host.",
+    "recommended_verification": [
+      "Add mode_membership(terms, payment) decision and fixture invented-modeId rejection; likewise for PaymentACK modeId."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R015",
+    "requirement": "Payment.originator (optional), Payment.transaction (optional, deprecated hex string) and Payment.memo (optional plain-text note) are the optional Payment fields.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.2 Payment",
+      "lines": [
+        92,
+        94
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "case Payment{mode_id, mode_payload, originator, _}",
+        "lines": [
+          515,
+          518
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Payment record carries originator (checked for name when present) and memo; decision wildcards memo; deprecated transaction has no field in the record.",
+        "limitations": "Deprecated hex transaction cannot be represented, let alone validated, in Bend records."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A legacy Payment carrying deprecated transaction hex loses that field at the Bend boundary and a 10,000-character memo passes unchecked (memo wildcarded at 517); both plausible adapter hazards, neither observed on a shipped path.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Optional originator is modelled and name-checked; memo is carried but unchecked and deprecated transaction is dropped. As a MAY-deprecated cluster this is partial absence rather than contradiction.",
+    "confidence": "MEDIUM",
+    "risk": "LOW (deprecated/memo), MEDIUM if legacy transaction pass-through is ever claimed.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R016",
+    "requirement": "PaymentACK.modeId (string, required) and PaymentACK.mode (object, required) echo the chosen mode and its mode-specific data.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.3 PaymentACK",
+      "lines": [
+        102,
+        103
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "type PaymentAck is Data:",
+        "lines": [
+          98,
+          99
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "PaymentAck{mode_id, mode_payload: String, peer_channel, redirect_url} - mode object again collapsed to opaque String.",
+        "limitations": "Same JSON-object loss as R013."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def payment_ack_decision(+a: PaymentAck)",
+        "lines": [
+          520,
+          523
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Decision mirrors payment_decision: mode_id nonempty, payload nonempty, peer_channel checked if present (462-467).",
+        "limitations": "No terms input, so ACK modeId membership is unchecked (cf. R014)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "An ACK with invented modeId and payload 'x' is accepted by payment_ack_decision; host-side correlation to the outstanding Payment is the only possible guard and does not exist in-repo.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Required-field presence is decided for the collapsed ACK record, mirroring Payment. Mode-object structure and cross-message correlation are absent in the same bounded way as R013/R014.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM if a host trusts ACK decisions without its own correlation.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R017",
+    "requirement": "PaymentACK.peerChannel (optional object) and PaymentACK.redirectUrl (optional string) provide secure-channel data / a post-payment redirect URL.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/1.3 PaymentACK",
+      "lines": [
+        104,
+        105
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def peer_channel_ok",
+        "lines": [
+          311,
+          318
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "peer_channel_ok requires host/token/channel_id all nonempty when peerChannel present.",
+        "limitations": "Checked-if-present only; redirect_url is wildcarded in the decision (520-523) - empty or non-URL strings pass."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "redirectUrl='' or 'javascript:...' passes payment_ack_decision untouched; a host rendering the redirect without validation would inherit the risk. No host renderer exists in-repo, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "PeerChannel completeness-when-present is correctly decided and fixture-pinned (ack-bad-peer-channel). redirectUrl optionality is represented but semantically unchecked, bounded as a MAY field with host rendering duties.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - open-redirect/phishing surface if hosts render unchecked redirectUrl.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R018",
+    "requirement": "Each payment mode requires modeId (string), description (string) and requirements (object) fields.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/2.1 Modes",
+      "lines": [
+        115,
+        119
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "type PaymentMode is Data:",
+        "lines": [
+          83,
+          84
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "PaymentMode{mode_id: String, description: String} - there is NO requirements field, although the spec requires a requirements object per mode.",
+        "limitations": "Mode requirements (the actual payment instructions in BRC-54 terms) are unrepresentable in the Bend record."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A PaymentTerms whose modes carry no requirements object - impossible to even express in Bend records, and accepted by the count-only modes gate - violates the required requirements field (0027.md 119) by construction of the type at dpp.bend 83-84. Static type-level contradiction; PARTIALLY because mode_id/description fields exist.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Two of three required Mode fields are typed; the third is missing from the type, and even mode_id/description nonemptiness is not decided (R012). This bounds all mode semantics in Bend to id/description labels.",
+    "confidence": "HIGH",
+    "risk": "HIGH for mode-driven payment building - requirements data cannot flow through Bend records.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R019",
+    "requirement": "Beneficiary requires name, email, address and paymentReference (strings); avatar and extendedData are optional.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/2.2 Beneficiary",
+      "lines": [
+        125,
+        130
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def beneficiary_ok",
+        "lines": [
+          297,
+          300
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "beneficiary_ok requires all four required strings nonempty when a Beneficiary is present (checked via beneficiary_ok_maybe 385-390).",
+        "limitations": "avatar/extendedData have no fields in the record (77-78) - optional data dropped; presence is typed, JSON absence undetectable without a parser."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/dpp/contract_fixtures.jsonl",
+        "symbol": "terms-ok",
+        "lines": [
+          1,
+          1
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture lane 1 (terms-ok) exercises the accepted path with beneficiary absent (None).",
+        "limitations": "No fixture lane carries a present Beneficiary through the runner (terms() uses None) - present-case is law/fixture-thin."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A Beneficiary with empty-string email is present-but-empty in JSON; Bend rejects it (stricter than presence), while avatar/extendedData loss is silent. No contradicting acceptance of a missing required field was found.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The four required Beneficiary strings are correctly enforced-when-present, the strongest component check in dpp.bend. Partial for absent JSON layer, dropped optional fields, unreachable caller, and a fixture suite that never presents a Beneficiary.",
+    "confidence": "HIGH",
+    "risk": "LOW - checks fail closed; optional merchant data loss is the residual.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R020",
+    "requirement": "Policies may require customer adherence to merchant requirements, including requiredOriginatorFields: fields required to process the payment regardless of DPP optionality.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/2.3 Policies + Concepts/Policies",
+      "lines": [
+        136,
+        140
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "type PaymentPolicies is Data:",
+        "lines": [
+          80,
+          81
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "PaymentPolicies{required_originator_fields: +List<String>} is typed but never referenced by payment_terms_decision (policies wildcarded, 611) or payment_decision (515-518).",
+        "limitations": "Typed-but-inert: the field exists in the record and is semantically ignored everywhere."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "PaymentTerms{network, version, _, _, memo",
+        "lines": [
+          609,
+          612
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Trailing '_' in the decision pattern is the policies field - discarded before any check.",
+        "limitations": "No code path reads required_originator_fields (grep over dpp.bend: only the type declaration)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "PaymentTerms with policies.requiredOriginatorFields=['paymail'] and a Payment whose originator lacks paymail are both 'accepted' by their respective decisions, because neither decision reads the policies field (dpp.bend 611, 515-518). Merchant-required originator fields are statically unenforced; PARTIALLY because the type carries the data for a future host check.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Policies are the spec's merchant-enforcement mechanism and Bend carries them inertly. The static wildcard evidence is direct: no decision branch consults required_originator_fields.",
+    "confidence": "HIGH",
+    "risk": "HIGH if wired as-is - merchants' required fields would be silently unmet, causing failed/refunded payments.",
+    "recommended_verification": [
+      "Enforce requiredOriginatorFields in payment_decision against a terms input; fixture missing-required-field rejection."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R021",
+    "requirement": "Originator requires name (string); paymail, return_address, return_script and avatar are optional; extendedData is optional.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/2.4 Originator",
+      "lines": [
+        148,
+        151
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def originator_ok",
+        "lines": [
+          302,
+          309
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "originator_ok requires name nonempty when Originator present; all optional fields are wildcarded.",
+        "limitations": "Empty-string paymail/avatar when present pass; extendedData has no field (record 89-90)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "Originator{name:'Alice', paymail:Some{''}} passes originator_ok although a present-but-empty paymail is meaningless for refunds; spec requires only name, so this is laxness on optional fields, not a required-field violation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The single required Originator field is enforced-when-present and fixture-pinned (payment-bad-originator). Optional-field laxness and dropped extendedData keep it partial.",
+    "confidence": "HIGH",
+    "risk": "LOW.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R022",
+    "requirement": "PeerChannel requires host, token and channel_id (strings).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/2.5 PeerChannel",
+      "lines": [
+        159,
+        163
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def peer_channel_ok",
+        "lines": [
+          311,
+          318
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "All three fields must be nonempty when present; runner ack-bad-peer-channel (empty channel_id) expects rejected:peer-channel.",
+        "limitations": "Nonempty-only: 'host' accepts any string incl. spaces; host:port/token semantics are channel-defined (BRC-118 territory), not resolved here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "No distinguishing counterexample within BRC-27's text: the three required strings are checked exactly as specified when the object is present. Recorded not_applicable.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Required-field completeness for PeerChannel is implemented and fixture-pinned - the cleanest component check alongside Beneficiary. Partial only for the absent JSON layer and unreachable production path shared by all DPP records.",
+    "confidence": "HIGH",
+    "risk": "LOW.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R023",
+    "requirement": "Any property not specified in the standard is a candidate to convey extension information (JSON extensibility); other standards may define specific payment modes and concrete transports such as HTTPS.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Extensibility",
+      "lines": [
+        165,
+        167
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "No DNS, no HTTPS",
+        "lines": [
+          40,
+          47
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Header disclaims transport and JSON handling; typed closed records cannot carry unknown properties (e.g. PaymentTerms has exactly nine fields, 86-87).",
+        "limitations": "Unknown-field preservation would be a host JSON-layer property; no host layer exists in-repo."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A merchant extension property (e.g. a discount-coupon field per Motivation) in PaymentTerms JSON would be dropped by any adapter built on the closed Bend record; spec says such properties are candidates to convey information, not that Bend records must preserve them, so no violation is asserted.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Extensibility is a MAY/design property of the JSON layer, which does not exist here. Closed Bend types make preservation impossible without a host pass-through that has not been built or scoped; INDETERMINATE is the honest verdict.",
+    "confidence": "MEDIUM",
+    "risk": "MEDIUM for future extension modes (BRC-54+) if hosts equate Bend records with the full JSON object.",
+    "recommended_verification": [
+      "If extensions are claimed, host JSON layer must round-trip unknown fields; fixture terms with an extension field preserved end-to-end."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  },
+  {
+    "brc": 27,
+    "requirement_id": "BRC-0027-R024",
+    "requirement": "For now one flexible payment mode, HybridPaymentMode, is proposed, usable to pay with BSV, tokens, or a combination of funding sources; other modes may be specified later.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/payments/0027.md",
+      "sha256": "15375f0fff3237b6dce0d1803b84c80f3a30c91e758843f3a1bf7d79b4556d62",
+      "section": "Protocol/2.1 Modes",
+      "lines": [
+        111,
+        113
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "def hybrid_payment_decision(+option_id",
+        "lines": [
+          574,
+          578
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "BRC-54 surface decisions exist in dpp.bend: hybrid payment (option + >=1 hex tx), hybrid ACK (64-hex txids), native output (hex script, description <=100 bytes), options >=1.",
+        "limitations": "Module header (48-52): token (non-native) outputs are not shape-checked; BRC-27 itself defers concrete mode formats to BRC-54."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/dpp.bend",
+        "symbol": "are not shape-checked here",
+        "lines": [
+          48,
+          52
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Header expressly scopes token outputs and whole-BRC conformance out ('No whole-BRC conformance').",
+        "limitations": "Honest scoping; the gap is between BRC-27's proposal and any runnable mode, not a hidden claim."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "dpp.bend record validators are the only DPP code; JSON/HTTPS/wallet execution are host adapters per module header (39-52)."
+    ],
+    "host_responsibilities": [
+      "Host must supply JSON parsing/serialisation, HTTPS transport (BRC-55) and wallet execution; Bend decides typed records only."
+    ],
+    "counterexample": {
+      "description": "A HybridPaymentMode payment whose 'transactions' are hex-valid but not valid transactions passes hybrid_payment_decision (hex_valid only, 418-423) - token/BSV combination semantics live in BRC-54 and a host validator that does not exist in-repo.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend implements the BRC-54-adjacent surface shapes that can be checked without token semantics, and honestly disclaims the rest. As BRC-27's only proposed mode, its concrete payment semantics remain specified-but-not-executed here, correctly deferred to BRC-54's own audit.",
+    "confidence": "MEDIUM",
+    "risk": "MEDIUM - surface-shaped hybrid payments could be mistaken for validated funding.",
+    "recommended_verification": [
+      "Add a JSON-level DPP fixture (bytes in, decision out) through a production caller in library/adapters."
+    ],
+    "related_brcs": [
+      28,
+      54,
+      55,
+      70,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.27"
+    ]
+  }
+]

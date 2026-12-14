@@ -1,0 +1,679 @@
+[
+  {
+    "brc": 7,
+    "requirement_id": "BRC-0007-R001",
+    "requirement": "After the browser has verified user authentication, a CWI object should be added to the global window object to provide standard wallet functionality.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0007.md",
+      "sha256": "839e926a043ea0f5f335521fc4b20131da822251572ee5d657dc086e3a2b9a25",
+      "section": "Specification",
+      "lines": [
+        23,
+        25
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/substrates.bend",
+        "symbol": "SubstrateWindowCwi{}",
+        "lines": [
+          26,
+          30
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "SubstrateWindowCwi tags the BRC-7 substrate; module header (14-18) disclaims window injection, authentication and permission handling as host adapters.",
+        "limitations": "No injection timing exists in Bend; substrates.bend is imported only by LAWS.bend and the conformance runner, not library.bend."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/extension/page.js",
+        "symbol": "Object.defineProperty(window, 'CWI'",
+        "lines": [
+          71,
+          71
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Shipped JS wallet defines window.CWI at content-script injection (configurable:true), before any caller authentication check in the page context.",
+        "limitations": "Defined pre-authentication; downstream gating is in brc100.mjs, not in the definition itself."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Browser injection and auth session are host-provided."
+    ],
+    "host_responsibilities": [
+      "Host must verify authentication before defining window.CWI, or document pre-auth exposure with fail-closed stubs."
+    ],
+    "counterexample": {
+      "description": "A page script present at injection time can observe and enumerate window.CWI stubs before the user unlocks or grants the site; calls are rejected downstream (brc100.mjs 413-417), so exposure-before-auth is statically visible but no unauthenticated execution was demonstrated.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend names the substrate only. The JS wallet genuinely injects window.CWI and gates execution behind unlock/site grant, but defines the object before authentication contrary to the should-after-auth ordering; the clause is SHOULD-strength and execution is gated, so this is partial, not violated.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - pre-authentication exposure invites probing/fingerprinting of wallet presence even though calls fail closed.",
+    "recommended_verification": [
+      "Browser test: window.CWI absent before auth verification, present after; unauthenticated calls cannot reach wallet runtime."
+    ],
+    "related_brcs": [
+      5,
+      6,
+      56,
+      100,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.8"
+    ]
+  },
+  {
+    "brc": 7,
+    "requirement_id": "BRC-0007-R002",
+    "requirement": "Current browser wallet injections SHOULD expose the BRC-100 wallet method set; legacy names such as window.CWI.createCertificate() and window.CWI.findCertificates are deprecated for new implementations in favour of acquireCertificate and listCertificates.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0007.md",
+      "sha256": "839e926a043ea0f5f335521fc4b20131da822251572ee5d657dc086e3a2b9a25",
+      "section": "Status Note",
+      "lines": [
+        17,
+        19
+      ]
+    },
+    "nature": [
+      "INTEROPERABILITY_CHOICE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/substrates.bend",
+        "symbol": "def call_name_valid",
+        "lines": [
+          116,
+          124
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "call_name_valid pins the 28 current BRC-100 names (122-181); comments state historical aliases createCertificate/findCertificates are rejected.",
+        "limitations": "Name table only; no dispatch or param handling attaches to the names in Bend."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/extension/page.js",
+        "symbol": "const methods",
+        "lines": [
+          10,
+          18
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "page.js exposes 27 BRC-100 names plus a special waitForAuthentication (58-69), matching the Bend table's 28 names.",
+        "limitations": "Exposure is not implementation: relay forwards to brc100.mjs, which rejects 10 exposed names as unsupported (see R003/R007)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Status Note supersedes the historical BRC-56 table (see R003)."
+    ],
+    "host_responsibilities": [
+      "Wallet host must keep exposed names and dispatcher capability in sync."
+    ],
+    "counterexample": {
+      "description": "A dApp calling one of the 10 exposed-but-unsupported names (encrypt, discoverByIdentityKey, reveal*KeyLinkage, etc.) receives a downstream unsupported error from brc100.mjs (408-411) despite window.CWI presenting the function; plausible interop break, recorded hypothetical because BRC-100 backend completeness is assessed in BRC-100, not here.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Both Bend (name table) and the JS wallet (page.js method list) follow the Status Note's current-name set and reject/use no legacy aliases. Neither surface delivers the full method set end-to-end: Bend has names only, and the wallet stubs 10 names that its dispatcher rejects.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - present-but-unsupported functions mislead feature detection by dApps.",
+    "recommended_verification": [
+      "Enumerate page.js methods vs brc100.mjs dispatch; either implement or do not expose unsupported names, with a browser test."
+    ],
+    "related_brcs": [
+      5,
+      6,
+      56,
+      100,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.8"
+    ]
+  },
+  {
+    "brc": 7,
+    "requirement_id": "BRC-0007-R003",
+    "requirement": "Historical table: each BRC-56 message pair has a corresponding window function (createAction, encrypt, decrypt, createSignature, verifySignature, createCertificate, proveCertificate, createHmac, verifyHmac, getPublicKey, findCertificates, getVersion, getNetwork, isAuthenticated, waitForAuthentication).",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0007.md",
+      "sha256": "839e926a043ea0f5f335521fc4b20131da822251572ee5d657dc086e3a2b9a25",
+      "section": "Standard CWI Functions Associated with Various Message Types",
+      "lines": [
+        30,
+        48
+      ]
+    },
+    "nature": [
+      "AMBIGUOUS_SPECIFICATION",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/substrates.bend",
+        "symbol": "def window_cwi_name_ok",
+        "lines": [
+          197,
+          198
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "window_cwi_name_ok aliases call_name_valid, so createCertificate and findCertificates are invalid while getPublicKey/createAction are valid.",
+        "limitations": "Directly contradicts the literal historical table; justified only by the Status Note reading."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/substrates_contract_runner.bend",
+        "symbol": "Ss.window_cwi_name_ok(\"createCertificate\")",
+        "lines": [
+          114,
+          117
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Runner lanes sub-window-function-known (valid) and sub-window-legacy-alias (invalid) exercise exactly this alias.",
+        "limitations": "TEST_PRESENT_UNCONFIRMED in spirit: runner present, not executed this audit; execution_status kept source_inspection_only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Status Note (line 19) is treated as superseding the table (lines 32-48)."
+    ],
+    "host_responsibilities": [
+      "Hosts must document which name set they expose."
+    ],
+    "counterexample": {
+      "description": "Under a literal-table reading, a legacy peer calling window.CWI.createCertificate() or findCertificates is rejected by both Bend's whitelist and the JS wallet (which exposes acquireCertificate/listCertificates instead) - a static name mismatch, but the Status Note expressly deprecates those names, so it is not scored as a violation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The document is internally in tension: the table specifies legacy names while the Status Note declares the table historical and deprecates createCertificate/findCertificates. Scoring under the Status-Note reading (as BRC-6 audit R009 did), current names are implemented as a table/window list; under a literal reading they would be contradicted. AMBIGUOUS preserves that conflict.",
+    "confidence": "MEDIUM",
+    "risk": "MEDIUM - implementers reading only the table will build against deprecated names.",
+    "recommended_verification": [
+      "Record the Status-Note precedence explicitly in wallet docs; keep legacy-alias rejection fixtures."
+    ],
+    "related_brcs": [
+      5,
+      6,
+      56,
+      100,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.8"
+    ]
+  },
+  {
+    "brc": 7,
+    "requirement_id": "BRC-0007-R004",
+    "requirement": "Applications call wallet functions with the syntax window.CWI.<functionName> on the global window object.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0007.md",
+      "sha256": "839e926a043ea0f5f335521fc4b20131da822251572ee5d657dc086e3a2b9a25",
+      "section": "Specification (call syntax)",
+      "lines": [
+        50,
+        54
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/extension/page.js",
+        "symbol": "const cwi",
+        "lines": [
+          56,
+          57
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "page.js builds cwi via Object.fromEntries(methods.map(...)) and defines it on window at line 71, so window.CWI.<name>(args, originator) is callable.",
+        "limitations": "Private bendbsv-cwi-v1 relay underneath (page.js 4, relay.js 2); the outward call syntax is BRC-7-shaped, the wire is not."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/substrates.bend",
+        "symbol": "no window injection",
+        "lines": [
+          14,
+          18
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend header: no window injection, no message events, no authentication in this module.",
+        "limitations": "Bend surface has no window object at all."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Window object is browser-host provided."
+    ],
+    "host_responsibilities": [
+      "Extension host must define window.CWI before dApp scripts run (content-script timing)."
+    ],
+    "counterexample": {
+      "description": "A generic BRC-7 dApp expecting direct window.CWI functions backed by a conforming wallet works through the shipped extension; a Bend-library consumer has no window object to call. No contradicting call syntax was found in the JS wallet.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The call-syntax definition is met on the one surface that can meet it (shipped JS wallet extension). Bend contributes only a name whitelist behind a header disclaimer, and neither library.bend, adapters/consumer nor CLI expose a window object, so the substrate as a whole remains partial.",
+    "confidence": "HIGH",
+    "risk": "LOW for shipped wallet users; MEDIUM for Bend consumers expecting a window surface.",
+    "recommended_verification": [
+      "Browser interop test with a generic WalletClient('window.CWI') dApp (extension README describes one; not re-run here)."
+    ],
+    "related_brcs": [
+      5,
+      6,
+      56,
+      100,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.8"
+    ]
+  },
+  {
+    "brc": 7,
+    "requirement_id": "BRC-0007-R005",
+    "requirement": "All required parameters are provided in an object to the CWI functions.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0007.md",
+      "sha256": "839e926a043ea0f5f335521fc4b20131da822251572ee5d657dc086e3a2b9a25",
+      "section": "Parameter Format Specification",
+      "lines": [
+        56,
+        58
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/extension/page.js",
+        "symbol": "function request(method, args, originator)",
+        "lines": [
+          24,
+          35
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "page.js request(method,args,originator) forwards args opaquely via postMessage; stubs default args to {} (56-57).",
+        "limitations": "Page layer does not enforce that args is an object; non-object args are forwarded to the relay/dispatcher."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/extension/brc100.mjs",
+        "symbol": "emptyMethods.has(method)",
+        "lines": [
+          399,
+          401
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "brc100.mjs rejects arguments for no-arg methods and validates per-method argument objects downstream (e.g. getPublicKey 436-443).",
+        "limitations": "Enforcement is per-method in the wallet dispatcher, not a uniform BRC-7 param-object contract; Bend has no representation (substrates.bend 20-21: params opaque, NOT decoded)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Per-method BRC-100 argument schemas remain the wallet dispatcher's duty."
+    ],
+    "host_responsibilities": [
+      "Host adapters must reject non-object required-parameter bundles before dispatch."
+    ],
+    "counterexample": {
+      "description": "Calling window.CWI.someMethod('raw-string') instead of an object: page.js forwards the string, relay passes args through, and only some downstream validators reject it; no uniform param-object gate was found at the substrate layer. Plausible, not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The shipped wallet's convention is object arguments (defaults, per-method validation), satisfying the intent for implemented methods. But enforcement is downstream and method-specific, unsupported methods never reach validation, and Bend models no parameter object at all, so the MUST is only partially realised as a substrate contract.",
+    "confidence": "MEDIUM",
+    "risk": "LOW-MEDIUM - malformed non-object args fail inconsistently by method.",
+    "recommended_verification": [
+      "Add a substrate-level param-object check in page.js (typeof args==='object' && !Array.isArray) with browser fixtures for negative shapes."
+    ],
+    "related_brcs": [
+      5,
+      6,
+      56,
+      100,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.8"
+    ]
+  },
+  {
+    "brc": 7,
+    "requirement_id": "BRC-0007-R006",
+    "requirement": "Example: const identityKey = await window.CWI.getPublicKey({ identityKey: true }) - required parameters supplied as one object.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0007.md",
+      "sha256": "839e926a043ea0f5f335521fc4b20131da822251572ee5d657dc086e3a2b9a25",
+      "section": "Parameter Format Specification (identity-key example)",
+      "lines": [
+        60,
+        65
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/extension/brc100.mjs",
+        "symbol": "args.identityKey !== true",
+        "lines": [
+          436,
+          443
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "brc100.mjs getPublicKey requires identityKey===true and rejects keys outside {identityKey,seekPermission}, returning the identity public key - exactly the example shape.",
+        "limitations": "Only identity-key retrieval is supported (non-identity requests unsupported, 437-438); that backend scope is BRC-100's, noted here because the example is identity-only."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/substrates.bend",
+        "symbol": "def window_cwi_name_ok",
+        "lines": [
+          197,
+          198
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend only validates that getPublicKey is a current name; no parameter object is modelled.",
+        "limitations": "Bend cannot demonstrate the example call."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Example is illustrative of R005, not a standalone method contract."
+    ],
+    "host_responsibilities": [
+      "Wallet host must keep the identity-key-only restriction documented."
+    ],
+    "counterexample": {
+      "description": "No distinguishing counterexample for the identityKey example: the shipped dispatcher accepts exactly {identityKey:true} and rejects other key sets. Recorded not_applicable.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The concrete example works end-to-end in the shipped JS wallet. It remains PARTIALLY overall only because the Bend/library/C/JS-consumer surfaces have no window.CWI object on which the example could run; the example itself is not contradicted anywhere.",
+    "confidence": "HIGH",
+    "risk": "LOW.",
+    "recommended_verification": [
+      "Retain a browser fixture calling getPublicKey({identityKey:true}) through window.CWI."
+    ],
+    "related_brcs": [
+      5,
+      6,
+      56,
+      100,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.8"
+    ]
+  },
+  {
+    "brc": 7,
+    "requirement_id": "BRC-0007-R007",
+    "requirement": "Example: await window.CWI.encrypt({ plaintext: Buffer.from('Hello BRCs!'), protocolID: [0,'Hello World'], keyID: '1' }) - encrypt parameters supplied as one object.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0007.md",
+      "sha256": "839e926a043ea0f5f335521fc4b20131da822251572ee5d657dc086e3a2b9a25",
+      "section": "Parameter Format Specification (encrypt example)",
+      "lines": [
+        67,
+        74
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/extension/page.js",
+        "symbol": "'encrypt'",
+        "lines": [
+          10,
+          18
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "page.js includes 'encrypt' in the exposed methods list (line 15), so window.CWI.encrypt exists as a stub.",
+        "limitations": "Stub existence only; see dispatcher evidence."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/extension/brc100.mjs",
+        "symbol": "not implemented through this connection",
+        "lines": [
+          408,
+          411
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "brc100.mjs: methods outside directMethods and the create/sign/abort/internalize specials throw unsupported('This BRC-100 operation is not implemented through this connection.'); encrypt is in neither set.",
+        "limitations": "Static dispatcher gate; no encrypt execution path exists in the extension connection."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Encrypt semantics are delegated to BRC-2/BRC-100; scored here only as substrate exposure."
+    ],
+    "host_responsibilities": [
+      "Hosts must not advertise functions they cannot dispatch."
+    ],
+    "counterexample": {
+      "description": "window.CWI.encrypt is exposed by page.js (line 15) but brc100.mjs (408-411) statically rejects every encrypt call as unsupported - the example call in the spec cannot succeed through the shipped substrate, and the example's Buffer plaintext is a Node idiom unavailable in a browser page. Recorded as a partial-scope contradiction, not VIOLATED, because BRC-7 specifies the substrate/call shape while encrypt semantics belong to BRC-2/BRC-100.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Unlike R006, this example's function is presented but not implemented downstream in the same wallet. That is a static contradiction between the exposed surface and the dispatcher for this named example, bounded by the fact that BRC-7 does not itself define encrypt.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - dApps feature-detecting window.CWI.encrypt will fail at call time.",
+    "recommended_verification": [
+      "Either wire encrypt/decrypt through the dispatcher or stop exposing unsupported stubs; browser-test the spec examples."
+    ],
+    "related_brcs": [
+      5,
+      6,
+      56,
+      100,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.8"
+    ]
+  },
+  {
+    "brc": 7,
+    "requirement_id": "BRC-0007-R008",
+    "requirement": "Implementors should follow the current wallet method set in BRC-100, then expose those methods on the window object in a CWI-compatible object where this substrate is used.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0007.md",
+      "sha256": "839e926a043ea0f5f335521fc4b20131da822251572ee5d657dc086e3a2b9a25",
+      "section": "Implementation",
+      "lines": [
+        76,
+        78
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "E:/bendbsv-wallet/extension/README.md",
+        "symbol": "through BRC-7 `window.CWI`",
+        "lines": [
+          3,
+          3
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Extension README: 'exposes a BRC-100 connection through BRC-7 window.CWI' - the shipped wallet expressly claims this implementation pattern.",
+        "limitations": "Claim is subset-scoped in README's supported-calls table (17-31) and brc100 dispatch limits."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/substrates.bend",
+        "symbol": "SubstrateWindowCwi{}",
+        "lines": [
+          26,
+          30
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend records the substrate kind only; header disclaims injection/auth (14-18) and library.bend does not import substrates.bend.",
+        "limitations": "No Bend implementation of the expose-on-window step."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "NOT_APPLICABLE",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "BRC-185 provider announcement is a separate, later profile and is not scored here."
+    ],
+    "host_responsibilities": [
+      "Extension host must handle pre-existing window.CWI occupancy explicitly."
+    ],
+    "counterexample": {
+      "description": "A second wallet provider already occupying window.CWI: page.js returns early if 'CWI' in window (line 2), so the shipped extension silently does not install - reasonable legacy behaviour, but no multi-provider negotiation exists. Hypothetical interop hazard, not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "This closing SHOULD restates R002 and is met in the same partial way: the JS wallet follows BRC-100 method names and exposes them on window.CWI; Bend does not implement the exposure step at all. The shipped transport beneath window.CWI is the private bendbsv-cwi-v1 protocol (BRC-6 audit), which does not defeat this SHOULD because BRC-7 specifies the window surface, not the relay wire.",
+    "confidence": "HIGH",
+    "risk": "MEDIUM - single-provider early-return and stub exposure need documentation for dApp developers.",
+    "recommended_verification": [
+      "Document single-CWI occupancy behaviour; align exposed names with dispatcher capability (see R002)."
+    ],
+    "related_brcs": [
+      5,
+      6,
+      56,
+      100,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.8"
+    ]
+  }
+]

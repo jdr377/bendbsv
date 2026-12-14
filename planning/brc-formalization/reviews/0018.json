@@ -1,0 +1,96 @@
+[
+  {
+    "brc": 18,
+    "requirement_id": "BRC-0018-R001",
+    "requirement": "To use the OP_FALSE OP_RETURN template an output locking script comprises OP_FALSE (0x00) followed by OP_RETURN (0x6a), followed by the data to store; the data can be pushed into one or multiple stack elements after OP_RETURN.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/scripts/0018.md", "sha256": "517df30bdb4b84732cda16b39428c09c1267689fd204c1d6abfeea980ee2f38f", "section": "Specification", "lines": [13, 23]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/script/templates_extra.bend", "symbol": "def false_return_bytes(r: FalseReturn)", "lines": [550, 553], "revision": "a2f3ac97dee3d838830711a0573821451f2ded38", "execution_status": "source_inspection_only", "scope": "false_return_bytes prepends exactly [0,106] to encode_fields(data), which minimal-push-encodes each of one or more data fields (encode_fields 184-189, min_push_data 173-182); FalseReturn is a distinct type from TrueReturn (540-544).", "limitations": "Generator is a total unchecked function: field bytes >=256 and unbounded field counts/lengths are emitted unchecked (spec states no size limit); minimal-push canonicality is local policy stricter than the spec text, which does not state a minimality rule. Library capability 8 registers BRC-18 (library.bend 137, naming Templates though the code is TemplatesExtra, imported library.bend 33) but no C/JS consumer op exposes FalseReturn (consumer bridge templates are P2PKH only)."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_script_templates_false_return_bytes", "lines": [2555, 2557], "revision": "a2f3ac97dee3d838830711a0573821451f2ded38", "execution_status": "source_inspection_only", "scope": "Closed law pins one case: FalseReturn{[[1,2],[3]]} encodes to [0,106,2,1,2,83].", "limitations": "Single closed input per AGENTS 3.5; multi-push generality rests on inspection of encode_fields, not a quantified roundtrip law in this audit (recognizer roundtrip law is R002)."}
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Data fields are byte strings; the pinned spec states no maximum size, field count, or minimal-push requirement."],
+    "host_responsibilities": ["Place the generated script in a transaction output and broadcast/mining acceptance are host/network duties; Bend only builds/recognizes the template bytes."],
+    "counterexample": {"description": "Hypothetical distinguishing case: a field containing a byte >=256 or an extremely long field list is emitted unchecked by the total generator - inspected, not executed; whether such bytes are valid script data is host/script-binary policy, and BRC-18 states no bound to contradict.", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "Byte template 0x00 0x6a followed by one-or-more minimally pushed data elements is exactly false_return_bytes in TemplatesExtra, reachable from library.bend's TemplatesExtra import and registered as Capability 8/BRC-18; closed law pins the byte shape for a two-field case.",
+    "confidence": "MEDIUM",
+    "risk": "Callers composing raw script bytes via other consumer ops bypass the template recognizer; unchecked field bytes could produce invalid scripts if hosts do not validate bytes_ok before calling.",
+    "recommended_verification": ["Add a quantified/roundtrip fixture sweep over 0,1,many fields incl. empty field, 75/76-byte and PUSHDATA tier boundaries.", "Correct library.bend capability text to name TemplatesExtra for BRC-18 or register the actual module."],
+    "related_brcs": [14, 19, 106],
+    "beads": ["bsv-j64p", "bsv-j64p.19"]
+  },
+  {
+    "brc": 18,
+    "requirement_id": "BRC-0018-R002",
+    "requirement": "A locking script of the form OP_FALSE OP_RETURN followed by pushed data elements is recognizable as the BRC-18 template (distinct from BRC-19 OP_TRUE OP_RETURN), recovering each pushed data element in order.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/scripts/0018.md", "sha256": "517df30bdb4b84732cda16b39428c09c1267689fd204c1d6abfeea980ee2f38f", "section": "Specification / example", "lines": [13, 23]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/script/templates_extra.bend", "symbol": "def recognize_false_return_bytes(+bs: +List<U32>)", "lines": [677, 678], "revision": "a2f3ac97dee3d838830711a0573821451f2ded38", "execution_status": "source_inspection_only", "scope": "Recognizer requires first opcode 0 and second OP_RETURN (106), then extracts fields accepting only minimal pushes and SmallInt aliases (instr_field 571-588 rejects nonminimal pushes); TrueReturn head 81 is rejected with the BRC-18 diagnostic (false_return_head_fail 619-624).", "limitations": "Two fidelity gaps by inspection: (1) a trailing opaque ReturnTail (unparseable post-RETURN bytes from the lenient parser, binary.bend 85/439) maps to None in instr_field and return_fields_go returns accumulated fields as Done, silently dropping tail data instead of rejecting/surfacing it, e.g. [0,106,76]; (2) valid-but-nonminimal PUSHDATA encodings after OP_RETURN are rejected although BRC-18 states no minimality rule."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_script_templates_false_recognize", "lines": [2603, 2609], "revision": "a2f3ac97dee3d838830711a0573821451f2ded38", "execution_status": "source_inspection_only", "scope": "Closed laws: roundtrip of [[1,2],[3]] and rejection of those bytes by the BRC-19 recognizer; symmetric BRC-19/18 cross-rejections at 2615-2617.", "limitations": "Single closed inputs; no law/fixture pins opaque-tail or nonminimal-push recognition (script-engine lane brc18-return-opaque-tail, fixtures.jsonl:48, pins execution rejection, not recognizer fidelity, inspected only)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Recognition is expected to recover all data elements of a well-formed template instance; malformed/truncated tails are not pinned template instances."],
+    "host_responsibilities": ["Do not treat recognizer Done as proof that no trailing opaque bytes existed; surface ReturnTail explicitly when data fidelity matters."],
+    "counterexample": {"description": "Static inspection: recognize_false_return_bytes([0,106,76]) - the lenient parser yields a ReturnTail for the dangling PUSHDATA1 byte, instr_field maps it to None, and return_fields_go's Nil case returns Done{FalseReturn{[]}}, silently dropping the tail rather than rejecting the malformed template. Inspected code path, not executed in this audit.", "status": "static_contradiction"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Well-formed minimal-push instances recognize and roundtrip exactly and BRC-18/BRC-19 are distinct, but the recognizer silently drops opaque tails and rejects nonminimal-but-valid pushes, so recognition fidelity is partial against the spec's unqualified pushed-data form.",
+    "confidence": "HIGH",
+    "risk": "A data-extraction caller trusting Done could lose truncated tail data silently or reject legitimate nonminimal carrier scripts produced by other implementers.",
+    "recommended_verification": ["Make the recognizer reject or surface a trailing ReturnTail instead of dropping it; add lanes for [0,106,76], nonminimal PUSHDATA1 short data, empty data, and multi-field cases.", "Cite lane brc18-return-opaque-tail (script-engine fixtures.jsonl:48) for execution, and add a recognizer-specific lane."],
+    "related_brcs": [19, 106],
+    "beads": ["bsv-j64p", "bsv-j64p.19"]
+  },
+  {
+    "brc": 18,
+    "requirement_id": "BRC-0018-R003",
+    "requirement": "The OP_FALSE OP_RETURN template creates a non-spendable output recording data on-chain; such outputs are records rather than tokens and may be pruned by miners, serving as proof of existence timestamped by a block merkle proof.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/scripts/0018.md", "sha256": "517df30bdb4b84732cda16b39428c09c1267689fd204c1d6abfeea980ee2f38f", "section": "Abstract / Limitations", "lines": [5, 32]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_script_flow_return_halts_script", "lines": [2968, 2970], "revision": "a2f3ac97dee3d838830711a0573821451f2ded38", "execution_status": "source_inspection_only", "scope": "Closed law: OP_RETURN halts execution with everything after it dead; combined with OP_FALSE (falsy) first opcode the template cannot yield a successful spend - the script-engine lane brc18-return-opaque-tail (conformance/fixtures/script-engine/fixtures.jsonl:48, lock 006a4c) expects invalid:FalseFinalTop (inspected, not executed).", "limitations": "Non-spendability in a real transaction, miner pruning, inclusion and merkle-proof timestamping are network/consensus facts outside Bend; Bend pins only template bytes, recognition and reject-path execution, never a successful spend."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "HOST_REQUIRED", "js_wallet": "HOST_REQUIRED"},
+    "assumptions": ["OP_RETURN semantics are consensus script semantics beneath BRC-18; no Bend code can make the output spendable or unprunable."],
+    "host_responsibilities": ["Construct/broadcast the funding transaction, retain merkle proof evidence before any pruning, and never represent template outputs as spendable tokens."],
+    "counterexample": {"description": "Hypothetical distinguishing case: a host that recognizes [0,106,76] as Done{FalseReturn{[]}} (R002) and archives only the recognized fields could lose the truncated tail while believing the on-chain record complete - deployment-dependent data-fidelity risk, not an executed spend.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Reject-path execution (OP_FALSE falsy top, OP_RETURN halt) matches the non-spendable-record semantics and is law/fixture backed at closed scope, but creation, pruning and timestamp proof are host/network duties and recognizer tail-dropping (R002) weakens data-fidelity guarantees.",
+    "confidence": "MEDIUM",
+    "risk": "Treating recognized fields as the complete on-chain record can silently lose opaque tail bytes; treating outputs as tokens contradicts the pinned limitation (host duty).",
+    "recommended_verification": ["Execute script-engine brc18-return-opaque-tail lane at HEAD in a normal gate.", "Document that template outputs are non-spendable records; retain raw script bytes beside recognized fields."],
+    "related_brcs": [19, 106],
+    "beads": ["bsv-j64p", "bsv-j64p.19"]
+  },
+  {
+    "brc": 18,
+    "requirement_id": "BRC-0018-R004",
+    "requirement": "Several implementations and protocols make use of the OP_RETURN template, including the RUN protocol and Bitcoin OP_RETURN Bytecode (BOB).",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/scripts/0018.md", "sha256": "517df30bdb4b84732cda16b39428c09c1267689fd204c1d6abfeea980ee2f38f", "section": "Implementations", "lines": [27, 27]},
+    "nature": ["NON_FORMAL"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {"classification": "NO_EVIDENCE", "path": "", "symbol": "", "lines": [null, null], "revision": null, "execution_status": "unknown", "scope": "External ecosystem statement naming RUN/BOB; no obligation on BendBSV code, and no RUN/BOB implementation was inspected in this audit.", "limitations": "Not assessable as a Bend requirement; recorded to avoid silently dropping the clause."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {"description": "Not applicable: no Bend obligation arises from naming external implementations.", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "NON_FORMAL deferral: the clause is an informational ecosystem note about external RUN/BOB implementations; it imposes no deterministic format, bound or behavior on this implementation, so there is nothing formalizable or testable in Bend beyond R001-R003 which assess the template itself.",
+    "confidence": "HIGH",
+    "risk": "None for Bend conformance; interop with RUN/BOB-specific encodings would be separate adapter work if ever required.",
+    "recommended_verification": ["None; revisit only if a RUN/BOB interoperability requirement is added."],
+    "related_brcs": [19],
+    "beads": ["bsv-j64p", "bsv-j64p.19"]
+  }
+]

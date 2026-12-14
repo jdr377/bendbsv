@@ -1,0 +1,972 @@
+[
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R001",
+    "requirement": "Each vault has exactly one derivation (profile for BRC-157 entropy masters, self-child for root-key masters); a wallet MUST record the derivation with the vault and MUST NOT change it, since switching moves every account to new keys. New wallets SHOULD generate BRC-157 entropy (32 bytes, 24 words) and use profile.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Vault master",
+      "lines": [
+        41,
+        43
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/vaults.bend",
+        "symbol": "DerivationSelfChild{}",
+        "lines": [
+          500,
+          502
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "vaults.bend defines only the discriminant DerivationKind{DerivationProfile{}, DerivationSelfChild{}} (500-502) under its BRC-208 banner (496-498); no vault record, recording, or immutability enforcement type exists.",
+        "limitations": "Discriminant is unreachable from production: vaults.bend is imported only by LAWS.bend and conformance runners, not library.bend (no vaults import), interface100, CLI, adapters or wallets. Wallet extension/vault.mjs seals only a mnemonic string (version/salt/iv/sealed, 29-35) with no derivation field, and background.mjs stores it under vault-v1 with no derivation record."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/vault.mjs",
+        "symbol": "sealMnemonic",
+        "lines": [
+          29,
+          35
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "JS wallet vault is PBKDF2/AES-GCM sealing of one mnemonic; no profile/self-child derivation is recorded or carried with the master (openMnemonic 37-47 returns the phrase only).",
+        "limitations": "A copied vault therefore cannot satisfy MUST carry/record derivation (see R011); native wallet likewise has no BRC-208 vault layer (grep: only internal-vault basket denial)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Vault master is either BRC-157 entropy or a root key that was the pre-account BRC-100 identity key (lines 36-39); how a root key was produced is unconstrained."
+    ],
+    "host_responsibilities": [
+      "Record exactly one derivation per vault atomically with the master, never change it in place, and carry it with every vault copy/restore."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: copying the extension vault (sealed mnemonic only, vault.mjs 29-35) to a device that defaults to the other derivation reopens different accounts - inspected absence of a derivation field; no multi-account wallet exists to reproduce against.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The two-derivation discriminant exists as a Bend type, but recording/immutability/carriage are unimplemented in every production surface (library, CLI, C/JS, both wallets), so the MUST is discharged nowhere reachable.",
+    "confidence": "HIGH",
+    "risk": "Derivation switching silently moves all accounts to new keys/identities; funds appear lost on restore. This is the spec's central safety invariant and it is host-only today.",
+    "recommended_verification": [
+      "Add derivation to the sealed vault record (extension vault.mjs + Bend vault type) with a must-not-change transition law.",
+      "Wire vaults.bend DerivationKind into library.bend or remove it from the claimed boundary."
+    ],
+    "related_brcs": [
+      75,
+      100,
+      140,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R002",
+    "requirement": "Profile derivation: account n>=0 is BRC-157 profile n via m/0'/n' (account 0 is m/0'/0'); entropy key, seed and BIP-32 nodes above profiles MUST NOT be used as an account, to sign, or to encrypt; seed uses empty BIP-39 passphrase.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Account roots / profile derivation",
+      "lines": [
+        49,
+        58
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/hd.bend",
+        "symbol": "def derive_path(parent: Profile.ExtendedKey, +path: Profile.DerivationPath)",
+        "lines": [
+          334,
+          337
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "Generic BIP-32 machinery exists in the library graph: master(seed) (105), derive_child with hardened-from-public rejection, derive_path over typed DerivationPath components (302-337), seed_from_mnemonic (527-535); Hd/HdProfile are imported by library.bend (75-76).",
+        "limitations": "No BRC-208 account layer maps account n to path m/0'/n', extracts the profile private key as account root, or enforces that entropy/seed/ancestor nodes never sign/encrypt; profiles.bend/vaults.bend do not compose Hd derive_path into accounts. Empty-passphrase default is a caller choice in seed_from_mnemonic arguments, not enforced by an account type."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/vaults.bend",
+        "symbol": "DerivationProfile{}",
+        "lines": [
+          500,
+          502
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "Only the DerivationProfile discriminant names this derivation; vaults.md ledger records derivation arithmetic as DEPENDENCY with test vectors 'none republished here'.",
+        "limitations": "No law or fixture in Bend pins m/0'/0'..2' roots/identity keys from the pinned vectors (R012); vaults laws (LAWS 8827-8843) cover BRC-154/188/249 boundaries only, no 208 law exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "BRC-157 entropy-to-seed conversion (empty passphrase) is as BRC-157/BIP-39 specify; hardened profile children reveal nothing about ancestors."
+    ],
+    "host_responsibilities": [
+      "Derive account roots only via m/0'/n', never sign/encrypt with entropy, seed or ancestor nodes, and keep ancestor material out of the BRC-100 engine context."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a host seeding the BRC-100 engine directly with the BIP-32 master/seed key (allowed by generic Hd APIs) would sign as an ancestor node the spec forbids - inspected API shape; no account layer prevents it because none exists.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BIP-32/BRC-157 substrate (master, hardened derivation, mnemonic seed) is implemented and in the library graph, but the BRC-208 profile-account mapping and MUST-NOT-use-ancestors rule have no reachable implementation or vector evidence.",
+    "confidence": "HIGH",
+    "risk": "Using ancestor/entropy keys as wallet roots collapses the isolation profile derivation exists to provide; without the mapping, two wallets cannot interoperably restore the same accounts.",
+    "recommended_verification": [
+      "Implement account_root_profile(entropy,n) composing Hd derive_path m/0'/n' and pin pinned vectors n=0,1,2 (R012) as compiled fixtures.",
+      "Add a type-level separation so ancestor nodes cannot be passed as WalletEngineContext priv."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      100,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R003",
+    "requirement": "Self-child derivation: account 0 is the root key unchanged (MUST NOT derive it or change it when accounts are added); for n>=1 the account root is the BRC-42 child under security level 2, protocol 'account', key ID 'account-n' decimal with no leading zeros, counterparty self (invoice 2-account-account-n).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Account roots / self-child derivation",
+      "lines": [
+        60,
+        78
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def derive_child_named(level: SecurityLevel, +name: ProtocolName, key: Common.KeyId, +priv: +List<U32>, counterparty: Counterparty, +op: DerivationOperation, permitted: Bool)",
+        "lines": [
+          540,
+          540
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "BRC-42/BRC-43 substrate exists (make_protocol_name normalization 265-274, invoice43_go 345+, derive_child_named 540) and is in the library graph via Brc43/Brc42; interface100 builds invoices via build_invoice43 (3683-3704).",
+        "limitations": "No account layer constructs invoice 2-account-account-n for n>=1, special-cases account 0 as the unchanged root, enforces no-leading-zeros key IDs as an account rule, or forbids changing the root on account creation; vaults.bend has only DerivationSelfChild{} discriminant. Root-key wallets in bendbsv-wallet use a single identity key with no account-0 preservation logic."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Root key's public key was the wallet's BRC-100 identity key before any account existed."
+    ],
+    "host_responsibilities": [
+      "Keep account 0 bit-identical to the root key; derive n>=1 only via the exact [2,'account']/account-n/self invoice; never rotate the root when adding accounts."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: deriving account 0 through BRC-42 (or rotating the root on account creation) moves every existing coin/identity - generic derivation APIs permit it and no account type forbids it (inspected absence).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BRC-42 self-child derivation primitives are implemented in the library graph, but the BRC-208 self-child account mapping (unchanged account 0, exact invoice for n>=1) is not implemented or vector-pinned anywhere reachable.",
+    "confidence": "HIGH",
+    "risk": "Wrong account-0 handling strands deployed root-key wallet funds - the exact failure self-child derivation exists to avoid; missing mapping also breaks cross-wallet restore (HandCash) interop.",
+    "recommended_verification": [
+      "Implement account_root_self_child(root,n) with n=0 identity case and BRC-42 invoice for n>=1; pin R012 vectors.",
+      "Add leading-zero rejection tests for account-n key IDs."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      44,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R004",
+    "requirement": "Every account root is a secp256k1 private key signing with ECDSA; the account identity key is its compressed public key; thereafter the root is an ordinary BRC-100 root, all derived keys (baskets, certificates, BAP) derive from the account root alone, and accounts do not share outputs, actions or permissions.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Account roots",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def exec_crypto_with_key(+req: Request, +active_priv: +List<U32>, +iv: +List<U32>, +st: Actions100.WalletState)",
+        "lines": [
+          4905,
+          4905
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "Single-account BRC-100 engine takes one active_priv root and derives all children from it (crypto/BRC-42 paths), which is the per-account model R004 presupposes for each account independently.",
+        "limitations": "No multi-account state exists: one WalletState/engine context, no per-account outputs/actions/permissions partitioning, no account-index binding in state; bendbsv-wallet stores one identity/history per install (vault.mjs single mnemonic). Account isolation is therefore vacuously true for one account and unimplemented for many."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Each account is opened as its own wallet instance with its own state as R010 recovery describes."
+    ],
+    "host_responsibilities": [
+      "Instantiate one isolated BRC-100 wallet per account root; never share output/action/permission state across accounts."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: two accounts opened against one shared WalletState/output store would leak outputs and permissions across accounts - no such-store code was found; the single-account engine simply cannot represent the multi-account case (inspected).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The ordinary-BRC-100-root model is exactly the existing single-account engine, but multi-account instantiation and isolation have no implementation in Bend or either wallet.",
+    "confidence": "MEDIUM",
+    "risk": "A future multi-account host sharing state across roots would break isolation silently; today the feature is absent rather than unsafe.",
+    "recommended_verification": [
+      "Define per-account wallet state keyed by account index/root with isolation fixtures (disjoint outputs/permissions).",
+      "Pin identity-key = compressed pubkey of each R012 account root."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R005",
+    "requirement": "Reserved rule 1: a wallet implementing this standard MUST refuse every application request whose protocolID names 'account' (after BRC-43 normalization: lowercase, surrounding whitespace removed) at every security level, covering getPublicKey, create/verifySignature, encrypt, decrypt, create/verifyHmac and revealSpecificKeyLinkage.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Reserved requests, rule 1",
+      "lines": [
+        82,
+        88
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/vaults.bend",
+        "symbol": "def reserved_request_refused(+protocol: String)",
+        "lines": [
+          504,
+          505
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "Helper exists but is exact-string only: s_eq(protocol,'account') with no BRC-43 normalization, so 'ACCOUNT' or ' account ' pass; no method, security-level or caller wiring exists.",
+        "limitations": "UNREACHABLE from production: reserved_request_refused occurs only in vaults.bend (grep count 1) and vaults.bend is not imported by library.bend/interface100/CLI/adapters/wallets - only LAWS and conformance runners import it. No fixture lane exercises it (vaults fixtures cover self-linkage only, line 21)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def validate_reveal_specific_key_linkage_args(+args: RevealSpecificKeyLinkageArgs)",
+        "lines": [
+          2697,
+          2700
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "Reachable engine validation accepts any BRC-43-valid protocolID via wp_ok/crypto_head_ok (2692-2705 and peers); 'account' is a valid 7-byte protocol name under BRC-43 contract (make_protocol_name rejects only admin/p-space/length/charset, brc43_contract 173-193) and no interface100 code refuses it (exec_reveal_specific_key_linkage.check 4881-4886 refuses only BRC-29 payment namespace). Grep of interface100/permissions/brc43 found no 'account' refusal.",
+        "limitations": "Mitigating context: shipped wallets are single-account (not BRC-208 implementations), so deriving [2,'account'] on account 0 yields an ordinary child, not another vault account - until a host implements self-child accounts atop this engine without adding the refusal, the rule-1 protection the spec requires is absent."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Rule 1 is load-bearing chiefly under self-child derivation, where [2,'account'] account-n self is exactly another account's root derivation (lines 88-89)."
+    ],
+    "host_responsibilities": [
+      "Refuse normalized 'account' protocol requests before any derivation/signing, at every security level and for every listed method, in the wallet permission layer."
+    ],
+    "counterexample": {
+      "description": "Static inspection: (a) vaults helper reserved_request_refused('ACCOUNT') and (' account ') return False by exact s_eq (vaults.bend 504-505), bypassing the normalized MUST; (b) the reachable interface100 engine contains no account refusal at all and its specific-linkage gate refuses only the BRC-29 namespace (4881-4893), so a [2,'account'] request validates like any other protocol. Inspected, not executed.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "A normalized-input predicate exists in an unreachable module, but the production BRC-100 engine and both wallets never refuse 'account' requests and the predicate itself misses normalization variants - rule 1 is not satisfied on any reachable path.",
+    "confidence": "HIGH",
+    "risk": "CRITICAL if self-child accounts are ever layered on this engine unchanged: an approved app on account 0 can obtain account-n roots via [2,'account'] signing/encryption-oracle requests and spend other accounts. Today latent because wallets are single-account.",
+    "recommended_verification": [
+      "Wire a normalized 'account' refusal into interface100 validation/permissions before derivation, covering all listed methods and security levels.",
+      "Add lanes: 'account', 'ACCOUNT', ' account ' refused; 'accounting'-like names and BRC-29 case still governed by their own rules; assert refusal happens pre-prompt (R007)."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      44,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R006",
+    "requirement": "Reserved rule 2: the wallet MUST refuse revealCounterpartyKeyLinkage and revealSpecificKeyLinkage when the counterparty is the active account's own identity key or 'self', under any protocol, because self-linkage reveals BRC-42 offsets that plus any exported self child give up the account root.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Reserved requests, rule 2",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/vaults.bend",
+        "symbol": "def self_linkage_refused(+method: String, counterparty_is_self: Bool)",
+        "lines": [
+          507,
+          514
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "Helper returns counterparty_is_self for the two linkage method strings, False otherwise; the own-identity/self determination is a caller-supplied Bool, not computed in Bend.",
+        "limitations": "Unreachable from production (only vaults.bend definition + conformance runner call; not in library/interface100/wallets). One fixture lane vault-self-linkage-refused (vaults contract_fixtures.jsonl:21) pins the helper, inspected not executed; no law pins it."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def exec_reveal_specific_key_linkage.check(is_brc29: Bool, req: Request, reply: Maybe<&2, Response>, +st: Actions100.WalletState)",
+        "lines": [
+          4881,
+          4886
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "Reachable engine: specific-linkage execution refuses only BRC-29 payment namespace, then dispatch_host_reply (host supplies result); counterparty linkage validation (2692-2695) requires pubkey-shaped counterparty/verifier with no self/own-identity refusal. No self-linkage refusal exists in interface100/permissions (grep).",
+        "limitations": "Host-reply dispatch means a host could refuse - but shipped hosts do not implement this rule (wallets have no linkage handlers found); Bend engine itself permits self/own counterparty linkage requests to reach the host."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Counterparty 'self' and the account's own identity key are equivalent for offset-revelation purposes."
+    ],
+    "host_responsibilities": [
+      "Compute counterparty_is_self (self or own identity) in the wallet and refuse both linkage methods before any prompt or host reply."
+    ],
+    "counterexample": {
+      "description": "Static inspection: interface100 validate_reveal_counterparty_key_linkage_args (2692-2695) accepts pubkey counterparty without checking it against the active identity, and exec_reveal_specific_key_linkage.check (4881-4886) proceeds to host dispatch for non-BRC-29 self requests - the reachable engine never refuses self-linkage; the refusing helper is unreachable. Not executed.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The refusal predicate and one fixture lane exist in an isolated boundary module, but the production engine/wallets that would receive linkage requests contain no self/own-identity refusal, so rule 2 is unsatisfied on reachable paths.",
+    "confidence": "HIGH",
+    "risk": "CRITICAL latent: self-counterparty linkage reveals the BRC-42 offset of every self child; combined with any exported self-child private key (server/BAP/account root) it reconstructs the account root under both derivations.",
+    "recommended_verification": [
+      "Compute own-identity/self in interface100 and refuse both linkage methods pre-dispatch; add lanes for self, own pubkey, and other-counterparty (allowed path) cases.",
+      "Import/wire vaults predicates into the production permission layer or delete the duplicate helper."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R007",
+    "requirement": "Reserved rule 3: the wallet MUST refuse the reserved requests (rules 1-2) without a permission prompt; a user cannot meaningfully consent to handing out another account's key or its own root.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Reserved requests, rule 3",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def exec_reveal_specific_key_linkage.check(is_brc29: Bool, req: Request, reply: Maybe<&2, Response>, +st: Actions100.WalletState)",
+        "lines": [
+          4881,
+          4886
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "Engine validation/permissions run before execution for ordinary requests (promptable via Permissions), but no reserved-request check precedes prompting because R005/R006 refusals themselves are absent from the engine.",
+        "limitations": "Prompt ordering is wallet-host behavior (extension permission flow); no BRC-208 reserved gate exists in extension brc100.mjs or native wallet to be ordered before a prompt. Inspected absence, not an executed prompt trace."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Permission prompts are the wallet host's consent mechanism for non-reserved requests."
+    ],
+    "host_responsibilities": [
+      "Short-circuit reserved requests with refusal before constructing/showing any permission prompt."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a promptable [2,'account'] or self-linkage request (accepted by engine validation, R005/R006) reaches a user consent prompt instead of immediate refusal - plausible once a host layers accounts on this engine; no such host was found to reproduce against.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Immediate-no-prompt refusal cannot be satisfied because the underlying refusals (R005/R006) are not implemented on reachable paths; prompt ordering itself is host behavior with no BRC-208 gate to observe, hence indeterminate rather than violated.",
+    "confidence": "MEDIUM",
+    "risk": "User consent obtained via prompt would legitimize root/account disclosure the spec declares unconsentable; refusal must precede prompting by construction.",
+    "recommended_verification": [
+      "Implement R005/R006 in the pre-permission gate and assert in wallet tests that no prompt is emitted for reserved requests."
+    ],
+    "related_brcs": [
+      73,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R008",
+    "requirement": "Allocation MUST be sequential: account 0 exists from the start under both derivations, new accounts take 1,2,... as one more than the highest index ever allocated; an index MUST NOT be reassigned to a different account (including after hide/archive); after recovery the highest discovered index counts as highest allocated, while a pre-recovery allocated-but-unused index may be handed out again harmlessly.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Allocation and naming",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/vaults.bend",
+        "symbol": "def reserved_request_refused(+protocol: String)",
+        "lines": [
+          504,
+          505
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "vaults.bend BRC-208 section contains only DerivationKind + two refusal predicates (496-514); no allocation counter, index registry, highest-ever tracking, or reassignment guard exists in the module (ledger vaults.md:82 records allocation as GAP/state model).",
+        "limitations": "No allocation state in Bend, extension (single vault-v1 mnemonic), or native wallet; sequential-allocation races across devices (spec Security) likewise unaddressed. Inspected absence via module read and wallet grep."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Allocation state persists with the vault and survives hide/archive and recovery."
+    ],
+    "host_responsibilities": [
+      "Persist highest-ever-allocated index per vault, allocate monotonically, never reassign, and re-derive the high-water mark from discovery after recovery."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: two devices allocating concurrently pick the same next index (same key) or a reassigned index points at a different account's history - spec-acknowledged race (Security, one-account-one-device); no allocation code exists here to reproduce it against.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Sequential allocation is entirely wallet state that does not exist in Bend or either wallet; with no reachable allocator there is no execution to violate, so satisfaction is indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Index reuse/collision merges distinct accounts' histories or strands hidden accounts; concurrent-device allocation races are explicitly warned in the spec and unmitigated here.",
+    "recommended_verification": [
+      "Implement durable monotonic allocation (highest-ever + conditional-create reservation per BRC-249 where multi-device) with hide/archive/recovery lanes."
+    ],
+    "related_brcs": [
+      249
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R009",
+    "requirement": "Account names are local metadata that MUST NOT affect derivation; a wallet SHOULD keep {index, name, identityKey} for each account keyed by account 0's identity key.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Allocation and naming",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/vault.mjs",
+        "symbol": "sealMnemonic",
+        "lines": [
+          29,
+          35
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Extension vault stores only the sealed mnemonic; no account list, names, indices or identity keys are kept (single-account wallet), so the SHOULD record and its keying do not exist.",
+        "limitations": "The MUST-NOT-affect-derivation half is vacuously unviolated today (names do not exist to affect anything); no Bend account-metadata type exists either (vaults.bend 496-514)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Names are display metadata only; indices/identity keys are the stable identifiers."
+    ],
+    "host_responsibilities": [
+      "Keep name metadata strictly out of derivation inputs; persist {index,name,identityKey} keyed by account 0 identity if names are offered."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: renaming an account changing its derived keys would violate the MUST - no naming or derivation code exists to reproduce this against (inspected absence).",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Neither the metadata record nor any naming feature exists on any surface, so both the MUST NOT (vacuous) and SHOULD (absent) are indeterminate as end-to-end claims.",
+    "confidence": "HIGH",
+    "risk": "Low today (feature absent); future naming code must be kept out of KDF inputs by construction.",
+    "recommended_verification": [
+      "When accounts land, add metadata record keyed by account-0 identity and a rename-invariance fixture (same roots before/after rename)."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R010",
+    "requirement": "Recovery: the vault master alone MUST be sufficient to recover every account (no account list/name/backup required); discovery derives identity keys from index 1 in order, MUST NOT stop before five consecutive unused indices, MUST NOT treat an unanswerable source as unused (keep found accounts and resume later), then opens each account and recovers its history as account 0 does.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Recovery",
+      "lines": [
+        98,
+        105
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/vaults.bend",
+        "symbol": "DerivationSelfChild{}",
+        "lines": [
+          500,
+          502
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "No discovery loop, used/unused probing, five-consecutive-unused stop, unanswerable-source handling, or per-account history recovery exists in vaults.bend (BRC-208 section 496-514 only) or elsewhere in pkgs (ledger vaults.md:84 GAP).",
+        "limitations": "Discovery requires network hosts (history backup/messagebox) signed by candidate roots - host adapters that do not exist for accounts; extension wallet recovers a single mnemonic/history only."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Sources can answer used/unused per candidate identity, or fail to answer distinctly."
+    ],
+    "host_responsibilities": [
+      "Implement sequential discovery with five-unused stop, treat source failure as unknown (resume, never unused), and open/recover each discovered account from the master alone."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: stopping after one unused index on a wallet whose accounts 1 and 3 are used would orphan account 3; treating a network failure as unused has the same effect - rules are clear but no discovery code exists to reproduce either failure against.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Master-alone recovery and discovery probing are entirely unimplemented wallet/network behavior; inspected absence with no reachable discovery execution makes satisfaction indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Premature stop or failure-as-unused silently orphans funded accounts on restore - the main recovery hazard the five-unused and must-not-guess rules guard against.",
+    "recommended_verification": [
+      "Implement discovery state machine (candidate derivation, used/unused/unknown tri-state, five-unused stop, resume) with mock-host fixtures incl. gaps and failures."
+    ],
+    "related_brcs": [
+      78,
+      100,
+      249
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R011",
+    "requirement": "Telling derivations apart on unknown-derivation restore: MUST open the reading with local state first; otherwise MUST check each reading's account 0 for use (coins/handle may count), used reading wins (wallet default breaks ties); if none used and any source could not answer MUST NOT guess (report and retry); if all answered and none used open the default (24-word no-passphrase SHOULD default to BRC-157); then MUST record the opened derivation and MUST carry it with copied masters.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Telling the derivations apart",
+      "lines": [
+        111,
+        118
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/background.mjs",
+        "symbol": "openMnemonic",
+        "lines": [
+          178,
+          179
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Extension unlock opens the single sealed mnemonic and proceeds as one wallet; no derivation readings, account-0 probing, tie-breaking, must-not-guess reporting, or derivation recording/carriage exists in background.mjs/vault.mjs.",
+        "limitations": "Bend vaults.bend likewise has no disambiguation logic (discriminant only, 500-502); HandCash behavior described in spec Implementations (184-187) is external and was not inspected as BendBSV code."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Same phrase/key bytes can be read as multiple derivations opening different accounts."
+    ],
+    "host_responsibilities": [
+      "Implement ordered disambiguation (local state > used account0 > default; unknown source = no guess), record the choice, and carry derivation with every master copy."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: guessing the wrong reading when a probing host is unreachable shows an empty wallet over the real one (spec's own warning) - no restore logic exists in this codebase to reproduce the guess against.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Derivation disambiguation and recording/carriage are unimplemented on all surfaces; the single-reading extension unlock neither guesses among readings nor records a derivation, so end-to-end satisfaction is indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Wrong-reading restore hides real funds behind an empty wallet; unrecorded derivation forces network probing (privacy leak, R013) on every unlock.",
+    "recommended_verification": [
+      "Implement restore disambiguation with mock used/unused/unanswerable sources per reading and sealed-copy carriage tests."
+    ],
+    "related_brcs": [
+      75,
+      140,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R012",
+    "requirement": "Test vectors MUST hold: profile derivation from entropy 7f7f...7f (24-word legal-winner phrase, empty passphrase) gives pinned roots/identity keys for n=0,1,2 at m/0'/n'; self-child derivation from BRC-75 root key 1ad089...3250 gives account 0 unchanged and pinned roots/identity keys for n=1,2 under invoices 2-account-account-1/2.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Test vectors",
+      "lines": [
+        122,
+        149
+      ]
+    },
+    "nature": [
+      "COMPUTATIONALLY_EXPENSIVE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "pkgs/protocols/vaults.bend",
+        "symbol": "DerivationProfile{}",
+        "lines": [
+          500,
+          502
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "No BRC-208 derivation code exists to run the vectors against (R002/R003 are substrate only); vaults.md ledger states vectors 'none republished here' and DEPENDENCY to crypto beads.",
+        "limitations": "Grep/inspection found no fixture containing the pinned roots (430393..., ba883e...) in conformance/ or pkgs; capability-evidence clause 208 cites cross-BRC items (BRC-249 release lane + BRC-188 width law) - materially mismatched binding, not vector evidence. Vectors inspected against spec text only, not executed."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Pinned vectors use empty BIP-39 passphrase and BRC-75 example root key as written."
+    ],
+    "host_responsibilities": [
+      "None beyond implementing derivations (R002/R003); vector conformance is implementation-side."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: an off-by-one in profile path (m/0/n vs m/0'/n') or invoice spelling (account-01) yields different roots than pinned - no account derivation exists to run either way, so no reproducible vector failure is claimed.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Pinned profile and self-child vectors have no implementing account-derivation code and no retained fixture/law in this repo; interop conformance is therefore indeterminate, with capability-evidence binding additionally mismatched to other BRCs.",
+    "confidence": "HIGH",
+    "risk": "Without vector pinning, independently implemented wallets will diverge on account roots - defeating BRC-208's restore interoperability purpose (two wallets restoring one backup showing different accounts).",
+    "recommended_verification": [
+      "Add compiled fixtures for all six vector rows (profile 0-2, self-child 0-2) once R002/R003 land, plus negative controls (leading-zero key ID, wrong path).",
+      "Rebind capability-evidence clause 208 to genuine 208 lanes/laws; add reserved-name lanes (R005)."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      75,
+      157
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  },
+  {
+    "brc": 208,
+    "requirement_id": "BRC-0208-R013",
+    "requirement": "Security duties: account roots MUST sign ECDSA with deterministic RFC 6979 nonces keyed by signing key and message (no caller-supplied nonce); wallets SHOULD warn the vault master controls every account, MUST NOT describe an exported self-child account key as isolated, MUST NOT disclose vault co-membership to applications, and SHOULD probe only relied-upon hosts during recovery; account roots cannot rotate in place and master rotation replaces every account.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0208.md",
+      "sha256": "34b6924553118a63315a635c4b4fa0ebad74104c878da27ead62997ad713a9f8",
+      "section": "Security considerations",
+      "lines": [
+        153,
+        165
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/rfc6979.bend",
+        "symbol": "def rfc6979_nonce.key_ok(+h1: +List<U32>, limit: Nat, m: Maybe<Scalar.Scalar256>)",
+        "lines": [
+          160,
+          168
+        ],
+        "revision": "a2f3ac97dee3d838830711a0573821451f2ded38",
+        "execution_status": "source_inspection_only",
+        "scope": "RFC 6979 deterministic nonce substrate exists in the library graph (library.bend imports Rfc6979 line 16) and BRC-100 offers no caller-supplied nonce in interface100 signing paths (inspected via exec routing).",
+        "limitations": "No account layer exists to key nonces per account root, warn about master control, suppress vault co-membership disclosure, constrain discovery probing, or handle rotation/retirement; extension/native wallets expose no accounts, warnings or export-isolation language for BRC-208. Related-keys nonce safety relies on per-key RFC 6979 in the single-account engine only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Each account root signs independently; vault master can always re-derive handed-over accounts under self-child."
+    ],
+    "host_responsibilities": [
+      "Warn master-controls-all at account creation, never market self-child export as isolation, never disclose co-membership, probe minimally during recovery, retire (not rotate) exposed account indices."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: marketing an exported self-child account key as isolated while retaining vault re-derivation and offset-revelation paths (R006) misleads recipients about revocation - UX/policy failure mode with no account UI here to reproduce against.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Deterministic RFC 6979 signing substrate is implemented for the single-account engine, but every BRC-208-specific security duty (warnings, non-disclosure, probing restraint, rotation) is unimplemented wallet/UX behavior.",
+    "confidence": "MEDIUM",
+    "risk": "Nonce reuse across related account keys would be catastrophic (substrate mitigates per-key); misleading isolation claims and discovery fingerprinting are the larger practical risks once accounts exist.",
+    "recommended_verification": [
+      "Add per-account signing fixtures asserting deterministic nonces differ across account roots for same message.",
+      "Add wallet UX copy/tests for master-control warning and co-membership non-disclosure when accounts land."
+    ],
+    "related_brcs": [
+      3,
+      42,
+      100,
+      249
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.190"
+    ]
+  }
+]
