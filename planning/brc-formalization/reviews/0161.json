@@ -1,0 +1,1955 @@
+[
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R001",
+  "requirement": "Legacy JSON encoding remains normative for existing BSV-21 tokens (two supply models: fixed deploy+mint and authority deploy+auth); new fungible tokens SHOULD be deployed as 1Color under BRC-162, which continues to accept 36-byte legacy ids.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Abstract",
+   "lines": [
+    11,
+    16
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_output_token(",
+    "lines": [
+     1429,
+     1432
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Packet decoder tries binary 1Color first and falls back to the BRC-161 ord-inscription JSON path, so both legacy JSON and 1Color encodings are accepted on the production packet path.",
+    "limitations": "No deprecation/steering gate exists: nothing warns an issuer, indexer or wallet that new deploys should prefer 1Color; that SHOULD is ecosystem/host policy, not enforced in Bend."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "BendBSV is a verifier/library, not an issuer or indexer; steering new issuance is outside its surface."
+  ],
+  "host_responsibilities": [
+   "Indexers/wallets should prefer BRC-162 for new tokens and keep accepting legacy BSV-21 ids."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a new JSON deploy+mint at vout 1 is fully proven by the packet path with no warning - correct for legacy validity, but the SHOULD-level migration guidance is not surfaced anywhere in Bend, library, CLI or wallet code.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Both encodings are implemented and legacy JSON remains fully normative in code, which is the substantive half of the clause. The SHOULD to deploy new tokens as 1Color is not implemented as any warning, gate or wallet guidance in the audited surfaces, so satisfaction depends on hosts. The internally consistent reading is that acceptance must continue (this document remains normative), while the preference is advisory.",
+  "confidence": "MEDIUM",
+  "risk": "A host that treats continued JSON acceptance as endorsement may issue new legacy tokens contrary to the SHOULD; no validity risk to existing tokens.",
+  "recommended_verification": "Add a compiled fixture proving JSON deploy at a non-zero vout (see R019) and, separately, wallet/indexer guidance preferring 1Color for new issuance.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R002",
+  "requirement": "Token id MUST be the deploy outpoint in form <txid>_<vout>: 64 lowercase hex txid characters, underscore, non-negative decimal vout; the same underscore form is used everywhere (not the BRC-36 dot form) and the id is fixed for the life of the token (transfers never change it).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Token identification",
+   "lines": [
+    47,
+    50
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def parse_token_id_str(",
+    "lines": [
+     598,
+     599
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "parse_token_id_str splits at 64 bytes, requires underscore (95) at the separator, lower-hex-only txid via hex_nibble (97-102/48-57) and a decimal-u32 vout; TokenId equality is internal txid+vout so ids cannot change across hops.",
+    "limitations": "Stricter than the pinned text: leading-zero vout ('_01') is rejected outright and vout must fit u32, whereas the text only says non-negative decimal. The typed layer in bsv21.bend (canonical_vout.bounded, lines 264-265) instead allows any 10-digit canonical vout including >2^32-1, so the two Bend layers disagree at that boundary."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21.bend",
+    "symbol": "def token_id(",
+    "lines": [
+     298,
+     301
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Typed-record layer token_id: 64-char lower-hex prefix, underscore, canonical bounded vout.",
+    "limitations": "No u32 range check here (10 digits accepted even above 4294967295); layer is not the packet admission path."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Canonical decimal spelling (no leading zeros except single 0) and u32 vout range are local policy recorded in planning/requirements/bsv21.md ambiguities A3/A4, not explicit BRC-161 text."
+  ],
+  "host_responsibilities": "Hosts must not reformat ids to dot form or key by anything but this outpoint.",
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: id '<64hex>_01' or '<64hex>_4294967296' - the packet parser rejects both (leading zero / u32 overflow) while the bsv21.bend typed record accepts the latter; a lenient indexer reading the pinned text literally could accept '_01' as the same outpoint. No false positive is possible in Bend, only cross-layer false negatives.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Core format (64 lowercase hex, underscore, fixed identity via internal outpoint equality) is exactly implemented on the production path. The residual gap is canonicality/range strictness beyond the pinned wording and the layer disagreement above 2^32-1. This is a fail-closed deviation, not a soundness hole, hence partial rather than violated.",
+  "confidence": "MEDIUM",
+  "risk": "Indexer disagreement on non-canonical id spellings; no forged-id acceptance found.",
+  "recommended_verification": "Decide and document one canonical vout policy across both Bend layers; add fixtures for _4294967296 rejection consistency.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R003",
+  "requirement": "Any Bitcoin locking script MAY lock a token output; token fields are a prefix/carrier and do not replace the spend condition, so P2PKH, multisig, covenants and marketplace templates are all composable.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Locking scripts / UTXO model",
+   "lines": [
+    277,
+    279
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_inscription.res(",
+    "lines": [
+     1399,
+     1407
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "decode_inscription uses only envelope content_type and content from Inscriptions.Envelope, discarding parent/unknown/total/nonminimal fields and everything after the inscription body; decode never inspects the remainder locking script.",
+    "limitations": "Spend-condition validity (the remainder script actually unlocking) is the Bitcoin/Script layer, not assessed here; the packet prover proves token lineage, not script satisfiability."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Inscription envelope parsing itself is BRC-160's obligation (Inscriptions.envelope_check), imported here."
+  ],
+  "host_responsibilities": [
+   "Hosts must separately validate the locking/unlocking script when crediting spendability; a token proof alone does not prove the output is spendable by the recipient."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a covenant/multisig-locked transfer output - inspected decoder accepts it on inscription fields alone with no P2PKH-shaped remainder check, which is the required composability; a host crediting it without script validation would be misusing the proof.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Admission is entirely script-agnostic beyond extracting the inscription payload, matching the composability requirement. No production path restricts token outputs to a template script.",
+  "confidence": "HIGH",
+  "risk": "Host misuse (crediting unspendable covenant outputs) is outside Bend; token-lineage validity itself is correctly script-independent.",
+  "recommended_verification": "Keep a fixture with a non-P2PKH remainder (e.g. covenant-shaped tail) in the packet suite to pin script-agnostic admission.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R004",
+  "requirement": "Inscription content type MUST be exactly application/bsv-20, the body MUST be a JSON object, and protocol field \"p\" MUST be the string bsv-20 (present on every operation).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Content type and inscription",
+   "lines": [
+    56,
+    64
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_inscription.ct(",
+    "lines": [
+     1392,
+     1397
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "decode_inscription.ct requires byte-exact ct_bsv20() ('application/bsv-20', lines 1238-1239) else DecodeNone (not a token output); decode_json_fields requires Some p and Some op and byte-exact p == 'bsv-20' (proto_bsv20, line 1241-1242) else InvalidOperation.",
+    "limitations": "Envelope grammar correctness is delegated to Inscriptions.envelope_check (BRC-160). Known fields must be JSON strings: a numeric p fails parse_json_str and thus fails closed."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-deploy-mint-outpoint-v2",
+    "lines": [
+     1,
+     1
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained packet fixture whose deploy output carries a real ord inscription with application/bsv-20 and {\"p\":\"bsv-20\",...} body, proven end-to-end.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC-160 envelope well-formedness is a dependency (signed/unsigned envelope scan in inscriptions.bend, assessed under BRC-160)."
+  ],
+  "host_responsibilities": [
+   "Supply transaction/inscription bytes faithfully; hosts must not substitute a claimed content type for the envelope bytes."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: inscription with ct 'application/bsv-20; charset=utf-8' or p as a JSON number - inspected byte-exact ct compare yields DecodeNone and string-field parsing fails closed, so neither is admitted as BSV-21.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "All three MUSTs (exact content type, JSON object body, string p == bsv-20) are enforced byte-exactly on the production decode path, with a retained real-inscription packet fixture.",
+  "confidence": "HIGH",
+  "risk": "Parser differences on exotic JSON string escapes (e.g. \\u escapes in p) could diverge from lenient indexers; Bend decodes \\uXXXX to UTF-8 bytes before compare.",
+  "recommended_verification": "Add a negative fixture: correct envelope, p='bsv-21', and one with numeric amt (already bsv21-reject-json-numeric-amt) at packet level.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R005",
+  "requirement": "Unrecognized JSON keys MUST be ignored; only fields defined in BRC-161 affect validity.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Content type and inscription",
+   "lines": [
+    64,
+    64
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def classify_key(",
+    "lines": [
+     1070,
+     1071
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "classify_key recognizes only p/op/id/amt; every other key (including dec/sym/icon in the packet path) is KeyOther and its value is skipped by skip_json_value without interpretation (obj_dispatch_val, lines 1131-1142).",
+    "limitations": "Skip is fuel-bounded (skip_json_value.loop 256 steps, line 1049): a huge/deeply nested unknown value can fail the whole decode closed. Duplicate known keys are last-wins (set_known_field overwrites, lines 1073-1092), a local choice the spec does not address."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-deploy-mint-outpoint-v2",
+    "lines": [
+     1,
+     1
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "The retained deploy packet's inscription JSON contains an extra nested unknown key (extra_nested) and still proves, pinning ignore-unknown-keys.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "JSON duplicate-key semantics are unspecified by BRC-161; Bend's last-wins is local policy."
+  ],
+  "host_responsibilities": "Hosts/indexers using other JSON parsers must apply the same ignore-unknown rule to interoperate.",
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: {\"p\":\"bsv-20\",\"op\":\"transfer\",...,\"unknown\":[1,2,{\"x\":true}]} - inspected KeyOther skip ignores it and admission proceeds on defined fields only; conversely a duplicate \"op\" key resolves last-wins in Bend, which a first-wins indexer would read differently (hypothetical interop divergence, no Bend-internal false positive).",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The production JSON parser extracts exactly the four validity-relevant fields and skips everything else, including nested unknown values, as required. Bounds are fail-closed local policy noted in limitations.",
+  "confidence": "HIGH",
+  "risk": "Duplicate-key JSON is ambiguous across implementations; unknown-value fuel caps can false-negative on pathological payloads.",
+  "recommended_verification": "Pin duplicate-key behaviour with a fixture (last-wins) or reject duplicates; consider raising/documenting the unknown-value skip budget.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R006",
+  "requirement": "The ord envelope is only the carrier: token identity, transfers, mints and burns follow UTXO balance/authority rules, NOT BRC-159 1Sat sat ordering or origin tracking; which output the 1 sat lands in is irrelevant to admission.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Relationship to 1Sat Ordinals",
+   "lines": [
+    66,
+    70
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def sum_same_id_outputs.go(",
+    "lines": [
+     1809,
+     1815
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Output summation and lineage accumulation use only decoded token id/kind/amount per output index; no satoshi value, sat position or ordinal origin is consulted anywhere in decode/prove.",
+    "limitations": "Relationship statement is definitional; enforcement is by absence of any ordinal logic in the packet path (verified by module-wide inspection of bsv21_validate.bend)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Do not gate BSV-21 admission on 1Sat companion/sat-ordering checks in host indexers."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a transfer whose 1-sat ordinal companion would land in a different output under BRC-159 - inspected prove() still admits it when per-id conservation holds, exactly as required.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The packet prover contains no ordinal/sat-order logic and cannot be influenced by it; admission is purely per-token-id UTXO accounting as specified.",
+  "confidence": "HIGH",
+  "risk": "None identified in Bend; hosts conflating 1Sat admission with BSV-21 admission remain a documented interop risk.",
+  "recommended_verification": "No action; keep ordinal logic out of the bsv21 packet path in future changes.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R007",
+  "requirement": "Fixed supply deploy+mint: p=bsv-20 and op=deploy+mint are required, amt is required as a decimal-string total supply with max 2^64-1, dec/sym/icon are optional, and the token id is this output's outpoint holding the entire initial supply.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Supply models — fixed supply",
+   "lines": [
+    74,
+    82
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_json_deploy(",
+    "lines": [
+     1338,
+     1347
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "decode_json_deploy for OpTagDeployMint requires amt (decode_json_amt_req -> parse_decimal_u64_strict, max 18446744073709551615, no leading zeros) and assigns token_id = self_tid (the actual outpoint passed in), kind DeployMint.",
+    "limitations": "Explicit id field on deploy is rejected here; that stricter-than-text choice is assessed in R013, not here. No retained fixture pins a deploy at vout>0 (all retained deploy fixtures are _0), so the any-vout behaviour is inspection-only."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def prove_single.is_dep(",
+    "lines": [
+     2026,
+     2030
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "DeployMint/DeployAuth subjects shortcut to MemoProven genesis with tok already carrying self_tid as token_id.",
+    "limitations": "Genesis shortcut is shared with binary deploys; the binary vout==0 gate is BRC-162's clause (see R019 rationale), not a JSON requirement."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-deploy-mint-outpoint-v2",
+    "lines": [
+     1,
+     1
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained Outpoint V2 packet proving a JSON deploy+mint of 10000 at _0 as DeployMint genesis.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "amt canonicality (no leading zeros) is stricter local policy (see R002)."
+  ],
+  "host_responsibilities": [
+   "None beyond faithful inscription bytes."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: deploy+mint inscribed on output 1 (image at output 0, as in the spec's own icon example L164-165) - inspected code assigns self_tid from the actual outpoint (subject op, spent prevout, or enumerated sibling index) and proves genesis with id txid_1; there is no vout==0 gate on the JSON path. Independent assessment: unlike BRC-162 L287 ('only when output 0') for binary deploys, BRC-161 imposes no output-0 restriction on JSON deploys, so this acceptance is correct, not the 162 bug analog.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Field requirements and genesis economics match exactly, and crucially the JSON deploy path imposes no vout==0 restriction - correctly, because BRC-161 (unlike BRC-162) allows the deploy output at any index, as its own _0-icon/output-1 example shows. The only gap is evidentiary: no retained fixture yet pins a non-zero-vout JSON deploy.",
+  "confidence": "MEDIUM",
+  "risk": "A future 'fix' mistakenly importing the 162 output-0 rule into the JSON path would break valid legacy tokens; conversely the shared decode function is one branch away from confusion.",
+  "recommended_verification": "Add a retained packet fixture: JSON deploy+mint at vout 1 (and a descendant transfer naming txid_1) proving genesis+conservation.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R008",
+  "requirement": "Authority supply deploy+auth: deploy creates NO token value (amt MUST NOT be present), dec/sym/icon are optional, and the deploy output is the first authority UTXO.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Supply models — authority supply",
+   "lines": [
+    100,
+    111
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_json_no_amt(",
+    "lines": [
+     1313,
+     1318
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "decode_json_no_amt rejects any amt (DecodeErr InvalidOperation) and yields amount 0; OpTagDeployAuth routes here (line 1354). token_is_authority(DeployAuth)=True (lines 1765-1772).",
+    "limitations": "Classified DeployAuth with amt 0 in ProvenSubject, matching BRC-176's normalized record."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-reject-deploy-auth-with-amt",
+    "lines": [
+     15,
+     15
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained negative packet fixture: deploy+auth carrying amt is rejected InvalidOperation.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21/contract_fixtures.jsonl",
+    "symbol": "bsv21-op-deploy-auth-forbids-amt",
+    "lines": [
+     3,
+     3
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained typed-layer fixture: deploy+auth with amt fails AmountForbidden.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: deploy+auth JSON with \"amt\":\"0\" - inspected decode_json_no_amt rejects on presence alone (even zero), matching MUST NOT be present rather than must-be-zero.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Presence-based amt prohibition and zero-value authority genesis are implemented identically in both Bend layers and pinned by positive and negative retained fixtures.",
+  "confidence": "HIGH",
+  "risk": "None identified.",
+  "recommended_verification": "None.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R009",
+  "requirement": "mint: p/op required, id (deploy outpoint) and amt (string uint64) required; minting creates new supply (not drawn from input balances), requires at least one valid authority input of the same token, and any number of mint outputs MAY be created from one authority spend.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Operations after deploy — mint",
+   "lines": [
+    178,
+    189
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_json_with_id(",
+    "lines": [
+     1331,
+     1336
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Mint requires parseable id and amt (need_amt=True); eval_frame_auth_path (lines 1853-1862) proves Mint/Auth subjects iff has_auth from a proven same-id DeployAuth/Auth input, irrespective of value-input sum.",
+    "limitations": "has_auth only set by accum_proven_input for MemoProven same-id authority parents (lines 1887-1905), so an unproven or wrong-token authority in the bag does not count."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-auth-mint-and-continue-ok",
+    "lines": [
+     7,
+     7
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained Subject V2 fixture: deploy+auth spent to mint 500000 plus continuing auth, both proven.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-reject-mint-without-authority",
+    "lines": [
+     10,
+     10
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained negative fixture: mint without authority fails MissingAuthority.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Authority holder can mint unbounded supply by design (see R023); packet proof is local lineage only."
+  ],
+  "host_responsibilities": [
+   "Hosts must not cap mints at packet-verification time; supply policy beyond authority lineage is issuer/indexer policy."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: one proven authority input funding two mint outputs of 100 and 200 with zero value inputs - inspected eval treats each Mint subject under the auth path (O excludes mints, no balance draw), so both prove; the same tx's mint without the authority input fails MissingAuthority (retained fixture).",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Mint admission is exactly 'proven same-token authority present', with created-not-drawn semantics and no per-mint amount cap beyond u64 parsing. Positive and negative retained fixtures cover both branches.",
+  "confidence": "HIGH",
+  "risk": "Unbounded mint by a compromised authority is inherent to the spec model, flagged in R023; not a Bend defect.",
+  "recommended_verification": "None.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R010",
+  "requirement": "auth: p/op and id required, amt MUST NOT be present; auth continues/splits/merges/transfers minting authority, carries no token value, requires a valid same-token authority input, and authority inputs contribute 0 to token balance.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Operations after deploy — auth",
+   "lines": [
+    191,
+    207
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def accum_proven_input.pick(",
+    "lines": [
+     1887,
+     1900
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Proven authority parent sets has_auth=True and leaves in_sum unchanged (0 contribution); Auth subjects decode via decode_json_no_amt (amt forbidden) and evaluate on the auth path only.",
+    "limitations": "'End' (spend auth with no replacement) and 'minting stops when last auth ends' are global-indexer facts; the packet prover neither needs nor can prove absence of other auth outputs (local lineage only)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-auth-mint-and-continue-ok",
+    "lines": [
+     7,
+     7
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained fixture proves a continuing Auth output alongside the mint it authorised.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Global auth-end/supply facts are indexer/host duties (R020)."
+  ],
+  "host_responsibilities": [
+   "Indexers must track auth UTXO set globally; Bend proves only the supplied lineage."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: two auth inputs -> one auth output (combine) and one auth -> two auth outputs (split) - inspected code sets has_auth from any proven same-id authority input and adds 0 per input, so both shapes prove the Auth subject; an auth output funded only by a value (transfer) input fails the auth path.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Local admission semantics (valid same-token authority required, zero balance contribution, amt forbidden, split/combine shape-agnostic) match the clause exactly. The global 'ends when no auth remains' sentence is necessarily host-side and scoped out in limitations.",
+  "confidence": "HIGH",
+  "risk": "A wallet treating a local auth proof as proof that no other authority exists would overclaim; ProofReport makes no such claim.",
+  "recommended_verification": "None in Bend; document local-lineage scope in wallet UX (host).",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R011",
+  "requirement": "transfer: p/op required, id and amt (string uint64) required; moves existing supply (balance admission assessed in R018).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Operations after deploy — transfer",
+   "lines": [
+    209,
+    218
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_json_op_tag(",
+    "lines": [
+     1349,
+     1362
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "OpTagTransfer routes to decode_json_with_id(Transfer, need_amt=True): id must parse as token id and amt must parse as strict u64 decimal, else InvalidOperation.",
+    "limitations": "Balance/conservation for transfers is R018; this record only pins field presence/format."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: transfer JSON missing amt - inspected decode_json_amt_req yields InvalidOperation and the subject fails; transfer with numeric (non-string) amt fails parse_json_str for the known amt key (retained fixture bsv21-reject-json-numeric-amt).",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Required-field and string-u64 format enforcement for transfer is exact on the production path.",
+  "confidence": "HIGH",
+  "risk": "None identified.",
+  "recommended_verification": "None.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R012",
+  "requirement": "burn: p/op, id and amt (string uint64) required; burn outputs are recorded for supply accounting (mints - burns) but carry no spendable token value, and spending a burn output later has no effect on token validation.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Operations after deploy — burn",
+   "lines": [
+    220,
+    229
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def accum_proven_input(",
+    "lines": [
+     1902,
+     1905
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Proven burn parent returns the frame unchanged (adds 0 to I, grants no authority); quantified law bsv_plan_bsv21_validate_burn_input_adds_zero pins this for all frames (LAWS.bend lines 12570-12576). Burn subjects themselves require conservation (token_counts_in_out_sum at lines 1781-1790).",
+    "limitations": "Supply accounting (mints-burns ledger) is an indexer/host function: ProvenSubject reports kind Burn with amount, but no Bend code maintains circulating-supply totals. 'Spending a burn later has no effect' is satisfied vacuously because burn inputs contribute 0 whether proven or not."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-reject-spend-burn-output",
+    "lines": [
+     4,
+     4
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained negative fixture: spending a burn output to fund a transfer fails ConservationViolation.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Circulating supply arithmetic is host/indexer duty."
+  ],
+  "host_responsibilities": [
+   "Indexers must record burn outputs and exclude them from spendable balances/supply."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: transfer funded solely by a previously-proven burn output of the same token - inspected accumulation adds 0, so I=0 < O and the transfer is unproven (retained fixture), while the burn output itself was provable in its own hop only under conservation there.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Admission-side burn semantics (conservation-gated creation, zero contribution and no authority when spent) are exactly implemented and quantified-law-backed. The recording/supply-accounting half of the clause has no Bend implementation and is necessarily an indexer duty, hence partial.",
+  "confidence": "HIGH",
+  "risk": "Hosts that credit burn outputs as spendable value would mint phantom balance; Bend's zero-contribution prevents this in the packet path.",
+  "recommended_verification": "Add an indexer-side supply-accounting surface or explicitly document it as host contract in wallet docs (outside this audit's edit scope).",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R013",
+  "requirement": "Field validation matrix: amt required for deploy+mint/mint/transfer/burn and prohibited for deploy+auth/auth (decimal string uint64); id required for mint/auth/transfer/burn in txid_vout format and auto (= deploy outpoint) for deploy ops.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Field validation summary",
+   "lines": [
+    231,
+    239
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_json_deploy(",
+    "lines": [
+     1338,
+     1347
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Packet path: deploy ops reject any id field (Some -> DecodeErr) and non-deploy ops require a parseable id (decode_json_with_id); amt presence matrix via decode_json_amt_req/decode_json_no_amt per op tag (lines 1349-1364).",
+    "limitations": "Stricter than pinned text: BRC-161 never says id MUST NOT appear on deploy (contrast the explicit amt MUST NOT on deploy+auth/auth); a deploy JSON carrying its own correct outpoint as id is rejected. Both Bend layers take this position (bsv21.bend IdPresence), so it is a consistent local canonical policy, but literal-text indexers may accept such deploys."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21/contract_fixtures.jsonl",
+    "symbol": "bsv21-op-deploy-id-presence",
+    "lines": [
+     13,
+     13
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained typed-layer fixture pinning id-on-deploy rejection (IdPresence).",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21/contract_fixtures.jsonl",
+    "symbol": "bsv21-op-auth-forbids-amt",
+    "lines": [
+     6,
+     6
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained fixture pinning amt prohibition on auth.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Canonical no-id-on-deploy policy is local (planning/requirements/bsv21.md record 2)."
+  ],
+  "host_responsibilities": [
+   "Hosts must generate deploys without an id field; indexers following Bend strictness will reject id-carrying deploys."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: deploy+mint JSON including \"id\":\"<its own txid>_1\" - inspected packet decode returns InvalidOperation and the typed layer returns IdPresence, although BRC-161's text only defines id as auto for deploys and does not forbid the field; labelled hypothetical because SDK/indexer practice may match Bend's strictness.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The required/prohibited amt matrix and id-requirement for non-deploys are exact in both layers with retained fixtures. The sole deviation is rejecting an explicit deploy id, which the pinned text does not forbid - a fail-closed over-strictness, hence partial not violated.",
+  "confidence": "MEDIUM",
+  "risk": "Interop false-negatives against lenient indexers that accept id-carrying deploys.",
+  "recommended_verification": "Confirm against 1sat-stack behaviour (interop evidence only) and either document Bend's canonical policy as local or relax deploy id to ignore-if-equal; add a packet-level fixture either way.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R014",
+  "requirement": "dec: optional on deploy only, string integer 0-18 (default 0), numeric JSON numbers are not valid; missing or malformed display fields do not invalidate the deploy or token id.",
+  "normative_strength": "AMBIGUOUS",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Field validation summary / deploy display fields",
+   "lines": [
+    237,
+    237
+   ]
+  },
+  "nature": [
+   "AMBIGUOUS_SPECIFICATION",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21.bend",
+    "symbol": "def dec_ok(",
+    "lines": [
+     451,
+     452
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Typed layer dec_ok.go accepts exactly '0'-'9' or '10'-'18' as strings (dec_ok.rest/two_val lines 427-446) and operation_check fails BadDec otherwise (fixture dec-19).",
+    "limitations": "Typed layer consumes host-supplied String fields - there is no Bend JSON-to-record adapter, so numeric JSON dec rejection depends on a host Bend does not provide."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def classify_key(",
+    "lines": [
+     1070,
+     1071
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Packet path does not recognize dec as a known key at all: dec (string or number, valid or malformed) is skipped as unknown, so it can neither invalidate nor be validated - consistent with 'malformed display fields do not invalidate the deploy' (L131) but not with 'numeric JSON numbers are not valid' (L237).",
+    "limitations": "The two pinned clauses conflict for malformed/numeric dec; Bend's packet path follows L131, its typed layer follows the range rule for string inputs only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21/contract_fixtures.jsonl",
+    "symbol": "bsv21-op-dec-19-reject",
+    "lines": [
+     14,
+     14
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained typed-layer fixture: dec '19' rejected BadDec.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC-161 itself is ambiguous here: L131 (malformed display does not invalidate) vs L237 (numeric dec not valid, range 0-18)."
+  ],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: deploy JSON with \"dec\":19 (number) or \"dec\":\"19\" - packet path still proves the deploy (dec skipped), typed layer rejects '19' but cannot even represent numeric dec; a strict-reading indexer could reject the deploy both ways disagree with one Bend layer or the other.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Neither Bend layer implements the conjunction of the two conflicting clauses: the production packet path satisfies non-invalidation but ignores range/type entirely, while the unreachable-from-JSON typed layer enforces range for pre-typed strings. Recorded as ambiguous-spec partial, not a contradiction, because L131 explicitly protects the deploy either way.",
+  "confidence": "MEDIUM",
+  "risk": "Display-precision divergence between indexers (dec=19 shown vs rejected) with no validity impact per L131.",
+  "recommended_verification": "Record the chosen precedence (L131 over L237) in host contracts; add packet fixture with malformed dec proving deploy still genesis-valid.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R015",
+  "requirement": "sym: optional deploy-only display string, NOT unique (many tokens MAY share it), empty string and omission both mean no symbol; applications MUST key tokens by deploy outpoint id, never by symbol alone.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Symbol (sym)",
+   "lines": [
+    133,
+    142
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_output_token(",
+    "lines": [
+     1429,
+     1432
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Packet path never reads sym (KeyOther): token identity is always the script id field or deploy outpoint, so symbol collisions cannot merge tokens in Bend admission.",
+    "limitations": "Symbol capture/preservation for UI lives only in the typed record (bsv21.bend preserves sym verbatim, header lines 30-31); no indexing-by-symbol code exists to violate the MUST, and no wallet surface exists in the audited wallet repo."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Keying-by-id in applications is a host duty; Bend supplies the outpoint key."
+  ],
+  "host_responsibilities": [
+   "Wallets/indexers must key balances by token id outpoint, never by sym."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: two deploys both sym='GOLD' - inspected Bend treats them as distinct TokenIds (their outpoints) throughout; only a host keying by sym could conflate them.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Bend-side obligations (no uniqueness enforcement, identity never derived from sym, empty/omitted equivalence by total ignorance in packet path and verbatim preservation in typed layer) are met. Remaining keying duty is explicitly host-side.",
+  "confidence": "HIGH",
+  "risk": "Host UIs keying by ticker would merge distinct tokens - a documented spec security consideration, outside Bend.",
+  "recommended_verification": "None in Bend; ensure wallet guidance keys by outpoint (host).",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R016",
+  "requirement": "icon: optional deploy-only outpoint pointer (<txid>_<vout>, or relative _N for same-transaction image outputs expanded to <deploy_txid>_N); SHOULD point to an inscription or B-protocol file; pointer only (not embedded data or URL), not required for validity, and unresolvable/non-image pointers fall back to placeholder while the token remains valid.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Icon (icon)",
+   "lines": [
+    144,
+    162
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21.bend",
+    "symbol": "def icon_ok(",
+    "lines": [
+     448,
+     449
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Typed layer validates icon form: _N relative (canonical vout) or full token_id form (icon_ok.go lines 434-449); malformed icon fails BadIcon in operation_check.",
+    "limitations": "Typed layer would reject a malformed icon outright, in tension with 'token remains valid' if used as an admission gate; it is not on the packet path."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def classify_key(",
+    "lines": [
+     1070,
+     1071
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Packet path ignores icon entirely (KeyOther), so any icon value - malformed, missing, unresolvable - leaves deploy validity untouched, satisfying pointer-only/non-invalidation.",
+    "limitations": "No Bend code resolves the outpoint, expands _N against the deploy txid, checks inscription/B-protocol targets, or implements placeholder fallback."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Resolution, _N expansion, image fetching (e.g. OrdFS) and placeholder UI are host duties."
+  ],
+  "host_responsibilities": [
+   "Hosts must resolve icon pointers defensively and never gate token validity or balance credit on icon resolution."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: deploy with icon='not-an-outpoint' or icon pointing at a spent/non-image output - packet path still proves the deploy (correct), typed layer rejects BadIcon, and no Bend surface can display the placeholder behaviour the spec describes.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Format validation exists only in the host-fed typed layer, non-invalidation only in the packet path, and resolution/fallback nowhere in Bend. The clause is therefore split across layers plus hosts, hence partial.",
+  "confidence": "MEDIUM",
+  "risk": "Display spoofing via unauthenticated icon pointers (spec §Security) - mitigated only by hosts resolving independently.",
+  "recommended_verification": "Host-side: implement _N expansion + resolution with placeholder fallback; in Bend, add packet fixture with malformed icon proving validity.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R017",
+  "requirement": "Deploy output MAY be locked under a covenant/contract in the creating transaction (whole fixed supply, or minting capability in auth model, born under the contract's spend rules); sym/icon/dec are deploy-only, inherited by wallets/indexers on later operations, MUST NOT be required on later ops, and later ops need not repeat them.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Deploy under a contract / deploy display fields",
+   "lines": [
+    123,
+    131
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_inscription(",
+    "lines": [
+     1406,
+     1407
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Packet admission ignores the locking script beyond the inscription (see R003), so a covenant-locked deploy output is admitted identically to a P2PKH-locked one, for both supply models.",
+    "limitations": "No Bend indexer/wallet code inherits sym/icon/dec from deploy to later operations; ProvenSubject carries only (outpoint, token id, kind, amount, encoding)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Display-metadata inheritance and covenant spend-rule enforcement are host/indexer/script-layer duties."
+  ],
+  "host_responsibilities": [
+   "Indexers must attach deploy metadata when serving later balances; wallets must not require display fields on mint/auth/transfer/burn."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: deploy+mint locked by a covenant script, followed by a transfer with no sym/dec/icon - inspected packet path proves both hops (fields absent on transfer are fine), but no audited surface can show the inherited GOLD/8 display on the transfer.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The MAY (covenant-locked deploy admitted) is satisfied by script-agnostic admission. The inheritance half is entirely unimplemented in Bend/wallet surfaces and remains a host contract, hence partial.",
+  "confidence": "MEDIUM",
+  "risk": "Wallets requiring display fields on later ops would reject valid transfers; wallets never inheriting metadata show wrong decimals/icons.",
+  "recommended_verification": "Host/indexer work: persist deploy display metadata keyed by token id and serve on all ops (outside Bend library scope).",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R018",
+  "requirement": "Per-token-id per-transaction validation: transfer/burn admitted only when I >= O_t + O_b where I sums proven same-token VALUE inputs (prior deploy+mint/mint/transfer, not auth/burn); if O_t+O_b > I all such outputs are invalid and inputs are burned, if I > O_t+O_b the excess is implicitly burned, authority inputs never relax the check, and burn inputs contribute nothing to I.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Validation rules — transfer and burn (balance)",
+   "lines": [
+    260,
+    269
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def eval_frame_dispatch(",
+    "lines": [
+     1864,
+     1871
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Transfer/Burn (and binary value without auth) evaluate check_conservation(in_sum, out_sum) over Sum128; accum_proven_input adds only proven same-id value parents (auth sets flag/0, burn adds 0); sum_same_id_outputs totals ALL transfer+burn outputs of the tx for that id, so over-transfer fails every sibling subject.",
+    "limitations": "Malformed (DecodeErr) sibling outputs are not counted in O (sum_out_step ignores non-Ok decodes): a sibling with unreadable amt is individually invalid but does not inflate O - consistent with BRC-176 pseudocode (decode-none siblings skipped)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def token_needs_conservation(",
+    "lines": [
+     1792,
+     1793
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "token_counts_in_out_sum is True for Transfer/Burn regardless of has_auth (lines 1781-1790), so authority presence never relaxes JSON conservation.",
+    "limitations": "Predicate is the quantified part; full DAG accumulation is inspected (see limitations)."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_bsv21_validate_burn_input_adds_zero",
+    "lines": [
+     12570,
+     12576
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified over all ProveFrame/TokenId/U64/encoding: spending a Burn adds exactly zero and no authority.",
+    "limitations": "Single-step accumulation lemma only; whole-transaction I/O totals are fixture/inspection evidence."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_bsv21_validate_json_transfer_always_needs_conservation",
+    "lines": [
+     12560,
+     12563
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified over has_auth: Transfer always needs conservation.",
+    "limitations": "Kind predicate only, not the full prove() soundness theorem."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-reject-over-transfer",
+    "lines": [
+     5,
+     5
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained negative: 500 in vs 300+400 out fails ConservationViolation (spec's own example shape).",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-reject-auth-funding-json-transfer",
+    "lines": [
+     9,
+     9
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained negative: authority-funded JSON transfer without value balance still fails conservation.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "'Inputs are burned' on over-transfer is the indexer accounting consequence of admitting no outputs; Bend enforces the admission half."
+  ],
+  "host_responsibilities": [
+   "Indexers must admit/reject per-token outputs all-or-nothing per transaction."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: spec example In 500, Out transfer 300+400 - inspected sum_same_id_outputs gives O=700 > I=500 so neither subject proves and no partial admission is expressible in the API; conversely In 1000, Out 800+100 proves with 100 implicitly burned (excess simply not re-emitted).",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The conservation core - per-id totals, auth-never-relaxes, burn-zero, over-transfer all-or-nothing, implicit-burn excess - is implemented exactly with Sum128 arithmetic and both quantified predicate laws and retained positive/negative packet fixtures. This is the strongest-evidenced clause in BRC-161.",
+  "confidence": "HIGH",
+  "risk": "None identified in the admission path; see R012 for supply-accounting host residue.",
+  "recommended_verification": "Add packet fixture for implicit burn (I>O admits+reports only outputs) if not already covered by transfer-from-mint fixture.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R019",
+  "requirement": "Deploy validation rule: deploy+mint/deploy+auth are always valid as genesis with no token-input check, and token id := this output's outpoint.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Validation rules — Deploy",
+   "lines": [
+    245,
+    248
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def prove_single.is_dep(",
+    "lines": [
+     2026,
+     2033
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Any DeployMint/DeployAuth subject returns MemoProven immediately (no input loop), with token_id already bound to the subject's actual outpoint at decode; parent deploys likewise shortcut in prove_step.deploy_or_push (lines 1930-1934) using the spent prevout as self_tid.",
+    "limitations": "Shared shortcut also fires for BINARY deploys at any vout - that is BRC-162's output-0 rule (BRC-0162-R004, VIOLATED there), not a BRC-161 JSON requirement: BRC-161 sets no vout restriction on JSON deploys (its L164-165 example deploys at output 1). Assessment here is JSON-only and independent of the 162 finding."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: JSON deploy+auth at vout 3 spent later by a mint naming txid_3 - inspected parent decode binds self_tid=txid_3 from the prevout, same-id accumulation matches the mint's id field, and the mint proves; had the JSON path wrongly required vout 0 the lineage would fail, which it does not. The binary analog (1Color deploy prefix at vout 3) is the separate BRC-162 violation and is not imported into this JSON verdict.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Genesis-without-input-check and id:=actual outpoint hold for JSON deploys at every vout, verified by tracing all three self_tid bindings (subject, parent prevout, enumerated sibling). This is the independent JSON assessment requested: no analog of the BRC-162 binary-deploy vout bug exists on the JSON path because BRC-161 imposes no output-0 condition.",
+  "confidence": "MEDIUM",
+  "risk": "Evidentiary only: no retained fixture exercises a non-zero-vout JSON deploy (all are _0), so the behaviour rests on inspection of three binding sites.",
+  "recommended_verification": "Add the vout-1 JSON deploy packet fixture (with descendant) to lock this in against future 162-rule leakage.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R020",
+  "requirement": "Validation is per token id within a transaction; indexers admit or reject outputs - consensus miners do not enforce BSV-21 rules - and wallets rely on overlays/indexers implementing these rules.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Validation rules (intro) / Security considerations",
+   "lines": [
+    241,
+    243
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def verify_bsv21_packet(",
+    "lines": [
+     2231,
+     2232
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend provides the offline supplied-evidence verifier (BRC-176 packets) as the trust-minimized alternative to indexer admission; evaluate_indexer_claim always rejects bare claims (lines 2238-2239).",
+    "limitations": "No indexer, overlay or miner-facing admission service exists in the audited Bend repo, and the audited wallet repo contains no BSV-21 code at all (grep for bsv21/bsv-20: no matches at wallet HEAD 992d7e1). Non-formality rationale: the clause allocates enforcement responsibility to off-repo indexers/miners; only the packet-verifier substitute is formalizable in Bend, and it is assessed under BRC-176."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "library.bend",
+    "symbol": "Capability{33, 161,",
+    "lines": [
+     162,
+     162
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend capability 33 advertises BSV-21 semantics (Scope validation=1, proof=1, kernel=0) via Bsv21/OneColor/Bsv21Validate.",
+    "limitations": "Capability descriptor is a claim, not an indexer; kernel=0 correctly indicates no --verdict claim on this path."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Indexers/overlays must implement per-token admission; wallets must not assume miner enforcement."
+  ],
+  "host_responsibilities": [
+   "Wallet/indexer hosts must implement admission or consume BRC-176 packet proofs; never credit bare indexer balances."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a miner-valid transaction whose transfer outputs exceed inputs mines fine (consensus does not run BSV-21 rules) - inspected Bend packet verification of that tx fails ConservationViolation, which is the only protection available and depends entirely on the receiving wallet bothering to verify.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend correctly implements everything formalizable on its side (pure per-tx admission over supplied evidence, refusal of bare indexer claims) and claims no miner/kernel enforcement. The indexer ecosystem the clause presupposes is absent from both audited repos, so end-to-end satisfaction is a host contract.",
+  "confidence": "MEDIUM",
+  "risk": "Wallets trusting indexer balances without packet verification inherit full indexer trust - the spec's stated security posture, mitigated only if hosts use BRC-176.",
+  "recommended_verification": "Wallet/indexer hosts: implement admission or mandate packet proofs for credited BSV-21 inputs (outside this audit).",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R021",
+  "requirement": "Satoshi-value convention: token outputs often hold 1 satoshi by ecosystem practice, not consensus/protocol rule; validators MAY apply a 1-sat service policy but base token validity is unchanged, and conforming BRC-207 color services admit valid outputs regardless of carrier satoshi value.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Satoshi value (convention)",
+   "lines": [
+    281,
+    283
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def sum_same_id_outputs.go(",
+    "lines": [
+     1809,
+     1815
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Token decode/prove patterns match TxOutBytes{_, script} discarding the satoshi field entirely; admission never reads carrier value.",
+    "limitations": "The separate BRC-163 basket layer (validate_basket_metadata, lines 2329-2340) does require exactly 1 sat - correctly scoped as basket eligibility, not token validity."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "1-sat policy, if a host applies one, is a service-layer choice."
+  ],
+  "host_responsibilities": [
+   "Hosts must not reject otherwise-valid token outputs solely for satoshi value != 1 at the validity layer."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a valid transfer history re-locked into outputs carrying 1000 sats each - inspected prove() admits them (sats field ignored), while validate_basket_metadata would separately refuse basket eligibility; the two layers are not conflated.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Base validity is provably satoshi-independent in code, and the only 1-sat check in the module is quarantined in the BRC-163 basket layer, matching the convention's scoping.",
+  "confidence": "HIGH",
+  "risk": "None identified.",
+  "recommended_verification": "None.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R022",
+  "requirement": "All JSON operations MUST use \"p\":\"bsv-20\" for backward compatibility; implementations MUST NOT require \"p\":\"bsv-21\".",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Protocol identifier note",
+   "lines": [
+    285,
+    287
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def decode_json_proto(",
+    "lines": [
+     1366,
+     1371
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "decode_json_proto accepts only byte-exact 'bsv-20' (proto_ok against proto_bsv20()); 'bsv-21' or any other string fails InvalidOperation. Typed layer identical: String.eq(protocol,\"bsv-20\") at bsv21.bend line 534.",
+    "limitations": "None material."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+    "symbol": "bsv21-deploy-mint-outpoint-v2",
+    "lines": [
+     1,
+     1
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retained packet fixtures all use p=bsv-20 inscriptions end-to-end.",
+    "limitations": "Fixture present in retained conformance file; not executed in this audit (source_inspection_only). Closed vector, not a quantified proof."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: inscription with \"p\":\"bsv-21\" - inspected decode rejects InvalidOperation rather than treating it as the BSV-21 family name, exactly the MUST NOT direction (name vs wire string).",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Both Bend layers require the legacy wire string and neither accepts bsv-21 as protocol, matching the backward-compatibility note exactly.",
+  "confidence": "HIGH",
+  "risk": "None.",
+  "recommended_verification": "None.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ },
+ {
+  "brc": 161,
+  "requirement_id": "BRC-0161-R023",
+  "requirement": "Security considerations: indexer trust (validity not miner-enforced), symbol collision (key by outpoint), auth compromise (authority holder can mint unbounded supply until auth ended), over-transfer burn (careless tx building destroys balances), display spoofing (sym/icon unauthenticated; resolve independently).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0161.md",
+   "sha256": "ed24719b13b792c97a3477cc5ecf3729168b3ce33412ca06be4f78518605d85f",
+   "section": "Security considerations",
+   "lines": [
+    321,
+    327
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def evaluate_indexer_claim(",
+    "lines": [
+     2238,
+     2239
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Mitigations present in Bend: bare indexer claims always rejected, sym/icon ignored for validity, over-transfer outputs unprovable (inputs effectively burned from the token's perspective), auth minting deliberately uncapped once authority lineage proves.",
+    "limitations": "No Bend mitigation exists for a compromised authority beyond lineage proof (by design), nor for display spoofing at UI layer (host). Non-formality rationale: this clause is a risk register allocating residual risks to issuers/wallets/indexers; each mitigable sub-item is assessed in its home requirement (R012/R015/R016/R018/R020), and the unmitigable residue (unbounded auth mint) is spec-inherent."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/bsv21_validate.bend",
+    "symbol": "def eval_frame_auth_path(",
+    "lines": [
+     1853,
+     1862
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Mint/Auth admission requires only proven authority - no amount cap, rate limit or issuer policy check is applied (or should be, per R009).",
+    "limitations": "Global supply after compromise is unobservable locally (BRC-176 local lineage)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Residual risks are allocated to issuers (protect authority UTXOs), wallets (verify packets, key by outpoint, resolve icons independently), and indexers (honest admission)."
+  ],
+  "host_responsibilities": [
+   "Authority holders must guard auth UTXOs; wallets must verify BRC-176 packets instead of trusting indexers; UIs must treat sym/icon as unauthenticated."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: attacker steals an authority UTXO and mints 2^64-1 - inspected Bend proves the mint (valid authority lineage), which is spec-correct local validity; the damage is inherent to the auth model and only indexers/wallets tracking the auth set (and noticing the theft) can react.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Every Bend-mitigable sub-risk is in fact mitigated in the packet path (indexer-claim rejection, symbol/icon ignorance, over-transfer rejection), and the unmitigable auth-compromise residue is faithfully reproduced rather than papered over. Partial because the clause's protections ultimately depend on host behaviour Bend cannot compel.",
+  "confidence": "MEDIUM",
+  "risk": "Auth UTXO compromise = unbounded mint; display spoofing succeeds against any UI that trusts sym/icon without independent resolution.",
+  "recommended_verification": "Wallet UX must label local-lineage proofs and unauthenticated display data (host); consider documenting auth-compromise irreversibility in SDK docs.",
+  "related_brcs": [
+   165,
+   36,
+   45,
+   159,
+   160,
+   162,
+   176,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.146"
+  ]
+ }
+]

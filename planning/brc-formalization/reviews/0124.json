@@ -1,0 +1,1002 @@
+[
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R001",
+    "requirement": "A frame consists of a 92-byte header followed by a variable-length BRC-12 raw-transaction payload; all multi-byte integers are big-endian and fields from offset 8 onward are 8-byte aligned",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Frame Structure Overview / Alignment Verification",
+      "lines": [
+        27,
+        44
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "BRC-124 (FrameVer 0x02, 92-byte header)",
+        "lines": [
+          21,
+          24
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Header is read field-for-field by cursor reads: preamble 6B, frame-version byte, reserved byte, TXID 32B, HashKey 8B BE, SeqNum 8B BE, SubtreeID 32B, PayloadLen 4B BE, then payload - offsets 0/4/6/7/8/40/48/56/88/92 match the table (alignment of payload at 92 is offset%8=4 as specified).",
+        "limitations": "Parser only: no frame serializer/builder exists in the module, and trailing bytes after the payload are ignored by parse_data_frame (rest cursor discarded in data_after_payload 566-573), so exact datagram consumption is not enforced."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc124-valid",
+        "lines": [
+          1,
+          1
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture 1 is the spec hex-dump frame (magic/proto/ver/reserved/TXID 11c690.../HashKey A1B2C3D400000001/SeqNum 1234/Subtree baadf4...) carrying a parseable tx, expected accepted.",
+        "limitations": "Presence only; runner not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Offsets are structural (cursor sequence), not alignment-checked at runtime; the 8-byte alignment is a layout property of the format, satisfied by construction."
+    ],
+    "host_responsibilities": [
+      "Senders must serialize the 92-byte header in the same field order; no Bend builder exists"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a datagram with 5 trailing garbage bytes after the payload is accepted by mc124_frame_decision (rest ignored) whereas a strict datagram reader might drop it - on a TCP stream the same bytes are the next frame, so permissiveness is only wrong for datagram framing. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The 92-byte BE header layout and payload boundary are implemented field-for-field in pkgs with spec-hexdump fixtures, but there is no serializer, no exact-length enforcement, and the module is outside the library.bend public graph, so satisfaction is partial.",
+    "confidence": "MEDIUM",
+    "risk": "Trailing-byte tolerance can smuggle bytes past a datagram consumer that assumes exact consumption.",
+    "recommended_verification": [
+      "Enforce or document datagram-exact consumption in parse_data_frame consumers; execute mc124-* lanes."
+    ],
+    "related_brcs": [
+      12,
+      129
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R002",
+    "requirement": "Network Magic must be 0xE3E1F3E8 (bytes 0-3); frames with incorrect magic are rejected",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Network Magic",
+      "lines": [
+        35,
+        50
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def preamble_go",
+        "lines": [
+          477,
+          485
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Magic bytes are compared to [227,225,243,232] and mismatch yields Fail{BadMagic{}} (tag rejected:magic).",
+        "limitations": "Check is in the shared preamble used by all multicast_data profiles."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc124-bad-magic",
+        "lines": [
+          3,
+          3
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane mc124-bad-magic (magic ...F3E9) expects rejected:magic.",
+        "limitations": "Not executed here."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_multicast_data_error_tag_magic",
+        "lines": [
+          8921,
+          8922
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law pins the BadMagic error tag string, not end-to-end rejection.",
+        "limitations": "Tag-level only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: flipping the last magic byte must reject rejected:magic; inspected comparison and the bad-magic lane match. No accepting path for wrong magic was found on inspection.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Magic rejection is correctly implemented in the pkgs parser with a dedicated fixture lane, but the parser is not in the public library graph and no CLI/bridge/wallet receiver exists, so cross-surface satisfaction is partial.",
+    "confidence": "MEDIUM",
+    "risk": "Low within the codec; external receivers must reuse this parser rather than reimplementing the check.",
+    "recommended_verification": [
+      "Execute mc124-bad-magic lane; route any future receiver through parse_data_frame."
+    ],
+    "related_brcs": [
+      12
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R003",
+    "requirement": "Protocol Version is 0x02BF (703) and is informational; receivers do not validate it",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Protocol Version",
+      "lines": [
+        36,
+        54
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def preamble_go",
+        "lines": [
+          481,
+          483
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "ProtoVer bytes are composed into McPreamble.proto_ver and never compared to 703 anywhere in parse_data_frame (module header lines 63-64 record the deliberate non-validation).",
+        "limitations": "Signal is decode-and-ignore, matching the spec text exactly."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc124-protover-informational",
+        "lines": [
+          2,
+          2
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane with protover 0x0200 expects accepted, pinning non-validation.",
+        "limitations": "Not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a frame with protover 0x0000 must still accept (informational); inspected code ignores the value, while a validating receiver would wrongly reject - none exists in the module.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Non-validation is implemented exactly as specified and lane-pinned, but only on the pkgs parser surface (no library/CLI/bridge/wallet receiver).",
+    "confidence": "MEDIUM",
+    "risk": "Low; the risk is a future receiver adding validation the spec forbids implicitly.",
+    "recommended_verification": [
+      "Retain mc124-protover-informational lane execution."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R004",
+    "requirement": "Frame Version must be 0x02 for BRC-124 frames; any other value causes rejection (legacy 0x01 handled by the compatibility/TCP rules assessed in R012)",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Frame Version",
+      "lines": [
+        37,
+        58
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def data_frame_ver_after",
+        "lines": [
+          623,
+          631
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Byte 6 must equal 2, otherwise Fail{BadFrameVersion{}} (rejected:frame-version).",
+        "limitations": "This parser is the v2 profile only; rejecting 0x01 here is correct for this profile but leaves the legacy path (R012) unimplemented - the two spec statements are reconciled by the TCP dispatch reading byte 6 first."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc124-wrong-tag",
+        "lines": [
+          5,
+          5
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane with FrameVer 0x07 expects rejected:frame-version.",
+        "limitations": "Not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "A receiver serving both profiles must dispatch on byte 6 (0x01 legacy / 0x02 BRC-124) before invoking this parser"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: FrameVer 0x03 must reject; inspected equality check does so. FrameVer 0x01 also rejects here, which is a legacy-coverage gap (R012), not a v2 correctness defect.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Version-2 enforcement is exact in the pkgs parser with a fixture lane; overall satisfaction is partial because the legacy-01 branch of the same spec section is absent (R012) and no public receiver surfaces the parser.",
+    "confidence": "MEDIUM",
+    "risk": "Peers sending legacy frames to a Bend-only receiver get rejected:frame-version instead of service.",
+    "recommended_verification": [
+      "Execute mc124-wrong-tag; implement or explicitly disclaim the legacy branch (R012)."
+    ],
+    "related_brcs": [
+      12
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R005",
+    "requirement": "Reserved byte (offset 7) must be 0x00",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Reserved",
+      "lines": [
+        38,
+        62
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def data_frame_reserved_after",
+        "lines": [
+          603,
+          611
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Reserved byte is compared to 0, otherwise Fail{BadReserved{}}. Note this parser reuses byte 7 as DeliverCount for the BRC-149 profile (0x09), a different discriminant - not reachable on the 0x02 path.",
+        "limitations": "Profile separation is by frame version, inspected in data_frame_ver."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc124-bad-reserved",
+        "lines": [
+          4,
+          4
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane mc124-bad-reserved (byte7=01) expects rejected:reserved.",
+        "limitations": "Not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: reserved=0xFF must reject rejected:reserved; inspected check does so.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Reserved-zero enforcement is correct and lane-pinned in the pkgs parser; partial only by surface (no library/CLI/bridge/wallet exposure).",
+    "confidence": "MEDIUM",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Execute mc124-bad-reserved lane."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R006",
+    "requirement": "Transaction ID field is the 32-byte raw TXID in internal byte order (not reversed display order) at bytes 8-39",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Transaction ID",
+      "lines": [
+        39,
+        64
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "type DataFrame is Data:",
+        "lines": [
+          560,
+          561
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "DataFrame.txid is the first 32-byte field read verbatim after the preamble (common_first3 535-536); no byte reversal is applied anywhere in the module, consistent with internal order.",
+        "limitations": "mc124_frame_decision does not bind txid to payload (see R013); the stricter verify_mc124_tx_frame compares txid == Hash.hash256(payload) in internal order."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Internal byte order means the stored bytes are used verbatim for hash comparison; display reversal is a presentation concern outside the frame parser."
+    ],
+    "host_responsibilities": [
+      "Hosts must not reverse TXID bytes when comparing against SHA256d(payload)"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: reversing the 32 TXID bytes at parse time would break the verify_mc124_tx_frame comparison for every real transaction; inspected verbatim storage matches internal-order semantics.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Width, position and internal-order preservation are correct in the pkgs parser, but the default decision path does not enforce TXID-payload binding (R013) and no public receiver surface exists.",
+    "confidence": "MEDIUM",
+    "risk": "Display/internal confusion by embedders remains possible outside the parser.",
+    "recommended_verification": [
+      "Document internal-order storage at the DataFrame API; execute verify-path lanes (verified_data.mjs)."
+    ],
+    "related_brcs": [
+      12,
+      36
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R007",
+    "requirement": "HashKey is a 64-bit BE per-flow XXH64(senderIPv6[16B] || groupIdx[4B BE] || subtreeID[32B]) identifier, constant per flow; senders set 0 (unset), the ingress proxy stamps it in place, and 0 skips gap tracking",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "HashKey",
+      "lines": [
+        40,
+        70
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def read_u64_be",
+        "lines": [
+          430,
+          431
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "HashKey is read as an 8-byte BE U64 at offset 40 with full width checking; 0 is accepted and never an error (module header 65-66).",
+        "limitations": "Derivation is absent: no XXH64 implementation exists in pkgs (repo-wide search found XXH64 only in comments/ledgers). Stamping is an ingress-proxy host duty; sender-side 0-setting has no Bend builder."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "No sockets, no streams, no retransmission, no NACK handling, no gap",
+        "lines": [
+          53,
+          56
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly places stamping/gap/retransmission outside the boundary.",
+        "limitations": "Host contract is documentation-level; no typed port for XXH64 stamping was found in this module."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(a) World provides sender IPv6 + group index + subtree ID; (b) host ingress proxy is trusted to stamp XXH64 correctly; (c) Bend validates only width/BE decoding and treats 0 as unset; (d) malformed evidence (wrong length) fails closed as truncated; (e) a hostile/misconfigured proxy can stamp arbitrary HashKeys - Bend cannot detect this; (f) discoverability: module header states the boundary in code comments only."
+    ],
+    "host_responsibilities": [
+      "Ingress proxy must compute XXH64(senderIPv6||groupIdxBE||subtreeID), stamp in place, leave 0 when unstamped; generators must emit 0"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: two flows sharing (sender,group,subtree) must share HashKey while different subtrees must not collide intentionally; Bend accepts any 8 bytes, so a mis-stamping proxy is undetectable at this layer - host-duty gap, not a codec contradiction. XXH64 absence verified by search, derivation not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Width/BE decoding and the 0=unset convention are correctly handled, but the defining XXH64 derivation, sender zeroing and proxy stamping are entirely host-side with no Bend implementation or typed port; satisfied only as a codec slice.",
+    "confidence": "MEDIUM",
+    "risk": "Flow identity integrity rests wholly on the external proxy; Bend consumers cannot verify HashKey correctness.",
+    "recommended_verification": [
+      "Host contract: implement XXH64 stamping in the ingress proxy outside Bend; if Bend-side stamping is ever required, add a typed XXH64 port with test vectors."
+    ],
+    "related_brcs": [
+      126,
+      129
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R008",
+    "requirement": "SeqNum is a 64-bit BE monotonic counter per (sender,group,subtree) flow starting at 1, stamped by the ingress proxy (0=unset); receivers detect gaps when SeqNum advances by more than 1 for the same HashKey, and (HashKey,SeqNum) is the 16-byte NACK cache key",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "SeqNum",
+      "lines": [
+        41,
+        80
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def common_first3",
+        "lines": [
+          535,
+          536
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "SeqNum is read as the second 8-byte BE U64 (offset 48) immediately after HashKey; 0 accepted as unset (header 65-66).",
+        "limitations": "No monotonicity, gap detection, sequencing state or cache key exists in Bend - all receiver/proxy state machines (BRC-126 boundary). Monotonic-start-at-1 is a stamping-duty property, unverifiable from a single frame."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(a) World provides per-flow frame streams; (b) ingress proxy trusted to assign monotonic SeqNums from 1; (c) Bend validates width/BE only; (d) truncated/byte-domain-malformed headers fail closed; (e) adversarial proxy can forge sequence numbers causing false gaps/NACK storms downstream - undetectable here; (f) discoverability via module header comments only."
+    ],
+    "host_responsibilities": [
+      "Ingress proxy must assign monotonic SeqNum from 1 per flow; receivers must implement gap detection and the (HashKey,SeqNum) cache"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: frames SeqNum 5 then 9 for one HashKey indicate a gap of 3; Bend's parser accepts both independently with no state, so gap handling cannot be evidenced in this module. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BE width decoding and unset-zero handling are correct, but every behavioural clause (monotonic assignment, gap detection, cache key) is host/proxy state outside Bend; partial satisfaction as a codec slice only.",
+    "confidence": "MEDIUM",
+    "risk": "Gap/NACK correctness depends entirely on external receiver state; Bend evidence cannot support retransmission claims.",
+    "recommended_verification": [
+      "Keep gap tracking in the BRC-126 receiver layer; do not claim SeqNum semantics from parse success."
+    ],
+    "related_brcs": [
+      126,
+      129
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R009",
+    "requirement": "Subtree ID is a 32-byte opaque batch identifier at bytes 56-87; all-zero bytes indicate unset",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Subtree ID",
+      "lines": [
+        42,
+        88
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def common_rest",
+        "lines": [
+          563,
+          564
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Second 32-byte field is read verbatim after HashKey/SeqNum (common_after_first3/common_after_b32 538-554) and stored as DataFrame.subtree.",
+        "limitations": "Width only: unset-zero semantics and batch filtering are application-layer concerns; no all-zero predicate is applied in the 0x02 parser (correctly, since zero is a legal unset value, not an error)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Subscribers filtering by subtree must treat all-zero as unset; Bend supplies the raw 32 bytes only"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an all-zero subtree must parse as unset rather than error; inspected parser stores it verbatim with no rejection path.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Field width/position/opaque storage are exact in the pkgs parser; filtering/unset semantics are application duties with no Bend enforcement, and no public surface exposes the parser.",
+    "confidence": "MEDIUM",
+    "risk": "Low; opaque identifier misuse is an application filtering error, not a codec error.",
+    "recommended_verification": [
+      "Execute mc124-valid lane (non-zero subtree); no zero-subtree lane was found - consider adding one."
+    ],
+    "related_brcs": [
+      119,
+      132
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R010",
+    "requirement": "Payload Length is a uint32 BE byte count of the payload immediately following the header; maximum allowed payload size is application-determined",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Payload Length",
+      "lines": [
+        43,
+        92
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def read_payload_exact",
+        "lines": [
+          319,
+          320
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Payload is read with Cursor.read_exact bounded by PayLen and a 16 MiB (16777216) work limit; short datagrams fail TruncatedPayload (rejected:payload-length).",
+        "limitations": "The 16 MiB ceiling is labelled local resource policy (header 59-62), not a protocol maximum; sibling multicast modules use different ceilings. A >16MiB legitimate payload would reject ResourceLimitExceeded."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc124-payload-truncated",
+        "lines": [
+          7,
+          7
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane PayLen=200 with 50 payload bytes expects rejected:payload-length.",
+        "limitations": "Not executed here."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc124-header-truncated",
+        "lines": [
+          6,
+          6
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Sub-header datagram expects rejected:truncated.",
+        "limitations": "Not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Application maximum payload is deployment policy; Bend's 16 MiB read cap is a resource limit that embedders must document."
+    ],
+    "host_responsibilities": [
+      "Hosts must set/announce their maximum payload size; frames above Bend's 16 MiB work limit need a different reader"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: PayLen=200 with only 50 bytes present must reject payload-length (lane exists); conversely a valid 20 MiB transaction frame would reject as resource-limit under Bend policy though the BRC imposes no maximum. Neither executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BE length decoding and short-datagram rejection are correct and lane-pinned; satisfaction is partial due to the undocumented-in-spec 16 MiB local ceiling diverging from sibling modules and the pkgs-only surface.",
+    "confidence": "MEDIUM",
+    "risk": "Large legitimate payloads (>16 MiB) fail in Bend receivers while succeeding elsewhere - interop divergence.",
+    "recommended_verification": [
+      "Harmonize/label payload ceilings across multicast modules as local policy; execute truncation lanes."
+    ],
+    "related_brcs": [
+      82
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R011",
+    "requirement": "Payload is the BRC-12 raw transaction (version LE + inputs + outputs + locktime LE) with no additional envelope",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Payload",
+      "lines": [
+        44,
+        96
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def mc124_frame_decision",
+        "lines": [
+          1323,
+          1324
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "mc124_done requires TBytes.deserialize_checked(payload) == Done, i.e. the exact BRC-12 checked codec (canonical CompactSize, exact consumption) already audited under BRC-12.",
+        "limitations": "Payload consensus validity (scripts/fees) is out of scope by design; EF payloads belong to BRC-128's separate decision on the same header."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc124-bad-payload",
+        "lines": [
+          8,
+          8
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane with framing-valid header but 0x41... payload expects rejected:payload.",
+        "limitations": "Not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Consumers needing consensus validity must run tx validation/SPV separately; frame acceptance proves only BRC-12 syntax"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a payload with an extra envelope byte would desynchronize deserialize_checked and reject rejected:payload; inspected composition (exact PayLen slice fed to checked parser) matches the no-envelope rule.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The payload boundary correctly composes the audited BRC-12 checked parser over exactly PayLen bytes, but only in the pkgs module/runner surface - no library, CLI, bridge or wallet receiver can consume BRC-124 frames.",
+    "confidence": "MEDIUM",
+    "risk": "Low for syntax; receivers must not equate payload acceptance with transaction validity.",
+    "recommended_verification": [
+      "Execute mc124-valid/bad-payload lanes; expose a receiver entry point if multicast ingest is a supported feature."
+    ],
+    "related_brcs": [
+      12,
+      30
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R012",
+    "requirement": "Compatibility: legacy BRC-12 frames (Frame Version 0x01) use a 44-byte header (magic/proto/ver/reserved/TXID/PayLen@40-43), and the TCP reader reads 44 bytes, dispatches on byte 6, then reads exactly PayLen bytes per concatenated frame",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Compatibility with BRC-12 Legacy Format / TCP Transport",
+      "lines": [
+        111,
+        134
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def data_frame_ver_after",
+        "lines": [
+          623,
+          631
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The only 0x02-profile parser rejects FrameVer 0x01 as BadFrameVersion; no 44-byte legacy parser, byte-6 dispatcher, or concatenated-stream reader exists in multicast_data.bend (module covers 0x02/0x08/0x09 profiles only).",
+        "limitations": "Absence by inspection of the module's profile set (header 21-51) and search for a legacy/44-byte parser; BRC-12's own 44-byte frame is likewise absent (see BRC-12 review R020-R027), assessed independently here for the BRC-124 compatibility clause."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Any host needing legacy interop must implement the 44-byte reader and TCP stream framing outside Bend, or negotiate v2-only operation with peers"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a well-formed legacy frame (spec hex dump lines 160-171) fed to mc124_frame_decision rejects rejected:frame-version, and concatenated TCP frames have no Bend stream reader at all. Not executed; absence is by inspection, hence PARTIALLY_SATISFIED rather than VIOLATED (no incorrect acceptance).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The v2 (0x02) codec is implemented, but the legacy 0x01 compatibility path and the TCP concatenated reader described in the same specification have no Bend implementation; the document is satisfied only for greenfield v2 datagrams.",
+    "confidence": "MEDIUM",
+    "risk": "Legacy peers cannot interoperate with BendBSV multicast receivers; no incorrect acceptance risk because rejection is explicit.",
+    "recommended_verification": [
+      "Implement legacy-44B dispatch + stream reader or record a permanent v2-only host boundary with conformance lanes for both hex dumps."
+    ],
+    "related_brcs": [
+      12
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  },
+  {
+    "brc": 124,
+    "requirement_id": "BRC-0124-R013",
+    "requirement": "The header TXID identifies the payload transaction (TXID field definition at bytes 8-39)",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0124.md",
+      "sha256": "5c6e5972f83a3203fb3e658a64667ab9b05498efe8933374420bd943542b2629",
+      "section": "Header Format / Transaction ID",
+      "lines": [
+        39,
+        66
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_data.bend",
+        "symbol": "def verify_mc124_tx_frame",
+        "lines": [
+          1533,
+          1534
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_mc124_tx_frame additionally requires txid == Hash.hash256(payload) after checked parse (verify_mc124_tx 1517-1522), with a quantified byte-domain law (LAWS:15561-15563).",
+        "limitations": "The BRC defines the TXID field but does not explicitly state a receiver MUST recompute and compare; mc124_frame_decision (the fixture/runner path, lines 1323-1324) does NOT bind TXID, and fixture mc124-valid carries TXID 0x1111... which is not SHA256d of its payload yet expects accepted."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-data/contract_fixtures.jsonl",
+        "symbol": "mc124-valid",
+        "lines": [
+          1,
+          1
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Accepted fixture demonstrates the decision path tolerates an unbound TXID.",
+        "limitations": "Presence only; the contrast between decision and verify paths is by inspection."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Whether receivers must verify TXID==SHA256d(payload) is ambiguous in the pinned text (ledger records it as optional at line rate); Bend offers both strengths."
+    ],
+    "host_responsibilities": [
+      "Receivers that need TXID integrity must call verify_mc124_tx_frame, not mc124_frame_decision"
+    ],
+    "counterexample": {
+      "description": "Distinguishing case by inspection: the retained mc124-valid fixture (TXID all-0x11) is accepted by mc124_frame_decision but would fail verify_mc124_tx_frame HashMismatch. Because the pinned text never states the binding MUST, this is recorded as partial/ambiguous, not VIOLATED.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend provides a TXID-binding verifier, but the primary fixture/decision path accepts unbound TXIDs and the spec text does not resolve which strength receivers must use; embedders can silently choose the weaker path.",
+    "confidence": "MEDIUM",
+    "risk": "A receiver using only mc124_frame_decision can be fed frames whose TXID misidentifies the payload (cache/NACK poisoning risk in downstream BRC-126 use).",
+    "recommended_verification": [
+      "Route the fixture decision through verify_mc124_tx_frame or document the two strengths at the API; clarify TXID-binding expectation with spec authors."
+    ],
+    "related_brcs": [
+      12,
+      126
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.114"
+    ]
+  }
+]

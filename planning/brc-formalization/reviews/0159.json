@@ -1,0 +1,1441 @@
+[
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R001",
+    "requirement": "A 1Sat token is a chain of 1-satoshi outputs tracked through the chain; spending that sat into a new 1-satoshi output under sat ordering moves the token and its stable origin (outpoint where the chain started) does not change.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Abstract",
+      "lines": [
+        11,
+        13
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def trace_ordinal(",
+        "lines": [
+          570,
+          573
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "trace_ordinal requires a caller-supplied start Origin (32-byte txid, offset 0) and an ordered OrdinalLink list; comment at 568-569 states the start is the supplied initial outpoint and confirmed ancestry depends on the source view.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def satoshi_forward_hop_checked(",
+        "lines": [
+          257,
+          259
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Checked forward hop over U64 amount lists delegates to satoshi_forward.totals/conserved placement.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Caller supplies the start origin and the forward links (transactions plus resolved sources)."
+    ],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Establish that the supplied start is in fact the chain origin; the forward trace does not discover it."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: trace_ordinal(start, Nil) returns AtOutpoint{start} for any 32-byte txid with offset 0 (ordinal_validate.bend:561-573,570-573) without checking any predecessor, so a caller-supplied fake origin with an empty path is reported at-outpoint; the module comment scopes this as the supplied forward path, not origin discovery, hence hypothetical misuse rather than a reproduced wrong acceptance.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The forward chain mechanics (per-link previous-outpoint binding, 1-sat input check, sat placement, AtOutpoint result) are implemented, but origin stability is only preserved by construction from a caller-supplied start; no backward discovery establishes that start (see R011).",
+    "confidence": "MEDIUM",
+    "risk": "A consumer treating trace_ordinal's AtOutpoint on an empty or host-chosen path as proven origin would credit a forged origin; the API requires the host to supply authentic ancestry.",
+    "recommended_verification": [
+      "Add a backward proveOrigin entrypoint (R011) and a fixture where a tip with no supplied origin resolves end-to-end.",
+      "Document at the library capability that trace_ordinal validates a supplied forward path only."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R002",
+    "requirement": "An outpoint is transaction id plus output index; underscore (txid_vout) and dot (txid.vout) string forms both denote the same outpoint when txid is 64 hex characters and vout is a non-negative decimal integer.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Outpoints",
+      "lines": [
+        38,
+        45
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def outpoint_from_string(",
+        "lines": [
+          341,
+          342
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "outpoint_from_string takes 64 hex chars, requires '_' or '.' separator (outpoint_sep 285-299), parses canonical decimal vout, and hex-decodes to the same Outpoint record.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def outpoint(",
+        "lines": [
+          197,
+          198
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Binary outpoint() enforces exactly 32-byte txid with U32 vout.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/ordinal-provenance/contract_fixtures.jsonl",
+        "symbol": "op-outpoint-text-dot-ok",
+        "lines": [
+          4,
+          4
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Contract fixture rows cover underscore, dot, vout-zero, overflow, leading-zero, bad-hex and empty-vout forms.",
+        "limitations": "Not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Txid hex byte order (display vs internal) follows the host's chain convention; the parser compares decoded bytes."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: a host passing display-order hex while another passes internal-order hex yields different txid bytes for the same text outpoint; the parser normalizes separator and hex case but cannot resolve byte-order convention, which is a host boundary.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Both string forms parse to the same binary Outpoint record in Bend (ordinal_provenance.bend), but that module is not imported by library.bend (only LAWS.bend and the contract runner import it) and is absent from the consumer build-manifest domains, so the text form is not reachable from the public library/JS/C surfaces.",
+    "confidence": "MEDIUM",
+    "risk": "Library/consumer callers must re-implement text normalization or import the unlisted module, risking '_' vs '.' mismatches the BRC exists to prevent.",
+    "recommended_verification": [
+      "Add ordinal_provenance to library.bend imports and the build-manifest entrypoints, or re-export outpoint_from_string/outpoint_text_eq through an already-listed module.",
+      "Execute op-outpoint-text-* contract rows at HEAD."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R003",
+    "requirement": "Implementations that accept external outpoint references MUST treat the underscore and dot forms as equal after normalization.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Outpoints",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def outpoint_text_eq(",
+        "lines": [
+          368,
+          369
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "outpoint_text_eq parses both operands with outpoint_from_string and compares decoded Outpoint records (txid bytes and vout), never raw strings.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_ordinal_provenance_outpoint_text_dot_normalize_fixture:",
+        "lines": [
+          6310,
+          6311
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law pins underscore vs dot equality for one concrete outpoint.",
+        "limitations": "Closed single-input law; no quantified normalization theorem, and not executed this audit beyond source inspection."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical over-strictness: vout text '01' denotes the non-negative integer 1 under a plain reading, but vout.parse.test (ordinal_provenance.bend:274-275) rejects leading zeros except a single '0'; the repo records this as ambiguity A3 (canonical decimal), so it is labelled hypothetical, not a proven violation of the pinned text.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Separator normalization is correctly implemented in Bend and pinned by a closed law and contract fixtures, but the module is outside the library.bend public graph and consumer domains, and the canonical-decimal (no-leading-zero) rule is stricter than the pinned 'non-negative decimal integer' wording.",
+    "confidence": "HIGH",
+    "risk": "External references with leading-zero vouts or through library/consumer surfaces either reject or compare unequal despite denoting the same outpoint.",
+    "recommended_verification": [
+      "Expose outpoint_text_eq in library.bend; add a quantified law over separator choice for all parsed outpoints.",
+      "Decide and document leading-zero acceptance against the pinned text."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R004",
+    "requirement": "A 1Sat token is a chain of exactly-1-satoshi outputs linked by transfers; any locking script is acceptable, and optional script data (inscriptions/metadata) neither creates nor names the token.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Token",
+      "lines": [
+        49,
+        53
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def sat_output(",
+        "lines": [
+          391,
+          392
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "sat_output enforces 32-byte txid and exactly U64{1,0} satoshis, with no script condition.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def trace_source(",
+        "lines": [
+          509,
+          514
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "trace_source requires the selected input's resolved source amount bytes to be exactly [1,0,0,0,0,0,0,0] before tracing; script bytes are resolved but not constrained for token eligibility.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "No distinguishing counterexample found by inspection: amount checks are exact-byte/U64 equality to 1 in both the shape record and the trace path, and neither path inspects locking script or script data for eligibility.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Exactly-1-satoshi eligibility is enforced in the checked trace path and the SatOutput shape record, script-agnostically; inscription presence is handled by the separate BRC-160 parser and never consulted for token eligibility.",
+    "confidence": "MEDIUM",
+    "risk": "Low for eligibility itself; residual risk is callers using the legacy satoshi_forward_hop classifier (which does not check conservation) instead of the checked hop (see R008).",
+    "recommended_verification": [
+      "Execute op-one-sat-ok/op-one-sat-reject contract rows at HEAD.",
+      "Keep sat_output/trace amount checks as the single eligibility gate."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R005",
+    "requirement": "While a token is held, exactly one output in its chain is unspent: the token's current location.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Token",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def trace_ordinal(",
+        "lines": [
+          570,
+          573
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "trace_ordinal returns AtOutpoint for the supplied forward path's end; it performs no UTXO-set or unspentness lookup.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/adapters/peer_1sat_stack.mjs",
+        "symbol": "create1SatStackPeer",
+        "lines": [
+          96,
+          109
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Wallet chain access is via the host 1sat-stack peer adapter (headers/txos/spends are untrusted hints verified by @bendbsv/core), i.e. unspentness is a host/chain view, not a Bend computation.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Maintain/check the UTXO set so exactly one chain output is unspent; Bend cannot observe spends outside the supplied links."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: after a token output is spent on-chain, a stale supplied source view still traces AtOutpoint for that output because trace_ordinal never queries unspentness; only the host's chain view can detect the spend.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Current-location is represented as the trace result outpoint, but the exactly-one-unspent invariant depends entirely on host-supplied transactions/sources and chain state; Bend validates the supplied path, not the live UTXO set.",
+    "confidence": "MEDIUM",
+    "risk": "Stale or forked host views can double-report a token location; wallets must re-check spends at decision time.",
+    "recommended_verification": [
+      "Qualify the host UTXO/spend contract in the consumer/wallet docs with a spent-tip negative test.",
+      "Add a fixture where the tip's spend is present in the source view and the trace must not report it current."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R006",
+    "requirement": "The origin is the outpoint of the first 1-satoshi output in the chain, used as the stable id for APIs/indexes/UIs; transfers never change it.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Origin",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def origin_claim(",
+        "lines": [
+          208,
+          209
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "origin_claim wraps a shape-checked outpoint as a claim (comment: a claim is data, never proof).",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def trace_ordinal(",
+        "lines": [
+          570,
+          573
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Forward trace starts from the supplied Origin and returns successive Origin{txid,vout,offset} records; the start is never recomputed, so it cannot drift across supplied hops.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Supply the true first outpoint; Bend treats OriginClaim/Origin start as caller data."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: two different caller-supplied starts both trace valid forward paths from their own starts, producing two different 'origins' for outputs that may be one chain viewed from different points; only backward discovery (absent, R011) can adjudicate.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Origin as a typed outpoint record that forward hops preserve is implemented, but establishing that a record is the first 1-sat output (rather than a mid-chain link) requires the missing backward walk.",
+    "confidence": "MEDIUM",
+    "risk": "Indexers/wallets that accept a supplied origin without backward proof can mint duplicate token identities mid-chain.",
+    "recommended_verification": [
+      "Implement proveOrigin (R011) and bind origin_claim success to it in wallet/indexer guidance.",
+      "Add a mid-chain-start negative fixture expecting a different origin than the start."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R007",
+    "requirement": "Sat assignment follows Ordinal Theory ordering (inputs in order, sats within each input; outputs in order, sats within each output; the nth satoshi spent is the nth created), without global coinbase serial numbers; identity is the chain origin.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Ordinal Theory",
+      "lines": [
+        30,
+        32
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def ordinal_offset(",
+        "lines": [
+          202,
+          211
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "ordinal_offset accumulates preceding input U64 amounts and adds the within-input offset, rejecting out-of-range index/offset and overflow; no coinbase serial is computed.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def place_satoshi.scan(",
+        "lines": [
+          222,
+          232
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "place_satoshi.scan walks output amounts as half-open intervals, subtracting whole preceding outputs, to locate the absolute satoshi position.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "No distinguishing counterexample found: placement is purely by intra-transaction input/output order and U64 amounts; Origin.satoshi_offset in traces is a within-output offset (0 for 1-sat outputs), never a global serial.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The checked hop implements ordered intra-transaction sat assignment with U64 arithmetic and no global serial; token identity remains the caller-supplied origin outpoint throughout.",
+    "confidence": "MEDIUM",
+    "risk": "Low within a hop; cross-transaction identity still depends on correct host chaining of hops (R005/R011).",
+    "recommended_verification": [
+      "Add a quantified interval-placement law (disjoint half-open intervals) if proof coverage is wanted beyond closed vectors.",
+      "Execute interval-* runtime fixtures at HEAD."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R008",
+    "requirement": "Forward transfer rule: for a 1-satoshi input with S_in = (sum of earlier input values)+1, find the output where the running output total first reaches S_in; if that output's value is 1 it is a transfer to a new location with origin unchanged.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Sat ordering and transfer",
+      "lines": [
+        67,
+        69
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_ordinals_inscriptions_real_lands_at_output_boundary:",
+        "lines": [
+          11519,
+          11520
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law pins inputs [3,1] index1 offset0 -> Transferred{vout1, offset0, amount1}.",
+        "limitations": "Single closed input; not executed this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def trace_target(",
+        "lines": [
+          477,
+          484
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "trace_target maps a placement with amount exactly 1 (u64_is_one) to AtOutpoint at the new txid/vout, preserving the chain.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/ordinal-provenance/runtime_fixtures.jsonl",
+        "symbol": "interval-nonzero-offset",
+        "lines": [
+          14,
+          14
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Runtime fixture: absolute position 6 lands three sats into output 1 (non-token offset placement).",
+        "limitations": "Not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "No distinguishing counterexample found by inspection: ordinal_offset computes the absolute position, place_satoshi.scan finds the first reaching output, and only amount==1 yields transfer/AtOutpoint; overspend and overflow reject before placement.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The forward formula is implemented by the checked hop and composed by trace_ordinal, with closed laws for boundary/fee cases and compiled interval/path fixtures retained.",
+    "confidence": "MEDIUM",
+    "risk": "The legacy satoshi_forward_hop (ordinal_validate.bend:279-280) omits conservation checks; callers must use satoshi_forward_hop_checked/trace_ordinal, which the trace path does.",
+    "recommended_verification": [
+      "Execute interval-* and path-transfer fixtures at HEAD and retain the record.",
+      "Consider deprecating or gating the legacy hop classifier in library docs."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R009",
+    "requirement": "If the tracked satoshi lands in an output of value greater than 1 there is no transfer and the chain ends; a fresh 1-satoshi output that did not receive a transferred sat is a new origin. If no output reaches the satoshi it is burned as fee.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Sat ordering and transfer",
+      "lines": [
+        70,
+        71
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_ordinals_inscriptions_real_find_fee_burn:",
+        "lines": [
+          11531,
+          11532
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law pins inputs [3,1] -> outputs [3] as BurnedAsFee.",
+        "limitations": "Single closed input; not executed this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def trace_target.one(",
+        "lines": [
+          470,
+          475
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "trace_target.one maps amount==1 to AtOutpoint and otherwise to EndedInLargerOutput; BurnedAsFee maps to PaidAsFee (477-484).",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/ordinal-provenance/runtime_fixtures.jsonl",
+        "symbol": "path-transfer",
+        "lines": [
+          21,
+          21
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Compiled path fixtures path-transfer/path-chain-end/path-burn/path-wrong-prevout cover continuation, chain-end and fee burn over two hops.",
+        "limitations": "Not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Classify a fresh 1-sat output that received no transferred sat as a new origin (requires backward walk, R011)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a funding sat (not a token sat) lands in a fresh 1-sat output; the checked hop returns Transferred{amount1} for that sat in isolation, and only the trace's previous-outpoint+1-sat-input binding distinguishes a token transfer from a new origin, so hop-only callers can misclassify.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Chain-end and burn outcomes are correctly produced by the checked hop/trace, but the 'fresh output = new origin' half needs backward discovery that does not exist; the result types distinguish the three tracked-sat outcomes only.",
+    "confidence": "MEDIUM",
+    "risk": "Hop-only consumers may label new origins as continuations (or vice versa), splitting or merging token identities.",
+    "recommended_verification": [
+      "Add a fixture: funding sat into fresh 1-sat output classified as new origin via backward walk once implemented.",
+      "Execute path-chain-end/path-burn rows at HEAD."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R010",
+    "requirement": "Satoshis flow input-to-output in order and counts matter, not input/output indexes: a 1-sat input at any index can land at any 1-sat output if the running totals align.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Sat ordering and transfer",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/ordinal-provenance/runtime_fixtures.jsonl",
+        "symbol": "path-transfer",
+        "lines": [
+          21,
+          21
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "path_first in the runner spends funding(3) before the token input at index1 and lands it at output index2; expected AtOutpoint:1 after hop2 (runner 123-138).",
+        "limitations": "Not executed this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "conformance/ordinal_runtime_runner.bend",
+        "symbol": "def fixture_trace(",
+        "lines": [
+          129,
+          138
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "fixture_trace builds the counts-not-indexes two-hop trace through Ord.trace_ordinal.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "No counterexample found: placement depends only on absolute U64 position (prefix sums + offset), and the retained two-hop fixture exercises token input index 1 landing at output index 2.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Index-independence follows from prefix-sum placement and is exercised by the retained path fixture construction (funding before token on the input side).",
+    "confidence": "MEDIUM",
+    "risk": "Low; residual risk is callers hard-coding index0/index0 shortcuts outside the checked hop.",
+    "recommended_verification": [
+      "Execute trace-transfer row at HEAD.",
+      "Keep the funding-before-token construction as a regression fixture."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R011",
+    "requirement": "Finding origin from an outpoint: start at any 1-satoshi outpoint and walk backward; when the walk cannot continue as a 1-to-1 hop, the current outpoint is the origin.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Finding origin from an outpoint",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def ancestry_check(",
+        "lines": [
+          84,
+          85
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "ancestry_check() unconditionally returns AncestryUnavailable{\"ancestry backend not wired\"}; no backward search function exists in pkgs (targeted search: no proveOrigin/prove_origin/backward-walk definition).",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "type OriginWalkResult is Data:",
+        "lines": [
+          282,
+          285
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "OriginProven/OriginChainEnd/OriginBurned result type exists but its only constructor use is the sample_provenance_summary_valid toy (407-412); no production code constructs OriginProven from a walk.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def graph_validator_port_availability",
+        "lines": [
+          553,
+          557
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "graph_validator_port_availability() returns Unavailable{} with a comment assigning the BRC-159 walk to a separate graph validator that is not wired here.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Load predecessor transactions and walk backward from the tip; no Bend entrypoint performs this today."
+    ],
+    "counterexample": {
+      "description": "Static contradiction: ancestry_check() always returns AncestryUnavailable (ordinal_validate.bend:84-85), graph_validator_port_availability() returns Unavailable{} (ordinal_provenance.bend:553-557), and the only origin-producing entrypoint trace_ordinal requires the caller to supply the start origin and forward links (570-573) - so on every surface a bare tip outpoint cannot be resolved to its origin by the audited code.",
+      "status": "static_contradiction"
+    },
+    "verdict": "VIOLATED",
+    "rationale": "The defining backward discovery procedure of BRC-159 has no implementation on any surface; forward validation of a supplied path (R008) does not discharge it, and the result type that would carry the outcome has no production constructor.",
+    "confidence": "HIGH",
+    "risk": "High: without backward discovery, wallets/indexers cannot independently determine origin from a tip; any origin they display is host-asserted, exactly the 'claimed origins are not proof' hazard in R015.",
+    "recommended_verification": [
+      "Implement proveOrigin over a host-supplied tx loader with the pinned hop predicate, missing-tx/source failures, and termination fuel; construct OriginProven only from that walk.",
+      "Add fixtures: mid-chain tip -> origin, chain-end predecessor -> origin, missing predecessor -> typed failure.",
+      "Wire the consumer/library surface explicitly or record a permanent host-only boundary with the same fixtures in the wallet."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R012",
+    "requirement": "The proveOrigin algorithm: fail if the current transaction or any input source is missing or the current output is not 1 satoshi; skip inputs entirely before the tracked sat (inAcc+inSats <= outAcc); hop only when the covering input has inSats==1 and inAcc==outAcc, otherwise stop and return the current outpoint as origin.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Finding origin from an outpoint (pseudocode)",
+      "lines": [
+        78,
+        110
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def trace_source(",
+        "lines": [
+          509,
+          514
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Forward analogue of the hop predicate: selected input must resolve from supplied sources and be exactly 1 satoshi, else NotOneSatoshi/InvalidSpend.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def satoshi_forward_hop_checked(",
+        "lines": [
+          257,
+          259
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Forward placement implements the same running-total alignment the backward predicate encodes (prefix sums, first reaching output).",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Supply predecessor transactions/sources; missing-source failures currently surface as InvalidSpend/MissingSource from the forward trace, not as proveOrigin failures."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a backward walk step where the covering input is a 3-sat input whose last sat is the tracked sat (inAcc<outAcc<inAcc+inSats) must stop and name the current outpoint origin; the forward trace expresses this only when the caller already supplies the path, so the stopping rule itself is untested in backward form.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The arithmetic hop predicate is equivalent in forward form and missing/invalid sources fail closed in the trace, but the backward loop, its skip/break structure, and its fail-on-missing-loader semantics are not implemented as specified (see R011).",
+    "confidence": "MEDIUM",
+    "risk": "Backward stopping cases (covering multi-sat input, missing predecessor) are exactly where a future naive implementation could over-walk and invent a predecessor origin.",
+    "recommended_verification": [
+      "Implement the pseudocode literally (outAcc/inAcc walk) as proveOrigin and differentially test it against forward trace_ordinal on random small chains.",
+      "Fixture the covering-multi-sat-input stop case from the spec examples."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R013",
+    "requirement": "Worked examples: simple transfer (token input first, sat #1 lands in the 1-sat output, origin unchanged) and counts-not-indexes (funding 3000 sats before the token input, token sat #3001 lands in output o2 of value 1, origin unchanged; landing inside a larger output would end the chain).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Examples",
+      "lines": [
+        115,
+        143
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/ordinal-provenance/runtime_fixtures.jsonl",
+        "symbol": "path-chain-end",
+        "lines": [
+          22,
+          22
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "path-chain-end/path-burn rows pin the larger-output and fee continuations of the same construction; interval-boundary row (line15) pins exact-boundary landing.",
+        "limitations": "Not executed this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_ordinals_inscriptions_real_lands_at_output_boundary:",
+        "lines": [
+          11519,
+          11520
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law is the counts-not-indexes arithmetic in miniature ([3,1] -> [3,1], index1 lands vout1).",
+        "limitations": "Closed single case; not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "No counterexample found: both examples are direct instances of prefix-sum placement (R008/R010) and the retained fixtures construct the funding-before-token variant explicitly.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The examples' outcomes follow from, and are pinned by, the checked hop laws and the retained two-hop path fixtures (transfer, chain-end, burn), at inspection level.",
+    "confidence": "MEDIUM",
+    "risk": "Low; the exact 10000-sat example numbers are not a named fixture, but the scaled-down constructions cover the same branches.",
+    "recommended_verification": [
+      "Execute path-transfer/path-chain-end/path-burn at HEAD.",
+      "Optionally add the literal 3000/1/5000 example as a hop fixture."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R014",
+    "requirement": "Two tokens in one transaction: token A (sat #1) and token B (sat #2) spent together land respectively in 1-sat outputs o0 and o1 with origins A and B unchanged, funding change in o2.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Specification / Examples",
+      "lines": [
+        145,
+        157
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def satoshi_forward_hop_checked(",
+        "lines": [
+          257,
+          259
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Per-sat hop is a pure function of (inputs, target index, offset, outputs), so applying it twice with offsets for A and B yields disjoint placements by the interval argument.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host invoking the hop for token B with token A's offset (or reusing one placement for both) would misplace B; no joint two-token entrypoint or fixture prevents the misuse, though the per-token math itself is disjoint.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Compositionally satisfied by two independent checked hops, but no multi-token trace API or fixture exercises simultaneous token A/B placement or cross-assignment rejection.",
+    "confidence": "LOW",
+    "risk": "Batch transfers are the common 1Sat case; per-token host loops without a joint check risk swapped-origin displays.",
+    "recommended_verification": [
+      "Add a two-token fixture (inputs [1,1,10000] -> outputs [1,1,9998]) for both hops in ordinal_runtime_runner.",
+      "Consider a batch trace entrypoint asserting disjoint placements."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R015",
+    "requirement": "Security considerations: do not spend 1Sat token outputs in ordinary payments unless a transfer is intended; builders must place each token satoshi in the intended 1-satoshi output; a claimed origin string is not proof.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Security considerations",
+      "lines": [
+        168,
+        170
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "library.bend",
+        "symbol": "Capability{27, 159",
+        "lines": [
+          156,
+          156
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Library capability 27 claims BRC-159 ordinal origin/provenance validation via OrdinalValidate; no coin-selection or builder guard for 1-sat outputs was found in the traced Bend/wallet paths (targeted search).",
+        "limitations": "Absence evidence by targeted search; wallet payment construction is host-driven."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts/wallets must exclude token outputs from ordinary payment selection unless transfer is intended, place token sats deliberately, and never accept origin strings as proof."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a generic wallet payment that selects a 1-sat token output as funding and puts the tracked sat into a multi-sat payment output burns/merges the token (chain-end, R009) with no warning in Bend; likewise an origin string parsed by outpoint_from_string succeeds as a claim (R006) without any ancestry check.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "These are builder/wallet security duties with no MUST keyword in the pinned text and no Bend enforcement point found; the pure validator correctly refuses to infer proof from claims, but payment-selection guardrails live (if anywhere) in host wallet code outside the traced surfaces.",
+    "confidence": "MEDIUM",
+    "risk": "Ordinary payments through generic wallet paths can silently destroy tokens; origin-string trust would reopen forged-token display.",
+    "recommended_verification": [
+      "Add a wallet/host contract test: token outputs excluded from funding selection (or explicit transfer intent required).",
+      "Document 'origin claim != proof' at every library/consumer origin entrypoint."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R016",
+    "requirement": "Offline tip-to-origin proof packages, bundle size and send hot paths are specified in BRC-150/BRC-158 (not this document); sat ordering itself is O(inputs+outputs) per hop and is not the scalability bottleneck.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "Security considerations",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def ordinal_offset(",
+        "lines": [
+          202,
+          211
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Per-hop work is linear scans over input/output amount lists (prefix sums and interval walk), consistent with the stated O(inputs+outputs) per hop.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Construct/transport proof packages under BRC-150/BRC-158 host contracts."
+    ],
+    "counterexample": {
+      "description": "Not applicable as a BRC-159 obligation: the pinned text expressly delegates proof packages elsewhere; only the per-hop linearity remark is assessable here and it holds by inspection.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Proof-package construction is correctly out of scope for this BRC and for the pure validator; the linear per-hop scan matches the pinned complexity remark. Ancestry/package verification belongs to BRC-150/158 audits.",
+    "confidence": "MEDIUM",
+    "risk": "Low for BRC-159; residual risk sits in BRC-150/158 package handling, assessed separately.",
+    "recommended_verification": [
+      "Track tip-to-origin package fixtures under BRC-150/158 beads, not here.",
+      "No BRC-159 action beyond retaining the linear hop."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  },
+  {
+    "brc": 159,
+    "requirement_id": "BRC-0159-R017",
+    "requirement": "Out of scope for BRC-159: inscription envelopes (BRC-160), metadata/wallets/baskets/tags, offline or wire proof packages, and content-delivery/application rules.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0159.md",
+      "sha256": "e564ba80d31bb80a3ab4ef1e47e6b22bb7e3e846e09725d5baf85aade550c74f",
+      "section": "What this document does not cover",
+      "lines": [
+        159,
+        164
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def graph_validator_port_availability",
+        "lines": [
+          553,
+          557
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "The boundary module explicitly delegates ancestry/BEEF/package duties to separate validators and reports typed Unavailable, matching the scope split (ancestry implementation itself is R011's gap, not a scope claim).",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Scope statement only; no assessable obligation. The deferrals themselves are justified by the pinned text, while the underlying ancestry work is assessed as R011/R012 rather than hidden here.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The exclusions are explicit in the pinned document and mirrored by typed Unavailable ports; nothing in BRC-159's own obligations is deferred by this row (backward discovery is separately VIOLATED in R011, not excused by scope).",
+    "confidence": "HIGH",
+    "risk": "Low, provided R011 is not misread as covered by these exclusions.",
+    "recommended_verification": [
+      "Keep ancestry/proof-package work tracked under R011 and BRC-150/158, not under this scope row."
+    ],
+    "related_brcs": [
+      36,
+      45,
+      147,
+      150,
+      158,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.144"
+    ]
+  }
+]

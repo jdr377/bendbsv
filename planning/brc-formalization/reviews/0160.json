@@ -1,0 +1,1799 @@
+[
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R001",
+    "requirement": "An inscription attaches content to a BRC-159 token as an ord envelope embedded in the locking script of a 1-satoshi output.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Abstract",
+      "lines": [
+        11,
+        13
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope_check(",
+        "lines": [
+          1239,
+          1240
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "envelope_check parses script bytes via ScriptBin.parse_script_strict and find_ord for the OP_FALSE OP_IF \"ord\" triple.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def checked_inscription.amount(",
+        "lines": [
+          618,
+          623
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "checked_inscription.amount requires the selected output amount to be exactly 1 satoshi before envelope_check, joining amount and envelope at one output.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a plain lock+envelope 1-sat output without a BRC-217 OP_RETURN author transcript passes envelope_check but fails verify_inscribed_output at verify_author (ordinal_validate.bend:604-609 -> inscriptions.bend:1627-1628), so the joined 'valid inscription' entrypoint rejects a document-valid inscription; labelled hypothetical because envelope_check+amount composition by the caller remains available.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The two halves (ord envelope in a script, exactly-1-sat output) are implemented and composable, but the single joined validator verify_inscribed_output additionally demands BRC-217 author authentication that BRC-160 does not require.",
+    "confidence": "MEDIUM",
+    "risk": "Hosts using verify_inscribed_output as the BRC-160 gate will reject legitimate non-217 inscriptions and may fall back to unchecked parsing.",
+    "recommended_verification": [
+      "Split verify_inscribed_output into a pure BRC-160 check (amount+envelope+parent) and the optional BRC-217 author binding.",
+      "Add a plain lock+envelope (no OP_RETURN transcript) positive fixture."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R002",
+    "requirement": "Inscriptions do not replace the token model: the token is still the 1-satoshi chain, transfer is still sat ordering into a new 1-satoshi output, and the envelope is content carried on outputs in that chain (typically at origin, sometimes re-inscribed later).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Relationship to the token model",
+      "lines": [
+        29,
+        31
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope_check(",
+        "lines": [
+          1239,
+          1240
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "envelope_check is a pure script parser returning an Envelope record; it performs no chain/transfer logic and does not mutate token identity.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def trace_ordinal(",
+        "lines": [
+          570,
+          573
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "BRC-159 forward trace is independent of envelope parsing; no envelope condition is consulted during sat placement.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "No counterexample found: envelope parsing and sat-ordering trace are separate production functions with no cross-condition, matching the pinned separation.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Implementation preserves the separation: ord parsing is orthogonal to BRC-159 origin/transfer logic, and envelopes may be parsed on any output the caller selects.",
+    "confidence": "MEDIUM",
+    "risk": "Low; residual risk is host code conflating envelope presence with token validity (the parser itself does not).",
+    "recommended_verification": [
+      "Retain a fixture showing the same script parses identically with and without a traced token path."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R003",
+    "requirement": "The usual envelope shape is OP_FALSE OP_IF <\"ord\"> OP_1 <content-type> OP_0 <content> OP_ENDIF.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Envelope format",
+      "lines": [
+        39,
+        45
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def find_ord(",
+        "lines": [
+          412,
+          481
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "find_ord searches the instruction stream for SmallInt OP_0, ObjectCode OP_1... OP_IF (99), then a DirectPush of exactly [111,114,100] ('ord').",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_inscriptions_envelope_case_a_fixture:",
+        "lines": [
+          6388,
+          6389
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law pins the canonical shape bytes to Envelope{content-type text/plain, body 'hello ordinals', no parent, 2 fields}.",
+        "limitations": "Single closed vector; not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "No distinguishing counterexample found for the canonical shape: find_ord plus the field walk accept exactly this byte pattern and the closed law pins its decoded record.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The canonical envelope shape is located and decoded by the production parser, corroborated by a closed law and the contract runner's env_bytes case.",
+    "confidence": "MEDIUM",
+    "risk": "Low for the canonical shape; non-DirectPush encodings of 'ord' are a residual strictness risk (see R013).",
+    "recommended_verification": [
+      "Execute insc-envelope-ok contract row at HEAD."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R004",
+    "requirement": "After the ord tag the envelope is a sequence of field/value pairs; field 0 (content body) ends the field list and is followed by OP_ENDIF.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Envelope format / Rules",
+      "lines": [
+        49,
+        50
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope.walk(",
+        "lines": [
+          837,
+          852
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "envelope.walk consumes tag/value pairs; BodyTag goes to content handling and numbered tags recurse to the next tag.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope.walk.content_ok(",
+        "lines": [
+          662,
+          667
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "content_ok requires the instruction after the body value to satisfy is_op_endif (opcode 104), else WalkState reason 1 (assemble rejects BadEnvelopeOrder).",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "No counterexample found by inspection: a missing or misplaced OP_ENDIF after field 0, or fields after the body, fail the walk/assemble gate rather than parsing.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Field-list termination by field 0 + OP_ENDIF is enforced structurally by the walk and assembly gate.",
+    "confidence": "MEDIUM",
+    "risk": "Low; error taxonomy maps several walk failures to BadEnvelopeOrder, but rejection behaviour matches the rule.",
+    "recommended_verification": [
+      "Add negative fixtures: body without OP_ENDIF, field after body."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R005",
+    "requirement": "Parsers MUST accept both tag aliases: a single-byte push of 0x00 or 0x01 is equivalent to OP_0 or OP_1 (same field number) as well as the OP_* forms.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Envelope format / Rules",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope_tag(",
+        "lines": [
+          821,
+          828
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "envelope_tag maps SmallInt 0 -> BodyTag, SmallInt 81..96 -> NumberedTag(opcode-80), and DirectPush single byte [0]/[1] via envelope_tag.alias to BodyTag/NumberedTag{1}.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "conformance/inscriptions_contract_runner.bend",
+        "symbol": "alias_bytes",
+        "lines": [
+          171,
+          172
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "alias_bytes encodes content-type tag as push-[1] and body tag as push-[0]; pick_verdicts insc-envelope-alias-tags-ok runs envelope_check on it.",
+        "limitations": "Fixture present but not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical strictness edge: the alias is accepted only as ScriptBin.DirectPush{[tag]} (envelope_tag:825); a PUSHDATA1-encoded one-byte tag push (01 00 is direct-push encoding, but FD 01 00 also pushes one byte) would be InvalidTag - the pinned text says 'single-byte push' without pinning encoding, so this is recorded as uncertainty, not proven nonconformance.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Both OP_* and single-byte-push (direct) alias forms are accepted for fields 0 and 1 in the production parser, with a retained alias fixture case.",
+    "confidence": "MEDIUM",
+    "risk": "A minter using non-direct push encodings for tags would be rejected; minters 'typically emit the OP_* form' per the pinned text.",
+    "recommended_verification": [
+      "Execute insc-envelope-alias-tags-ok at HEAD.",
+      "Clarify/accept PUSHDATA1 single-byte aliases if interop requires it."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R006",
+    "requirement": "In advanced use a field MAY appear more than once before the body without invalidating the inscription; when resolving a field's value the last occurrence wins.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Envelope format / Rules",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def resolve.go(",
+        "lines": [
+          374,
+          389
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "resolve.go iterates fields in occurrence order, overwriting ct/content/parent on each match (last-wins) and prepending unknown fields for later reversal.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: duplicate content-type fields (first valid, last empty) resolve last-wins to the empty value and then fail utf8_ok_nonempty - correct per last-wins, but no retained fixture pins duplicate-field resolution, so behaviour rests on inspection only.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Last-wins resolution is implemented in resolve.go for content-type, body and parent, but no fixture exercises repeated fields, leaving the MAY-level behaviour uncorroborated by executed evidence.",
+    "confidence": "LOW",
+    "risk": "Duplicate-field inscriptions from advanced minters rely on untested resolution order.",
+    "recommended_verification": [
+      "Add fixtures: duplicated content-type (last wins, valid and invalid-last variants) and duplicated parent."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R007",
+    "requirement": "Content-type field 1 holds a UTF-8 MIME string and MUST be present when creating inscriptions.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Envelope format / Fields table",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope.finish.ct(",
+        "lines": [
+          1035,
+          1040
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "envelope.finish.ct rejects missing content-type (BadContentType) and requires utf8_ok_nonempty (674-675: Common.utf8_validate plus length>=1).",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_inscriptions_envelope_missing_content_type_fixture:",
+        "lines": [
+          6392,
+          6393
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law pins a body-only envelope to Fail{BadContentType}.",
+        "limitations": "Single closed vector; not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical over-strictness for readers: the pinned MUST binds creation ('MUST when creating'), while envelope_check also rejects missing/empty content-type for pure readers; fail-closed for minting validation, but a reader-only caller cannot parse a legacy envelope lacking field 1 as well-formed.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Missing, empty and non-UTF-8 content-type are rejected by the production parser (creation rule enforced fail-closed), pinned by a closed law.",
+    "confidence": "MEDIUM",
+    "risk": "Reader strictness may reject legacy/foreign envelopes a permissive reader would display; minting conformance is unaffected.",
+    "recommended_verification": [
+      "Execute insc-envelope-missing-content-type row at HEAD.",
+      "Document reader-vs-creator strictness in the library capability note."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R008",
+    "requirement": "Content body field 0 holds the body bytes, MAY be empty, and MUST terminate the field list.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Envelope format / Fields table",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_ordinals_inscriptions_real_minimal_empty_body:",
+        "lines": [
+          11537,
+          11538
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law pins envelope with OP_0 empty body (text/plain content, field0 tag OP_0 with OP_0 empty value, OP_ENDIF) as parsed ok.",
+        "limitations": "Single closed vector; not executed this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def parse_envelope_body(",
+        "lines": [
+          309,
+          310
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "parse_envelope_body wraps Inscriptions.envelope_check; the closed law bsv_plan_ordinals_inscriptions_real_minimal_empty_body (LAWS.bend:11537-11538) pins an OP_0-empty-body envelope as parsed.",
+        "limitations": "Closed law inspected at LAWS.bend 11537-11538; not executed this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope.walk.empty_body(",
+        "lines": [
+          830,
+          835
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Empty-body path: BodyTag followed by SmallInt OP_0 yields empty content then requires OP_ENDIF via content_ok.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "No counterexample found: empty body via OP_0 value is accepted (closed law), non-empty single-push body is accepted, and termination is enforced by R004's OP_ENDIF check.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Empty and non-empty bodies both parse, with field-0 termination enforced; the legacy envelope_valid toy requiring non-empty content+signature is superseded by this checked path (ordinal_validate.bend:91-105 comment directs callers to checked entries).",
+    "confidence": "MEDIUM",
+    "risk": "Low; callers must not use the historical envelope_valid shape check for BRC-160 validity.",
+    "recommended_verification": [
+      "Execute minimal-empty-body law fixture at HEAD.",
+      "Keep legacy envelope_valid clearly marked historical in docs."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R009",
+    "requirement": "Parent field 3 marks a parent/child relationship: the owner of a parent inscription creates children unfakeably by spending the parent when minting the child (collections/hierarchies; destroying the parent can stop further children).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Parent (field 3)",
+      "lines": [
+        63,
+        65
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def inscription_parent_spent(",
+        "lines": [
+          590,
+          595
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "inscription_parent_spent returns True vacuously when no parent is set (Nil txid) and otherwise requires the parent outpoint among the mint transaction inputs.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Actually unlock/spend the parent input (Script validity is the script engine/host duty; Bend checks prevout presence only)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a mint transaction listing the parent prevout as an input but with an invalid unlocking script for it passes inscription_parent_spent (presence only, ordinal_validate.bend:637-638 comment) - on-chain such a tx is invalid, but a host feeding unvalidated tx bytes to Bend would see a parent link Bend cannot actually confirm.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The parent/child proof pattern is reduced to same-transaction prevout presence, which is implemented, but spend validity (unlocking the parent script) is explicitly not checked by this boundary and the joined entrypoint is gated by BRC-217 author checks (R011).",
+    "confidence": "MEDIUM",
+    "risk": "Parentage claims are only as strong as the host's script/chain validation of the mint transaction.",
+    "recommended_verification": [
+      "Pair verify_inscribed_output with script-interpreter validation of the parent input in host guidance/fixtures.",
+      "Add a pure-BRC160 parent-present positive fixture (R011)."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R010",
+    "requirement": "On 1Sat the parent value is the parent's outpoint: 36 bytes (32-byte txid + 4-byte little-endian vout, preferred) or 32 bytes (txid only, treated as output 0); a BTC-style txid...iN inscription-id string is not the encoding.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Parent (field 3)",
+      "lines": [
+        67,
+        70
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def parent_outpoint(",
+        "lines": [
+          930,
+          931
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "parent_outpoint dispatches on exact length: 32 -> ParentOutpoint{p,0,False}, 36 -> split at 32 bytes with LE vout via le32_scan (394-399,670-673), else BadParent.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "conformance/inscriptions_contract_runner.bend",
+        "symbol": "parent_bytes",
+        "lines": [
+          174,
+          175
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "parent_bytes fixture builds a 36-byte parent (32x 0xab + 00 00 00 00) under field 3; insc-envelope-parent-36-ok runs envelope_check on it.",
+        "limitations": "Fixture present; not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "No counterexample found: parent lengths other than 32/36 reject BadParent, 32-byte form defaults vout 0 with has_vout False, and 36-byte form decodes little-endian vout - matching the pinned encodings.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Both pinned parent encodings decode exactly as specified and other lengths fail closed, with a retained 36-byte fixture case.",
+    "confidence": "MEDIUM",
+    "risk": "Low; consumers must respect has_vout distinction only insofar as vout 0 defaulting is intended (it is, per pinned text).",
+    "recommended_verification": [
+      "Execute insc-envelope-parent-36-ok and a 32-byte parent fixture at HEAD."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R011",
+    "requirement": "Same-transaction spend proof: if field 3 is set, the parent outpoint MUST appear as an input of the transaction that creates the child inscription output.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Parent (field 3)",
+      "lines": [
+        72,
+        73
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def parent_in_inputs(",
+        "lines": [
+          583,
+          588
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "parent_in_inputs scans mint inputs for exact txid byte-equality and vout equality with the decoded ParentOutpoint.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def checked_inscription.parent(",
+        "lines": [
+          604,
+          609
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "checked_inscription.parent rejects ParentNotSpent before author verification when the parent is absent from inputs.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/ordinal-provenance/runtime_fixtures.jsonl",
+        "symbol": "parent-outpoint-missing",
+        "lines": [
+          11,
+          11
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Runtime fixture: same BRC-217 script with a distinct prevout index expects ParentNotSpent via the parent-missing capability.",
+        "limitations": "Not executed this audit; fixture script also carries a BRC-217 transcript."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Supply the mint transaction containing the parent input and validate its unlocking script/chain inclusion host-side."
+    ],
+    "counterexample": {
+      "description": "Hypothetical reachability gap (static inspection of the call chain): a pure BRC-160 child (lock+envelope, parent spent, no BRC-217 OP_RETURN author transcript) reaches checked_inscription.parent successfully, then fails at verify_author (604-609 -> inscriptions.bend:1627-1628) with an author/transcript error - so the MUST's positive path is unreachable without also satisfying BRC-217; the negative path (ParentNotSpent) is correctly ordered before author checks.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The MUST's rejection side (parent not spent -> ParentNotSpent) is implemented and fixture-pinned, but acceptance of a genuine BRC-160 parent spend requires the extra BRC-217 transcript gate in the only joined entrypoint.",
+    "confidence": "MEDIUM",
+    "risk": "Pure BRC-160 collections using parent/child without BRC-217 signing cannot use verify_inscribed_output positively and may be misdisplayed as invalid.",
+    "recommended_verification": [
+      "Add a pure-160 parent-spent positive fixture and split the author gate (see R001).",
+      "Execute parent-outpoint-missing at HEAD."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R012",
+    "requirement": "Additional field/value pairs MAY appear before the body without invalidating the envelope; conforming 1Sat readers MAY ignore unknown fields.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Other fields",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def resolve.go(",
+        "lines": [
+          374,
+          389
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Unknown tags (not 0/1/3) are collected verbatim into Envelope.unknown_fields in occurrence order; envelope.finish reverses them back (1061-1062) and known-field resolution proceeds.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "type Envelope is Data:",
+        "lines": [
+          131,
+          134
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Envelope record carries unknown_fields alongside content_type/content/parent, so readers may ignore them without losing known fields.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical strictness edge: an unknown field whose tag is a single-byte push other than [0]/[1] (e.g. [5]) is InvalidTag in envelope_tag (821-828) and rejects the envelope, whereas OP_2..OP_16 unknown tags are preserved; the pinned text does not define push-encoded tags beyond the 0/1 aliases, so this is uncertainty rather than proven nonconformance.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "OP_N unknown fields are preserved and do not invalidate the envelope, satisfying the MAY-ignore rule for the defined tag encodings; known fields resolve independently of them.",
+    "confidence": "MEDIUM",
+    "risk": "Foreign minters using push-encoded unknown tags beyond the alias pair would be rejected rather than ignored.",
+    "recommended_verification": [
+      "Add an unknown-field (OP_2) positive fixture.",
+      "Decide push-tag handling for unknown numeric fields against interop samples."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R013",
+    "requirement": "The envelope sits in the output locking script (typical patterns: lock+envelope, envelope+lock, envelope OP_CODESEPARATOR lock), and the spend condition MAY be any locking script.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Placement in the script",
+      "lines": [
+        81,
+        89
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def find_ord(",
+        "lines": [
+          412,
+          481
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "find_ord scans the whole instruction stream for the ord triple, accepting envelope-before-lock, envelope-after-lock and after OP_CODESEPARATOR alike; no pattern whitelist is enforced.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def checked_inscription.tx(",
+        "lines": [
+          632,
+          635
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_inscribed_output selects the output at vout in the mint transaction and parses its script bytes as the locking script, without constraining lock type.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Pass the output locking script (not an unlocking script); Bend cannot tell which script role the caller intended."
+    ],
+    "counterexample": {
+      "description": "Hypothetical over-acceptance: find_ord also finds an ord triple nested in a conditional branch or after other opcodes that none of the three typical patterns sanction; the pinned patterns are labelled 'typical', not exhaustive, so over-acceptance is a reader-policy risk, not a proven violation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "All three typical placements and arbitrary locking scripts are accepted (no lock-type constraint), but placement discipline is entirely caller-supplied: envelope_check accepts the triple anywhere in the passed script bytes.",
+    "confidence": "LOW",
+    "risk": "Wallets displaying inscriptions from non-locking contexts (e.g. unlocking scripts) would need host-side role checks.",
+    "recommended_verification": [
+      "Fixture all three typical placements.",
+      "Document that callers must pass output locking scripts."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R014",
+    "requirement": "A field value or content body MUST be a single push (BSV imposes no 520-byte push cap).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Push data on BSV",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope.walk(",
+        "lines": [
+          837,
+          852
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Numbered fields and body each consume exactly one ScriptBin.Push instruction as the value; a second push falls into tag position and is parsed as a tag or rejected.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/ordinal-provenance/runtime_fixtures.jsonl",
+        "symbol": "envelope-body-91",
+        "lines": [
+          10,
+          10
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "envelope-body-91 (91-byte PUSHDATA1 body) and envelope-body-300 (300-byte PUSHDATA2 body, line13) pin single-push values above direct-push and 520-adjacent sizes.",
+        "limitations": "Not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical edge: a body split into two pushes where the second chunk is a single byte 0x00/0x01 would be re-read as an alias tag rather than concatenated - still not concatenation, but a split-value minter's envelope could parse as a different field list instead of a clean rejection; no fixture covers split values.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Values are consumed as exactly one push each with no length cap in the walk, and >75-byte bodies are fixture-pinned; split values are never concatenated.",
+    "confidence": "MEDIUM",
+    "risk": "Split-push minters (nonconforming) get rejection or alias reinterpretation, never silent concatenation - the security property the MUST protects.",
+    "recommended_verification": [
+      "Add split-value negative fixtures (two-push content-type and body).",
+      "Execute envelope-body-91/300 at HEAD."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R015",
+    "requirement": "BSV does not impose the historical 520-byte push cap: large field values/content bodies beyond 520 bytes are carried as single pushes.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Push data on BSV",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/binary.bend",
+        "symbol": "def read_len4_go(",
+        "lines": [
+          276,
+          283
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Script parser supports PUSHDATA4 lengths (read_data with PushData4), so pushes above 65535 bytes are syntactically representable.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/ordinal-provenance/runtime_fixtures.jsonl",
+        "symbol": "envelope-body-300",
+        "lines": [
+          13,
+          13
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "300-byte single PUSHDATA2 body fixture retained; no >520-byte or PUSHDATA4 body fixture was found in the traced suites.",
+        "limitations": "Not executed this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host relay/storage limits for very large pushes remain application policy (pinned security note, R022)."
+    ],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a >65535-byte body via PUSHDATA4 parses syntactically (binary.bend:276-283) but no fixture exercises it through envelope_check, and runner line budgets (65536-char fixture lines in ordinal_runtime_runner.bend:263) may bind before the parser does.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "No 520-byte cap is imposed by the parser or walk and PUSHDATA4 is supported at script level, but large-body (>520) envelope behaviour is unpinned by any traced fixture.",
+    "confidence": "LOW",
+    "risk": "Very large inscriptions could fail in harness/transport layers before reaching the parser; core parsing imposes no cap.",
+    "recommended_verification": [
+      "Add a >520-byte (and ideally PUSHDATA4) single-push envelope fixture.",
+      "Confirm fixture-line and script-size budgets admit such cases in verify.ps1 stage 22."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R016",
+    "requirement": "A valid 1Sat inscription requires both: satoshis === 1 and a locking script containing a well-formed ord envelope; multi-satoshi outputs with similar patterns are outside this BRC.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Valid 1Sat inscription",
+      "lines": [
+        97,
+        102
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def checked_inscription.output(",
+        "lines": [
+          625,
+          630
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "checked_inscription.output requires exact amount bytes [1,0,0,0,0,0,0,0] (NotOneSatoshi otherwise) before delegating to envelope_check.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def verify_inscribed_output(",
+        "lines": [
+          639,
+          640
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_inscribed_output(tx,vout) joins amount, envelope, parent-spend and BRC-217 author checks for the selected output.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical over-strictness (same call chain as R001/R011): a 1-sat output with a well-formed envelope but no BRC-217 transcript is valid under this pinned definition yet verify_inscribed_output fails it at verify_author; conversely envelope_check alone would accept the same script on a multi-satoshi output if a caller skipped the amount check.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Both conditions are enforced in the joined path (exact 1-sat amount plus well-formed envelope), but the joined path adds a non-BRC-160 BRC-217 author requirement, and the amount condition is absent from envelope_check alone.",
+    "confidence": "MEDIUM",
+    "risk": "Using either half alone as 'valid inscription' misclassifies in opposite directions; the correct composition is available but not exposed as a pure BRC-160 entrypoint.",
+    "recommended_verification": [
+      "Expose a pure valid-inscription check (amount + envelope + optional parent) separate from author authentication.",
+      "Add multi-sat-with-envelope negative and 1-sat-without-transcript positive fixtures."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R017",
+    "requirement": "An envelope may appear on the origin output, on a later output in the same chain, or on both (re-inscription on transfer); chain identity (origin/transfers) is unchanged by envelopes. Which envelope is 'the' content is an application/profile selection, not fixed here.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Inscriptions on a 1Sat chain",
+      "lines": [
+        106,
+        109
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def checked_inscription.tx(",
+        "lines": [
+          632,
+          635
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_inscribed_output identifies the inscription by the selected output's own txid/vout (Origin{txid,vout,0}), independent of chain origin, so envelopes parse identically at origin or later outputs.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Application profiles must select which envelope (origin vs latest vs other) is authoritative; BRC-160 expressly does not."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a display app showing the origin envelope after a re-inscription transfer (or vice versa) shows stale content; Bend provides no selection signal because the pinned text defers selection to applications - recorded as an application risk, not a Bend defect.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Per-output envelope parsing is position-agnostic and chain identity is untouched by parsing, satisfying the assessable half; content selection is correctly deferred by the pinned text and absent by design.",
+    "confidence": "LOW",
+    "risk": "Wrong-envelope display is an application-profile hazard the pinned security note (R022) also flags.",
+    "recommended_verification": [
+      "Document origin-vs-latest selection as an application duty in consumer/wallet guidance.",
+      "No Bend selection logic should be added without a profile spec."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R018",
+    "requirement": "An inscription is identified by the outpoint of the output carrying it (envelopes live in outputs, not input witnesses); underscore and dot outpoint string forms both denote the same outpoint.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Inscription id",
+      "lines": [
+        111,
+        115
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def checked_inscription.tx(",
+        "lines": [
+          632,
+          635
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "The inscription's outpoint is constructed as Origin{Tx.txid(tx), vout, 0} for the carrying output - a binary record, with no string formatting.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def outpoint_text_eq(",
+        "lines": [
+          368,
+          369
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Text-form equality exists in ordinal_provenance.bend (underscore/dot normalize to the same record) but that module is outside library.bend/consumer domains (see BRC-159 R002).",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host formatting the binary inscription outpoint with '.' while an indexer keys by '_' (or vice versa) splits one inscription id into two unless it uses outpoint_text_eq - which library/consumer callers cannot reach today.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Inscription identity is correctly the carrying output's binary outpoint, but no library/consumer formatter or text parser is exposed to produce/compare the pinned string forms.",
+    "confidence": "MEDIUM",
+    "risk": "Id splitting across '_' and '.' spellings in indexers/wallets that hand-roll formatting.",
+    "recommended_verification": [
+      "Expose outpoint text formatting/parsing for inscription ids in library/consumer surfaces (shared with BRC-159 R003 fix).",
+      "Fixture: same inscription outpoint in both spellings compares equal through the public entrypoint."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R019",
+    "requirement": "Mint (informative): a typical mint creates the origin and first envelope together on a 1-sat lock+envelope output, with change elsewhere; later transfers follow BRC-159 and need not repeat the envelope unless re-inscribing.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Mint (informative)",
+      "lines": [
+        117,
+        127
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def ord_tag(",
+        "lines": [
+          285,
+          286
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "ord_tag() exposes the 'ord' byte constant for parsers; targeted search found no envelope builder/minter assembling lock+ord scripts in pkgs, library, CLI or consumer bridges.",
+        "limitations": "Absence by targeted search; minting is a host/wallet construction duty."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Minters (host/wallet) must assemble 1-sat outputs with well-formed envelopes (R003-R008) and place the token sat deliberately (BRC-159 R015)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host minter emitting OP_PUSHDATA1 'ord' tag or a content-type as OP_0-empty value produces an inscription this parser rejects; no in-repo minter exists to confirm interop either way, and the section is explicitly informative.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The pinned section is informative and defines no builder obligation; validation of host-built mints is covered by R003-R016, but no Bend mint-construction path exists to assess.",
+    "confidence": "LOW",
+    "risk": "Interop depends entirely on external minters matching the parser's accepted encodings.",
+    "recommended_verification": [
+      "If minting support is desired, add a builder with roundtrip fixtures (build -> envelope_check -> verify amount/parent).",
+      "Otherwise record minting as a documented host contract."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R020",
+    "requirement": "Optional MAP metadata MAY follow the inscription on the same output after OP_RETURN, using protocol id 1PuQa7K62MiKCtssSLKy1kh56WWU7MtUR5 in the form <ord envelope> <lock> OP_RETURN <MAP id> SET ...; OP_FALSE OP_RETURN must not be used if the output must remain spendable in the usual patterns.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Metadata (MAP)",
+      "lines": [
+        131,
+        137
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def authenticated_metadata_ok(",
+        "lines": [
+          1569,
+          1576
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "In the BRC-217 signed-layout check only: after a bare OP_RETURN at depth 0 with a pipe, it requires pushes [MAP protocol id, 'SET', key/value pairs...] via map_pairs_ok - shape only, no values extracted.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope_check(",
+        "lines": [
+          1239,
+          1240
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure BRC-160 envelope_check stops at the envelope and ignores any trailing OP_RETURN MAP section entirely (no MAP record produced).",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "If MAP display metadata is needed, parse it host-side (full MAP/Bitcom encoding is expressly out of scope in the pinned text)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a pure BRC-160 output <lock><envelope> OP_RETURN <MAP id> SET name 'X' (no BRC-217 pipe/author section) parses its envelope fine but the MAP name is invisible to every Bend entrypoint; verify_author's MAP shape check additionally requires has_pipe, so non-217 MAP outputs cannot even be shape-checked as MAP.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "MAP-after-OP_RETURN shape is recognized only inside the BRC-217 author-layout validator; there is no BRC-160 MAP parser/extractor, so the optional accompaniment is tolerated (ignored) rather than understood.",
+    "confidence": "MEDIUM",
+    "risk": "Display names and metadata carried via MAP are silently dropped for pure BRC-160 inscriptions.",
+    "recommended_verification": [
+      "Add a MAP tail parser returning key/value pairs (ignoring unknown keys) for envelope+OP_RETURN scripts.",
+      "Fixture the pinned <envelope><lock> OP_RETURN MAP shape."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R021",
+    "requirement": "MAP display keys: app MAY name the producing app, type SHOULD be 'ord', name SHOULD be present when a display name exists (case-preserving); unknown MAP keys MUST be ignored by readers that do not implement them; wallets surfacing a display name (e.g. BRC-100 customInstructions) SHOULD take it from MAP name when present.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Specification / Metadata (MAP)",
+      "lines": [
+        139,
+        149
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def map_pairs_ok(",
+        "lines": [
+          1560,
+          1567
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "map_pairs_ok checks only that the tail after MAP id/SET is an even sequence of pushes; keys/values (app/type/name/unknown) are never interpreted or returned.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Wallets/apps own display-name surfacing (BRC-100 customInstructions is a host surface)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: two MAP name pairs (first 'Old', last 'New') or an unknown key between pairs - map_pairs_ok accepts the shape but no entrypoint resolves last-wins or ignores unknowns semantically, so a wallet cannot implement the SHOULD from Bend data today.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Unknown-key tolerance holds trivially because nothing is interpreted, and the MAP tail shape is validated in the 217 layout, but the key-level rules (app/type/name, unknown MUST-ignore semantics, wallet name SHOULD) have no Bend implementation to satisfy them.",
+    "confidence": "MEDIUM",
+    "risk": "Wallets must hand-roll MAP parsing (risking key-order/unknown-key bugs) or show no/incorrect names for inscribed tokens.",
+    "recommended_verification": [
+      "Implement MAP pair extraction with unknown-key preservation/ignoring and duplicate resolution, plus wallet name surfacing tests.",
+      "Fixture: MAP with app/type/name plus an unknown key, name extracted case-preserved."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  },
+  {
+    "brc": 160,
+    "requirement_id": "BRC-0160-R022",
+    "requirement": "Security considerations: an envelope proves data was in a script at an outpoint, not that the token's current outpoint descends from that origin; field 3 without the spend is not parentage proof; very large bodies affect relay/storage with application limits out of scope; showing the wrong envelope is an application concern.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0160.md",
+      "sha256": "b2991f47919a4a7c6ddd07b03863479d02d2b3a3c1d9accb3fd5d4573dd5f21d",
+      "section": "Security considerations",
+      "lines": [
+        164,
+        167
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def verify_author(",
+        "lines": [
+          1627,
+          1628
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Author authentication (BRC-217) is a separate entrypoint from envelope_check; module header (64-67 in inscriptions.bend) states no content-authenticity or ancestry claim for BRC-160 envelopes.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def checked_inscription.parent(",
+        "lines": [
+          604,
+          609
+        ],
+        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "execution_status": "source_inspection_only",
+        "scope": "Parent link is rejected (ParentNotSpent) before any author check when the claimed parent is not spent in the mint tx, implementing 'field 3 alone is not proof' on the rejection side.",
+        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
+      "Applications must not present envelope presence as current-token descent, parentage, or content selection without BRC-159 ancestry and the same-tx spend."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an attacker copies a victim's envelope bytes (including a forged field-3 parent outpoint) into their own 1-sat output where the forged parent is not an input - correctly rejected ParentNotSpent by the joined path; but a pure envelope_check-only consumer that displays parent fields without the spend check would show fake parentage, which is why the joined check must be the documented gate.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The code honours the security boundaries (envelope != authenticity, parent field != proof, no size policy invented), but these are negative guarantees; positive parentage/authenticity requires the BRC-217-gated joined path (R011/R016) and host script validation.",
+    "confidence": "MEDIUM",
+    "risk": "Consumers composing only envelope_check may over-claim authenticity/parentage/display content - the exact hazards the pinned section warns about.",
+    "recommended_verification": [
+      "Document envelope_check vs verify_inscribed_output vs verify_author trust levels at each public entrypoint.",
+      "Add forged-parent (field3 present, not spent, no transcript) negative fixture through the pure-160 path once split."
+    ],
+    "related_brcs": [
+      36,
+      147,
+      150,
+      159,
+      217
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.145"
+    ]
+  }
+]

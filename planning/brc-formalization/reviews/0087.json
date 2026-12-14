@@ -1,0 +1,925 @@
+[
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R001",
+    "requirement": "Network services dealing with the same transactions and protocols should negotiate and agree on a common name for their topic managers and lookup services",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "Naming Consistency Across Nodes",
+      "lines": [
+        15,
+        17
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "BRC-87 master-rules name validator",
+        "lines": [
+          196,
+          198
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Local name validator exists that services can share; no cross-node negotiation, registry or discovery mechanism was found in Bend or the wallet repos.",
+        "limitations": "Negotiation is inter-operator behaviour, partly subjective; not checkable by a pure predicate."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Node/service operators must negotiate and publish one common tm_/ls_ name per service across nodes"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: two overlays advertise the same service under different names (e.g. tm_files vs tm_uhrp_files); each validator passes locally, yet clients cannot discover the service across nodes. Not executed and not attributable to a Bend code path.",
+      "status": "hypothetical"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The SHOULD is a deployment/negotiation convention between independent node operators. Bend supplies the shared grammar validator (assessed separately) but rightly contains no negotiation protocol; deferring the negotiation itself to operators is justified and documented here rather than claimed as implemented.",
+    "confidence": "LOW",
+    "risk": "Fragmented naming across deployments defeats the resiliency goal even when every local name is grammatically valid.",
+    "recommended_verification": [
+      "Host contract: operators publish the agreed name in CHIP/CLAP adverts (BRC-23) rather than negotiating inside Bend."
+    ],
+    "related_brcs": [
+      22,
+      23,
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  },
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R002",
+    "requirement": "Names should be consistent across implementations, clear and descriptive, and concise (while names embedding an on-chain identifier such as the BRC-207 per-asset names are necessarily longer)",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "General Guidelines",
+      "lines": [
+        19,
+        23
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def tm_name_ok",
+        "lines": [
+          320,
+          321
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Only mechanical consequences of the guidelines are implemented (grammar, prefix, length bound in later requirements); clarity, descriptiveness and ease of use have no predicate and no test.",
+        "limitations": "Subjective qualities cannot be proved or falsified by code; claiming them from a grammar check would overstate evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Service authors must choose descriptive names; reviewers/operators judge clarity and conciseness"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: tm_x passes every grammar rule yet is undescriptive; no Bend check can reject it without inventing a descriptiveness oracle the BRC does not define.",
+      "status": "hypothetical"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Consistency has a formalizable core (the Master Rules and prefixes, assessed in R003-R010), but clarity/descriptiveness/conciseness are judgement guidelines. Deferring those qualities to authors and reviewers is justified; only the deterministic length bound embedded in the guideline is treated as assessable, under R006.",
+    "confidence": "LOW",
+    "risk": "Opaque short names reduce discoverability but cannot cause incorrect acceptance of an invalid name.",
+    "recommended_verification": [
+      "Keep length/grammar in the validator; leave descriptiveness to code/operator review guidelines."
+    ],
+    "related_brcs": [
+      207
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  },
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R003",
+    "requirement": "Master Rule 1: a name may contain only lower-case letters, digits (0-9) and underscores",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "Master Rules",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def name_byte_ok_code",
+        "lines": [
+          200,
+          202
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Character class is exactly digits 48-57, lower-case 97-122, underscore 95, folded over every character by brc87_chars_ok.",
+        "limitations": "Validator lives in pkgs/ overlay modules; not reachable from library.bend public graph (checked: no overlay import there)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_overlay_adverts_brc87_name_reject_upper",
+        "lines": [
+          7780,
+          7781
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: tm_Uhrp_files (upper-case U) is rejected.",
+        "limitations": "Single closed case only; not executed in this audit."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/overlay_adverts_contract_runner.bend",
+        "symbol": "brc87-rej-upper",
+        "lines": [
+          234,
+          237
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Runner lanes brc87-rej-upper and brc87-rej-dollar exercise upper-case and punctuation rejection through brc87_check.",
+        "limitations": "Fixture presence only; runner not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: tm_uhrp$files or Tm_foo must fail; inspected digit/lower/underscore ranges reject both classes, and the dollar lane exists in the runner. No such acceptance was found on inspection.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The charset rule is implemented exactly (including rejecting '$' and upper-case) and is called from pkgs overlay admission/lookup paths, but the overlay modules are outside the library.bend v2 public graph and no CLI/C/JS/wallet surface exposes the validator, so satisfaction is partial by surface.",
+    "confidence": "MEDIUM",
+    "risk": "Low for grammar correctness; embedders outside the public graph must import the pkgs module directly.",
+    "recommended_verification": [
+      "Execute overlay-adverts contract lanes (brc87-*) at this revision and record retained results.",
+      "Consider exposing overlay_adverts in library.bend if overlay naming is a supported public feature."
+    ],
+    "related_brcs": [
+      22,
+      23
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  },
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R004",
+    "requirement": "Master Rule 2: a name must not start or end with an underscore",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "Master Rules",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def first_not_us",
+        "lines": [
+          227,
+          235
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "First character must not be underscore (empty string also fails first_not_us and the empty check).",
+        "limitations": ""
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def last_not_us",
+        "lines": [
+          237,
+          246
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Last character must not be underscore, tracked through the whole string.",
+        "limitations": ""
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_overlay_adverts_brc87_name_reject_edge",
+        "lines": [
+          7784,
+          7785
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: tm_uhrp_ trailing underscore rejected.",
+        "limitations": "Closed single case; leading-underscore case covered only by runner lane (not executed)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/overlay_adverts_contract_runner.bend",
+        "symbol": "brc87-rej-leading-underscore",
+        "lines": [
+          240,
+          243
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Runner lanes for leading (_tm_uhrp_files) and trailing (tm_uhrp_files_) rejection.",
+        "limitations": "Presence only; not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: _tm_x and tm_x_ must both fail while tm_x passes; inspected edge predicates and runner lanes match, with no accepting path found.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Both edge conditions are implemented and lane-covered in the pkgs validator/runner, but the validator is not exposed via library.bend, CLI, C/JS or either wallet, so the requirement is only partially satisfied across surfaces.",
+    "confidence": "MEDIUM",
+    "risk": "Low; edge cases are fully determined by first/last character predicates.",
+    "recommended_verification": [
+      "Execute brc87-rej-leading/trailing-underscore lanes and retain results."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  },
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R005",
+    "requirement": "Master Rule 3: a name must not contain consecutive underscores",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "Master Rules",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def brc87_no_double",
+        "lines": [
+          214,
+          225
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Previous-character underscore state rejects any '__' pair anywhere in the string.",
+        "limitations": ""
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_overlay_adverts_brc87_name_reject_double",
+        "lines": [
+          7776,
+          7777
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: tm_uhrp__files rejected.",
+        "limitations": "Single closed case."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/overlay_adverts_contract_runner.bend",
+        "symbol": "brc87-rej-double-underscore",
+        "lines": [
+          238,
+          239
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Runner lane brc87-rej-double-underscore present.",
+        "limitations": "Not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: tm__x and a__b must fail; the stateful scan rejects the second consecutive underscore wherever it occurs.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Rule implemented exactly in the pkgs validator with a closed law and runner lane, but reachable only through pkgs overlay modules/conformance runner, not the public library or consumer surfaces.",
+    "confidence": "MEDIUM",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Execute the double-underscore lane at this revision."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  },
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R006",
+    "requirement": "Master Rule 4: a name must be no longer than 256 bytes",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "Master Rules",
+      "lines": [
+        23,
+        30
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def brc87_check",
+        "lines": [
+          275,
+          284
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "too_long is string length >= 257 (i.e. >256 rejected, 256 accepted); empty names are also rejected as local policy (EmptyName) before the length outcome.",
+        "limitations": "string_len_bytes counts characters, which equals bytes for every name passing the ASCII charset rule; a multi-byte character name is rejected by charset regardless of the count."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/overlay_adverts_contract_runner.bend",
+        "symbol": "brc87-ok-256",
+        "lines": [
+          230,
+          233
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Runner lanes brc87-ok-256 (tm256 fixture) and brc87-rej-too-long (tm257 fixture) pin both sides of the boundary.",
+        "limitations": "Presence only; runner not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Empty names are rejected (EmptyName) although the Master Rules state only the 256-byte upper bound; treated as a benign strengthening since tm_/ls_ names are never empty in conforming use."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical boundary: a 256-byte tm_ name must pass and a 257-byte name must fail; inspected >=257 threshold and the tm256/tm257 runner fixtures pin exactly that boundary. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The 256-byte bound is implemented with the correct off-by-one (257+ rejected) and boundary fixtures exist, but only in the pkgs validator/runner surface, not the public library or consumers.",
+    "confidence": "MEDIUM",
+    "risk": "Low; the only divergence risk is character-vs-byte counting for non-ASCII input, which charset rejects anyway.",
+    "recommended_verification": [
+      "Execute brc87-ok-256/brc87-rej-too-long lanes; optionally add a 256-byte ls_ boundary lane."
+    ],
+    "related_brcs": [
+      207
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  },
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R007",
+    "requirement": "Topic manager names must use the tm_ prefix (BRC-22 namespace)",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "Naming Conventions for BRC-22 Topic Managers",
+      "lines": [
+        32,
+        34
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def starts_with_tm",
+        "lines": [
+          162,
+          175
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Prefix test matches Chr{116} Chr{109} Chr{95} exactly and requires at least three characters.",
+        "limitations": ""
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def tm_name_check",
+        "lines": [
+          303,
+          306
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "tm_name_go returns WrongPrefix unless starts_with_tm, then applies all Master Rules via brc87_check.",
+        "limitations": ""
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_core.bend",
+        "symbol": "def topic_prefix_ok",
+        "lines": [
+          294,
+          295
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "overlay_core reaches the rule on its production path: every_topic/topics_ok and outputs_admit_ok gate topics through Advert.tm_name_ok.",
+        "limitations": "overlay_core is a pkgs module outside the library.bend public graph."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_overlay_adverts_tm_name_ok",
+        "lines": [
+          7788,
+          7789
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law tm_uhrp_files passes; companion namespace law rejects ls_slap as a tm name (LAWS:7796-7797).",
+        "limitations": "Closed cases only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: ls_slap presented as a topic manager or ws_uhrp must fail with WrongPrefix; inspected prefix gate does so, while tm_ alone additionally fails the trailing-underscore master rule.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The tm_ prefix rule is correctly implemented and reached from overlay_core topic admission in pkgs, but is not exposed through library.bend, CLI, the C/JS bridge or either wallet found by search.",
+    "confidence": "MEDIUM",
+    "risk": "Cross-namespace confusion (ls_ used as tm_) is correctly rejected where the pkgs overlay paths are used.",
+    "recommended_verification": [
+      "Execute tm-ok/tm-rej-wrong-prefix/tm-rej-ls-namespace runner lanes."
+    ],
+    "related_brcs": [
+      22,
+      207
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  },
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R008",
+    "requirement": "Lookup service names must use the ls_ prefix (BRC-24 namespace)",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "Naming Conventions for BRC-24 Lookup Services",
+      "lines": [
+        41,
+        43
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def starts_with_ls",
+        "lines": [
+          177,
+          190
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Prefix test matches Chr{108} Chr{115} Chr{95} exactly.",
+        "limitations": ""
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def ls_name_check",
+        "lines": [
+          315,
+          318
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "WrongPrefix unless ls_, then full Master Rules.",
+        "limitations": ""
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_core.bend",
+        "symbol": "def lookup_request_ok",
+        "lines": [
+          394,
+          395
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "overlay_core lookup boundary gates the service name through Advert.ls_name_ok, failing BadLookupPrefix otherwise.",
+        "limitations": "pkgs-only reachability as in R007."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_overlay_adverts_ls_name_ok",
+        "lines": [
+          7792,
+          7793
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law ls_slap passes.",
+        "limitations": "Closed case only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: tm_slap presented as a lookup service must fail; inspected ls_ gate rejects it (runner lane ls-rej-wrong-prefix exists).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The ls_ rule mirrors tm_ exactly and is reached from the BRC-24 lookup boundary in pkgs, but remains outside the public library and all consumer surfaces searched.",
+    "confidence": "MEDIUM",
+    "risk": "Low on pkgs paths; consumers importing only library.bend get no lookup-name check.",
+    "recommended_verification": [
+      "Execute ls-ok/ls-rej-wrong-prefix lanes; expose overlay modules publicly or document pkgs-only status."
+    ],
+    "related_brcs": [
+      24,
+      207
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  },
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R009",
+    "requirement": "The prefix must be followed by a descriptor of the topic / a brief descriptor of the lookup service functionality",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "Naming Conventions for BRC-22/BRC-24",
+      "lines": [
+        35,
+        44
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def tm_name_go",
+        "lines": [
+          296,
+          301
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "After the prefix, brc87_check enforces the Master Rules; consequently bare 'tm_' fails (trailing underscore) and 'tm_a' passes. No descriptiveness or minimum-descriptor-length predicate exists.",
+        "limitations": "Presence of at least one non-underscore descriptor character is enforced; brevity/clarity are not formalizable."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "A descriptor character following the prefix is structural; whether it describes the service is author judgement."
+    ],
+    "host_responsibilities": [
+      "Service authors must supply a meaningful descriptor after tm_/ls_"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: tm_a is grammatically accepted though undescriptive, and tm_ is rejected only via the trailing-underscore rule. No code path was found that measures descriptiveness, and none is defined by the BRC.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The structural half (something must follow the prefix) is enforced indirectly by Master Rule 2, but the descriptive half is a NON_FORMAL guideline with no predicate; satisfaction is therefore partial by construction.",
+    "confidence": "MEDIUM",
+    "risk": "Undescriptive names remain discoverable only by convention; no incorrect acceptance of malformed names results.",
+    "recommended_verification": [
+      "No code change recommended; keep descriptor quality in operator review checklists."
+    ],
+    "related_brcs": [
+      22,
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  },
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R010",
+    "requirement": "Examples conform: tm_uhrp_files, tm_tempo_songs, tm_color_<txid>_<vout> and ls_uhrp_files, ls_tempo_songs_search, ls_color_<txid>_<vout>",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "Examples",
+      "lines": [
+        36,
+        48
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_overlay_adverts_brc87_name_ok",
+        "lines": [
+          7772,
+          7773
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law accepts the spec example tm_uhrp_files; ls_slap law at LAWS:7792-7793 accepts the ls_ form.",
+        "limitations": "tempo/color full-length examples are not closed-law pinned."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/overlay_adverts_contract_runner.bend",
+        "symbol": "tm-ok-perasset",
+        "lines": [
+          246,
+          247
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Runner lane tm-ok-perasset uses name_perasset tm_color_deadbeef_3 (shortened txid stand-in).",
+        "limitations": "The full BRC-207 form tm_color_<64-hex>_<vout> (approx. 75 bytes) fits the 256 bound by arithmetic but has no dedicated lane; deadbeef lane is a stand-in."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Runner per-asset fixture uses a shortened txid; full-length color names are accepted by the same generic grammar but not lane-pinned."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: tm_color_<64 lowercase hex>_<vout> must pass; generic grammar accepts it (charset/length/prefix), but no full-length fixture was found, only the deadbeef_3 stand-in.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Spec examples tm_uhrp_files/ls_ forms are law-pinned and the per-asset shape is lane-present in shortened form; full-length BRC-207 color names follow from the generic grammar but lack a dedicated executed lane.",
+    "confidence": "MEDIUM",
+    "risk": "Low; generic grammar has no color-specific branch that could reject the full form.",
+    "recommended_verification": [
+      "Add tm_color_/ls_color_ full 64-hex lanes to the overlay-adverts runner."
+    ],
+    "related_brcs": [
+      207
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  },
+  {
+    "brc": 87,
+    "requirement_id": "BRC-0087-R011",
+    "requirement": "Each overlay node/service provider must update existing names and ensure new implementations follow these conventions (rename existing topic managers and lookup services accordingly)",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0087.md",
+      "sha256": "511896252f1f995a13d3805ec54c530c7c0164901d7913b251ce1f3eab19b571",
+      "section": "Implementation",
+      "lines": [
+        50,
+        52
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_validate.bend",
+        "symbol": "def topic_admission_valid",
+        "lines": [
+          66,
+          70
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "topic_admission_valid additionally requires brc87_ok(topic) on the admission path, so non-conforming topic names cannot be admitted through that pkgs validator.",
+        "limitations": "No renaming/migration tooling exists in Bend, CLI or wallets searched; renaming deployed services is an operator action."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "namespace_auto_check",
+        "lines": [
+          344,
+          348
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "namespace_auto_check accepts either tm_ or ls_ names (for BRC-180-style exact-name keys) while still applying prefix+Master Rules.",
+        "limitations": "Auto-detection does not weaken tm_/ls_ checks; it only selects the namespace."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Operators must rename deployed topic managers/lookup services to tm_/ls_ form and register only conforming names in adverts"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a deployed service still named 'files' passes no Bend check because no Bend component renames it; admission through topic_admission_valid rejects it, but discovery by external peers remains the operator's duty. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The validation half of the MUST is implemented on pkgs admission/lookup paths, but the renaming/migration half is necessarily an operator action with no Bend tooling; the requirement is therefore only partially satisfied inside the codebase.",
+    "confidence": "MEDIUM",
+    "risk": "Legacy non-conforming names persist externally until operators rename; Bend-side admission fails closed.",
+    "recommended_verification": [
+      "Document the operator rename duty in overlay deployment guidance; no Bend renaming tool is proposed."
+    ],
+    "related_brcs": [
+      22,
+      23,
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.82"
+    ]
+  }
+]

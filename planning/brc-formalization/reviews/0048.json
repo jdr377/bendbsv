@@ -1,0 +1,577 @@
+[
+  {
+    "brc": 48,
+    "requirement_id": "BRC-0048-R001",
+    "requirement": "Output script order: push data fields first, then OP_DROP/OP_2DROP to drop them, then push the owner's public key, then OP_CHECKSIG",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/scripts/0048.md",
+      "sha256": "fb205d548059cd55009768f116b4f82c0948ea0020d9ff36f5c6ce0a4bbc381d",
+      "section": "Specification",
+      "lines": [
+        15,
+        15
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates_extra.bend",
+        "symbol": "def build_pushdrop",
+        "lines": [
+          960,
+          961
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lock bytes are fields || drops || push(sec) || [172] exactly; recognizer mirrors the same order and terminates at OP_CHECKSIG (pushdrop_sec_checksig 1105-1114).",
+        "limitations": "Builder assembly inspected; execution semantics are generic Script (BRC-14), not PushDrop-specific."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "Push Drop templates (BRC-48)",
+        "lines": [
+          142,
+          142
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "library.bend imports TemplatesExtra (line 33) and lists Capability 13 for BRC-48, so the template is on the public v2 surface.",
+        "limitations": "Capability descriptor treated as a lead; code above was reopened directly."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: pubkey push before the drops, or a trailing opcode after OP_CHECKSIG, must not recognize; inspected builder order and recognizer exact-end check reject both shapes.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Builder and strict recognizer implement the specified sequence exactly and the template is reachable through the public library surface; generic interpreter execution underneath is BRC-14 scope.",
+    "confidence": "MEDIUM",
+    "risk": "Low at template level; spend validity is separate (R005).",
+    "recommended_verification": [
+      "Retain pushdrop_3field_bytes law in the gate; add recognizer roundtrip lanes for N=1,2,4 (see R007)."
+    ],
+    "related_brcs": [
+      14
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.48"
+    ]
+  },
+  {
+    "brc": 48,
+    "requirement_id": "BRC-0048-R002",
+    "requirement": "Arbitrary data may be pushed as stack elements; any number of fields (at least one in the builder) is supported",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/scripts/0048.md",
+      "sha256": "fb205d548059cd55009768f116b4f82c0948ea0020d9ff36f5c6ce0a4bbc381d",
+      "section": "Specification / How it Works",
+      "lines": [
+        15,
+        35
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates_extra.bend",
+        "symbol": "def pushdrop_build",
+        "lines": [
+          963,
+          970
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Zero-field locks are rejected ('at least one field is required'); any positive field count is encoded via encode_fields/min_push_data (empty field -> OP_0, small values -> OP_1..16/OP_1NEGATE, else minimal push tiers).",
+        "limitations": "Recognizer field-count enforcement for N=0 is implicit via the drop-chain interaction (0-field scripts fail at the pubkey position), not an explicit check; BRC text does not state a minimum field count."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates_extra.bend",
+        "symbol": "def encode_fields",
+        "lines": [
+          184,
+          189
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Every field in the list is min-push encoded in order with no length cap in the template.",
+        "limitations": ""
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "An empty field [] encodes as OP_0; 'arbitrary data' plausibly includes empty elements and the BRC states no empty-field rule."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical edges: N=1 (single OP_DROP) and N=4 (two OP_2DROPs) follow the same drop_ops generalization; N=0 is builder-rejected. No law pins N=1/2/4 recognizer behaviour (see R007).",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Arbitrary field lists of length >=1 are built and recognized with canonical minimal pushes, matching 'any number of stack elements'; the zero-field case is outside the example grammar and is rejected by the builder.",
+    "confidence": "MEDIUM",
+    "risk": "Large field counts produce large scripts bounded only by transaction/script size policy elsewhere; no template-level cap is asserted.",
+    "recommended_verification": [
+      "Add builder+recognizer lanes for N=1,2,4 and a large-N case."
+    ],
+    "related_brcs": [
+      14
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.48"
+    ]
+  },
+  {
+    "brc": 48,
+    "requirement_id": "BRC-0048-R003",
+    "requirement": "Drop sequence follows the spec example: OP_DROP and OP_2DROP drop the pushed data (odd counts: one OP_DROP first, then OP_2DROPs; even counts: OP_2DROPs only)",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/scripts/0048.md",
+      "sha256": "fb205d548059cd55009768f116b4f82c0948ea0020d9ff36f5c6ce0a4bbc381d",
+      "section": "Specification / Example Output Script",
+      "lines": [
+        15,
+        22
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates_extra.bend",
+        "symbol": "def drop_ops",
+        "lines": [
+          950,
+          958
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Odd N emits [117] ++ (N-1)/2 x [109]; even N emits N/2 x [109]; recognizer enforces the same order with a pinned failure message (recognize_pushdrop_after 1139-1144).",
+        "limitations": "The BRC text shows only the 3-field example; the even-N generalization is inferred. Header (lines 33-41) records that ts-stack emits the REVERSED odd order and local BRC text wins."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates_extra.bend",
+        "symbol": "BRC-48 PushDrop: fields are pushed",
+        "lines": [
+          33,
+          41
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header documents the spec-order choice and the ts-stack divergence explicitly.",
+        "limitations": ""
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Assumption: the 3-field example order (OP_DROP then OP_2DROP) is normative for all odd counts; even counts inferred as OP_2DROP* only."
+    ],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Distinguishing hypothetical (documented interop divergence): a ts-stack odd-N PushDrop (OP_2DROP* then OP_DROP) spends correctly under the generic interpreter but is rejected by Bend's recognizer and downstream KV/advert consumers. Recorded as hypothetical because execution was not run this audit; the BRC example order is Bend's stated authority.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Against the pinned BRC example - the normative source per methodology - builder and recognizer implement the drop order exactly for odd and even counts. The known ts-stack reversed-order divergence is documented in-module and affects recognition interop, not conformance to the pinned text.",
+    "confidence": "MEDIUM",
+    "risk": "Medium interop risk: odd-N PushDrops produced by ts-stack fail Bend recognition (downstream overlay/KV parsing) while remaining spendable.",
+    "recommended_verification": [
+      "Record the odd-order stance in capability evidence; consider an accept-and-normalize read path if ts-stack interop is required (separate bead)."
+    ],
+    "related_brcs": [
+      14
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.48"
+    ]
+  },
+  {
+    "brc": 48,
+    "requirement_id": "BRC-0048-R004",
+    "requirement": "The owner's public key is pushed after the drops and locked with OP_CHECKSIG",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/scripts/0048.md",
+      "sha256": "fb205d548059cd55009768f116b4f82c0948ea0020d9ff36f5c6ce0a4bbc381d",
+      "section": "Specification",
+      "lines": [
+        15,
+        15
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates_extra.bend",
+        "symbol": "def recognize_pushdrop_bytes",
+        "lines": [
+          1180,
+          1181
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Recognizer requires a direct 33/65-byte pubkey push (instr_push_direct_sized) validated by make_sec_key/sec_pubkey_ok, then exact OP_CHECKSIG termination.",
+        "limitations": "Builder asymmetry: pushdrop_lock_bytes does not call sec_pubkey_ok - a malformed SecPubKey record (wrong length/non-byte values) serializes into an unrecognizable lock. Ownership (key actually controlled by signer) is not checkable at template level."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Callers must construct SecPubKey via make_sec_key/sec_pubkey_ok; pushdrop_lock_bytes trusts the record shape"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: PushDropLock with a 2-byte sec serializes successfully but recognize_pushdrop_bytes rejects it - builder/recognizer asymmetry inspected in code, not executed. Static shape of the type (bare list wrapper) shows no length invariant.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Recognition enforces the pubkey-push + CHECKSIG tail strictly (33/65-byte SEC-validated key), but the builder does not validate the key it pushes, so generated locks can fail recognition; ownership itself is necessarily a caller/signing property.",
+    "confidence": "MEDIUM",
+    "risk": "Embedders building locks from unvalidated key bytes can mint unspendable/unrecognizable outputs.",
+    "recommended_verification": [
+      "Validate sec in pushdrop_build (sec_pubkey_ok) or document the trust boundary at the API; add a builder-reject lane."
+    ],
+    "related_brcs": [
+      14,
+      16
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.48"
+    ]
+  },
+  {
+    "brc": 48,
+    "requirement_id": "BRC-0048-R005",
+    "requirement": "The unlocking script comprises a digital signature from the owner's public key, enabling the owner to spend the token",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/scripts/0048.md",
+      "sha256": "fb205d548059cd55009768f116b4f82c0948ea0020d9ff36f5c6ce0a4bbc381d",
+      "section": "Specification / How it Works",
+      "lines": [
+        15,
+        33
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates_extra.bend",
+        "symbol": "def pushdrop_unlock_bytes",
+        "lines": [
+          1195,
+          1198
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Unlock is a single push of DER signature ++ one-byte sighash type (sighash must be <256); DER encoding is checked via der_encode.",
+        "limitations": "Construction only: no PushDrop-specific spend gate proves the signature matches the locking key; that is generic OP_CHECKSIG execution (BRC-14/SigOps) delegated downstream. Recognition never implies spend validity (module header lines 44-46)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/spv-package/generate_fixtures.py",
+        "symbol": "pushdrop",
+        "lines": [
+          171,
+          173
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "SPV-package generator builds a 1-field PushDrop spend end-to-end (push b001, OP_DROP, pubkey, CHECKSIG) signed and verified inside BEEF fixtures.",
+        "limitations": "Indirect evidence only; no lane bound to the BRC-48 clause and not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Spend authorization must be established by running generic Script CHECKSIG verification (SigOps/Interpreter) over the constructed unlocking script; the template alone confers none"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an unlocking script with a valid DER blob for the wrong key builds successfully via pushdrop_unlock_bytes; only downstream CHECKSIG execution rejects it. No PushDrop-specific execution gate was found.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The unlocking-script construction (single DER++sighash push) is exact, and generic execution can spend such locks (indirect SPV fixtures), but no bound PushDrop spend lane or template-level authorization check exists, so satisfaction is partial.",
+    "confidence": "MEDIUM",
+    "risk": "Consumers mistaking template recognition/construction for spend validity would over-accept; module docs warn against this.",
+    "recommended_verification": [
+      "Promote a 1-field PushDrop spend into a bound BRC-48 fixture lane (valid + wrong-key/tampered-signature negatives)."
+    ],
+    "related_brcs": [
+      14,
+      29
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.48"
+    ]
+  },
+  {
+    "brc": 48,
+    "requirement_id": "BRC-0048-R006",
+    "requirement": "Each token output must contain at least one satoshi",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/scripts/0048.md",
+      "sha256": "fb205d548059cd55009768f116b4f82c0948ea0020d9ff36f5c6ce0a4bbc381d",
+      "section": "Specification / How it Works",
+      "lines": [
+        15,
+        33
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/script/templates_extra.bend",
+        "symbol": "type PushDropLock is Data:",
+        "lines": [
+          927,
+          928
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "PushDropLock carries only fields and sec - no amount. Nothing in templates_extra.bend, and no PushDrop-aware output builder found in pkgs/wallet or the wallet repo search, enforces >=1 satoshi for PushDrop outputs.",
+        "limitations": "Absence claim is by type inspection plus keyword search of pkgs/wallet and E:\\bendbsv-wallet (no PushDrop hits); a generic tx builder could enforce dust policy for all outputs, but no PushDrop-specific or >=1-sat rule was located."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "The >=1 satoshi rule binds the transaction output carrying the PushDrop lock, which is outside the template type; the host/wallet assembling the transaction owns the amount."
+    ],
+    "host_responsibilities": [
+      "Wallet/tx builders must refuse zero-satoshi outputs carrying PushDrop locks"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a transaction whose PushDrop-locked output has value 0 serializes normally through the generic tx codec (amount is an opaque LE8 field there); no inspected path rejects it as a token output. Not executed, hence not marked VIOLATED.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The clause has no representation in the template layer and no enforcing builder was found; it is recorded as a host responsibility. This is partial satisfaction, not a proven violation, because no executed zero-satoshi PushDrop issuance path was demonstrated.",
+    "confidence": "MEDIUM",
+    "risk": "Zero-value outputs with PushDrop locks would be non-conforming token outputs if an embedder issues them; any downstream overlay admission must check value itself.",
+    "recommended_verification": [
+      "Add a >=1-satoshi admission check where PushDrop outputs are constructed/accepted (wallet or overlay layer) with a zero-value negative lane."
+    ],
+    "related_brcs": [
+      12,
+      22
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.48"
+    ]
+  },
+  {
+    "brc": 48,
+    "requirement_id": "BRC-0048-R007",
+    "requirement": "Example output script `<data> <data> <data> OP_DROP OP_2DROP <public key> OP_CHECKSIG`",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/scripts/0048.md",
+      "sha256": "fb205d548059cd55009768f116b4f82c0948ea0020d9ff36f5c6ce0a4bbc381d",
+      "section": "Example Output Script",
+      "lines": [
+        17,
+        23
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_script_templates_pushdrop_3field_bytes",
+        "lines": [
+          2591,
+          2593
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law pins exact bytes [1,81, 1,82, 1,83, 117, 109, 33,<33B pubkey>, 172] for the 3-field example lock.",
+        "limitations": "Closed single case (N=3, small-int fields, synthetic 33-byte key); no recognizer law exists despite the LAWS header claiming executor-verified recognizer lanes (LAWS:2550-2552)."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: fields [81]/[82]/[83] as OP_1/OP_2/OP_3 must yield exactly the law bytes; any drop-order or encoding drift changes the byte string and fails the closed law. Law inspected, not executed here.",
+      "status": "hypothetical"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The spec example is pinned byte-for-byte by a closed law over the public builder, and the recognizer accepts the same shape by construction; recognizer-specific laws for other field counts remain a gap noted under R002/R005.",
+    "confidence": "MEDIUM",
+    "risk": "Low for N=3; recognizer evidence for other N is indirect (downstream consumers construct instruction lists through recognize_pushdrop_instrs).",
+    "recommended_verification": [
+      "Add closed recognizer laws (recognize_pushdrop_bytes of builder output == input) for N=1..4."
+    ],
+    "related_brcs": [
+      14
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.48"
+    ]
+  },
+  {
+    "brc": 48,
+    "requirement_id": "BRC-0048-R008",
+    "requirement": "This standard defines no specific token forms and no requirements for higher-order overlays' transfer/conveyance validation",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/scripts/0048.md",
+      "sha256": "fb205d548059cd55009768f116b4f82c0948ea0020d9ff36f5c6ce0a4bbc381d",
+      "section": "Specification (scope exclusion)",
+      "lines": [
+        15,
+        15
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates_extra.bend",
+        "symbol": "Recognition NEVER implies spend validity or authorization for ANY of",
+        "lines": [
+          44,
+          46
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend mirrors the scope exclusion: template recognition/construction asserts nothing about token semantics, overlay admission or conveyance rules, which live in overlay modules.",
+        "limitations": "Rationale for NON_FORMAL: the clause is a negative scope statement defining what the standard does not specify; there is no behaviour to implement or falsify, only a boundary to respect."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Overlay/token semantics must be defined and enforced by the overlay layer (BRC-22/24 etc.), never inferred from PushDrop recognition"
+    ],
+    "counterexample": {
+      "description": "Not applicable: no counterexample exists against a scope exclusion; the risk would be inventing overlay rules inside the template, which inspected code does not do.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The clause deliberately leaves token forms and overlay validation undefined. Bend's template layer respects that boundary (recognition never implies validity), so deferral is justified and complete at this layer; overlay rules are assessed under their own BRCs.",
+    "confidence": "HIGH",
+    "risk": "None at template level; embedders must not read token validity into PushDrop recognition.",
+    "recommended_verification": [
+      "None for BRC-48; ensure overlay admission checks stay in overlay modules."
+    ],
+    "related_brcs": [
+      22,
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.48"
+    ]
+  }
+]

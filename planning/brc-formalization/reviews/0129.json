@@ -1,0 +1,1209 @@
+[
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R001",
+    "requirement": "IANA allocates on the 96-bit boundary: bytes [0:12] identify the group, bottom 32 bits split into group-id bytes [12:14] and shard index bytes [14:16]",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "IANA Allocation",
+      "lines": [
+        45,
+        60
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def brc129_ipv6_multicast_addr",
+        "lines": [
+          1935,
+          1937
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Assembler emits [0xFF][prefix][0x00 x10][g_hi][g_lo][i_hi][i_lo] - group-id at bytes 12-13, index at bytes 14-15, exactly the split.",
+        "limitations": "Layout only: IANA assignment itself is an external registry fact Bend cannot verify; assembler accepts any <65536 gid/idx (admissibility gaps in R003/R009)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "The IANA allocation is a world fact (RFC/IETF registry); Bend can only lay out bytes consistently with it."
+    ],
+    "host_responsibilities": [
+      "Hosts must use the IANA allocation as ground truth; Bend assembler is a layout helper, not a registry check"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: assembling bytes with gid at [14:16] and idx at [12:14] (swapped) must not happen; inspected byte order places gid first. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The byte split is implemented exactly in the assembler on the pkgs surface, but no registry validation is possible or present and the assembler is not in the public library graph.",
+    "confidence": "MEDIUM",
+    "risk": "Low for layout; registry correctness remains external.",
+    "recommended_verification": [
+      "Execute verified_control IPv6 assembly lanes (R004)."
+    ],
+    "related_brcs": [
+      82
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R002",
+    "requirement": "Conformant deployments must use group-id 0x000B; operators may override the group-id for testing/private deployments, and different group-ids are disjoint address spaces",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "IANA Allocation / Group-ID Override",
+      "lines": [
+        63,
+        66
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "BRC-129 16-byte IPv6 multicast address",
+        "lines": [
+          1935,
+          1937
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "brc129_ipv6_multicast_addr takes group_id as a caller-supplied U32 (<65536 checked) and stamps it at bytes 12-13, so both default and override values are representable.",
+        "limitations": "No defaulting to 0x000B, flag (-mc-group-id) or env (MC_GROUP_ID) handling exists in Bend; conformant-default enforcement is host configuration (see R011). Disjointness is a network property, not a Bend check."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(b) Host configuration supplies the group-id (default 0x000B); (c) Bend validates only that it fits 16 bits."
+    ],
+    "host_responsibilities": [
+      "Host must default group-id to 0x000B and expose the override; Bend callers must pass 0x000B for conformant deployments"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host passing gid 0xCAFE gets a correctly isolated lab address (allowed for private use), while a conformant deployment passing anything else silently leaves the IANA space - Bend cannot distinguish intent. Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Representation of both default and override group-ids is correct, but the MUST-default and override mechanism are host configuration with no Bend enforcement or wiring.",
+    "confidence": "MEDIUM",
+    "risk": "Misconfigured hosts can silently operate outside the IANA Bitcoin allocation.",
+    "recommended_verification": [
+      "Host contract: wire -mc-group-id/MC_GROUP_ID with 0x000B default in the node binary, not in pure Bend."
+    ],
+    "related_brcs": [
+      82
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R003",
+    "requirement": "Source mode selects the prefix: ASM uses FF0x (flags=0, default), SSM uses FF3x (flags=3, RFC 4607 FF3x::/32); scope nibble (5 site, 8 organisation, E global) is unchanged, and global scope is SSM-only for inter-domain use",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Source Mode and Address Range",
+      "lines": [
+        73,
+        96
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def brc129_prefix_byte2",
+        "lines": [
+          1908,
+          1913
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Prefix byte 2 is scope for ASM and 0x30|scope (48|scope) for SSM; scope is restricted to {5,8,14} by brc129_scope_ok (1905-1906).",
+        "limitations": "Assembler permits ASM+global (scope 14, ssm=False -> FF0E...), which the spec supports only intra-domain (lines 295-297 acknowledge FF0E ASM intra-domain); inter-domain SSM-only enforcement is a deployment/routing property, not checked at assembly. Recorded PARTIAL, not VIOLATED, because constructing FF0E bytes is not itself joining/transmitting inter-domain."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(b) Host chooses ASM/SSM per deployment; (c) Bend encodes the prefix faithfully for either choice."
+    ],
+    "host_responsibilities": [
+      "Hosts must not use ASM global addresses inter-domain; SSM deployments must use FF3x prefixes"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case by inspection: brc129_ipv6_multicast_addr(14, False{}, 0x000B, 0xFFFE) returns Done FF0E::B:FFFE (the retained verified_control lane even expects this ASM block address). Using that address inter-domain would violate RFC 8815 policy, but assembly alone does not join or transmit - hence partial, not violated.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Prefix encoding (FF0x vs FF3x, scope preservation) is exact, but mode admissibility (global => SSM inter-domain) is unenforced at assembly and purely a host/routing duty; pkgs-only surface.",
+    "confidence": "MEDIUM",
+    "risk": "A host could misuse ASM-global assembly for inter-domain traffic; Bend provides no guardrail.",
+    "recommended_verification": [
+      "Consider an admissibility predicate (global+ASM flagged intra-domain-only) in the assembler API; keep routing enforcement host-side."
+    ],
+    "related_brcs": [
+      82
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R004",
+    "requirement": "Address derivation: [MCPrefix 2B][0x00 x10][MCGroupID 2B][IDX 2B] (e.g. FF05 scope, gid 0x000B, idx 0x0003 -> FF05::B:3; SSM site FF35::B:3, SSM global FF3E::B:3)",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Address Derivation",
+      "lines": [
+        98,
+        126
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def brc129_addr_idx_ok",
+        "lines": [
+          1915,
+          1923
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Assembles [255, p1, 0x10 zeros..., g_hi, g_lo, i_hi, i_lo] with BE split of gid and idx - layout arithmetic correct for all scopes/modes.",
+        "limitations": ""
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-control/verified_control.mjs",
+        "symbol": "mc-ctrl-ipv6-ssm-shard",
+        "lines": [
+          90,
+          92
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Verified-control lanes expect ff0e...0bfffe (ASM block), ff35...0b000a (SSM shard) and BadScope for scope 4.",
+        "limitations": "Presence only; not executed here. Spot-check-era claim of zero assembly lanes is superseded by these verified_control lanes, though no closed LAWS law covers assembly."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "Hypothetical: idx 0x0003/scope5/ASM/gid 0x000B must yield ff05 0000...000b 0003 per inspected byte layout; scope 4 must fail BadScope (brc129_scope_ok). Not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Assembly layout is correct and now lane-covered in verified_control fixtures, but the function is pkgs-only (outside library.bend) with no closed law, so satisfaction is partial by surface/evidence.",
+    "confidence": "MEDIUM",
+    "risk": "Low for layout correctness.",
+    "recommended_verification": [
+      "Execute verified_control IPv6 lanes; optionally add a closed assembly law (FF05::B:3 example)."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R005",
+    "requirement": "Shard group indices must occupy 0x0000-0x0FFF (shardBits <= 12, 4096 groups); indices >= 0x1000 must not be used as shard group indices",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Data-Plane Shard Groups",
+      "lines": [
+        128,
+        133
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def shard_index_ok",
+        "lines": [
+          618,
+          619
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "shard_index_ok(idx) is exactly idx < 4096.",
+        "limitations": "Predicate only: join/transmit enforcement is host-side; the assembler accepts any idx <65536 (R003/R009 admissibility gap), so a caller can still assemble a shard address with idx >=0x1000 if it ignores shard_index_ok."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_multicast_control_shard_index_ok",
+        "lines": [
+          8947,
+          8951
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed laws pin 4095 accepted / 4096 rejected.",
+        "limitations": "Closed boundary cases only."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-control/contract_fixtures.jsonl",
+        "symbol": "mc129-shard-index-over",
+        "lines": [
+          28,
+          28
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane 0x1000 expects rejected:shard-bits via mc129_shard_decision (runner 109-110).",
+        "limitations": "Not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts/callers must gate shard joins/transmits with shard_index_ok (or group_index_checked) before assembling addresses"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: idx 0x1000 as a shard group must be rejected; shard_index_ok/mc129_shard_decision reject it, but brc129_ipv6_multicast_addr(5,False,0xB,0x1000) still returns Done bytes - enforcement depends on callers using the predicate. Inspected, not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The bound predicate and its boundary laws/lanes are exact, but admissibility is caller-enforced rather than integrated into address assembly, and the surface is pkgs-only.",
+    "confidence": "MEDIUM",
+    "risk": "Callers assembling addresses without the predicate can emit out-of-range shard groups.",
+    "recommended_verification": [
+      "Integrate shard/control admissibility into a checked assembly entry point, or document predicate-first usage at the API."
+    ],
+    "related_brcs": [
+      124
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R006",
+    "requirement": "groupIndex = BE32(txid[0:4]) >> (32 - shardBits); implementations must use only the low 16 bits of groupIndex in the address",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Data-Plane Shard Groups",
+      "lines": [
+        135,
+        142
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def group_index_checked",
+        "lines": [
+          605,
+          606
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Checked deriver: byte-domain validated, shardBits must be 1..12 (BadShardBits otherwise), computes (BE32 >> (32-bits)) & (2^bits -1) via group_index_shift 538-541. Unchecked group_index (615-616) collapses every error to 0 instead of failing.",
+        "limitations": "Unchecked variant is lossy: invalid bits/short/non-byte input silently yields shard 0 (valid-looking misroute). Callers should use group_index_checked; the fixture runner's mc129-group-index decision uses the unchecked path."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_multicast_control_group_index_12bit",
+        "lines": [
+          8941,
+          8942
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed laws: [18,52,86,120]@8bits=18, @12bits=291, @0bits=0 (LAWS:8938-8945); quantified law rejects non-byte 256 prefix for every trailing word on the checked deriver (LAWS:15551-15553).",
+        "limitations": "Closed vectors plus one quantified byte-domain law; no universal shift/mask proof."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-control/contract_fixtures.jsonl",
+        "symbol": "mc129-group-index-12bit",
+        "lines": [
+          25,
+          25
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lanes for 8/12/0-bit derivation from 0x12345678 present (contract_fixtures 24-26).",
+        "limitations": "Not executed here."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Callers must use group_index_checked for untrusted inputs; group_index (unchecked) is suitable only for already-validated local data"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing cases: txid prefix 0x12345678 @12 bits must give 0x123 (lane/law agree); shardBits=13 must fail checked but silently yields 0 via unchecked group_index - a misroute-to-shard-0 hazard by inspection, not executed (hence not VIOLATED).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Formula, mask (which also guarantees <2^12, hence low-16 usage), laws and lanes are correct on the checked path, but the unchecked deriver used by the runner collapses errors to a valid shard index and neither path is in the public library.",
+    "confidence": "MEDIUM",
+    "risk": "Unchecked-deriver callers can silently misroute transactions to group 0 on malformed configuration.",
+    "recommended_verification": [
+      "Route runner/host callers through group_index_checked; deprecate or loudly document group_index; add a universal shift/mask law if feasible."
+    ],
+    "related_brcs": [
+      124
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R007",
+    "requirement": "Indices 0x1000-0xF7FF are free/specialty space: implementations must not join or transmit to addresses in this range unless a BRC explicitly assigns them (noting BRC-148 supersedes this section in part)",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Free Space and Specialty Transmission Domains",
+      "lines": [
+        144,
+        151
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def mc129_control_decision",
+        "lines": [
+          1059,
+          1060
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Free-range indices are merely classified 'data' (control_plane_reserved false); no rejection, join or transmit gate exists in Bend (module header 62-67: no joins/operations).",
+        "limitations": "Join/transmit prohibitions are host network duties. The BRC-148 partial supersession (lines 153-157) is unmapped in this module; block_frames plane_group_index implements BRC-148 planes separately (outside this review's scope)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-control/contract_fixtures.jsonl",
+        "symbol": "mc129-control-f7ff",
+        "lines": [
+          30,
+          30
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane classifies 0xF7FF as 'data', pinning classification only.",
+        "limitations": "Not executed; classification lane must not be read as permission to join/transmit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(a) World: host network stack performs joins/transmits; (b) host trusted to honour assignment registry incl. BRC-148; (c) Bend classifies ranges only; (d) malformed u16 indices are byte-domain checked by deciders; (e) adversarial host can join anything - undetectable in Bend; (f) boundary documented in module header."
+    ],
+    "host_responsibilities": [
+      "Hosts must not join/transmit to 0x1000-0xF7FF except where a BRC (e.g. BRC-148 planes) assigns the range"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: joining FF05::B:1000 violates the MUST NOT, but Bend contains no join operation to violate it with; assembler can still construct the bytes. Host-duty gap by inspection, not a Bend VIOLATED.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Range classification is correct, but the normative join/transmit prohibition has no Bend enforcement point (no network code) and the BRC-148 supersession is not reflected in this module; partial by host-boundary design.",
+    "confidence": "MEDIUM",
+    "risk": "Hosts relying on Bend classification alone could join unassigned specialty space.",
+    "recommended_verification": [
+      "Host contract: gate joins on the assignment registry (129 + 148); consider a checked 'joinable' predicate in Bend for defense in depth."
+    ],
+    "related_brcs": [
+      82,
+      148
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R008",
+    "requirement": "Control-plane service groups occupy 0xF800-0xFFFF (2048 indices); implementations must not use unassigned indices in this range, and defined assignments must be supported at the indicated scopes (additional scopes permitted where necessary)",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Control-Plane Reserved Indices",
+      "lines": [
+        159,
+        165
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def control_plane_reserved",
+        "lines": [
+          621,
+          622
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "control_plane_reserved is exactly idx >= 63488 (0xF800).",
+        "limitations": "Range predicate only; 'must not use unassigned' and 'must support at scopes' are host service duties with no Bend registry/enforcement."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_multicast_control_control_reserved",
+        "lines": [
+          8953,
+          8957
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed laws: 65533 reserved=true, 4095=false.",
+        "limitations": "Closed cases only."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-control/contract_fixtures.jsonl",
+        "symbol": "mc129-control-fffd",
+        "lines": [
+          29,
+          29
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane classifies 0xFFFD as 'control'.",
+        "limitations": "Not executed."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts must join/serve only assigned control indices at their configured scopes; Bend predicate is a helper, not a registry"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: using 0xF800 (unassigned control range) as a service group violates the MUST NOT; Bend predicate flags the range but assembler/host could still use it. Host-duty gap, not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Range bound is exact and law/lane pinned, but usage prohibitions and scope-support duties are unenforced host obligations and the predicate is pkgs-only.",
+    "confidence": "MEDIUM",
+    "risk": "Unassigned control indices could be squatted by misconfigured hosts.",
+    "recommended_verification": [
+      "Add a host-side assignment registry check; optionally a Bend 'control_index_assigned' predicate used by join paths."
+    ],
+    "related_brcs": [
+      126,
+      127,
+      133,
+      134,
+      135
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R009",
+    "requirement": "Pinned assignments: 0xFFFA block-header egress (BRC-135, scope/gid varies), 0xFFFB subtree announcements, 0xFFFC subtree group announcements, 0xFFFD beacon (each site/org/global), 0xFFFE block broadcast (global); 0xFFFF reserved - do not use",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Control-Plane Reserved Indices (table)",
+      "lines": [
+        167,
+        180
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def control_index_pinned",
+        "lines": [
+          624,
+          625
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "control_index_pinned is exactly {65530..65534} = 0xFFFA-0xFFFE; 0xFFFF is correctly not pinned.",
+        "limitations": "No per-index scope table, address-string registry, or do-not-use enforcement for 0xFFFF/unassigned indices in Bend; assembler accepts idx 0xFFFF and virtual 0xFFF8/0xFFF9 (R010). Scope support is host configuration."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/multicast-control/verified_control.mjs",
+        "symbol": "mc-ctrl-ipv6-asm-block",
+        "lines": [
+          90,
+          90
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Verified lane assembles FF0E::B:FFFE for the block channel.",
+        "limitations": "Presence only, not executed; no lanes pin FFFA/FFFB/FFFC/FFFD addresses or 0xFFFF rejection."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts must implement the assignment table at the indicated scopes and never use 0xFFFF"
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: assembler with idx=0xFFFF returns Done bytes for a do-not-use index by inspection (only <65536 is checked, 1930). This is missing admissibility, not a join/transmit act, so PARTIALLY_SATISFIED rather than VIOLATED.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The pinned set {FFFA..FFFE} is exactly represented as a predicate, but the table's addresses/scopes and the 0xFFFF prohibition are not enforced anywhere in Bend; pkgs-only surface.",
+    "confidence": "MEDIUM",
+    "risk": "Hosts can assemble/use reserved 0xFFFF or wrong-scope control addresses without Bend objection.",
+    "recommended_verification": [
+      "Add assigned-index + scope admissibility to a checked assembly entry point with lanes per table row."
+    ],
+    "related_brcs": [
+      126,
+      127,
+      131,
+      132,
+      133,
+      134,
+      135
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R010",
+    "requirement": "Virtual HashKey ingredient indices 0xFFF8 (GroupCoinbaseFlow, BRC-133) and 0xFFF9 (GroupAnchorFlow, BRC-134) are never assembled into addresses and must not be joined/transmitted; they are XXH64 inputs only, egressing to 0xFFFE, while BRC-131 uses 0xFFFE itself",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Virtual HashKey Ingredient Indices",
+      "lines": [
+        188,
+        208
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def control_plane_reserved",
+        "lines": [
+          621,
+          622
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "0xFFF8/0xFFF9 fall inside the control-plane reserved range (>=0xF800), so classification treats them as control - but nothing distinguishes virtual indices from real assigned groups, and no XXH64 ingredient computation exists in Bend to keep them input-only.",
+        "limitations": "Sibling modules (multicast_anchors) parse BRC-133/134 frames egressing to FFFE with these flows as host-stamped HashKeys; virtual-index handling is a proxy duty. Assembler would accept idx=0xFFF8 if called."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(b) Ingress proxy trusted to use FFF8/FFF9/FFFE only as HashKey ingredients; (c) Bend validates frame widths in sibling modules only."
+    ],
+    "host_responsibilities": [
+      "Proxies/hosts must never join/transmit to FFF8/FFF9 addresses; use them solely as XXH64 groupIdx ingredients with FFFE egress"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host assembling/joining FF0E::B:FFF8 would violate the MUST NOT; Bend has no join code and the assembler does not special-case virtual indices. Host-duty gap by inspection.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Virtual indices are at least inside the reserved control range, but Bend has no virtual-index predicate, no XXH64 ingredient path, and no join enforcement; the MUST NOT is entirely host-side.",
+    "confidence": "MEDIUM",
+    "risk": "Confusing virtual flows with real groups could split/merge per-sender flows or attract unintended joins at the network layer.",
+    "recommended_verification": [
+      "Name the virtual constants/predicate in Bend (GroupCoinbaseFlow/GroupAnchorFlow) for host consumption; keep joins host-gated."
+    ],
+    "related_brcs": [
+      124,
+      131,
+      133,
+      134
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R011",
+    "requirement": "Group-ID override is configurable via -mc-group-id flag (MC_GROUP_ID env), default 0x000B; all shard and service addresses inherit the same group-id",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Group-ID Override",
+      "lines": [
+        210,
+        223
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def brc129_ipv6_multicast_addr",
+        "lines": [
+          1936,
+          1937
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure assembler accepts any group_id parameter, which is the Bend-representable core of the override; no flag/env parsing, defaulting, or propagation to join logic exists in Bend (pure functions have no process configuration).",
+        "limitations": "CLI/config wiring is node-binary host duty; searched CLI/wallet surfaces contain no mc-group-id handling."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(a) World: operator config/env/flags; (b) node binary trusted to parse config and pass one consistent gid; (c) Bend stamps supplied gid uniformly at bytes 12-13; (d) gid >=65536 fails closed BadGroupIndex; (e) inconsistent gid across services fragments addressing - host error undetectable here; (f) discoverability: flag name only in BRC text, not in Bend CLI."
+    ],
+    "host_responsibilities": [
+      "Node binary must implement -mc-group-id/MC_GROUP_ID with 0x000B default and pass one gid to all address assembly/joins"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: setting MC_GROUP_ID=0xCAFE in a Bend-only deployment has no effect because no Bend entry point reads environment; the pure function would need the host to supply 0xCAFE. Host-wiring gap by inspection.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The uniform-gid assembly core is implemented, but the specified configuration mechanism (flag/env/default) is absent from Bend and all searched host surfaces; partial as a host contract.",
+    "confidence": "LOW",
+    "risk": "Private/lab isolation via override cannot be enabled through BendBSV binaries as inspected.",
+    "recommended_verification": [
+      "Wire -mc-group-id/MC_GROUP_ID in the node host binary with 0x000B default; keep Bend assembler pure."
+    ],
+    "related_brcs": [
+      82
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R012",
+    "requirement": "SSM: receivers join (S,G) per publisher (RFC 3678) instead of ASM (*,G); each publisher must emit from a distinct stable unicast source (bindSource), anycast/shared-source emission is unsupported (VRRP active-standby SHOULD for single identity); receivers must learn sources via BRC-139 manifests (data plane) or out-of-band bootstrap lists (control plane) before joining",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Source-Specific Multicast (SSM)",
+      "lines": [
+        225,
+        251
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "No joins, no multicast operations, no registry maintenance, no eviction",
+        "lines": [
+          62,
+          67
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly excludes joins/MLD/mBGP operations as host duties; no socket, MLD, PIM or source-discovery code exists in Bend.",
+        "limitations": "BRC-139 manifest PARSING exists in this module (dependency for discovery inputs) but union-of-sources, freshness and (S,G) join issuance are consumer/host state machines, not implemented or claimed."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(a) World: routed IPv6 multicast network, publisher unicast sources, manifests/bootstrap lists; (b) host receiver trusted to learn sources before joining; (c) Bend validates manifest/control datagram bytes only; (d) stale/malformed manifests fail CRC/shape checks in BRC-139 parser but source-set trust is host policy; (e) adversarial host can join wrong sources or impersonate publishers - PIM-SSM RPF is network-layer protection, invisible to Bend; (f) discoverability via BRC-139/BRC-126 ledgers, not library API."
+    ],
+    "host_responsibilities": [
+      "Node/host must implement (S,G) joins, per-publisher stable bindSource, manifest union and bootstrap source lists"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an SSM receiver that joins before source discovery, or publishers sharing one anycast source, violate MUSTs; Bend contains no code that could commit or prevent either act. No counterexample against Bend code exists - the obligation is wholly external.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Every operative clause is network/host behaviour (joins, bindSource, discovery) that pure Bend neither performs nor can verify; the module header documents the boundary explicitly and BRC-139 parsing (the one formalizable input) is assessed under BRC-139. Deferral is justified.",
+    "confidence": "HIGH",
+    "risk": "SSM deployments stand or fall on host/network correctness; Bend parse evidence must not be cited as SSM conformance.",
+    "recommended_verification": [
+      "Host contract only: implement joins/bindSource/discovery in the node; reuse BRC-139 manifest parser for discovery inputs."
+    ],
+    "related_brcs": [
+      82,
+      124,
+      126,
+      139
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R013",
+    "requirement": "Beacon groups (0xFFFD): each service instance advertises to exactly one scope group selected via -beacon-scope; multi-scope deployments run separate instances per scope",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Beacon Groups",
+      "lines": [
+        253,
+        260
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def brc129_scope_ok",
+        "lines": [
+          1905,
+          1906
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Scope domain {5,8,14} is enforced by the assembler, and BRC-126 ADVERT parsing (sibling section of this module) validates Scope/Tier/flags on the wire.",
+        "limitations": "Instance/scope selection (-beacon-scope), per-scope process topology and emission cadence are host duties; no beacon emitter or -beacon-scope handling exists in Bend/CLI/wallets searched."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host node binary must implement -beacon-scope, one instance per scope, and ADVERT emission scheduling (BRC-126)"
+    ],
+    "host_responsibilities": [
+      "Node binary must provide -beacon-scope and run separate instances per scope"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: one instance advertising to both FF05::B:FFFD and FF08::B:FFFD violates exactly-one-scope; Bend has no emitter that could violate it and no checker that prevents a host from doing so.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Scope validation of addresses/ADVERTs is implemented, but instance topology and emission are pure host behaviour; deferring them is justified and documented.",
+    "confidence": "MEDIUM",
+    "risk": "Misconfigured beacon instances can spam multiple scopes; downstream listeners must tolerate duplicates.",
+    "recommended_verification": [
+      "Host contract: implement -beacon-scope in node binary; no Bend change proposed."
+    ],
+    "related_brcs": [
+      126
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R014",
+    "requirement": "Subtree announcement groups (0xFFFB) carry signed subtree announcements (subtree ID = Merkle root; frame format BRC-132) and subtree group announcements (0xFFFC, mapping per BRC-127), at multiple scopes",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Subtree Announcements / Subtree Group Announcements",
+      "lines": [
+        262,
+        278
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def control_index_pinned",
+        "lines": [
+          624,
+          625
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "0xFFFB/0xFFFC are pinned control indices in Bend; sibling frame parsers exist for the carried formats (BRC-127 group-announce in this module, BRC-132 subtree data in multicast_fragments).",
+        "limitations": "Signature verification of announcements, Merkle-root binding of subtree IDs, subscription/filtering and scope operation are host/consumer duties; no Bend code joins 0xFFFB/0xFFFC or verifies announcement signatures at this boundary."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(b) subtree producers trusted to sign correctly and bind subtreeID to the Merkle root; (c) Bend parses carried frame shapes in sibling modules; (e) forged announcements poison downstream filters if hosts skip verification."
+    ],
+    "host_responsibilities": [
+      "Hosts must subscribe at configured scopes, verify announcement signatures/Merkle binding (BRC-132/127/119), and filter by subtree/group"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an unsigned or Merkle-mismatched subtree announcement accepted by a host listener would violate the signed-announcement model; Bend's parsers check shapes only and cannot detect it. Delegated, not executed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Index pinning and carried-format parsers exist in Bend modules, but subscription, signature/Merkle verification and filtering - the operative duties - are host-side with no bound Bend verification path at this layer.",
+    "confidence": "MEDIUM",
+    "risk": "Hosts trusting parse success as announcement authenticity would accept forged subtree data.",
+    "recommended_verification": [
+      "Bind announcement signature + Merkle-root checks into the consumer path with negative lanes (BRC-132/127 reviews)."
+    ],
+    "related_brcs": [
+      119,
+      127,
+      132
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R015",
+    "requirement": "Block header egress channel 0xFFFA (FF05::<egress-gid>:FFFA): scope/group-id configured independently of ingress via listener egress flags; BRC-135 frames must not be re-injected onto FF0E::B:FFFE",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Block Header Egress Channel",
+      "lines": [
+        280,
+        288
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "def control_index_pinned",
+        "lines": [
+          624,
+          625
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "0xFFFA is pinned; assembler takes scope/ssm/gid as independent parameters, matching independent egress configurability at the pure-function level. BRC-135 frame parsing lives in multicast_anchors (sibling module).",
+        "limitations": "No listener/egress implementation, egress flags, or re-injection guard exists in Bend; loop prevention is host routing policy."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(b) listener host trusted to configure egress scope/gid independently and suppress re-injection; (c) Bend assembles/parses only."
+    ],
+    "host_responsibilities": [
+      "Listener hosts must configure egress independently and must not forward BRC-135 frames onto FF0E::B:FFFE"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a listener re-emitting a BRC-135 frame to the block broadcast group creates the forbidden feedback loop; Bend contains no forwarding code to commit or prevent it. Host-duty gap.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Index pinning, independent-parameter assembly and BRC-135 parsing support the channel, but egress operation and the no-reinjection MUST NOT are unenforced host policy.",
+    "confidence": "MEDIUM",
+    "risk": "Feedback loops would amplify block-header traffic if hosts miswire egress to ingress groups.",
+    "recommended_verification": [
+      "Host contract: egress wiring + reinjection guard in listener binary; keep Bend to assembly/parsing."
+    ],
+    "related_brcs": [
+      82,
+      135
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  },
+  {
+    "brc": 129,
+    "requirement_id": "BRC-0129-R016",
+    "requirement": "Block broadcast channel 0xFFFE (global): all conformant participants must join; ASM address FF0E::B:FFFE is intra-domain only, inter-domain distribution uses SSM FF3E::B:FFFE",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0129.md",
+      "sha256": "d21f04397df05d9efcf10a0b2e473d9e8b3aa82ff5066850e56de74620c9bc71",
+      "section": "Block Broadcast Channel",
+      "lines": [
+        290,
+        298
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/multicast_control.bend",
+        "symbol": "No joins, no multicast operations, no registry maintenance, no eviction",
+        "lines": [
+          62,
+          67
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend explicitly performs no joins; 0xFFFE is pinned as a control index (624-625) and assemblable (verified lane ff0e...0bfffe).",
+        "limitations": "Mandatory-join membership and ASM/SSM deployment choice are network/host duties; no Bend code joins, and no conformance-relevant Bend behaviour exists beyond index pinning/assembly."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "(a) World: multicast routing fabric; (b) each participant host trusted to join FFFE at its scope/mode; (c) Bend pins/assembles the index only; (e) non-joining or wrong-mode hosts partition the broadcast channel - undetectable in Bend."
+    ],
+    "host_responsibilities": [
+      "Every conformant participant host must join 0xFFFE (FF0E intra-domain ASM or FF3E SSM inter-domain)"
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a participant never joining FFFE violates the MUST JOIN, but Bend neither joins nor tracks membership; no Bend code path contradicts or satisfies the clause. External obligation.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The clause is a pure network-membership obligation with no Bend-executable content beyond index pinning (assessed in R009); deferral to participant hosts is justified and documented in the module header.",
+    "confidence": "MEDIUM",
+    "risk": "Partial mesh if hosts skip the join; Bend evidence cannot demonstrate participation.",
+    "recommended_verification": [
+      "Host contract: node binaries must join FFFE by default; no Bend mechanism proposed."
+    ],
+    "related_brcs": [
+      82,
+      131,
+      133,
+      134
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.119"
+    ]
+  }
+]
