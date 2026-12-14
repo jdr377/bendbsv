@@ -2946,6 +2946,36 @@
 - Assumptions: Host JSON parser accepts any key order per the Discussion note.
 - Verdict: PARTIALLY_SATISFIED
 
+## BRC-0061-R003
+- Requirement: A CMP must include the txid and its offset within the block at height 0, so individual paths can be pulled out given only a txid
+- Host responsibilities: Callers must use compound_to_bump or verify_brc61_compound_against_header (not bare parse/extract) when the height-0 inclusion duty matters, and supply the claimed txid/index.
+- Assumptions: The caller's txid is supplied in wire byte order; equality is byte equality (no display reversal on the checked path).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0061-R004
+- Requirement: Reference parsing sketch: read max-height byte, then per level read VarInt nLeaves and (VarInt offset, 32-byte hash reversed to display hex) into an object keyed by hash, decrementing height until -1
+- Host responsibilities: Hosts needing the sketch's display-hex object must reverse hash bytes and build the hash-keyed map themselves; duplicate-hash collisions in that map are a host concern.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0061-R005
+- Requirement: JSON encoding: outer array position is the height (ascending from 0), each height is an object mapping hash to offset with one or more hashes per height, as in the published index-3 example
+- Host responsibilities: Hosts must parse/emit the JSON array-of-maps form, reverse wire hashes to display hex where the JSON form requires it, and enforce one-or-more leaves per height if they rely on it.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0061-R006
+- Requirement: Derive an individual path for a txid index: at each height take the hash whose offset equals (index >> height) ^ 1, error if no such hash exists; index 3 in the example yields the three published hashes and untracked indices error
+- Host responsibilities: Hosts comparing against the spec's printed top-first example output must re-order explicitly; hosts must not treat extracted siblings as inclusion without R003/R007 checks.
+- Assumptions: Ascending (BUMP) order is the operative order for root folding, per compute_legacy_merkle_root.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0061-R007
+- Requirement: Merkle proof: run the Merkle proof algorithm on txid, index and path to a root, look the root up as a block header, and accept only if that header is in the longest chain (any error yields rejection)
+- Host responsibilities: Supply an authenticated header chain/anchor and longest-chain determination (via pkgs/merkle/spv.bend after conversion); never pass check_pow=False for untrusted headers; treat verify_brc61_compound_against_header success as root-match only.
+- Assumptions: (a) World provides honest chain headers; (b) host is trusted to supply the correct header/anchor; (c) Bend validates root-vs-supplied-header only; (d) malformed header rejects BadHeader; (e) adversarial host supplying a fake header with matching root and check_pow=False defeats inclusion unless SPV composition is used; (f) discoverability is module-comments only.
+- Verdict: PARTIALLY_SATISFIED
+
 ## BRC-0062-R001
 - Requirement: BEEF is a binary format for sending transactions between peers for SPV, optimized for minimal bandwidth while maintaining data required to independently validate the transaction in full.
 - Host responsibilities: Provide header source; fetch heights via required_header_heights before verification.
@@ -5802,6 +5832,102 @@
 - Assumptions: (a) Hosts provide clocks/RNG/storage; (b) Bend bounds input shapes only; (e) adversarial NACK floods/spoofed sources are mitigated only by host tiers (incl. HashKey==0 bypass noted in R010); (f) no defaults are pinned by the spec beyond behaviour names.
 - Verdict: JUSTIFIED_DEFERRAL
 
+## BRC-0127-R001
+- Requirement: SubtreeGroupAnnounce datagrams are sent to the reserved control-plane multicast group index 0xFFFC (GroupSubtreeGroupAnnounce), one slot below the BRC-126 beacon group 0xFFFD
+- Host responsibilities: Send/join the 0xFFFC group at configured scope(s); never use 0xFFFC as a data-plane shard group.
+- Assumptions: Hosts select multicast groups/scopes; Bend supplies only the index predicate and a generic assembler (R002).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0127-R002
+- Requirement: Control-plane addresses use the IANA-aligned layout (bytes 0-1 scope prefix, bytes 2-11 zero, bytes 12-13 group-id 0x000B, bytes 14-15 group index) with scopes Site 0x05=FF05::B:FFFC, Org 0x08=FF08::B:FFFC, Global 0x0E=FF0E::B:FFFC
+- Host responsibilities: Supply scope, group-id and index; perform the actual MLD join/send at the assembled address.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0127-R003
+- Requirement: Operators MAY override the IANA group-id (0x000B) via the -mc-group-id configuration flag for private deployments, with resulting addresses changing accordingly
+- Host responsibilities: Provide the -mc-group-id equivalent configuration and pass the chosen gid to the assembler consistently on senders and listeners.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0127-R004
+- Requirement: Under SSM substitute the FF3x prefix per BRC-129 (FF3E::B:FFFC inter-domain, SSM-only per RFC 8815); datagram format unchanged and (S,G) listeners use BRC-129 bootstrap source lists, the same sources usable in the include filter
+- Host responsibilities: Perform SSM (S,G) joins from BRC-129 bootstrap sources; restrict inter-domain use to SSM per RFC 8815.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0127-R007
+- Requirement: Listener validates Protocol Version (0x02BF = 703) and datagram length: the SubtreeGroupAnnounce is exactly 64 bytes total
+- Host responsibilities: Until fixed in Bend, hosts must enforce ProtoVer==0x02BF and datagram length==64 before calling group_announce_decision, or truncate/validate at the socket layer.
+- Assumptions: Input to group_announce_decision is one whole datagram; trailing bytes therefore mean an oversized datagram, not a following frame.
+- Verdict: VIOLATED
+
+## BRC-0127-R008
+- Requirement: GroupID is a 128-bit logical group identifier, recommended to be derived via XXH3-128 of a canonical group name; GroupIDs may also be assigned directly as opaque 128-bit values
+- Host responsibilities: Derive GroupIDs via XXH3-128(canonical name) host-side if name-based grouping is used, and distribute the resulting 16 bytes consistently.
+- Assumptions: Opaque assignment is a complete conforming alternative; derivation is a SHOULD, not a MUST.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0127-R009
+- Requirement: TTL: 0 means use the listener default; listeners SHOULD set the default TTL to at least 900s; senders SHOULD re-announce each (SubtreeID,GroupID) pair well below the effective TTL (recommended every 10-30s); Epoch is the uint32 BE creation timestamp
+- Host responsibilities: Apply listener default TTL (>=900s recommended) when TTL==0, compute expiry from Epoch+effective TTL against a trusted clock, evict on expiry, and schedule re-announcements every 10-30s.
+- Assumptions: (a) Host clock is honest; (b) host trusted to apply its default TTL>=900 and eviction; (c) Bend validates widths only; (d) stale/malformed epoch is host-detected; (e) adversarial sender can announce huge TTLs to pin registry entries; (f) discoverability is comments only.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0127-R010
+- Requirement: A single SubtreeID may belong to multiple groups; the sender emits one SubtreeGroupAnnounce datagram per (SubtreeID,GroupID) pair per announcement interval
+- Host responsibilities: Emit and register one announcement per (SubtreeID,GroupID) pair; keep per-group registries independent.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0127-R011
+- Requirement: Sender behaviour: construct the 64-byte datagram per pair, deliver it to the control group on the configured scope(s) (direct UDP, or unchanged via an ingress proxy MAY), repeat at the announcement interval, stop announcing old SubtreeIDs on work reset; no retransmission/sequencing required (periodic re-announcement gives eventual consistency)
+- Host responsibilities: Construct the 64-byte datagram, send directly or via ingress proxy unchanged, repeat every 10-30s, stop on work reset, implement eventual consistency without sequencing.
+- Assumptions: (a) Host provides sockets/multicast egress or an ingress proxy; (b) host trusted to build/send/stop correctly; (c) Bend validates received bytes only; (d) malformed host-built datagrams are merely dropped by listeners; (e) adversarial sender is indistinguishable by design (see R012); (f) discoverability is module comments only.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0127-R012
+- Requirement: Listener behaviour: join the control group on configured scope(s), validate each datagram, optionally check source filters first, record (SubtreeID->expiry) for subscribed groups, periodically evict expired entries, and allow data-plane frames whose SubtreeID is in a subscribed registry
+- Host responsibilities: Join configured scopes, enforce source filters before processing, maintain pair-keyed time-bounded registries with TTL/default semantics (R009), evict expired entries, and gate data-plane frames on registry membership.
+- Assumptions: (a) Host provides multicast join, source addresses, clock and data-plane frames; (b) host trusted to maintain the registry honestly; (c) Bend validates datagram shape only; (d) stale entries are host-evicted; (e) adversarial host/announcer can forge any (SubtreeID,GroupID) pair -- the format has no signature field, so source filtering is the only mitigation; (f) discoverability is module comments only.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0127-R013
+- Requirement: Listeners MAY configure include/exclude filters on announcement source addresses (IPv6 or CIDR); evaluation order is exclude first, then include; an empty include list accepts all non-excluded sources
+- Host responsibilities: If filtering is configured, evaluate exclude before include over IPv6/CIDR sources, with empty-include meaning accept-all-non-excluded; check sources before registry updates (R012).
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0128-R002
+- Requirement: Header fields per BRC-124 table: Magic 0xE3E1F3E8, ProtoVer 0x02BF, FrameVer 0x02, Reserved 0x00, TXID 32B internal order, HashKey 8B, SeqNum 8B, SubtreeID 32B, PayloadLen uint32 BE; all header semantics retained from BRC-124
+- Host responsibilities: Ingress proxies stamp HashKey/SeqNum; receivers that need TXID binding must call verify_mc128_ef_frame (or equivalent), not mc128_frame_decision alone.
+- Assumptions: Header field semantics beyond widths (HashKey XXH64 derivation, SeqNum monotonicity, SubtreeID origin) are BRC-124 host/proxy duties, cross-referenced not re-decided here.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0128-R005
+- Requirement: Payload format detection: inspect payload bytes 0-9 -- BRC-30 EF iff bytes 4-9 equal 00 00 00 00 00 EF; a BRC-12 raw payload (VarInt input count at bytes 4+) can never produce the marker, making detection unambiguous without header signalling
+- Host responsibilities: Downstream consumers must apply the same bytes 4-9 check (R007); hosts needing certainty should additionally require EF parse + TXID binding (R002).
+- Assumptions: Valid raw transactions have a non-zero input count whose VarInt plus first prevhash cannot be the marker -- the spec's unambiguity premise.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0128-R007
+- Requirement: Compatibility: proxies forward BRC-128 frames verbatim (stamping HashKey/SeqNum, payload opaque), listeners decode header and apply shard/subtree filters and SeqNum gap tracking (payload-irrelevant), retry endpoints cache by (HashKey,SeqNum), downstream consumers inspect payload bytes 4-9, transport is byte-identical under ASM/SSM, and BRC-124/BRC-128 frames may intermix on one group
+- Host responsibilities: Proxies: forward verbatim, stamp HashKey/SeqNum. Listeners: shard/subtree filters, SeqNum gap detection. Retry endpoints: cache by (HashKey,SeqNum). Downstream: inspect payload bytes 4-9 before choosing raw vs EF parsing.
+- Assumptions: (a) World provides multicast fabric/proxies; (b) hosts trusted to forward verbatim and stamp correctly; (c) Bend validates header shape and payload slice only; (d) malformed stamps are indistinguishable at this layer; (e) adversarial proxy can stamp arbitrary HashKey/SeqNum or drop frames undetectably; (f) discoverability is module comments only.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0128-R008
+- Requirement: TCP transport unchanged from BRC-124: read 44 bytes, inspect Frame Version byte 6 (0x01 legacy: PayLen at 40-43; 0x02: read 48 more, PayLen at 88-91), read exactly PayLen bytes, then determine payload format from the payload itself
+- Host responsibilities: Implement the byte-6 dispatch, legacy 44-byte branch and concatenated-stream reassembly if TCP transport or legacy interop is needed; negotiate v2-only operation otherwise.
+- Assumptions: Datagram inputs to the decision functions stand in for exactly-framed TCP reads.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0128-R010
+- Requirement: Self-contained validation enablement: because EF payloads carry spent locking scripts and satoshi amounts, receivers can fully validate input signatures and compute exact fees from the frame payload alone, with no external UTXO lookup
+- Host responsibilities: Compose EF input scripts/amounts with sighash/Script verification and exact fee arithmetic (in-sats minus out-sats) before trusting a frame; treat mc128_frame_decision acceptance as shape-only.
+- Assumptions: (a) Sender supplies honest EF source data; (b) host is trusted to compose Script/fee verification; (c) Bend validates EF structure and TXID binding (strict path) only; (d) forged EF source amounts/scripts are undetectable without replaying scripts against them; (e) adversarial sender can make fees/signature checks pass locally while lying about source amounts only if scripts also validate against the stated scripts -- the residual trust is in amount/script binding to real prevouts; (f) discoverability is module comments only.
+- Verdict: PARTIALLY_SATISFIED
+
 ## BRC-0129-R001
 - Requirement: IANA allocates on the 96-bit boundary: bytes [0:12] identify the group, bottom 32 bits split into group-id bytes [12:14] and shard index bytes [14:16]
 - Host responsibilities: Hosts must use the IANA allocation as ground truth; Bend assembler is a layout helper, not a registry check
@@ -6228,6 +6354,60 @@
 - Assumptions: (none)
 - Verdict: PARTIALLY_SATISFIED
 
+## BRC-0134-R001
+- Requirement: An anchor transaction is the root (first) transaction in a chain of dependent transactions; because all subsequent transactions reference the anchor as an input, every subscriber must receive it regardless of which shard its TxID would otherwise hash to
+- Host responsibilities: Receivers/proxies must establish that the payload transaction is genuinely an anchor (root of a dependent set) before treating dependents as deliverable; Bend framing does not.
+- Assumptions: Whether a transaction is the root of a dependent chain is established by graph/chain state outside the frame.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0134-R002
+- Requirement: Visibility over confirmation: anchor transactions do not need to be confirmed before use; they need only to be visible and valid, and wide visibility is the primary requirement
+- Host responsibilities: Hosts must not gate anchor use on confirmation, and must provide the wide-visibility delivery the Bend codec cannot.
+- Assumptions: Visibility means delivery on the control group to all subscribers (R003); validity means downstream transaction validation by the consumer.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0134-R003
+- Requirement: Anchor frames are delivered on the GroupBlockBroadcast control group FF0E::B:FFFE (index 0xFFFE, global scope so anchors cross site boundaries to all geographically distributed subscribers); all subscribers join this group unconditionally, the same channel used for block headers and coinbase transactions (BRC-131/BRC-133); 0xFFFE is in the reserved control-plane range and never overlaps data-plane shard groups (maximum shard group index 0x0FFF for shard_bits=12)
+- Host responsibilities: Proxies egress anchor frames only to FF0E::B:FFFE; every subscriber joins that group unconditionally; 0xFFFE is never allocated as a shard group.
+- Assumptions: Deployments use shard_bits <= 12; the host multicast stack provides unconditional join and proxy egress.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0134-R004
+- Requirement: The ASM address FF0E::B:FFFE is intra-domain only under RFC 8815; inter-domain geographically distributed delivery uses the SSM address FF3E::B:FFFE (BRC-129) with frame format and NACK path unchanged; because anchors are user-submitted, under SSM their source set (emitting proxies, senderIPv6) is broader than miner-only block/coinbase sources, and receivers (S,G)-join 0xFFFE per the source set distributed per BRC-129
+- Host responsibilities: Receivers (S,G)-join FF3E::B:FFFE per emitting-proxy source in the BRC-129 distributed source set; proxies egress identically in ASM and SSM modes.
+- Assumptions: BRC-129 source-set distribution and RFC 8815 SSM operation are provided by the host network stack.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0134-R007
+- Requirement: TxID (bytes 8-39) is SHA256d of the anchor transaction, in internal byte order
+- Host responsibilities: Consumers needing TxID binding must call mc134_txid_decision/verify_anchor_frame, not the framing decision.
+- Assumptions: SHA256d = Hash.hash256 over the payload slice exactly as bounded by PayloadLen.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0134-R008
+- Requirement: The proxy stamps HashKey = XXH64(senderIPv6 || 0xFFF9 || zeros) and a monotonic per-sender SeqNum in-place before forwarding (SeqNum 0 = unset, HashKey/SeqNum appear at the BRC-124 offsets 40/48); the virtual index 0xFFF9 (GroupAnchorFlow) gives anchor frames an independent flow identity from BRC-131 block frames on the same GroupBlockBroadcast address and is never a multicast address; if the frame arrives pre-stamped (SeqNum != 0) it is forwarded verbatim
+- Host responsibilities: Proxy computes XXH64 with the 0xFFF9 ingredient, stamps unset (zero) HashKey/SeqNum in place, forwards pre-stamped frames verbatim, never uses 0xFFF9 as a destination.
+- Assumptions: Proxy owns senderIPv6 identity and the per-sender anchor-flow counter; listeners trust proxy stamps.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0134-R010
+- Requirement: Listeners observe (anchorGroupIdx=0xFFF9, zeroSubtreeID, HashKey, SeqNum, TxID) for gap detection and dispatch NACKs to retry endpoints on gap
+- Host responsibilities: Listener retains (0xFFF9, zeroSubtreeID, HashKey, SeqNum, TxID) per frame, detects SeqNum gaps per flow, dispatches BRC-126 NACKs to retry endpoints.
+- Assumptions: Proxy stamps monotonic SeqNum per anchor flow (R008); zeroSubtreeID is the LayoutPad32 content.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0134-R011
+- Requirement: Retry endpoints join FF0E::B:FFFE and cache BRC-134 frames by HashKey||SeqNum; on NACK the frame is retransmitted to FF0E::B:FFFE
+- Host responsibilities: Retry endpoint joins FF0E::B:FFFE, caches anchor frames by HashKey||SeqNum, retransmits only to FF0E::B:FFFE (never a shard group, never 0xFFF9) on NACK.
+- Assumptions: Retry endpoints are host services sharing the control group and the BRC-124/BRC-126 reliability machinery.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0134-R012
+- Requirement: Constants: FrameVerV6=0x06 (BRC-134 chained anchor transaction frame version), GroupBlockBroadcast=0xFFFE (control-plane multicast group index, shared with BRC-131/BRC-133), GroupAnchorFlow=0xFFF9 (virtual HashKey ingredient, anchor flow identity, never a multicast address)
+- Host responsibilities: Hosts must never use 0xFFF9 as a destination and must egress anchors to 0xFFFE (R003/R008/R011).
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
 ## BRC-0140-R001
 - Requirement: A secp256k1 private key is split into m shares such that any n of them (2 <= n <= m) reconstruct the original key, while any fewer than n shares reveal nothing about it.
 - Host responsibilities: Supply fresh CSPRNG material for every split; Bend cannot verify host randomness quality.; Treat share strings as spending authority equivalent to key fragments.
@@ -6298,6 +6478,60 @@
 - Requirement: The scheme is implemented via PrivateKey.toKeyShares/toBackupShares/fromKeyShares/fromBackupShares plus KeyShares, Polynomial, and PointInFiniteField primitives in the BSV TypeScript SDK.
 - Host responsibilities: Until consumer wiring exists, wallet developers must not assume share creation/recovery is callable from C/JS/wallet code.
 - Assumptions: library.bend v2 is the public Bend surface; unimported pkgs modules count as Bend-available but not library-available.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0144-R001
+- Requirement: The block frame specifies the push wire form of a block - the 80-byte block header, block-level counts, the ordered subtree roots, the full coinbase transaction, the block height and the coinbase merkle path - carrying everything a receiver needs to assemble and validate the block without a follow-up fetch; all frame integers are fixed-width big-endian while consensus-defined payloads (header, coinbase, BUMP) keep their native serialisation
+- Host responsibilities: Receivers must retain/re-read the raw frame bytes to assemble and validate, since Bend framing output discards every field value.
+- Assumptions: Receivers obtain subtree contents and chain state from separate (BRC-143/131) paths; the frame is the complete block-level object, not the transactions.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0144-R004
+- Requirement: The fixed prefix through SubtreeCount is 104 bytes; SubtreeHashes, Coinbase and CoinbaseBUMP are variable; the Coinbase has no length prefix - it is self-delimiting by transaction structure (version, input/output vectors, locktime), so a reader parses it and resumes at Height; the field order/semantics mirror native block serialisation with fixed-width BE counts in place of variable integers
+- Host responsibilities: Stream transports must frame bytes externally before invoking the parser; Bend's self-delimitation starts after SubtreeHashes.
+- Assumptions: Host supplies the complete frame; a stream reader must first delimit the frame externally (Bend sees whole byte lists).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0144-R005
+- Requirement: Block header (80 bytes, consensus layout): Version uint32 LE at 0, Previous block hash SHA256d internal at 4, Merkle root SHA256d internal at 36, Timestamp uint32 LE at 68, nBits uint32 LE (compact target) at 72, Nonce uint32 LE at 76
+- Host responsibilities: Consumers needing interpreted header fields must use verify_brc144_block_frame/Spv, not the framing decision.
+- Assumptions: Header bytes are the consensus serialisation; field-range/chain rules are downstream consumer duty.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0144-R006
+- Requirement: BlockHash = SHA256d(BlockHeader) computed by the receiver from the 80 bytes (no separate block-hash field); the previous-block hash (bytes 4-35) gives chain context intrinsically; block height is not in the header (it appears in the coinbase per BIP-34) and is carried explicitly as the Height field so the receiver need not extract it
+- Host responsibilities: Consumers must link prev-hash/height against a trusted chain view separately; Bend framing acceptance establishes neither.
+- Assumptions: Chain-tip/trusted-anchor selection is a host/consumer duty (Spv trust boundary); BIP-34 height extraction from coinbase is not required by the frame.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0144-R007
+- Requirement: SubtreeHashes is ordered to match the producer's subtree enumeration - the order used to assemble the block merkle root from the subtree roots
+- Host responsibilities: Assemblers must preserve SubtreeHashes order when joining subtree frames and folding to the block root; Bend framing guarantees only span exactness.
+- Assumptions: Subtree contents arrive via BRC-143 frames keyed by their merkle roots; matching them to this list is assembly-layer work.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0144-R008
+- Requirement: A block's first subtree (BRC-143) carries the 0xFF x 32 coinbase placeholder at its first node; the receiver substitutes the coinbase transaction carried in this frame into that slot when it reconstructs the block
+- Host responsibilities: Assembler must verify the first subtree's first node is 0xFF x 32 and substitute this frame's coinbase transaction (by txid/bytes) into that slot during reconstruction.
+- Assumptions: Whether a given BRC-143 frame is the block's first subtree is decided by SubtreeHashes order (R007) at assembly time.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0144-R009
+- Requirement: The coinbase is the full transaction, not just its identifier: a node rejects a loose coinbase on its transaction-ingest path, so it is delivered only here in-band and block assembly consumes its bytes directly
+- Host responsibilities: Assemblers/consumers must treat the slot bytes as the coinbase transaction (and apply coinbase consensus checks downstream); Bend guarantees only tx structure.
+- Assumptions: Loose-coinbase rejection on the transaction-ingest path is node/host policy outside this frame format.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0144-R010
+- Requirement: Block identity is BlockHash = SHA256d(BlockHeader); the committed merkle root (header bytes 36-67) is the value a receiver reproduces from the ordered subtree roots and the coinbase; there is no separate identifier field
+- Host responsibilities: Receivers claiming identity-by-reproduction must fold ordered subtree roots + substituted coinbase to the header merkle root themselves; Bend verified acceptance (esp. BUMPLen=0) does not do this.
+- Assumptions: Subtree contents (BRC-143) and their folding are available to a full assembler; the BUMP, when present, is an alternative inclusion proof for the coinbase.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0144-R011
+- Requirement: This bare block object is the object a BRC-131 MsgType 0x01 BlockAnnounce announcement carries on the multicast fabric, distinct from the BRC-135 header-only subset; the block-to-subtree association lives here (SubtreeHashes ordering), not in the BRC-143 subtree frame
+- Host responsibilities: Listeners must strip the 131 envelope and feed the payload verbatim to the 144 grammar; integrators must not confuse the same-named parsers.
+- Assumptions: BRC-131 envelope stripping is host/listener duty; the payload delivered to the 144 grammar is byte-identical to this object.
 - Verdict: PARTIALLY_SATISFIED
 
 ## BRC-0147-R001
@@ -6431,6 +6665,210 @@
 - Host responsibilities: None in audited codebases; HandCash behaviour claims remain that project's responsibility.
 - Assumptions: Reference behaviour is interoperability evidence, never normative source (AGENTS 3.1).
 - Verdict: JUSTIFIED_DEFERRAL
+
+## BRC-0148-R001
+- Requirement: BRC-148 supersedes only the BRC-129 'Free Space and Specialty Transmission Domains' section and refines 'Data-Plane Shard Groups'; all other BRC-129 provisions (IANA allocation, group-id field bytes [12:14] default 0x000B, ASM FF0x vs SSM FF3x rules, group-id override, control-plane assignments 0xF800-0xFFFF) remain unchanged, domain 0x0 is bit-for-bit a BRC-129 deployment, and a BRC-129-only participant interoperates fully with the transaction plane of a BRC-148 deployment
+- Host responsibilities: Deployments must keep domain-0x0 addresses, frames and manifests byte-identical to BRC-129, including group-id/scope/source-mode rules, which are host/network configuration outside pure Bend.
+- Assumptions: BRC-129 pinned text in ReferenceRepos/BRCs/transactions/0129.md supplies the unchanged base scheme; BRC-148 text was verified at the pinned SHA-256 this audit.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R002
+- Requirement: Plane base and address derivation: planeBase(domain) = uint16(domain) << 12 (0x1000-aligned); each plane defines a 32-byte shard key (transaction plane: TxID; BEEF plane: topic identifier); shardIndex = (uint32 BE of shardKey[0:4] >> (32 - shardBits)) & (2^shardBits - 1) using the unmodified BRC-129 top-bits rule at the plane's own width; IDX = planeBase + shardIndex (addition, identical to OR when shard_bits <= 12); address = [MCPrefix][0x00 x10][MCGroupID][IDX]
+- Host responsibilities: Host/adapter must select the correct shard key per plane (TxID vs TopicID), assemble the full multicast address, and apply source-mode/scope/group-id rules.
+- Assumptions: World provides the IPv6 multicast addressing fabric (prefix, scope, group-id) per BRC-129; Bend receives the shard key as bytes and returns the 16-bit IDX.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R003
+- Requirement: shardBits = 0 MUST be special-cased: width zero is valid, means the single-group plane (shardIndex 0 for every object, IDX = planeBase(domain) exactly), and implementers MUST NOT evaluate the >> (32 - shardBits) expression (a 32-bit shift, zero in some languages, UB in others); deployments SHOULD widen shard_bits only when per-group delivery capacity, not topic count, is the binding constraint
+- Host responsibilities: Caller must supply at least 4 key bytes (definitionally a 32-byte key); no Bend check enforces key length on the plane-index decision path.
+- Assumptions: Caller supplies a full 32-byte shard key (TopicID/TxID); width-0 semantics are assessed on that domain.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R004
+- Requirement: Consistent-hashing split property is preserved per plane: increasing a plane's shard_bits by one splits each group into exactly two children and no subscription is re-hashed to an unrelated group; a slice subscriber adds both children, and a single-key follower (e.g. one topic) follows its key into the inheriting child, joining the child before leaving the parent during the transition window
+- Host responsibilities: Subscribers must join child group(s) before leaving the parent during transition windows and must track per-key group moves across generations.
+- Assumptions: Subscribers/hosts perform actual multicast joins/leaves; Bend supplies only the deterministic index function.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R005
+- Requirement: Domain registry prohibitions: domain 0xF MUST NOT be assigned as a plane base (its slot 0xF000-0xFFFF overlaps BRC-129 control plane 0xF800-0xFFFF); planes occupy domains 0x1-0xE (0x2-0xE reserved for future BRC-defined planes); implementations MUST NOT join or transmit to the residual band 0xF000-0xF7FF, and MUST NOT join or transmit to a plane's addresses unless that plane is defined by this BRC or a future BRC
+- Host responsibilities: Hosts must never join/transmit to 0xF000-0xF7FF or to domains 0x2-0xE unless defined by a BRC, and must gate plane_group_index callers to domains <15 (or 0/1 for planes defined by this BRC).
+- Assumptions: Join/transmit decisions are made by host network code; Bend validates domain selectors on parsing/derivation paths.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R006
+- Requirement: Plane allocation and growth policy: the BEEF plane grows upward from base 0x1000 consuming successive 0x1000 slots; future specialty planes are allocated from domain 0xE downward so bases never intrude on the BEEF runway; the BEEF plane may widen to shard_bits=15 (0x1000-0x8FFF) without re-basing; a plane MUST NOT be widened into slots already reserved to another plane
+- Host responsibilities: Announcers/operators must allocate domains per the upward/downward policy and must not widen a plane into another plane's reserved slots across datagrams/announcers.
+- Assumptions: Plane allocation is a deployment/registry decision; Bend sees one manifest datagram at a time as a pure function.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R007
+- Requirement: Wide planes: a plane MAY operate with shard_bits > 12 spanning multiple contiguous 0x1000 slots (SlotSpan = ceil(2^shardBits/4096)); planeBase + 2^shardBits <= 0xF800 (MUST NOT reach the control plane), reserved slots MUST NOT overlap another plane's, base MUST remain 0x1000-aligned; domain 0x0 retains the BRC-129 cap shard_bits <= 12 and MUST NOT be widened
+- Host responsibilities: Hosts must compose range, domain-0-cap and slot-span checks before deriving/using a wide plane's groups; Bend plane-index decision alone does not compose them.
+- Assumptions: Callers use the checked decisions as composed validators; each pure predicate is assessed on its own stated domain.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R008
+- Requirement: BEEF plane payload: BEEF-family objects are carried verbatim; all three encodings are permitted and self-identifying by leading marker (BEEF 0100BEEF BRC-62, Atomic BEEF 01010101 + 32-byte TXID BRC-95, BEEF V2 0200BEEF BRC-96) with no per-format sub-allocation; the fabric never parses BEEF structure, performs no UTXO resolution, and strips no proof data (sharding/identity/filtering key on ingress-fixed envelope fields only)
+- Host responsibilities: Ingress/fabric hosts must carry object bytes verbatim, must not resolve UTXOs to route, and must not strip Merkle proof data.
+- Assumptions: The three markers in BRC-148's Payload table are the complete encoding set for this revision; BEEF semantics are supplied by BRC-62/95/96 parsers elsewhere.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R009
+- Requirement: Topical sharding: the BEEF plane shard key is the overlay topic, not the TxID; TopicID = SHA-256(UTF-8 topic name); the group is the plane derivation applied to TopicID (shardIndex from TopicID[0:4] top bits, IDX = 0x1000 + shardIndex)
+- Host responsibilities: Publishers/subscribers must hash UTF-8 topic names with SHA-256 to obtain TopicID and must key groups on TopicID, never on TxID or raw name bytes.
+- Assumptions: Topic names arrive as UTF-8 bytes per BRC-22/BRC-87 naming (tm_* topics); Bend hashes raw record name bytes.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R010
+- Requirement: Topical sharding properties: one topic, one group (subscriber joins exactly 0x1000+shardIndex(T) and receives only co-resident topics); zero fabric topic state (any topic string hashes to a group without registration; per-topic state only at elected delivery operators); consistent-hash splits move each elected topic to its child during transitions; a multi-topic BRC-22 submission is emitted once as one verbatim frame keyed to the first topic, where the frame states how many leading names are deliverable and the rest are labels (BRC-149), with no sibling emissions
+- Host responsibilities: Ingress must emit each submission exactly once, keyed to its first topic, carrying the record verbatim with an ingress-decided deliverable prefix; subscribers must join exactly their elected topics' groups.
+- Assumptions: Delivery operators hold per-topic election state at the edge; the multicast fabric itself is stateless per topic.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R011
+- Requirement: Per-topic throughput bound: because a topic occupies one group at a time, a single topic's sustained rate is bounded by per-group delivery capacity and widening shard_bits splits topic sets, not one hot topic; a future descriptor revision (Version > 0) may define a declared-spread mechanism (hot topic across 2^w sibling groups by ContentID bits) - this revision reserves the problem and does not define it
+- Host responsibilities: Operators must capacity-plan hot topics within one group's budget; no spread mechanism may be assumed from this revision.
+- Assumptions: Per-group delivery capacity is determined by the multicast deployment (link/router/host budgets), outside Bend.
+- Verdict: INDETERMINATE
+
+## BRC-0148-R012
+- Requirement: Subject transaction remains consumer-level semantics: Atomic BEEF (BRC-95) carries the subject TxID explicitly after its prefix, for BRC-62/BRC-96 it is the last transaction in topological order; the fabric does not use the subject TxID for sharding or identity
+- Host responsibilities: Ingress/fabric must key sharding and identity on TopicID/ContentID envelope fields, never on the subject TxID.
+- Assumptions: Subject determination follows BRC-95/BRC-62/BRC-96 consumer rules in BEEF parsers outside the multicast modules.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R013
+- Requirement: BEEF-plane publication (ingress): publishers are a distinct overlay ingress class; a submission is (topic list, BEEF object) mirroring BRC-22 and names 1..15 topics on every path and is never rejected for its count; ingress emits one verbatim record frame keyed to the first topic as an open class; ingress decides deliverable count (open/anonymous: first topic only; authenticated: up to operator cap), remaining names are labels no edge matches on (BRC-149); an operator MAY further restrict by local policy; publishers submit to operator ingress and multicast sources remain operator proxies
+- Host responsibilities: Operator ingress must set DeliverCount per publisher class, emit one verbatim first-topic-keyed frame, apply local policy, and source multicast traffic from its proxies.
+- Assumptions: Ingress authentication class (open vs authenticated) is established by the operator host, not by Bend pure functions.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R014
+- Requirement: Ingress duplicate suppression MUST key on the (ContentID, TopicID) pair, never on the subject TxID: re-submission of the same subject with an updated proof (BRC-62 BUMP refreshed after mining) is a legitimate distinct object, and the same object under a different topic list is a distinct submission (ContentID is over the record)
+- Host responsibilities: Ingress/hosts must suppress duplicates by (ContentID, TopicID) only and must admit same-subject proof updates and same-object-different-topics as distinct submissions.
+- Assumptions: SHA-256d collision resistance for ContentID and SHA-256 for TopicID; suppression window/cache is operator state.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R015
+- Requirement: Independent-plane semantics: no cross-plane translation (a BEEF-plane object is delivered only on the BEEF plane and a transaction-plane transaction only there; the fabric never bridges; reaching both requires submitting to both); distinct publisher/subscriber tiers (settlement/miner vs overlay, one node MAY serve several); the BEEF plane MAY run a shard_bits different from the transaction plane, coordinated per the manifest extension
+- Host responsibilities: Operators must not bridge/translate between planes, must keep tiers' ingress/delivery separate, and must coordinate differing shard widths via per-domain manifest descriptors.
+- Assumptions: Planes share only the coordination manifest and frame machinery; data-plane delivery paths are separate host systems.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R016
+- Requirement: Delivery identifiers and axes: filtering reads TopicID (header offset 56) plus the record's next DeliverCount-1 names (selectivity axis, unbounded cardinality - the fabric holds no per-topic state and filters resolve by hash lookup) and the BEEF version from object bytes 0-3 (capability axis, closed set of three markers; BRC-62 version word is Uint32LE from 4022206465 through 4022271999); the version identifies an encoding, never an overlay, and MUST NOT be repurposed as an overlay namespace
+- Host responsibilities: Delivery operators must filter on TopicID/deliverable names and on version-as-encoding only, and must never use the version word as an overlay/topic namespace.
+- Assumptions: Header offsets and record envelope per BRC-149; version-word semantics per BRC-62/95/96 pins.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R017
+- Requirement: Topic filter semantics: an overlay-tier subscriber's election is (topics, versions); a topical subscriber's groups derive from elected topics, an aggregator may elect groups directly; an object is delivered only when one of its deliverable topics (header TopicID plus next DeliverCount-1 record names) is in the elected TopicID set, delivered once however many match, under the first matching topic in record order; a label topic never matches; an absent topic filter admits every topic on the subscriber's elected groups (aggregator mode)
+- Host responsibilities: Delivery operators must implement deliverable-prefix matching, label exclusion, record-order first-match once-only delivery, and absent-filter aggregator admission.
+- Assumptions: Elections are operator-held state keyed by TopicID hashes (R020 requires election-size-independent resolution).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R018
+- Requirement: Version filter semantics: the set of accepted BEEF versions gates delivery as an encoding-capability check (e.g. a host unable to resolve BRC-96 TXID-only ancestors excludes 0200BEEF); an absent version filter admits all versions
+- Host responsibilities: Delivery operators must apply version filters after topic filters, admit all when absent, and exclude encodings the subscriber cannot resolve.
+- Assumptions: Subscriber capability (which BEEF encodings it can resolve) is operator/subscriber configuration.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R019
+- Requirement: Filter composition order: group membership (network) -> topic filter -> version filter -> delivery; filtering narrows what a joined subscriber receives and never alters shard-group derivation, join sets, or subscriber-to-node placement
+- Host responsibilities: Listeners must evaluate filters in the stated order after group receipt and must not feed filter outcomes back into derivation, joins or placement.
+- Assumptions: Join sets are derived from elections before filtering; filters operate per-frame at fan-out.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R020
+- Requirement: Conforming listener profile (MUST, identical for every conforming listener): (1) join domain-tagged groups per source mode and receive with BRC-124/126 machinery, flows tracked per (sender, group), gap-detected on SeqNum, NACK-recovered independently of transaction-plane flows; (2) read TopicID/DeliverCount at fixed offsets, further deliverable names from the payload record, BEEF version from the object; (3) apply topic then version filters at fan-out, topic filter resolving in time independent of elected-topic count (hash lookup per deliverable name); (4) suppress retransmit duplicates per flow and SeqNum exactly as on the transaction plane
+- Host responsibilities: Every conforming listener must implement joins per source mode, per-(sender,group) flow/gap/NACK state, fixed-offset field reads, election-size-independent topic resolution, ordered filtering, and per-flow duplicate suppression.
+- Assumptions: Listeners are host processes with multicast sockets and per-subscriber election state; Bend is a pure frame boundary.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R021
+- Requirement: Frame carriage - ContentID: BEEF-plane objects reuse the BRC-124 92-byte header with distinct FrameVersion 0x09 (assigned by BRC-149), preserving HashKey/SeqNum stamping and BRC-126 NACK retransmission, fragmented per BRC-130; ContentID (offset 8, 32 bytes) is SHA-256d over the complete payload bytes (submission record or bare object), MUST NOT be the subject TxID, and pairs with TopicID as the BRC-130 reassembly key so two in-flight objects for one subject never share it
+- Host responsibilities: Senders must stamp ContentID=SHA256d(complete payload) (never the subject TxID) and HashKey/SeqNum per flow; receivers must verify ContentID on the verify path and key reassembly on (ContentID, TopicID).
+- Assumptions: SHA-256d is collision/preimage resistant for payload identity; stamping and retransmission are host operations reusing BRC-124/126 machinery.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R022
+- Requirement: Frame carriage - HashKey/SeqNum/NACK: HashKey = XXH64(senderIPv6 || domain-tagged groupIdx || zeros) with the 32-byte TopicID field excluded from the flow key (flows per (sender, group), domain-tagged IDX keeps BEEF flows distinct from transaction flows); SeqNum is per-sender monotonic within the (sender, group) flow with unchanged gap detection/NACK recovery; object-plane NACKs carry zero in the 32-byte SubtreeID field, responders MUST ignore it, and lookup is HashKey || SeqNum alone
+- Host responsibilities: Senders must compute XXH64 over senderIPv6||domain-tagged groupIdx||zeros excluding TopicID, stamp monotonic per-flow SeqNum, and zero the NACK SubtreeID field; responders must ignore that field and look up HashKey||SeqNum only.
+- Assumptions: Sender IPv6 and flow membership are host-known; XXH64 is a specified public algorithm hosts must implement identically.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R023
+- Requirement: Fragmentation composition: BRC-130 fragment headers are layout-identical to BRC-124 for bytes 0-91, so ContentID, TopicID and DeliverCount appear in every fragment while the record topic list and version word appear only in the first fragment's data; listeners reassemble before fan-out (BRC-130 delivers a synthetic frame) so both filters evaluate on whole objects; a listener MAY additionally drop fragments early by deliverable topics when fragment 0 shows no subscriber elected any of them
+- Host responsibilities: Listeners must reassemble (ContentID,TopicID)-keyed fragments before fan-out filtering and must read TopicID/DeliverCount from raw fragment headers if using the MAY early-drop.
+- Assumptions: Fragmentation/reassembly state (slots, bitmask, TTL) is adapter state per BRC-130; Bend supplies pure parse/batch checkpoints.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R024
+- Requirement: Manifest Flags: one new flag bit 1<<7 DomainsValid in the BRC-139 Flags byte (offset 7) signals a Domains descriptor section; 1<<7 is the final unallocated flag bit, so the descriptor block's own Version field is the forward extension point and no further top-level flag bit is to be spent on plane coordination
+- Host responsibilities: Announcers must set 1<<7 only when a Domains section follows and must extend per-domain features via descriptor Version, never new top-level bits.
+- Assumptions: BRC-139 Flags byte layout (bits 0-6 allocated) per the pinned BRC-139 text.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R025
+- Requirement: Backward compatibility: DomainsValid=0 is a standard BRC-139 transaction-plane-only manifest (default, no producer/consumer change); when DomainsValid=1 top-level ShardBits (offset 36), GenerationID (offset 48) and top-level Successor continue to describe domain 0x0, a BRC-139-only consumer ignores the trailing Domains section and stays correct for the transaction plane, a BRC-148 consumer additionally parses planes >= 0x1, and a domain-0 descriptor MAY appear but MUST agree with the top-level fields, which remain authoritative for domain 0x0
+- Host responsibilities: BRC-148 consumer hosts must locate the Domains suffix after Groups/Sources/top-Successor, validate it (parse_domains grammar), and check any domain-0 descriptor against authoritative top-level ShardBits/GenerationID before adopting per-plane parameters.
+- Assumptions: BRC-148 consumers are expected to compose manifest parsing, CRC verification and suffix validation in host code.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R026
+- Requirement: Domains payload section layout: when DomainsValid=1 the section is appended after BRC-139 Groups, Sources and top-level Successor payloads, beginning with 1-byte DomainCount (1..15) followed by DomainCount fixed-layout descriptors; total size = 64 + groups + sources + topSuccessor + (DomainsValid ? 1 + sum(24 + successor?24:0) : 0); ManifestCRC (offset 44) is computed over the whole datagram including Domains; implementations SHOULD keep the total datagram <= 1232 bytes to avoid IPv6 fragmentation
+- Host responsibilities: Announcers must append the section in the stated order, size it per formula, cover it with ManifestCRC, and keep datagrams <=1232 bytes where fragmentation matters.
+- Assumptions: BRC-139 header/groups/sources/successor layout per pinned BRC-139; IPv6 fragmentation budget 1232 is a deployment SHOULD.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R027
+- Requirement: Domain Descriptor layout (24-byte core: DomainID@0 1B 0x00-0x0E, ShardBits@1 1B 0-15 with domain 0x00 <= 12, SlotSpan@2 1B >= ceil(2^ShardBits/4096), DomainFlags@3, Version@4 = 0x00 this revision, Reserved@5-7 MUST be zero on send and ignored on receive, GenerationID@8 16B bumped on ShardBits change, optional 24B Successor iff DomainFlags.SuccessorValid) and DomainFlags bits (1<<0 SourceModeSSM, 1<<1 SuccessorValid, 1<<2 Active as authoritative per-plane participation signal)
+- Host responsibilities: Announcers must zero Reserved, emit Version 0x00 this revision, bump GenerationID on ShardBits change, and set Active/SourceModeSSM truthfully; consumers must decide Version!=0 handling explicitly.
+- Assumptions: GenerationID change tracking and Active-flag semantics are consumer/announcer state across datagrams.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R028
+- Requirement: Descriptor validation: DomainsValid=1 with DomainCount=0 MUST be rejected; DomainID MUST be 0x00-0x0E, unique, never 0x0F; per descriptor planeBase+2^ShardBits <= 0xF800 and reserved slot ranges MUST NOT overlap; domain-0 descriptor MUST have ShardBits<=12 and agree with top-level ShardBits/GenerationID; SuccessorValid=1 requires announcer Authoritative (Flags 1<<1) and successor ShardBits within +-1, with range/no-overlap constraints applying to the successor equally; consumers MUST ignore descriptors for planes they do not implement rather than rejecting the datagram
+- Host responsibilities: Composing consumers must pass Flags.Authoritative and top-level ShardBits/GenerationID into descriptor validation, apply successor slot-range checks to successor-implied spans, and ignore (not reject on) descriptors for unimplemented planes at the adoption layer.
+- Assumptions: Announcer authoritativeness and top-level fields are known to the composing consumer host (BRC-139 header), not to the pure suffix parser.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R029
+- Requirement: Per-domain adoption and live resharding: the BRC-139 consumer profile (authoritative quorum, hysteresis, +-1 shard_bits shift bound, manual-pin precedence, divergence telemetry, Successor generation transitions with dual-emit bridging) applies per domain keyed on DomainID; each plane adopts/pins/transitions its ShardBits/GenerationID independently; domain 0 continues via top-level fields equivalently to a DomainID=0x00 descriptor; SlotSpan MAY exceed the current ShardBits-implied value as a widening runway and consumers MUST treat reserved slots as belonging to that plane even before populated
+- Host responsibilities: Consumers must implement per-domain quorum/hysteresis/pinning/telemetry/dual-emit independently per DomainID and must honour reserved SlotSpan runways before population.
+- Assumptions: Adoption is inherently multi-datagram, multi-announcer state; Bend pure functions see one datagram at a time.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R030
+- Requirement: RoleHint: values 6 (ProducerBEEF) and 7 (ListenerBEEF) are added as informational hints that a participant serves the BEEF plane; RoleHint is a single byte that cannot express multi-plane service, per-domain DomainFlags.Active is the authoritative participation signal, TopicID/BEEF version govern per-object routing/filtering, and RoleHint MUST NOT be relied upon for any routing, filtering, or delivery decision
+- Host responsibilities: Hosts must treat RoleHint 6/7 as coarse hints only, use DomainFlags.Active for participation and TopicID/version for per-object decisions, and never route/filter/deliver on RoleHint.
+- Assumptions: RoleHint is announcer-claimed metadata with no authentication at this boundary.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R031
+- Requirement: Source discovery (SSM) for object planes: when an object plane is published by the same sources as the transaction plane it inherits the BRC-139 global Sources payload (subscriber unions announced sources and issues (S,G) joins for domain-tagged groups with the same set); a plane whose DomainFlags.SourceModeSSM differs from domain 0 selects the corresponding FF3x/FF0x prefix for that plane only; disjoint per-plane source sets are reserved to a future Version revision - in this revision all object planes MUST be published from the announced global source set
+- Host responsibilities: Announcers must publish all object planes from the announced global source set this revision; subscribers must union global sources with per-plane SourceModeSSM prefix selection for (S,G) joins.
+- Assumptions: SSM/ASM neighbourhood behaviour and source reachability are provided by the routed multicast fabric.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R032
+- Requirement: Operational firewall/PIM/MLD: deployments MUST permit join and forwarding for the BEEF plane address band (0x1000-0x1FFF at configured scope/source mode, extended per SlotSpan) in addition to transaction-plane and control-plane ranges; operators SHOULD scope object-plane groups identically to the transaction plane unless deliberately isolating them
+- Host responsibilities: Network operators must permit BEEF-band join/forwarding (extended per SlotSpan for wide planes) and scope object planes as the transaction plane by default.
+- Assumptions: Routed multicast fabric with configurable firewall/PIM/MLD policy per address band/scope.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R033
+- Requirement: Structural parsing and state bounds: the fabric never walks BEEF structure for routing, but ingress MUST bound accepted object size and consumers parsing attacker-influenced objects MUST bound the walk (transaction count, BUMP sizes, nesting) and reject malformed input rather than allocating unboundedly; state must scale at the edge only (fabric routing state with joined groups x sources, ingress per-(sender,group) counters, listener one entry per elected topic, per-frame filter O(1)) with no component scaling with global topic population
+- Host responsibilities: Ingress must bound accepted object size; consumers must bound BEEF walks and reject malformed input; operators must keep per-topic state only at delivery edges with O(1) per-frame filter cost.
+- Assumptions: Resource limits protect hosts per AGENTS.md bounded-runner defaults; BEEF/BUMP internal bounds are supplied by those parsers' own audits.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0148-R034
+- Requirement: Live-tail semantics and scope rules: multicast delivery begins at join time and NACK recovers transit gaps, not missed history (bootstrap via BRC-88/BRC-76/BRC-136 sync, plane carries the live tail); no settlement guarantee - a transaction submitted only to the BEEF plane is not delivered to settlement subscribers, so publishers requiring settlement MUST also submit on the transaction plane; BRC-129 group-id override and scope rules apply unchanged to all planes (a private group-id isolates every plane simultaneously)
+- Host responsibilities: Hosts must bootstrap history via sync protocols and use the plane for live tail only; publishers needing settlement must submit on both planes; operators must apply group-id/scope uniformly across planes.
+- Assumptions: History sync protocols and dual-plane publication are provided by overlay/miner infrastructure outside Bend.
+- Verdict: PARTIALLY_SATISFIED
 
 ## BRC-0150-R002
 - Requirement: Transport: provenance is embedded as the provenance field of the basket profile's customInstructions JSON object (BRC-37); display fields (origin, name, app) remain BRC-147 fields and MUST NOT be treated as proven unless this remittance verifies.
@@ -6604,6 +7042,102 @@
 - Requirement: Stability: the underlying reference remains stable for the life of the action record across all statuses exposed by the wallet (including unsigned, nosend, sending, unproven, completed and failed).
 - Host responsibilities: Hosts must keep one reference per action record across status transitions and restarts (single snapshot/CAS commit for state+metadata).
 - Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R001
+- Requirement: Backup service is an HTTP origin storing at most one BRC-140 share per authenticated account and releasing it after auth; enrollment is exactly one share to one service for one account; recovery is obtaining at least threshold distinct shares and reconstructing locally in the wallet
+- Host responsibilities: Operate the HTTP origin, per-account store and release-after-auth behaviour; Enroll a list of independent service URLs client-side
+- Assumptions: Bend models records and decisions, not a running service or wallet client
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R002
+- Requirement: A backup service MUST NOT be required for ordinary wallet operation under BRC-100, and a wallet with zero backup services configured MUST remain usable (empty URL list is valid)
+- Host responsibilities: Wallet must keep send/receive/connect working with an empty backup URL list
+- Assumptions: Ordinary BRC-100 spend/receive paths in both wallets were not re-executed this audit
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R003
+- Requirement: A conforming wallet MUST NOT send the root private key, mnemonic, or at least threshold shares from one split to any single backup service, and services MUST NEVER receive the reconstructed key
+- Host responsibilities: Distribute distinct shares across independent origins; never send root key, mnemonic, reconstructed key, or threshold-or-more shares to one origin; Agree threshold scheme with user before deposit
+- Assumptions: Share strings are key-equivalent and must be handled by the host
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R004
+- Requirement: Backup service invariant: store at most one share per authenticated account, reject non-BRC-140 share strings, and deposit at most one share per backup service with reconstruction only in the wallet
+- Host responsibilities: Store at most one share per authenticated account and reject non-BRC-140 strings at enroll/rotate; Reconstruct only in the wallet after obtaining enough shares
+- Assumptions: Share payload validation is available in recovery.bend (decode_backup) but is not composed into the vault lane
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R005
+- Requirement: The bearer session returned by authentication MUST be bound to a provider-local account; share endpoints MUST NOT accept a caller-supplied email, handle, public key, or account hash to select another account's share, and the internal identifier MUST NOT be treated as an anonymity mechanism
+- Host responsibilities: Bind each bearer token server-side to one provider-local account; Ignore or reject caller-supplied account selectors on share endpoints
+- Assumptions: Authentication itself is capability-negotiated and provider-specific (no mandated IdP)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R006
+- Requirement: Base URL is an HTTPS origin (loopback HTTP MAY be used for development), paths are relative to that origin, bodies are JSON UTF-8, and unknown JSON fields MUST be ignored
+- Host responsibilities: Serve the profile over HTTPS (loopback HTTP only for development); Parse JSON UTF-8 bodies ignoring unknown fields
+- Assumptions: JSON parsing and TLS termination are host/adapter concerns; Bend receives typed records
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R007
+- Requirement: GET /info field requirements: name MUST be present, authMethods MUST be a non-empty array, lifecycle MUST be present; version SHOULD be present and role SHOULD be the constant backup-service
+- Host responsibilities: Supply name, role, authMethods and lifecycle when constructing BackupInfo
+- Assumptions: Host converts the /info JSON object into the typed BackupInfo record
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R008
+- Requirement: Lifecycle semantics: active allows enroll and retrieve, sunset allows retrieve but new enrolls MUST be rejected, retired makes retrieve MUST fail; sunsetAt MAY be RFC 3339 UTC, retireAt SHOULD be given when sunsetting, message and successorUrl MAY be present; wallets SHOULD refresh /info and stop enrolling when not active and operators SHOULD provide a sunset window
+- Host responsibilities: Refresh /info for enrolled URLs and stop new enrolls when status is not active; Compare current time against retireAt on retrieve (host clock)
+- Assumptions: Clock and /info refresh behaviour are host duties
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R009
+- Requirement: Authentication is capability-negotiated: authMethods lists understood identifiers (provider-specific SHOULD use reverse-domain form, standardized MAY be used directly), wallets MUST ignore methods they do not implement, and a recovery method MUST remain usable without the secret being recovered (a signature key derived only from the BRC-140 root MUST NOT be the sole method)
+- Host responsibilities: Select only implemented authMethods; refuse a sole recovery credential derived from the protected root key
+- Assumptions: No identity provider or factor is mandated by the spec
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R010
+- Requirement: POST /auth/start takes method and params and returns requestId, expiresInSec and an action object whose type is redirect, challenge, or outOfBand; unknown action fields MUST be ignored
+- Host responsibilities: Implement /auth/start and /auth/complete envelopes or an equivalent provider profile
+- Assumptions: Method-specific params/action payloads are intentionally provider-defined
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R011
+- Requirement: POST /auth/complete takes requestId and a method-specific response; the service MUST validate that the response completes the referenced request and MUST bind the returned bearer token (with expiresInSec) to the authenticated provider-local account; share endpoints use Authorization Bearer and tokens SHOULD be short-lived and scoped
+- Host responsibilities: Validate completion against the referenced request and bind the token to the account server-side
+- Assumptions: Token format and lifetime are operator policy within the SHOULD bound
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R012
+- Requirement: All share endpoints require a valid bearer session; POST /share/enroll MUST validate the share as BRC-140 backup serialization, MUST fail with 403 when lifecycle forbids enroll, stores exactly one share for the authenticated account, and returns 200 with ok and enrolledAt RFC 3339
+- Host responsibilities: Require a valid bearer session, validate the share, enforce lifecycle 403, and store exactly one share per account
+- Assumptions: Overwrite policy on re-enroll is operator-defined; /share/rotate SHOULD be preferred for explicit replacement
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R013
+- Requirement: POST /share/retrieve MUST NOT return a share without successful auth, MUST fail when lifecycle is retired or past retireAt, and MUST 404 when no share is stored; POST /share/rotate SHOULD replace the stored share after auth with enroll validation; POST /share/delete is idempotent returning ok true
+- Host responsibilities: Require auth, refuse retired/past-retireAt, 404 on empty store, and make delete idempotent
+- Assumptions: Rotate is SHOULD-strength; delete idempotence is operator storage behaviour
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R014
+- Requirement: Wallet requirements: support a list of backup-service base URLs with the empty list valid, ordinary spend/BRC-100 use MUST NOT depend on any backup service, deposit at most one share from a given split to a given origin, reconstruct only locally, and keep offline BRC-140 and/or BRC-75 recovery available without services
+- Host responsibilities: Maintain the URL list (empty valid), deposit at most one share per origin, reconstruct locally, keep offline recovery available
+- Assumptions: Offline BRC-75 mnemonic recovery is a separate standard (out of scope here)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R015
+- Requirement: Security considerations: protect share transport with TLS, minimise logging of share material, encrypt shares at rest under an operator key that is not the user's root key, and use short-lived scoped tokens with rate limiting and operator-appropriate factors
+- Host responsibilities: TLS on transport, no share material in logs, at-rest encryption under a non-root operator key, rate limiting
+- Assumptions: Section is written as a risk/mitigation table plus unkeyworded imperatives; strength recorded AMBIGUOUS rather than upgraded
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0154-R016
+- Requirement: Other threshold schemes besides the common 2-of-3 are permitted when wallet and user agree the scheme before deposit, with threshold at least 2 in the single-service-compromise mitigation
+- Host responsibilities: Agree the threshold scheme with the user before any deposit and record per-origin share allocation
+- Assumptions: BRC-140 bounds (2 to 256) apply to the pure layer
 - Verdict: PARTIALLY_SATISFIED
 
 ## BRC-0155-R001
@@ -7751,6 +8285,90 @@
 - Host responsibilities: Implementers must treat Appendix keys as burned test material and reproduce vectors in their own harness before production use.
 - Assumptions: media/0169/vectors.mjs in the BRC repo generates the vectors as stated (not executed this audit; node harness out of scope).
 - Verdict: INDETERMINATE
+
+## BRC-0172-R001
+- Requirement: Terms: fuel is the satoshi value carried by the covenant output; a tick is one spend performing one step and re-creating the covenant with advanced state; V is the fuel read from the preimage; MAX_FEE is the per-tick fuel-consumption ceiling; flat means remaining fuel can no longer pay for a tick; driver and owner public-key roles are both optional
+- Host responsibilities: Supply an authenticated DriverPolicy (key, outpoint, script_code, fuel, max_fee, successor) per tick validation
+- Assumptions: State encoding itself is BRC-171, out of scope here
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R002
+- Requirement: A tick recreates the covenant quined at output 0 with state advanced and value at least V minus MAX_FEE; output 0 MUST be first, later outputs MAY be present and MUST NOT be constrained beyond sighash commitment, a tick MUST NOT require a funding input, and covenants that must interact MUST tolerate a fixed output offset recognised by script shape rather than a hash at rest
+- Host responsibilities: Present the covenant spend as input 0 and the successor covenant as output 0
+- Assumptions: Section 9 item 1 states tick as one input, one output, which sits in tension with section 2 permitting later outputs; recorded as ambiguity
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R003
+- Requirement: The covenant MUST authorise advance by validating the preimage supplied in the unlocking script so the successor is enforced by script rather than asserted by a signer; permitted configurations are ownerless (anybody advances, nobody holds value rights), controlled (one keyed driver advances, nobody holds value rights), and owned (anybody or a keyed driver advances, a keyed owner holds the rights the script grants)
+- Host responsibilities: Authenticate the DriverPolicy out of band; never let the transaction submitter select key, script_code or successor
+- Assumptions: DriverPolicy authentication is a host duty (comment at state_machines.bend:113-114)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R004
+- Requirement: Authority MUST be enumerated in the script: a driver's authority MUST be limited to advancing the covenant and MUST NOT suffice to direct value to a signer-chosen output; any value-directing authority MUST be gated by a key distinct from the driver's whenever the driving credential is held by someone other than the owner; no configuration grants authority the script does not spell out and there is no implicit administrator
+- Host responsibilities: Keep any value-directing key distinct from the delegated driver key; Enumerate every authority in the covenant script; no implicit administrator
+- Assumptions: Policy authentication separates host trust from Bend validation
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R005
+- Requirement: The covenant MUST enforce out0 value at least V minus MAX_FEE as a floor and MUST NOT enforce equality, so a top-up that increases fuel is already a valid tick requiring no separate code path, privileged key, or second script
+- Host responsibilities: Supply correct fuel and MAX_FEE in the authenticated policy
+- Assumptions: Fuel/max_fee are policy inputs authenticated by the host; the sighash amount binds fuel into the checked preimage
+- Verdict: SATISFIED
+
+## BRC-0172-R006
+- Requirement: The covenant SHOULD use SIGHASH_ANYONECANPAY|ALL|FORKID (0xc1) so a sponsor MAY add a funding input without invalidating covenant introspection while output 0 stays pinned
+- Host responsibilities: Sign ticks with 0xc1 when sponsor funding must survive signature application
+- Assumptions: Sponsor inputs are permitted by the tick profile in R002
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R007
+- Requirement: MAX_FEE MUST be derived by serializing a real worst-case spend and measuring it, then applying the relay rate with modest headroom (at least ceil(worstCaseTickBytes times relayRate) times headroom); it MUST NOT be hand-counted, inferred from the locking script alone, or copied from another covenant, and MUST cover the worst spend any legal variant can produce measured on the transaction the covenant exists for
+- Host responsibilities: Serialize worst-case ticks for every legal variant, measure bytes, apply relay rate and modest headroom before genesis
+- Assumptions: Relay rate and network acceptance are operational facts the host must supply
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R008
+- Requirement: Implementations SHOULD state whether MAX_FEE is a permanent script literal or an owner-updatable field (the latter forecloses the ownerless configuration); a wrong literal is escaped only by superseding the instance with a corrected covenant
+- Host responsibilities: State MAX_FEE mutability at genesis; if literal, plan supersession for corrections
+- Assumptions: Supersession needs no key but forfeits the original identity (spec lines 143-145)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R009
+- Requirement: An implementation MUST be able to read its covenant back, not merely write one (a covenant of useful size cannot be verified by eye, and the reader is the check on permanent constants such as MAX_FEE)
+- Host responsibilities: Read back deployed locking scripts and compare the extracted MAX_FEE and value rule before funding
+- Assumptions: BRC-173 BASIC compile/decompile is a separate lane (capability evidence), not composed here
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R010
+- Requirement: Each tick MUST perform a step whose worst case is known when the script is written, and the covenant MUST recompute the successor from the state in its own scriptCode and MUST refuse any other successor, so a ticker chooses whether to advance it, never how
+- Host responsibilities: Authenticate successor_script against the covenant's own transition rule out of band
+- Assumptions: Loop is in the trace, not the script (no backward jump)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R011
+- Requirement: When V is below MAX_FEE the covenant is flat and MUST NOT be treated as terminated: its state is intact, a top-up resumes it at exactly the step it stopped on, and remaining steps are floor(V / MAX_FEE)
+- Host responsibilities: Track flat instances as resumable state, not as terminated; compute remaining steps as floor(V/MAX_FEE) host-side
+- Assumptions: Top-up validity follows from the floor rule (R005)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R012
+- Requirement: An ownerless instance MUST NOT have a burn path; where burning is warranted the instance is owned from genesis, its owner key is written once at genesis and MUST NOT be writable again, and the burn branch MUST sit below the owner check and re-verify the instance is claimed (an unwritten owner field skips the signature check rather than failing it)
+- Host responsibilities: Build owned instances with burn from genesis only; write owner key once; re-verify claimed state in the burn branch
+- Assumptions: Burn desirability test (bounded/intentional versus unbounded/incidental, lines 171-175) is judgement, not mechanism
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R013
+- Requirement: Section 8 shows the deployed value rule as the final eighteen bytes of the locking script: OP_CAT assembly, BIN2NUM of the successor value, subtraction of the literal MAX_FEE 314 from V, OP_GREATERTHANOREQUAL with OP_VERIFY, and HASH256 equality against hashOutputs, readable as the decompiled line VERIFY BIN2NUM(newValue) >= BIN2NUM(t135) - 314
+- Host responsibilities: Verify the value-rule tail by reading the deployed script chunks, not by hex search
+- Assumptions: Opcode availability is profile-dependent (interpreter notes BRC-106 CAT enablement)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0172-R014
+- Requirement: Section 9 conformance: a tick is one input and one output requiring no funding input and no secret key material; the value rule is a floor; MAX_FEE is derived by serializing and measuring a worst-case spend covering every legal variant before genesis broadcast; the covenant recomputes its successor and refuses any other; a flat covenant resumes at its exact prior step on top-up; authority is enumerated with value-directing keys distinct from a delegated driver
+- Host responsibilities: Test refusals harder than acceptances, with a control withholding the flag under test
+- Assumptions: Item 3 cannot be fixed after genesis and MUST be satisfied before broadcast (lines 224-226)
+- Verdict: PARTIALLY_SATISFIED
 
 ## BRC-0175-R001
 - Requirement: A payment bundle is a signed transaction plus the data the payee needs to recognize its output plus evidence that every spent token traces to overlay-admitted outputs; the payee walks back to attested or self-verified outputs, trusts attestations only from its trust anchors, credits or holds offline, and settles later. This is the protocol definition.
@@ -9942,6 +10560,120 @@
 - Assumptions: Client separately installs BRC-192 group verification and the §7 projection.
 - Verdict: INDETERMINATE
 
+## BRC-0197-R001
+- Requirement: One exact family https://bsv.brc.dev/tokens/0197#revenue-listing-v1: an active listing is a reusable UTXO; a buyer adds exactly one price increment and creates a recipient-bound purchase receipt; anyone can withdraw whole revenue quanta to committed recipients without seller cooperation; the seller can split or retire early using a protected publicly derived child signing key; after a committed block height anyone can retire and distribute the entire value; the identity root private key never signs a Bitcoin transaction or receives a payment. The two frozen hand-authored Bitcoin Script programs are the conformance boundary; a reserve-only activation stage verifies all public root-to-child links once on chain before purchase. Active routes are purchase (1), split (2), permissionless payout (4) and retirement (5); routes 3 and 6 are invalid; merge and revenue-schedule amendment are outside v1 (a changed distribution requires a new descriptor and signed lineage). Script does not prove asset authority, seller authorization, chain inclusion, unspentness or private fulfillment; section 6 domain and lineage validation is additionally mandated.
+- Host responsibilities: Domain/lineage validation beyond Script (asset authority, seller authorization, inclusion, unspentness, private fulfillment) is a host/domain duty that no audited surface implements for this family.
+- Assumptions: BRC-192 canonical JSON/packets, BRC-196 purchase delivery and BRC-193 spent/created groups are separate dependencies assessed under their own numbers.
+- Verdict: INDETERMINATE
+
+## BRC-0197-R005
+- Requirement: Transparent derivation profile: protocolID=[2,"3241645161d8"], keyID="brc197 authority", counterparty=anyone (generator public key G), invoice=UTF8("2-3241645161d8-brc197 authority"), t=intBE(HMAC-SHA256(compressed(R), invoice)) mod n, Q=R+tG. Derivation follows BRC-42 and BRC-29's invoice grammar with derivationPrefix="brc197" and derivationSuffix="authority"; repeating this fixed key ID is an explicit narrow exception to BRC-29's ordinary unique-suffix privacy rule.
+- Host responsibilities: Instantiate the derivation only through the protected signer (R007) with the exact fixed triple; never reuse the fixed key ID for ordinary private payments.
+- Assumptions: Generic BRC-42 derivation computes t as HMAC-SHA256 over the invoice per BRC-42/29 (assessed under BRC-0042/0029).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0197-R006
+- Requirement: Identity-to-child linkage is public and this profile makes no privacy claim. The seller's child signs split and early retirement. Each recipient's child is the sole destination of that recipient's P2PKH revenue outputs. Wallet remittance must identify both fixed derivation fields, the recipient identity, and counterparty=anyone (the generator public key as sender identity). The wallet must verify that the P2PKH hash equals HASH160(Q) before crediting or spending the output. An ordinary per-output BRC-29 receiver is not presumed to support this profile; receivers must not silently treat these transparent outputs as ordinary private payments (explicit fixed-child remittance opt-in and protected signing required).
+- Host responsibilities: Gate fixed-child remittance acceptance on an explicit opt-in recording derivationPrefix=brc197, derivationSuffix=authority, recipient identity and counterparty=anyone; verify HASH160(Q) before crediting/spending; never silently record such outputs as private payments.
+- Assumptions: Ordinary BRC-29 verification is correct for ordinary payments; BRC-197 outputs arriving via internalizeAction are indistinguishable from them unless the wallet special-cases the fixed triple.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0197-R007
+- Requirement: Private-key containment is mandatory: root and child scalars remain inside a protected wallet/signer and never appear in Script, unlocking data, remittance or an application process. A BRC-100-style signer/consumer boundary must return signatures, never private scalars. Since t is public, leakage of one child private scalar reveals the identity root scalar as d_root = d_child - t mod n. The activation witness contains only public points, public t and signatures computable from public values. Seller authorization of genesis uses BRC-77's protocol-derived message-signing child, not the root.
+- Host responsibilities: Keep root/child scalars inside the protected signer; expose only signatures across the boundary; never place scalars in Script, unlocking data, remittance or app processes; sign genesis only with the BRC-77 protocol-derived child; treat any child-scalar leak as root compromise (d_root = d_child - t).
+- Assumptions: The host signer boundary is trusted to hold scalars; Bend can inspect only signatures/bytes crossing it.
+- Verdict: INDETERMINATE
+
+## BRC-0197-R008
+- Requirement: Genesis consumes lineageAnchor at input zero and creates exactly one activation-stage listing at output zero, valued at reserve. The seller signs a BRC-192 packet of type sale-genesis, body {version:1, listingId:Hex32, genesis:Outpoint}, authorizing that exact output. No active listing or purchase receipt occurs in genesis. Domain validation checks the anchor, stage bytes and packet. A copied stage or active Script is not an authorized listing.
+- Host responsibilities: Construct and validate genesis exactly (anchor at input zero, single stage output at reserve, signed sale-genesis packet); reject copied stage/active scripts lacking lineage.
+- Assumptions: BRC-192 signed-packet representation and BRC-77 message-signing child derivation are delegated to those BRCs.
+- Verdict: INDETERMINATE
+
+## BRC-0197-R009
+- Requirement: Activation spends the stage at input zero with at least one external funding input. It creates one active listing at output zero with identical metadata and reserve, then optionally one P2PKH change output. External funding pays the fee. The stage Script verifies all root-to-child links and the exact active output hash. A direct active output that bypasses activation fails lineage validation.
+- Host responsibilities: Precompute and independently execute the complete activation transaction before funding genesis (spec line 78); fund stage spend externally; reject direct active outputs in lineage validation.
+- Assumptions: The frozen activation program (R010) is the on-chain mechanism; Bend's duty is construction, pre-execution and lineage gating.
+- Verdict: INDETERMINATE
+
+## BRC-0197-R012
+- Requirement: Both frozen programs authenticate the caller-supplied full SIGHASH_ALL|SIGHASH_FORKID (0x41) BIP143 preimage against the actual transaction before using it for introspection: SHA-256d compared to supplied scalar z, two fixed-nonce ECDSA binders under public generator G, canonical 0x41 hash type, listing input at index zero, complete 2-8 input prevout vector against authenticated hashPrevouts, scriptCode length, input amount, sequence, locktime and hashOutputs. The Script reconstructs every required output (amounts, scripts, optional final change) and compares SHA-256d of their exact serialization with hashOutputs. Bitcoin independently enforces conservation; SIGHASH_SINGLE/NONE/ANYONECANPAY cannot satisfy these checks.
+- Host responsibilities: Constructors must supply the complete authenticated preimage/prevouts/z per the ABI (R022); validators execute the actual Bitcoin Script rather than trusting caller claims.
+- Assumptions: Bitcoin consensus enforces input/output conservation independently of Script.
+- Verdict: INDETERMINATE
+
+## BRC-0197-R013
+- Requirement: Linkage proof: with r2=x(2G), r3=x(3G) mod n, for claimed scalar d and authenticated digest z the Script checks low-S DER witnesses s_i = +/- (z+r_i d)/i mod n via OP_CHECKSIGVERIFY under the claimed point (binders d=1/G; activation repeats with d=t, point D=Q-R). A bounded slope witness proves D is the curve difference of valid compressed Q and R; Script recomputes the exact public HMAC to check t, thus verifying Q=R+tG without on-chain scalar multiplication or a secret signature. Two distinct r_i remove single-signature sign ambiguity; z=0, zero numerators and exceptional binder digests are rejected; both r_i>p-n so alternative x-coordinate r_i+n is impossible. An activation builder must precompute and independently execute the complete stage transaction before funding genesis; an exceptional digest is changed by rebuilding, a degenerate child requires a new descriptor, neither permits omitting verification, and family bytes cannot be optimized in place after adoption.
+- Host responsibilities: Precompute and independently execute the complete stage transaction before funding genesis; rebuild on exceptional digests; discard degenerate descriptors rather than skipping linkage checks.
+- Assumptions: secp256k1 parameters (p, n, G) and low-S DER rules are the standard Bitcoin ones referenced by the spec.
+- Verdict: INDETERMINATE
+
+## BRC-0197-R014
+- Requirement: Purchase (operation 1) needs no seller signature. Output zero has the identical active script and oldValue+purchasePrice. Output one has value one satoshi and the exact 171-byte receipt locking script 00 6a 4c a7 || ASCII(ROSL) || 01 || 01 || listingId[32] || acquisitionId[32] || requestDigest[32] || buyerRecipient[33] || termsDigest[32]. Script verifies the buyer recipient's curve point against supplied coordinates and commits to the exact receipt. The domain validator also checks that this is the prepared BRC-196 buyer and that acquisition and request digests match; a different real buyer's valid Script receipt cannot fulfill someone else's acquisition. External funding pays the price increase, receipt and fee; existing listing value is not deducted.
+- Host responsibilities: Prepare the BRC-196 acquisition for the exact buyer; fund price increase, receipt and fee externally; never deduct the existing listing value.
+- Assumptions: BRC-196 prepared acquisition/request/recipient association is supplied by the host (explicit GAP in purchase_terms_ok comment).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0197-R015
+- Requirement: A provider must reject a new preparation once its current chain view is at or beyond expiryHeight and must disclose the height in the standing Offer. A purchase prepared before that cutoff remains subject to its signed BRC-196 delivery and recovery terms even if expiry occurs before confirmation or a later third party retires the successor. Expiry is not a refund or retroactive invalidation of an already valid purchase receipt.
+- Host responsibilities: Reject new preparations at/after expiryHeight from the current chain view; disclose expiryHeight in the standing Offer before funding; preserve signed BRC-196 delivery/recovery terms for timely preparations.
+- Assumptions: The provider's current chain view height is host-supplied evidence.
+- Verdict: INDETERMINATE
+
+## BRC-0197-R017
+- Requirement: Split (operation 2) checks a seller-child transaction signature ending in 41. Outputs zero and one are identical active scripts with values at least reserve whose sum is exactly the old listing value. The receipt has m=1, n=2, payout=0. External funding pays receipt and fee. Both successors remain independent branches of the same lineage.
+- Host responsibilities: Sign split only with the protected seller child (0x41); fund receipt and fee externally; keep both successors in the same lineage.
+- Assumptions: Seller-child signing is via the protected signer (R007).
+- Verdict: INDETERMINATE
+
+## BRC-0197-R019
+- Requirement: Retirement (operation 5) has no continuing listing. A seller-child 0x41 signature permits early retirement. Without it, anyone may retire with authenticated nLockTime >= expiryHeight, nLockTime < 500000000 and nonfinal sequence on the listing input (earliest block for nLockTime=expiryHeight is expiryHeight+1 under strict IsFinalTx; post-Genesis OP_CHECKLOCKTIMEVERIFY is a NOP and is not used). Set q=ceil(oldValue/W), P=qW; after the receipt, pay every recipient q*weight[i]. External funding supplies the exact top-up P-oldValue (0..W-1 satoshis), receipt and fee. The full balance including reserve and remainder is distributed. Buyers and issuers must resolve purchase/retirement races by exact outpoint.
+- Host responsibilities: Resolve purchase/retirement races by exact outpoint; fund the exact top-up, receipt and fee externally.
+- Assumptions: Pinned BSV node strict IsFinalTx height comparison semantics as stated in the spec.
+- Verdict: INDETERMINATE
+
+## BRC-0197-R020
+- Requirement: Finality follows Bitcoin's applicable rules and BRC-192 section 10, not an additional zero-locktime/all-final-sequence domain restriction. Constructors SHOULD normally use nLockTime=0 and 0xffffffff sequences for activation/purchase/split/payout/seller-signed early retirement. Validators MUST also accept other locktime/sequence combinations satisfying the frozen Script and applicable finality rules: a nonzero locktime or sub-0xffffffff sequence alone does not make a transaction non-final. Permissionless expiry retirement still requires its Script-enforced height/sequence conditions. Every route may be observed before locktime matures: such a candidate is pending finality, not permanently domain-invalid; nonFinal=false retains it without provisional selection, nonFinal=true may select it only as nonfinal intent without consuming the listing, creating a spendable successor or authorizing a wallet action; once final either setting may select it under normal rules. Verified inclusion is evaluated in the containing block's finality context; a settled transition cannot be excluded merely for having been non-final when observed or differing from the recommended construction. Genesis, activation, asset authority, exact route outputs and all other domain checks remain required; provisional selection/maturation alone is not BRC-196 release evidence.
+- Host responsibilities: Evaluate finality from authenticated locktime/sequence/block context at selection time; retain non-final candidates as pending under nonFinal=false and as intent-only under nonFinal=true; never let provisional selection consume inputs or authorize wallet/release actions.
+- Assumptions: BRC-192 section 10 reconciliation is the host runtime contract this requirement references.
+- Verdict: INDETERMINATE
+
+## BRC-0197-R022
+- Requirement: Unlocking ABI: the active program takes fifteen pushed values in exact order (preimage, prevouts, operation, acquisitionId, requestDigest, buyerKey, buyerX, buyerY, units, changeHash, changeAmount, adminSignature, z, binderSignature2, binderSignature3); the stage program takes 99 public proof values first (seller then eight recipient slots, each deltaKey/t/signature2/signature3/rootX/rootY/childX/childY/slope/deltaX/deltaY) then the same fifteen with operation=0. Entry requires stack depth exactly 15 (active) / 114 (stage); unused recipient proof slots are empty items checked by Script. Conforming constructors use push-only unlocking scripts and minimal pushes/nonnegative Script numbers; validators execute the actual Bitcoin Script and must not reject an otherwise valid mined spend solely for different unlocking syntax (exact scriptSig bytes are not part of the purchase commitment). preimage is the complete input-zero 0x41 preimage, prevouts the full serialized vector, z=SHA256d(preimage) as big-endian scalar mod n. Per-route unused-field rules are exact consensus checks (purchase: IDs/key/coords present, units/adminSignature empty; activation: empty units/adminSignature, zero IDs/key, empty buyer coords; split/payout likewise zero IDs/key and empty coords, payout also empty adminSignature; retirement: unused buyer fields and empty units; units is split first amount or payout q; adminSignature only for seller split/early retirement; no-change changeHash=20 zero bytes and changeAmount=0, otherwise one final P2PKH).
+- Host responsibilities: Constructors: push-only minimal unlocking scripts. Validators: execute actual Bitcoin Script; do not reject economically equivalent mined spends for unlocking syntax alone.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0197-R023
+- Requirement: Entry checks remove the unused-push txid mutation (changing purchase units OP_0->OP_1 or inserting an unmatched listing-input push now fails) but cannot make a txid unique: a valid extra push in an external P2PKH funding input, or an OP_0 OP_DROP pair before the listing witness, changes txid while leaving the authenticated preimage, outputs and payment unchanged (three transactions in purchase-variant.json demonstrate both in independent interpreters). A purchase is therefore identified for BRC-196 recovery by the full 32-byte SHA256d(preimage) purchase commitment, with verified txids tracked as aliases; the reduced scalar z is not that commitment. Every alias must independently satisfy all input Scripts, receipt, outputs and lineage; equality of a claimed digest alone never authorizes release. The exact txid remains part of historical release evidence and chain-currentness assessment. Only input zero may consume the listing (2-8 inputs); no two conflicting txids can both spend its outpoint on one selected chain.
+- Host responsibilities: Track verified txids as aliases of the SHA256d(preimage) commitment; independently re-verify every alias; never authorize release on digest equality alone; retain exact txid in historical evidence.
+- Assumptions: BRC-196 release/currentness machinery is assessed under BRC-0196; this requirement covers the 197 commitment identity feeding it.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0197-R024
+- Requirement: BRC-100 construction is two-phase: obtain final funded inputs and outputs using signAndProcess:false and randomizeOutputs:false; verify the layout; form preimages and covenant witnesses for those bytes; request the protected seller-child signature when required; then finalize through signAction. Recheck the final transaction, sequences, output order, change and locktime. If the wallet cannot preserve this layout or safely sign/internalize the fixed child, report unsupported before funding a listing. Test fixture scalars are not an integration method.
+- Host responsibilities: Freeze layout before forming preimages/witnesses; obtain protected seller-child signatures without exposing scalars; recheck final bytes/sequences/order/change/locktime; report unsupported before funding when layout or fixed-child signing cannot be preserved; never integrate with fixture scalars.
+- Assumptions: The host wallet honors signAndProcess:false layout preservation and randomizeOutputs:false through signAction.
+- Verdict: INDETERMINATE
+
+## BRC-0197-R025
+- Requirement: Lineage package: domain IRI https://bsv.brc.dev/tokens/0197#listing-purchase-v1; evidence schema https://bsv.brc.dev/tokens/0197#lineage-package-v1 serialized as UTF-8 JCS {version:1, descriptor, genesis:{body:{version:1,listingId,genesis:Outpoint},signature}, target:Outpoint, transactions:{txid,beef}[]}. Entries are unique and sorted by txid; each BEEF entry binds exact raw bytes and supplies verification dependencies or explicitly unresolved references; collect the union before resolving dependencies (sorted order is not topological); the graph includes genesis, activation and every active predecessor on the target's branch. Verify chain/Bitcoin validity, exact input source and amount, both Script stages, seller genesis packet and anchor, route outputs and target; a copied active lock or stage-bypass output fails; reject cycles, missing paths and unrelated copies. Limit the package to 256 distinct listing transactions and 2 MiB decoded bytes (stricter local limits allowed). Unresolved evidence is not valid purchase evidence. A verified cache may reuse immutable ancestors but must recheck current chain placement and unspentness.
+- Host responsibilities: Parse and verify the full lineage graph (genesis->activation->predecessors) with sorted/unique entries, union-before-resolve dependency handling, limits, and current placement/unspentness rechecks; treat unresolved evidence as invalid purchase evidence.
+- Assumptions: BEEF verification dependencies and chain/SPV evidence are host-supplied under the configured chain view.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0197-R026
+- Requirement: The domain validator checks descriptor ordering, uniqueness and commitments, configured chain, asset authority, prepared BRC-196 acquisition/request/recipient association and currentness. It requires the listing at input zero and rejects another family listing among externally funded inputs; all inputs must verify as Bitcoin-valid. Script checks economic transitions, child links, payment destinations and transaction binding; neither layer replaces the other. BRC-193 publishes coherent spent/created groups; public replay never releases private fulfillment. Reorganizations reassess current projections while preserving valid historical purchase records and the distinction between a historical release txid and a verified equivalent current alias.
+- Host responsibilities: Run both layers (Script economics/links/destinations/binding AND domain descriptor/chain/authority/association/currentness); publish coherent BRC-193 groups; never release private fulfillment on public replay; reassess projections on reorg while preserving historical records and txid/alias distinction.
+- Assumptions: Asset authority and prepared BRC-196 association are domain/host determinations supplied as evidence.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0197-R027
+- Requirement: Qualification boundary: the media/0197 family package contains a connected reserve-stage activation/purchase/split/payout/retirement graph, a separate eight-recipient activation/purchase/payout graph, and fresh-preimage rejection vectors, executed by independent BitcoinX and pinned BSV SDK interpreters; these tests validate examples, not a production wallet, miner policy, chain view, fair exchange or external security audit. Implementations must reproduce exact hashes and relevant acceptance/rejection vectors, then qualify the intended BRC-100 signer, fixed-child remittance, fee/resource policy and end-to-end lineage validation. A leaked public-counterparty child scalar compromises its root (protected signer separation is a hard security assumption). Recipients must demonstrate ability to spend a fixed-child P2PKH payout before significant value is locked. A listing whose balance cannot fit another price increment remains withdrawable and may be retired, but cannot accept another purchase.
+- Host responsibilities: Reproduce hashes and acceptance/rejection vectors; qualify BRC-100 signer, fixed-child remittance, fee/resource policy and end-to-end lineage; enforce protected signer separation; require recipient spend demonstration before significant value; allow withdrawal/retirement (not purchase) when balance cannot fit another increment.
+- Assumptions: Independent-interpreter example validation is spec-package evidence, not production qualification.
+- Verdict: INDETERMINATE
+
 ## BRC-0205-R001
 - Requirement: An adopting wallet returns the string in the existing getVersion {version:string} field using base = vendor '-' core-version, where vendor is alnum then alnum/./_/- , core-version is three nonnegative integers without leading zeroes (no prerelease/build), and the LAST hyphen in base separates vendor from version; the version describes wallet software, not interface/account state, and implementations MUST NOT infer method support, permissions or security from it.
 - Host responsibilities: Wallet host must supply its own version string; Bend validates whatever string a host returns.
@@ -11361,5 +12093,143 @@
 ## BRC-0228-R024
 - Requirement: Mode signaling is optional: apps MAY signal senderMode "ephemeral"|"identity" in a higher-level envelope so recipients can skip pointless overlay lookup and label UX accurately; absence of a signal MUST be treated as "unknown" (unlock first, then resolve if policy requires).
 - Host responsibilities: Apps MAY add senderMode in a higher-level envelope; recipients must treat its absence as unknown, never as ephemeral or identity.
+- Assumptions: (none)
+- Verdict: JUSTIFIED_DEFERRAL
+
+## BRC-0369-R001
+- Requirement: Terminology: content key k is a secp256k1 scalar from which the symmetric key for one content piece in one epoch derives; commitment is a published signed binding to k in one section 2.2 form made before any release; ciphertext is addressed by its SHA-256 hash; descriptor is the signed object binding commitment, ciphertext, condition and releasers; publisher == author; releaser is authorised to hand k to qualifying recipients; epoch is a numbered generation under one content key.
+- Host responsibilities: Hosts must assemble the descriptor/request JSON objects whose field meanings these definitions fix; Bend types cover only commitment/condition/on/payee fragments.
+- Assumptions: Callers supply content ids, epochs and commitments as byte lists consistent with the definitions.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R002
+- Requirement: k MUST be sampled uniformly from [1, n-1] with a CSPRNG; k MUST NOT be derived from the publisher identity key, the content, or any other reusable secret; k MUST be fresh for each piece of content and, in the gate profile, for each epoch.
+- Host responsibilities: Publisher host must sample k uniformly from [1, n-1] per content/epoch with a CSPRNG, never derive it from identity keys, content or reusable secrets, and must keep k secret until release.
+- Assumptions: A future publisher host samples k with a CSPRNG and never reuses it.
+- Verdict: INDETERMINATE
+
+## BRC-0369-R003
+- Requirement: The symmetric key is SHA-256("metanet keyed content symmetric v1" || k) with k the 32-byte big-endian scalar; the symmetric key MUST NOT be derived from K (the commitment point); this document borrows BRC-2's AES-256-GCM cipher choice, not its key derivation, and k is not a BRC-42 child key.
+- Host responsibilities: Publisher/recipient hosts must feed the scalar (not the commitment point) into this derivation; Bend cannot observe point-vs-scalar confusion in a hand-rolled caller.
+- Assumptions: Caller supplies a valid 32-byte big-endian scalar
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R004
+- Requirement: A descriptor MUST carry exactly one commitment: digest form SHA-256("metanet keyed content commitment v1" || k) (default, key.digest) or point form K = k*G 33-byte compressed SEC (key.point), which MUST be used where section 6.4 splitting is in use and SHOULD NOT be used otherwise; the commitment domain MUST differ from the symmetric-key domain; the commitment is covered by the publisher signature.
+- Host responsibilities: Host descriptor parsing must reject descriptors carrying both or neither of key.digest/key.point, must require point form exactly when key.shares is present, and should warn on point form otherwise (harvest-now-decrypt-later cost, section 2.2).
+- Assumptions: Descriptor JSON is parsed by the host into the typed KeyedContentCommitment sum.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R005
+- Requirement: A recipient MUST verify a candidate scalar against the commitment before decrypting anything, and MUST perform the three section 5.3 checks in order, stopping at the first failure: (1) SHA-256(ciphertext) == content.hash, (2) candidate matches the commitment, (3) every segment GCM tag verifies.
+- Host responsibilities: Recipient host must slice segments from the hash-verified full ciphertext, run this helper per segment in order, and surface the distinct errors without rendering unverified prefixes (see R007).
+- Assumptions: Caller passes seg_ct/seg_tag as the index-th slice of full_ct and iterates every segment.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R006
+- Requirement: Segmentation: descriptor states a segment size (final segment MAY be shorter); IV for segment i is the 4-byte salt followed by i as 8-byte big-endian (12 bytes); salt MUST be freshly sampled per content key; each segment carries its own 16-byte tag and ciphertext is the concatenation of segment ciphertext||tag in order.
+- Host responsibilities: Publisher host must sample the 4-byte salt per content key, split plaintext at the descriptor segment size, and concatenate ct||tag per segment; Bend provides IV framing and single-segment GCM only.
+- Assumptions: Salt is sampled freshly per content key by the publisher host.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R007
+- Requirement: A recipient MUST verify each segment's tag before treating that segment's plaintext as content, and MUST NOT render a prefix whose remaining segments have not verified unless it marks the content as incomplete.
+- Host responsibilities: Recipient client must verify every segment tag before display and label any streamed prefix incomplete until the final segment verifies.
+- Assumptions: Host iterates segments and withholds unverified plaintext.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R008
+- Requirement: The descriptor MUST carry the SHA-256 hash of the complete ciphertext and its byte length; ciphertext SHOULD be under BRC-26/named by uhrp:// locator or MAY be inline base64, and MUST carry at least one of locator/inline; where both are present they MUST be the same bytes and a recipient finding otherwise MUST treat the descriptor as malformed; a recipient MUST verify the fetched bytes' hash before decrypting.
+- Host responsibilities: Descriptor parser must require hash+length, at least one locator/inline source, and must reject (not prefer either) disagreeing locator-vs-inline bytes as malformed.
+- Assumptions: Host supplies expected_ct_hash/length from the signed descriptor and fetches bytes itself.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R009
+- Requirement: Before payment, a client MUST NOT present a release as available unless it has resolved at least one live BRC-26 advertisement for the content hash and confirmed a host answers; it SHOULD fetch and hash-verify the whole ciphertext where size permits and MUST hash-verify before decrypting; hash mismatch MUST refuse and report; undeterminable availability MUST be presented as indeterminate, not failure; client SHOULD show advertisement count and nearest expiry.
+- Host responsibilities: Client host must query live advertisements, probe a host, fetch+hash where feasible, present indeterminate distinctly from failure, and surface advertisement count/nearest expiry before the payment confirmation.
+- Assumptions: BRC-26 advertisements/hosts are reachable network facts supplied by the host environment.
+- Verdict: INDETERMINATE
+
+## BRC-0369-R010
+- Requirement: On successful release a client MUST retain the fetched ciphertext (or plaintext) so later reads do not depend on any host; a client SHOULD re-advertise its retained copy under BRC-26; the publisher SHOULD remain host of last resort and be warned before its advertisements expire.
+- Host responsibilities: Client must persist ciphertext-or-plaintext atomically with/before presenting content as read; should publish a BRC-26 advertisement for its retained copy; publisher tooling should warn before advertisement expiry.
+- Assumptions: Recipient host has durable local storage.
+- Verdict: INDETERMINATE
+
+## BRC-0369-R011
+- Requirement: Descriptor shape (section 4.1): metanetKeyedContent version MUST be implemented or content treated unopenable; author/epoch/content.cipher/hash/length/locator/salt/segment and release.condition/on/releasers/signature MUST be present with stated meanings; exactly one of key.digest/key.point; key.shares only with point form; previous REQUIRED for epochs after the first.
+- Host responsibilities: Descriptor parser must enforce the section 4.1 table fail-closed: unknown version => unopenable-and-say-so, missing/duplicate members rejected, exactly-one commitment, previous present for epoch>0, shares implies point.
+- Assumptions: Host parses descriptor JSON and supplies canonical bytes plus typed fragments to Bend.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R012
+- Requirement: The descriptor is canonicalised per RFC 8785 with signature removed, hashed SHA-256 as the content id, and signed by the publisher identity key with DER ECDSA; a verifier MUST check the signature against the identity key author resolves to (BRC-169 section 5.7).
+- Host responsibilities: Host must canonicalise per RFC 8785 after removing signature, resolve author per BRC-169 5.7, and only then call the Bend verifier; intermediary re-serialisation safety depends on this.
+- Assumptions: Caller supplies RFC 8785 canonical bytes with signature removed and the resolved author key.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R013
+- Requirement: A descriptor is immutable (any change is a different content id/publication); changing content requires a fresh content key; a publisher MAY publish a signed withdrawn statement over a content id after which conforming releasers MUST stop releasing and clients MUST stop offering, without implying recalled keys are recovered.
+- Host responsibilities: Publisher host must rotate to a fresh k for changed content; releaser/client hosts must honour signed withdrawn statements (stop releasing/offering) and never present withdrawal as key recall.
+- Assumptions: Hash-binding immutability (R012) holds.
+- Verdict: INDETERMINATE
+
+## BRC-0369-R014
+- Requirement: Release request: recipient sends a BRC-169 envelope naming the content id with condition evidence; the releaser MUST reject a content id it does not serve, MUST resolve and verify the sender before evaluating sender-dependent conditions, and MUST evaluate the condition itself - it MUST NOT accept the recipient's assertion that the condition is met.
+- Host responsibilities: Releaser host must: reject unserved content ids unread-descriptor-blind; authenticate sender via BRC-169 5.7 before sender-dependent evaluation; evaluate payment/gate conditions itself from evidence/public facts, never from requester assertion; surface any messagebox toll separately from price.
+- Assumptions: Sender authentication/evidence facts are host-supplied.
+- Verdict: INDETERMINATE
+
+## BRC-0369-R015
+- Requirement: Release response: releaser returns k encrypted to the recipient identity key via BRC-78 serialization and BRC-42 derivation over BRC-2 with security level 2, protocolID "keyed content release", keyID = SHA-256(content id || epoch BE4), counterparty = recipient; payload is the 32-byte scalar and nothing else; releaser MUST NOT release to an unauthenticated recipient or to a broadcast/anyone counterparty; the derived keyID binds payload to descriptor+epoch against replay.
+- Host responsibilities: Releaser host must wrap only for an authenticated named recipient (never anyone/broadcast), using the section 5.2 parameters; recipient host must supply the authentic expected sender key rather than trusting the envelope's claimed sender.
+- Assumptions: Expected sender identity key is authentic (supplied by caller); recipient_priv is the recipient's secret.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R016
+- Requirement: Where checks 1-2 pass and the GCM tag fails (section 5.4), the publisher committed to a key that does not open the committed ciphertext; the recipient can prove this to anybody by publishing k, reproducible from public values, and a fabricated claim exposes itself because re-decryption visibly succeeds.
+- Host responsibilities: Client host must preserve the three-way error distinction and, on the step-3 failure, be able to export (descriptor, ciphertext, k) as a reproducible fraud proof; it must not present step-2 failures as publisher fraud.
+- Assumptions: Descriptor and ciphertext are public (R008/R012).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R017
+- Requirement: A releaser MAY furnish a BRC-94 Schnorr proof that it computed the ECDH shared secret with the recipient's key correctly (dispute path only); BRC-94 establishes correct shared-secret computation while the section 2.2 commitment establishes the wrapped scalar was the committed key - neither implies the other.
+- Host responsibilities: On dispute, releaser host may furnish the BRC-94 proof over the release ECDH context; recipient host must keep the two questions separate - proof of correct wrapping never substitutes for commitment verification and vice versa.
+- Assumptions: BRC-94 primitive correctness is assessed under BRC-0094.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R018
+- Requirement: A non-publisher releaser MUST hold a BRC-169 section 9 delegation certificate scoped with token release (optionally content-id qualified); recipient MUST check the descriptor-named revocation outpoint is unspent before treating the releaser as authorised; revocation ends authority but does not un-release keys and MUST NOT be presented as doing so; publisher SHOULD be listed as releaser of last resort; clients SHOULD show how many parties hold k.
+- Host responsibilities: Client/releaser hosts must verify the delegation certificate scope (release token, content-id qualifier where present), check revocation outpoint unspent subject to indexing lag, list the publisher as fallback releaser, and never present revocation as recalling released keys.
+- Assumptions: Certificate chain state (unspent revocation outpoint) is host-supplied evidence.
+- Verdict: INDETERMINATE
+
+## BRC-0369-R019
+- Requirement: Split keys (optional): k MAY be split additively k1+...+km = k (mod n), one share per releaser; every Ki = ki*G published alongside point-form K (recipient checks each share against Ki and the sum against K); no single releaser can decrypt, a bad share names its sender, m-of-m availability cost applies; splitting forces point form and its discrete-log exposure, which a client MUST NOT offer without disclosing.
+- Host responsibilities: Publisher host must split with fresh shares and publish Ki+point K; recipient host must collect all m shares, verify each on arrival, refuse key.shares descriptors if it cannot split (conformance rule, section Implementations), and disclose point-form DL exposure before offering splitting.
+- Assumptions: Shares arrive over authenticated channels from the named releasers.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R020
+- Requirement: Payment profile pricing/payees: price is ISO-4217 fiat (at most two decimal places, finer rejected) converted at release-request time via the BRC-169 oracle (half-up rounding) or a satoshi amount; payees MUST enumerate every recipient with integer basis-point shares summing to 10000; recipient client MUST verify its constructed payment pays each payee its share and refuse mismatch, dividing by integer satoshis with remainder one-at-a-time in declared order; confirmations MUST show each payee/amount, and the publisher MUST be shown its net at price-setting.
+- Host responsibilities: Client must convert fiat at request time via the BRC-169 oracle with its staleness/audit rules, reject >2dp fiat, verify constructed outputs pay declared shares (refuse on mismatch), show every payee/amount at confirmation, and show the publisher its net share when pricing.
+- Assumptions: Total satoshis and payee handles are host-supplied from the verified descriptor.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0369-R021
+- Requirement: Purchase: recipient constructs a BRC-29 payment paying every declared payee as Atomic BEEF, delivers it to each payee and the releaser, MUST NOT broadcast (each payee broadcasts on internalisation), labels it with the content id (BRC-65), MAY use BRC-228 ephemeral sender; release.on (receipt/broadcast/confirmation) is disclosed before paying; refunds return money but never revoke access and MUST NOT be presented as revoking it.
+- Host responsibilities: Sender host must not broadcast, must deliver Atomic BEEF to payees+releaser, label with content id, expose release.on risk allocation pre-payment, and releaser must act only at the declared trigger; refund UI must not claim access revocation.
+- Assumptions: Generic BRC-29 payment/internalisation paths (assessed under BRC-0029) are available to hosts.
+- Verdict: INDETERMINATE
+
+## BRC-0369-R022
+- Requirement: Gate profile: content MUST carry epoch numbers from 0 increasing by one, each epoch with its own independently sampled key (never derived from another epoch), each descriptor covering one epoch and (after the first) carrying previous; a room MUST begin a new epoch whenever a participant ceases to satisfy its gate, releasing the new key per qualifying participant via section 5; the releaser evaluates the BRC-190 gate itself and an indeterminate verdict MUST NOT pass.
+- Host responsibilities: Room/releaser hosts must rotate on every lapse with a fresh independent key and previous-linked descriptor, release per qualifying participant only, and treat indeterminate gate verdicts as non-passes; clients must walk the previous chain and surface gaps.
+- Assumptions: BRC-190 gate verdicts (three-state) are host-supplied facts.
+- Verdict: INDETERMINATE
+
+## BRC-0369-R023
+- Requirement: Limits and conformance framing: key release does not prevent redistribution or attribute leaks and a releaser can defect (section 9); implementers choose whether to key at all (section 10); threshold sharing, tree rekeying, proxy re-encryption, traitor tracing and watermarking are expressly not specified (section 11); implementations state Reader/Publisher/Releaser conformance levels, Publisher MUST be able to act as its own releaser, and a reader not implementing split MUST refuse key.shares descriptors.
+- Host responsibilities: Integrators must not market leak-attribution, recall, or releaser-defection guarantees the construction does not provide, and must state which conformance level (if any) they reach.
 - Assumptions: (none)
 - Verdict: JUSTIFIED_DEFERRAL

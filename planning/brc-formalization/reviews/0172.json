@@ -1,0 +1,1007 @@
+[
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R001",
+  "requirement": "Terms: fuel is the satoshi value carried by the covenant output; a tick is one spend performing one step and re-creating the covenant with advanced state; V is the fuel read from the preimage; MAX_FEE is the per-tick fuel-consumption ceiling; flat means remaining fuel can no longer pay for a tick; driver and owner public-key roles are both optional",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "1. Terminology",
+   "lines": [
+    50,
+    60
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "type DriverPolicy",
+    "lines": [
+     115,
+     116
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "DriverPolicy carries driver_key, outpoint, script_code, fuel and max_fee fields",
+    "limitations": "No owner role, no flat predicate, and V is a policy-supplied fuel field rather than a value read from a preimage by this type"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "State encoding itself is BRC-171, out of scope here"
+  ],
+  "host_responsibilities": [
+   "Supply an authenticated DriverPolicy (key, outpoint, script_code, fuel, max_fee, successor) per tick validation"
+  ],
+  "counterexample": {
+   "description": "Owner, flatness and V-from-preimage have no representation; only the keyed-driver subset of the terminology is modelled",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The keyed-driver slice of the vocabulary (fuel, MAX_FEE, driver key, script_code) exists as DriverPolicy fields, but owner and flat are absent and V is trusted policy input tied to the signature only indirectly through the sighash amount",
+  "confidence": "MEDIUM",
+  "risk": "Treating policy fuel as the spent output's true value without host authentication would misprice ticks",
+  "recommended_verification": "Bind policy fuel to the authenticated spent output in the host contract and fixture the binding",
+  "related_brcs": [
+   171,
+   226
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R002",
+  "requirement": "A tick recreates the covenant quined at output 0 with state advanced and value at least V minus MAX_FEE; output 0 MUST be first, later outputs MAY be present and MUST NOT be constrained beyond sighash commitment, a tick MUST NOT require a funding input, and covenants that must interact MUST tolerate a fixed output offset recognised by script shape rather than a hash at rest",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "2. The tick",
+   "lines": [
+    69,
+    74
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def driver_transaction",
+    "lines": [
+     343,
+     350
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "driver_transaction requires the policy outpoint as first input, maps outputs, and delegates to driver_outputs which pins the first output script and value floor",
+    "limitations": "Other inputs and later outputs are passed through; no fixed-offset/shape-recognition variant exists"
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/state-machines/operator.mjs",
+    "symbol": "driver-sponsored-topup",
+    "lines": [
+     47,
+     47
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "operator fixture accepts a sponsored tick with a second output",
+    "limitations": "Present only; not executed this audit"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Section 9 item 1 states tick as one input, one output, which sits in tension with section 2 permitting later outputs; recorded as ambiguity"
+  ],
+  "host_responsibilities": [
+   "Present the covenant spend as input 0 and the successor covenant as output 0"
+  ],
+  "counterexample": {
+   "description": "Bend accepts sponsor inputs and later outputs (consistent with section 2 and section 4) but cannot express the section 9 one-in/one-out form or the cross-covenant offset/shape variant",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Output-0-first, successor pinning and no-funding-required are enforced for the keyed profile, but extra inputs/outputs are accepted and the interacting-covenant offset rule is unimplemented; section 9's stricter one-in/one-out wording is not represented",
+  "confidence": "MEDIUM",
+  "risk": "Ambiguity between section 2 and section 9 could mislead integrators about permissible tick shapes",
+  "recommended_verification": "State the intended tick shape profile explicitly and fixture both sponsored and interacting covenant cases",
+  "related_brcs": [
+   226,
+   171
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R003",
+  "requirement": "The covenant MUST authorise advance by validating the preimage supplied in the unlocking script so the successor is enforced by script rather than asserted by a signer; permitted configurations are ownerless (anybody advances, nobody holds value rights), controlled (one keyed driver advances, nobody holds value rights), and owned (anybody or a keyed driver advances, a keyed owner holds the rights the script grants)",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "3. Authorisation, ownership and control",
+   "lines": [
+    78,
+    86
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def delegated_op_valid",
+    "lines": [
+     352,
+     357
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "delegated_op_valid fails closed with MissingDependency when no authenticated DriverPolicy is supplied, and otherwise runs the keyed driver_transaction check",
+    "limitations": "Implements only the controlled configuration; ownerless (preimage-only) and owned configurations have no validator"
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/covenants.bend",
+    "symbol": "def check_push_tx_preimage",
+    "lines": [
+     287,
+     288
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "generic covenant lane reconstructs the BIP-143 preimage and equality-checks a supplied preimage",
+    "limitations": "That lane targets BRC-215 deadline gates, not a battery tick; no battery locking script is built or evaluated"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "DriverPolicy authentication is a host duty (comment at state_machines.bend:113-114)"
+  ],
+  "host_responsibilities": [
+   "Authenticate the DriverPolicy out of band; never let the transaction submitter select key, script_code or successor"
+  ],
+  "counterexample": {
+   "description": "Ownerless ticking by anybody with only a validated preimage cannot pass this validator: a driver signature and keyed policy are always required, so two of the three permitted configurations are unimplemented",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The controlled configuration is implemented with fail-closed policy absence. The spec's MUST (preimage-validated authorisation) is only half-met: Bend additionally requires a driver signature, and the ownerless/owned configurations are missing entirely",
+  "confidence": "MEDIUM",
+  "risk": "Integrators needing ownerless ticks get no conforming path from this library",
+  "recommended_verification": "Add preimage-only (ownerless) validation mode or document keyed-only scope explicitly in the consumer contract",
+  "related_brcs": [
+   226
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R004",
+  "requirement": "Authority MUST be enumerated in the script: a driver's authority MUST be limited to advancing the covenant and MUST NOT suffice to direct value to a signer-chosen output; any value-directing authority MUST be gated by a key distinct from the driver's whenever the driving credential is held by someone other than the owner; no configuration grants authority the script does not spell out and there is no implicit administrator",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "3. Authority MUST be enumerated",
+   "lines": [
+    88,
+    95
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def driver_outputs",
+    "lines": [
+     335,
+     341
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "first output script must equal policy successor and value must clear the floor; remaining outputs are only carried into the sighash preimage",
+    "limitations": "Later outputs are wholly signer-chosen within the sighash commitment; there is no owner key, burn key, or distinct-key check in DriverPolicy"
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def driver_scope",
+    "lines": [
+     308,
+     313
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "driver signature must use scope 65 (ALL) or 193 (ANYONECANPAY|ALL|FORKID) over the supplied preimage",
+    "limitations": "Scope commitment covers outputs but does not constrain surplus destination"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Policy authentication separates host trust from Bend validation"
+  ],
+  "host_responsibilities": [
+   "Keep any value-directing key distinct from the delegated driver key",
+   "Enumerate every authority in the covenant script; no implicit administrator"
+  ],
+  "counterexample": {
+   "description": "Static gap: by inspection a keyed-driver tick that sets out0 to fuel minus MAX_FEE and adds a later output paying the surplus to the driver satisfies driver_outputs and the ALL-scope signature check, so this validator alone does not deliver the no-value-direction property (the spec itself warns in section 4 that the floor alone does not deliver section 3.1)",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "No-implicit-administrator holds fail-closed (MissingDependency without policy), and output 0 is pinned, but surplus routing to signer-chosen later outputs passes the Bend keyed validator and the distinct-owner-key rule has no model at all; the full section 3 guarantee needs the section 5 minimal-headroom discipline or explicit surplus constraint, neither of which Bend checks",
+  "confidence": "HIGH",
+  "risk": "Surplus extraction per tick bounded only by MAX_FEE headroom; generous MAX_FEE defeats the design (spec appendix reports 844 sat/spend on a deployed depot)",
+  "recommended_verification": "Constrain later outputs or total extracted value in the validator, or fixture the extraction case as an explicit refusal profile; model distinct owner key for owned instances",
+  "related_brcs": [
+   226,
+   171
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R005",
+  "requirement": "The covenant MUST enforce out0 value at least V minus MAX_FEE as a floor and MUST NOT enforce equality, so a top-up that increases fuel is already a valid tick requiring no separate code path, privileged key, or second script",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "4. The value rule and the top-up",
+   "lines": [
+    103,
+    107
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def driver_floor",
+    "lines": [
+     323,
+     326
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "driver_floor accepts when subtraction borrows (fuel below max_fee) or when the computed floor does not exceed the output value",
+    "limitations": "Scoped to the keyed-driver validator with policy-supplied fuel/max_fee; no relay-fee or conservation check is performed by this lane"
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/state-machines/operator.mjs",
+    "symbol": "driver-fee-floor",
+    "lines": [
+     48,
+     48
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "operator fixtures cover value 950 acceptance boundary neighbours: driver-advance true, driver-fee-floor (949) Invalid, driver-sponsored-topup (1050) true",
+    "limitations": "Present only; not executed this audit"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Fuel/max_fee are policy inputs authenticated by the host; the sighash amount binds fuel into the checked preimage"
+  ],
+  "host_responsibilities": [
+   "Supply correct fuel and MAX_FEE in the authenticated policy"
+  ],
+  "counterexample": {
+   "description": "No counterexample within the keyed-driver scope: top-up above fuel passes the floor by construction, and below-floor values are rejected; residual risk is policy authentication, not the floor arithmetic",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "driver_outputs plus driver_floor implement exactly the floor-not-equality rule for the keyed profile, including top-up acceptance, with boundary fixtures present (949 refused, 950/1050 accepted in the operator corpus). Satisfaction is scoped to this validator; production reachability is assessed in the reviews markdown",
+  "confidence": "MEDIUM",
+  "risk": "Wrong authenticated MAX_FEE silently widens the extraction bound (see R004/R007)",
+  "recommended_verification": "Execute the operator fixture suite at HEAD and retain the record; add a floor equality-boundary case (value exactly fuel minus MAX_FEE)",
+  "related_brcs": [
+   226
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R006",
+  "requirement": "The covenant SHOULD use SIGHASH_ANYONECANPAY|ALL|FORKID (0xc1) so a sponsor MAY add a funding input without invalidating covenant introspection while output 0 stays pinned",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "4. The value rule and the top-up",
+   "lines": [
+    109,
+    110
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def driver_unlock",
+    "lines": [
+     315,
+     319
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "driver_unlock accepts sighash scope byte 65 or 193 and checks the supplied preimage against the recomputed preimage for that scope",
+    "limitations": "Also accepting 65 (ALL|FORKID) means sponsor-added inputs invalidate the signature unless the driver re-signs; no covenant script builder emits 0xc1"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Sponsor inputs are permitted by the tick profile in R002"
+  ],
+  "host_responsibilities": [
+   "Sign ticks with 0xc1 when sponsor funding must survive signature application"
+  ],
+  "counterexample": {
+   "description": "Accepting ALL as well as 0xc1 is a SHOULD deviation only; sponsored top-up works under 193 as fixtured, but a tick script that itself demands 0xc1 is not generated or checked here",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The validator honours 0xc1 and the sponsored-topup fixture exercises it, satisfying the SHOULD's purpose in the keyed profile, but it equally accepts 65 and no battery script construction pins the flag",
+  "confidence": "MEDIUM",
+  "risk": "Hosts assuming sponsor-proof ticks under ALL would see signature invalidation",
+  "recommended_verification": "Fixture a 0xc1-required profile or document that both scopes are accepted by the local validator",
+  "related_brcs": [
+   226
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R007",
+  "requirement": "MAX_FEE MUST be derived by serializing a real worst-case spend and measuring it, then applying the relay rate with modest headroom (at least ceil(worstCaseTickBytes times relayRate) times headroom); it MUST NOT be hand-counted, inferred from the locking script alone, or copied from another covenant, and MUST cover the worst spend any legal variant can produce measured on the transaction the covenant exists for",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "5. The fee ceiling",
+   "lines": [
+    132,
+    138
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "type DriverPolicy",
+    "lines": [
+     115,
+     116
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "max_fee enters only as an authenticated policy field consumed by driver_floor",
+    "limitations": "No serialization, measurement, relay-rate, headroom, or worst-variant enumeration code exists in the audited trees"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Relay rate and network acceptance are operational facts the host must supply"
+  ],
+  "host_responsibilities": [
+   "Serialize worst-case ticks for every legal variant, measure bytes, apply relay rate and modest headroom before genesis"
+  ],
+  "counterexample": {
+   "description": "No measurement code path exists, so a hand-counted or copied MAX_FEE supplied in policy is accepted without any Bend objection; the appendix's 844-sat extraction is the documented consequence of an unmeasured ceiling",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "This is primarily a builder process obligation. Bend consumes MAX_FEE as trusted policy input and provides no derivation, measurement or refusal rule, so the MUST is a host contract only partially supported by the floor check that consumes its output",
+  "confidence": "MEDIUM",
+  "risk": "Under-measured MAX_FEE strands fuel; over-generous MAX_FEE is the extraction surface",
+  "recommended_verification": "Add a worst-case serialization/measuring harness (compiled fixture) as the recommended verification path for covenant builders",
+  "related_brcs": [
+   171,
+   226
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R008",
+  "requirement": "Implementations SHOULD state whether MAX_FEE is a permanent script literal or an owner-updatable field (the latter forecloses the ownerless configuration); a wrong literal is escaped only by superseding the instance with a corrected covenant",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "5. The fee ceiling",
+   "lines": [
+    141,
+    145
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def vehicle_action()",
+    "lines": [
+     136,
+     137
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vehicle_action is a typed unavailable stub; no covenant builder, genesis record, or MAX_FEE mutability statement exists",
+    "limitations": "Nothing in Bend records literal-versus-updatable MAX_FEE or supersession"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Supersession needs no key but forfeits the original identity (spec lines 143-145)"
+  ],
+  "host_responsibilities": [
+   "State MAX_FEE mutability at genesis; if literal, plan supersession for corrections"
+  ],
+  "counterexample": {
+   "description": "No genesis-builder or policy record distinguishes literal from owner-updatable MAX_FEE, so the SHOULD statement cannot be produced from this library",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "MAX_FEE mutability is unmodelled: the policy field is simply host-supplied per validation, which neither states a literal commitment nor an owner-update path",
+  "confidence": "LOW",
+  "risk": "Silent mutability could reintroduce owner authority into an advertised ownerless covenant",
+  "recommended_verification": "Document literal/updatable choice in the host covenant contract template",
+  "related_brcs": [
+   171
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R009",
+  "requirement": "An implementation MUST be able to read its covenant back, not merely write one (a covenant of useful size cannot be verified by eye, and the reader is the check on permanent constants such as MAX_FEE)",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "5. The fee ceiling",
+   "lines": [
+    152,
+    154
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def covenant_state_valid",
+    "lines": [
+     263,
+     264
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "covenant_state_valid reads a declared fixed-width field layout out of a locking script via state_suffix",
+    "limitations": "Generic layout reading (BRC-171 lane) exists, but no battery reader extracts MAX_FEE, successor rule, or authority branches from a tick covenant"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC-173 BASIC compile/decompile is a separate lane (capability evidence), not composed here"
+  ],
+  "host_responsibilities": [
+   "Read back deployed locking scripts and compare the extracted MAX_FEE and value rule before funding"
+  ],
+  "counterexample": {
+   "description": "layout.mjs fixtures exercise field read/rewrite, but there is no tick-covenant reader that surfaces the section 8 value rule or MAX_FEE for independent checking",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Script parsing plus the BRC-171 layout reader give a partial read-back capability, yet the specific section 5 duty (read the battery covenant back and check its permanent constants) has no composed implementation",
+  "confidence": "MEDIUM",
+  "risk": "Permanent wrong constants are discovered only after genesis funding, when nothing can be altered",
+  "recommended_verification": "Compose a battery-script reader extracting MAX_FEE and the floor comparison, with roundtrip fixtures",
+  "related_brcs": [
+   171,
+   173
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R010",
+  "requirement": "Each tick MUST perform a step whose worst case is known when the script is written, and the covenant MUST recompute the successor from the state in its own scriptCode and MUST refuse any other successor, so a ticker chooses whether to advance it, never how",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "6. Bounded steps",
+   "lines": [
+    158,
+    160
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def driver_outputs",
+    "lines": [
+     335,
+     339
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "successor enforcement is a byte-equality check against policy successor_script",
+    "limitations": "The successor is never recomputed from CovenantState/scriptCode in the driver path; rebuild_covenant_state (line 286) is not called by driver_transaction"
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def rebuild_covenant_state",
+    "lines": [
+     286,
+     289
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "field-rewrite machinery exists for BRC-171 layout scripts",
+    "limitations": "Uncomposed with tick validation; no transition function maps state to successor"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Loop is in the trace, not the script (no backward jump)"
+  ],
+  "host_responsibilities": [
+   "Authenticate successor_script against the covenant's own transition rule out of band"
+  ],
+  "counterexample": {
+   "description": "Static gap: any successor_script the host policy asserts is accepted provided signatures and floor pass; Bend never derives the successor from the spent output's state, so the recompute-or-refuse property rests entirely on policy authentication",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Ticker-choice-only operation holds only under trusted policy: Bend checks equality to an asserted successor and a signature, but does not recompute the next state from scriptCode or bound the step's worst case",
+  "confidence": "HIGH",
+  "risk": "A compromised or mistaken policy authenticator can steer the covenant to any asserted successor script",
+  "recommended_verification": "Compose tick validation with a successor recomputation from CovenantState (transition function) and fixture refusal of non-derived successors",
+  "related_brcs": [
+   171,
+   226
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R011",
+  "requirement": "When V is below MAX_FEE the covenant is flat and MUST NOT be treated as terminated: its state is intact, a top-up resumes it at exactly the step it stopped on, and remaining steps are floor(V / MAX_FEE)",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "7. Halting, resumption, and destruction",
+   "lines": [
+    167,
+    169
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def driver_floor",
+    "lines": [
+     323,
+     326
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "when fuel is below max_fee the subtraction borrows and driver_floor passes any output value, so the validator itself never declares a flat covenant terminated",
+    "limitations": "No flat predicate, remaining-steps computation, or resume-at-exact-step check exists; exact-step resumption depends on the asserted successor (R010)"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Top-up validity follows from the floor rule (R005)"
+  ],
+  "host_responsibilities": [
+   "Track flat instances as resumable state, not as terminated; compute remaining steps as floor(V/MAX_FEE) host-side"
+  ],
+  "counterexample": {
+   "description": "No code treats flat as terminated, but also no code computes remaining steps or proves resume-at-exact-step; both halves are host bookkeeping",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The validator's borrow semantics are consistent with not-terminated, and top-up acceptance follows from the floor, but the explicit flat lifecycle (remaining steps, exact-step resume) is unimplemented",
+  "confidence": "MEDIUM",
+  "risk": "Operators discarding flat instances as dead would strand intact state",
+  "recommended_verification": "Add flat/remaining-steps decision function with boundary fixtures (V just below, at, and above MAX_FEE)",
+  "related_brcs": [
+   171
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R012",
+  "requirement": "An ownerless instance MUST NOT have a burn path; where burning is warranted the instance is owned from genesis, its owner key is written once at genesis and MUST NOT be writable again, and the burn branch MUST sit below the owner check and re-verify the instance is claimed (an unwritten owner field skips the signature check rather than failing it)",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "7. Halting, resumption, and destruction",
+   "lines": [
+    177,
+    182
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "type DriverPolicy",
+    "lines": [
+     115,
+     116
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "DriverPolicy has no owner key, burn branch, genesis-write-once field, or claimed-instance check",
+    "limitations": "No burn or retire path exists in the validator at all, so the owned-instance construction is unimplemented rather than contradicted"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Burn desirability test (bounded/intentional versus unbounded/incidental, lines 171-175) is judgement, not mechanism"
+  ],
+  "host_responsibilities": [
+   "Build owned instances with burn from genesis only; write owner key once; re-verify claimed state in the burn branch"
+  ],
+  "counterexample": {
+   "description": "Because no owner/burn branch is modelled, an owned covenant built to this spec cannot be validated here, and the ownerless no-burn rule holds only vacuously",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The MUST_NOT is not contradicted (no burn path exists to abuse), but the positive owned-instance obligations (genesis write-once owner, claimed re-verification) are entirely unimplemented",
+  "confidence": "MEDIUM",
+  "risk": "An unwritten owner field that skips verification is the exact failure the spec warns about; nothing here would catch it",
+  "recommended_verification": "Model owned-instance validation with genesis owner and claimed-branch fixtures including the unwritten-owner case",
+  "related_brcs": [
+   171
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R013",
+  "requirement": "Section 8 shows the deployed value rule as the final eighteen bytes of the locking script: OP_CAT assembly, BIN2NUM of the successor value, subtraction of the literal MAX_FEE 314 from V, OP_GREATERTHANOREQUAL with OP_VERIFY, and HASH256 equality against hashOutputs, readable as the decompiled line VERIFY BIN2NUM(newValue) >= BIN2NUM(t135) - 314",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "8. The value rule in Script",
+   "lines": [
+    186,
+    212
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/script/byte_ops.bend",
+    "symbol": "OP_CAT (0x7e)",
+    "lines": [
+     17,
+     17
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "byte_ops lane implements OP_CAT (0x7e) and OP_BIN2NUM semantics used by the section 8 sequence",
+    "limitations": "No battery template emits or checks the eighteen-byte sequence, the literal 314, or the 1,428-byte deployed script"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Opcode availability is profile-dependent (interpreter notes BRC-106 CAT enablement)"
+  ],
+  "host_responsibilities": [
+   "Verify the value-rule tail by reading the deployed script chunks, not by hex search"
+  ],
+  "counterexample": {
+   "description": "Generic opcode semantics exist, but the specific deployed-script pattern and its 314 constant are neither built nor recognised in BendBSV; counting CHECKSIG opcodes is explicitly not a conformance test per section 3",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The low-level opcodes of section 8 are implemented generically, yet there is no battery locking-script builder, recogniser, or fixture tying the eighteen-byte tail to the floor rule",
+  "confidence": "MEDIUM",
+  "risk": "Reviewers cannot confirm a deployed battery's MAX_FEE from this library",
+  "recommended_verification": "Fixture the section 8 tail bytes against the generic interpreter and a MAX_FEE extractor",
+  "related_brcs": [
+   171,
+   226,
+   215
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ },
+ {
+  "brc": 172,
+  "requirement_id": "BRC-0172-R014",
+  "requirement": "Section 9 conformance: a tick is one input and one output requiring no funding input and no secret key material; the value rule is a floor; MAX_FEE is derived by serializing and measuring a worst-case spend covering every legal variant before genesis broadcast; the covenant recomputes its successor and refuses any other; a flat covenant resumes at its exact prior step on top-up; authority is enumerated with value-directing keys distinct from a delegated driver",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/state-machines/0172.md",
+   "sha256": "9cf73611c41e99dbc61276595d7d518f0fbf2540e26b169d8bd8723a29233879",
+   "section": "9. Conformance",
+   "lines": [
+    216,
+    226
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/state-machines/operator.mjs",
+    "symbol": "driver-advance",
+    "lines": [
+     45,
+     62
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "operator.mjs is refusal-heavy: 18 cases covering advance, ALL/FORKID scopes, sponsored top-up, fee floor, missing policy, wrong key/instance/index/successor/source/fuel, changed preimage, forged signature, weak sighash, extra push, malformed DER, non-byte and trailing data",
+    "limitations": "Present only; not executed this audit; covers only the keyed-driver slice of the six conformance items"
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/state_machines.bend",
+    "symbol": "def vehicle_action()",
+    "lines": [
+     136,
+     137
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vehicle action, wallet authority and covenant execution are typed unavailable stubs",
+    "limitations": "The application-level vehicle/wallet paths behind the conformance story are explicitly not wired"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Item 3 cannot be fixed after genesis and MUST be satisfied before broadcast (lines 224-226)"
+  ],
+  "host_responsibilities": [
+   "Test refusals harder than acceptances, with a control withholding the flag under test"
+  ],
+  "counterexample": {
+   "description": "Two laws pin only missing-policy and empty-transaction refusals, the operator corpus is unexecuted in this audit, and conformance items 1, 3, 5 and the distinct-key half of 6 have no composed Bend check",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Conformance is partial across the board: floor and keyed refusal cases are well fixtured, while MAX_FEE derivation, successor recomputation, flat resumption and owner-key separation remain host duties; the vehicle application itself is an unavailable stub",
+  "confidence": "MEDIUM",
+  "risk": "Treating the keyed-driver fixture pass as full section 9 conformance would overclaim",
+  "recommended_verification": "Execute operator.mjs plus layout/event-chain suites at HEAD in the normal gate and retain revision-named records; add refusal fixtures for surplus extraction and non-derived successors",
+  "related_brcs": [
+   171,
+   173,
+   226
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.157"
+  ]
+ }
+]

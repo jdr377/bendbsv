@@ -2830,8 +2830,8 @@
       "bead": "bsv-j64p.57",
       "existing_coverage_bead": "bsv-plan-cat-legacy-merkle",
       "batch": "B050",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round9",
       "prior_review": false
     },
     {
@@ -2846,8 +2846,8 @@
       "bead": "bsv-j64p.117",
       "existing_coverage_bead": "bsv-plan-cat-multicast-control",
       "batch": "B050",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round9",
       "prior_review": false
     },
     {
@@ -2862,8 +2862,8 @@
       "bead": "bsv-j64p.118",
       "existing_coverage_bead": "bsv-plan-cat-multicast-data",
       "batch": "B050",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round9",
       "prior_review": false
     },
     {
@@ -2878,8 +2878,8 @@
       "bead": "bsv-j64p.124",
       "existing_coverage_bead": "bsv-plan-cat-multicast-anchors",
       "batch": "B051",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round9",
       "prior_review": false
     },
     {
@@ -2894,8 +2894,8 @@
       "bead": "bsv-j64p.133",
       "existing_coverage_bead": "bsv-plan-cat-block-frames",
       "batch": "B051",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round9",
       "prior_review": false
     },
     {
@@ -2910,8 +2910,8 @@
       "bead": "bsv-j64p.136",
       "existing_coverage_bead": "bsv-plan-cat-block-frames",
       "batch": "B052",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round9",
       "prior_review": false
     },
     {
@@ -2926,8 +2926,8 @@
       "bead": "bsv-j64p.140",
       "existing_coverage_bead": "bsv-plan-cat-vaults",
       "batch": "B053",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round9",
       "prior_review": false
     },
     {
@@ -2942,8 +2942,8 @@
       "bead": "bsv-j64p.157",
       "existing_coverage_bead": "bsv-plan-cat-state-machines",
       "batch": "B053",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round9",
       "prior_review": false
     },
     {
@@ -2958,8 +2958,8 @@
       "bead": "bsv-j64p.179",
       "existing_coverage_bead": "bsv-plan-cat-token-markets",
       "batch": "B054",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round9",
       "prior_review": false
     },
     {
@@ -2974,8 +2974,8 @@
       "bead": "bsv-j64p.263",
       "existing_coverage_bead": "bsv-plan-cat-messages",
       "batch": "B055",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round9",
       "prior_review": false
     },
     {

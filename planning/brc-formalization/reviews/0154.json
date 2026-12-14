@@ -1,0 +1,1118 @@
+[
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R001",
+  "requirement": "Backup service is an HTTP origin storing at most one BRC-140 share per authenticated account and releasing it after auth; enrollment is exactly one share to one service for one account; recovery is obtaining at least threshold distinct shares and reconstructing locally in the wallet",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Terminology",
+   "lines": [
+    21,
+    27
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header scopes the lane to typed records; explicitly no live credentials, remote storage, or HTTP",
+    "limitations": "Header statement inspected only; no endpoint executed this audit"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Bend models records and decisions, not a running service or wallet client"
+  ],
+  "host_responsibilities": [
+   "Operate the HTTP origin, per-account store and release-after-auth behaviour",
+   "Enroll a list of independent service URLs client-side"
+  ],
+  "counterexample": {
+   "description": "No store or client in the audited trees enforces the at-most-one or exactly-one terms; the definitions are host behaviour with only a record lane in Bend",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "vaults.bend models BackupInfo/lifecycle and recovery.bend models BRC-140 shares, but no reachable code stores one share per authenticated account or enrolls exactly one share per service; terms are therefore only partially represented",
+  "confidence": "MEDIUM",
+  "risk": "A host could store multiple shares per account undetected by any Bend check",
+  "recommended_verification": "Host-contract test with two deposits to one mock account; document the store invariant as an operator obligation",
+  "related_brcs": [
+   140,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R002",
+  "requirement": "A backup service MUST NOT be required for ordinary wallet operation under BRC-100, and a wallet with zero backup services configured MUST remain usable (empty URL list is valid)",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Wallet requirements",
+   "lines": [
+    221,
+    222
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "adapters/consumer/bridge.bend",
+    "symbol": "def op_hd.recovery",
+    "lines": [
+     645,
+     656
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "consumer bridge imports Recovery only for BRC-157 mnemonic import gating; no backup gate on ordinary operations",
+    "limitations": "Source inspection only; absence of a dependency is shown by grep at HEAD, not executed"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Ordinary BRC-100 spend/receive paths in both wallets were not re-executed this audit"
+  ],
+  "host_responsibilities": [
+   "Wallet must keep send/receive/connect working with an empty backup URL list"
+  ],
+  "counterexample": {
+   "description": "No reachable path requires a backup service, but the property is vacuous where the feature itself is absent: there is no enrollment configuration at all in library, CLI, C/JS or either wallet",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Nothing in the audited production paths gates ordinary operation on a backup service, which satisfies the negative property trivially; because no backup enrollment exists to configure or omit, this is recorded as partial rather than satisfied",
+  "confidence": "MEDIUM",
+  "risk": "A future enrollment feature could accidentally become a hard dependency",
+  "recommended_verification": "Regression check that wallet operations succeed with an empty backup list once enrollment exists",
+  "related_brcs": [
+   100,
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R003",
+  "requirement": "A conforming wallet MUST NOT send the root private key, mnemonic, or at least threshold shares from one split to any single backup service, and services MUST NEVER receive the reconstructed key",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Cryptographic model / Invariant (wallet)",
+   "lines": [
+    50,
+    54
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/recovery.bend",
+    "symbol": "def split_shares",
+    "lines": [
+     933,
+     935
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-140 split exists in pkgs/protocols/recovery.bend",
+    "limitations": "No per-origin deposit counting or share-distribution code calls split_shares from any wallet or library path"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Share strings are key-equivalent and must be handled by the host"
+  ],
+  "host_responsibilities": [
+   "Distribute distinct shares across independent origins; never send root key, mnemonic, reconstructed key, or threshold-or-more shares to one origin",
+   "Agree threshold scheme with user before deposit"
+  ],
+  "counterexample": {
+   "description": "No Bend function enumerates origins or counts shares deposited per origin, so a future host deposit loop could send threshold shares to one origin without any Bend rejection",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "BRC-140 splitting/reconstruction primitives exist in the pure layer, but the wallet invariant (at most one share per origin, never root/mnemonic/threshold to one service) has no reachable implementation or check in Bend, library, CLI, C/JS or either wallet",
+  "confidence": "MEDIUM",
+  "risk": "Concentrating threshold shares on one operator defeats the threshold scheme",
+  "recommended_verification": "Host-contract test: deposit plan for N origins asserting at most one share per origin and no root material in any payload",
+  "related_brcs": [
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R004",
+  "requirement": "Backup service invariant: store at most one share per authenticated account, reject non-BRC-140 share strings, and deposit at most one share per backup service with reconstruction only in the wallet",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Cryptographic model",
+   "lines": [
+    47,
+    52
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def retrieve_response_ok",
+    "lines": [
+     267,
+     270
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "RetrieveResponse well-formedness is only non-empty share and enrolled_at strings",
+    "limitations": "retrieve_response_ok never calls the BRC-140 share validator; no storage exists in this lane"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Share payload validation is available in recovery.bend (decode_backup) but is not composed into the vault lane"
+  ],
+  "host_responsibilities": [
+   "Store at most one share per authenticated account and reject non-BRC-140 strings at enroll/rotate",
+   "Reconstruct only in the wallet after obtaining enough shares"
+  ],
+  "counterexample": {
+   "description": "No endpoint or store exists in the audited trees, so the at-most-one and reject-non-BRC-140 duties rest entirely on an external operator implementation",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The pure lane supplies the BRC-140 validator separately and a retrieve-response shape, but they are not composed: no code stores at most one share per account or rejects a non-BRC-140 string at a share endpoint",
+  "confidence": "MEDIUM",
+  "risk": "An operator accepting arbitrary strings or multiple shares per account breaks recovery assumptions",
+  "recommended_verification": "Compose decode_backup into the enroll/rotate decision and fixture-test malformed shares",
+  "related_brcs": [
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R005",
+  "requirement": "The bearer session returned by authentication MUST be bound to a provider-local account; share endpoints MUST NOT accept a caller-supplied email, handle, public key, or account hash to select another account's share, and the internal identifier MUST NOT be treated as an anonymity mechanism",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Account binding",
+   "lines": [
+    60,
+    62
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header scopes the lane to typed records; explicitly no live credentials, remote storage, or HTTP",
+    "limitations": "Header statement inspected only; no endpoint executed this audit"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Authentication itself is capability-negotiated and provider-specific (no mandated IdP)"
+  ],
+  "host_responsibilities": [
+   "Bind each bearer token server-side to one provider-local account",
+   "Ignore or reject caller-supplied account selectors on share endpoints"
+  ],
+  "counterexample": {
+   "description": "There is no token, session or endpoint code in the audited trees to bind or to refuse selector misuse; the duty is entirely operator-side",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "vaults.bend explicitly excludes live credentials and HTTP, so account binding is a documented host contract with no Bend acceptance rule to assess beyond the header scope statement",
+  "confidence": "LOW",
+  "risk": "A selector-taking endpoint would let any caller fetch another account's share",
+  "recommended_verification": "Operator conformance test: attempt cross-account retrieval with a foreign selector and with no token",
+  "related_brcs": [
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R006",
+  "requirement": "Base URL is an HTTPS origin (loopback HTTP MAY be used for development), paths are relative to that origin, bodies are JSON UTF-8, and unknown JSON fields MUST be ignored",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "HTTP profile",
+   "lines": [
+    66,
+    66
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header scopes the lane to typed records; explicitly no live credentials, remote storage, or HTTP",
+    "limitations": "Header statement inspected only; no endpoint executed this audit"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "JSON parsing and TLS termination are host/adapter concerns; Bend receives typed records"
+  ],
+  "host_responsibilities": [
+   "Serve the profile over HTTPS (loopback HTTP only for development)",
+   "Parse JSON UTF-8 bodies ignoring unknown fields"
+  ],
+  "counterexample": {
+   "description": "No HTTP or JSON profile code for /info or the share endpoints exists in BendBSV; unknown-field tolerance cannot be tested in the pure lane",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The profile transport rules are entirely host-side; Bend consumes a host-typed BackupInfo record, so HTTPS/JSON/unknown-field behaviour is unimplemented in the audited code rather than contradicted",
+  "confidence": "MEDIUM",
+  "risk": "Stringent JSON parsers rejecting unknown fields would break forward compatibility",
+  "recommended_verification": "Interoperability fixture with unknown /info and auth fields against a mock operator (external to Bend gate)",
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R007",
+  "requirement": "GET /info field requirements: name MUST be present, authMethods MUST be a non-empty array, lifecycle MUST be present; version SHOULD be present and role SHOULD be the constant backup-service",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "GET /info",
+   "lines": [
+    88,
+    94
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def backup_info_check",
+    "lines": [
+     245,
+     248
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "backup_info_check requires non-empty name, role equal to backup-service, auth_methods count at least 1, and a lifecycle status",
+    "limitations": "Record carries auth_methods as a Nat count, not identifiers; version field is absent from BackupInfo (line 178)"
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/contract_fixtures.jsonl",
+    "symbol": "vault-backup-info-ok",
+    "lines": [
+     1,
+     1
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "unknown",
+    "scope": "vault-backup-info-ok and role-wrong/empty-auth rows present in the vaults contract corpus",
+    "limitations": "Present only; not executed this audit"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Host converts the /info JSON object into the typed BackupInfo record"
+  ],
+  "host_responsibilities": [
+   "Supply name, role, authMethods and lifecycle when constructing BackupInfo"
+  ],
+  "counterexample": {
+   "description": "Static divergence: the spec makes role a SHOULD (line 92) but backup_info_role rejects any role other than backup-service, and the version SHOULD field has no representation in BackupInfo at all",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The MUST core (name present, authMethods non-empty as a count, lifecycle present) is enforced by backup_info_check, but the record hardens the role SHOULD to a rejection and omits version entirely, so the /info contract is only partially matched",
+  "confidence": "MEDIUM",
+  "risk": "A conforming service omitting role or using a variant role string would be rejected by a strict host using this check",
+  "recommended_verification": "Align role to SHOULD semantics or document the local profile; add version to the record or fixture the omission",
+  "related_brcs": [
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R008",
+  "requirement": "Lifecycle semantics: active allows enroll and retrieve, sunset allows retrieve but new enrolls MUST be rejected, retired makes retrieve MUST fail; sunsetAt MAY be RFC 3339 UTC, retireAt SHOULD be given when sunsetting, message and successorUrl MAY be present; wallets SHOULD refresh /info and stop enrolling when not active and operators SHOULD provide a sunset window",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Lifecycle",
+   "lines": [
+    98,
+    111
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def lifecycle_allows_enroll",
+    "lines": [
+     187,
+     201
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "lifecycle_allows_enroll admits only StatusActive; lifecycle_allows_retrieve admits Active and Sunset and refuses Retired",
+    "limitations": "No sunsetAt/retireAt/message/successorUrl fields or RFC 3339 validation; retire_ok only tracks presence"
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_cat_vaults_lifecycle_enroll_rejects_sunset",
+    "lines": [
+     8839,
+     8843
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "closed laws pin enroll-rejects-sunset and retrieve-allows-sunset",
+    "limitations": "Closed single-status cases only; proofs not re-run this audit"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Clock and /info refresh behaviour are host duties"
+  ],
+  "host_responsibilities": [
+   "Refresh /info for enrolled URLs and stop new enrolls when status is not active",
+   "Compare current time against retireAt on retrieve (host clock)"
+  ],
+  "counterexample": {
+   "description": "Static divergences plus a gap: retire_ok hardens retireAt SHOULD-when-sunsetting into a required presence, no RFC 3339 fields exist, and past-retireAt retrieve refusal has no clock comparison anywhere",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The status-to-permission core (active/sunset/retired) matches the pinned table exactly in lifecycle_allows_enroll/retrieve and is pinned by two closed laws, but date fields, RFC 3339 form, and the past-retireAt rule are absent and one SHOULD is hardened",
+  "confidence": "MEDIUM",
+  "risk": "Retrieval after retireAt would be allowed by this lane's decisions alone",
+  "recommended_verification": "Add retireAt as a typed timestamp plus host-clock comparison fixtures for active/sunset/retired/past-retireAt",
+  "related_brcs": [
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R009",
+  "requirement": "Authentication is capability-negotiated: authMethods lists understood identifiers (provider-specific SHOULD use reverse-domain form, standardized MAY be used directly), wallets MUST ignore methods they do not implement, and a recovery method MUST remain usable without the secret being recovered (a signature key derived only from the BRC-140 root MUST NOT be the sole method)",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Authentication",
+   "lines": [
+    115,
+    119
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def backup_info_auth",
+    "lines": [
+     224,
+     248
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "backup_info_auth only checks the auth_methods count is at least 1 before falling through to lifecycle checks",
+    "limitations": "Method identifiers, filtering of unimplemented methods, and circular-credential analysis are not represented"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "No identity provider or factor is mandated by the spec"
+  ],
+  "host_responsibilities": [
+   "Select only implemented authMethods; refuse a sole recovery credential derived from the protected root key"
+  ],
+  "counterexample": {
+   "description": "No method-selection or circularity check exists in Bend; a host could offer only a root-derived signature method and this lane would still accept the /info record",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Only the non-empty authMethods count reaches Bend. Identifier form, wallet-side ignoring of unknown methods, and the anti-circularity MUST are operator/wallet duties with no pure acceptance rule implemented",
+  "confidence": "LOW",
+  "risk": "Circular recovery auth would lock users out of their own shares",
+  "recommended_verification": "Host test: service offering only a root-derived method must be refused for recovery enrollment",
+  "related_brcs": [
+   140,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R010",
+  "requirement": "POST /auth/start takes method and params and returns requestId, expiresInSec and an action object whose type is redirect, challenge, or outOfBand; unknown action fields MUST be ignored",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "POST /auth/start",
+   "lines": [
+    121,
+    149
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/recovery.bend",
+    "symbol": "def share_vault_request_decision",
+    "lines": [
+     630,
+     633
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "share_vault_request_decision recognises only the operation name string of a ShareVaultRequest record",
+    "limitations": "No auth/start envelope, action types, params, or expiry are modelled anywhere"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Method-specific params/action payloads are intentionally provider-defined"
+  ],
+  "host_responsibilities": [
+   "Implement /auth/start and /auth/complete envelopes or an equivalent provider profile"
+  ],
+  "counterexample": {
+   "description": "No auth envelope code exists in any audited surface; only share operation names are recognised in recovery.bend",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The start/complete envelope is unimplemented in BendBSV (no HTTP, no token types); the only adjacent code is the operation-name classifier in recovery.bend, recorded here as the nearest lane",
+  "confidence": "MEDIUM",
+  "risk": "Wallets cannot interoperate with a conforming operator through this library today",
+  "recommended_verification": "External mock-operator interoperability test for start/complete with each action type",
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R011",
+  "requirement": "POST /auth/complete takes requestId and a method-specific response; the service MUST validate that the response completes the referenced request and MUST bind the returned bearer token (with expiresInSec) to the authenticated provider-local account; share endpoints use Authorization Bearer and tokens SHOULD be short-lived and scoped",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "POST /auth/complete",
+   "lines": [
+    151,
+    171
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header scopes the lane to typed records; explicitly no live credentials, remote storage, or HTTP",
+    "limitations": "Header statement inspected only; no endpoint executed this audit"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Token format and lifetime are operator policy within the SHOULD bound"
+  ],
+  "host_responsibilities": [
+   "Validate completion against the referenced request and bind the token to the account server-side"
+  ],
+  "counterexample": {
+   "description": "No token issuance, validation, scoping or expiry code exists in the audited trees",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Token binding and completion validation are entirely absent from Bend; vaults.bend declares no live credentials, so this MUST is an unimplemented operator duty rather than a contradicted one",
+  "confidence": "MEDIUM",
+  "risk": "Unbound or replayable tokens would expose shares across accounts",
+  "recommended_verification": "Operator tests for expired, foreign-account and replayed tokens (external)",
+  "related_brcs": [
+   100,
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R012",
+  "requirement": "All share endpoints require a valid bearer session; POST /share/enroll MUST validate the share as BRC-140 backup serialization, MUST fail with 403 when lifecycle forbids enroll, stores exactly one share for the authenticated account, and returns 200 with ok and enrolledAt RFC 3339",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Share endpoints / POST /share/enroll",
+   "lines": [
+    173,
+    195
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def lifecycle_allows_enroll",
+    "lines": [
+     187,
+     192
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "enroll gate admits only StatusActive, matching the 403-on-forbidden-lifecycle condition in decision form",
+    "limitations": "No bearer check, no HTTP status mapping, no storage, no enrolledAt construction in this lane"
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/recovery.bend",
+    "symbol": "def decode_backup(",
+    "lines": [
+     991,
+     992
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "decode_backup parses and validates a BRC-140 backup string in recovery.bend",
+    "limitations": "The validator is never composed into any enroll decision; no caller reaches it from a share endpoint"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Overwrite policy on re-enroll is operator-defined; /share/rotate SHOULD be preferred for explicit replacement"
+  ],
+  "host_responsibilities": [
+   "Require a valid bearer session, validate the share, enforce lifecycle 403, and store exactly one share per account"
+  ],
+  "counterexample": {
+   "description": "The two halves exist separately (lifecycle gate in vaults.bend, BRC-140 validation in recovery.bend) but nothing composes them into an enroll operation, and bearer auth is absent",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Decision-level pieces for the 403 condition and share validation exist in the pure layer, but there is no reachable enroll endpoint composing bearer auth, validation, single-share storage and the 200 response",
+  "confidence": "MEDIUM",
+  "risk": "A host composing these pieces incorrectly (e.g. skipping validation) gets no Bend rejection",
+  "recommended_verification": "Compose an enroll decision (auth-ok, lifecycle, decode_backup, single-share) with compiled fixtures including malformed shares",
+  "related_brcs": [
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R013",
+  "requirement": "POST /share/retrieve MUST NOT return a share without successful auth, MUST fail when lifecycle is retired or past retireAt, and MUST 404 when no share is stored; POST /share/rotate SHOULD replace the stored share after auth with enroll validation; POST /share/delete is idempotent returning ok true",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "POST /share/retrieve, /share/rotate, /share/delete",
+   "lines": [
+    197,
+    217
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def retrieve_response_ok",
+    "lines": [
+     267,
+     270
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "retrieve_response_ok checks only that share and enrolled_at are non-empty strings",
+    "limitations": "No BRC-140 validation of the returned share, no auth, no 404, no delete/rotate operation logic"
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def lifecycle_allows_retrieve",
+    "lines": [
+     194,
+     201
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "retrieve is refused only for StatusRetired in decision form",
+    "limitations": "Past-retireAt refusal needs a clock and timestamp the record does not carry"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Rotate is SHOULD-strength; delete idempotence is operator storage behaviour"
+  ],
+  "host_responsibilities": [
+   "Require auth, refuse retired/past-retireAt, 404 on empty store, and make delete idempotent"
+  ],
+  "counterexample": {
+   "description": "No retrieve/rotate/delete endpoint exists; the retrieve shape accepts any non-empty string as a share, and past-retireAt cannot be evaluated with the present record",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The retired-status half of retrieve refusal is modelled, but auth gating, past-retireAt, 404 semantics, rotate validation and idempotent delete are absent, and the response check does not validate BRC-140 form",
+  "confidence": "MEDIUM",
+  "risk": "Returning a malformed or unauthenticated share would pass retrieve_response_ok",
+  "recommended_verification": "Fixtures: unauthenticated, retired, past-retireAt, empty-store and malformed-share retrieve cases against a composed decision",
+  "related_brcs": [
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R014",
+  "requirement": "Wallet requirements: support a list of backup-service base URLs with the empty list valid, ordinary spend/BRC-100 use MUST NOT depend on any backup service, deposit at most one share from a given split to a given origin, reconstruct only locally, and keep offline BRC-140 and/or BRC-75 recovery available without services",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Wallet requirements",
+   "lines": [
+    219,
+    225
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/recovery.bend",
+    "symbol": "def reconstruct_shares",
+    "lines": [
+     1062,
+     1067
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "local BRC-140 reconstruction exists in the pure layer",
+    "limitations": "split_shares/reconstruct_shares have no library, CLI, consumer or wallet caller; no URL-list type exists"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Offline BRC-75 mnemonic recovery is a separate standard (out of scope here)"
+  ],
+  "host_responsibilities": [
+   "Maintain the URL list (empty valid), deposit at most one share per origin, reconstruct locally, keep offline recovery available"
+  ],
+  "counterexample": {
+   "description": "No wallet in either audited tree implements enrollment, deposit distribution, or service-based recovery; only the underlying local primitives exist",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Local reconstruction primitives are present in pkgs, but the wallet-facing requirements (URL list, per-origin deposit bound, service-free ordinary use as a configured feature) are unimplemented on every surface",
+  "confidence": "MEDIUM",
+  "risk": "Users cannot actually enroll or recover via backup services in either wallet today",
+  "recommended_verification": "Wire a deposit/recovery planner into the wallet host contract with per-origin share counting",
+  "related_brcs": [
+   140,
+   75,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R015",
+  "requirement": "Security considerations: protect share transport with TLS, minimise logging of share material, encrypt shares at rest under an operator key that is not the user's root key, and use short-lived scoped tokens with rate limiting and operator-appropriate factors",
+  "normative_strength": "AMBIGUOUS",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Security considerations",
+   "lines": [
+    227,
+    239
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header scopes the lane to typed records; explicitly no live credentials, remote storage, or HTTP",
+    "limitations": "Header statement inspected only; no endpoint executed this audit"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Section is written as a risk/mitigation table plus unkeyworded imperatives; strength recorded AMBIGUOUS rather than upgraded"
+  ],
+  "host_responsibilities": [
+   "TLS on transport, no share material in logs, at-rest encryption under a non-root operator key, rate limiting"
+  ],
+  "counterexample": {
+   "description": "None of TLS, log hygiene, at-rest encryption or rate limiting is implemented or observable in the pure Bend lane; all are operator duties",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "These mitigations are entirely deployment-side. The audited code neither implements transport/storage nor contradicts the mitigations; the duplicate MUST NOT (no threshold to one party) is assessed in R003",
+  "confidence": "LOW",
+  "risk": "Share material in logs or plaintext at rest would endanger escrowed shares",
+  "recommended_verification": "Operator deployment checklist/test evidence external to the Bend gate",
+  "related_brcs": [
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ },
+ {
+  "brc": 154,
+  "requirement_id": "BRC-0154-R016",
+  "requirement": "Other threshold schemes besides the common 2-of-3 are permitted when wallet and user agree the scheme before deposit, with threshold at least 2 in the single-service-compromise mitigation",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0154.md",
+   "sha256": "16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5",
+   "section": "Cryptographic model",
+   "lines": [
+    56,
+    56
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/recovery.bend",
+    "symbol": "def split_shares",
+    "lines": [
+     933,
+     935
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "split_shares parameterises threshold/share counts in the pure BRC-140 layer (local bounds per BRC-140 review)",
+    "limitations": "No wallet agreement flow or service deposit plan exists to bind a scheme to origins"
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC-140 bounds (2 to 256) apply to the pure layer"
+  ],
+  "host_responsibilities": [
+   "Agree the threshold scheme with the user before any deposit and record per-origin share allocation"
+  ],
+  "counterexample": {
+   "description": "Agreement UX and threshold-to-origin allocation are absent; a host could deposit under an unagreed scheme with no Bend objection",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The MAY permission is consistent with the parameterised BRC-140 primitives, but nothing in BendBSV records user agreement or maps a scheme onto service origins",
+  "confidence": "MEDIUM",
+  "risk": "Scheme confusion could concentrate shares contrary to user expectation",
+  "recommended_verification": [
+   "Record agreed scheme and per-origin allocation in the host deposit plan"
+  ],
+  "related_brcs": [
+   140
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.140"
+  ]
+ }
+]
