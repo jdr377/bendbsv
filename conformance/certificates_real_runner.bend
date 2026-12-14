@@ -134,72 +134,58 @@ type FixtureOperation is Data:
   Sign{}
   Unknown{}
 
-def operation(cap: String) -> FixtureOperation:
-  match cap:
-    case "cert-sdk-verify":
-      Verify{}
-    case "cert-sdk-verify-sig-tampered":
-      Verify{}
-    case "cert-sdk-verify-subject-tampered":
-      Verify{}
-    case "cert-sdk-verify-certifier-tampered":
-      Verify{}
-    case "cert-sdk-verify-serial-tampered":
-      Verify{}
-    case "cert-sdk-verify-txid-tampered":
-      Verify{}
-    case "cert-sdk-verify-vout-tampered":
-      Verify{}
-    case "cert-sdk-verify-field-tampered":
-      Verify{}
-    case "cert-sdk-preimage":
-      Preimage{}
-    case "cert-sdk-key-id":
-      KeyId{}
-    case "cert-sdk-signature-invoice":
-      Invoice{}
-    case "cert-sdk-master-field-invoice-alpha":
-      MasterFieldInvoice{}
-    case "cert-sdk-verifier-field-invoice-alpha":
-      VerifierFieldInvoice{}
-    case "cert-sdk-reveal-alpha-master":
-      Reveal{}
-    case "cert-sdk-reveal-beta-master":
-      Reveal{}
-    case "cert-sdk-reveal-alpha-verifier":
-      Reveal{}
-    case "cert-sdk-reveal-beta-verifier":
-      Reveal{}
-    case "cert-sdk-reveal-unauthorized":
-      Reveal{}
-    case "cert-sdk-reveal-original-unauthorized":
-      Reveal{}
-    case "cert-sdk-reveal-missing":
-      Reveal{}
-    case "cert-sdk-reveal-original-missing":
-      Reveal{}
-    case "cert-sdk-reveal-wrong-counterparty":
-      Reveal{}
-    case "cert-sdk-reveal-tampered-keyring":
-      Reveal{}
-    case "cert-sdk-reveal-tampered-field":
-      Reveal{}
-    case "cert-sdk-trust-seal":
-      Trust{}
-    case "binary":
-      Binary{}
-    case "binary-preimage":
-      BinaryPreimage{}
-    case "binary-reveal":
-      BinaryReveal{}
-    case "field-frame":
-      FieldFrame{}
-    case "keyring-roundtrip":
-      Roundtrip{}
-    case "sign":
-      Sign{}
-    case _:
-      Unknown{}
+def op_if(cond: Bool, hit: FixtureOperation, rest: FixtureOperation) -> FixtureOperation:
+  match cond:
+    case True{}:
+      hit
+    case False{}:
+      rest
+
+def operation.wire(+cap: String) -> FixtureOperation:
+  op_if(String.eq(cap, "cert-sdk-trust-seal"), Trust{},
+  op_if(String.eq(cap, "binary"), Binary{},
+  op_if(String.eq(cap, "binary-preimage"), BinaryPreimage{},
+  op_if(String.eq(cap, "binary-reveal"), BinaryReveal{},
+  op_if(String.eq(cap, "field-frame"), FieldFrame{},
+  op_if(String.eq(cap, "keyring-roundtrip"), Roundtrip{},
+  op_if(String.eq(cap, "sign"), Sign{},
+  Unknown{})))))))
+
+def operation.reveal_b(+cap: String) -> FixtureOperation:
+  op_if(String.eq(cap, "cert-sdk-reveal-missing"), Reveal{},
+  op_if(String.eq(cap, "cert-sdk-reveal-original-missing"), Reveal{},
+  op_if(String.eq(cap, "cert-sdk-reveal-wrong-counterparty"), Reveal{},
+  op_if(String.eq(cap, "cert-sdk-reveal-tampered-keyring"), Reveal{},
+  op_if(String.eq(cap, "cert-sdk-reveal-tampered-field"), Reveal{},
+  operation.wire(cap))))))
+
+def operation.reveal_a(+cap: String) -> FixtureOperation:
+  op_if(String.eq(cap, "cert-sdk-reveal-alpha-master"), Reveal{},
+  op_if(String.eq(cap, "cert-sdk-reveal-beta-master"), Reveal{},
+  op_if(String.eq(cap, "cert-sdk-reveal-alpha-verifier"), Reveal{},
+  op_if(String.eq(cap, "cert-sdk-reveal-beta-verifier"), Reveal{},
+  op_if(String.eq(cap, "cert-sdk-reveal-unauthorized"), Reveal{},
+  op_if(String.eq(cap, "cert-sdk-reveal-original-unauthorized"), Reveal{},
+  operation.reveal_b(cap)))))))
+
+def operation.meta(+cap: String) -> FixtureOperation:
+  op_if(String.eq(cap, "cert-sdk-preimage"), Preimage{},
+  op_if(String.eq(cap, "cert-sdk-key-id"), KeyId{},
+  op_if(String.eq(cap, "cert-sdk-signature-invoice"), Invoice{},
+  op_if(String.eq(cap, "cert-sdk-master-field-invoice-alpha"), MasterFieldInvoice{},
+  op_if(String.eq(cap, "cert-sdk-verifier-field-invoice-alpha"), VerifierFieldInvoice{},
+  operation.reveal_a(cap))))))
+
+def operation(+cap: String) -> FixtureOperation:
+  op_if(String.eq(cap, "cert-sdk-verify"), Verify{},
+  op_if(String.eq(cap, "cert-sdk-verify-sig-tampered"), Verify{},
+  op_if(String.eq(cap, "cert-sdk-verify-subject-tampered"), Verify{},
+  op_if(String.eq(cap, "cert-sdk-verify-certifier-tampered"), Verify{},
+  op_if(String.eq(cap, "cert-sdk-verify-serial-tampered"), Verify{},
+  op_if(String.eq(cap, "cert-sdk-verify-txid-tampered"), Verify{},
+  op_if(String.eq(cap, "cert-sdk-verify-vout-tampered"), Verify{},
+  op_if(String.eq(cap, "cert-sdk-verify-field-tampered"), Verify{},
+  operation.meta(cap)))))))))
 
 def result_bytes(result: Result<&2, &2, Cert.RevealError, +List<U32>>) -> String:
   match result:

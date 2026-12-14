@@ -230,82 +230,179 @@ def run_del_result(r: Bk.CertificateDeletionResult) -> String:
         case False{}:
           "false"
 
-def pick_verdicts(+cap: String) -> String:
-  match cap:
-    case "bk-removal-request-ok":
+type BasketCase is Data:
+  BkRemovalOk{}
+  BkRemovalBalancePrefixed{}
+  BkRemovalBalanceCasefold{}
+  BkRemovalBadTxid{}
+  BkRemovalPPrefixed{}
+  BkRemovalResultOk{}
+  BkDeletionOk{}
+  BkDeletion03Ok{}
+  BkDeletionBadPrefix{}
+  BkDeletionShortSerial{}
+  BkDeletionShortType{}
+  BkDeletionResultOk{}
+  BkQueryOrdinaryOk{}
+  BkQueryBalanceOk{}
+  BkQueryBalanceForbiddenP{}
+  BkQueryBalanceEmptyTarget{}
+  BkQueryBalanceDoubleSpace{}
+  BkQueryModuleBalanceOk{}
+  BkQueryModuleBalanceMissing{}
+  BkQueryModuleBalanceDoubleSpace{}
+  BkQueryModuleBalanceBalanceTarget{}
+  BkQueryModuleBalanceUnsupported{}
+  BkQueryModuleBalanceSupportedOk{}
+  BkBalanceEmpty{}
+  BkBalanceSupportedLimitOk{}
+  BkBalanceOverflow{}
+  BkBalanceVarint252{}
+  BkBalanceVarint253{}
+  BkBalanceVarintMax{}
+  BkOrdinaryListingOk{}
+  BkOrdinaryListingEmptyOk{}
+  BkOrdinaryListingBadOutput{}
+  BkOutputOk{}
+  BkOutputBadTxid{}
+  BkStoragePortUnavailable{}
+  BkModuleAggPortUnavailable{}
+  BkUnknown{}
+
+def case_if(cond: Bool, hit: BasketCase, rest: BasketCase) -> BasketCase:
+  match cond:
+    case True{}:
+      hit
+    case False{}:
+      rest
+
+def parse_case.d(+cap: String) -> BasketCase:
+  case_if(String.eq(cap, "bk-balance-varint-253"), BkBalanceVarint253{},
+  case_if(String.eq(cap, "bk-balance-varint-max"), BkBalanceVarintMax{},
+  case_if(String.eq(cap, "bk-ordinary-listing-result-ok"), BkOrdinaryListingOk{},
+  case_if(String.eq(cap, "bk-ordinary-listing-empty-ok"), BkOrdinaryListingEmptyOk{},
+  case_if(String.eq(cap, "bk-ordinary-listing-result-bad-output"), BkOrdinaryListingBadOutput{},
+  case_if(String.eq(cap, "bk-output-ok"), BkOutputOk{},
+  case_if(String.eq(cap, "bk-output-bad-txid"), BkOutputBadTxid{},
+  case_if(String.eq(cap, "bk-storage-port-unavailable"), BkStoragePortUnavailable{},
+  case_if(String.eq(cap, "bk-module-aggregation-port-unavailable"), BkModuleAggPortUnavailable{},
+  BkUnknown{})))))))))
+
+def parse_case.c(+cap: String) -> BasketCase:
+  case_if(String.eq(cap, "bk-query-module-balance-double-space"), BkQueryModuleBalanceDoubleSpace{},
+  case_if(String.eq(cap, "bk-query-module-balance-balance-target"), BkQueryModuleBalanceBalanceTarget{},
+  case_if(String.eq(cap, "bk-query-module-balance-unsupported"), BkQueryModuleBalanceUnsupported{},
+  case_if(String.eq(cap, "bk-query-module-balance-supported-ok"), BkQueryModuleBalanceSupportedOk{},
+  case_if(String.eq(cap, "bk-balance-empty"), BkBalanceEmpty{},
+  case_if(String.eq(cap, "bk-balance-supported-limit-ok"), BkBalanceSupportedLimitOk{},
+  case_if(String.eq(cap, "bk-balance-overflow"), BkBalanceOverflow{},
+  case_if(String.eq(cap, "bk-balance-varint-252"), BkBalanceVarint252{},
+  parse_case.d(cap)))))))))
+
+def parse_case.b(+cap: String) -> BasketCase:
+  case_if(String.eq(cap, "bk-deletion-short-type"), BkDeletionShortType{},
+  case_if(String.eq(cap, "bk-deletion-result-ok"), BkDeletionResultOk{},
+  case_if(String.eq(cap, "bk-query-ordinary-ok"), BkQueryOrdinaryOk{},
+  case_if(String.eq(cap, "bk-query-balance-ok"), BkQueryBalanceOk{},
+  case_if(String.eq(cap, "bk-query-balance-forbidden-p"), BkQueryBalanceForbiddenP{},
+  case_if(String.eq(cap, "bk-query-balance-empty-target"), BkQueryBalanceEmptyTarget{},
+  case_if(String.eq(cap, "bk-query-balance-double-space-ok"), BkQueryBalanceDoubleSpace{},
+  case_if(String.eq(cap, "bk-query-module-balance-ok"), BkQueryModuleBalanceOk{},
+  case_if(String.eq(cap, "bk-query-module-balance-missing-basket"), BkQueryModuleBalanceMissing{},
+  parse_case.c(cap))))))))))
+
+def parse_case(+cap: String) -> BasketCase:
+  case_if(String.eq(cap, "bk-removal-request-ok"), BkRemovalOk{},
+  case_if(String.eq(cap, "bk-removal-balance-prefixed"), BkRemovalBalancePrefixed{},
+  case_if(String.eq(cap, "bk-removal-balance-prefixed-casefold"), BkRemovalBalanceCasefold{},
+  case_if(String.eq(cap, "bk-removal-bad-txid"), BkRemovalBadTxid{},
+  case_if(String.eq(cap, "bk-removal-p-prefixed"), BkRemovalPPrefixed{},
+  case_if(String.eq(cap, "bk-removal-result-ok"), BkRemovalResultOk{},
+  case_if(String.eq(cap, "bk-deletion-request-ok"), BkDeletionOk{},
+  case_if(String.eq(cap, "bk-deletion-request-03-prefix-ok"), BkDeletion03Ok{},
+  case_if(String.eq(cap, "bk-deletion-certifier-bad-prefix"), BkDeletionBadPrefix{},
+  case_if(String.eq(cap, "bk-deletion-short-serial"), BkDeletionShortSerial{},
+  parse_case.b(cap)))))))))))
+
+def run_case(c: BasketCase) -> String:
+  match c:
+    case BkRemovalOk{}:
       run_rem_res(Bk.removal_request(txid_32(), 3, "todo tokens"))
-    case "bk-removal-balance-prefixed":
+    case BkRemovalBalancePrefixed{}:
       run_rem_res(Bk.removal_request(txid_32(), 3, "balance savings"))
-    case "bk-removal-balance-prefixed-casefold":
+    case BkRemovalBalanceCasefold{}:
       run_rem_res(Bk.removal_request(txid_32(), 3, "Balance Tokens"))
-    case "bk-removal-bad-txid":
+    case BkRemovalBadTxid{}:
       run_rem_res(Bk.removal_request(txid_31(), 3, "todo tokens"))
-    case "bk-removal-p-prefixed":
+    case BkRemovalPPrefixed{}:
       run_rem_res(Bk.removal_request(txid_32(), 3, "p module"))
-    case "bk-removal-result-ok":
+    case BkRemovalResultOk{}:
       run_rem_result(Bk.removal_result(True{}))
-    case "bk-deletion-request-ok":
+    case BkDeletionOk{}:
       run_del_res(Bk.deletion_request(certifier_02(), serial_32(), type_32()))
-    case "bk-deletion-request-03-prefix-ok":
+    case BkDeletion03Ok{}:
       run_del_res(Bk.deletion_request(certifier_03(), serial_32(), type_32()))
-    case "bk-deletion-certifier-bad-prefix":
+    case BkDeletionBadPrefix{}:
       run_del_res(Bk.deletion_request(certifier_04(), serial_32(), type_32()))
-    case "bk-deletion-short-serial":
+    case BkDeletionShortSerial{}:
       run_del_res(Bk.deletion_request(certifier_02(), serial_31(), type_32()))
-    case "bk-deletion-short-type":
+    case BkDeletionShortType{}:
       run_del_res(Bk.deletion_request(certifier_02(), serial_32(), type_31()))
-    case "bk-deletion-result-ok":
+    case BkDeletionResultOk{}:
       run_del_result(Bk.deletion_result(True{}))
-    case "bk-query-ordinary-ok":
+    case BkQueryOrdinaryOk{}:
       query_go(Bk.query_kind("todo tokens"))
-    case "bk-query-balance-ok":
+    case BkQueryBalanceOk{}:
       query_go(Bk.query_kind("balance savings"))
-    case "bk-query-balance-forbidden-p":
+    case BkQueryBalanceForbiddenP{}:
       query_go(Bk.query_kind("balance p module basket"))
-    case "bk-query-balance-empty-target":
+    case BkQueryBalanceEmptyTarget{}:
       query_go(Bk.query_kind("balance "))
-    case "bk-query-balance-double-space-ok":
+    case BkQueryBalanceDoubleSpace{}:
       query_go(Bk.query_kind("balance  savings"))
-    case "bk-query-module-balance-ok":
+    case BkQueryModuleBalanceOk{}:
       query_go(Bk.query_kind("p foo balance bar"))
-    case "bk-query-module-balance-missing-basket":
+    case BkQueryModuleBalanceMissing{}:
       query_go(Bk.query_kind("p foo balance"))
-    case "bk-query-module-balance-double-space":
+    case BkQueryModuleBalanceDoubleSpace{}:
       query_go(Bk.query_kind("p  foo balance bar"))
-    case "bk-query-module-balance-balance-target":
+    case BkQueryModuleBalanceBalanceTarget{}:
       query_go(Bk.query_kind("p foo balance balance bar"))
-    case "bk-query-module-balance-unsupported":
+    case BkQueryModuleBalanceUnsupported{}:
       run_unit_res(Bk.module_profile_supported(Bk.UnsupportedModule{"foo"}))
-    case "bk-query-module-balance-supported-ok":
+    case BkQueryModuleBalanceSupportedOk{}:
       run_unit_res(Bk.module_profile_supported(Bk.SupportedModule{"foo"}))
-    case "bk-balance-empty":
+    case BkBalanceEmpty{}:
       run_sum_res(Bk.sum_balance(Nil{}))
-    case "bk-balance-supported-limit-ok":
+    case BkBalanceSupportedLimitOk{}:
       run_sum_res(Bk.sum_balance(candidate_max()))
-    case "bk-balance-overflow":
+    case BkBalanceOverflow{}:
       run_sum_res(Bk.sum_balance(candidates_max_max()))
-    case "bk-balance-varint-252":
+    case BkBalanceVarint252{}:
       byte_str(Bk.total_varint(u64_252()))
-    case "bk-balance-varint-253":
+    case BkBalanceVarint253{}:
       byte_str(Bk.total_varint(u64_253()))
-    case "bk-balance-varint-max":
+    case BkBalanceVarintMax{}:
       byte_str(Bk.total_varint(max_u64()))
-    case "bk-ordinary-listing-result-ok":
+    case BkOrdinaryListingOk{}:
       run_list_res(Bk.list_outputs_result(u64_10(), two_outputs()))
-    case "bk-ordinary-listing-empty-ok":
+    case BkOrdinaryListingEmptyOk{}:
       run_list_res(Bk.list_outputs_result(u64_0(), Nil{}))
-    case "bk-ordinary-listing-result-bad-output":
+    case BkOrdinaryListingBadOutput{}:
       run_list_res(Bk.list_outputs_result(u64_10(), bad_outputs()))
-    case "bk-output-ok":
+    case BkOutputOk{}:
       run_out_res(Bk.basket_output(txid_pair_a(), 7, u64_253()))
-    case "bk-output-bad-txid":
+    case BkOutputBadTxid{}:
       run_out_res(Bk.basket_output(txid_31(), 7, u64_253()))
-    case "bk-storage-port-unavailable":
+    case BkStoragePortUnavailable{}:
       port_go(Bk.storage_port_availability())
-    case "bk-module-aggregation-port-unavailable":
+    case BkModuleAggPortUnavailable{}:
       port_go(Bk.module_aggregation_port_availability())
-    case _:
+    case BkUnknown{}:
       "UNKNOWN-CAPABILITY"
+
+def pick_verdicts(+cap: String) -> String:
+  run_case(parse_case(cap))
 
 def run_fields(r: +List<String>) -> (String & Bool):
   match r:
