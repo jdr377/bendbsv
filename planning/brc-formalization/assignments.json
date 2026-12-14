@@ -2014,8 +2014,8 @@
       "bead": "bsv-j64p.83",
       "existing_coverage_bead": "bsv-plan-cat-overlay-sync",
       "batch": "B026",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2030,8 +2030,8 @@
       "bead": "bsv-j64p.96",
       "existing_coverage_bead": "bsv-plan-cat-http-payments",
       "batch": "B026",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2046,8 +2046,8 @@
       "bead": "bsv-j64p.138",
       "existing_coverage_bead": "bsv-plan-cat-ordinal-provenance",
       "batch": "B026",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2062,8 +2062,8 @@
       "bead": "bsv-j64p.2",
       "existing_coverage_bead": "bsv-plan-cat-actions",
       "batch": "B027",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2078,8 +2078,8 @@
       "bead": "bsv-j64p.64",
       "existing_coverage_bead": "bsv-plan-cat-identity-discovery",
       "batch": "B027",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2094,8 +2094,8 @@
       "bead": "bsv-j64p.135",
       "existing_coverage_bead": "bsv-plan-cat-ordinal-provenance",
       "batch": "B027",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2110,8 +2110,8 @@
       "bead": "bsv-j64p.169",
       "existing_coverage_bead": "bsv-plan-cat-features",
       "batch": "B027",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2126,8 +2126,8 @@
       "bead": "bsv-j64p.172",
       "existing_coverage_bead": "bsv-plan-cat-identity-app",
       "batch": "B028",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2142,8 +2142,8 @@
       "bead": "bsv-j64p.9",
       "existing_coverage_bead": "bsv-plan-cat-tx-envelopes",
       "batch": "B029",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2158,8 +2158,8 @@
       "bead": "bsv-j64p.31",
       "existing_coverage_bead": "bsv-plan-cat-legacy-auth",
       "batch": "B030",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2174,8 +2174,8 @@
       "bead": "bsv-j64p.6",
       "existing_coverage_bead": "bsv-plan-cat-substrates",
       "batch": "B031",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2190,8 +2190,8 @@
       "bead": "bsv-j64p.30",
       "existing_coverage_bead": "bsv-plan-ef-wire",
       "batch": "B031",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2206,8 +2206,8 @@
       "bead": "bsv-j64p.37",
       "existing_coverage_bead": "bsv-plan-cat-outpoint-metadata",
       "batch": "B031",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {
@@ -2222,8 +2222,8 @@
       "bead": "bsv-j64p.45",
       "existing_coverage_bead": "bsv-plan-cat-ordinal-provenance",
       "batch": "B031",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round5",
       "prior_review": false
     },
     {

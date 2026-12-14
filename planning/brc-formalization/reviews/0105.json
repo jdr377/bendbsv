@@ -1,0 +1,754 @@
+[
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R001",
+    "requirement": "Prerequisite: the payer client is already mutually authenticated to the server via BRC-103/BRC-104 before payment, and BRC-105 sits on top of BRC-104 reusing the session identityKey and server-bound nonce generation as its payment layer.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "3. Terminology / 4. Relationship to BRC-103 and BRC-104", "lines": [36, 51]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def receive_general_message(", "lines": [1383, 1386], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "BRC-103 general-message receipt (identity, nonces, replay, certificates, signature) exists in AuthReal, which IS in library.bend; sign/verify_http_request wrap it for typed HTTP requests.", "limitations": "http_payments.bend explicitly does not run BRC-103/104 authentication (module header lines 41-47); no composition binds its payer_pub argument to an AuthReal session identityKey."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def verify_brc105_payment(", "lines": [623, 627], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Payment verification takes server_priv and payer_pub as caller-supplied bytes and requires hash32_ok(server_priv) and sec_compressed_ok(payer_pub) plus the challenge/payment binding decision.", "limitations": "Neither key is checked against the BRC-103 session or against the challenge identity_key's public key; session binding is entirely the host's job."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host runs BRC-103/104 mutual authentication (or an equivalent session) and supplies the session payer identity key as payer_pub to BRC-105 verification.",
+      "Host ensures the server private key supplied to verify_brc105_payment corresponds to the x-bsv-auth-identity-key advertised in the challenge; Bend checks only its 32-byte shape."
+    ],
+    "counterexample": {"description": "Hypothetical: a host passing a payer_pub from a different (or no) authenticated session still verifies, because verify_brc105_payment never compares payer_pub to a session identityKey and never derives server_priv's public key to compare with the challenged identity_key - both bindings are host-supplied trust.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The prerequisite cryptography (BRC-103/104 typed transitions in AuthReal, reachable from library.bend) exists, and BRC-105's pure module is explicitly layered beside it. But the session-to-payment binding the BRC relies on (payment correlates to the mutually authenticated session) is not composed anywhere: http_payments takes raw keys on trust. Prior BRC-104 audit found the HTTP transport itself host-contract as well.",
+    "confidence": "MEDIUM",
+    "risk": "High if overclaimed: without host session binding, a payment from an unauthenticated or wrong-session payer verifies identically; the cryptographic derivation binding must be supplied by the host.",
+    "recommended_verification": [
+      "Add a composed host-contract test: AuthReal-verified session identityKey == payer_pub == derivation counterparty, and server pubkey == challenge identity_key, before verify_brc105_payment is called.",
+      "Document both bindings as mandatory host duties wherever verify_brc105_payment is exposed."
+    ],
+    "related_brcs": [103, 104, 29],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R002",
+    "requirement": "Terminology: payer/client must pay if required and is BRC-103/104 mutually authenticated; payee/server may respond 402 Payment Required; derivation prefix is a random BRC-29 nonce string and derivation suffix an output/script-level field used in payee verification; x-bsv-payment is a custom header carrying JSON with transaction references and derivation prefixes/suffixes; internalizeAction() is the payee wallet/server function finalizing acceptance (correct script, valid prefix, non-duplicate).",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "3. Terminology & Definitions", "lines": [36, 41]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "type PaymentChallenge is Data:", "lines": [54, 58], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "PaymentChallenge (version, satoshis_required, derivation_prefix, identity_key, known_txids) and ParsedPayment (derivation_prefix, optional derivation_suffix, transaction) are the typed forms of the 402 headers and x-bsv-payment JSON.", "limitations": "JSON and header-name parsing are host duties; internalizeAction acceptance is represented only as caller-supplied SettlementEvidence, never executed by this module."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host parses x-bsv-payment JSON and 402 headers into PaymentChallenge/ParsedPayment records and must not let parsed evidence masquerade as settlement evidence.",
+      "Host wallet internalizeAction (or equivalent) performs final acceptance beyond Bend's pure checks."
+    ],
+    "counterexample": {"description": "Hypothetical: because ParsedPayment is a host-constructed record, a host that copies derivationPrefix from the challenge but forwards a modified transaction string still passes payment_decision's base64 shape check; only the real verifier (R017/R018) catches script/amount mismatch.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "All defined terms have typed counterparts and the module header explicitly separates parsed evidence from settlement evidence and disclaims running internalizeAction. The definitions are therefore represented faithfully, but every wire-facing part (header/JSON parsing, internalizeAction) is a host port, and http_payments is absent from library.bend and all consumer surfaces.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: the parsed-vs-settled distinction is the main confusion hazard and is handled by type separation, but only for callers who use the real verifier path.",
+    "recommended_verification": [
+      "Host contract test mapping each header/JSON field to exactly one record field, with unknown/duplicate JSON fields rejected per local policy."
+    ],
+    "related_brcs": [29, 103, 104],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R003",
+    "requirement": "Pricing: the server calculates how many satoshis this request requires (static, dynamic, or zero); if no payment is needed (price returns 0) the server proceeds normally, and a 402 is due only when a non-zero price has no valid payment.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.1 Payment Steps (steps 2-3) / 6.1.1", "lines": [60, 63]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def challenge_decision(", "lines": [524, 527], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "satoshis_required travels as a decimal string field; challenge_decision validates it as an unsigned u64 decimal before prefix/identity checks.", "limitations": "No calculateRequestPrice function exists; Bend also accepts '0' as a syntactically valid challenge amount, so the fee>0 gate for issuing a 402 is host logic."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Server host computes price (static/dynamic/zero) and decides proceed vs 402 vs service; Bend validates only the advertised amount's syntax/range.",
+      "Host must not issue a payable 402 challenge for a zero price (Bend's challenge_decision alone would accept satoshis_required '0')."
+    ],
+    "counterexample": {"description": "Hypothetical: challenge_decision(PaymentChallenge{'1.0','0',...valid...}) returns 'accepted' by inspection of decimal_header_ok, and verify_brc105_payment with min_sats 0 would accept a zero-value derived output - a host that blindly forwards Bend acceptance could charge/serve on a zero challenge contrary to the fee>0 flow.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The amount representation is sound (checked u64 decimal, no signs/whitespace), which is the part Bend can own. Price calculation and the zero-price proceed rule are server-host logic with no Bend implementation; the accepted-zero syntactic edge is noted as a host-contract item.",
+    "confidence": "MEDIUM",
+    "risk": "Low-medium: zero-challenge acceptance is benign only if hosts enforce fee>0 before issuing/verifying; documented here as a required host check.",
+    "recommended_verification": [
+      "Host contract test: price 0 proceeds with no payment header; price >0 without payment yields 402; zero-amount challenge is never issued."
+    ],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R004",
+    "requirement": "402 response: when fee > 0 and no valid x-bsv-payment was provided, the server responds HTTP 402 Payment Required with headers x-bsv-payment-version (1.0), x-bsv-payment-satoshis-required, x-bsv-auth-identity-key, x-bsv-payment-derivation-prefix, and optionally x-bsv-payment-known-txids, with an optional JSON error body.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.1 step 3 / 6.2 Server's 402 Response", "lines": [63, 68]},
+    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def challenge_decision(", "lines": [524, 527], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "All four mandatory challenge fields are modelled and jointly validated by challenge_decision (version exact '1.0', u64 decimal satoshis, nonempty prefix, identity-key hex); the optional known-txids field is carried but ignored by this decision.", "limitations": "No HTTP server emits status 402 or these header names; wire emission and the decision to issue are host duties. known_txids validity is decided separately by known_txids_decision and not composed here."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_cat_http_payments_challenge_ok:", "lines": [8660, 8661], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Closed law: the canonical 1.0/200/prefix/identity challenge is accepted; runner lanes add bad-version/bad-sats/bad-prefix/bad-key rejections.", "limitations": "Section header (LAWS 8649-8656) states quantified scope is exactly the closed vectors; single cases only, not executed in this audit."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Server host emits HTTP 402 with exactly these headers (fresh random derivation prefix per challenge) and maps the optional JSON body; Bend validates the typed record only.",
+      "Host must run known_txids_decision separately if it sends the optional header, since challenge_decision ignores that field."
+    ],
+    "counterexample": {"description": "Hypothetical: a challenge with a malformed x-bsv-payment-known-txids value is still 'accepted' by challenge_decision because the field is pattern-matched as '_' (line 526); a client trusting challenge acceptance alone would parse a bad hint - mitigated only if the host also applies the lenient parser of R010/R011.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The typed challenge and its joint validation are implemented and closed-law pinned. The HTTP act itself (status, header names on the wire, freshness of the nonce, optional body) has no implementation on any surface, and the known-txids field is deliberately uncomposed in challenge_decision - a documented seam, hence PARTIALLY_SATISFIED/HOST_CONTRACT.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: header-name or status mistakes at the host seam are invisible to Bend; integrators must treat Bend acceptance as record validity, not HTTP conformance.",
+    "recommended_verification": [
+      "Host adapter test: unpaid priced request returns 402 with all four mandatory headers byte-exact, each mapping to the validated PaymentChallenge fields."
+    ],
+    "related_brcs": [118],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R005",
+    "requirement": "Version rule: x-bsv-payment-version's current supported version is 1.0, and if a client does not explicitly support the server's indicated version the client MUST NOT submit a payment.",
+    "normative_strength": "MUST_NOT",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.2 Payment Headers (x-bsv-payment-version)", "lines": [91, 93]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def challenge_decision.version(ok: Bool, +satoshis_required: String, +derivation_prefix: String, +identity_key: String) -> String", "lines": [500, 505], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "challenge_decision.version rejects anything but exact String.eq(version,'1.0') with 'rejected:version' before any other field is considered; binding_decision and verify_brc105_payment both gate on challenge acceptance.", "limitations": "Exact-match only: a future '1.1' or 'v1' is rejected (safe direction). Enforcement exists only for callers using these decisions; no client agent in-tree constructs payments."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/http_payments_contract_runner.bend", "symbol": "challenge-bad-version", "lines": [156, 157], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Runner lane challenge-bad-version feeds version '2.0' through challenge_decision expecting rejection.", "limitations": "Fixture presence only; runner not executed in this audit."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Client host/agent must consult challenge_decision (or replicate the exact '1.0' gate) before constructing any payment."
+    ],
+    "counterexample": {"description": "Hypothetical: no counterexample path was found through Bend decisions - binding_decision returns the rejection unchanged and verify_brc105_payment fails closed - residual risk is a host bypassing Bend decisions entirely, which no in-tree client does because no client exists.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The MUST NOT is correctly and fail-closed implemented at the pure layer (exact version equality gating binding and real verification). It is capped at PARTIALLY_SATISFIED only by surface reachability: http_payments is in neither library.bend nor any consumer/wallet surface, so no shipped client can currently invoke the gate.",
+    "confidence": "HIGH",
+    "risk": "Low for the predicate itself; medium until a client surface wires it in.",
+    "recommended_verification": [
+      "Execute http-payments contract lanes (challenge-bad-version) at this revision; wire the gate into any future AuthFetch-style client with a version-mismatch fixture."
+    ],
+    "related_brcs": [118, 120, 121],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R006",
+    "requirement": "Satoshis-required header: an integer number of satoshis needed for this request, sent from server to client in the 402 Payment Required response.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.2 Payment Headers (x-bsv-payment-satoshis-required)", "lines": [94, 96]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def decimal_header_ok(+s: String) -> Bool:", "lines": [447, 448], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "decimal_header parses via PayIdent.sats_digits (digits only, no sign/whitespace) into a checked u64; values beyond u64 range are rejected, and verify_brc105_payment re-parses the same string as min_sats.", "limitations": "Leading-zero forms are governed by sats_digits' digest semantics (host-visible as accepted/rejected strings, not re-derived here); amount semantics beyond syntax are R003/R022."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Server host formats the integer header; client host must pass the unmodified string into PaymentChallenge (no float/JS-number round-trip, which would corrupt values >2^53)."
+    ],
+    "counterexample": {"description": "Hypothetical: a JS host converting satoshis-required through Number would silently round amounts above 2^53 before Bend sees them; Bend's string/u64 path is exact but the host seam is unimplemented in-tree, hence hypothetical.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The integer header is represented exactly (string -> checked u64, overflow rejected) and reused as the verifier's minimum at the same checked value, so no second parsing can drift. Surface reachability (pkgs-only module) caps the verdict.",
+    "confidence": "HIGH",
+    "risk": "Low in Bend; medium at an imagined JS-number host seam - mitigated by keeping the header a string end to end.",
+    "recommended_verification": ["Host contract test: integer headers above 2^53 round-trip exactly through string form into the verifier threshold."],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R007",
+    "requirement": "Derivation-prefix header: a payment-level nonce for deriving the payment output script, sent from server to client in the 402 Payment Required response (a random nonce per BRC-29, often base64 or hex).",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.2 Payment Headers (x-bsv-payment-derivation-prefix)", "lines": [97, 99]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def challenge_decision.satoshis(ok: Bool, +derivation_prefix: String, +identity_key: String) -> String", "lines": [399, 404], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Challenge acceptance requires a nonempty derivation_prefix; binding requires the client's prefix to string-equal the advertised one.", "limitations": "Randomness, length, encoding (base64/hex) and uniqueness of the nonce are not and cannot be checked by the pure predicate - server entropy and single-use storage are host duties (R021)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Server host generates a fresh unpredictable prefix per challenge (CSPRNG) and records it as single-use; Bend checks only nonemptiness and equality."
+    ],
+    "counterexample": {"description": "Hypothetical: a server reusing a predictable prefix ('prefix-nonce-1' as in test vectors) across requests passes every Bend check; replay/uniqueness protection depends entirely on host issuance and storage discipline (R021).", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The prefix's role in the protocol (advertised nonce, echoed by client, fed to BRC-29 derivation in the real verifier) is faithfully modelled. Its defining property - random, single-use - is a host entropy/state obligation that a pure boundary correctly cannot discharge; surfaces are pkgs-only.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: weak/reused nonces are undetectable by Bend; host nonce generation is security-critical and currently unqualified.",
+    "recommended_verification": [
+      "Host contract test: two 402s for identical requests carry distinct prefixes; a consumed prefix is rejected on second presentation (with R021 state)."
+    ],
+    "related_brcs": [29],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R008",
+    "requirement": "Identity-key header: x-bsv-auth-identity-key is the server/payee identity key used as the BRC-29 payment counterparty, sent in the 402 response; a client MUST NOT construct the payment if this value is absent or invalid.",
+    "normative_strength": "MUST_NOT",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.2 Payment Headers (x-bsv-auth-identity-key)", "lines": [100, 103]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def challenge_decision.key(ok: Bool) -> String:", "lines": [159, 164], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "challenge_decision gates on PayIdent.is_identity_key_hex(identity_key): absent/empty/malformed values yield 'rejected:identity-key' before prefix processing completes, and binding/settlement/verify all inherit the gate.", "limitations": "Validity is syntactic (33-byte compressed hex form via identity_key_result); verify_brc105_payment derives from server_priv+payer_pub and never checks the derived public key equals this advertised identity_key (see R001)."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/pay_identifiers.bend", "symbol": "def is_identity_key_hex(+s: String) -> Bool:", "lines": [1081, 1082], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "is_identity_key_hex delegates to identity_key_result, the shared compressed-hex identity validator.", "limitations": "Curve-validity beyond encoding rests on that shared validator; source inspection only."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Client host must not construct a payment when challenge_decision rejects the identity key; server host must ensure its signing/derivation private key matches the advertised identity key."
+    ],
+    "counterexample": {"description": "Hypothetical: a challenge advertising identity key A while the verifying host supplies an unrelated server_priv passes binding (only A's format is checked) and derivation proceeds under the supplied key - the client-side MUST NOT is enforced, but the server-side key-match is a host trust assumption (R001).", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The client-side MUST NOT (absent/invalid -> no construction, fail-closed through binding and verification) is implemented exactly. The counterparty-binding half (advertised key == derivation key) is not checked in Bend and is assigned to the host; surface reachability is pkgs-only. Hence PARTIALLY_SATISFIED, not VIOLATED - the failure mode requires a mismatched host key supply, which is a trust-boundary input, not a Bend logic error.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: mismatched server key/identity advertisements are undetectable in Bend and would strand client payments (availability), not redirect them silently - derivation mismatch fails verification.",
+    "recommended_verification": [
+      "In any composed verifier, derive the server public key from server_priv and require hex equality with challenge identity_key before payment verification; fixture-test the mismatch."
+    ],
+    "related_brcs": [29, 103],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R009",
+    "requirement": "Known-txids header definition: x-bsv-payment-known-txids (optional) is a comma-separated list of transaction IDs the payee already holds and has validated, which the payer MAY therefore omit from the payment's ancestry; it is sent server-to-client in the 402 response and is optional in both directions.",
+    "normative_strength": "MAY",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.2 Payment Headers (x-bsv-payment-known-txids)", "lines": [107, 110]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "type PaymentChallenge is Data:", "lines": [54, 55], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "known_txids travels as Maybe<String> on PaymentChallenge, present only when the payee sends the header; the module header (lines 21-23) pins the intended parsing (trimmed, case-insensitive, deduplicated, malformed discarded, capped 256).", "limitations": "challenge_decision ignores the field (R004); optionality in both directions is a host emission/consumption choice."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Payee host decides whether to send the header; payer host decides whether to honour it - Bend models both options without forcing either."
+    ],
+    "counterexample": {"description": "Not applicable as a failure: optionality is correctly modelled (None = absent); the risks live in declaration/consumption duties (R010-R014), not in the definition.", "status": "not_applicable"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The optional header is represented with correct optionality and parsing semantics documented at the module boundary. Because challenge_decision does not compose the field's validation and no HTTP/wallet surface emits or consumes it, the definition is only partially realized as a usable feature.",
+    "confidence": "MEDIUM",
+    "risk": "Low for the definition itself; the security-relevant duties are assessed in R010/R026.",
+    "recommended_verification": [
+      "Compose known_txids_decision into the client-side challenge handling path (see R011) so the modeled optionality is reachable."
+    ],
+    "related_brcs": [62, 95, 96, 118],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R010",
+    "requirement": "Payee known-txids duties: a payee MAY include x-bsv-payment-known-txids on a 402, each entry a 64-character hex txid; the payee MUST declare only transactions it already holds and has itself validated, MUST scope the list to the payer identity authenticated for the current BRC-103 session, MUST NOT declare a transaction it will be unable to resolve when verifying, and SHOULD keep the list short.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.3.1 Payee Behaviour", "lines": [120, 130]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def known_txids_count(+raw: String) -> Nat:", "lines": [579, 584], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Receiver-side parsing exists (split, trim, 64-hex check, lowercase, dedup, malformed discarded via known_txids_step), which bounds what a payer accepts from any declaration.", "limitations": "Declaration-side duties - held-and-validated, per-session scoping, resolvability, brevity - have no Bend predicate and no emitting code; they are unobservable from the header string alone."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Payee host must declare only txids it holds, has validated, can resolve at verification time, and that belong to the current session's payer; it should declare the most recent payment to collapse the branch with a short list.",
+      "Host must treat the declaration as a binding obligation (see R026): declared set must not outlive the records that resolve it."
+    ],
+    "counterexample": {"description": "Hypothetical (the spec's own failure, §8 item 6): a payee that declares a txid from an in-process cache that does not survive restart will refuse payments whose ancestors it omitted, after the payer has signed and broadcast - money moves, no service given. No Bend code declares txids, so nothing in-tree catches this; it is a host-contract hazard, hence hypothetical.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend implements the payer-side parsing half of §5.3 precisely, which limits damage from bad declarations. The payee-side MUSTs (held/validated/scoped/resolvable) are statements about host state that no pure function in-tree can or does check, and no declaration emitter exists. Correctly a host contract; not VIOLATED because Bend makes no declaration and its parser is fail-safe.",
+    "confidence": "MEDIUM",
+    "risk": "High at deployment time (funds-spent-no-service failure mode in R026), low as a Bend-code defect.",
+    "recommended_verification": [
+      "Host declaration contract test: declared txids are exactly the payee's validated held set for that session payer, and each resolves through the same store used at verification after a simulated restart."
+    ],
+    "related_brcs": [96, 103],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R011",
+    "requirement": "Payer known-txids handling: a payer not implementing §5.3 MUST ignore the header and construct the payment exactly as otherwise; an implementing payer MUST parse leniently - entries trimmed, matched case-insensitively, duplicates removed, malformed entries discarded rather than treated as errors, and an absent/empty/no-valid-entry header MUST leave payment construction unchanged.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.3.2 Payer Behaviour", "lines": [134, 135]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def known_txids_step(+entries: +List<+List<U32>>, +st: KnownTxids) -> KnownTxids", "lines": [549, 554], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Lenient parse implemented: trim_cps per entry, is_txid (exactly 64 hex chars, case-insensitive), lower_cps normalization, dedup_present against seen, malformed entries leave state unchanged (known_txids_next.checked).", "limitations": "known_txids_count returns a count (and KnownTxids carries the seen list internally); no composed 'hint-or-unchanged' payment-construction function exists - the unchanged-construction half is wallet/host behaviour (R013)."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_cat_http_payments_known_txids_ok:", "lines": [8678, 8679], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Closed law: a single well-formed 64-hex txid header is 'ok'.", "limitations": "Single closed case only (header at LAWS 8649-8656 says no universal claim); runner lanes known-txids/malformed/too-many exist but were not executed here."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Payer host/wallet must treat any parse failure or absent header as 'construct exactly as otherwise' and must never fail a payment because of a bad hint.",
+      "Host passes only the normalized list onward (R013); Bend counting alone does not construct payments."
+    ],
+    "counterexample": {"description": "Hypothetical: known_txids_decision rejects >256 entries as 'rejected:too-many' (R012) rather than truncating; if a host treated that rejection as a payment failure instead of ignoring the hint, a bad hint would cost a payment contrary to this clause - Bend provides the count but no composed ignore-on-reject path, hence hypothetical.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The parsing MUSTs (trim, case-insensitive, dedup, discard-malformed, absent/empty = no-op count 0) are implemented exactly in known_txids_step/count. The behavioural MUST (construction unchanged on bad/absent hint) lives in the wallet/host composition that does not exist in-tree, and the count->decision seam for over-bound lists is uncomposed (see R012).",
+    "confidence": "HIGH",
+    "risk": "Medium: the dangerous failure (bad hint kills payment) is a composition error a host could still make; Bend's parser itself is fail-safe.",
+    "recommended_verification": [
+      "Add a composed helper: normalized list or unchanged-construction fallback when count==0 or decision rejects; fixture-test malformed-only, empty, and >256 headers through to unchanged construction."
+    ],
+    "related_brcs": [96, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R012",
+    "requirement": "Payer bound: a payer SHOULD bound how many known-txids it accepts, so a hostile or faulty payee cannot inflate the wallet call (the @bsv/sdk implementation accepts 256).",
+    "normative_strength": "SHOULD",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.3.2 Payer Behaviour (bound bullet)", "lines": [136, 136]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def known_txids_decision(+raw: String) -> String", "lines": [592, 593], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "known_txids_decision counts normalized entries (post trim/lower/dedup/discard) and returns 'ok' iff count <= 256, matching the SDK bound the BRC cites.", "limitations": "Bound counts deduplicated valid entries, not raw header entries; a header with 100k raw entries still costs host parsing before the count - resource bounding of raw input is a host duty."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Payer host must enforce the bound before inflating the wallet call and fall back to unchanged construction on excess (R011), not propagate the rejection as a payment error."
+    ],
+    "counterexample": {"description": "Hypothetical: a hostile payee sending a multi-megabyte known-txids header forces full split/trim/dedup work in known_txids_count before the 256 decision fires; no raw-length pre-bound exists in Bend, so CPU/memory protection is host-side.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The SHOULD bound is implemented at exactly the SDK's 256 over normalized entries. It is a counting decision uncomposed with payment construction (R011/R013) and without a raw-input pre-bound, so the protection is real but partial.",
+    "confidence": "HIGH",
+    "risk": "Low-medium: wallet-call inflation is prevented for valid-entry floods; raw-header resource exhaustion remains a host ingress concern.",
+    "recommended_verification": [
+      "Add raw header length/entry pre-bound in the host parser contract; fixture-test 257 valid txids -> fallback unchanged construction."
+    ],
+    "related_brcs": [96],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R013",
+    "requirement": "Wallet hand-off: the payer passes the resulting known-txids list to its wallet as the BRC-100 createAction knownTxids option, and the wallet emits each matching ancestor as a BRC-96 txid-only entry.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.3.2 Payer Behaviour (wallet hand-off bullet)", "lines": [137, 137]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "knownTxids", "lines": [205, 205], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "CreateActionOptions carries knownTxids: Maybe<List<String>> (in library.bend via Interface100), validated by opt_txid_list_in in action_options_checked - the wallet-side option the BRC names exists.", "limitations": "No composition from http_payments known_txids parsing to CreateActionOptions.knownTxids was found, and txid-only BEEF emission in response to the option is in the wallet/action layer outside this audit's http_payments trace."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def known_txids_count(+raw: String) -> Nat:", "lines": [579, 584], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Payer-side normalized counting exists in http_payments (pkgs-only, not in library.bend), so the two halves exist in different modules with no wiring between them.", "limitations": "Source inspection only; the seam is the gap."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Payer agent must copy the normalized list into createAction knownTxids; the wallet must emit matched ancestors as BRC-96 txid-only entries and full entries otherwise.",
+      "Neither wallet in E:\\bendbsv-wallet references knownTxids/x-bsv-payment (git grep, no hits), so wallet emission for this flow is currently host-external."
+    ],
+    "counterexample": {"description": "Hypothetical: a payer that parses the header (R011) but forgets the hand-off simply builds full-ancestry payments - correct but unoptimized; conversely a wallet emitting txid-only entries for ancestors the payee never declared would break verification - no in-tree composition exists to exclude either, hence hypothetical.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Both endpoints of the hand-off exist as types (normalized list in http_payments; knownTxids option in the library wallet interface), but nothing connects them, and no wallet surface was found that consumes knownTxids for 402 payments. The MUST is therefore satisfied only as disconnected parts.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: §5.3 optimization is inert until composed; incorrect composition risks unverifiable payments (see R014 MUST NOT infer).",
+    "recommended_verification": [
+      "Compose parse -> CreateActionOptions.knownTxids in a host/agent helper and fixture-test that declared ancestors become txid-only entries while undeclared ancestors travel in full."
+    ],
+    "related_brcs": [96, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R014",
+    "requirement": "Payer MUST NOT infer the known-txids list (in particular not from its own record of previous payments to the payee, since what the payer sent and what the payee retained are different facts); an ancestor omitted on the payer's own initiative makes the payment unverifiable to the payee.",
+    "normative_strength": "MUST_NOT",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.3.2 Payer Behaviour (MUST NOT infer bullet)", "lines": [138, 138]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def known_txids_next(+entry: +List<U32>, +st: KnownTxids) -> KnownTxids", "lines": [521, 522], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "The only list-building path in http_payments derives KnownTxids solely from the supplied header string entries; no function derives a declaration from payer payment history.", "limitations": "Absence in Bend does not bind host wallets/agents, none of which implement this flow in-tree (R013)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Payer host/wallet must source knownTxids exclusively from the payee's current-session declaration, never from local send history."
+    ],
+    "counterexample": {"description": "Hypothetical: a wallet shortcut deriving knownTxids from its own sent-payments ledger would omit ancestors the payee dropped, producing unverifiable payments; no such derivation exists in Bend, and no payer agent exists in-tree to audit further.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "By inspection the negative requirement holds inside Bend (the parser's only input is the declared header), but the MUST NOT binds payer agents/wallets that do not exist in-tree. Recorded as HOST_CONTRACT/PARTIALLY_SATISFIED rather than SATISFIED because end-to-end payer behaviour cannot be evidenced.",
+    "confidence": "MEDIUM",
+    "risk": "Medium if a future payer agent is written carelessly; low in current code (no agent).",
+    "recommended_verification": [
+      "When a payer agent is built, add a test: local history contains txid X, header does not declare X -> X travels in full in the payment BEEF."
+    ],
+    "related_brcs": [96, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R015",
+    "requirement": "Relationship to BRC-118: §5.3 (smaller payload) and BRC-118 multipart body transport (transmissible large payload) are complementary and independent, both negotiated via an optional 402 response header absent by default; an implementation MAY adopt either, both, or neither.",
+    "normative_strength": "MAY",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "5.3.3 Relationship to BRC-118", "lines": [140, 142]},
+    "nature": ["INTEROPERABILITY_CHOICE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def transports_decision(+raw: String) -> String", "lines": [497, 498], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "The same module implements BRC-118 negotiation (x-bsv-payment-transports header/multipart names) and multipart_body_decision shape checks, so either/both adoption is representable.", "limitations": "Adoption is per-deployment host choice; no HTTP layer negotiates transports or moves x-bsv-payment into a multipart body in-tree."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host chooses §5.3 and/or BRC-118 adoption and negotiates via the optional 402 header; peers must work when it is absent."
+    ],
+    "counterexample": {"description": "Not applicable: MAY-level optionality correctly modelled; risk is only that a host assumes the other's adoption, mitigated by absent-by-default negotiation.", "status": "not_applicable"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Both optional mechanisms have Bend decision functions in one module (known-txids parsing and transport negotiation/multipart shape), satisfying the representational content of the MAY. No wire negotiation exists on any surface, so adoption itself is unimplemented host policy.",
+    "confidence": "MEDIUM",
+    "risk": "Low: optionality is fail-safe (absent = baseline behaviour) provided hosts implement the absent case.",
+    "recommended_verification": [
+      "Host negotiation test: absent transports/known-txids headers -> baseline header payment path unchanged."
+    ],
+    "related_brcs": [118],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R016",
+    "requirement": "Server request flow: a mutually authenticated request with price 0 proceeds normally; a non-zero-price request without x-bsv-payment or with an invalid payment receives 402 Payment Required; the example implementation returns 401 when unauthenticated and 400 Bad Request when a supplied payment is invalid, 402 with the four headers when unpaid, and proceeds to business logic when paid.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "6.1.1 / 6.2 / 7.1 Example Implementation", "lines": [150, 153]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def settlement_decision(+c: PaymentChallenge, +p: ParsedPayment, +evidence: SettlementEvidence) -> String", "lines": [586, 587], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Pure decision ladder exists: challenge -> payment shape -> prefix binding -> supplied settlement evidence yields 'funded'/'unsettled'/rejections, which a host maps to proceed/402/400.", "limitations": "No HTTP routing, status emission (401/402/400/200), price function, or auth gate exists in-tree; the module header states 'No 402 server' (line 46)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Server host implements the full flow: BRC-103/104 auth gate (401), price calculation, payment presence/validity branching to 400/402, and business-logic dispatch only on funded."
+    ],
+    "counterexample": {"description": "Hypothetical host gap, by absence: no reachable surface serves HTTP at all for payments, so the 401/400/402/200 branching exists only as decision strings a host must map; a host mis-mapping 'unsettled' to proceed would breach the flow undetectably by Bend.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The decision core of the flow is implemented and fail-closed (funded only when every pure check and supplied settlement evidence agree). Every HTTP-visible element - statuses, routing, auth gate, price - is host work with no in-tree implementation, consistent with the module's explicit 'checked boundary for supplied records' scope.",
+    "confidence": "MEDIUM",
+    "risk": "High for interop claims: 'funded' strings are not HTTP conformance; hosts own the entire status mapping.",
+    "recommended_verification": [
+      "Host server qualification: transcript fixtures for 401 unauthenticated, 402 unpaid, 400 invalid payment, 200 funded, driven through Bend decisions."
+    ],
+    "related_brcs": [103, 104],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R017",
+    "requirement": "Client payment submission: the subsequent request carries x-bsv-payment JSON {derivationPrefix (must match the 402 prefix), derivationSuffix, transaction (fully signed BSV transaction, AtomicBEEF as base64 in §5.1)}; current ts-sdk AuthFetch constructs it with BRC-29 derivation protocol [2, 3241645161d8], key ID '<derivationPrefix> <derivationSuffix>', counterparty = x-bsv-auth-identity-key, and randomizeOutputs false so the payment output is deterministically identifiable by the verifier.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "6.3 Client Payment Submission / 5.1 step 4", "lines": [70, 80]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def payment_decision(+p: ParsedPayment) -> String", "lines": [510, 513], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Decision-layer shape check only: nonempty derivationPrefix, nonempty transaction, base64-decodable transaction string; derivationSuffix is not consulted at this layer (ParsedPayment carries it as Maybe).", "limitations": "Shape acceptance is not AtomicBEEF validity - the closed binding law accepts transaction 'AQIDBA==' (3 bytes) as parsed evidence; only verify_brc105_payment performs real BEEF/SPV/script/amount verification (R018)."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_remittance.bend", "symbol": "def derive_brc29_payment_pubkey(", "lines": [380, 382], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Real verifier derivation: protocol '3241645161d8', key ID prefix+' '+suffix, explicit counterparty, via Brc43 derive_public_key_with_target; verify_brc105_payment requires Some{suffix} and nonempty suffix.", "limitations": "Server-side verification only; no client construction (AuthFetch equivalent) exists. Suffix optionality in §6.3 ('<optional suffix>') vs required-Some in the real verifier is an unresolved interop seam (see rationale)."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/payments-swaps-real/fixtures.jsonl", "symbol": "http-pay-brc105-valid", "lines": [5, 5], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Real-crypto fixture: BRC-29-derived payment in base64 AtomicBEEF verifies to ok:000005dc (1500 sats) through fixture_http_pay_brc105; underpaid sibling at line 6 expects err:Invalid.", "limitations": "Fixture presence only; runner/driver not executed in this audit. Fixture always supplies a suffix."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Client wallet/agent constructs the payment with BRC-29 derivation (protocol above, counterparty = advertised identity key), randomizeOutputs false, and emits AtomicBEEF base64 in x-bsv-payment JSON.",
+      "Client must always include a derivationSuffix acceptable to verifiers, or the suffix-optional interop seam must be resolved (see rationale)."
+    ],
+    "counterexample": {"description": "Hypothetical interop divergence: §6.3 labels derivationSuffix '<optional suffix>' and the decision layer (payment_decision/binding law with None suffix, 'AQIDBA==' transaction) accepts its absence, but verify_brc105_payment.decode fails 'missing BRC-105 derivationSuffix' and derive_brc29_payment_pubkey requires nonempty suffix - a payer omitting the suffix per the optional reading is rejected by the real verifier. Spec-internal ambiguity, hence hypothetical not static VIOLATED.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Server-side, the submission format is verified for real (base64 decode, AtomicBEEF SPV, derived P2PKH script, amount threshold) with a genuine valid/underpaid fixture pair. Client construction, deterministic output placement (randomizeOutputs false is a wallet option the verifier sidesteps via caller-supplied output_index), and the suffix-present/absent seam are unresolved host/interop items. The decision layer's acceptance of a 3-byte 'transaction' is explicitly shape-only parsed evidence, not settlement (R018).",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high for interop: suffix handling and output-index discovery are exactly where independent implementations diverge; both are currently host conventions.",
+    "recommended_verification": [
+      "Resolve suffix optionality against the pinned text (require present-and-nonempty everywhere, or accept absent as empty key-ID component) and fixture-test both readings.",
+      "Qualify a client constructor fixture: AuthFetch-equivalent parameters produce a payment the Bend verifier accepts at a discovered (not supplied) output index."
+    ],
+    "related_brcs": [29, 62, 95, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R018",
+    "requirement": "Server verification and service obligation: on receiving x-bsv-payment the server ensures the prefix is the same as previously advertised and not used before, validates via wallet.internalizeAction() or similar (output script pays the correct prefix derivation, amount at least satoshisRequired, double-spend/replay prevented), and if validated MUST proceed to handle the request and provide the requested service.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "6.4 Server Payment Verification", "lines": [197, 205]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT", "COMPUTATIONALLY_EXPENSIVE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def verify_brc105_payment(", "lines": [623, 627], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Real verification composes: binding_decision (challenge+payment shape+prefix equality) -> base64 decode -> satoshis re-parse -> BRC-29 derivation (server_priv, payer_pub, prefix, suffix) -> PrivRem.verify_atomic_p2pkh_output (AtomicBEEF SPV against caller chain view/policy, exact derived P2PKH script at caller output_index, sats >= min_sats).", "limitations": "Prefix single-use/replay and double-spend finality are not in this stateless function (R021/R024); internalizeAction itself is not invoked - settlement_decision separately requires caller-supplied SettlementVerified evidence."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_remittance.bend", "symbol": "def verify_atomic_p2pkh_output(", "lines": [462, 463], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "AtomicBEEF SPV via SpvPackage.verify_atomic_spv, subject transaction located by sub_txid, output matched on exact script bytes and u64_le(min_sats, sats) (match_output_p2pkh.sats lines 428-432).", "limitations": "Chain view/policy and output_index are caller-supplied host trust inputs; unconfirmed double-spend detection beyond SPV policy is host/network behaviour."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def settlement_decision(+c: PaymentChallenge, +p: ParsedPayment, +evidence: SettlementEvidence) -> String", "lines": [586, 587], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "'funded' is returned only when challenge, payment, binding and SettlementVerified evidence all agree; parsed evidence alone can never yield funded.", "limitations": "SettlementEvidence is a caller-supplied tag - Bend cannot verify the host actually internalized the action; MUST-proceed service delivery is host behaviour."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Server host must record consumed prefixes (single-use), internalize via its wallet, handle double-spends beyond SPV, and only then dispatch business logic; failure of any host step must fail closed.",
+      "Host supplies authenticated chain view, package policy, correct server key and session payer key (R001/R008), and discovers/validates the payment output index."
+    ],
+    "counterexample": {"description": "Hypothetical: verify_brc105_payment is stateless, so presenting the same valid payment twice returns the same satoshis both times; single-use enforcement (prefix 'not used before') and internalizeAction finality are host state outside Bend - a host omitting them replays successfully. Hypothetical because the spec assigns these to server/wallet, and Bend's settlement_decision correctly refuses 'funded' without host evidence.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "This is the strongest part of BRC-105 in Bend: real BRC-29 derivation, AtomicBEEF SPV, exact script and checked amount threshold, with a genuine valid/underpaid fixture pair behind the payments-swaps-real runner. The remaining clauses (not-used-before, internalizeAction, double-spend prevention, MUST-provide-service) are host state/behaviour that Bend deliberately models as evidence inputs rather than executing. Surface reachability remains pkgs-only.",
+    "confidence": "MEDIUM",
+    "risk": "High if the pure verifier is mistaken for a complete server: replay, session binding and key-match are all host-supplied trust inputs (R001/R008/R021).",
+    "recommended_verification": [
+      "Compose a host-qualified verification pipeline fixture: session binding + key match + consumed-prefix store + internalize + dispatch, including a replayed-payment negative control.",
+      "Execute http-pay-brc105-valid/underpaid lanes at this revision and retain results."
+    ],
+    "related_brcs": [29, 62, 95, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R019",
+    "requirement": "Funded response: if payment is successful the server responds with a normal (e.g. 200 OK) response plus business-logic body, and may add x-bsv-payment-satoshis-paid and possibly additional transaction/usage data.",
+    "normative_strength": "MAY",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "6.5 Response to Payment-Funded Request", "lines": [207, 211]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "NO_EVIDENCE", "path": "", "symbol": "", "lines": [null, null], "revision": null, "execution_status": "source_inspection_only", "scope": "verify_brc105_payment returns the paid satoshi amount (U64) on success, which is the value a host would place in x-bsv-payment-satoshis-paid; no header emission or HTTP response code exists in-tree.", "limitations": "Absence scoped to searched trees; MAY-level header is optional by spec."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Server host returns the normal success response and may add x-bsv-payment-satoshis-paid with the verified amount returned by Bend."
+    ],
+    "counterexample": {"description": "Not applicable: the header is MAY-optional, so its absence is conforming; no code path emits it, which is a completeness gap only.", "status": "not_applicable"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The amount a host would report is produced by the real verifier, but the response itself (status, optional header, body) is entirely host HTTP behaviour with no implementation. MAY strength keeps this at PARTIALLY_SATISFIED/HOST_CONTRACT rather than a defect.",
+    "confidence": "MEDIUM",
+    "risk": "Low: optional header; main risk is hosts reporting an unverified amount instead of the verifier's returned satoshis.",
+    "recommended_verification": [
+      "Host response test: funded request returns 200 and, if the header is sent, it equals verify_brc105_payment's returned amount."
+    ],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R020",
+    "requirement": "Client fraud response advice: if a server fraudulently absconds with client funds, clients should request more robust BRC-103 identity certificates in future, not use the service again, report issuers for revocation, distrust complicit certifiers, contact police and file an IC3 complaint.",
+    "normative_strength": "SHOULD",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "7.2 Client-Side Steps (fraud paragraph)", "lines": [244, 250]},
+    "nature": ["NON_FORMAL"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {"classification": "NO_EVIDENCE", "path": "", "symbol": "", "lines": [null, null], "revision": null, "execution_status": "source_inspection_only", "scope": "Operational/legal advice to humans; certificate trust policy machinery exists in certificates_real (library) but no code path implements this advice, correctly.", "limitations": "No predicate can or should encode police/IC3 reporting; recorded as justified deferral per methodology after scanning for embedded deterministic clauses (none in this paragraph)."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Operators/users follow the advice out of band; wallet software may at most surface certifier identity for reporting."
+    ],
+    "counterexample": {"description": "Not applicable: non-formal advice with no assessable predicate; no implementation is expected or claimed.", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "This paragraph is human operational/legal advice (stop using the service, report to certifiers, contact law enforcement, file IC3). It contains no deterministic format, bound, algorithm or decidable predicate to formalize, and Bend correctly implements none of it; the adjacent certificate machinery is assessed under BRC-103, not here. Deferral is justified and documented rather than silently dropped.",
+    "confidence": "HIGH",
+    "risk": "None for protocol correctness; fraud deterrence depends on the BRC-103 certificate ecosystem outside this BRC.",
+    "recommended_verification": [
+      "None in Bend; ensure user-facing docs link fraud reporting to certificate issuer identification available from BRC-103 sessions."
+    ],
+    "related_brcs": [103],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R021",
+    "requirement": "Replay protection (§8.1): the server and its wallet must ensure each derivationPrefix can only be used once; once a valid transaction is processed, reusing the prefix or submitting the same transaction for multiple requests must fail.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "8. Security Considerations (1. Replay Attacks)", "lines": [254, 255]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def verify_brc105_payment(", "lines": [623, 627], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Verification is a pure stateless function of (keys, challenge, payment, output_index, view, policy): identical inputs deterministically verify identically, twice included.", "limitations": "No consumed-prefix set, wallet database check, or transaction-duplicate check exists in http_payments; settlement_decision trusts caller-supplied SettlementVerified evidence for exactly this host step."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Server/wallet host must persist each advertised prefix and consumed transaction, reject second presentations atomically (check-and-consume before dispatch), and survive restarts without resurrecting consumed prefixes.",
+      "Host internalizeAction duplicate detection must cover same-transaction-for-multiple-requests, not only prefix reuse."
+    ],
+    "counterexample": {"description": "Hypothetical: replaying one captured valid x-bsv-payment on a second request passes verify_brc105_payment again (stateless pure function) and settlement_decision again if the host re-supplies SettlementVerified - the spec's §8.1 failure requires host state Bend does not provide, hence hypothetical, not a static Bend contradiction (Bend never claims single-use).", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Replay defence is assigned by the BRC itself to 'the server and its wallet', and Bend's layering is honest about it: pure verification plus an evidence tag the host must earn through internalization. But no consumed-prefix mechanism exists anywhere in-tree, so the MUST is currently discharged by nothing shipped - a host contract that must be qualified before any monetized deployment claim.",
+    "confidence": "HIGH",
+    "risk": "High for deployments: replay = free service; this is the single most important host duty in BRC-105.",
+    "recommended_verification": [
+      "Host qualification with replay negative control: same prefix+payment twice (including across restart) -> second request refused, first still funded exactly once.",
+      "Consider a Bend consumed-prefix state transition type so hosts cannot forget the check-and-consume atomicity requirement."
+    ],
+    "related_brcs": [29, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R022",
+    "requirement": "Man-in-the-middle resistance (§8.2): because all requests are already mutually authenticated via BRC-103, a MITM cannot hijack the payment flow; tampering with the transaction or prefix invalidates the request and leads to cryptographic failure.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "8. Security Considerations (2. Man-in-the-Middle)", "lines": [257, 258]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "def binding_decision(+c: PaymentChallenge, +p: ParsedPayment) -> String", "lines": [556, 557], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Tamper-evidence inside the payment: any prefix modification breaks binding equality, any transaction modification breaks base64/SPV/script/amount checks in the real verifier, so altered payments fail closed.", "limitations": "The mutual-authentication premise is BRC-103/104 host transport (R001): AuthReal verifies typed general messages in library.bend, but no HTTP binding ties a live request's auth session to the payment check in-tree."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host must run BRC-103/104 over the actual HTTP requests carrying x-bsv-payment and bind the verified session to verification (R001); TLS remains recommended by §8.5."
+    ],
+    "counterexample": {"description": "Hypothetical: a MITM who can swap the whole 402 challenge and payment pair between two sessions is stopped only if the host binds payer_pub/session (R001) - Bend's payment-internal tamper checks alone do not prove session continuity, and no composed flow exists to test.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The cryptographic-failure half is genuinely implemented: prefix tampering fails binding, transaction tampering fails derivation/SPV/script verification. The cannot-hijack half depends on the BRC-103/104 session binding that Bend provides only as typed transitions in library.bend (prior BRC-104 audit: HTTP transport is host-contract), with no composed 105-over-104 flow in-tree.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high until a composed host flow is qualified: session substitution is the residual MITM shape.",
+    "recommended_verification": [
+      "Composed MITM fixture: swap payment headers across two authenticated sessions; only the originating session's payment verifies."
+    ],
+    "related_brcs": [103, 104],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R023",
+    "requirement": "Underpayment (§8.3): the server should reject transactions that pay less than required; if partial payments are allowed the server must define handling, with clear refund/partial-coverage policies, and generally partial payment is prohibited.",
+    "normative_strength": "SHOULD",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "8. Security Considerations (3. Underpayment)", "lines": [260, 261]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_remittance.bend", "symbol": "def match_output_p2pkh.sats(ms: Maybe<&2, U64.U64>, +script: +List<U32>, +expected_script: +List<U32>, +min_sats: U64.U64) -> Result<&2, &2, Common.Diagnostic, U64.U64>", "lines": [428, 432], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Underpayment rejected exactly: script must byte-equal the derived P2PKH script AND u64_le(min_sats, sats) must hold, evaluated in checked u64; verify_brc105_payment feeds it the challenge's re-parsed satoshis_required.", "limitations": "Partial-payment policies/refunds are server business policy (§9, R027) - Bend enforces the >= threshold only, with no partial-credit accumulation across requests."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/payments-swaps-real/fixtures.jsonl", "symbol": "http-pay-brc105-underpaid", "lines": [6, 6], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Fixture: same payment (1500 sats) against a 2000-sat requirement expects err:Invalid, paired with the valid case at line 5.", "limitations": "Fixture presence only; not executed in this audit."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Server host must use the verifier's threshold result (not the parsed header) for dispatch and define any partial-payment/refund policy itself."
+    ],
+    "counterexample": {"description": "Hypothetical: overpayment is accepted (sats >= min) with the excess handled only by host policy (store/refund out of scope per §9); no Bend path accepts sats < required for the checked output - residual risk is a host checking a different output_index than the derived payment output (R017).", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The normative core (reject less-than-required, checked arithmetic, exact script) is implemented in the real verifier with a dedicated underpaid fixture. Policy-level partial-payment/refund handling is explicitly out of Bend scope in the BRC (§9). Surface reachability (pkgs-only) caps the verdict at PARTIALLY_SATISFIED.",
+    "confidence": "HIGH",
+    "risk": "Low for underpayment acceptance in Bend; medium for overpayment-policy surprises at hosts.",
+    "recommended_verification": [
+      "Execute the valid/underpaid fixture pair at this revision; host policy test for overpayment retention/refund behaviour."
+    ],
+    "related_brcs": [29],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R024",
+    "requirement": "Double-spend handling (§8.4): the server's wallet.internalizeAction() logic must handle double-spend scenarios, ensuring the transaction is fully-signed, final and valid on the network.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "8. Security Considerations (4. Double Spends)", "lines": [263, 264]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_remittance.bend", "symbol": "def verify_atomic_p2pkh_output(", "lines": [462, 463], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Bend side: AtomicBEEF SPV package verification against a caller-supplied chain view/policy ensures the payment transaction and ancestry are structurally valid and anchored per policy.", "limitations": "SPV/policy verification cannot by itself prove absence of a conflicting double-spend for unconfirmed transactions; finality, mempool/network conflict detection and internalizeAction acceptance are host/wallet duties modelled only as SettlementEvidence."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Server wallet must internalize the payment, detect conflicting spends (including its own inputs' reuse), and apply the deployment's confirmation/finality policy before irrevocable service delivery."
+    ],
+    "counterexample": {"description": "Hypothetical: an unconfirmed payment double-spent by the payer before mining passes SPV structural checks at verification time; only host network/finality policy (wait, watch, or accept risk) prevents service-for-nothing - Bend's policy parameter can encode strictness but cannot observe the network.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend discharges the formalizable share (signed/valid/SPV-anchored transaction under an explicit policy) and is honest that internalizeAction is a host port. Double-spend finality is inherently network/host state; no in-tree wallet flow was found that performs it for 402 payments (wallets have no x-bsv-payment references). Host-contract partial satisfaction is the correct ceiling.",
+    "confidence": "MEDIUM",
+    "risk": "High for instant-service deployments accepting unconfirmed payments; mitigated only by host confirmation policy.",
+    "recommended_verification": [
+      "Host policy qualification: conflicting-spend fixture (same payment input spent in a competing tx) must result in refusal before dispatch under the chosen finality policy."
+    ],
+    "related_brcs": [62, 95, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R025",
+    "requirement": "Data confidentiality (§8.5): BRC-105 does not itself encrypt data; transport-level encryption (e.g. TLS) is recommended to protect transaction details and requests from eavesdroppers.",
+    "normative_strength": "SHOULD",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "8. Security Considerations (5. Data Confidentiality)", "lines": [266, 267]},
+    "nature": ["HOST_DEPENDENT", "NON_FORMAL"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/http_payments.bend", "symbol": "type PaymentChallenge is Data:", "lines": [54, 55], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Challenge/payment records are plaintext typed values by design; the BRC itself scopes encryption out and recommends TLS at transport.", "limitations": "TLS is a host transport property Bend cannot provide or verify; no HTTP surface exists in-tree to attach it to."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "MISSING", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "HOST_REQUIRED"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host must serve BRC-105 over TLS (or equivalent confidential channel) in production; plaintext HTTP exposes payment transactions and request data to eavesdroppers as the BRC warns."
+    ],
+    "counterexample": {"description": "Hypothetical: a plaintext-HTTP host deployment leaks x-bsv-payment transactions to passive observers; Bend records are transport-agnostic and cannot detect or prevent this - correctly a host obligation, hence hypothetical.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The BRC scopes confidentiality to a TLS recommendation and Bend correctly implements no encryption (also no HTTP). The requirement is a deployment obligation with no assessable Bend predicate beyond the honest plaintext boundary; recorded PARTIALLY_SATISFIED/HOST_CONTRACT with nature NON_FORMAL for the recommendation itself.",
+    "confidence": "HIGH",
+    "risk": "Medium privacy risk for plaintext deployments (transaction amounts/linkability), none for payment correctness.",
+    "recommended_verification": [
+      "Deployment checklist/qualification: production 402 endpoints require HTTPS; reject http challenge issuance analogous to overlay host rules."
+    ],
+    "related_brcs": [104],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R026",
+    "requirement": "Declared-ancestor obligations (§8.6): a payee MUST declare only ancestors it can resolve from its own records at verification time and MUST NOT let its declared set outlive the records that resolve it; a payee verifying ancestry MUST NOT declare an ancestor it would then demand; a payee SHOULD be able to stop declaring globally and per payer without redeployment and SHOULD stop declaring to a payer whose payment is refused for a missing declared ancestor.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "8. Security Considerations (6. Declared Ancestors)", "lines": [269, 273]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/http_payments.bend", "symbol": "type PaymentChallenge is Data:", "lines": [54, 55], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "The declared set travels as an opaque Maybe<String> header field; Bend has no declaration emitter, resolvable-set store, kill-switch, or per-payer stop logic to assess.", "limitations": "All §8.6 duties concern payee host state over time (retention vs declaration lifetime, restart behaviour, operator switches) - unobservable to pure predicates; payer-side parsing is assessed in R011."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Payee host must couple declaration lifetime to resolvable-record lifetime (including across restarts), avoid declaring ancestors its own verification demands, and provide redeploy-free global/per-payer declaration stop switches wired to missing-ancestor refusals."
+    ],
+    "counterexample": {"description": "Hypothetical (spec's worked failure): declared set in a volatile cache outlives stored transactions after restart; payer omits the ancestor, signs and broadcasts, payee cannot resolve and refuses - repeated on every retry. No Bend code declares txids, so this is a deployment hazard to qualify against, not a Bend logic contradiction.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "§8.6 is entirely payee-host state management; Bend contributes only the payer-side lenient parser that limits blast radius (R011/R012). With no declaration emitter or switch in-tree, satisfaction is a host contract that remains unqualified - partial credit for the parser, no credit for declaration lifecycle.",
+    "confidence": "MEDIUM",
+    "risk": "High: the failure mode spends payer funds repeatedly with no service; operators enabling §5.3 without the stop-switch/retention coupling accept this risk.",
+    "recommended_verification": [
+      "Qualify payee declaration lifecycle: restart test (declare -> restart without records -> payment must not be refused for missing ancestor; declaration must have stopped), plus kill-switch tests global and per-payer."
+    ],
+    "related_brcs": [96, 118],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  },
+  {
+    "brc": 105,
+    "requirement_id": "BRC-0105-R027",
+    "requirement": "Extensibility scope: BRC-105 does not define price calculation (static or dynamic implementation logic), refund handling is out of scope for this version, and multi-output payments must extend the basic 402 flow with more sophisticated transaction logic.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0105.md", "sha256": "7671c78f15a8eb74e192569cdbf99ed428aea12a3ebeb9e9d1ad3edb9759dabf", "section": "9. Extensibility & Future Work", "lines": [278, 282]},
+    "nature": ["NON_FORMAL", "HOST_DEPENDENT"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/http_payments.bend", "symbol": "def verify_brc105_payment(", "lines": [623, 627], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Consistent with the scope statement: Bend implements single-output threshold verification at a caller-supplied index, no pricing function, no refund flow, no multi-output payment logic.", "limitations": "Out-of-scope items are correctly absent; multi-output support would be a new extension, not a conformance gap in this version."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Deployments needing pricing policies, refunds, or multi-output payments must design them as extensions beyond this BRC version."
+    ],
+    "counterexample": {"description": "Not applicable: explicit out-of-scope declarations; absence of pricing/refund/multi-output logic is conforming for this version.", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The BRC itself places pricing semantics, refunds and multi-output payments outside this version. Bend's behaviour matches that boundary exactly (single derived output, amount threshold, no pricing/refund code), so deferral is justified by the pinned text rather than by implementation convenience; no deterministic clause is being evaded.",
+    "confidence": "HIGH",
+    "risk": "Low: risk arises only if deployments assume refund/partial-credit semantics the BRC does not provide (see R023).",
+    "recommended_verification": [
+      "Document the out-of-scope boundary wherever 402 monetization is offered; treat any refund/multi-output design as a separately reviewed extension."
+    ],
+    "related_brcs": [],
+    "beads": ["bsv-j64p", "bsv-j64p.96"]
+  }
+]

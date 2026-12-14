@@ -1,0 +1,140 @@
+[
+  {
+    "brc": 45,
+    "requirement_id": "BRC-0045-R001",
+    "requirement": "Definition: each UTXO can be seen as a distinct token, and UTXOs are the fundamental unit/framework of tokenization in Bitcoin.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0045.md", "sha256": "1200c35b6877265a3c7b0d79c59bf641aceb7a1ac507309ed70e6f71f5d985c1", "section": "Background", "lines": [13, 15]},
+    "nature": ["NON_FORMAL"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "BRC-45  (UTXOs as Bitcoin tokens; scope)", "lines": [12, 12], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "The sole BRC-45 citation in Bend code is a scope/context reference in ordinal_provenance.bend's header; that module implements BRC-159 outpoint identity, the BRC-147/159 one-satoshi gate and BRC-150 provenance shapes - rules BRC-45's text does not contain (no 'outpoint', satoshi amount, or MUST/SHOULD/MAY anywhere in the 34-line document, grep-verified this audit).", "limitations": "Borrowed BRC-159/147 slice validates boundedly (sat_output, lines 391-392) but proves nothing about BRC-45 itself. ordinal_provenance.bend is not in the library.bend graph (only LAWS/runner import it)."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": ["Token-specific executable rules (1-sat assets, provenance) come from BRC-147/150/159 and are assessed under those numbers, not here."],
+    "host_responsibilities": [],
+    "counterexample": {"description": "Not applicable: a philosophical definition imposes no checkable behaviour. The repo's filed capability clause presenting outpoint/1-sat rules as BRC-45 requirements is a misattribution (see MD report), not a code counterexample.", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "BRC-45 contains no deterministic obligation for this clause: 'each UTXO can be seen as a distinct token' is a framing definition with no predicates, bounds or algorithms to formalize, and the repository correctly contributes no BRC-45-specific executable clause. Deferral is justified because formalizing a metaphor would invent requirements the pinned text does not state.",
+    "confidence": "HIGH",
+    "risk": "Low: risk lies in evidence hygiene (borrowed rules mislabelled as BRC-45), addressed in the MD report and next actions.",
+    "recommended_verification": ["Correct capability-evidence/fixture oracle labels citing 'BRC-45 §Scope' for outpoint/1-sat rules to cite BRC-159/147 as rule sources with BRC-45 as context only."],
+    "related_brcs": [147, 150, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.45"]
+  },
+  {
+    "brc": 45,
+    "requirement_id": "BRC-0045-R002",
+    "requirement": "Scripts define the conditions under which UTXOs can be spent; these conditions form the essence of token transfer rules.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0045.md", "sha256": "1200c35b6877265a3c7b0d79c59bf641aceb7a1ac507309ed70e6f71f5d985c1", "section": "Background", "lines": [17, 17]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/validate.bend", "symbol": "def validate_spend(tx: TBytes.TransactionBytes", "lines": [444, 449], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "General spend validation exists in the transaction stack (validate_spend over supplied source outputs, nonempty inputs/outputs), and package verification runs script checks under a host-supplied policy; this is the deterministic core underneath the BRC-45 sentence.", "limitations": "Assessed here only as an embedded deterministic sub-claim: script-condition enforcement belongs to the BRC-9/12/62 stack and their reviews, was not re-traced end-to-end for tokens, and no token-specific script-condition module exists. Source inspection only."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "assumptions": ["'Scripts define spend conditions' is discharged by general Bitcoin script validation, owned by other BRC reviews."],
+    "host_responsibilities": ["Hosts supply source outputs/scripts and verification policy; Bend validates spends against supplied sources."],
+    "counterexample": {"description": "Hypothetical: a token protocol whose transfer rules live off-script (indexer-asserted) would contradict this sentence, but BRC-45 defines no token protocol and no audited code asserts off-script token rules. Unconfirmed as a BRC-45 failure.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The deterministic core (spend conditions are script-enforced) is true of the general stack Bend implements, but BRC-45 adds no token-specific condition language, so satisfaction is inherited and partial rather than direct.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: token semantics defined off-chain by indexers would silently diverge from this definitional claim in downstream protocols (BRC-147/159 territory).",
+    "recommended_verification": ["Leave script-condition conformance to BRC-9/12 owners; ensure token BRCs (147/159) state where their rules are script-enforced vs indexer-asserted."],
+    "related_brcs": [9, 12, 147, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.45"]
+  },
+  {
+    "brc": 45,
+    "requirement_id": "BRC-0045-R003",
+    "requirement": "Transaction parties need only validate transactions pertinent to them, without comprehensive trusted indexing or chain-scanning systems.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0045.md", "sha256": "1200c35b6877265a3c7b0d79c59bf641aceb7a1ac507309ed70e6f71f5d985c1", "section": "Abstract / Argument", "lines": [8, 8]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "def verify_beef_spv(", "lines": [436, 436], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Package SPV verification validates a transaction package against a caller-supplied ChainView (anchor/headers) without an indexer, which is the mechanism behind the claim; the view itself is host-supplied trusted header data.", "limitations": "BRC-9 package conformance is owned by the BRC-9/62 reviews and was not re-audited here; 'need only validate pertinent transactions' also assumes the counterparty supplies a complete package (host duty). Source inspection only."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "assumptions": ["A trusted canonical header view/anchor is supplied by the host; package completeness is the sender's duty."],
+    "host_responsibilities": ["Hosts supply trusted chain view/anchors and complete packages; Bend verifies packages relative to that view and fails closed on untrusted anchors."],
+    "counterexample": {"description": "Hypothetical: a host with a stale or adversarial ChainView would 'validate' the wrong history without any indexer; Bend correctly treats view trust as a host input, so this bounds - but does not contradict - the claim.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Indexer-free relevant-transaction validation is mechanistically available via BRC-9 package verification over a host-supplied view, but the architectural claim depends on host trust inputs and sender completeness outside Bend, and BRC-9 conformance belongs to its own review.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: host-oracle quality (anchor authenticity) is the residual trust bottleneck the sentence elides.",
+    "recommended_verification": ["Rely on BRC-9/62 reviews for package soundness; keep ChainView trust explicit at every token-receipt API boundary."],
+    "related_brcs": [9, 62, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.45"]
+  },
+  {
+    "brc": 45,
+    "requirement_id": "BRC-0045-R004",
+    "requirement": "The BRC-9 SPV process enables recipients to verify transfers quickly without requiring the entire blockchain's download.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0045.md", "sha256": "1200c35b6877265a3c7b0d79c59bf641aceb7a1ac507309ed70e6f71f5d985c1", "section": "Background / Argument", "lines": [19, 19]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/merkle/spv_package.bend", "symbol": "def verify_beef_spv(", "lines": [436, 436], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "A BRC-9 package verifier exists in Bend (entrypoint inspected), but this audit did not trace BRC-9 timeliness/completeness ('quickly', no full-chain download) as a BRC-45 obligation and made no measurements.", "limitations": "Insufficient evidence in this pass for the quantitative/timeliness wording; BRC-9's own formalization review owns SPV conformance."}
+    ],
+    "surfaces": {"bend": "UNVERIFIED", "library": "UNVERIFIED", "cli": "UNVERIFIED", "c": "UNVERIFIED", "js": "UNVERIFIED", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
+    "assumptions": ["BRC-9 pinned text (separately reviewed) defines the SPV process this sentence cites."],
+    "host_responsibilities": ["Hosts supply anchors/headers and packages; download/timeliness characteristics are deployment facts."],
+    "counterexample": {"description": "Unknown: no distinguishing failure was confirmed or ruled out for the 'quickly / without entire blockchain' wording within this audit's scope; recorded unknown rather than hypothetical-specific.", "status": "unknown"},
+    "verdict": "INDETERMINATE",
+    "rationale": "This is a cross-reference claim about BRC-9, not a BRC-45-native obligation. The verifier entrypoint exists, but timeliness and download-scope were not assessed here, so conservative indeterminate is correct.",
+    "confidence": "LOW",
+    "risk": "Low for BRC-45 itself; medium if quoted as an SPV guarantee without the BRC-9 review's preconditions.",
+    "recommended_verification": ["Cite the BRC-9 formalization review for SPV conformance; do not quote BRC-45's 'quickly' wording as a measured property."],
+    "related_brcs": [9],
+    "beads": ["bsv-j64p", "bsv-j64p.45"]
+  },
+  {
+    "brc": 45,
+    "requirement_id": "BRC-0045-R005",
+    "requirement": "Each UTXO can only be spent once; miners prevent double-spending by verifying no UTXO is duplicated or spent twice.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0045.md", "sha256": "1200c35b6877265a3c7b0d79c59bf641aceb7a1ac507309ed70e6f71f5d985c1", "section": "Argument / Double-Spend Protection", "lines": [30, 30]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_validate.bend", "symbol": "spent-outpoint double-spend detection", "lines": [209, 211], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Bend package validation detects intra-package spent-outpoint double-spends (key = txid ++ vout LE, spend_key lines 211-212), covering the Bend-checkable half of 'spent once' within a package.", "limitations": "Network-wide double-spend prevention is miners/consensus - a host/chain fact Bend cannot establish; cross-package/chain double-spends depend on the host ChainView and mempool/miner behaviour. Source inspection only."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "assumptions": ["Miner/consensus enforcement is external; Bend checks packages relative to a trusted view."],
+    "host_responsibilities": ["Chain/miners prevent network double-spends; hosts must not present package-local checks as chain-wide finality."],
+    "counterexample": {"description": "Hypothetical: the same UTXO spent in two different packages (double-broadcast) is not detectable by intra-package Bend checks alone - it needs chain/miner resolution, exactly as the sentence assigns to miners. No audited path claims otherwise.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The Bend-checkable half (no intra-package double-spend) is implemented; the sentence's main mechanism (miners) is an external consensus fact correctly outside Bend, so satisfaction is partial and host-conditional.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: consumers could over-read package verification as double-spend finality without confirmation policy.",
+    "recommended_verification": ["Keep finality/confirmation policy explicit at wallet APIs; rely on BRC-62/95 reviews for package double-spend conformance."],
+    "related_brcs": [62, 95],
+    "beads": ["bsv-j64p", "bsv-j64p.45"]
+  },
+  {
+    "brc": 45,
+    "requirement_id": "BRC-0045-R006",
+    "requirement": "Evaluative claims: UTXO tokenization is decentralized/trust-minimized, scalable/efficient, and lends itself to a secure streamlined process (benefits argument and summary).",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0045.md", "sha256": "1200c35b6877265a3c7b0d79c59bf641aceb7a1ac507309ed70e6f71f5d985c1", "section": "Argument / summary", "lines": [26, 34]},
+    "nature": ["NON_FORMAL"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {"classification": "NO_EVIDENCE", "path": "", "symbol": "", "lines": [], "revision": null, "execution_status": "unknown", "scope": "No evidence sought: scalability/decentralization benefit claims have no measurable predicate in the pinned text (no thresholds, workloads or adversary model), and the deterministic sub-claims inside the argument (script conditions, SPV validation, single-spend) are assessed separately as R002/R003/R005.", "limitations": "Deferral applies only to the evaluative wording; embedded deterministic clauses were assessed separately per methodology."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {"description": "Not applicable: unfalsifiable benefit wording cannot be counterexampled against code; no behaviour is specified for any surface.", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Decentralization/scalability/efficiency assertions are rhetorical benefits with no formalizable predicate in the text. The checkable fragments embedded in the same paragraphs (scripts, SPV, single-spend) were decomposed and assessed as R002, R003 and R005, so deferring only the evaluative residue is justified and complete.",
+    "confidence": "HIGH",
+    "risk": "Low: treating benefit prose as conformance criteria would invent unstated thresholds.",
+    "recommended_verification": ["None; keep BRC-45 cited as motivation/context in token BRCs, with rules sourced to BRC-147/150/159."],
+    "related_brcs": [9, 147, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.45"]
+  }
+]

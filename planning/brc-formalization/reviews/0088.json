@@ -1,0 +1,440 @@
+[
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R001",
+    "requirement": "Components: each node running overlay services will implement topic managers and lookup services for both SHIP and SLAP, comprising SHIP topic managers, SLAP lookup services, an Advertiser (creation/revocation of SHIP/SLAP advertisements), and an Overlay Services Engine coordinating processing, advertisement alignment and synchronization.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Overview / Components", "lines": [21, 45]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_sync.bend", "symbol": "type ShipToken is Data:", "lines": [550, 557], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Typed ShipToken/SlapToken wire records and a separate node-local AdvertiserState exist; overlay_core models TopicAdmittance and LookupRequest/Answer records.", "limitations": "Source inspection only this audit. No node, topic-manager implementation, lookup-service implementation, or Engine process exists in-tree; the host supplies topic-manager decisions (see R006)."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_validate.bend", "symbol": "def apply_live_transition(", "lines": [310, 313], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "The Engine-like transition applies a host-supplied TopicDecision to one hosted topic's coin state; it does not implement the topic manager itself.", "limitations": "Topic-manager policy and lookup execution are explicitly host ports (overlay_core topic_admit/lookup_execute availability return Unavailable)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host implements/runs SHIP topic managers, SLAP lookup services, Advertiser and Engine processes; Bend provides typed records and pure transition/admission checks only.",
+      "Host owns overlay storage, configuration of hosted topics/services, and the peer transport between nodes."
+    ],
+    "counterexample": {"description": "Hypothetical host gap, by absence: targeted searches found no SHIP/SLAP node/server process in pkgs, library.bend, cli, adapters/consumer or either wallet, so the component roles exist only as types and pure transitions; a deployment must supply every role itself.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The four named components map onto Bend types (ShipToken/SlapToken, AdvertiserState, TopicAdmittance, LookupAnswer) and one pure Engine-shaped transition (apply_live_transition) that consumes a host topic-manager decision. None of the roles is implemented as a running node: topic admission policy, lookup execution and delivery are typed Unavailable ports in overlay_core, and overlay_sync/overlay_adverts/overlay_core/overlay_validate are absent from library.bend and all consumer/wallet surfaces.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: citing the pkgs types as a working SHIP/SLAP node would overclaim; bounded claim is a typed contract boundary only.",
+    "recommended_verification": [
+      "Qualify a host node adapter that wires apply_live_transition + verify_lookup_answer + admit_discovery_output into one SHIP/SLAP hosting process, then record an end-to-end transcript fixture.",
+      "Export the overlay modules via library.bend (or document pkgs-only status) so wallet/host developers can discover the boundary."
+    ],
+    "related_brcs": [22, 24, 64],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R002",
+    "requirement": "Status-note transport evolution: core SHIP/SLAP concepts remain current but transports evolved - SHIP submissions are commonly BEEF over POST /submit with topics provided separately, SLAP resolution is against service names such as ls_kvstore, topic names are expected to start with tm_, returned lookup data is output-list responses backed by BEEF rather than hydrated JSON UTXO objects, and host resolution includes caching, stale-while-revalidate and backoff/reputation; read together with updated BRC-22, BRC-24 and BRC-64.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Status Note", "lines": [28, 38]},
+    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE", "AMBIGUOUS_SPECIFICATION"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_core.bend", "symbol": "def submit_body(", "lines": [287, 292], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "BEEF submission framing exists as pure bytes (plain BEEF or length-prefixed form); LookupAnswer models output-list backed by BEEF and verify_lookup_answer SPV-verifies it.", "limitations": "No POST /submit route, HTTP client/server, hydrated-JSON rejection at the wire, or resolver cache/backoff was found; those are host duties."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "type DiscoveryVerification is Data:", "lines": [813, 816], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "The evolved SDK public profile (SdkAnyone) and the pinned BRC-88 owner-self profile (Brc88OwnedSelf) are explicitly selectable verification modes, matching the status note's precedence problem instead of silently picking one.", "limitations": "Caller must select the mode; Bend does not negotiate or detect which profile a submission uses from the wire alone."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host serves POST /submit (BEEF body, topics separate), serves SLAP lookups by service name, and returns output-list+BEEF answers; Bend validates only the typed/byte shapes.",
+      "Host implements tracker resolution caching, stale-while-revalidate and host backoff/reputation around Bend lookup verification."
+    ],
+    "counterexample": {"description": "Hypothetical: a host that returns hydrated JSON UTXO objects instead of output-list+BEEF would not be caught by Bend, because no HTTP lookup endpoint exists in-tree to enforce the evolved shape; Bend's typed LookupAnswer is fail-closed only after host mapping.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend implements the evolved shapes that are pure (BEEF submission framing, output-list lookup answers with SPV verification, tm_/ls_ names, explicit SDK-anyone vs BRC-88-self admission modes). The transport and resolver halves of the status note (POST /submit, tracker query/cache/stale/backoff) have no implementation on any surface, and the note is descriptive of current implementations rather than a self-contained MUST, hence AMBIGUOUS strength preserved.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: interoperability depends entirely on unimplemented host transport/resolver choices; the explicit verification-mode selection is the main safeguard against profile confusion.",
+    "recommended_verification": [
+      "Record the evolved-profile choices (POST /submit framing, output-list only, SDK-anyone admission) as a host contract and test a full submit->lookup transcript through a real HTTP adapter.",
+      "Add resolver cache/stale/backoff policy tests at the host layer if a resolver is shipped."
+    ],
+    "related_brcs": [22, 24, 64],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R003",
+    "requirement": "Alignment: each node must ensure alignment between the SHIP and SLAP advertisements it has sent out and the current set of topic managers and lookup services it is configured with.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Key Responsibilities 1. Ensuring Alignment", "lines": [49, 51]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_sync.bend", "symbol": "type AdvertiserState is Data:", "lines": [556, 557], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "AdvertiserState carries txid_ref, host_base_url, generation and last_advertised as node-local state, strictly separate from wire token records.", "limitations": "advertiser_state_ok (659-664) checks only URL rule and 32-byte txid_ref; no predicate compares generation/configured topics or services against advertisements actually sent."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host must diff its configured SHIP topics / SLAP services against advertisements sent (including revocations) and re-advertise or revoke on any divergence; Bend cannot observe host configuration or sent advertisements.",
+      "Host must persist AdvertiserState generation/txid_ref atomically with advertisement submission so a restart cannot repeat a stale generation."
+    ],
+    "counterexample": {"description": "Hypothetical: an operator deconfigures tm_example but keeps its old SHIP advertisement live; advertiser_state_ok still returns Done because it never compares configured topics with advertised ones, so misaligned advertisements pass every Bend check that exists.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend provides the local-state type and its shape check, and keeps it separate from wire fields (a correct design point), but the MUST itself - an equality check between sent advertisements and live configuration - is not implemented anywhere in-tree. This is a host obligation with no Bend predicate, so the requirement is only structurally supported.",
+    "confidence": "MEDIUM",
+    "risk": "High for live networks: stale advertisements misdirect transaction propagation to hosts that no longer run the topic/service, and no code path detects it.",
+    "recommended_verification": [
+      "Add a pure alignment predicate (configured topic/service sets vs advertised Ship/Slap token sets -> aligned/diverged with revocation list) and a law/fixture for the diverge case.",
+      "Until then, document alignment as an explicit host duty in HOST-CONTRACTS terms, not as provided by Bend."
+    ],
+    "related_brcs": [22, 24],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R004",
+    "requirement": "Hosting SHIP/SLAP overlay networks: nodes host copies of the SHIP and SLAP overlay networks, ensuring they are updated with new advertisements or revocations.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Key Responsibilities 2. Hosting SHIP/SLAP Overlay Networks", "lines": [53, 55]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_validate.bend", "symbol": "def apply_live_transition(", "lines": [310, 313], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "A hosted topic's coin/position state advances atomically through apply_live_transition when a host-supplied decision and SPV-verified BEEF are presented.", "limitations": "No SHIP/SLAP network hosting (ls_ship/ls_slap tracker state, advertisement store, sync between nodes) exists; live_services eviction records reference ls_ship/ls_slap but do not host the networks."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_core.bend", "symbol": "def overlay_deliver_availability", "lines": [687, 688], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "overlay_core explicitly reports delivery as an unavailable host port while providing pure submit/lookup verification.", "limitations": "Source inspection only; absence scoped to searched trees (pkgs, library, cli, adapters, wallets)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host stores the node's SHIP/SLAP advertisement copies, applies admitted advertisements/revocations through Bend admission, and synchronizes them with peers.",
+      "Host supplies authenticated chain views/policies for SPV verification inside apply_live_transition."
+    ],
+    "counterexample": {"description": "Hypothetical host gap, by absence: no reachable surface hosts a SHIP or SLAP network copy today, so a peer submitting an advertisement to a BendBSV node would reach no server; pure transitions are fail-closed but unwired.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The state-transition half of hosting one topic exists and is atomic (apply_live_transition returns the new topic state only on Done), and advertisement admission exists (R012-R014). Hosting the SHIP/SLAP networks themselves - stores, peer sync, revocation propagation - is entirely host work with no in-tree implementation or composition.",
+    "confidence": "MEDIUM",
+    "risk": "High for interoperability claims: capability evidence for overlay transitions must not be read as a running SHIP/SLAP host.",
+    "recommended_verification": [
+      "Qualify a host hosting adapter (advertisement store + ls_ship/ls_slap lookup serving) driven through admit_discovery_output and apply_live_transition, with a two-node sync transcript fixture."
+    ],
+    "related_brcs": [22, 24],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R005",
+    "requirement": "Advertisement submission: any node can submit SHIP/SLAP advertisements to another node if it knows its host base URL, updating the overlay network; nodes submit their own advertisement transactions to themselves to update hosted copies and propagate them to other nodes.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Key Responsibilities 2 (Submission / Internal Updates)", "lines": [57, 58]},
+    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_sync.bend", "symbol": "def admit_discovery_output(", "lines": [686, 689], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Receiving-side admission of one advertisement output (script + satoshis) into an AuthenticatedAnnouncement exists as a pure function.", "limitations": "No submission client, HTTP transport, self-submission loop, or propagation exists on any surface; base-URL knowledge is a host input."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host submits advertisement transactions to known base URLs (including itself) via the BRC-22 submission path and propagates admitted advertisements onward.",
+      "Host decides peer selection/retry; Bend admission is stateless per output and cannot deduplicate resubmissions."
+    ],
+    "counterexample": {"description": "Hypothetical: because admit_discovery_output is stateless and no submission driver exists, nothing in-tree prevents an advertiser's self-submission from being omitted entirely, leaving the node's hosted copy stale while its external advertisements claim current state (compounds R003).", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The receiving half (admit a submitted advertisement output) is implemented and signature-checked (R012-R014). The sending/self-submission/propagation half required by this clause has no implementation in Bend, CLI, adapters or wallets - it is a host network duty that Bend only supports at the admission boundary.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: stale hosted copies are indistinguishable from current ones to peers until a host-side sync discipline is qualified.",
+    "recommended_verification": [
+      "Host contract test: submit own advertisement to self, assert hosted copy advances and is the copy served by ls_ship/ls_slap lookups."
+    ],
+    "related_brcs": [22],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R006",
+    "requirement": "Transaction propagation by the Engine: on new submissions the Engine ensures propagation to relevant nodes based on SHIP advertisements, updates lookup services with new or spent outputs, delegates submission/verification/output admittance to the relevant topic managers, and returns per-topic admittance instructions indicating admitted outputs and retained historical coins.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Key Responsibilities 3. Transaction Propagation", "lines": [60, 68]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_validate.bend", "symbol": "def apply_live_transition(", "lines": [310, 313], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Delegation boundary: host topic-manager decision (TopicAdmittance with admitted outputs / retained / removed coins) is applied only after BEEF SPV verification, binding subject/topic/indices, updating live+retained+spent coin sets atomically.", "limitations": "The topic-manager decision itself, peer propagation selection, and lookup-service updates are host-supplied; overlay_core ports for topic admission execution and delivery report Unavailable."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_core.bend", "symbol": "def verify_lookup_answer(", "lines": [566, 570], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Lookup answers (the updated-services read side) are SPV-verified against a supplied chain view/policy, resolving each referenced output from its transaction.", "limitations": "Maintaining lookup indexes on new/spent outputs is a host/store duty; no index update code was found."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host topic managers decide per-topic admittance; host Engine must route submissions to relevant peers per SHIP advertisements and maintain lookup indexes for new/spent outputs.",
+      "Host supplies SPV chain view/policy and persists the returned TopicState atomically before acknowledging the submission."
+    ],
+    "counterexample": {"description": "Hypothetical: apply_live_transition trusts the host-supplied TopicDecision's indices after binding them to the verified subject; a buggy/hostile topic manager decision that admits a wrong-but-in-range output is applied faithfully, because topic semantics are outside Bend - fail-closed only for shape, SPV, binding and coin-set invariants.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The formalizable core is genuinely implemented: SPV-verified submission, bound per-topic instructions (admitted vs retained vs removed kept as distinct index namespaces), and atomic live/retained/spent coin-set transitions with duplicate/revival rejection. Propagation routing, topic-manager policy and lookup-index maintenance - three of the four listed Engine duties - are host responsibilities with no in-tree implementation, and the modules are not in the public library graph.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high if overclaimed: the transition proves consistency of a host decision, never its correctness; lookup freshness depends on unqualified host indexing.",
+    "recommended_verification": [
+      "Add a compiled transition fixture: SPV-valid BEEF + topic decision admits one output, retains one coin, marks one spent, and the resulting state serves the retained coin in a lookup answer.",
+      "Document that topic-manager correctness and lookup-index maintenance are host contracts, not Bend guarantees."
+    ],
+    "related_brcs": [22, 24, 64],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R007",
+    "requirement": "Current resolver behaviour: resolver implementations query multiple SLAP trackers in parallel, cache resolved competent hosts per service, reuse stale host sets while refreshing them in the background, and temporarily back off failing hosts rather than hammering them continuously.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Key Responsibilities 3 (resolver paragraph)", "lines": [70, 75]},
+    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {"classification": "NO_EVIDENCE", "path": "", "symbol": "", "lines": [null, null], "revision": null, "execution_status": "source_inspection_only", "scope": "No SLAP tracker resolver, host cache, stale-while-revalidate refresh, or backoff code was found in pkgs, library.bend, cli, adapters/consumer or E:\\bendbsv-wallet by targeted search for ls_ship/SLAP resolver/cache/backoff terms.", "limitations": "Absence is scoped to searched trees at the audited revisions; a host resolver outside this repo cannot be assessed here."}
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host resolver must query trackers, cache competent hosts per service, serve stale sets during background refresh, and back off failing hosts; Bend provides only the lookup-answer verification such a resolver would consume."
+    ],
+    "counterexample": {"description": "Hypothetical by absence: with no resolver in-tree, a host that hammered a failing SLAP tracker on every lookup would violate the described current behaviour without any Bend check firing; the text is descriptive ('current implementations also'), so no MUST is assigned.", "status": "hypothetical"},
+    "verdict": "INDETERMINATE",
+    "rationale": "The paragraph describes what current resolver implementations do; it states no MUST for a conforming implementation and no resolver exists in the audited trees to assess. Bend's contribution is limited to verifying lookup answers a resolver would fetch (R006/R002). Marked INDETERMINATE rather than PARTIALLY_SATISFIED because there is no resolver implementation to partially credit, and UNIMPLEMENTED rather than VIOLATED because the strength is descriptive, not normative.",
+    "confidence": "MEDIUM",
+    "risk": "Low for correctness claims (no claim made); medium for operability if a future host resolver is assumed to inherit caching/backoff behaviour from Bend.",
+    "recommended_verification": [
+      "If a resolver is shipped, specify its cache TTL, stale window and backoff schedule as host policy and test parallel-tracker/stale-serve behaviours at that layer.",
+      "Keep this paragraph out of capability claims until a resolver exists."
+    ],
+    "related_brcs": [24],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R008",
+    "requirement": "Current broadcaster behaviour: reject topic names not starting with tm_, use ls_ship lookups shaped {topics:[tm_example]} to find interested hosts, use http://localhost:8080 for local-development presets, require HTTPS host URLs in production unless local HTTP is explicitly enabled, and by default consider a broadcast successful only when at least one responsive host acknowledges every requested topic (applications may tighten to all hosts).",
+    "normative_strength": "AMBIGUOUS",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Key Responsibilities 3 (broadcaster paragraph)", "lines": [77, 83]},
+    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "def discovery_name_ok(kind: DiscoveryKind, name: String) -> Bool:", "lines": [848, 851], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Admission-side name/URL rules the broadcaster relies on exist: SHIP names must pass full tm_name_ok, URLs pass discovery_url_ok with an explicit local_http flag.", "limitations": "No broadcaster exists: no ls_ship {topics} query construction/execution, no host selection, and no acknowledgment-counting success rule in any searched tree."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host broadcaster must reject non-tm_ topics, query ls_ship with {topics:[...]}, apply localhost/HTTPS production rules, and count per-topic acknowledgments with the stated default or a tighter configured policy.",
+      "Host must not treat submission transport success as topic acknowledgement; acknowledgment semantics are host/network duties."
+    ],
+    "counterexample": {"description": "Hypothetical: a host broadcaster counting an HTTP 200 from one host that acknowledged only one of two requested topics as full success would breach the stated default; no Bend code exists to catch this because no broadcaster is implemented.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Two of five listed behaviours have Bend predicates (tm_ rejection via full BRC-87 name validation on the admission path; HTTPS-in-production with explicit local-HTTP allowance via base_url_ok/discovery_url_ok, exercised by ship-local-http-production fixture case). The ls_ship query shape, localhost preset selection, and acknowledgment accounting are entirely host-side and unimplemented in-tree; the paragraph's 'current implementations' framing keeps strength AMBIGUOUS.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: hosts can silently weaken broadcast success semantics; Bend admission checks do not compose into a broadcaster guarantee.",
+    "recommended_verification": [
+      "When a broadcaster is added, fixture-test: non-tm_ rejected pre-send, ls_ship query shape, partial-topic acknowledgment does not count as success under the default policy."
+    ],
+    "related_brcs": [22, 24],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R009",
+    "requirement": "SHIP token format: Field 1 is the string SHIP, Field 2 is the BRC-31 identity key of the advertiser, Field 3 is the host base URL for submissions (HTTPS in production, plain HTTP only for local development in current interoperable implementations), Field 4 is the topic name hosted by the advertiser.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "SHIP and SLAP Token Formats (SHIP)", "lines": [87, 94]},
+    "nature": ["FORMALIZABLE", "INTEROPERABILITY_CHOICE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_sync.bend", "symbol": "def ship_token_ok(", "lines": [585, 591], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "ShipToken record mirrors fields 2-4 (field 1 is the type discriminant); ship_token_ok checks 33-byte identity key, host_url_ok (https:// or http://localhost:/127.0.0.1: with >=8 bytes), and tm_ topic prefix.", "limitations": "Record-level validator is weaker than the admission path: identity is length-only (no compressed-prefix/curve check), topic is prefix-only (no BRC-87 grammar), and 'https://' with no host passes host_url_ok. The strong path is verify_discovery_advert (R012-R014)."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "def verify_discovery_advert(", "lines": [975, 976], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Wire-level SHIP admission: discovery_tag expects exact SHIP bytes, identity and locking keys must be compressed SEC, name must pass tm_name_ok, URL must pass discovery_url_ok.", "limitations": "Source inspection only; module not in library.bend public graph."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/overlay-adverts/verified_discovery.mjs", "symbol": "ship-sdk-signed", "lines": [46, 46], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Discovery case suite includes signed SHIP admission plus tag-mismatch, wrong-name, changed-host and local-HTTP cases (lines 46-69).", "limitations": "Fixture presence only; suite not executed in this audit."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host/wallet encodes the four fields as a PushDrop token (R011); Bend admission parses and validates them.",
+      "Host must use the strong admission path (admit_discovery_output/verify_discovery_advert), not ship_token_ok alone, for trust decisions."
+    ],
+    "counterexample": {"description": "Hypothetical: a caller validating only with ship_token_ok would accept topic 'tm_' (prefix check needs just 3 chars) and URL 'https://' (scheme + 8-byte minimum, no host), i.e. a malformed SHIP token record passes the weak validator; the strong discovery path rejects both, and no in-tree production caller uses the weak validator alone for admission.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Field-for-field the format is represented and the wire admission path checks every field strongly (exact SHIP tag, compressed identity/locking keys, full tm_ grammar, scheme+tail URL rules with production-HTTPS/local-HTTP split). The record-level ship_token_ok shipped beside it is materially weaker, and neither module is reachable from library/CLI/C/JS/wallets, so the definition is only partially satisfied as a usable surface.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: two validators of different strength for one format invite callers to pick the weak one; the weak one's gaps are exactly host/topic well-formedness.",
+    "recommended_verification": [
+      "Tighten ship_token_ok/slap_token_ok to the discovery-path predicates (compressed key, BRC-87 name grammar, nonempty URL tail) or deprecate them in favour of admit_discovery_output.",
+      "Execute the verified_discovery.mjs case suite at this revision and retain the record."
+    ],
+    "related_brcs": [31],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R010",
+    "requirement": "SLAP token format: Field 1 is the string SLAP, Field 2 is the BRC-31 identity key of the advertiser, Field 3 is the host base URL for lookups (HTTPS in production, plain HTTP only for local development), Field 4 is the service name represented by a BRC-24 service ID.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "SHIP and SLAP Token Formats (SLAP)", "lines": [96, 103]},
+    "nature": ["FORMALIZABLE", "INTEROPERABILITY_CHOICE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_sync.bend", "symbol": "def slap_token_ok(", "lines": [614, 620], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "SlapToken mirrors fields 2-4; slap_token_ok checks 33-byte identity, host_url_ok, and ls_ service prefix - the same weaker record-level pattern as SHIP.", "limitations": "Prefix-only service check and length-only identity at record level; strong checks live in the discovery admission path."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "def discovery_name_ok(kind: DiscoveryKind, name: String) -> Bool:", "lines": [848, 851], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Wire admission dispatches Slap to ls_name_ok (full BRC-87 ls_ grammar) and Ship to tm_name_ok, with exact SLAP tag bytes via discovery_tag.", "limitations": "Source inspection only; module not in library.bend public graph."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/overlay-adverts/verified_discovery.mjs", "symbol": "slap-brc88-owner-signed", "lines": [49, 49], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "SLAP signed-admission cases exist beside SHIP cases, including invalid-network-name rejection for SLAP.", "limitations": "Fixture presence only; suite not executed in this audit."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host/wallet encodes SLAP fields as a PushDrop token (R011); host must use strong admission for trust decisions.",
+      "Host supplies the local_http deployment assertion; Bend never infers it from the URL except the localhost/127.0.0.1 record-level allowance."
+    ],
+    "counterexample": {"description": "Hypothetical: slap_token_ok alone accepts service 'ls_' and URL 'https://' for the same prefix/length reasons as R009; the discovery path (ls_name_ok + discovery_url_ok) rejects both, so impact requires a caller choosing the weak validator.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "SLAP mirrors SHIP: a complete typed record plus a strong wire admission path (exact SLAP tag, compressed keys, full ls_ grammar, URL scheme/tail rules), beside a weaker record validator. Surface availability is pkgs-only (no library/CLI/C/JS/wallet reach), capping the verdict at PARTIALLY_SATISFIED despite correct admission code.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: same dual-validator hazard as R009; BRC-24 service-ID validity beyond ls_ grammar (existence) is host/registry knowledge, correctly not claimed by Bend.",
+    "recommended_verification": [
+      "Apply the same tightening as R009 to slap_token_ok, or remove record-level validators in favour of the single admission path."
+    ],
+    "related_brcs": [24, 31],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R011",
+    "requirement": "Token creation and submission: the advertiser creates a transaction output containing the token, encoding the advertisement fields as a PushDrop token, locking it using the advertiser's wallet identity under BRC-100 protocol [2, Service Host Interconnect] for SHIP or [2, Service Lookup Availability] for SLAP, key ID 1, counterparty self, then creates and submits the transaction output.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Token Creation and Submission", "lines": [105, 111]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "def discovery_invoice(kind: DiscoveryKind) -> +List<U32>:", "lines": [843, 846], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Verification side encodes the pinned protocols as BRC-43 invoices '2-service host interconnect-1' / '2-service lookup availability-1' (level 2, key ID 1) used to derive the expected locking key under self counterparty for Brc88OwnedSelf.", "limitations": "No creation-side PushDrop token builder, wallet locking call, or submission transaction construction for SHIP/SLAP was found in-tree; creation is a wallet/host duty and the SDK-anyone profile is the interoperable public alternative (R002)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Advertiser wallet (BRC-100 createAction) must encode fields as PushDrop data, derive the locking key under [2, Service Host Interconnect]/[2, Service Lookup Availability] key 1 counterparty self (pinned profile) or the SDK anyone profile, fund the output, and submit it - including to itself (R004/R005).",
+      "Host must keep the advertiser private key in the wallet boundary; Bend verification for the self profile (Brc88OwnedSelf) requires the owner private key and is unavailable to unrelated public verifiers."
+    ],
+    "counterexample": {"description": "Hypothetical interoperability gap: a third-party node receiving a pinned-profile self-locked SHIP token cannot verify it with Brc88Public (returns UnsupportedPublicSelfLink by construction, fixture case ship-brc88-public-self-unavailable), so nodes must either run the SDK anyone profile or hold the advertiser key - creation in the pinned profile alone does not interoperate with public verifiers.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend implements the exact verification counterpart of the pinned creation recipe (invoice strings, self-counterparty derivation for the owner, anyone-counterparty derivation for the SDK profile) and the fixture vectors prove the profiles are mutually exclusive (wrong-profile cases yield DiscoveryLockMismatch). The creation act itself - PushDrop encoding, wallet locking, transaction construction and submission - has no Bend implementation on any surface and remains a wallet/host duty, with the pinned self profile unable to be publicly verified.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high for interop: choosing the pinned profile without the SDK anyone profile makes advertisements unverifiable to the public; choosing SDK anyone deviates from the pinned creation text (sanctioned only by the status note).",
+    "recommended_verification": [
+      "Add a host/wallet creation path (or qualify an external advertiser) producing both profiles, and fixture-test create->admit roundtrips for SHIP and SLAP.",
+      "Record explicitly which profile a deployment advertises with; never claim pinned-profile public verifiability."
+    ],
+    "related_brcs": [31, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R012",
+    "requirement": "Token validation steps 1-2: nodes validate the identity key's link to the signature-producing key before admitting the output, by extracting token fields and verifying the SHIP/SLAP identifier.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Token Validation and Admission (steps 1-2)", "lines": [113, 118]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "def discovery_fields(parsed: Result<&2, &2, Common.Diagnostic, Extra.PushDropLock>, kind: DiscoveryKind) -> Result<&2, &2, DiscoveryError, DiscoveryFields>", "lines": [898, 903], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "PushDrop fields are extracted as exactly tag||identity||url||name||signature under a SecPubKey lock, and the tag must byte-equal discovery_tag(kind) (SHIP or SLAP) or admission fails with InvalidDiscoveryFields.", "limitations": "Extraction accepts two explicit layouts (pinned BRC-48 and SDK key-first); caller selects kind/profile - a wrong kind fails closed at the tag check."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "def discovery_validate(r: Result<&2, &2, DiscoveryError, DiscoveryFields>, +kind: DiscoveryKind, mode: DiscoveryVerification, +local_http: Bool) -> Result<&2, &2, DiscoveryError, VerifiedDiscovery>", "lines": [958, 966], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Before authentication, identity and locking keys must be compressed SEC, URL/name must pass their validators, and an ambiguous URL/name re-split must not also validate (AmbiguousDiscoveryFields).", "limitations": "Source inspection only; no execution this audit."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host selects kind (Ship/Slap), verification profile and local_http policy, and supplies the output script+satoshis from the submitted transaction; Bend extracts and checks fields."
+    ],
+    "counterexample": {"description": "Hypothetical: none found for steps 1-2 in the strong path - wrong tag, malformed PushDrop layout, non-compressed keys, bad name/URL and ambiguous re-splits all fail closed before signature checking; residual risk is caller kind/profile misselection, which fails closed rather than admitting.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Steps 1-2 are implemented exactly and fail-closed in verify_discovery_advert, including a non-obvious ambiguity guard (a URL/name concatenation that re-splits into another valid pair is rejected, since the signature covers only the concatenation). The verdict is capped at PARTIALLY_SATISFIED solely by surface availability: overlay_adverts is not in library.bend, the consumer build domains, CLI, or either wallet.",
+    "confidence": "HIGH",
+    "risk": "Low for correctness of the checked predicates; medium for usability until the module is exposed on a shipped surface.",
+    "recommended_verification": [
+      "Execute the verified_discovery.mjs suite (tag-mismatch, ambiguous-partition, nonminimal-push, trailing-opcode cases) at this revision and retain the result as evidence."
+    ],
+    "related_brcs": [31, 48],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R013",
+    "requirement": "Token validation step 3: nodes verify the locking key and signature, validating the identity key's link to the signature-producing key before admitting the output.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Token Validation and Admission (step 3 + preamble)", "lines": [115, 119]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "def discovery_signing_key(mode: DiscoveryVerification, identity: +List<U32>, invoice: +List<U32>) -> Result<&2, &2, DiscoveryError, +List<U32>>", "lines": [923, 927], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Identity-to-locking-key link: Brc88OwnedSelf derives the self counterparty from the owner private key and requires it to equal the claimed identity (WrongOwnedIdentity otherwise); SdkAnyone derives the anyone-counterparty child from the claimed identity; Brc88Public fails closed UnsupportedPublicSelfLink.", "limitations": "Public verification of pinned self-locked tokens is impossible by construction (see R011) - the link check is owner-only for that profile."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "def discovery_authenticate(fields: DiscoveryFields, +kind: DiscoveryKind, mode: DiscoveryVerification) -> Result<&2, &2, DiscoveryError, VerifiedDiscovery>", "lines": [944, 948], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Derived expected locking key must byte-equal the script's SecPubKey (DiscoveryLockMismatch), then ECDSA verifies over sha256(tag||identity||url||name) (DiscoverySignatureInvalid).", "limitations": "Source inspection only this audit; fixture cases ship-changed-signature/host/service and wrong-key-id cover tampering (not executed here)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host supplies verification profile and, for Brc88OwnedSelf, the advertiser private key inside the trust boundary; host must not expose that key to untrusted verifiers.",
+      "Host treats any DiscoveryError as non-admission; Bend returns no partial VerifiedDiscovery on failure."
+    ],
+    "counterexample": {"description": "Hypothetical: a token locking key derived for a different key ID (wrongKeyId fixture vector) or re-bound to the root identity key (ship-rebound-to-root-lock case) is rejected with DiscoveryLockMismatch because the derived child must equal the script key exactly - no bypass path was found by inspection.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Step 3 is implemented with real BRC-43 derivation and ECDSA, and the identity link is checked in both supported profiles (owner-self with private key, SDK-anyone publicly). The one structural gap is inherent: pinned-profile tokens cannot be publicly linked to identity without the advertiser's private key, which the status note's evolved profile exists to solve. Surface availability (pkgs-only) caps the verdict.",
+    "confidence": "HIGH",
+    "risk": "Medium: deployments mixing profiles at different nodes will reject each other's advertisements (fail-closed, availability not forgery risk); private-key handling for OwnedSelf verification is a host hazard.",
+    "recommended_verification": [
+      "Execute verified_discovery.mjs profile cases at this revision; add a cross-profile rejection fixture to the retained suite if not already counted.",
+      "Document profile selection as deployment configuration, never per-token negotiation."
+    ],
+    "related_brcs": [31, 42, 43],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R014",
+    "requirement": "Admission if valid: nodes admit the SHIP/SLAP token output if valid (after field extraction, identifier verification, and locking-key/signature verification).",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Token Validation and Admission (step 4)", "lines": [120, 120]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "def verify_discovery_advert(kind: DiscoveryKind, mode: DiscoveryVerification, local_http: Bool, satoshis: U64.U64, +script: +List<U32>) -> Result<&2, &2, DiscoveryError, VerifiedDiscovery>", "lines": [975, 976], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Admission bounds precede validation: satoshis must be positive and script length <= 8192, else InvalidDiscoveryValue/DiscoveryResourceLimit; only then are fields extracted and authenticated.", "limitations": "Admission here means returning VerifiedDiscovery; recording the advertisement in a hosted SHIP/SLAP network copy is host storage (R004)."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_sync.bend", "symbol": "def admit_discovery_output(", "lines": [686, 689], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "admit_discovery_output maps a verified discovery into AuthenticatedShip/AuthenticatedSlap token records carrying only wire fields, dropping the locking key from the announcement.", "limitations": "Stateless: the same valid output submitted twice is admitted twice; dedup/persistence is the host's hosted-copy duty."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_cat_overlay_sync_port_token_available:", "lines": [5631, 5632], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Closed law pins token_admit_availability() == SyncAvailable (the admission path is real, not a stub), replacing the historical unavailable-port law per LEGACY-LAW-SCOPE.", "limitations": "Single closed case; not executed in this audit. No closed law directly over verify_discovery_advert was found - evidence is the discovery fixture suite."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host records admitted advertisements in its hosted SHIP/SLAP copies, deduplicates resubmissions, and applies revocations/spends; Bend admission is per-output and stateless.",
+      "Host supplies TxOutBytes (satoshis+script) extracted from the submitted transaction; Bend does not fetch outputs itself."
+    ],
+    "counterexample": {"description": "Hypothetical: replaying the identical valid advertisement output to two nodes (or twice to one host without dedup) yields AuthenticatedAnnouncement both times; forgery is prevented but duplicate hosted copies are a host-storage hazard, not a Bend admission failure.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Admission-if-valid is implemented end-to-end at the pure layer (positive value, bounded script, field extraction, tag/name/URL/key checks, derivation link, ECDSA) and returns a clean authenticated announcement with no partial success. What Bend cannot do - and no surface does - is persist/deduplicate/host the admitted advertisement (R004/R005), and the module is unreachable from shipped library/consumer surfaces.",
+    "confidence": "HIGH",
+    "risk": "Low for forgery (signature+link required); medium for duplicate/stale hosted state until a host store is qualified.",
+    "recommended_verification": [
+      "Host-store fixture: admit once, resubmit identical output, assert hosted copy contains one advertisement; spend/revoke output and assert removal."
+    ],
+    "related_brcs": [22, 24],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  },
+  {
+    "brc": 88,
+    "requirement_id": "BRC-0088-R015",
+    "requirement": "Implementation guidance: developers should implement a server that hosts SHIP topic managers and SLAP lookup services; production interoperability assumes HTTPS host URLs and local development commonly uses http://localhost:8080; custom multi-scheme facilitator ideas from BRC-101 are not part of current minimum interoperable behaviour and are future extensions, not baseline requirements.",
+    "normative_strength": "SHOULD",
+    "source": {"path": "ReferenceRepos/BRCs/overlays/0088.md", "sha256": "3f86208842a2cc4ca6c30c9ef4e11fc06da278e012118413024cc649bf11f880", "section": "Implementation", "lines": [122, 126]},
+    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_adverts.bend", "symbol": "def base_url_ok(+u: String, local_preset: Bool) -> Result<&2, &2, AdvertError, AdvertOk>", "lines": [648, 652], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "URL policy behind the guidance: https always allowed (with nonempty clean tail), http only under caller-supplied local preset, composite schemes rejected as SchemeComposite (future extension, not baseline) - matching the BRC-101 carve-out.", "limitations": "No server implementing this guidance exists in-tree; localhost:8080 is a host preset choice, not a Bend default (host_url_ok also allows 127.0.0.1 at record level)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Developer/host implements the SHIP/SLAP server (topic managers + lookup services) and chooses local-development presets; production deployments must use HTTPS base URLs.",
+      "Multi-scheme (BRC-101) facilitators must not be assumed by peers; Bend rejects composite schemes at admission."
+    ],
+    "counterexample": {"description": "Hypothetical: a deployment advertising a composite-scheme URL (https+bsvauth) is rejected at Bend admission with InvalidDiscoveryUrl (fixture case ship-composite-scheme) - correct per the baseline carve-out, but a host expecting BRC-101 interop would find no support; no server exists to soften this.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The policy content of the guidance (HTTPS production, explicit local HTTP, BRC-101 schemes excluded from baseline) is implemented in the URL validators and fixture-covered. The guidance's main verb - implement a server - is unimplemented on every surface and is a host/operator deliverable, so satisfaction is necessarily partial.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: operators may assume a BendBSV SHIP/SLAP server exists to deploy; it does not - only admission/transition primitives do.",
+    "recommended_verification": [
+      "Publish a minimal host server recipe (submit + ls_ship/ls_slap lookup endpoints over the Bend primitives) or explicitly scope BendBSV to the pure boundary in capability evidence."
+    ],
+    "related_brcs": [101],
+    "beads": ["bsv-j64p", "bsv-j64p.83"]
+  }
+]

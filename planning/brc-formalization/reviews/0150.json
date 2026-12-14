@@ -1,0 +1,739 @@
+[
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R001",
+    "requirement": "Scope: this remittance applies when the output is associated with basket 1sat as defined in BRC-147 (after BRC-46 name normalization) and the tip being transferred or internalized is a 1-satoshi output; OrdLock contracts, BSV-20/21, minting APIs, origin theory, envelope format and basket naming are out of scope.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Specification (Scope)", "lines": [19, 26]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def basket_1sat(+s: String) -> Result<&2, &2, OrdinalError, String>", "lines": [405, 408], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "basket_1sat normalizes via Amounts.normalize_brc46_name and requires exact '1sat' (Bad1SatBasket otherwise); sat_output (391-392) enforces checked-U64 exactly-1-satoshi with 32-byte txid.", "limitations": "Both predicates live in ordinal_provenance.bend, which is not imported by library.bend (only LAWS.bend and the contract runner import it) and is not a consumer build domain."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_cat_ordinal_provenance_basket_1sat_ok_fixture:", "lines": [6330, 6331], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Closed laws: basket_1sat('1Sat') == Done{'1sat'} (normalization) and '1satx' rejected; one_sat fixtures at 6322-6325.", "limitations": "Single closed cases only; not executed in this audit."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {"description": "Hypothetical: none found for the scope predicates themselves - non-1sat baskets and non-1-sat outputs are rejected by basket_1sat/sat_output; the gap is reachability (module absent from shipped surfaces), not predicate correctness.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Both scope conditions have exact Bend predicates (BRC-46-normalized basket equality, checked exactly-one-satoshi). Out-of-scope exclusions are honoured by the module boundary. The verdict is capped by reachability: ordinal_provenance is pkgs/LAWS/runner-only, absent from library.bend public graph, consumer domains, CLI and both wallets, consistent with the BRC-159 audit's finding for the same module.",
+    "confidence": "HIGH",
+    "risk": "Low for predicate correctness; medium for usability until the module is exposed.",
+    "recommended_verification": [
+      "Export ordinal_provenance (or its basket/sat predicates) via library.bend and build-manifest, then execute its contract lanes at this revision."
+    ],
+    "related_brcs": [46, 147, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R002",
+    "requirement": "Transport: provenance is embedded as the provenance field of the basket profile's customInstructions JSON object (BRC-37); display fields (origin, name, app) remain BRC-147 fields and MUST NOT be treated as proven unless this remittance verifies.",
+    "normative_strength": "MUST_NOT",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Specification (Transport)", "lines": [28, 30]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "type BasketRemittance is Data:", "lines": [121, 122], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "BasketRemittance models origin/content/name/app/provenance together; remittance.check (540-543) validates present outpoints and the embedded provenance structurally, preserving name/app as opaque case-preserving strings.", "limitations": "remittance.check success is structural only (module header lines 33-38: a claim is data, never proof). No predicate returns 'display fields may be treated as proven' - that gate is exactly the missing receiver composition (R012)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Wallet/host must present origin/name/app as unproven claims until the R012 receiver verification succeeds for the held tip; Bend's structural check must never be wired directly to display-as-proven logic."
+    ],
+    "counterexample": {"description": "Hypothetical: a host treating remittance.check Done as 'provenance verified' would display sender-claimed origin/name/app authoritatively for a forged package with garbage-but-base64 beefB64 (the v2_ok law fixture itself uses beefB64 '3q2+7w=='); Bend documents structural-only semantics, so the hazard is caller misuse, hence hypothetical - but no safe composed gate exists to misuse instead.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The transport shape (embedded optional provenance beside display fields, display fields preserved opaquely) is modelled correctly and the module is explicit that claims are never proof. The MUST NOT's enforcement point - a verified/unproven decision gating display - does not exist (R012 VIOLATED), so the requirement is only structurally supported.",
+    "confidence": "MEDIUM",
+    "risk": "High if callers shortcut structural success to proven display; the type system helps only by naming (OriginClaim, ProvenanceGate), not by construction.",
+    "recommended_verification": [
+      "Build the R012 receiver decision as the sole producer of a 'proven origin' value; keep BasketRemittance/provenance.check labelled structural in every consumer binding."
+    ],
+    "related_brcs": [37, 147],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R003",
+    "requirement": "Non-implementing wallets MUST still store and forward unknown customInstructions unchanged (BRC-37).",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Specification (Transport, second paragraph)", "lines": [32, 32]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "def basket_association(", "lines": [365, 371], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "BRC-37 association/row records carry custom_instructions opaquely (Maybe<String>) through basket association and wallet row updates without schema interpretation - unchanged forwarding for stored rows.", "limitations": "Insertion paths cap size: actions100 ci_ok (1115-1120) and interface100 basket_insertion_ok (2538-2541) reject customInstructions over 1000 bytes, so large provenance packages are refused at internalize/insertion rather than stored/forwarded."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/actions100.bend", "symbol": "def ci_ok(", "lines": [1115, 1120], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "check_brc46_insertion gate: customInstructions byte length must be <= 1000 or internalize fails InvalidRemittance.", "limitations": "The 1000-byte cap is a BRC-100 insertion policy; whether it may override BRC-37 forwarding for oversized remittances is assessed in rationale (Compatibility allows size-refusal for embedding, R023)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Wallets must store/forward customInstructions byte-identical when no size policy intervenes; any size refusal must drop to 'unproven' handling (R023), never to truncated or rewritten instructions.",
+      "JS wallet (E:\\bendbsv-wallet extension) stores and returns customInstructions strings with a 1000-byte insertion cap (extension/brc100.mjs); native wallet shares the JS runtime storage path - both observed by git grep at 992d7e1, neither interprets provenance."
+    ],
+    "counterexample": {"description": "Hypothetical: a valid v2 remittance whose beefB64 pushes customInstructions past 1000 bytes (routine for multi-hop paths) is rejected by ci_ok/basket_insertion_ok at insertion instead of being stored unchanged - a size-policy refusal, spec-tolerated for embedding (R023) but in tension with the unqualified MUST-store here; labelled hypothetical because the Compatibility section sanctions size budgets.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Opaque preservation is the implemented norm in Bend wallet metadata and in both reference wallets' storage paths (verified by inspection/grep at audited revisions). The 1000-byte insertion cap in Bend (and the JS extension) means oversized remittances cannot be internalized at all through those paths, which is defensible only under the Compatibility size-budget allowance applied to embedding, not clearly to storage/forwarding. No provenance-aware handling exists in either wallet.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: deep-history tips (large beefB64) silently become uninternalizable/unforwardable through capped paths instead of degrading to unproven-but-stored.",
+    "recommended_verification": [
+      "Decide and document the interaction: capped insertion should store-and-mark-unproven (or explicitly refuse with a typed size error naming the budget), never truncate; fixture-test a >1000-byte customInstructions round-trip."
+    ],
+    "related_brcs": [37, 46, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R004",
+    "requirement": "Provenance v2 schema: v (number, MUST, this BRC defines 2), origin (MUST, underscore txid_vout), tip (MUST, underscore, MUST equal path[0]), path (MUST, ordered outpoints tip-to-origin inclusive, length >= 1), beefB64 (MUST, base64 BEEF covering every path transaction and every preceding input source needed for BRC-159 sat ordering; AtomicBEEF only when still covering that set), contentType (OPTIONAL hint).",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Provenance object (v2)", "lines": [36, 54]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "type Provenance is Data:", "lines": [113, 114], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Provenance{v, origin, tip, path, beef_b64, content_type?} mirrors the schema; provenance.check (484-487) gates v==2, nonempty all-parseable path, tip binds path head and origin binds path last under normalized text equality, and beefB64 canonical base64 decoding to >=1 byte.", "limitations": "Structural contract only by explicit module scope (lines 42-47, 67-70): beefB64 is NOT parsed as BEEF here and coverage of path/preceding sources is not checked - those are R013-R019 receiver duties. contentType is carried unchecked (correct for an optional hint)."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_cat_ordinal_provenance_provenance_v2_ok_fixture:", "lines": [6338, 6339], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Closed laws pin v2-ok, version-reject (6342), tip-mismatch (6346), origin-mismatch (6350) and bad-base64 (6354) structural outcomes.", "limitations": "Single closed cases; the v2-ok case uses beefB64 '3q2+7w==' precisely because only base64 shape is checked at this layer."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Sender host produces schema-exact JSON; Bend's typed record assumes host JSON mapping (field names/types v/origin/tip/path/beefB64/contentType) which no in-tree JSON remittance parser was found to enforce."
+    ],
+    "counterexample": {"description": "Hypothetical: a JSON package with v as string '2', extra fields, or beefB64 covering none of the path transactions passes provenance.check if the host maps it leniently into the record (v becomes U32 2, coverage unchecked) - schema-at-the-wire enforcement is host JSON mapping, not Bend.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Every schema field and cross-field binding (tip=path[0], origin=path[last], length>=1, v==2, base64 beef) is implemented exactly at the typed layer, including normalized outpoint equality for the bindings. The beefB64 coverage clause is semantic (receiver-verified, R013+) and the JSON wire mapping is host work; combined with pkgs-only reachability, PARTIALLY_SATISFIED is the ceiling.",
+    "confidence": "HIGH",
+    "risk": "Low for typed-record conformance; medium until a JSON-level parser and receiver composition exist (R012).",
+    "recommended_verification": [
+      "Add a JSON-level remittance parser fixture (field types, v numeric 2, no path-only packages) feeding provenance.check, and execute ordinal-provenance contract lanes."
+    ],
+    "related_brcs": [37, 62, 95, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R005",
+    "requirement": "Outpoint normalization: dot and underscore outpoint forms are normalized equivalently (per BRC-147), with origin/tip/path outpoints in underscore txid_vout form as written.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Provenance object (v2) + normalization note", "lines": [50, 56]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def outpoint_from_string(+s: String) -> Result<&2, &2, OrdinalError, Outpoint>", "lines": [341, 342], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Both '_' (95) and '.' (46) separators parse to the same binary Outpoint{32-byte txid, U32 vout}; outpoint_text_eq (368-369) compares parsed records, so dot/underscore forms of one outpoint are equal - used for tip/origin bindings in provenance.check.", "limitations": "Module is pkgs-only (not in library.bend/build domains). Vout tail rejects leading zeros except single '0' and values >= 2^32 (canonical-decimal ambiguity A3 in module ledger) - stricter than a plain integer reading."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_cat_ordinal_provenance_outpoint_text_dot_normalize_fixture:", "lines": [6310, 6311], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Closed laws pin underscore parse, dot normalization equality, vout-overflow and leading-zero rejections (6306-6320).", "limitations": "Single closed cases; not executed in this audit."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Writers emit underscore form; readers may accept either form only through the normalized parser (Bend or host mapping), never raw string equality."
+    ],
+    "counterexample": {"description": "Hypothetical over-strictness (same as BRC-159 audit): vout text '01' denotes integer 1 under a plain reading but vout.parse rejects leading zeros; the repo records this as ambiguity A3 (canonical decimal), so it is graded hypothetical/PARTIAL, not a proven violation of the pinned text, which does not explicitly license leading zeros either.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Dot/underscore equivalence is implemented at the parsed-record level (the correct design: equality never on raw strings) and used consistently in tip/origin bindings. Reachability is pkgs-only, and the leading-zero canonicality choice is an unresolved spec ambiguity inherited from BRC-159 - both cap the verdict without contradicting the normalization MUST.",
+    "confidence": "HIGH",
+    "risk": "Low: worst case is rejecting a non-canonical sender package (fail-closed to unproven via R012 semantics) rather than accepting a forgery.",
+    "recommended_verification": [
+      "Record the canonical-decimal decision in host contracts; fixture-test dot-form tip/path/origin bindings end-to-end through a future receiver (R012)."
+    ],
+    "related_brcs": [147, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R006",
+    "requirement": "Non-conforming versions: provenance objects with v !== 2, or path-only packages without beefB64, are not defined by this BRC and MUST NOT be considered conforming remittances; implementations MAY use private fallbacks for local UX but MUST NOT advertise those fallbacks as this BRC.",
+    "normative_strength": "MUST_NOT",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Provenance object (Non-conforming versions)", "lines": [58, 60]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def provenance.gate(+v_ok: Bool, +structure_ok: Bool, +tip_ok: Bool, +origin_ok: Bool, +beef_ok: Bool, +v: U32, +origin: String, +tip: String, +all: +List<String>, +beef_b64: String, +content_type: Maybe<&2, String>) -> Result<&2, &2, OrdinalError, Provenance>", "lines": [456, 457], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "v!==2 fails UnsupportedVersion before any other gate; empty/invalid beefB64 fails BadBeefBase64 (beef_b64_ok requires >=1 decoded byte), so path-only packages are structurally non-conforming at this layer.", "limitations": "'Considered/advertised as conforming' is host presentation behaviour; Bend cannot stop a host labelling private fallbacks as BRC-150. No sender package builder exists to emit fallbacks."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts must label any v!=2 or beef-less fallback as private/unproven UX, never as BRC-150 conforming remittance."
+    ],
+    "counterexample": {"description": "Hypothetical: a host displaying a v1 or path-only package with a 'BRC-150 verified' badge breaches the advertising MUST NOT; Bend's UnsupportedVersion/BadBeefBase64 rejections exist but no presentation layer in-tree uses them, hence hypothetical.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The decidable half (v==2 and beefB64-present gates separating conforming from non-conforming packages) is implemented fail-closed with dedicated closed laws. The presentational half (must not advertise fallbacks) is host behaviour with no in-tree surface to audit, and reachability is pkgs-only.",
+    "confidence": "HIGH",
+    "risk": "Medium for user trust if a future wallet UI conflates fallback UX with verified provenance; low in current code (no UI/builder).",
+    "recommended_verification": [
+      "When a sender/wallet UI is built, fixture-test v1/path-only packages render as unproven/private, never as conforming."
+    ],
+    "related_brcs": [147],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R007",
+    "requirement": "Sender steps 1-2: a conforming sender SHOULD determine the true origin of the tip (indexer-assisted discovery allowed for building the package) and SHOULD prefer extending a prior remittance when the tip or its immediate parent already carries a verified v2 package (prepend tip, merge its transaction plus preceding input sources), not re-walking full lineage when inductive extension verifies.",
+    "normative_strength": "SHOULD",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Sender requirements (steps 1-2)", "lines": [64, 67]},
+    "nature": ["HOST_DEPENDENT", "COMPUTATIONALLY_EXPENSIVE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "Ancestry / sat-ordering validation on a path hop", "lines": [55, 61], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Module scope explicitly delegates sender-side package construction, indexer-assisted discovery and settle-style inheritance to host/adapter and wallet policy (lines 71-74); only the structural record is provided.", "limitations": "Backward tip->origin discovery is absent everywhere (BRC-159 R011 VIOLATED precedent: ancestry_check always AncestryUnavailable); forward trace components exist in ordinal_validate (R019) but no sender builder/extender was found in pkgs, library, CLI, adapters or wallets (1sat-stack peer in wallet is a header/tx network adapter, not provenance building)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "MISSING", "js": "HOST_REQUIRED", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Sender wallet/host discovers origin (indexer allowed for building only), remembers verified packages per held tip, and extends them inductively; Bend cannot fetch lineage or remember wallet state."
+    ],
+    "counterexample": {"description": "Hypothetical: a sender that re-walks full lineage on every send (or cannot discover origin without an indexer) breaches only the SHOULD preference; correctness is preserved if R008-R011 are honoured, and no sender exists in-tree to commit the inefficiency.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "SHOULD-strength sender strategy is entirely host/wallet policy. Bend provides the structural record and (in ordinal_validate) forward sat-ordering components a builder could reuse, but no builder, extender, indexer client or package memory exists on any surface - the HandCash reference in §Implementations is external and unaudited here. Partial credit only for reusable components.",
+    "confidence": "MEDIUM",
+    "risk": "Medium operability risk (cold-start lineage walks are O(depth) fetches); no correctness risk while R011 self-verify-before-claim is honoured by hosts.",
+    "recommended_verification": [
+      "Build sender extension as a host feature with fixture: verified parent package + one new hop -> extended package verifies under R012 rules without re-fetching ancestors."
+    ],
+    "related_brcs": [147, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R008",
+    "requirement": "Sender step 3 (hop construction): each consecutive path pair with different txids must be a BRC-159 1-to-1 transfer hop - the parent 1-sat outpoint is the child input vin whose satoshis land on the child vout (sum of input sats before vin equals sum of output sats before vout, and that input is exactly 1 satoshi); merely spending the parent as some input is insufficient.",
+    "normative_strength": "SHOULD",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Sender requirements (step 3) / Hop examples", "lines": [68, 68]},
+    "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_validate.bend", "symbol": "def satoshi_forward_hop_checked(", "lines": [257, 259], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Checked-u64 sat ordering: amount_totals with overflow rejection, conservation check (output total exceeds inputs rejected), ordinal_offset prefix-sum placement over half-open intervals - the exact equation the hop definition requires, over caller-supplied amount lists.", "limitations": "This is the forward predicate (origin->tip); a sender builder walking tip->origin and extracting amounts from BEEF transactions does not exist (R007). Module IS in library.bend (Capability 27) unlike ordinal_provenance."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/ordinal_runtime_runner.bend", "symbol": "def fixture_trace(", "lines": [129, 138], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Runtime fixtures include funding-first trace cases (leading 1-sat input vs funding input) exercising exactly the spend-vs-ordering distinction, via trace_ordinal over OrdinalLinks with resolved sources.", "limitations": "Fixture presence only; ordinal runtime suite not executed in this audit."}
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Sender host extracts per-hop input/output satoshi amounts (including preceding funding sources, R009) from transactions and applies the forward predicate in reverse path order."
+    ],
+    "counterexample": {"description": "Hypothetical (spec's funding-first example): inputs i0=funding 5000, i1=1-sat parent; outputs o0=1sat, o1=change. A spend-only path builder claims o0->parent; satoshi_forward_hop_checked with amounts [5000,1]/[1,...] places the parent sat in o1, so Bend's predicate rejects the claimed hop - the counterexample is excluded by the component, but no builder applies it (R007).", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The hop predicate itself is implemented in library-reachable Bend with checked arithmetic and funding-first fixture shapes, matching the BRC-159 audit's SATISFIED treatment of the forward hop. As a sender requirement it remains partial because no path builder chooses hops with it; the predicate/receiver composition gap is carried by R007/R012, not double-counted here beyond the surface cap (no C/JS-consumer/wallet exposure).",
+    "confidence": "HIGH",
+    "risk": "Low for the predicate; medium for sender correctness until a builder is qualified against funding-first hops.",
+    "recommended_verification": [
+      "Builder fixture: funding-first hop claiming o0 must be refused/omitted; claiming the true recipient output with funding source included must verify."
+    ],
+    "related_brcs": [159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R009",
+    "requirement": "Sender step 4 (BEEF coverage): assemble beefB64 covering every path transaction and the source transaction of every input preceding (and including) the ordinal-mapping vin on each hop, so a verifier can calculate the ordinal; complex hops MUST include those preceding sources, missing sats mean the hop cannot be proven so omit provenance rather than guessing.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Sender requirements (step 4)", "lines": [69, 69]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_validate.bend", "symbol": "def trace_source(", "lines": [509, 514], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Receiver-side counterpart fails closed on missing sources: trace_ordinal links require caller-resolved SourceOutputs for every input (resolve_inputs), unknown amounts fail BadAmountEncoding/InvalidSpend - so an incomplete package cannot verify through these components.", "limitations": "No assembler exists that collects path txs + preceding sources into beefB64, and no coverage checker compares beefB64 contents against path/preceding-source requirements (R012 composition gap)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Sender host must fetch/assemble full BEEF including non-ancestor preceding input sources per hop, or omit provenance entirely when any needed satoshi value is unavailable - never guess."
+    ],
+    "counterexample": {"description": "Hypothetical: an AtomicBEEF-only package (which drops non-ancestor funding sources) looks SPV-valid yet cannot prove a funding-first hop; Bend's trace components fail closed on the missing source amount, but no sender assembler exists to enforce the MUST-include/omit choice at build time.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The fail-closed receiver components (missing source -> verification failure) support the omit-rather-than-guess rule, and BeefWire assembly primitives exist in library.bend generally. The sender-side MUST (assemble complete coverage) has no implementation on any surface, and coverage checking belongs to the missing receiver composition (R012).",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high for senders: incomplete packages either fail verification (safe) or tempt spend-only fallbacks (unsafe, R011/R006).",
+    "recommended_verification": [
+      "Sender assembler fixture: canonical hop (no extras) and funding-first hop (funding source included) both assemble; funding-first without funding source omits provenance."
+    ],
+    "related_brcs": [62, 95, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R010",
+    "requirement": "Sender step 5 (serialization preference): prefer full BEEF for remittance ancestry; AtomicBEEF (subject + recursive SPV dependencies only, dropping mined path parents and non-ancestor preceding sources) remains allowed only when it still covers the full path and every required preceding input source.",
+    "normative_strength": "SHOULD",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Sender requirements (step 5) / Compatibility", "lines": [70, 70]},
+    "nature": ["INTEROPERABILITY_CHOICE", "HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def beef_b64_ok(+b64: String) -> Bool:", "lines": [453, 454], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "beefB64 is only base64-shape-checked structurally; whether the bytes are full BEEF vs AtomicBEEF and what they cover is receiver territory (R013-R015). Library exposes both BeefWire and AtomicBeef parsers generally.", "limitations": "No sender serializer choice exists in-tree; the prefer-full/AtomicBEEF-if-covering rule is sender-host policy evaluated only by a future receiver."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Sender chooses full BEEF by default and justifies any AtomicBEEF by complete path+preceding-source coverage; receiver must fail closed when coverage is incomplete (R023)."
+    ],
+    "counterexample": {"description": "Hypothetical: choosing AtomicBEEF 'to save bytes' on a funding-first hop drops the funding source and yields an unverifiable package; safe direction is fail-closed at receivers, but no sender/receiver composition exists to demonstrate it end-to-end.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Both serializations are parseable/structured in library Bend primitives and the structural layer deliberately does not prejudge coverage. The preference rule itself is unimplemented sender policy; correctness rests on the missing receiver (R012) failing closed on incomplete coverage.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: byte-saving sender choices silently degrade provability until receivers exist to refuse them.",
+    "recommended_verification": [
+      "Receiver fixtures (with R012): full BEEF funding-first package verifies; AtomicBEEF same-hop package fails for missing preceding source."
+    ],
+    "related_brcs": [62, 95],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R011",
+    "requirement": "Sender steps 6-7: self-verify using the Receiver rules before broadcast; if a valid v2 package cannot be produced the sender MUST NOT claim a verified origin via tags alone, MAY omit provenance, and receivers MUST then treat identity as unverified.",
+    "normative_strength": "MUST_NOT",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Sender requirements (steps 6-7)", "lines": [71, 72]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "Ancestry / sat-ordering validation on a path hop", "lines": [55, 61], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Self-verify-before-broadcast would require the receiver composition (R012), which does not exist; module explicitly delegates sender construction to host/adapter duties.", "limitations": "No sender exists in-tree to violate the MUST NOT; tag-claiming behaviour is wallet/host presentation (R002/R006)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Sender host runs full receiver verification on its own package pre-broadcast; on any failure it omits provenance and makes no verified-origin claim via tags/name/app."
+    ],
+    "counterexample": {"description": "Hypothetical: without a receiver composition, a future sender cannot self-verify at all and might broadcast tag-only claims; current Bend code makes no verified claim anywhere (OriginClaim is explicitly 'a claim is data, never proof'), so the hazard is prospective host behaviour.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend's type discipline supports the MUST NOT (claims are unproven data everywhere; no verified-claim producer exists), but the positive half - self-verification using Receiver rules - depends on the missing R012 composition and an absent sender. Host-contract partial satisfaction is the honest ceiling; this is not VIOLATED because no in-tree path claims verified origin from tags.",
+    "confidence": "MEDIUM",
+    "risk": "High prospectively: the first sender implementation is where tag-spoofing would be reintroduced if self-verify is skipped.",
+    "recommended_verification": [
+      "Sender gate fixture: package failing any receiver step (sat ordering, envelope, coverage) is withheld/omitted pre-broadcast and no origin tag is asserted as verified."
+    ],
+    "related_brcs": [147, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R012",
+    "requirement": "Receiver umbrella MUST: a conforming receiver given candidate tip T and customInstructions.provenance v===2 MUST verify steps 1-9 (parse, structural BEEF validity, Atomic subject, direct/parent tip binding, origin binding, ordinal continuity, one-sat, inscription); on any failure MUST treat origin identity as unproven and MUST NOT adopt sender name/app/origin tags as authoritative for that tip.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (umbrella + failure rule)", "lines": [74, 76]},
+    "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE", "HOST_DEPENDENT"],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def graph_validator_port_availability() -> OrdinalPort:", "lines": [553, 557], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "The module that owns Provenance declares the ancestry/sat-ordering/BEEF-structural graph validator (receiver steps 2,5,7) as Unavailable by construction.", "limitations": "Static inspection this audit; no execution needed - the port is a constant."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_validate.bend", "symbol": "def ancestry_check() -> AncestryOutcome:", "lines": [84, 85], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "ancestry_check() unconditionally returns AncestryUnavailable{'ancestry backend not wired'}; forward trace/envelope components exist separately (R008/R019/R021) but no function composes beefB64+path+held-tip into a proven/unproven receiver decision.", "limitations": "Targeted searches across pkgs (beefB64/provenance usage), library.bend, cli, adapters/consumer and E:\\bendbsv-wallet found no receiver verifier; absence is scoped to those trees at audited revisions."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_cat_ordinal_provenance_graph_validator_port_fixture:", "lines": [6366, 6367], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Closed law pins graph_validator_port_availability() == Unavailable{} as the current maintained outcome.", "limitations": "Single closed case; confirms the port value, not any receiver behaviour."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver host/wallet must compose BEEF parsing, structural validation, path extraction, sat ordering, one-sat and envelope checks into one fail-closed proven/unproven decision gating all display/tag trust (R002).",
+      "Until such composition is qualified, hosts must treat every 1sat tip's origin identity as unproven regardless of remittance presence."
+    ],
+    "counterexample": {"description": "Static contradiction: graph_validator_port_availability() returns Unavailable{} by construction (ordinal_provenance.bend:553-557, pinned by law at LAWS.bend:6366), ancestry_check() always returns AncestryUnavailable (ordinal_validate.bend:84-85), provenance.check accepts beefB64 '3q2+7w==' as structurally Done without parsing BEEF (LAWS.bend:6338 fixture), and no function in pkgs/library/CLI/adapters/wallets takes (held tip T, Provenance v2) and performs steps 1-9 - so the receiver MUST cannot be satisfied by any shipped surface, only by unbuilt host composition from disconnected components.", "status": "static_contradiction"},
+    "verdict": "VIOLATED",
+    "rationale": "The BRC's central MUST is a composed receiver verification. Bend provides disconnected components (structural schema, forward sat ordering in library, envelope parser, BEEF/SPV primitives) and explicitly reports the graph-validator port Unavailable, with a law pinning that unavailability. No shipped surface can distinguish a genuine tip->origin package from a forged one with a well-formed path and base64 garbage, which is precisely the attack BRC-150 exists to prevent (consistent with BRC-159 R011 VIOLATED for backward origin discovery on the same ports). Static, inspection-proven; no execution required.",
+    "confidence": "HIGH",
+    "risk": "Critical for any 'verified 1Sat provenance' claim: every such claim from BendBSV surfaces today would be host-asserted, not Bend-verified. Fail-closed host behaviour (treat all as unproven) is the only safe interim.",
+    "recommended_verification": [
+      "Implement the composed receiver in Bend: decode beefB64 (BEEF/AtomicBEEF), structural + subject checks, reverse-path hop verification with preceding sources (fail closed on unknowns), one-sat per path outpoint, first-ord envelope on origin; return Proven/Unsproven as distinct types with no structural-only path to Proven.",
+      "Fixture suite: genuine canonical package verifies; forged origin tag package, funding-first spend-only package, AtomicBEEF-missing-source package, and settle-inherit spend-only package all fail closed."
+    ],
+    "related_brcs": [62, 67, 95, 96, 147, 159, 160],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R013",
+    "requirement": "Receiver step 1 (Parse): decode beefB64 as BEEF (BRC-62) or AtomicBEEF (BRC-95); failure means unproven.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (step 1)", "lines": [78, 78]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def beef_b64_ok(+b64: String) -> Bool:", "lines": [453, 454], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "At the provenance layer only canonical base64 with >=1 decoded byte is checked; BEEF/AtomicBEEF parsing is delegated to the (unavailable) graph validator per module header lines 67-70.", "limitations": "Library does expose BeefWire/AtomicBeef parsers generally (beef_wire/atomic_beef in library.bend), but no receiver code parses provenance.beefB64 with them or maps parse failure to unproven."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver host/composition must base64-decode then dispatch BEEF vs AtomicBEEF parsing, failing closed to unproven on any parse error."
+    ],
+    "counterexample": {"description": "Hypothetical at component level, static at provenance layer: beefB64 '3q2+7w==' passes beef_b64_ok (law fixture) although it is not a BEEF - excluded only once a real parse step is composed (R012); labelled hypothetical here because generic library parsers exist for a host composition to use.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Parsing primitives exist in library-reachable Bend, but the provenance-specific parse-and-fail-closed step is unimplemented (documented delegation to an unavailable port). Step-level credit is therefore partial; umbrella failure is carried by R012.",
+    "confidence": "HIGH",
+    "risk": "Medium: garbage beefB64 is currently indistinguishable from genuine at the provenance layer.",
+    "recommended_verification": [
+      "With R012: fixture non-BEEF base64 payload -> unproven; valid BEEF and AtomicBEEF payloads -> proceed to step 2."
+    ],
+    "related_brcs": [62, 95],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R014",
+    "requirement": "Receiver step 2 (Structure): the BEEF MUST pass structural validation (e.g. Beef.verifyValid); txid-only entries (BRC-96) are allowed only when the receiver already trusts those transactions by other means.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (step 2)", "lines": [79, 79]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def graph_validator_port_availability() -> OrdinalPort:", "lines": [553, 557], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Structural BEEF validation for remittances is explicitly the unavailable graph validator's duty (steps 2/5/7 named in its comment).", "limitations": "Generic BeefValidate/SpvPackage verification exists in library.bend for other flows (e.g. overlay lookup, BRC-105 payment); txid-only trust policy ('already trusts by other means') has no remittance-specific implementation."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver must run structural/SPV validation over the decoded BEEF and admit txid-only branches only for transactions already trusted through an independent host channel, failing closed otherwise (large remittances with txid-only path entries cannot prove hops - R023)."
+    ],
+    "counterexample": {"description": "Hypothetical: a BEEF with a txid-only entry for a path parent the receiver has never seen still 'parses' structurally in generic layers that skip unknown txids; only a composed receiver enforcing the trust qualifier (R012) refuses it - no such composition exists to test.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Structural validation machinery is library-available for other consumers, but the remittance step (including its txid-only trust qualifier) is delegated to an unavailable port with no composing code. Partial component credit; umbrella carried by R012.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high: txid-only entries in remittance BEEF are the easiest place to smuggle an unproven hop past a naive structural check.",
+    "recommended_verification": [
+      "With R012: fixtures for structurally invalid BEEF -> unproven; txid-only path parent without prior trust -> unproven; with independently trusted tx -> proceed."
+    ],
+    "related_brcs": [62, 96],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R015",
+    "requirement": "Receiver step 3 (Atomic subject): if the bytes are AtomicBEEF, the subject txid MUST equal the tip transaction id (the tip named by provenance.tip after normalization).",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (step 3)", "lines": [80, 80]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_remittance.bend", "symbol": "def verify_atomic_p2pkh_output.parsed(rp: Result<&2, &2, AtomicBeef.AtomicError, AtomicBeef.AtomicParts>, +output_index: U32, +expected_script: +List<U32>, +min_sats: U64.U64) -> Result<&2, &2, Common.Diagnostic, U64.U64>", "lines": [446, 450], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "AtomicBeef.atomic_parse exposes AtomicParts{sub_txid, BeefV2} and other flows (e.g. live_services eviction_advertisement_package) already check subject selection against an expected txid - the primitive and pattern exist.", "limitations": "No remittance receiver compares AtomicParts.sub_txid to provenance.tip's txid; ordinal modules never call atomic_parse on beefB64."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver composition must, for AtomicBEEF remittances, require sub_txid == txid(provenance.tip normalized) before any hop logic."
+    ],
+    "counterexample": {"description": "Hypothetical: an AtomicBEEF whose subject is a different transaction than the claimed tip would pass every existing ordinal check (none parse the bytes); the generic subject-selection pattern in other modules shows the check is easy to compose but it is not composed here.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Step 3 is a one-line comparison over an existing parser result, implemented as a pattern elsewhere in Bend but absent from all ordinal/provenance code. Component-level partial credit; no receiver to enforce it (R012 umbrella).",
+    "confidence": "HIGH",
+    "risk": "Medium: subject substitution is a cheap forgery ingredient once atomic packages are accepted uncritically.",
+    "recommended_verification": [
+      "With R012: AtomicBEEF remittance with mismatched subject txid -> unproven; matched -> proceed."
+    ],
+    "related_brcs": [95],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R016",
+    "requirement": "Receiver step 4 (direct tip binding): if provenance.tip and path[0] equal the held tip outpoint T after normalization, continue with steps 5-9 for that package.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (step 4)", "lines": [81, 81]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def tip_binds(+tip: String, +h: Maybe<&2, String>) -> Bool:", "lines": [432, 437], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Internal binding tip==path[0] is checked under normalized equality (tip_binds via outpoint_text_eq) inside provenance.check.", "limitations": "provenance.check takes no held-tip T argument at all (484-487): binding the package to the receiver's actual candidate tip T is not represented, let alone checked - a package for tip A structurally passes for held tip B."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver composition must compare normalized provenance.tip/path[0] against the held tip T (binary outpoint record) before steps 5-9, or route to the parent-remittance rule (R017)."
+    ],
+    "counterexample": {"description": "Hypothetical: presenting a structurally valid package minted for tip A while holding unrelated tip B passes provenance.check (no T parameter exists to fail); only the missing receiver's step-4 comparison would refuse - umbrella gap R012, step-level hypothetical because a host could add the comparison trivially.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Half of step 4 (tip equals path[0], normalized) is implemented; the load-bearing half (equals held T) is absent by signature design in the only provenance entrypoint. Honest partial credit at step level; umbrella in R012.",
+    "confidence": "HIGH",
+    "risk": "Medium: cross-tip package replay is the cheapest provenance forgery once structural checks are mistaken for binding.",
+    "recommended_verification": [
+      "With R012: genuine package for tip A presented for held tip B -> unproven (direct and parent rules both fail); dot/underscore spellings of T still bind."
+    ],
+    "related_brcs": [147],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R017",
+    "requirement": "Receiver step 5 (parent remittance / settle-style): receivers SHOULD accept a package naming parent P instead of held T when the package verifies for P, transaction T spends P as vin, output T is 1 satoshi, BRC-159 sat ordering maps that vin onto T's vout with preceding source sats known (fail closed if missing); receivers checking only 'T spends P' MUST NOT treat origin as proven for T.",
+    "normative_strength": "SHOULD",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (step 5)", "lines": [82, 88]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/ordinal_validate.bend", "symbol": "def trace_link(+previous: Origin, step: OrdinalLink) -> Result<&2, &2, OrdinalCheckError, OrdinalTrace>", "lines": [549, 552], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "The T->P hop mechanics exist as a forward trace_link (previous-outpoint binding, resolved 1-sat source, conservation, sat placement), which a settle-inherit check could reuse with T's transaction supplied outside beefB64.", "limitations": "No settle/parent-remittance logic exists: no code accepts provenance.tip=P for held T, checks T spends P with sat ordering, or distinguishes direct vs parent binding (ordinal_provenance has no T parameter, R016)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver host may implement settle-inherit via the forward trace components with T and its preceding sources made available, failing closed on unknown sats; omitting step 5 remains conforming for direct packages per the BRC.",
+      "Any spend-only inherit shortcut is prohibited - sat ordering on T->P is mandatory if inherit is offered."
+    ],
+    "counterexample": {"description": "Hypothetical (spec's settle example): funding-first transaction spends parent P as i1 but P's sat lands in o1, not claimed o0 tip T; a spend-only inherit accepts the forgery, Bend's trace_link with amounts [5000,1] would place P in o1 and refuse - but no inherit code applies it, so both directions are currently host-manual.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Step 5 is SHOULD-level acceptance with a MUST NOT spend-only shortcut. Bend implements neither the acceptance path nor a shortcut (no inherit code at all), which is conforming-but-incomplete for direct packages and unproven-behaviour for settle-style ones. The reusable forward hop keeps this at PARTIALLY_SATISFIED rather than a clean deferral, since settle-style is the common transfer shape the BRC motivates.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: settle-style remittances are treated unproven by default (safe) unless a host hand-rolls spend-only inherit (unsafe) - guidance must steer hosts to the trace components.",
+    "recommended_verification": [
+      "With R012: settle fixtures - canonical T->P inherit verifies; funding-first o0 inherit fails; missing preceding source for T fails closed; direct packages unaffected."
+    ],
+    "related_brcs": [147, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R018",
+    "requirement": "Receiver step 6 (origin binding): path[path.length - 1] MUST equal provenance.origin.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (step 6)", "lines": [89, 89]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def origin_binds(+origin: String, +l: Maybe<&2, String>) -> Bool:", "lines": [439, 444], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "origin==path[last] enforced under normalized equality inside provenance.check (origin_binds via outpoint_text_eq on the scan's last element); empty path fails BadPath before binding.", "limitations": "Same pkgs-only reachability as R004; binding to the verified chain end (origin outpoint actually present/enveloped in BEEF) is steps 7-9, not this string/record equality."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_cat_ordinal_provenance_provenance_origin_mismatch_fixture:", "lines": [6350, 6351], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Closed law: origin differing from path last element yields Fail{BadPath{}}.", "limitations": "Single closed case; not executed in this audit."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {"description": "Hypothetical: none found for the equality itself (normalized comparison, empty-path failure both correct); residual risk is only that record equality is mistaken for chain verification (R012).", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Step 6 as a record predicate is implemented exactly and closed-law pinned. It is capped at PARTIALLY_SATISFIED by pkgs-only reachability and by its dependence on steps 7-9 for meaning - the same pattern as R004/R016, without double-counting the umbrella failure (R012).",
+    "confidence": "HIGH",
+    "risk": "Low for the predicate; medium if equality is over-read as origin proof.",
+    "recommended_verification": [
+      "With R012: origin binding checked against the BEEF-resident origin transaction, dot/underscore variants included."
+    ],
+    "related_brcs": [159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R019",
+    "requirement": "Receiver step 7 (ordinal continuity): for each consecutive (child,parent) path pair with different txids, the child transaction in the BEEF MUST spend parent as some input vin and that vin MUST be the BRC-159 ordinal input for the child vout (prefix input sats sum equals prefix output sats sum, input exactly 1 sat); unknown preceding input sats MUST fail verification (applied to transaction T for parent-remittance acceptance).",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (step 7)", "lines": [90, 93]},
+    "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_validate.bend", "symbol": "def trace_link(+previous: Origin, step: OrdinalLink) -> Result<&2, &2, OrdinalCheckError, OrdinalTrace>", "lines": [549, 552], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Per-hop receiver mechanics: previous_matches binds the child input at idx to the parent outpoint (WrongPreviousOutput), trace_source requires the resolved source amount to be exactly 1 sat (NotOneSatoshi), resolve_inputs/validate_standard enforce conservation and source completeness, satoshi_forward_hop_checked places the sat by prefix sums and trace_target.one requires the landed output to be 1 sat (else EndedInLargerOutput).", "limitations": "Forward direction over caller-supplied OrdinalLinks (tx + resolved sources + input index): extraction of links from a provenance BEEF in reverse path order, and unknown-source fail-closed wiring for remittances, belong to the missing R012 composition. This step verdict credits the hop predicate itself (library-reachable), consistent with BRC-159."},
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/ordinal_runtime_runner.bend", "symbol": "def fixture_trace(", "lines": [129, 138], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Trace fixtures cover transfer, chain-end and burn placements with a funding source present, exercising prefix-sum placement beyond spend-only checks.", "limitations": "Fixture presence only; ordinal runtime suite not executed in this audit."}
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver composition (R012) must extract each hop's child transaction and all preceding input sources from beefB64 (or linked sources for settle T) and feed them as OrdinalLinks; unknown satoshi values must remain failures, never defaults."
+    ],
+    "counterexample": {"description": "Hypothetical at composition level: the funding-first spend-only forgery (parent spent as i1, sat lands in o1) is refused by trace_link/satoshi_forward_hop_checked when amounts are supplied - the predicate is sound; what is missing is solely its application to BEEF-extracted hops (R012).", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "The step-7 predicate - spend binding + exact-1-sat ordinal input + prefix-sum landing on a 1-sat output + fail-on-unknown-source - is fully implemented in library-reachable Bend (ordinal_validate, Capability 27) with checked u64 arithmetic, and matches the BRC-159 audit's SATISFIED treatment of the same forward hop. SATISFIED is scoped to the predicate; the BEEF-extraction composition remains R012 VIOLATED and is not hidden by this verdict. JS surface is a raw compiled domain (ordinal_validate.mjs) without a consumer receiver wrapper, hence PARTIAL there; C/CLI/wallets have no exposure.",
+    "confidence": "HIGH",
+    "risk": "Low for the predicate; the deployment risk concentrates entirely in R012 composition, which this verdict explicitly does not cover.",
+    "recommended_verification": [
+      "With R012: BEEF-extracted hop fixtures (canonical pass, funding-first fail, missing-preceding-source fail) proving the predicate is applied to remittance bytes."
+    ],
+    "related_brcs": [159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R020",
+    "requirement": "Receiver step 8 (one-sat): for each outpoint in path present in the BEEF with a known satoshi value, that value MUST be 1.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (step 8)", "lines": [94, 94]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_validate.bend", "symbol": "def trace_target.one(is_one: Bool, outpoint: Origin) -> OrdinalTrace:", "lines": [470, 475], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Hop-level one-sat enforcement exists both ways: resolved source must be exactly 1 sat (trace_source.check, NotOneSatoshi) and landed output must be 1 sat else EndedInLargerOutput (trace_target.one via u64_is_one on placement amount); sat_output in ordinal_provenance (391-392) is the standalone exactly-1 constructor.", "limitations": "Step 8 as written quantifies over every path outpoint present in the BEEF (including origin/parent outputs not landed on by a traced hop); no code iterates the provenance path against BEEF-resident outputs to enforce this - that enumeration is part of missing R012 composition."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver composition must enumerate path outpoints present in the decoded BEEF and require known values == 1 for each, failing closed on any multi-sat path output."
+    ],
+    "counterexample": {"description": "Hypothetical: a path naming a 5-sat output mid-chain passes provenance.check (values unchecked) and would need the R012 enumeration to catch; hop-level trace checks catch landed/source values only when those hops are traced, which remittance code never does today.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "One-sat predicates exist at constructor and hop level in library-reachable code (and the pkgs-only sat_output), and burn/chain-end placements are distinguished correctly. The step's path-wide enumeration over BEEF contents is unimplemented composition (R012), so step-level satisfaction is partial.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: a multi-sat path member is a provenance forgery ingredient that only the missing enumeration catches.",
+    "recommended_verification": [
+      "With R012: fixture with a 2-sat intermediate path output present in BEEF -> unproven; all-1-sat path -> proceed."
+    ],
+    "related_brcs": [159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R021",
+    "requirement": "Receiver step 9 (inscription): the locking script of origin MUST contain a valid first ord envelope (BRC-160) on a 1-sat output; subsequent envelopes on the same sat MUST be ignored for origin identity.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (step 9)", "lines": [95, 95]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/inscriptions.bend", "symbol": "def envelope_check(+bs: +List<U32>) -> Result<&2, &2, InscriptionError, Envelope>", "lines": [1239, 1240], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "envelope_check strict-parses the script and find_ord locates the first OP_FALSE OP_IF 'ord' triple, assembling only that first envelope - subsequent envelopes are ignored by construction, matching step 9's first-envelope rule (BRC-160 audit: grammar SATISFIED in library).", "limitations": "No remittance code extracts the origin output's locking script from beefB64 or ties envelope validity to path[last]; ordinal_provenance's ord_envelope_port_availability() (559-562) still reports Unavailable. verify_inscribed_output additionally requires parent-spent linkage and BRC-217 author verification, which are stricter/different from step 9."}
+    ],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver composition must resolve origin's transaction/output from the BEEF, require its amount == 1 sat, run first-envelope validation on its locking script, and ignore later envelopes for identity."
+    ],
+    "counterexample": {"description": "Hypothetical: an origin outpoint pointing at a plain P2PKH 1-sat output with no ord envelope passes provenance.check today (script unchecked); envelope_check would reject it if composed - and conversely verify_inscribed_output would also reject a valid-envelope origin lacking a BRC-217 author proof, stricter than step 9 requires. Both directions need the R012 composition to resolve.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The envelope predicate (first-ord grammar, library-reachable, BRC-160-audited) and the 1-sat output amount check exist as components, and first-envelope semantics match step 9 exactly. What is missing is their remittance-specific application to the BEEF-resident origin output (the provenance module still reports the envelope port Unavailable), and the only composed inscribed-output verifier adds BRC-217 author requirements beyond this BRC. Partial at step level; umbrella R012.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high: origin-without-inscription is the cheapest forgery shape; currently undetectable at the provenance layer.",
+    "recommended_verification": [
+      "With R012: origin script with valid first envelope on 1 sat -> proceed; no-envelope origin -> unproven; second-envelope-only identity claims ignored; multi-sat origin output -> unproven."
+    ],
+    "related_brcs": [159, 160, 217],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R022",
+    "requirement": "Receiver step 10 + success rule: receivers SHOULD confirm BEEF merkle roots against a header source/ChainTracker (BRC-67) when available; on success the receiver MAY treat provenance.origin as proven for tip T and MAY use indexer metadata keyed by that origin for display.",
+    "normative_strength": "SHOULD",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Receiver requirements (step 10 + success)", "lines": [97, 99]},
+    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def chain_tracker_port_availability() -> OrdinalPort:", "lines": [564, 567], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Header confirmation is declared a host chain-tracker duty (Unavailable port here); generic SpvPackage verification against a host-supplied ChainView exists in library.bend for other flows and could serve as the header source.", "limitations": "No remittance code confirms beefB64 merkle roots against any header source; 'when available' makes absence conforming, but success (MAY treat as proven) has no producer type (R012)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver host supplies/authenticates the header source (ChainTracker/BRC-67) and decides confirmation strictness; only a fully successful R012 verification may unlock proven-origin display/indexer metadata use."
+    ],
+    "counterexample": {"description": "Hypothetical: a BEEF with unconfirmed (or fraudulently rooted) merkle proofs would pass structural checks in a naive composition; step 10's SHOULD-when-available plus R012's missing SPV wiring leave header trust entirely to the future host composition.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "SHOULD-when-available header confirmation is correctly modelled as host data (ChainView) in Bend's SPV primitives, and the provenance module honestly reports its port unavailable. The success rule (MAY treat origin as proven) has no producing code path because success itself is undefined without R012. Partial/host-contract is the ceiling.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: unconfirmed-root BEEFs are a standard forgery ingredient; hosts must wire authenticated headers before claiming proof.",
+    "recommended_verification": [
+      "With R012: fixture with valid hops but unconfirmed/fake merkle root under a strict header policy -> unproven; confirmed root -> proven."
+    ],
+    "related_brcs": [62, 67],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R023",
+    "requirement": "Compatibility: partial BEEF (structurally valid but missing a path transaction or a preceding input source needed for sat ordering) MUST fail verification; implementations SHOULD prefer full BEEF when AtomicBEEF would drop needed coverage and MAY refuse packages above an implementation-defined size, falling back to unproven rather than truncated proofs.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Compatibility", "lines": [139, 141]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_validate.bend", "symbol": "def trace_source(", "lines": [509, 514], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Fail-closed components support the MUST: any hop whose source transaction/amount is missing from the supplied link set fails (InvalidSpend/BadAmountEncoding/NotOneSatoshi), so a partial package cannot verify through traced hops.", "limitations": "No coverage auditor compares decoded BEEF contents against path+preceding-source requirements (R012), and no size-budget refusal-to-unproven logic exists for remittances (wallet insertion caps instead refuse internalize entirely - R003)."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Receiver composition must fail verification on any missing path tx/preceding source; sender/host size budgets must degrade to omitted/unproven provenance, never truncated path or beef."
+    ],
+    "counterexample": {"description": "Hypothetical: a structurally valid AtomicBEEF missing one funding source currently reaches no coverage check (no receiver), so the MUST-fail rule is unenforced end-to-end; component-level trace failures show the intended fail-closed behaviour once composed.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The fail-closed direction is supported by every traced component (missing data -> typed failure, never a default), and size refusal exists in wallet insertion paths albeit with different semantics (R003). The explicit partial-BEEF coverage MUST and the degrade-to-unproven size policy are unimplemented composition (R012).",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high: partial packages are the expected forgery/accident shape; hosts must not treat SPV-validity as ordinality proof (spec's own warning).",
+    "recommended_verification": [
+      "With R012: partial-BEEF fixtures (missing path tx; missing preceding source) -> unproven; oversized package -> unproven/omitted, never truncated-and-accepted."
+    ],
+    "related_brcs": [62, 95, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R024",
+    "requirement": "Outpoint BEEF (BRC-158) relation: BRC-158 is a binary wire alternative for the same tip-to-origin proof, not a beefB64 encoding option inside the JSON remittance; an Outpoint BEEF used for this remittance MUST still carry the preceding input sources required by BRC-159.",
+    "normative_strength": "MUST",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Compatibility (BRC-158 bullet)", "lines": [142, 142]},
+    "nature": ["INTEROPERABILITY_CHOICE", "FORMALIZABLE"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "def beef_b64_ok(+b64: String) -> Bool:", "lines": [453, 454], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "The JSON remittance layer accepts only base64 shape for beefB64 and has no BRC-158 decoding branch, so nesting Outpoint BEEF inside beefB64 finds no support (correctly not an option); equally, no standalone BRC-158 remittance verifier was found in ordinal modules.", "limitations": "BRC-158 wire handling may exist in transaction-layer modules outside the ordinal family; its use as a BRC-150 alternative (with preceding-source coverage) is uncomposed anywhere (R012)."}
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts choosing BRC-158 transport must still enforce identical sat-ordering/coverage rules; hosts must not nest BRC-158 bytes inside beefB64 expecting JSON-remittance semantics."
+    ],
+    "counterexample": {"description": "Hypothetical: a sender nesting Outpoint BEEF bytes as beefB64 'to save bytes' (explicitly warned against in Scalability) produces a package no receiver path accepts as BRC-150 JSON remittance - fail-safe direction, but no code path distinguishes this from other garbage base64 today.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "By absence, the JSON layer cannot confuse BRC-158 with a beefB64 option (no branch), and the coverage MUST is inherited from R009/R023 components. The alternative transport itself is unimplemented as a remittance path on every surface, so this is host-contract partial satisfaction.",
+    "confidence": "LOW",
+    "risk": "Low-medium: confusion risk is documentary; coverage risk duplicates R023.",
+    "recommended_verification": [
+      "If BRC-158 transport is adopted, qualify it through the same receiver fixtures as JSON remittance (including preceding-source coverage); otherwise document JSON-only support."
+    ],
+    "related_brcs": [62, 158, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R025",
+    "requirement": "Scalability guidance (informative): prefer extending/remembering verified packages (O(1) per send), omit provenance over budget rather than truncating, pin local verdicts after cold verify; avoid re-walking lineage per send, preferring AtomicBEEF/nesting BRC-158 to save bytes when it drops needed sources, and blocking UI on unbounded genesis hydrate.",
+    "normative_strength": "MAY",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Scalability (informative)", "lines": [144, 163]},
+    "nature": ["NON_FORMAL", "HOST_DEPENDENT"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/ordinal_provenance.bend", "symbol": "Ancestry / sat-ordering validation on a path hop", "lines": [55, 61], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Performance/UX guidance for sender/receiver hosts; the deterministic kernels it points at (extension preference, omit-over-truncate) are assessed as MUST/SHOULD requirements in R007/R009/R023, not here.", "limitations": "Bundle-size growth, caching, cancellation and UI blocking are host runtime properties with no Bend predicate; scanning found no embedded deterministic clause in this section beyond those already assessed."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts should extend remembered verified packages, cap hydration work with cancellation, and omit over-budget provenance; these are product/performance policies, not protocol correctness conditions."
+    ],
+    "counterexample": {"description": "Not applicable: informative guidance; violating the preferences harms performance/UX, not proof soundness, and no Bend predicate is expected.", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The section is explicitly informative scalability guidance for host implementations (package reuse, size budgets, UI responsiveness). Its normative kernels (extend-preference, omit-over-truncate, AtomicBEEF caution) are already assessed as requirements R007/R010/R023; the remainder (O(1) hot path, pinned verdicts, cancellation) has no decidable protocol predicate and is correctly left to host engineering. Deferral is justified per methodology after scanning for embedded deterministic clauses.",
+    "confidence": "HIGH",
+    "risk": "Low for correctness; medium operability risk if hosts ignore it (unbounded hydrate on deep tips).",
+    "recommended_verification": [
+      "Host performance qualification only: deep-tip send/list latency with extension reuse vs full re-walk; cap-and-cancel hydrate behaviour."
+    ],
+    "related_brcs": [158, 159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R026",
+    "requirement": "Burn / re-origin: if a sat is packed into a multi-sat output, 1Sat origin tracking ends; remittances MUST NOT invent a continuous path across a burn.",
+    "normative_strength": "MUST_NOT",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Security considerations (Burn / re-origin)", "lines": [171, 171]},
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/ordinal_validate.bend", "symbol": "def trace_target.one(is_one: Bool, outpoint: Origin) -> OrdinalTrace:", "lines": [470, 475], "revision": "803432dd69dfbd5e5b5efa382673b9a98f0cd85f", "execution_status": "source_inspection_only", "scope": "Forward trace distinguishes trackable transfer from tracking-end: landing on a >1-sat output yields EndedInLargerOutput and fee payment yields PaidAsFee, instead of continuing the chain - the primitive a receiver/sender uses to refuse path invention across a burn.", "limitations": "No remittance builder/receiver applies this to path construction (R007/R012); a hand-built path string alone can still name outpoints across a packed output at the structural layer."}
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Sender must terminate/omit provenance at a packed multi-sat output; receiver must refuse paths whose hop lands the tracked sat in a >1 output or as fee."
+    ],
+    "counterexample": {"description": "Hypothetical: a fabricated path continuing through a burn (parent packed into a 100-sat output, child claiming the origin) passes provenance.check structurally; only traced-hop verification (R019 components in R012 composition) refuses it - currently uncomposed, hence hypothetical at step level.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The tracking-end semantics are implemented in the library forward trace (EndedInLargerOutput/PaidAsFee are first-class outcomes, not errors to fall through), which is the correct Bend-side support for the MUST NOT. Path invention across a burn is prevented only once R012/R007 compositions apply those outcomes to remittance paths; today the structural layer alone would not.", "confidence": "MEDIUM",
+    "risk": "Medium: burn-crossing paths are a clean forgery shape until receiver composition lands.",
+    "recommended_verification": [
+      "With R012: burn fixture (hop lands sat in multi-sat output) -> unproven and no continuous path accepted; chain-end/fee outcomes likewise."
+    ],
+    "related_brcs": [159],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  },
+  {
+    "brc": 150,
+    "requirement_id": "BRC-0150-R027",
+    "requirement": "Reference implementation statement: HandCash Desktop >= 1.2.130 (external src/wallet/oneSatProvenance.ts / oneSatInscription.ts) builds and verifies provenance v2 enforcing BRC-159 sat ordering on every hop and settle inherit, preceding sources in full BEEF, fail-closed on missing sats, with extension hot path and size-budget omission.",
+    "normative_strength": "DEFINITION",
+    "source": {"path": "ReferenceRepos/BRCs/tokens/0150.md", "sha256": "478ed999f9cc4b1af3bb1fe4ffd892c9dec2a64e75f2761b9855a4e468d2482c", "section": "Implementations", "lines": [175, 179]},
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {"classification": "INSUFFICIENT_EVIDENCE", "path": "", "symbol": "", "lines": [null, null], "revision": null, "execution_status": "unknown", "scope": "External reference implementation named by the BRC; not present in BendBSV or E:\\bendbsv-wallet trees searched (wallet 1sat-stack peer is a chain/header adapter, src/adapters/peer_1sat_stack.mjs, with no provenance build/verify logic found by git grep).", "limitations": "External code not fetched or audited in this pass per constraints; its claims are treated as provenance for the design (and the likely source of several clarifying rules), not as BendBSV evidence."}
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": [],
+    "host_responsibilities": [
+      "Interoperability with the external reference (package shape, hop rules) must be established by cross-implementation fixtures if BendBSV sender/receiver support is built; indexer/media metadata keyed by proven origin remains host display logic (R022)."
+    ],
+    "counterexample": {"description": "Unknown: external implementation not audited; no counterexample can be constructed or excluded from the inspected trees.", "status": "unknown"},
+    "verdict": "INDETERMINATE",
+    "rationale": "The Implementations section is a factual claim about external HandCash software, not an obligation on BendBSV. It was not fetched (audit constraints prefer local pinned sources and resolvable in-repo evidence), and no equivalent sender/receiver exists in BendBSV or the reference wallet to compare against. INDETERMINATE records this honestly without crediting or discrediting the external claim; the in-repo gap is fully captured by R012.",
+    "confidence": "LOW",
+    "risk": "Low for BendBSV correctness claims provided nobody cites the external implementation as BendBSV evidence; medium for interop planning until cross-fixtures exist.",
+    "recommended_verification": [
+      "If interop with HandCash packages matters, obtain/generate sample v2 packages (canonical, funding-first, settle-style) from the reference and use them as R012 receiver fixtures."
+    ],
+    "related_brcs": [147, 159, 160],
+    "beads": ["bsv-j64p", "bsv-j64p.138"]
+  }
+]
