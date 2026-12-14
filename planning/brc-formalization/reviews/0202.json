@@ -1,0 +1,1804 @@
+[
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R001",
+  "requirement": "Specification and conformance sections are normative (RFC 2119/8174); motivation, examples, implementation observations and migration planning are informative; baseline is DID Core v1.0 (DID v1.1 is not the baseline); did:key is a separate community specification, not a W3C Recommendation; BRC conformance is not W3C certification.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "Status and scope",
+   "lines": [
+    17,
+    19
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "No BRC-202 descriptor or DID Core conformance claim exists in library.bend; nothing in-tree asserts W3C certification.",
+    "limitations": "Framing clause: assessable only as 'no false certification claim shipped', not as executable behaviour."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "NON_FORMAL framing definition (rationale: it assigns normativity and baselines rather than a testable behaviour); Bend neither claims DID Core conformance nor certification, so there is nothing to violate or satisfy in code.",
+  "confidence": "HIGH",
+  "risk": "Over-claiming W3C/DID-Core conformance from a subset profile would mislead integrators; no such claim ships.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   100,
+   103,
+   104
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R002",
+  "requirement": "This specification defines the BRC identity-key subset of did:key; it does not define did:bsv, transfer control to a recovery service, equate keys with legal persons, or define a new certificate format.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "Status and scope",
+   "lines": [
+    21,
+    21
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "did_decode_availability",
+    "lines": [
+     1673,
+     1674
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "did_decode_availability() returns IdentityDiscoveryUnavailable (1673-1674): Bend implements no did:bsv, recovery-transfer or new certificate format either - the subset boundary is respected by omission.",
+    "limitations": "Scope definition; the BRC-202 subset itself is mostly unimplemented (R005-R013), so 'subset only' holds vacuously."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "NON_FORMAL scope definition: Bend defines none of the excluded things, but also barely implements the included subset, so satisfaction is vacuous rather than demonstrated.",
+  "confidence": "HIGH",
+  "risk": "Implementing excluded surfaces (did:bsv/recovery) under this BRC number would fork the profile.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   189
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R003",
+  "requirement": "An application MUST distinguish DID subject, controller, certificate issuer, credential holder and verifier; the same party may hold multiple roles without one role's authority transferring to another (terminology: identity key, subject, controller, verification method, certifier/issuer, resolver).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "Terminology",
+   "lines": [
+    27,
+    34
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "brc202_did_key_decision",
+    "lines": [
+     1269,
+     1274
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "The only BRC-202 Bend entry (1269-1274) is a structural string screen returning 'accepted'/'rejected:did-key'; it has no subject/controller/issuer/holder/verifier role types. Role separation exists only in adjacent substrates (certificates_real subject/certifier fields, BRC-103 Auth counterparty handling).",
+    "limitations": "No DID-aware application layer exists to enforce role non-transfer; substrate types do not mention DIDs."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-202 role separation; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Keep subject/controller/issuer/holder/verifier distinct in every DID-consuming flow; never transfer authority across roles."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a future DID integration that treats 'resolved DID' as 'authenticated controller' collapses roles; no such integration ships today to violate it.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Role distinctions are definitional in Bend substrates but the DID layer that must not collapse them does not exist; assessable only as unimplemented application duty.",
+  "confidence": "MEDIUM",
+  "risk": "Role collapse converts resolution into authentication/authorization (see R024).",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   68,
+   100,
+   103
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R004",
+  "requirement": "A BRC-100 application obtains its user's identity key through getPublicKey({identityKey: true}) subject to wallet permissions; peer identity keys may come through BRC-103 or separately validated certificates/contacts; obtaining a key string does not prove current control of the private key.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "1. Identity key acquisition and validation",
+   "lines": [
+    40,
+    40
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "../bendbsv-wallet/extension/brc100.mjs",
+    "symbol": "getPublicKey",
+    "lines": [
+     436,
+     443
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet extension brc100.mjs getPublicKey (436-443) accepts only {identityKey:true, seekPermission?} and returns the wallet identity key hex - the exact acquisition call BRC-100/BRC-202 assume. Native wallet implements getPublicKey at wallet_endpoint.c:663 (grep).",
+    "limitations": "Acquisition exists in both wallets, but no DID encoding consumes it in-tree (no encoder, R006); BRC-103 peer-key acquisition is library substrate (Auth/AuthReal) without DID binding."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-202 identity-key acquisition; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Obtain identity keys only via getPublicKey({identityKey:true}) under permissions, BRC-103, or validated certificates/contacts; never infer control from possession of the string."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The wallet acquisition substrate is real in both wallets and BRC-103 in the library, but the DID profile never connects to it; control-nonproof is honoured by absence of any DID live-control claim.",
+  "confidence": "HIGH",
+  "risk": "Treating a disclosed identity key string as proof of control enables impersonation.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   100,
+   103
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R005",
+  "requirement": "The encoder MUST decode exactly 33 public-key bytes, require prefix 02 or 03, and validate the point on secp256k1, rejecting malformed, out-of-range, off-curve and infinity encodings; private-key bytes MUST NOT appear in the identifier or DID document; a child key, Bitcoin address or certificate serial MUST NOT be substituted for the identity key.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "1. Identity key acquisition and validation",
+   "lines": [
+    42,
+    42
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/common.bend",
+    "symbol": "sec_compressed_ok",
+    "lines": [
+     902,
+     908
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Common.sec_compressed_ok (902-908) + sec_pubkey_ok (887-890) implement exactly this validation (33-byte compressed, 02/03, on-curve via decode_sec_pubkey) for other protocols - but identity_discovery.bend's BRC-202 section (1239-1274) never calls it and contains no encoder.",
+    "limitations": "Reusable substrate exists in-tree; the BRC-202 encoder that must use it is absent, as is any substitution guard."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "did_decode_availability",
+    "lines": [
+     1673,
+     1674
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Full decode is an explicit port (1673-1674 Unavailable; header 54-60).",
+    "limitations": "Port declaration, not implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Feed only validated 33-byte compressed identity keys to any encoder; never encode private bytes, child keys, addresses or serials."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an encoder built on the structural screen alone (R007) would encode off-curve 33-byte strings; no encoder ships to do so.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Point validation exists as unused substrate; the encoder obligation itself is unimplemented, so neither satisfaction nor a shipped-code contradiction can be claimed.",
+  "confidence": "HIGH",
+  "risk": "Encoding an invalid point produces a DID resolving to a key nobody controls.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   32,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R006",
+  "requirement": "Encoding: multicodecBytes = e7 01 || P; M = \"z\" || base58btc(multicodecBytes); D = \"did:key:\" || M; V = D || \"#\" || M. e7 01 is the unsigned varint of 0xe7 (not CompactSize); base58btc alphabet with leading zero bytes as leading '1's, no version/checksum; D has exactly three colon-separated components; the encoder MUST emit the unversioned base58btc form and MUST NOT use a txid, certificate type, serial, hostname, vendor or network name as the method-specific identifier.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "2. Identifier encoding",
+   "lines": [
+    46,
+    57
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/crypto/hd.bend",
+    "symbol": "base58_encode_digits",
+    "lines": [
+     416,
+     421
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "pkgs/crypto/hd.bend base58_encode_digits (416-421) + base58check_payload (423-429) provide radix-58 encoding used for Base58Check extended keys - machinery an encoder could reuse, with checksum framing this profile forbids.",
+    "limitations": "No BRC-202 encoder exists: grep finds no e701/multicodec construction, no D/V formation in pkgs, library, CLI, adapters or wallets."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-202 encoder; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Emit exactly did:key:z<base58btc(e701||P)> with no version/checksum/vendor/network component; construct V as D#M."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: reusing decode_base58check/encode_base58check framing would add a 4-byte checksum and break the 35-byte shape; no code does this today.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Encoding is the profile's core computation and it is absent; only generic base58 substrate (with wrong framing for this use) exists.",
+  "confidence": "HIGH",
+  "risk": "Vendor/network-flavoured DIDs fragment identity for the same key across applications.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   32,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R007",
+  "requirement": "The decoder (secp256k1 subset only; other multicodecs are unsupported here, not invalid globally) MUST require the exact did:key:z prefix, decode base58btc canonically, require exactly 35 decoded bytes starting e7 01, validate the remaining 33 bytes as P, and re-encoding MUST reproduce the input exactly; whitespace, percent-encoded substitutes, padding, appended paths, queries and fragments are not valid identity-key decoding inputs.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "2. Identifier encoding",
+   "lines": [
+    59,
+    59
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "CONTRADICTION",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "brc202_did_key_decision",
+    "lines": [
+     1269,
+     1274
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "brc202_did_key_decision (1269-1274) checks only: str_take(9)==\"did:key:z\", body length exactly 48 (1265), and base58btc alphabet via b58_ok (1239-1253). It never base58-decodes, never checks e7 01, never validates the point (Common.sec_compressed_ok unused), never re-encodes. Header (54-60) admits all of these are ports.",
+    "limitations": "The screen does correctly reject whitespace/percent/padding/path/query/fragment characters (outside alphabet or length) and wrong case/method - but acceptance is unsound: any 48-char base58btc body passes, including '111...1' (48 ones decode to zero bytes, not 35 bytes e701||P) and the generator DID with its first body char mutated Q->R."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_cat_identity_discovery_did_key_ok",
+    "lines": [
+     9552,
+     9559
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Closed laws (9552-9559): generator DID accepted; did:web and '0'-containing bodies rejected. No negative law for wrong multicodec, noncanonical encoding or invalid point - the exact classes the BRC requires rejecting.",
+    "limitations": "Closed-vector laws only (one input each); fixture lanes in identity-discovery generator (198-204) mirror the same subset."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Replace the screen with a real canonical base58btc decode + e701/35-byte check + secp256k1 point validation + re-encode equality before any 'accepted' result."
+  ],
+  "counterexample": {
+   "description": "Static trace of brc202.did_prefix_pick (1244-1274): input did:key:z + 48x'1' passes String.eq prefix, str_at_least/str_len_check_le 48, and b58_ok (49 in 49..57), returning \"accepted\"; decoded bytes are all zero - not e701||P, wrong length, invalid point. Same for generator DID with first body char Q->R. Code inspection proves it; no such input is rejected anywhere else in-tree.",
+   "status": "static_contradiction"
+  },
+  "verdict": "VIOLATED",
+  "rationale": "Static contradiction: by inspection of 1262-1274, did:key:z followed by 48 '1' characters (or the generator vector with Q->R) satisfies prefix+length+alphabet and returns \"accepted\", although it does not decode to 35 bytes e701||valid-P and re-encoding cannot reproduce it. The module's 'structural subset' disclaimer does not cure a decision function whose positive answer means acceptance of a non-DID; no other decoder exists in-tree.",
+  "confidence": "HIGH",
+  "risk": "Any consumer trusting 'accepted' resolves attacker-chosen strings as identities, including off-curve or wrong-multicodec keys.",
+  "recommended_verification": [
+   "Implement canonical base58btc decode (reuse hd.bend radix machinery without checksum), e701/35-byte and Common.sec_compressed_ok point checks, re-encode equality; add negative lanes for wrong multicodec, noncanonical leading-'1' forms and off-curve P."
+  ],
+  "related_brcs": [
+   32,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R008",
+  "requirement": "The resolver MUST construct the exact DID document from D, M, V: @context [did/v1, multikey/v1], id D, verificationMethod [{id V, type Multikey, controller D, publicKeyMultibase M}], and authentication/assertionMethod/capabilityInvocation/capabilityDelegation each [V].",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "3. DID document",
+   "lines": [
+    63,
+    83
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "did_decode_availability",
+    "lines": [
+     1673,
+     1674
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "No document construction exists: grep over pkgs finds no Multikey, verificationMethod, publicKeyMultibase or didDocument; did_decode_availability (1673-1674) ports decode away.",
+    "limitations": "Absence evidence via exhaustive grep + explicit port; construction is a pure function that could live in Bend but does not."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-202 DID document construction; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Construct the section-3 document verbatim from D/M/V with no additions."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a hand-rolled document adding keyAgreement or a service endpoint violates R009/R010; no constructor exists to audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Document construction is absent everywhere; the exact-graph MUST is unimplemented.",
+  "confidence": "HIGH",
+  "risk": "Graph drift (extra relationships/endpoints) silently widens what resolution asserts.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R009",
+  "requirement": "Verification relationships identify the key for the named purpose; they do not make an issuer trustworthy, grant privileges, or delegate spending permission; no keyAgreement relationship is added; BRC-42/BRC-100 encryption remains under its own derivation/permission rules.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "3. DID document",
+   "lines": [
+    85,
+    85
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "did_decode_availability",
+    "lines": [
+     1673,
+     1674
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "No document/resolver exists to add or withhold relationships; grep finds no keyAgreement handling in pkgs.",
+    "limitations": "Definitional negative constraints on a non-existent constructor; vacuously neither satisfied nor violated."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Add no keyAgreement relationship; never present profile relationships as trust, privilege or spending delegation."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Definitional semantics with no implementing artifact; unassessable beyond absence.",
+  "confidence": "HIGH",
+  "risk": "Treating assertionMethod presence as trust/privilege grants authority the profile expressly withholds.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   42,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R010",
+  "requirement": "The DID document contains no certified name, email, photographs, master keyring, private field values, service endpoint, trust score or certificate serial; implementations MUST NOT change its graph by inserting discovery attributes or wallet metadata (such attributes belong in separately attributed certificates/application records).",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "3. DID document",
+   "lines": [
+    87,
+    87
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "BadDidKey",
+    "lines": [
+     122,
+     122
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "BadDidKey{} (122) is the only DID-specific error; no document type exists that could carry (or be audited for absence of) the forbidden fields.",
+    "limitations": "Absence evidence: with no constructor (R008), the MUST NOT has no subject in shipped code."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Construct exactly the section-3 graph; put all attributes in separately attributed certificates/records."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Unimplemented constructor means the non-insertion duty is neither discharged nor breached by shipped code.",
+  "confidence": "HIGH",
+  "risk": "Metadata-stuffed documents leak PII and fabricate trust signals from resolution alone.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   68
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R011",
+  "requirement": "resolve(D, options) MUST validate/decode D and return {didResolutionMetadata:{}, didDocument:document, didDocumentMetadata:{}} (empty metadata deliberate - no chain history); invalid inputs yield didDocument:null and didResolutionMetadata.error \"invalidDid\"; valid DIDs of unsupported methods yield \"methodNotSupported\" rather than a fabricated document; other methods MAY dispatch to their own resolvers.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "4. Resolution and dereferencing",
+   "lines": [
+    91,
+    91
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "brc202_did_key_decision",
+    "lines": [
+     1269,
+     1274
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "The sole DID function returns bare strings \"accepted\"/\"rejected:did-key\" (1269-1274) - neither the resolution envelope, nor invalidDid/methodNotSupported errors, nor any document. did_decode_availability (1673-1674) ports decoding away.",
+    "limitations": "No resolver exists in Bend, adapters or wallets; method dispatch is unimplemented."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-202 resolver; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Implement resolve with the exact envelope, invalidDid and methodNotSupported semantics; never fabricate documents for unsupported methods."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Resolution API is absent; the screen's string verdicts are not a resolver and cannot satisfy the envelope/error MUSTs.",
+  "confidence": "HIGH",
+  "risk": "Fabricated documents for foreign methods assert keys never decoded.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   68
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R012",
+  "requirement": "This profile resolves without network lookup; it MUST NOT accept a remote DID document that changes the decoded key, controller, relationships or identifier; resolvers MUST NOT invent creation/update time, chain inclusion, status or version-history metadata.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "4. Resolution and dereferencing",
+   "lines": [
+    93,
+    93
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "did_decode_availability",
+    "lines": [
+     1673,
+     1674
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "No resolver/network code exists; grep finds no remote-document acceptance path in pkgs. The module is pure and offline by construction.",
+    "limitations": "Absence is conforming in letter but the positive duty (offline deterministic resolution, R011) is unimplemented."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Resolve purely from the identifier; reject substituted remote documents regardless of TLS/host reputation (conformance table); invent no temporal/chain metadata."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No network resolver ships to violate the MUST NOT, and none ships to satisfy the offline-resolution profile either.",
+  "confidence": "HIGH",
+  "risk": "Accepting remote documents lets TLS reputation substitute for key continuity.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   68,
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R013",
+  "requirement": "For resolveRepresentation, the profile representation is UTF-8 JSON-LD with content type application/did+ld+json; success MUST set didResolutionMetadata.contentType accordingly and return the document stream separately from metadata; failures MUST return an error and no successful document stream.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "4. Resolution and dereferencing",
+   "lines": [
+    95,
+    95
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "did_decode_availability",
+    "lines": [
+     1673,
+     1674
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "No representation resolver, JSON-LD emitter or content-type handling exists in-tree (grep: no did+ld+json).",
+    "limitations": "Absence evidence; JSON emission is host/Bend-pure either way but unimplemented."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Return UTF-8 JSON-LD as application/did+ld+json with metadata separated; errors carry no document stream."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Representation resolution is wholly unimplemented.",
+  "confidence": "HIGH",
+  "risk": "Mismatched content-type/stream handling breaks DID-aware verifiers.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R014",
+  "requirement": "The supported verification-method DID URL is exactly V; dereferencing it MUST return the constructed verification method; unknown fragments, paths and queries are unsupported and MUST NOT be silently treated as V; arbitrary external dereferencing is not required.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "4. Resolution and dereferencing",
+   "lines": [
+    97,
+    97
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "brc202_did_key_decision",
+    "lines": [
+     1269,
+     1274
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "The screen rejects V-as-DID inputs (fragment '#' is outside the base58 alphabet and breaks the 48-char body, 1244-1274) and fixture brc202-did-key-fragment-reject covers it - the 'decode V as identity DID: reject' half of the conformance table.",
+    "limitations": "No dereferencing operation exists to return the verification method for exact V; rejection-half only."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/identity_discovery_contract_runner.bend",
+    "symbol": "brc202_did_key_decision",
+    "lines": [
+     142,
+     142
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "identity_discovery_contract_runner.bend:142 dispatches the did-key lane through brc202_did_key_decision; inspected, not executed.",
+    "limitations": "Fragment-reject lane passes by the same unsound acceptance logic as R007 for other mutations."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: a dereferencer treating any fragment as V would silently accept unknown-fragment URLs; the screen rejects them as DIDs but no dereferencer exists to complete the duty.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Rejecting V/unknown-fragment inputs as identity DIDs works, but successful exact-V dereferencing is unimplemented.",
+  "confidence": "HIGH",
+  "risk": "Silent fragment fallback binds verification to the wrong method.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R015",
+  "requirement": "Encoding/resolving a DID proves only the string-to-public-key relationship; an application requiring live control MUST separately complete a challenge-bound authentication protocol appropriate to the operation.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "5. Key control, certificates, and trust",
+   "lines": [
+    101,
+    101
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "did_decode_availability",
+    "lines": [
+     1673,
+     1674
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend makes no live-control claim from the screen (string verdict only, header 92-94: parsing 'never proves authentication'); challenge-bound authentication substrate exists as BRC-103 Auth/AuthReal in the library (capabilities 31-32, library.bend 160-161) but is not bound to DIDs.",
+    "limitations": "The required composition (resolve DID -> challenge-bound auth) has no implementing code; substrate readiness is not integration."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-202 live-control binding; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "For live operations require a separate challenge-bound authentication; never accept a resolved DID alone as control evidence (conformance table)."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend never equates resolution with control, and BRC-103 substrate is library-reachable, but no DID-aware live-control flow exists.",
+  "confidence": "HIGH",
+  "risk": "Accepting resolution as authentication lets anyone replay a public DID as proof of identity.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   100,
+   103,
+   104
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R016",
+  "requirement": "BRC-103 authentication proves control via BRC key derivation/message semantics and MUST NOT be presented as an ordinary signature by the root verification key over arbitrary W3C bytes; a BRC-52 consumer MUST decode the issuer DID to the identity key and apply BRC-52 derived certificate-signature verification, and MUST NOT verify directly against the root key as a JOSE/Data-Integrity signature.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "5. Key control, certificates, and trust",
+   "lines": [
+    103,
+    103
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "verify_certificate_signature",
+    "lines": [
+     654,
+     657
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "certificates_real.verify_certificate_signature (654-657) verifies via BRC-42-derived child key + certificate preimage (629-652) - the correct BRC-52 semantics - and is library-reachable (capability 21, library.bend 150). identity_discovery.verify_discovery_certificate (1636-1637) wraps it.",
+    "limitations": "The DID half is missing: no code decodes an issuer DID to the identity key feeding this verifier (decoder is the unsound screen, R007; full decode ported at 1673-1674), and BRC-103's not-a-root-signature discipline is substrate behaviour, not DID-bound."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "verify_discovery_certificate",
+    "lines": [
+     1636,
+     1637
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_discovery_certificate (1636-1637) maps SigValid to Done - a correct integration point a DID-decoding consumer could feed.",
+    "limitations": "Integration point only; no DID input path exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Decode issuer DID to identity key, then apply BRC-52 derived verification; never verify certificate signatures directly against the root key; never present BRC-103 as root-key W3C signatures."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "BRC-52 verification semantics are correctly derived-key based in the library, but the mandated DID->identity-key decode feeding it is unimplemented (and the existing screen is unsound, R007).",
+  "confidence": "HIGH",
+  "risk": "Root-key-direct verification accepts forged certificates that derived verification would reject.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   42,
+   52,
+   103
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R017",
+  "requirement": "An identity-key DID used as issuer identifies the certifier key and as subject identifies the subject key; a holder or overlay host MUST NOT replace either identifier with its own DID; a field-schema registry publisher is not thereby an issuer or DID controller.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "5. Key control, certificates, and trust",
+   "lines": [
+    105,
+    105
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "did_decode_availability",
+    "lines": [
+     1673,
+     1674
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "No certificate/DID integration code exists: certificates carry raw subject/certifier keys (certificates_real Certificate 651) with no DID fields, and no holder/host replacement guard exists.",
+    "limitations": "Absence evidence; the duty binds a DID-aware certificate consumer that does not exist in-tree."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-202 certificate DID binding; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Keep issuer DID = certifier, subject DID = subject; forbid holder/host substitution and registry-publisher conflation."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Unimplemented integration: nothing replaces issuer/subject DIDs today because nothing carries DIDs at all.",
+  "confidence": "HIGH",
+  "risk": "Substituted issuer/subject identifiers reattribute certificate claims to the wrong party.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   189
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R018",
+  "requirement": "BRC-68 domain manifests and BRC-100 trust/permission mechanisms support local reliance decisions; neither changes the deterministic DID and discovery alone establishes no issuer authority; trust in claims and permission to perform an operation remain separate decisions.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "5. Key control, certificates, and trust",
+   "lines": [
+    107,
+    107
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "domain_manifest_fetch_availability",
+    "lines": [
+     1664,
+     1665
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-68 trust-anchor shape validation exists in the same module (header 17-20) with retrieval ported (1664-1665 Unavailable); BRC-100 permission substrate is library-reachable. Nothing mutates a DID from discovery data because no DID construction exists.",
+    "limitations": "Definitional separation with substrate only; no DID-aware reliance decision flow to audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Use manifests/permissions only as local reliance inputs; keep trust-in-claims and operation permission as separate decisions."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Substrate respects the separation (discovery shapes never feed DID construction - there is none), but the reliance-decision integration is unimplemented.",
+  "confidence": "HIGH",
+  "risk": "Letting manifest discovery mint authority converts a claim into trust.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   68,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R019",
+  "requirement": "This did:key profile has no in-place update, rotation, recovery or deactivation; implementations MUST report such operations as unsupported; preserving the identity private key preserves D and a new key yields a different DID; a wallet MUST NOT equate two DIDs by matching display names/social attributes; continuity requires independently specified/validated linkage, updated contacts and reissuance; loss of the old private key creates no implicit signing ability; a merely revoked certificate's subject DID still resolves; a compromised key still decodes deterministically (rely on compromise policy); stable mutable-controller identifiers MUST NOT be claimed from this immutable profile.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "6. Continuity, compromise, and deactivation",
+   "lines": [
+    111,
+    115
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "did_decode_availability",
+    "lines": [
+     1673,
+     1674
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "No DID lifecycle operations exist to report unsupported: no update/rotate/recover/deactivate function, no continuity linkage checker, no wallet DID registry (grep: no did:key in wallet). The screen (1269-1274) is stateless, so same-string determinism holds trivially.",
+    "limitations": "Determinism-by-absence is not the mandated unsupported-reporting surface; wallet identity-key replacement flows (new key -> new DID) are not modelled or warned about."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-202 lifecycle operations; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Report update/rotation/recovery/deactivation as unsupported; never equate DIDs by display attributes; require specified linkage + reissuance for continuity; keep revoked subjects resolvable."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a wallet importing a backup under a new identity key presents different DIDs with no continuity warning because no DID layer surfaces the change.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Lifecycle duties are unimplemented in both wallets and Bend; only vacuous statelessness prevents visible breach.",
+  "confidence": "MEDIUM",
+  "risk": "False continuity (same handle, new key) is a classic identity-takeover vector.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   68,
+   100,
+   189
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R020",
+  "requirement": "The worked example key is the secp256k1 generator, a public test value with known private scalar; it MUST NOT be used for a production identity.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "Examples and conformance",
+   "lines": [
+    119,
+    126
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_cat_identity_discovery_did_key_ok",
+    "lines": [
+     9552,
+     9555
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "The generator DID (zQ3shVc2...F9Ef9) is used only as a closed-vector law input (9552-9553) and fixture (generator-ok), i.e. test use as the BRC intends; no production identity derives from it in-tree.",
+    "limitations": "Test-vector use is conforming; but the same unsound screen would also 'accept' it as a live identity (R007) - the MUST NOT binds production use, which does not exist."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "brc202_did_key_decision",
+    "lines": [
+     1269,
+     1274
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "No production caller feeds the generator value (or any DID) as an identity; only LAWS/runner call the decision.",
+    "limitations": "Absence of production use, not an enforced guard."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Generator key appears solely in tests; no shipped code uses it as a production identity, though no guard prevents a future caller from doing so via the unsound screen.",
+  "confidence": "HIGH",
+  "risk": "Shipping the known-scalar generator identity compromises every DID derived from it.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   32
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R021",
+  "requirement": "An implementation MUST declare whether it supports encoding, decoding, resolution, representation or verification-method dereferencing, and MUST pass each applicable conformance test (vector encode/decode; exact document; wrong multicodec/invalid point/wrong length/whitespace/noncanonical base58 rejection without normalization; V-as-DID rejection with separate dereference success; substituted-document rejection; key-change -> different DID; resolved-DID-alone insufficient for live auth; certificate revocation leaves DID resolvable; unsupported method/relationship explicit without fabricated fallback). A test report MUST identify implementation revision, supported roles and exact method/profile; passing alone does not establish external credential-suite or full DID Core conformance.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "Examples and conformance",
+   "lines": [
+    128,
+    142
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "brc202_did_key_decision",
+    "lines": [
+     1269,
+     1274
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Fixture lanes (identity-discovery generator 198-204) cover: generator-ok, wrong-method, '0'-alphabet, fragment, short, case rejections. Against the BRC table: encode/decode vector is screen-only (no bytes ever decoded/encoded), document/key-change/substituted-document/revocation rows have no implementation to test, and noncanonical-base58 rejection fails statically per R007 (48-char noncanonical bodies accepted). No support-role declaration or test-report mechanism exists in-tree.",
+    "limitations": "Inspected, not executed; even if run, lanes would pass while the BRC's noncanonical/multicodec/point rows fail by construction."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "did_decode_availability",
+    "lines": [
+     1673,
+     1674
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "The honest port (1673-1674) is the closest thing to a support declaration: decode/resolution unsupported. No revision/role/profile report is emitted anywhere.",
+    "limitations": "Declaration-by-port only; consumers cannot machine-read supported roles."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Publish a support-role declaration (encode/decode/resolve/represent/dereference) with revision+profile in any test report; pass every applicable table row before claiming conformance."
+  ],
+  "counterexample": {
+   "description": "Hypothetical-by-inspection: running the BRC's noncanonical-base58 row (e.g. leading-'1' mutated 48-char body) against brc202_did_key_decision returns accepted, failing the row; recorded as hypothetical here because no conformance run was executed in this audit (static proof is carried under R007).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "A subset of rejection lanes exists and decode is honestly ported, but the declaration/report duties are unimplemented and the noncanonical/multicodec/point test rows would fail against the current screen.",
+  "confidence": "MEDIUM",
+  "risk": "Subset lanes passing creates false conformance confidence for the full table.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R022",
+  "requirement": "Applications MUST retain original certificate signatures and MUST NOT pass DIDs into wallet parameters that require compressed hexadecimal public keys; conversion D->P before existing wallet methods is the additive path.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "Compatibility and implementation work",
+   "lines": [
+    146,
+    146
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/certificates_real.bend",
+    "symbol": "verify_certificate_signature",
+    "lines": [
+     654,
+     657
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Certificate verification retains original signatures and operates on raw keys (654-657) - consistent with the clause - but no D->P conversion exists to feed it from a DID (decoder ported/unsound, R007). Wallet methods take hex keys (e.g. wallet getPublicKey returns hex, brc100.mjs 443) with no DID-accepting parameter to misuse.",
+    "limitations": "No DID-carrying wallet parameter exists in-tree to violate the MUST NOT; the mandated conversion path is unimplemented."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-202 DID-to-key conversion; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Convert DID to compressed hex key before wallet calls; never pass did:key strings into hex-key parameters; retain original certificate signatures."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Vacuously unbreached and functionally unimplemented: D->P conversion does not exist in any surface.",
+  "confidence": "HIGH",
+  "risk": "Type-confused DID-into-hex calls fail obscurely or, worse, coerce to a different key.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R023",
+  "requirement": "TS Stack @bsv/did already contains did:key secp256k1 encoding/document construction (implementation evidence, not a complete conformance report); the legacy tm_did v1 serial token does not encode issuer/subject and is not this profile's resolution (migration needs authenticated out-of-band bindings; historical results MUST NOT be guessed into asserted subjects); the separate did:bsv resolver proxy is neither endorsed nor changed by this BRC.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "Compatibility and implementation work",
+   "lines": [
+    148,
+    154
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Neither TS Stack @bsv/did nor the legacy clients are vendored into BendBSV's library graph; library.bend has no DID capability. Per section 'Status and scope' (line 17) these are implementation observations - informative only.",
+    "limitations": "Reference-implementation evidence about an external repo; not assessed as BendBSV behaviour (ts-stack is interoperability evidence, never normative per AGENTS.md)."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "NON_FORMAL informative interoperability notes about external code; no BendBSV behaviour to satisfy or violate. Recorded so the TS Stack evidence is not mistaken for in-tree implementation.",
+  "confidence": "HIGH",
+  "risk": "Treating external @bsv/did behaviour as conformance proof would skip the R007/R021 gaps.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   52,
+   68
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ },
+ {
+  "brc": 202,
+  "requirement_id": "BRC-0202-R024",
+  "requirement": "Privacy/security: the same identity key always yields the same DID (linkability; respelling adds no privacy); wallets SHOULD let users choose identity contexts and SHOULD explain cross-application linkage before disclosure; a derived key substituted for the identity key needs a separate binding protocol; private keys stay in the custody boundary (generic DID libraries must not require exporting the root private key; BRC-100 mediated signatures need precise protocol/derivation/permissions/verifier); a resolver/registry/display MUST NOT collapse resolution, current control, certifier trust and authorization into one green checkmark and must retain provenance and show failure/uncertainty.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0202.md",
+   "sha256": "cf87965a04061f486e299577af514650107d02893f6bd8878933f9d2974b0a45",
+   "section": "Privacy and security considerations",
+   "lines": [
+    158,
+    162
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "brc202_did_key_decision",
+    "lines": [
+     1269,
+     1274
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "The screen is deterministic and linkable-by-construction (same string in, same verdict - no context separation), and Bend contains no DID disclosure flow where context choice or linkage explanation could occur. Wallet custody substrate (sealed vaults, BRC-100 mediated operations) exists without DID involvement; no green-checkmark UI exists to collapse signals.",
+    "limitations": "SHOULD-level wallet/UX duties with no DID user interface in either wallet; assessed as substrate-only."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-202 DID privacy UX; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Offer identity-context choice and pre-disclosure linkage explanation; never require root-key export for DID use; keep resolution/control/trust/authorization signals separate with provenance."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a future DID display rendering 'resolved = verified' collapses R015/R016 signals into one check; no such display ships today.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Custody substrate and absence of any collapsing UI honour the negative halves, but the SHOULD-level context-choice/linkage-explanation duties have no DID surface to attach to.",
+  "confidence": "MEDIUM",
+  "risk": "Cross-application linkability plus collapsed trust signals deanonymize users and over-claim assurance.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   42,
+   52,
+   68,
+   100,
+   103
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.184"
+  ]
+ }
+]

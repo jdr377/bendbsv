@@ -1,0 +1,3040 @@
+[
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R001",
+  "requirement": "CHIRP v1 describes one immutable ordered byte stream; logical content is the left-to-right concatenation of leaf blobs, objects are SHA-256-identified byte strings (blob/branch/root), closure is root plus all recursively reachable objects, and a complete host serves every closure object for the advertisement lifetime.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Scope; Terminology",
+   "lines": [
+    63,
+    109
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_node_ok",
+    "lines": [
+     1474,
+     1477
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Single-object node boundary with 65536-byte ceiling; no closure type or traversal exists.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_fetch_availability",
+    "lines": [
+     1635,
+     1637
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Fetch/storage serving is a typed Unavailable port, so closure serving is host-side.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Single-node grammar is the intended Bend boundary (resolution.bend header 69-82)."
+  ],
+  "host_responsibilities": [
+   "Host must serve every closure object until advertisement expiry."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: A caller conflating single-node acceptance with closure completeness would release incomplete streams.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Parser models single root/branch nodes and object-hash identity, but closure, concatenation order over a fetched tree, and complete-host lifetime have no traversal or host code; definitions are only partly embodied.",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Add a bounded traversal type (depth<=16, ancestry cycle tracking) that materialises closure membership from verified refs, then fixture-test concatenation order."
+  ],
+  "related_brcs": [
+   26,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R002",
+  "requirement": "Features outside the v1 core (mutable streams, collections, encryption, compression semantics, media seeking, erasure coding, partial-host discovery, compact inclusion-proof format) are not part of v1, and a future specification MUST NOT redefine bytes or semantics assigned by BRC-167.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Scope",
+   "lines": [
+    72,
+    85
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_dispatch",
+    "lines": [
+     1443,
+     1446
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Unknown node kinds are rejected, which is the v1 fail-closed residue of the governance rule.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "None for v1 conformance; revisit only when a future profile/collection BRC is pinned.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "This is registry/future-spec governance prose: no deterministic input/output contract in the present code can satisfy or violate it, and Bend contains no future-spec registrar. Deferral is justified for the governance claim itself only because every deterministic residue (unknown kinds/extensions rejected fail-closed, versioning rules) is assessed separately in R011-R013 and R029, so nothing formalizable is hidden.",
+  "confidence": "MEDIUM",
+  "risk": "LOW",
+  "recommended_verification": [
+   "No Bend action; assess future CHIRP BRCs against the assigned v1 bytes when they appear."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R003",
+  "requirement": "rootIdentifier MUST be a valid BRC-26 UHRP object identifier: Base58Check of prefix bytes ce00 followed by the 32-byte SHA-256 root hash; the Base58Check checksum is not an integrity substitute and implementations MUST still verify the SHA-256 digest of downloaded bytes.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Relationship to UHRP - Root addressing",
+   "lines": [
+    121,
+    124
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "CONTRADICTION",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def base58_walk",
+    "lines": [
+     1552,
+     1560
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Length gate is only 1..64 alphabet chars.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_uri_ident",
+    "lines": [
+     1569,
+     1571
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Identifier passes on alphabet alone; header 63-65 admits Base58Check decoding is NOT implemented.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-uri-rej-base58",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Only alphabet rejection (0/O/I/l) is fixtured; no checksum/prefix/length negative lane exists.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Alphabet check plus caller-supplied hash check are the current partial gates."
+  ],
+  "host_responsibilities": [
+   "Host/resolver must Base58Check-decode the identifier and SHA-256-verify downloaded bytes before parsing."
+  ],
+  "counterexample": {
+   "description": "Static contradiction by inspection: chirp_uri_ok('chirp://1') and any 1..64-char Base58-alphabet identifier (wrong ce00 prefix, wrong length, corrupted Base58Check checksum) return Done{ResolutionOk} because base58_walk (resolution.bend 1552-1560) requires only alphabet+length 1..64 and chirp_uri_ident (1569-1571) passes on that alone; no Base58Check decode exists at this boundary (header 63-65 admits this), and chirp_to_uhrp_url propagates the invalid identifier into a derived uhrp:// URL.",
+   "status": "static_contradiction"
+  },
+  "verdict": "VIOLATED",
+  "rationale": "Static contradiction by inspection: chirp_uri_ok accepts any 1..64-character Base58-alphabet string (base58_walk lines 1552-1560; chirp_uri_ident 1569-1571) — e.g. chirp://1 or a checksum-corrupted identifier — with no Base58Check decode, ce00 prefix check, 32-byte payload length, or checksum verification (module header 63-65 admits no Base58 codec exists at this boundary). chirp_to_uhrp_url then derives a uhrp URL from such an identifier. The SHA-256 half is separately available via chirp_object_hash_check but is not composed into URI acceptance.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Implement Base58Check decode (ce00 + 32 bytes + 4-byte double-SHA checksum) in the URI boundary or rename the predicate to make its alphabet-only scope unmissable; add negative fixtures: short id, wrong prefix, corrupted checksum, 33-byte payload."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R004",
+  "requirement": "Canonical CHIRP URI: producers MUST emit lower-case chirp; the URI MUST NOT contain userinfo, port, path segments, query or fragment; parsers MAY accept compact chirp:<id> but MUST canonicalize it to chirp://<id>; a bare identifier remains a UHRP identifier and MUST NOT be inferred to be CHIRP.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Relationship to UHRP - Root addressing",
+   "lines": [
+    126,
+    132
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_uri_ok",
+    "lines": [
+     1606,
+     1607
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Accepts double- or compact-slash lower-case forms via chirp_uri_id.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_to_uhrp_url",
+    "lines": [
+     1616,
+     1617
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Derives uhrp URL directly; no canonical chirp:// producer exists.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-uri-compact-ok",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Compact form accepted at boundary; canonicalization left to caller.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: Callers expecting canonical chirp:// output from a compact input get none; non-lowercase scheme URIs that RFC rules allow are refused.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Lowercase-only scheme and forbidden components are effectively rejected (scheme prefix match plus Base58-alphabet identifier, fixtures chirp-uri-rej-query/path), and compact form is accepted — but no function emits the canonical chirp:// form (chirp_to_uhrp_url converts compact input straight to uhrp://), and uppercase scheme input is rejected outright although ordinary URI rules make schemes case-insensitive (conservative over-rejection, recorded in requirements/resolution.md).",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Add chirp_canonical_url(s)->Maybe<String> returning chirp://<id> for both forms and fixture-test it; decide and document uppercase-scheme acceptance."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R005",
+  "requirement": "The UHRP URL is derived without re-hashing (chirp://<rootIdentifier> -> uhrp://<rootIdentifier>); a resolver queries BRC-24 ls_uhrp with that URL, follows current unexpired BRC-26 advertisements, and treats each conforming location as a candidate complete host; CHIRP v1 defines no tm_chirp topic and no ls_chirp service.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Relationship to UHRP - Root addressing",
+   "lines": [
+    134,
+    143
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_to_uhrp_url",
+    "lines": [
+     1616,
+     1617
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Scheme replacement carrying the identifier verbatim, no hashing.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_resolution_chirp_uhrp_derivation",
+    "lines": [
+     7896,
+     7897
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Closed law pinning hello-root derivation to uhrp://XUT4...",
+    "limitations": "Closed {==} vector: proves this single input outcome only, not a quantified class (AGENTS 3.5)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def uhrp_resolve_availability",
+    "lines": [
+     1627,
+     1629
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "ls_uhrp execution is an Unavailable host port.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Identifier validity is upstream-assumed (see R003)."
+  ],
+  "host_responsibilities": [
+   "Host must implement ls_uhrp lookup and advertisement expiry checks."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Without the host query/filtering there is no discovery path from a CHIRP URI to any host in this codebase.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Derivation is implemented and law-pinned for the hello identifier, and no tm_chirp/ls_chirp is defined anywhere in Bend; but the ls_uhrp query, expiry filtering and candidate-host selection are host duties behind the typed Unavailable port, so the reachable Bend path stops at URL derivation (and inherits R003's identifier-validity gap).",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Host adapter: query ls_uhrp, discard expired/invalid adverts, then bind root bytes via chirp_advert_binding_ok before trusting a candidate."
+  ],
+  "related_brcs": [
+   26,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R006",
+  "requirement": "For a CHIRP root the BRC-26 advertisement fields keep ordinary meanings: hash is SHA-256 of exact root-node bytes, url is the HTTPS location of those bytes, expiryTime ends the complete-host commitment, contentLength is the serialized root-node byte length (not logical length); a host MUST NOT publish the root advertisement until it possesses and has validated the complete closure, and on renewal MUST durably extend the closure lease without rollback on ambiguous broadcast.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Relationship to UHRP - Advertisement meaning",
+   "lines": [
+    160,
+    179
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_advert_binding_ok",
+    "lines": [
+     1521,
+     1531
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Hash and serialized-length binding only; signature/expiry/url unchecked by design.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "binding-ok",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Advert binds to pinned 93-byte hello rootBytes.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "binding-rej-length",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Logical-vs-serialized length confusion (52 vs 93) rejected.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Advert record grammar is BRC-26's boundary."
+  ],
+  "host_responsibilities": [
+   "Host must validate complete closure and durably lease it before advertising or renewing, never rolling back."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: A binding-only Ok can be mistaken for a fully valid advertisement (expiry, URL form, closure possession unchecked); premature advertisement would advertise an unvalidated closure.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "chirp_advert_binding_ok binds hash==SHA-256(root_bytes) and contentLength==root byte length (fixtures binding-ok/rej-hash/rej-length), but explicitly does not revalidate the whole advert, check expiry/url suffix, or verify any signature (lines 1524-1525); the advertise-only-after-closure and lease-extension rules have no host code at all.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Compose advert validation: uhrp_advert_ok + chirp_advert_binding_ok + expiry/url checks in one host-facing gate; fixture-test expired and wrong-suffix adverts."
+  ],
+  "related_brcs": [
+   26,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R007",
+  "requirement": "Object identity: objectHash = SHA-256(exact object bytes) for every object; blob bytes are the logical content bytes themselves, node bytes begin with CHIRP magic and contain ordered child hashes, so the root hash recursively commits to branches, blobs, boundaries, lengths and positions; if blob bytes equal valid node bytes the identical hash is intentional and the parent reference (childKind context) determines interpretation.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Cryptographic Construction",
+   "lines": [
+    183,
+    196
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_object_hash_check",
+    "lines": [
+     1494,
+     1498
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "SHA-256(exact bytes) compared to expected 32-byte hash.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_resolution_chirp_object_hash_ok",
+    "lines": [
+     7888,
+     7889
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Closed law: pinned hello rootBytes hash to pinned rootHash.",
+    "limitations": "Closed {==} vector: proves this single input outcome only, not a quantified class (AGENTS 3.5)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-object-hash-rej",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Wrong expected hash rejected with NodeHashMismatch.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Digest is natural SHA-256 output order; no reversal applied in the checker."
+  ],
+  "host_responsibilities": [
+   "Resolver host must fetch by parent reference kind, not by sniffing bytes."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Hash equality without kind-aware traversal lets a node-shaped blob be misread if a caller parses by content sniffing instead of parent reference.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "chirp_object_hash_check computes single SHA-256 over exact bytes and compares a 32-byte expected hash (law + fixture against pinned hello rootHash), and the parser never interprets blob bytes — but the parent-kind interpretation rule (kind 1 MUST decode as branch and match reference length) belongs to a traversal that does not exist, so recursive commitment is only as strong as a future resolver's composition.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Traversal must dispatch strictly on childKind (0=raw blob never parsed, 1=branch decode + length match) with fixtures for node-shaped blob bytes."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R008",
+  "requirement": "The root contains contentHash = SHA-256(concatenated logical content), a whole-stream identity redundant with the verified Merkle graph that lets applications equate different chunkings of the same bytes and derive the conventional UHRP identifier; that derived identifier implies no availability. No double-SHA-256 is used for object/content hashes and digests MUST NOT be reversed.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Cryptographic Construction",
+   "lines": [
+    198,
+    215
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_empty_rule_pick",
+    "lines": [
+     1296,
+     1306
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Zero-length roots must have zero children and contentHash==SHA-256(empty).",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-ok-empty",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Pinned empty vector (contentHash e3b0...855) accepted.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Header assumption: content present only at fetch/traversal time."
+  ],
+  "host_responsibilities": [
+   "Host resolver must verify final contentHash on complete reads and surface terminal error on mismatch."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Roots whose contentHash disagrees with their blobs pass the Bend parser; only a full resolver read can detect the mismatch.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Empty-stream contentHash is enforced exactly (SHA-256 of empty), and hash checking uses single SHA-256 in natural order; but non-empty contentHash is never verified in Bend because logical content is never present at the node boundary (header 81-82) — a root with corrupted contentHash and otherwise valid grammar passes chirp_node_ok. Whole-stream equating and availability separation are therefore caller/resolver duties.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Resolver/validator must stream concatenated blobs through SHA-256 and compare to root contentHash before declaring a complete read (fixture: hello root with flipped contentHash byte must fail at integration level)."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R009",
+  "requirement": "uint8/uint16/uint64 fields are big-endian unsigned (uint64 range 0..2^64-1); an implementation unable to represent a valid value exactly MUST fail cleanly rather than round or truncate.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Integer and Extension Encoding - Fixed-width integers",
+   "lines": [
+    221,
+    224
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_read_u64_be",
+    "lines": [
+     845,
+     846
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "8-byte BE read via U64.from_be_bytes; None maps to TruncatedNode.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_read_u64_be_inner",
+    "lines": [
+     825,
+     830
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact representation or clean failure; no rounding path.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "decimal-rej-overflow",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "18446744073709551616 rejected (advert-length lane sharing the checked decimal parser).",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applies at the assessed boundary: Boundary fixtures at uint64 max/overflow for node length fields specifically (decoder-level lanes exist via decimal and length-sum paths).",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "All fixed-width reads go through exact-length BE decoders into checked U64 limbs (from_be_bytes, truncated reads fail with TruncatedNode), child/root/branch length sums use checked U64 addition with overflow failure (LengthOverflow), and no Nat magnitude conversion of logical lengths occurs in the CHIRP lane; decimal uint64 parsing for advert lengths likewise fails clean on overflow.",
+  "confidence": "HIGH",
+  "risk": "LOW",
+  "recommended_verification": [
+   "Add one fixture: child logicalLength near 2^64-1 whose sum overflows to confirm LengthOverflow at node level."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R010",
+  "requirement": "Variable counts/lengths use canonical Bitcoin CompactSize (0..252 one byte; 253..65535 fd+uint16LE; 65536..2^32-1 fe+uint32LE; larger ff+uint64LE); the shortest representation MUST be used and a decoder MUST reject non-minimal values.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Integer and Extension Encoding - CompactSize",
+   "lines": [
+    228,
+    238
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_decode_count_go",
+    "lines": [
+     1007,
+     1019
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "NonMinimal->BadCompactSize, Truncated->TruncatedNode mapping at every count/length read.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/primitives/compactsize.bend",
+    "symbol": "def decode_u16_canon",
+    "lines": [
+     83,
+     89
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Canonical-minimal check rejects short-form encodings of larger-form values.",
+    "limitations": "Shared codec; CHIRP-specific lanes are in R033."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-nonminimal-compactsize",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "fd-prefixed value-1 childCount rejected as non-minimal.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applies at the assessed boundary: Per-range boundary lanes (252/253, 65535/65536) are codec-level, not CHIRP-fixtured.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "CHIRP decoding delegates to the shared checked CompactSize codec and maps NonMinimal (and truncation/resource) errors to BadCompactSize/TruncatedNode; the pinned non-minimal lane (childCount as fd 01 00) is rejected, and canonical lanes (empty/hello/mediatype/branch) parse counts through the same path.",
+  "confidence": "HIGH",
+  "risk": "LOW",
+  "recommended_verification": [
+   "Add CHIRP lanes at childCount 252 (1-byte) vs fd-encoded 252 (reject) if boundary proof is needed."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R011",
+  "requirement": "Extension vectors: each entry is CompactSize type, CompactSize length, exactly length bytes; entries MUST be strictly ascending by type with no repeats and no type 0; even types are critical (unknown critical MUST be rejected), odd types are advisory (MAY be ignored after length/resource enforcement); a known extension on an unregistered node kind MUST be rejected.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Integer and Extension Encoding - Extensions",
+   "lines": [
+    242,
+    263
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_ext_fold",
+    "lines": [
+     1175,
+     1178
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Fold tracks prev/total/bad; non-ascending, repeated or even types mark bad.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_ext_fold_inner",
+    "lines": [
+     1165,
+     1173
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Type 0 fails strict-gt against prev=0; even types fail as unknown critical.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-extension-order",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Repeated type-3 entries rejected.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-ext-advisory-ok",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Unknown odd type 3 accepted uninterpreted.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "No v1 even extension exists, so reject-all-even is correct for v1."
+  ],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: Over-strict 256-extension-count cap may refuse valid nodes; conversely a future even critical extension will be rejected even if a caller understands it (no registry dispatch).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The fold enforces strictly-ascending nonzero types (prev starts at 0), rejects every even type (the v1 registry assigns none, so all evens are unknown-critical), accepts unknown odd types uninterpreted, and bounds each value by exact read plus the 16384 aggregate — with fixtures for order, critical-unknown and advisory-ok. Partial because future-extension assignment duties are spec governance (R002) and the extension-count ceiling of 256 (to_count at line 1250) is a local stricter policy that can reject a spec-valid node with >256 tiny extensions.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Document the 256 count cap as local policy or raise it to the node-size-derived bound; add registry dispatch point before any even extension is assigned."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R012",
+  "requirement": "Every node begins with magic CHIRP (43 48 49 52 50), majorVersion uint8=1, minorVersion uint8, nodeKind uint8 (0 root, 1 branch); unknown major versions and unknown node kinds MUST be rejected; within major 1 a consumer MAY accept a higher minor version only when the core layout is unchanged and every encountered critical extension is understood.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Node Serialization - Common prefix",
+   "lines": [
+    269,
+    283
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_common_prefix",
+    "lines": [
+     918,
+     919
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Magic then major dispatch.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_read_major_pick",
+    "lines": [
+     891,
+     896
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Major != 1 fails BadMajorVersion.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_read_minor_kind",
+    "lines": [
+     886,
+     889
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Any minor accepted within major 1 (comment cites the MAY).",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_resolution_chirp_reject_magic",
+    "lines": [
+     7884,
+     7885
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Closed law: first magic byte corrupted -> BadMagic.",
+    "limitations": "Closed {==} vector: proves this single input outcome only, not a quantified class (AGENTS 3.5)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: A future minor version that changes core layout semantics (not just extensions) would be misparsed as v1.0 instead of rejected.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Magic, major==1 and kind in {0,1} are enforced (fixtures rej-magic/major/nodekind; closed law rej-magic), and unknown critical extensions are rejected regardless of minor — but minorVersion is accepted unconditionally (any value), so the 'core layout unchanged' condition is only indirectly guarded by the critical-extension check, not by a minor-version policy.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Gate minor>0 acceptance on an explicit understood-minor registry; fixture-test minor=1 with unchanged layout."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R013",
+  "requirement": "Each child reference is exactly 41 bytes: childKind uint8 (0 blob, 1 branch), logicalLength uint64, objectHash 32 bytes; unknown child kinds MUST be rejected, order is significant, offsets are the sum of preceding lengths, kind 0 is always raw content never parsed as a node, and kind 1 MUST decode as a branch whose logicalLength matches the reference.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Node Serialization - Child reference",
+   "lines": [
+    285,
+    299
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_read_child",
+    "lines": [
+     956,
+     957
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Reads kind byte then BE length and 32-byte hash.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_child_kind_pick",
+    "lines": [
+     939,
+     944
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "kind_ok gate; unknown kinds fail BadChildKind.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-childkind",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "childKind 7 rejected.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "One-object boundary by design (header 75-76)."
+  ],
+  "host_responsibilities": [
+   "Resolver must dispatch on childKind and cross-check branch lengths."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Parent/metachild length mismatches across objects pass the per-node parser; only resolver traversal can enforce the MUST.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Within one node the 41-byte reference shape, kind whitelist {0,1}, BE length and 32-byte hash are read exactly and order is preserved in sequence (fixture rej-childkind); but the cross-object half — fetching a kind-1 child, decoding it as a branch and matching its length to the reference, and never parsing kind-0 bytes — has no traversal code, so a branch reference whose target decodes to a different length is undetectable in Bend today.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Traversal fixture: branch-typed reference whose fetched branch declares a different logicalLength must fail the read."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R014",
+  "requirement": "Root node after the common prefix: chunkingProfile uint16, logicalLength uint64, contentHash 32 bytes, childCount CompactSize, ordered 41-byte children, extensionCount and extensions; the sum of child logicalLengths MUST equal root logicalLength, and an empty stream MUST have logicalLength 0, childCount 0 and contentHash SHA-256(empty).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Node Serialization - Root node",
+   "lines": [
+    303,
+    317
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_parse_root",
+    "lines": [
+     1371,
+     1375
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Root field order entry point.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_root_step",
+    "lines": [
+     1317,
+     1325
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Child sum equality against root logicalLength.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_node_end",
+    "lines": [
+     1260,
+     1267
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact EOF: trailing bytes rejected.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-length-mismatch",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Root length 5->6 against child sum rejected.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-trailing",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "One trailing byte rejected.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applies at the assessed boundary: No lane for root childCount >256 inside a syntactically valid node (cap is code-inspected, line 1342 to_count 256).",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "chirp_parse_root reads profile, BE length, 32-byte contentHash, CompactSize childCount (capped 256), children with checked-U64 sum, then extensions and exact EOF; sum mismatch fails LengthMismatch and the empty-stream triple rule is enforced including the empty-hash equality, with positive empty/hello/mediatype lanes and negative length-mismatch/truncated/trailing lanes. (Profile-value acceptance is R017; non-empty contentHash verification is R008.)",
+  "confidence": "HIGH",
+  "risk": "LOW",
+  "recommended_verification": [
+   "Add fixture: root with 257 minimal child references (node would exceed size? use zero-length refs) expecting BadChildCount."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R015",
+  "requirement": "Branch node after the common prefix: logicalLength uint64, childCount CompactSize, children, extensionCount, extensions; a branch MUST contain 1..256 children (v1 ceiling independent of profile, profiles cannot validate larger fanout), child-length sum MUST equal branch length, and a v1 branch MUST NOT use the root node kind as a child or carry a profile field.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Node Serialization - Branch node",
+   "lines": [
+    319,
+    336
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_parse_branch",
+    "lines": [
+     1427,
+     1430
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Branch entry: no profile field is read.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_branch_end_count",
+    "lines": [
+     1394,
+     1399
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Zero children rejected BadChildCount.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-ok-branch",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Minimal 1-child branch parses.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-branch-zero-children",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Zero-child branch rejected.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applies at the assessed boundary: 257-child branch rejection is code-inspected (to_count 256 at 1416) without a dedicated fixture lane.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "chirp_parse_branch reads BE length then a CompactSize count bounded to 256 with zero explicitly rejected, enforces the sum rule, and structurally cannot read a profile field (extra bytes become trailing/misparse failures); childKind whitelist {0,1} makes root-kind children inexpressible; positive branch lane and zero-count/length-mismatch negatives are fixtured.",
+  "confidence": "HIGH",
+  "risk": "LOW",
+  "recommended_verification": [
+   "Add 257-child branch fixture expecting BadChildCount."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R016",
+  "requirement": "v1 extension registry type 1 mediaType (root only, advisory): when present the value MUST be an IANA-style lower-case ASCII type/subtype with exactly one '/', no parameters or whitespace, 3..127 bytes; it is descriptive metadata only, consumers MUST apply their own content-security policies and MUST NOT treat it as authority to execute/render; changing mediaType changes the root identifier but not contentHash, so byte-equivalence applications MUST compare contentHash.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Node Serialization - v1 extension registry",
+   "lines": [
+    338,
+    352
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_ext_value_pick",
+    "lines": [
+     1073,
+     1086
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Type-1 on non-root rejected; 3..127 and charset/slash checks.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def media_type_go",
+    "lines": [
+     1052,
+     1060
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Exactly one slash counted over token-charset bytes.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-ok-mediatype",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Pinned text/plain extension vector parses.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-mediatype-on-branch",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Type 1 on branch rejected.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Lowercase-only essence is the module's documented reading."
+  ],
+  "host_responsibilities": [
+   "Consumers must apply own MIME/active-content policy and disable sniffing where applicable."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Valid mediaTypes with rarer token characters are refused; advisory metadata could be over-trusted by hosts (no Bend execution path exists to misuse it).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Root-only placement, 3..127 byte range, exactly-one-slash and lowercase token charset are enforced inline (fixtures mediatype-on-branch, charset, ok-mediatype pinned vector), and the pinned mediaType vector passes with a different rootHash at unchanged contentHash. Partial because the accepted charset is a strict IANA-token subset (rejects valid tokens containing e.g. *, ', %, ~, |, `) — over-rejection of spec-valid mediaTypes — and execute/render/sniffing policy is host UI duty with no Bend caller.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Widen charset to full RFC6838 tchar set (lowercase-restricted) with charset-matrix fixtures; host guidance: never execute on mediaType."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R017",
+  "requirement": "Chunking-profile registry and forward compatibility: profile 0 is reserved and profile 1 is assigned; a resolver MAY retrieve an unknown profile from the self-describing graph but MUST report profile-specific canonical construction as unvalidated while enforcing all generic rules; a host MAY store/advertise an unknown-profile root but MUST NOT claim its canonical construction was checked; neither profiles nor future MINOR versions may change v1 serialization, hash algorithm or the 256-child ceiling.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Chunking Profiles - Registry and forward compatibility",
+   "lines": [
+    356,
+    391
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_parse_root",
+    "lines": [
+     1371,
+     1375
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Profile read and discarded; comment states canonical construction is never claimed.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-ok-hello",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Profile-1 root accepted under generic rules.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC leaves profile-0 consumer rejection unspecified; module accepts any uint16."
+  ],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: Profile-specific canonicality (or its absence) is invisible in the result type; reserved profile 0 roots are accepted without comment.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Generic rules are enforced for every profile value (the parser discards the profile field and applies identical checks), and nothing in Bend claims canonicality — satisfying the fail-closed half. Partial because chirp_node_ok returns the same Done{ResolutionOk} for profile 0 (reserved), unknown profiles and profile 1 alike: there is no 'unvalidated-profile' report channel, so a caller cannot discharge the MUST-report duty from the Bend result type, and the reserved-0 rejection question is left ambiguous by the BRC text.",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Return a profile-understood flag (or tri-state result) from the parser boundary; fixture profile 0 and profile 99 roots and assert the unvalidated report."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R018",
+  "requirement": "Profile 1 publisher MUST construct canonically: 4 MiB blobs (final non-empty blob shorter), streaming contentHash over every byte in order, per-blob object hashes, then repeatedly partition left-to-right into fanout-256 groups (every non-final group exactly 256, uniform leaf depth, uniform child kind per root level) until <=256 references remain for the root; a publication-conformance claimant MUST produce this canonical root for identical bytes/extensions.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Chunking Profiles - Profile 1",
+   "lines": [
+    393,
+    424
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_parse_root",
+    "lines": [
+     1371,
+     1375
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Profile value discarded; no fanout/tree-shape validation.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/overlays/0167.md",
+    "symbol": "Compact tree-shape vectors",
+    "lines": [
+     843,
+     865
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "executed_this_audit",
+    "scope": "Python reconstruction of the 257- and 65537-leaf tree-shape vectors from the spec formula reproduced every final branch length:hash in the table exactly (incl. 65537: 274877906944:9b196daa..., 4194304:cfee311f...); minimal-vector rootBytes hashes also reproduced (see R035). This verifies spec-internal consistency, not any Bend publisher.",
+    "limitations": "No Bend construction or checking code was executed; 4 MiB-real-blob vectors were not run."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Builder/checker are publisher/resolver duties under the spec's own conformance section."
+  ],
+  "host_responsibilities": [
+   "Publisher must implement the deterministic profile before emitting its identifier."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Non-canonical profile-1 trees (wrong grouping, short non-final blobs/groups, mixed kinds/depths) are indistinguishable from canonical ones at the Bend parser boundary.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No publisher, canonical-tree checker or traversal exists in Bend (module header 77-80 admits profile-1 construction is NOT verified): the parser accepts the pinned canonical vectors but would accept each node of a non-canonical grouping individually, so canonical-construction conformance is unassessable from Bend evidence and is left INDETERMINATE (not VIOLATED — no reachable production path claims to publish).",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Implement profile-1 builder+checker over synthetic references (tree-shape vectors as fixtures) and full-blob chunkSize-1/chunkSize/chunkSize+1 lanes; then reassess."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R019",
+  "requirement": "Future media-aware profiles MAY align blob boundaries to container/record structures, SHOULD preserve a bounded maximum blob size, and MUST specify deterministic behaviour for malformed/encrypted/unrecognized/oversized content; mediaType does not select a profile and a profile does not assert a media type.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Chunking Profiles - Future media-aware profiles",
+   "lines": [
+    430,
+    447
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "UNKNOWN",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_ext_value_pick",
+    "lines": [
+     1073,
+     1086
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "mediaType is validated as metadata only; it never selects a profile.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: None while no media-aware profile exists; a future profile BRC would need fresh assessment.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No future profile is pinned or implemented; the MAY/SHOULD guidance and the mediaType/profile separation are forward-looking spec governance with no present Bend behaviour to assess. Deterministic residues (256 ceiling, generic validation for unknown profiles) are covered by R017; the separation holds trivially because Bend never maps mediaType to a profile.",
+  "confidence": "LOW",
+  "risk": "LOW",
+  "recommended_verification": [
+   "No action until a media-aware profile BRC is pinned; then require its golden vectors and malformed-input rules as fixtures."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R020",
+  "requirement": "Complete-host URL profile: the advertised HTTPS root URL MUST end with /chirp/v1/<rootIdentifier>/objects/<rootIdentifier> (deployment prefix MAY precede, no query/fragment, both identifiers exactly matching); descendant URLs replace only the final segment retaining scheme/authority/port/prefix; nodes never contain provider URLs and a resolver MUST NOT derive child locations from unverified node fields or redirect targets.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Complete-Host HTTP Retrieval Profile - Advertised root location",
+   "lines": [
+    451,
+    473
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_fetch_availability",
+    "lines": [
+     1635,
+     1637
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "HTTP GET of /chirp/v1/... routes is an Unavailable host port.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_node_ok",
+    "lines": [
+     1474,
+     1477
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Node grammar carries hashes/lengths only, no URL fields.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must serve the exact suffix routes; resolver derives only from the UHRP-advertised HTTPS location."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: A host could advertise non-conforming URLs or a resolver could derive locations from node data with no Bend check intervening.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No HTTP server, client or URL-derivation code exists in Bend, cli, adapters or either wallet (chirp_fetch_availability is a typed Unavailable port), so suffix exactness, identifier matching and derivation discipline cannot be assessed from executable evidence; the node format itself contains no URLs, which is the only Bend-visible residue.",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Host conformance: two-host route fixtures asserting suffix/identifier matching, query/fragment absence, and derivation from the advertised root URL only."
+  ],
+  "related_brcs": [
+   26,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R021",
+  "requirement": "Object response: GET returns 200 with exact bytes matching the object identifier, Content-Encoding identity or absent, available until advertisement expiry; accurate Content-Length SHOULD be present and MUST equal received length when present; resolver MUST enforce the blob child-reference byte length and the v1 node-size ceiling (plus a finite local ceiling for unknown profiles); host MUST serve every closure object (MAY 404 outside closure, MAY deduplicate storage only with lease-safe accounting); redirects are NOT RECOMMENDED and, if followed, MUST be HTTPS, limit-bound, byte-verified, with derivation continuing from the original root URL.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Complete-Host HTTP Retrieval Profile - Object response",
+   "lines": [
+    475,
+    510
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_node_ok",
+    "lines": [
+     1474,
+     1477
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Node-size ceiling 65536 enforced before parse.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_object_hash_check",
+    "lines": [
+     1494,
+     1498
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact-byte hash verification primitive.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_storage_availability",
+    "lines": [
+     1631,
+     1633
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Storage/serving closure objects is an Unavailable port.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Node ceiling is enforced at parse; fetch-time blob-length enforcement is the resolver's."
+  ],
+  "host_responsibilities": [
+   "Host serves exact identity-encoded bytes until expiry with lease-safe GC; resolver enforces committed lengths and redirect rules."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Transport-level lies (wrong length, encoded bodies, expired availability, unsafe dedup eviction) are undetectable by the Bend primitives alone.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The Bend-visible ceilings are real: nodes over 65536 bytes are rejected and blob lengths are parsed/committed in child references, and object-hash checking exists for exact-byte verification. Everything transport-bound (status, encoding, Content-Length truth, expiry availability, closure serving, lease-safe dedup, redirect discipline) is host behaviour behind Unavailable ports with no audited implementation, hence only partial satisfaction at the primitive level.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Host integration fixtures: corrupted/truncated/encoded object responses, Content-Length mismatch, expired advertisement, shared-object lease retention across roots."
+  ],
+  "related_brcs": [
+   26,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R022",
+  "requirement": "Logical range reads MUST traverse only overlapping branches, fetch each overlapping blob in full, verify the full blob hash, and only then return the subrange from verified boundary blobs; a v1 client MUST NOT label a partial blob response verified merely because a server honoured an HTTP Range request.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Complete-Host HTTP Retrieval Profile - Range requests",
+   "lines": [
+    512,
+    522
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_object_hash_check",
+    "lines": [
+     1494,
+     1498
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Full-object hash check is the only verification primitive; no range/slicing code exists.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Resolver must verify full blobs before slicing; hosts MAY offer HTTP ranges but clients must not trust them as proofs."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: A future host client could skip full-blob verification on range reads and release unverified bytes.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No resolver, range selector or HTTP client exists in any audited surface, so neither the positive procedure (overlap traversal, full-blob verify, slicing) nor the negative rule (never trust Range-honoured partials) can be confirmed or refuted; Bend contains no code path that could label a partial blob verified, but that absence is not conformance evidence for a future host.",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Range fixtures: subrange spanning boundary blobs, corrupt middle blob, server that honours Range with wrong bytes — all must fail closed."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R023",
+  "requirement": "A conforming resolver MUST in order: parse/canonicalize the URI, derive the UHRP URL and query ls_uhrp, discard expired/invalid advertisements, fetch root bytes and verify the root object hash BEFORE parsing any node field, validate encoding/critical extensions/resource bounds, traverse verified branches, verify every complete object hash before parsing or releasing bytes, concatenate in logical order (slicing verified boundary blobs), and for complete reads verify final length and contentHash; streaming APIs that already released Merkle-verified chunks MUST surface a terminal error on final mismatch, and all-or-nothing consumers MUST use an atomic sink.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Resolution and Verification",
+   "lines": [
+    526,
+    548
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_node_ok",
+    "lines": [
+     1474,
+     1477
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Parses bytes directly; hash-before-parse ordering is not enforced anywhere.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_object_hash_check",
+    "lines": [
+     1494,
+     1498
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Step-8 hash primitive exists standalone.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def uhrp_resolve_availability",
+    "lines": [
+     1627,
+     1629
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Lookup execution unavailable.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Primitives are deliberately decoupled at the pure boundary."
+  ],
+  "host_responsibilities": [
+   "Resolver host owns ordering, traversal, release gating and terminal-error surfacing."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: A caller that parses before hashing, or releases before verifying, violates the spec with no Bend resistance; final contentHash mismatch goes undetected (R008).",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Individual pure steps exist as composable primitives (URI shape, node grammar after the fact, per-object hash check, advert binding) but no composed resolver enforces their mandated ORDER — in particular hash-before-parse is a caller obligation the Bend API cannot enforce (chirp_node_ok parses whatever bytes it is handed), and steps ls_uhrp query, expiry filtering, traversal, release gating, concatenation and final contentHash/length verification have no implementations.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Compose a resolver pipeline (host-side) whose type/state machine makes parse-after-hash and verify-before-release unrepresentable otherwise; integration fixture with mismatched contentHash after early chunk release."
+  ],
+  "related_brcs": [
+   26,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R024",
+  "requirement": "Interleaving and retry: with multiple complete hosts a resolver SHOULD interleave concurrent requests across hosts, MUST bound total and per-host concurrency, SHOULD retry a failed/mismatched object at a different host, MUST NOT release failed-response bytes, MAY demote failing hosts, and MUST fail (not retry elsewhere) when a hash-matching node fails canonical parsing; cancellation MUST stop unnecessary requests and resume/cache state MUST be keyed by verified object hash (cache MUST verify newly inserted bytes).",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Resolution and Verification - Interleaving and retry",
+   "lines": [
+    554,
+    575
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_fetch_availability",
+    "lines": [
+     1635,
+     1637
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Fetch execution is an Unavailable port; no scheduler exists.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host resolver owns scheduling, bounds, retry policy, cancellation and verified-hash cache keying."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Unbounded concurrency or cache keyed by provider URL would be host-side defects invisible to Bend.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No scheduler, fetcher, cache or cancellation mechanism exists in Bend or wallets; the only residue is the parser's deterministic fail-closed rejection, which matches the 'intrinsic error' branch in spirit but cannot implement interleave/retry/bounds semantics. Scheduler choices are explicitly implementation-defined by the BRC, so absence is recorded as indeterminate host contract rather than violation.",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Two-host integration proof (corrupt + unavailable host, retry elsewhere, cancellation) per the BRC implementation-plan outline, once a host resolver exists."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R025",
+  "requirement": "Merkle inclusion verification: a blob-at-position proof consists of the blob bytes/hash, child index per level and exact serialized ancestors through the root; the verifier hashes bottom-up checking each reference and finally compares the root hash to the CHIRP URI, with offsets from preceding-sibling lengths. The BRC defines the procedure but deliberately no compact proof serialization in v1.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Resolution and Verification - Merkle inclusion verification",
+   "lines": [
+    577,
+    590
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_object_hash_check",
+    "lines": [
+     1494,
+     1498
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Single-object hash step only; no chain verification.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "No compact proof format exists in v1 to assess."
+  ],
+  "host_responsibilities": [
+   "Verifier host must hash the chain to the URI root before trusting position claims."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Position-binding of released blobs rests entirely on a future resolver's traversal correctness.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No inclusion-proof verifier, proof type or ancestor-chain checker exists in Bend; chirp_object_hash_check supplies the per-object hash step only. Since v1 defines no compact serialization, there is also no format to fixture-test yet — the procedure is assessable only as a future resolver obligation.",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Implement ancestor-chain verification over the existing parser+hash primitives with fixtures: wrong-index, wrong-length-sibling and swapped-position proofs must fail."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R026",
+  "requirement": "Baseline upload sessions: POST /chirp/v1/uploads with positive-decimal retentionSeconds and null/uint64-string logicalLength returns 201 with opaque uploadId and canonical stagingExpiresAt (host MUST bound staging lifetime and GC abandoned sessions); PUT object streams and stream-hashes the body rejecting digest mismatch (201 new / 204 already-present), HEAD MAY advertise skip-ability as an optimisation only.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Baseline Upload-Session Profile - Create/Upload",
+   "lines": [
+    599,
+    646
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_object_hash_check",
+    "lines": [
+     1494,
+     1498
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Hash primitive a host upload route could compose; no route exists.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_storage_availability",
+    "lines": [
+     1631,
+     1633
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Storage is an Unavailable port.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must bound staging lifetime, stream-hash bodies, and treat uploadId as opaque session capability."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Staging uploads of mismatched or unbounded bodies would be a host defect with no Bend gate today.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No HTTP routes, session state, JSON handling or streaming upload exist in any audited surface; the only Bend residue is the reusable SHA-256 object-hash checker a host could compose. The decimal-string field shapes could be validated by existing checked decimal parsing, but nothing wires them to this profile, so conformance is indeterminate rather than violated.",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Host route fixtures: digest-mismatch PUT rejected, duplicate PUT 204, HEAD-then-commit still validated, abandoned-session GC."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R027",
+  "requirement": "Commit: before success the host MUST hash-verify and parse the root graph, verify every branch/blob hash, counts, lengths, closure completeness, root length/contentHash and (when understood) profile-canonical construction, lease every closure object through the promised expiry, submit the ordinary BRC-26 advertisement with a conforming URL, and respond 201 with chirpURL/uhrpURL/hostedFileLocation/expiryTime; failure MUST NOT create an advertisement, successful retry SHOULD be idempotent, and closure validation MUST use bounded aggregate memory (no retaining every blob body).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Baseline Upload-Session Profile - Commit and advertise",
+   "lines": [
+    648,
+    693
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_node_ok",
+    "lines": [
+     1474,
+     1477
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Per-node parse primitive only.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_advert_binding_ok",
+    "lines": [
+     1521,
+     1531
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Advertisement binding primitive; no advertiser composes it.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_storage_availability",
+    "lines": [
+     1631,
+     1633
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Storage/lease duty is an Unavailable port.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Auth/payment protocols are host-selected and unchanged by CHIRP."
+  ],
+  "host_responsibilities": [
+   "Host must validate closure in bounded memory, lease through expiry, and advertise only on full success."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: The highest-consequence gap: advertising before complete-closure validation (or after failed commit) would break the complete-host promise undetectably in Bend today.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No commit orchestration, closure validator, lease manager or advertiser exists in Bend/cli/adapters/wallets; per-object primitives (node parser, hash check, advert binding) exist but are not composed into the mandated pre-advertisement gate, bounded-memory streaming validation is unimplemented, and the BRC-103/104/105/121 authentication/payment hooks (MAY) have no CHIRP-specific wiring. Recorded indeterminate host contract, not a violation, because no reachable path currently advertises anything.",
+  "confidence": "MEDIUM",
+  "risk": "HIGH",
+  "recommended_verification": [
+   "Host commit gate fixture-suite: incomplete closure, corrupt blob, contentHash mismatch and non-canonical profile-1 tree must each produce failure with NO advertisement; idempotent re-commit tested."
+  ],
+  "related_brcs": [
+   26,
+   103,
+   104,
+   105,
+   121
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R028",
+  "requirement": "Partial hosting: a partial host MUST NOT make the ordinary v1 root advertisement unless it also retains the complete closure (future coverage protocols SHOULD sign/bind coverage separately, distinguishing integrity from availability); CHIRP v1 deliberately does not advertise partial coverage.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Partial Hosting and Future Coverage Protocols",
+   "lines": [
+    695,
+    719
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_advert_binding_ok",
+    "lines": [
+     1521,
+     1531
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Binding does not establish closure possession; no advertiser exists to gate it.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must not advertise partial coverage under tm_uhrp; future coverage needs its own signed/bound protocol."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: A future host could advertise partial coverage as complete, breaking single-host reads, with no Bend check.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "There is no advertiser, coverage registry or host code in any audited surface, so the MUST NOT is neither enforced nor violated by Bend; the Bend-visible residue is negative — nothing models partial coverage as complete-host availability, and advert binding checks only root hash/length, not closure possession (R006). Assessment is therefore indeterminate host contract.",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Commit-gate fixture (R027 suite): attempted partial host represented as complete v1 host must be refused advertisement."
+  ],
+  "related_brcs": [
+   26,
+   87
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R029",
+  "requirement": "Erasure-coded shards and future collections/structured content MUST NOT be squeezed into v1 semantics: erasure reconstruction requires a new understood child kind plus critical extension, a new major version, or a separate BRC, and collections require a new node kind or major version — v1 readers MUST fail explicitly rather than misinterpret.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Partial Hosting; Future Collections and Structured Content",
+   "lines": [
+    721,
+    736
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_dispatch",
+    "lines": [
+     1443,
+     1446
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Only kinds 0/1 dispatch; collection kinds fail BadNodeKind.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_child_kind_pick",
+    "lines": [
+     939,
+     944
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Only child kinds 0/1 pass; erasure kinds fail BadChildKind.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-childkind",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Unknown child kind rejected.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-nodekind",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Unknown node kind rejected.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: None for v1 readers; risk appears only if a future kind is added without updating the whitelist discipline.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The fail-closed half is genuinely enforced: unknown child kinds (where erasure kinds would appear) are rejected, unknown node kinds (where collection kinds would appear) are rejected at dispatch, and unknown critical extensions are rejected — so a v1 Bend reader cannot silently misinterpret such objects. Partial only because the positive future-specification duties (new kind registries, fail-closed equivalence in a later BRC) are governance beyond current code (see R002).",
+  "confidence": "HIGH",
+  "risk": "LOW",
+  "recommended_verification": [
+   "When/if erasure or collection kinds are specified, add understood-kind dispatch plus critical-extension gating with misinterpretation fixtures."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R030",
+  "requirement": "Security resource bounds: before allocating/scheduling from untrusted values a v1 implementation MUST enforce at most 256 children per root or branch, node size <=65536 bytes, <=16384 total extension-value bytes per node, extension values within exact-integer capacity, traversal depth <=16, bounded unique-object/total-reference counts, concurrency, retries, redirects, response size and wall-clock, and exact agreement of declared/received lengths and local limits; implementations MUST track active ancestry to reject cycles (memoization MUST NOT be the traversal bound; repeated verified objects count per occurrence).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Security and Privacy Considerations - Resource exhaustion",
+   "lines": [
+    748,
+    768
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_node_ok",
+    "lines": [
+     1474,
+     1477
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "65536-byte node ceiling gate.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_ext_finish_next",
+    "lines": [
+     1193,
+     1199
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Aggregate extension bytes >16384 rejected.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_branch_cc_start",
+    "lines": [
+     1409,
+     1416
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Branch child count bounded to 256 via to_count.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-branch-zero-children",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Fanout lower-bound lane; upper-bound lanes are code-inspected.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Per-node ceilings are the documented Bend boundary; traversal bounds are resolver policy."
+  ],
+  "host_responsibilities": [
+   "Resolver must bound depth/counts/concurrency/time and track ancestry before allocation."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Deep/cyclic/over-wide graphs and unbounded fetching are resolver-side exhaustion vectors with no Bend traversal guard today.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Per-node bounds are enforced before/independent of allocation: 256-child caps on root and branch, 65536-byte node ceiling, 16384-byte aggregate extension ceiling with checked U64 totals, exact-integer capacities via the CompactSize/U64 codecs, and length-sum agreement. The traversal half of the list — depth<=16, unique/reference totals, ancestry cycle tracking, concurrency/retry/redirect/response/time bounds — has no traversal engine to enforce it, so a cyclic or over-deep graph is simply unprocessable rather than rejected by Bend.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Traversal guard fixtures once a walker exists: depth-17 chain, self-referencing branch cycle, repeated-blob reference-count blowup, >16384 extension aggregate in one node."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R031",
+  "requirement": "Host/security obligations: CHIRP proves byte-to-identifier integrity only, not authorship/safety/copyright/media-type truth (provenance MUST be authenticated externally when needed); resolvers MUST derive URLs only from HTTPS UHRP-advertised locations and apply SSRF protections (redirect/address/DNS-rebinding/port/response-size), with bounded response/concurrency even in browsers; progressive consumers MUST handle terminal error after valid chunks and SHOULD use atomic sinks for executable/security-sensitive formats; consumers MUST apply own active-content/sandbox policies, SHOULD disable MIME sniffing, and the format carries no filename; confidentiality needs pre-CHIRP encryption/padding (SHOULD) since hashes leak equality/shape; publishers SHOULD obtain independent complete-host advertisements for resilience.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Security and Privacy Considerations",
+   "lines": [
+    738,
+    809
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_node_ok",
+    "lines": [
+     1474,
+     1477
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Node carries no provenance, filename or URL fields to over-trust.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_fetch_availability",
+    "lines": [
+     1635,
+     1637
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "No fetcher exists in Bend to apply SSRF policy to.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Browser hosts inherit browser network boundary but still need response/concurrency limits."
+  ],
+  "host_responsibilities": [
+   "Applications must authenticate provenance externally, apply content policies, encrypt/pad pre-CHIRP if confidentiality is needed, and seek redundant hosts."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Hosts that treat mediaType/integrity as authenticity or fetch without SSRF bounds would violate the BRC outside Bend's view.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Grouped host-side security prose: the deterministic residues visible to Bend are (a) no provenance/authorship field or check exists in the node format or parser — integrity is never overstated by Bend code, and (b) the format carries no filename/URL fields. SSRF, terminal-error handling, atomic sinks, sniffing/sandbox policy, pre-encryption and multi-host resilience are client/host behaviours with no audited implementations (no HTTP client exists at all), so the group is indeterminate host contract; the non-formal synthesis is not deferred wholesale because residues (a)/(b) and the resource bounds (R030) are assessed.",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Host resolver checklist + fixtures: SSRF-private-address redirect blocked, terminal-error after chunk release, executable format requiring atomic sink."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R032",
+  "requirement": "Publication conformance: an implementation claiming CHIRP v1 publication MUST produce the canonical profile-1 root for identical logical bytes and identical root extensions; a resolution-only implementation MAY support additional profiles only subject to the fail-closed rules (report unvalidated canonicality, enforce generic bounds).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Conformance and Test Vectors",
+   "lines": [
+    813,
+    816
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/resolution.bend",
+    "symbol": "def chirp_node_ok",
+    "lines": [
+     1474,
+     1477
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Accepts canonical roots; no emission/construction function exists.",
+    "limitations": "Source inspection only this audit; no conformance runner, proof group or kernel was run."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_resolution_chirp_hello_ok",
+    "lines": [
+     7880,
+     7881
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Closed law accepts pinned canonical hello root.",
+    "limitations": "Closed {==} vector: proves this single input outcome only, not a quantified class (AGENTS 3.5)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "No production caller publishes CHIRP in this repo."
+  ],
+  "host_responsibilities": [
+   "Publishers must implement profile 1 exactly; resolvers must not over-claim."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: A future Bend publisher built on this parser alone would lack the canonical construction guarantee entirely.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend is at most a resolution-boundary parser: it accepts the canonical profile-1 minimal vectors (empty/hello/mediaType) and never claims to publish, so the publication MUST is not discharged by any Bend code — but neither is it violated, since no reachable path emits a CHIRP root. Satisfaction is therefore partial (resolution-side acceptance of canonical roots) and publication conformance remains unimplemented/indeterminate (see R018).",
+  "confidence": "HIGH",
+  "risk": "HIGH",
+  "recommended_verification": [
+   "Profile-1 builder (R018) plus byte-identical root fixtures for empty/1-byte/chunkSize±1 inputs before any publication-conformance claim."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R033",
+  "requirement": "Portable conformance vectors SHOULD include exact node bytes, hashes, Base58Check identifiers, URIs, content hashes and expected results for: empty, one byte, chunkSize-1/chunkSize/chunkSize+1, 256/257 blobs, multiple branch levels, repeated blobs, mediaType extension, complete and range reads, unavailable/corrupt host, non-minimal CompactSize, unsorted/duplicate/unknown-advisory/unknown-critical extensions, invalid node/child/profile/version values, length and contentHash mismatches, excessive depth/size/fanout, and partial-host-as-complete attempts; vectors SHOULD be implementation-independent artifacts.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Conformance and Test Vectors",
+   "lines": [
+    818,
+    841
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/generate_contract_fixtures.py",
+    "symbol": "chirp-rej-nonminimal-compactsize",
+    "lines": [
+     155,
+     157
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Generator pins the per-node rejection lanes with BRC section oracles.",
+    "limitations": "Lanes not re-run this audit; see limitations in R035."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-rej-extension-order",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Extension-order negative lane present.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "SHOULD-level vector list; partial coverage is a SHOULD shortfall, not a MUST violation."
+  ],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: Coverage gaps concentrate exactly where Bend is weakest (profiles, traversal, hosts), so green per-node lanes can overstate protocol conformance.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The retained resolution suite covers a solid per-node subset (empty/hello/mediaType/branch positives; magic/major/kind/child-kind/truncation/trailing/length/non-minimal/extension-order/critical/mediaType negatives; hash/binding/URI lanes = 27 CHIRP-related lanes) as portable JSONL artifacts. Missing at Bend level: real 4 MiB chunkSize±1 blobs, 256/257-blob Bend fixtures (tree-shape only in spec, R034), range reads, unavailable/corrupt-host scenarios, invalid-profile rejection lanes (profile is accepted, R017), excessive fanout/depth fixtures, contentHash-mismatch integration lane, and partial-host-as-complete attempt.",
+  "confidence": "HIGH",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Add the missing lanes enumerated in rationale as host/publisher suites; keep per-node lanes as regression floor."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R034",
+  "requirement": "Compact tree-shape vectors: over synthetic leaves (logicalLength 4194304, objectHash[i]=SHA-256('BRC-167 canonical tree leaf:'+i)) canonical construction MUST yield the tabulated level widths, branch totals and final root-child length:hash pairs for 256, 257 and 65537 leaves.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Conformance and Test Vectors - Compact tree-shape vectors",
+   "lines": [
+    843,
+    865
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/overlays/0167.md",
+    "symbol": "Compact tree-shape vectors",
+    "lines": [
+     843,
+     865
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent reconstruction matched all tabulated final length:hash pairs.",
+    "limitations": "Python SHA-256 reconstruction only; no Bend code executed."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Synthetic-leaf vectors deliberately avoid embedding 4 MiB blob bodies."
+  ],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: Grouping-rule divergence (the vectors' stated purpose) would go undetected by the Bend parser.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The vectors are internally consistent — reproduced exactly this audit by independent Python construction from the spec's leaf formula and node serialization (256: refs unchanged; 257: 1073741824:65f0e211..., 4194304:bc57e1fe...; 65537: 274877906944:9b196daa..., 4194304:cfee311f...) — but no Bend builder/checker consumes them, so Bend conformance to this MUST is indeterminate (spec vectors verified, implementation absent).",
+  "confidence": "MEDIUM",
+  "risk": "MEDIUM",
+  "recommended_verification": [
+   "Encode the three tree-shape cases as Bend builder/checker fixtures (references only, no blob bodies) per R018."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ },
+ {
+  "brc": 167,
+  "requirement_id": "BRC-0167-R035",
+  "requirement": "Minimal golden vectors (profile 1, no extensions except the mediaType case): empty content, UTF-8 hello, and hello with mediaType=text/plain each pin exact rootBytes, rootHash, Base58Check rootIdentifier and chirpURL, with hello also pinning blob hash/identifier and the extension bytes 01 01 0a 'text/plain'.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0167.md",
+   "sha256": "9376d384e11c78d30d346efecea594f444fd8441d7a5bd77c8556c0327ebe644",
+   "section": "Conformance and Test Vectors - Minimal golden vectors",
+   "lines": [
+    867,
+    933
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/overlays/0167.md",
+    "symbol": "Minimal golden vectors",
+    "lines": [
+     867,
+     933
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "executed_this_audit",
+    "scope": "SHA-256(rootBytes) reproduces all three printed rootHash values; Base58Check decode yields ce00+hash for empty/hello-root/hello-blob/media identifiers.",
+    "limitations": "Hash/checksum arithmetic verified in Python this audit; Bend acceptance rests on retained fixtures/laws, not re-run."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_resolution_chirp_hello_ok",
+    "lines": [
+     7880,
+     7881
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Closed law: pinned hello rootBytes parse Ok.",
+    "limitations": "Closed {==} vector: proves this single input outcome only, not a quantified class (AGENTS 3.5)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/resolution/contract_fixtures.jsonl",
+    "symbol": "chirp-ok-mediatype",
+    "lines": [
+     1,
+     61
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "retained_record",
+    "scope": "Pinned mediaType vector parses Ok.",
+    "limitations": "Fixture lane present in retained suite; not re-executed this audit (allocation forbids proof/verify sweeps)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Golden-vector bytes are the spec's own, verified arithmetically this audit."
+  ],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample applies at the assessed boundary: Base58Check identifier strings are fixtured as constants, never decoded by Bend (R003) — vector acceptance does not imply identifier validation.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "All three pinned rootBytes were re-hashed this audit and reproduce the printed rootHash values exactly (empty 0403640d..., hello 1731ac85..., mediaType 5493c139...), all four printed identifiers Base58Check-decode to ce00+the matching 32-byte hash with valid checksum, and the Bend parser accepts all three vectors (fixtures chirp-ok-empty/hello/mediatype, closed laws for empty/hello, object-hash law recomputing hello rootHash). Scope is the parser/vector boundary: identifier VALIDATION remains R003's gap.",
+  "confidence": "HIGH",
+  "risk": "LOW",
+  "recommended_verification": [
+   "Keep lanes as regression floor; add identifier-decode fixtures under R003 remediation."
+  ],
+  "related_brcs": [
+   26
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.152"
+  ]
+ }
+]

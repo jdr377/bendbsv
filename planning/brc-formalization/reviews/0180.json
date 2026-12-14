@@ -1,0 +1,631 @@
+[
+ {
+  "brc": 180,
+  "requirement_id": "BRC-0180-R001",
+  "requirement": "A domain hosting overlay services publishes a `metanet.overlays` object in the `/manifest.json` served at its root, mapping service names to base URLs (abstract and Specification, worked example lines 21-31).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0180.md",
+   "sha256": "2ebbed5dc45d4bdff0ebf05e534b73988ad534623bf04843c2360ee6cd22a268",
+   "section": "Specification",
+   "lines": [
+    19,
+    31
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_adverts.bend",
+    "symbol": "OverlaysManifest",
+    "lines": [
+     658,
+     662
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Typed OverlaysManifest{entries} of ManifestEntry{name, base_url} (658-662) models exactly the service-name -> base-URL map; module header (46-53) scopes it as producer-side validation plus consumer lookup.",
+    "limitations": "No JSON parser or publisher exists in Bend: entries are constructed by the host, and overlay_adverts.bend is not imported by library.bend (imports 1-78), so nothing publishes or serves a manifest on a reachable path."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-180; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Serve the manifest at https://<domain>/manifest.json with a metanet.overlays object whose entries match the typed record."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The map shape is faithfully typed in pkgs, but publication/serving of /manifest.json is a host duty with no production caller; the definition is discharged nowhere reachable.",
+  "confidence": "HIGH",
+  "risk": "A wallet guessing service URLs instead of reading the declaration recreates the api.-prefix convention problem the BRC exists to remove.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   68,
+   73,
+   87,
+   88,
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.165"
+  ]
+ },
+ {
+  "brc": 180,
+  "requirement_id": "BRC-0180-R002",
+  "requirement": "Each key of metanet.overlays is the name of a BRC-22 topic manager or BRC-24 lookup service, exactly as named in submission and lookup requests; BRC-87 naming conventions distinguish the two so no further structure is needed.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0180.md",
+   "sha256": "2ebbed5dc45d4bdff0ebf05e534b73988ad534623bf04843c2360ee6cd22a268",
+   "section": "Specification item 1",
+   "lines": [
+    33,
+    33
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_adverts.bend",
+    "symbol": "namespace_auto_check",
+    "lines": [
+     344,
+     348
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "namespace_auto_check (344-348) accepts a name only via tm_name_check or ls_name_check, each enforcing the BRC-87 master rules (brc87_check 275-284: lowercase/digits/underscores, no edge or double underscores, <=256 bytes). Exact-as-named reuse is by string equality in manifest_lookup.",
+    "limitations": "Checker validates spelling and namespace only; it cannot verify the name is actually registered with a BRC-22/BRC-24 service, and duplicate-key rejection (manifest_dup_free 688-697) is a stricter local policy the BRC does not state."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/overlay_adverts_contract_runner.bend",
+    "symbol": "manifest-rej-bad-name",
+    "lines": [
+     296,
+     297
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Runner lanes manifest-ok/manifest-rej-bad-name (292-297) exercise overlays_manifest_ok on good and bad-name manifests; inspected, not executed in this audit.",
+    "limitations": "Fixture presence is not execution; no quantified law covers namespace_auto_check for all names (only closed-vector BRC-87 laws LAWS.bend 7772-7797)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Use the identical service-name string in manifest keys and in BRC-22/BRC-24 requests; never synthesize or normalize names at lookup time."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Key validation matches the BRC-87 distinction the BRC relies on, but exact-name identity with live submission/lookup requests is a host integration that does not exist in library/CLI/wallets.",
+  "confidence": "HIGH",
+  "risk": "A normalized or guessed name silently resolves to a different service than the one declared.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   87
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.165"
+  ]
+ },
+ {
+  "brc": 180,
+  "requirement_id": "BRC-0180-R003",
+  "requirement": "Each value is the base URL a client resolves that service's routes against; those routes are defined by BRC-22, BRC-24 and the service's own specification and MUST NOT be respecified in this document.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0180.md",
+   "sha256": "2ebbed5dc45d4bdff0ebf05e534b73988ad534623bf04843c2360ee6cd22a268",
+   "section": "Specification item 2",
+   "lines": [
+    34,
+    34
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_adverts.bend",
+    "symbol": "base_url_ok",
+    "lines": [
+     648,
+     652
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "base_url_ok (648-652) with base_tail_ok (598-606) requires scheme:// plus a nonempty printable-ASCII remainder; https always, http only under a caller-supplied local preset (BRC-101 policy, 615-624). Values are carried as opaque base_url strings; no route is constructed or respecified in Bend.",
+    "limitations": "The https-only/local-http restriction is stricter than BRC-180's text (which shows https examples and mandates https only for the manifest fetch); URL grammar beyond scheme+tail (authority, port, percent-encoding) is unchecked, and route resolution itself is a host duty."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-180 overlay resolution; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "BRC-101's https-in-production scheme policy is adopted as local policy; BRC-180 itself pins https only for fetching /manifest.json."
+  ],
+  "host_responsibilities": [
+   "Resolve BRC-22/BRC-24 routes against the declared base URL using those BRCs' own route definitions."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Base-URL shape checking exists and Bend correctly respecifies no routes, but actual route resolution against BRC-22/24 endpoints is unimplemented on every reachable surface.",
+  "confidence": "HIGH",
+  "risk": "An over-strict scheme policy rejects a lawful http base URL; an under-checked tail can carry a malformed authority into route resolution.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   101
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.165"
+  ]
+ },
+ {
+  "brc": 180,
+  "requirement_id": "BRC-0180-R004",
+  "requirement": "Services MAY name different hosts, including hosts the domain does not control.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0180.md",
+   "sha256": "2ebbed5dc45d4bdff0ebf05e534b73988ad534623bf04843c2360ee6cd22a268",
+   "section": "Specification item 3",
+   "lines": [
+    35,
+    35
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_adverts.bend",
+    "symbol": "overlays_manifest_ok",
+    "lines": [
+     730,
+     736
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "overlays_manifest_ok (730-736) validates each entry independently with no same-host, same-domain or domain-control condition, so entries may point at unrelated hosts.",
+    "limitations": "Permissive absence of a host-control check in a pkgs validator; no consumer surface uses it, so the MAY is not exercisable by a wallet developer today."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Nothing in the Bend validator forbids foreign hosts, matching the MAY, but the capability is unreachable from library/CLI/wallets.",
+  "confidence": "HIGH",
+  "risk": "Low: the risk is inverted (a future integration might wrongly require same-domain hosts and reject lawful declarations).",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   22,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.165"
+  ]
+ },
+ {
+  "brc": 180,
+  "requirement_id": "BRC-0180-R005",
+  "requirement": "A client MUST ignore keys it does not recognise.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0180.md",
+   "sha256": "2ebbed5dc45d4bdff0ebf05e534b73988ad534623bf04843c2360ee6cd22a268",
+   "section": "Specification item 4",
+   "lines": [
+    36,
+    36
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_adverts.bend",
+    "symbol": "manifest_lookup",
+    "lines": [
+     761,
+     767
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "manifest_lookup (761-767) scans entries and returns only the sought key's URL (manifest_lookup_go 750-759); every other key, recognised or not, is ignored. Closed-vector law LAWS.bend 7824-7825 hits ls_example among tm_/ls_ entries.",
+    "limitations": "Producer-side overlays_manifest_ok instead rejects the whole manifest when any key fails the tm_/ls_ namespace check (namespace_auto_check 344-348), so a manifest carrying a future unrecognised key validates as a whole only if the consumer skips producer validation; no production caller sequences the two, and manifest_lookup returns URLs without re-validating the entry."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/overlay_adverts_contract_runner.bend",
+    "symbol": "manifest-lookup-hit",
+    "lines": [
+     300,
+     303
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "Runner lanes manifest-lookup-hit/miss (300-303) cover hit and absent-key behaviour; inspected, not executed.",
+    "limitations": "No lane with an unrecognised/future key in an otherwise valid manifest."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "A client must look up only the service it seeks and must not fail on, or act on, unrecognised keys."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case: a manifest containing a future key 'zz_future' plus a valid ls_ entry is rejected wholesale by overlays_manifest_ok (WrongPrefix), while manifest_lookup on the same entries would succeed - which behaviour a host picks is undecided by any shipped caller.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Consumer lookup implements ignore-others semantics exactly, but the producer/consumer split is unsequenced in any reachable client, so the MUST is discharged only as a library-less helper.",
+  "confidence": "HIGH",
+  "risk": "Wholesale rejection on unknown keys breaks forward compatibility; conversely acting on unrecognised keys breaches the MUST.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   22,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.165"
+  ]
+ },
+ {
+  "brc": 180,
+  "requirement_id": "BRC-0180-R006",
+  "requirement": "To resolve a domain, a client fetches https://<domain>/manifest.json and reads metanet.overlays.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0180.md",
+   "sha256": "2ebbed5dc45d4bdff0ebf05e534b73988ad534623bf04843c2360ee6cd22a268",
+   "section": "Resolution paragraph",
+   "lines": [
+    38,
+    38
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_adverts.bend",
+    "symbol": "manifest_fetch_availability",
+    "lines": [
+     785,
+     787
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "manifest_fetch_availability() returns AdvertUnavailable with the comment 'Fetching https://<domain>/manifest.json is a host duty' (785-787); pkgs modules are pure and contain no HTTP client.",
+    "limitations": "The port is a typed declaration, not an implementation; no CLI, adapter or wallet fetches a domain manifest for overlays (grep: no manifest_fetch caller outside LAWS/runner)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend v2 capabilities() (128-174) lists no descriptor for BRC-180 manifest fetching; the pkgs module is not in the library.bend import graph (imports 1-78).",
+    "limitations": "Absence from the public v2 surface; the typed Bend record may still exist under pkgs/ and be imported by LAWS/runners."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "HOST_REQUIRED",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Fetch https://<domain>/manifest.json over TLS, extract metanet.overlays, and feed entries to the Bend validators before use."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a wallet integrating only manifest_lookup on host-parsed JSON would skip overlays_manifest_ok and could resolve against an unvalidated (e.g. http or malformed) base URL.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Fetching is inherently host work and Bend honestly ports it, but no host in this repo (CLI, adapters, either wallet) performs the fetch, so resolution is unassessed end-to-end.",
+  "confidence": "MEDIUM",
+  "risk": "Wrong URL (http, redirect-to-hostile, stale cache) undermines every downstream overlay interaction; freshness/caching policy is unspecified by the BRC and unimplemented here.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   68
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.165"
+  ]
+ },
+ {
+  "brc": 180,
+  "requirement_id": "BRC-0180-R007",
+  "requirement": "If the document, the object, or the entry for the service sought is absent, that domain does not offer that service; the client MUST NOT probe hostnames or contact a host the user did not name.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0180.md",
+   "sha256": "2ebbed5dc45d4bdff0ebf05e534b73988ad534623bf04843c2360ee6cd22a268",
+   "section": "Resolution paragraph",
+   "lines": [
+    38,
+    38
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_adverts.bend",
+    "symbol": "manifest_lookup",
+    "lines": [
+     750,
+     759
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "manifest_lookup_go (750-759) returns None when no entry matches, and the header (50-53) states None means 'that domain does not offer that service'; no hostname-probing or fallback code exists anywhere in the module.",
+    "limitations": "Absence of probing code in a pure validator is not proof a host client will not probe; there is no client to audit."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/overlay_adverts_contract_runner.bend",
+    "symbol": "manifest-lookup-miss",
+    "lines": [
+     302,
+     303
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "manifest-lookup-miss lane (302-303) expects the None result for ls_missing; inspected, not executed.",
+    "limitations": "Lane covers the None value only, not host behaviour on None."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "On absent document/object/entry, report 'service not offered by this domain' and never probe api.<domain> or similar guessed hosts."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host that falls back to https://api.<domain> on lookup-miss would violate the MUST NOT; no shipped code does this, and none implements the client at all.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The None-on-absent semantics and the absence of any probing path in Bend match the MUST NOT, but compliance ultimately binds the missing host client.",
+  "confidence": "HIGH",
+  "risk": "Probing contactsunnamed hosts and leaks which service the user sought.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   22,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.165"
+  ]
+ },
+ {
+  "brc": 180,
+  "requirement_id": "BRC-0180-R008",
+  "requirement": "A domain declares what it chooses to declare, secured by control of the domain; a client MUST NOT infer that a declared host is trustworthy, only that the domain claims it.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/overlays/0180.md",
+   "sha256": "2ebbed5dc45d4bdff0ebf05e534b73988ad534623bf04843c2360ee6cd22a268",
+   "section": "Closing paragraph",
+   "lines": [
+    40,
+    40
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_adverts.bend",
+    "symbol": "discovery_trust_availability",
+    "lines": [
+     781,
+     783
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "discovery_trust_availability() returns AdvertUnavailable (781-783) and overlays_manifest_ok's comment (731-732) states trust is NOT conferred; reachability_availability (777-779) likewise never infers host reachability. No trust-scoring type exists in the module.",
+    "limitations": "Domain control (TLS/DNS) is entirely host-side; Bend models the declaration only. The 'secured by control of the domain' clause is a deployment fact, not checkable in pure Bend."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_adverts.bend",
+    "symbol": "reachability_availability",
+    "lines": [
+     777,
+     779
+    ],
+    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "execution_status": "source_inspection_only",
+    "scope": "reachability_availability() (777-779) returns AdvertUnavailable: a declared host's reachability is never inferred from the declaration.",
+    "limitations": "Port declaration only; a future host UI could still badge declared hosts as trusted."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "HOST_REQUIRED",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Present a declared host as 'claimed by the domain', never as verified/trusted; rely on the TLS-authenticated fetch for domain control."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample established; assessed by source inspection only.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend contains no trust inference and explicitly ports trust away, satisfying the negative obligation at the pure-function level; the positive host duties (verify domain control via TLS fetch, present declaration-as-claim) remain unimplemented.",
+  "confidence": "HIGH",
+  "risk": "Treating declaration as trust lets a compromised or lookalike domain silently redirect overlay traffic to an attacker host.",
+  "recommended_verification": [
+   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+  ],
+  "related_brcs": [
+   68,
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.165"
+  ]
+ }
+]

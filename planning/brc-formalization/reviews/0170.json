@@ -1,0 +1,3707 @@
+[
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R001",
+    "requirement": "An application need not implement every acquisition profile, but it may safely use only a profile for which it understands every critical mechanism, ODRL term, action, constraint and duty for the requested operation, and MUST reject that profile otherwise; it MUST never guess unknown critical semantics. BRC-105 is the mandatory single-payee HTTP mechanism for a full core implementation.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "Status and scope; Design principles (unknown means unsupported)",
+      "lines": [
+        17,
+        28
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no profile dispatch or supported-set declaration code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No LCH application, profile registry or supported-set declaration was found in pkgs/, library.bend, cli/, adapters/, or the wallet tree; licensed_content.bend exposes only pure verifiers with caller-supplied mechanism flags.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "A conforming LCH application/host exists outside the audited trees (possible; unproven)."
+    ],
+    "host_responsibilities": [
+      "Host application must enumerate exactly the profiles/mechanisms/terms/selectors it implements and fail closed per profile (§15)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host accepts an unknown critical encryption or settlement mechanism by guessing from its IRI spelling; no Bend code makes that decision, and no audited app exists to refute it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "There is no profile-selection production path in Bend: no LCH types carry mechanism/critical fields (bodies are opaque CBOR bytes), so the fail-closed selection duty cannot be discharged or refuted in-tree. The spec's per-profile scoping (§§8.4, 11.1) is stricter than a global claim, which this audit preserves by assessing profiles separately.",
+    "confidence": "MEDIUM",
+    "risk": "High if a future caller treats unknown mechanisms as advisory: wrong-key release or silent policy downgrade.",
+    "recommended_verification": [
+      "Implement profile dispatch in a host/LCH app layer that rejects any profile whose critical identifiers are not in its declared supported set; add unknown-mechanism fixtures per profile (§16 case 12)."
+    ],
+    "related_brcs": [
+      105,
+      121,
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R002",
+    "requirement": "An LCH file is exactly: 4-byte magic 4c 43 48 01 ('LCH'+version 1), 8-byte unsigned big-endian header length, exactly that many deterministic-CBOR header bytes, then optional ciphertext; the framing length MUST be checked before allocation (with §19).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "1.1 LCH file framing",
+      "lines": [
+        124,
+        133
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def parse_lch_file(",
+        "lines": [
+          441,
+          442
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "parse_lch_file validates byte domain, exact magic via lch_magic (403-404), splits 8 length bytes, rejects nonzero high word as LchHeaderLengthOverflow, and splits header/ciphertext exactly; truncated/non-byte inputs fail closed.",
+        "limitations": "Length is a U64 in the spec but Bend rejects any header length >2^32-1 (hi must be 0) and the input is already a materialised List<U32>, so the check-before-allocation duty is structural, not streaming. No CBOR validation of the header slice."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/licensed-content/verified_lch.mjs",
+        "symbol": "'lch-frame-inline-valid'",
+        "lines": [
+          236,
+          244
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "retained_record",
+        "scope": "9 framing lanes: inline/detached valid, bad magic, truncated, huge-header overflow, non-byte, ciphertext length/digest mismatch, run via conformance/check_receipts_and_positions.mjs licensed_content suite.",
+        "limitations": "Retained ledger record only (planning/requirements/licensed-content.md:50-51: compiled cases pass); not re-executed this audit. Node oracle supplies caller has_locator flag; lanes do not parse a real header."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Header length fits in 32 bits in practice; input bytes are a fully materialised list."
+    ],
+    "host_responsibilities": [
+      "Host must supply exact file bytes and check framing length before allocation when streaming from disk/network (§19)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a header of length 2^32 is rejected as LchHeaderLengthOverflow although §1.1 framing admits u64 lengths; no realistic in-memory Bend list reaches it, so this is a partial-scope limit, not a proven violation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Exact magic/length/split semantics are implemented and fixture-pinned in the pure core. End-to-end it is PARTIAL because licensed_content.bend is not exported by library.bend or any consumer/CLI/wallet surface, and lengths above 2^32-1 are refused.",
+    "confidence": "HIGH",
+    "risk": "Low for ordinary headers; medium that a streaming host allocates by the declared length before the Bend check runs.",
+    "recommended_verification": [
+      "Export parse_lch_file through library.bend/consumer or fence it as runner-only; add a >2^32-length boundary lane or document the 32-bit header-length limit in capability claims."
+    ],
+    "related_brcs": [
+      167
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R003",
+    "requirement": "If trailing ciphertext is present its length and SHA-256 MUST match asset.representation; if absent the representation MUST contain at least one locator; there is exactly one encrypted representation per v1 Header; name/mediaType are carried in the Asset Body and MUST NOT be inferred solely from the preceding filename extension.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "1.1 LCH file framing (trailing payload); 3.2 Asset Body (name/mediaType)",
+      "lines": [
+        133,
+        139
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def verify_lch_container_ciphertext(",
+        "lines": [
+          474,
+          475
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_lch_container_ciphertext checks expected digest is 32 bytes, then verify_lch_ct.nonempty: present ciphertext must match expected length and SHA-256; absent ciphertext passes only when caller has_locator=True, else LchCiphertextLengthMismatch (454-464).",
+        "limitations": "has_locator/expected_len/expected_digest are caller inputs: Bend never parses the Asset Body, so it cannot itself establish a locator exists, locate schemes, or read name/mediaType. One-representation rule is not modelled."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_licensed_content_lch_detached_requires_locator",
+        "lines": [
+          10695,
+          10700
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified law: for all expected lengths/digests/frames, empty ciphertext with has_locator=False fails with LchCiphertextLengthMismatch.",
+        "limitations": "Law quantifies over caller-supplied frame/flags; it assumes has_locator correctly reflects the header. Closed to the locator-guard=False branch."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/licensed-content/verified_lch.mjs",
+        "symbol": "'lch-frame-detached-with-locator'",
+        "lines": [
+          236,
+          244
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "retained_record",
+        "scope": "Detached-with-locator accept and detached-without-locator reject lanes, plus inline digest/length mismatches.",
+        "limitations": "Retained record only; locator flag is hand-supplied by the JS oracle, not derived from a parsed Asset Body."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Caller derives has_locator, expected length and digest from a validated Asset Body (which Bend does not parse)."
+    ],
+    "host_responsibilities": [
+      "Host/publisher must ensure exactly one representation per Header, at least one exact locator when detached, and must not infer name/mediaType from filename."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a caller passes has_locator=True for a header whose representation has no locator (or a filename-derived mediaType); Bend accepts, because the locator/name check lives in the unparsed CBOR body.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The length/digest-or-locator guard is exactly implemented as a pure predicate and quantified for the no-locator branch. PARTIAL because the predicate's inputs (locator presence, representation fields, name/mediaType) are not established by any Bend schema/parser, and the module is unreachable from library/consumer surfaces.",
+    "confidence": "HIGH",
+    "risk": "Medium: a wrong caller flag silently accepts a detached header with no way to fetch ciphertext.",
+    "recommended_verification": [
+      "Parse/validate asset.representation in Bend (locators non-empty iff ciphertext absent) and derive has_locator internally; quantified law over the parsed representation."
+    ],
+    "related_brcs": [
+      26,
+      167
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R004",
+    "requirement": "Every LCH CBOR object MUST satisfy RFC 8949 §4.2.1 deterministic encoding plus: text-string map keys only, no duplicate keys/indefinite lengths/tags/floats/undefined/non-shortest encodings, integers 0..2^64-1 unless narrower, valid NFC UTF-8 text, keys ordered by bytewise deterministic encoding; a receiver MUST reject bytes differing from re-encoding of the data model.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "1.2 Deterministic CBOR profile",
+      "lines": [
+        143,
+        151
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no CBOR decoder or re-encoder code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def lch_object_id(",
+        "lines": [
+          513,
+          516
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "lch_preimage/lch_object_id accept opaque cbor_body bytes after a byte-domain check only and SHA-256 the preimage; there is no decode/re-encode comparison anywhere on this path.",
+        "limitations": "Canonicality is entirely caller/host-supplied; a non-canonical body is hashed as-is by this function."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No deterministic-CBOR codec for LCH objects was found in pkgs/ (the word CBOR in licensed_content.bend is comments/opaque parameters); the pinned companion vectors exist under ReferenceRepos/BRCs/apps/media/ but no Bend runner consumes them.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Host supplies already-canonical CBOR bytes (e.g. from the pinned @bsv/lch vector generator)."
+    ],
+    "host_responsibilities": [
+      "Host CBOR parser/encoder must enforce §1.2 and reject non-canonical encodings before ID/signature verification; streaming bounds per §19."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: indefinite-length or duplicate-key CBOR passed as cbor_body yields an object ID from lch_object_id without ERR_LCH_CBOR; only a host parser that never calls Bend on such bytes avoids it, and none is audited.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Deterministic CBOR is the foundation for every ID/signature in §§2-13, yet Bend contains no LCH CBOR codec: bodies are opaque byte lists. This is the single largest pure-verification gap; verdict is INDETERMINATE rather than VIOLATED because a conforming host encoder could supply canonical bytes, but no such host is in-tree.",
+    "confidence": "HIGH",
+    "risk": "High: ID/signature soundness depends on an unenforced canonicality assumption.",
+    "recommended_verification": [
+      "Implement a bounded deterministic-CBOR decoder+re-encoder for LCH objects (parser soundness + re-encode-equality law); consume apps/media/0170-conformance-vectors.json deterministicCbor reject lanes."
+    ],
+    "related_brcs": [
+      8949
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R005",
+    "requirement": "Diagnostic JSON is non-normative: it MUST NOT be signed or used to compute an identifier (byte strings as {$bytes}, integers >2^53-1 as {$uint}); producers SHOULD preserve field/array order; back-conversion requires schema.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "1.3 Diagnostic JSON",
+      "lines": [
+        156,
+        159
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def lch_object_id(",
+        "lines": [
+          513,
+          516
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend IDs are computed only over raw supplied CBOR bytes; no JSON/diag conversion exists on the Bend path, so signing an ID over diagnostic JSON does not occur in Bend.",
+        "limitations": "No diagnostic-JSON producer exists; a host tool could still sign its output."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No $bytes/$uint diagnostic-JSON code was found in pkgs/, adapters/ or cli/.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Hosts use diagnostic JSON only for display/debugging, never as signature/ID input."
+    ],
+    "host_responsibilities": [
+      "Tooling must keep diagnostic JSON out of signing/ID paths and preserve order for debuggability."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host debugger signs the JSON rendering instead of CBOR; Bend would verify it if the host fed those bytes as cbor_body, since Bend cannot distinguish provenance.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Bend's byte-only ID path is consistent with the prohibition, but there is no diagnostic-JSON feature to assess end-to-end. INDETERMINATE: compliance is a host-tooling property with no audited producer.",
+    "confidence": "MEDIUM",
+    "risk": "Low-medium: accidental JSON signing would fork IDs silently.",
+    "recommended_verification": [
+      "If diagnostic JSON tooling is added, fence it outside signing paths and add a lane proving ID(unsigned CBOR) != ID(diagnostic bytes)."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R006",
+    "requirement": "extensions keys and critical entries MUST be absolute IRIs, MUST NOT repeat; for each critical identifier not implemented the receiver MUST reject the object or skip that acquisition profile and MUST NOT infer semantics from IRI spelling; unknown non-critical extensions MAY be ignored but their bytes stay under the signature/ID; non-critical extensions MUST NOT weaken core requirements; new fields outside extensions need a new object version.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "1.4 Extension processing",
+      "lines": [
+        162,
+        165
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no extension/critical processing code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No extensions/critical parsing exists: LCH bodies are opaque bytes in licensed_content.bend, and all 17 LchObjectType cases only feed preimages.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Host parses objects and owns the implemented-IRI set."
+    ],
+    "host_responsibilities": [
+      "Host must maintain the supported critical-IRI set, reject/skip per §1.4, and never weaken core checks for extensions."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a header listing an unknown critical IRI is hashed and signature-verified by Bend helpers (opaque body) without rejection; only an absent host parser prevents acceptance.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Extension/critical processing is unimplemented in Bend and inseparable from the missing CBOR/schema layer (R004/R012). INDETERMINATE for the same host reason; the pure helper surface must not be cited as §1.4 conformance.",
+    "confidence": "MEDIUM",
+    "risk": "High: unknown critical semantics are the spec's main downgrade vector.",
+    "recommended_verification": [
+      "Model extensions/critical in the object schemas (R012) with quantified reject/skip laws over unknown vs known-non-critical IRIs."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R007",
+    "requirement": "LCH integer times are unsigned Unix seconds ignoring leap seconds; validity is half-open (notBefore inclusive, notAfter/expiresAt/recoveryUntil exclusive); new transactions only while now<expiresAt and idempotent recovery only while now<recoveryUntil; an interval with upper<=lower is invalid; checked unsigned arithmetic, reject unrepresentable timestamps, never narrow via float.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "1.5 Time values and boundaries; 2.3 time",
+      "lines": [
+        168,
+        181
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def lch_interval_active(",
+        "lines": [
+          564,
+          567
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "lch_interval_active enforces notBefore<=now<notAfter over U64 with Common.u64_le/lt, rejects notBefore>=notAfter as LchInvalidValidityWindow, treats missing notAfter as unbounded (554-567).",
+        "limitations": "Only the notBefore/notAfter interval is modelled; expiresAt transaction-creation and recoveryUntil recovery rules (§§10-11) have no Bend checks. Caller supplies now/host clock."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/licensed-content/verified_lch.mjs",
+        "symbol": "'lch-interval-at-start'",
+        "lines": [
+          256,
+          261
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "retained_record",
+        "scope": "6 interval lanes: at-start/before-end accept, at-end expired, before-start, empty-window invalid, unbounded accept.",
+        "limitations": "Retained record only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Caller supplies a trustworthy integer now and applies expiresAt/recoveryUntil comparisons at transaction/recovery sites."
+    ],
+    "host_responsibilities": [
+      "Host clock/wallet must supply exact integer seconds and enforce transaction-creation vs recovery deadlines (§11.4)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a caller uses lch_interval_active for expiresAt but creates a new transaction at now==expiresAt through a different path; Bend has no expiresAt gate to stop it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The core half-open interval predicate is correct and boundary-fixture pinned (including the empty-window case). PARTIAL because two of the four named bounds (expiresAt, recoveryUntil) are not represented, and the function is library-unreachable.",
+    "confidence": "HIGH",
+    "risk": "Medium: off-by-one at an expiry boundary is a money/key-release error.",
+    "recommended_verification": [
+      "Add checked expires/recovery predicates (can_create: now<expiresAt; can_recover: now<recoveryUntil; recoveryUntil==expiresAt+recoveryPeriod checked) with boundary laws, grouped with multipay R030."
+    ],
+    "related_brcs": [
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R008",
+    "requirement": "Operational endpoints and HTTPS locators MUST be absolute HTTPS URLs without userinfo/fragment; after every DNS resolution a general client MUST reject loopback/private/non-public destinations, defend against rebinding, and impose finite connection/response/size/redirect limits; every redirect revalidated, bearer material never forwarded cross-origin, identity-role endpoints only same-origin 307/308, content locators at most five redirects; authenticated remote identity MUST equal the required role (TLS alone insufficient); enumerated local dev origins MAY be opted into, off by default, never inferred.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "1.6 Endpoint and locator trust",
+      "lines": [
+        184,
+        191
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no URL/DNS/redirect validation code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No HTTPS/DNS/SSRF/redirect validation for LCH endpoints was found in pkgs/ or adapters/consumer; Bend LCH code takes byte lists, never URLs.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Host network stack resolves DNS, validates TLS, and owns browsers/fetch limits."
+    ],
+    "host_responsibilities": [
+      "Host client must implement SSRF/rebinding/redirect/credential rules and bind authenticated identity to the protocol role (Seller/Payee/issuer/releaser)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a locator resolving to 169.254.169.254 is fetched by a host without §1.6 checks; Bend helpers never see the URL, so nothing in-tree refutes this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Endpoint trust is entirely host/network territory and no LCH-capable network client exists in-tree to assess. Recorded as HOST_CONTRACT/INDETERMINATE; generic consumer HTTP code (if any) was not shown to implement DNS-after-resolution or role-identity rules for LCH objects.",
+    "confidence": "MEDIUM",
+    "risk": "High: SSRF and credential leakage are named threats (§19).",
+    "recommended_verification": [
+      "Host-contract tests: private-IP after DNS, rebinding TOCTOU, cross-origin redirect credential drop, >5 content redirects, role-identity mismatch; Bend-side only the URL-shape predicate is formalizable."
+    ],
+    "related_brcs": [
+      103,
+      104,
+      26,
+      167
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R009",
+    "requirement": "For registry type T (17 types: asset, header, authority, offer, selection, license-request, quote, payment-demand, payment-readiness, payment-authorization, payment-delivery, payment-delivery-retrieval, transaction-evidence, payment-delivery-ack, payment-receipt, license, composition-record), id=SHA-256(UTF8('LCH/'||T||'/1')||0x00||CBOR(B)); display IRI lch:<type>:sha256:<64 lowercase hex>; the 32-byte digest (not IRI) is carried in *Id CBOR fields; Asset ID is from the asset map alone.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "2.1 Object preimages and IDs",
+      "lines": [
+        196,
+        216
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def lch_preimage(",
+        "lines": [
+          510,
+          516
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "lch_type_name_bytes enumerates exactly the 17 registry names (481-499, independently re-decoded this audit); lch_preimage builds 'LCH/'||T||'/1'||0x00||CBOR(B) and lch_object_id SHA-256s it (501-516).",
+        "limitations": "Body bytes are opaque (no §1.2 canonicality, R004); no display-IRI rendering/parsing or 32-byte-field discipline is modelled; asset-only scoping depends on caller slicing the body."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/licensed-content/verified_lch.mjs",
+        "symbol": "'lch-object-id-offer'",
+        "lines": [
+          247,
+          253
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "retained_record",
+        "scope": "Offer object-ID lane against an independent Node SHA-256 oracle, plus cross-type domain-separation reject (offer signature under license type).",
+        "limitations": "Retained record only; only offer/license-request types exercised, other 15 names rely on inspection."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Caller supplies canonical CBOR(B) and carries raw 32-byte digests in *Id fields."
+    ],
+    "host_responsibilities": [
+      "Host encoder must produce canonical bodies and render/parse display IRIs and Party IRIs (§2.3)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host puts the display-IRI string bytes (not the 32-byte digest) in an assetId field; Bend's opaque-body path hashes whatever it is given and cannot detect the category error.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The preimage construction and all 17 type names are exactly right in Bend and the offer-ID lane is oracle-checked. PARTIAL because canonicality, IRI rendering and field typing are host-side, and only 2 of 17 types have runtime lanes.",
+    "confidence": "HIGH",
+    "risk": "Medium: domain-separation or digest/IRI confusion breaks every cross-reference in §§6-13.",
+    "recommended_verification": [
+      "Add ID lanes for all 17 types from the pinned vectors plus display-IRI roundtrip fixtures; quantify preimage prefix/domain separation."
+    ],
+    "related_brcs": [
+      77
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R010",
+    "requirement": "signed-object={body, signatures[1*]}; each signature is a complete BRC-77 signature over preimage(T,body); Header/Authority/Offer/Quote/PaymentDemand/PaymentReceipt/License (and multilateral LicenseRequest/PaymentDeliveries) MUST use the BRC-77 anyone verifier; encoded signer MUST equal the body role identity and authority rules MUST also be validated; object ID excludes signatures.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "2.2 Signed objects",
+      "lines": [
+        221,
+        233
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def verify_lch_signed_object(",
+        "lines": [
+          550,
+          551
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_lch_signed_object checks expected signer is a valid compressed key, builds the type preimage, parses the BRC-77 envelope, requires signer==expected_signer and (when require_anyone) verifier==[0], then Msg.verify_signed (518-551). ID output is Hash.sha256(preimage), signature-independent.",
+        "limitations": "require_anyone and expected_signer are caller booleans/values: Bend does not encode the per-type anyone mandate (a caller can pass False for an Offer) nor the authority-rule half of §2.2; exactly one signature is modelled, not [1*]."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/licensed-content/verified_lch.mjs",
+        "symbol": "'lch-signed-offer-anyone-valid'",
+        "lines": [
+          248,
+          253
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "retained_record",
+        "scope": "Anyone-valid, designated-request-valid, designated-rejected-when-anyone-required, wrong-signer, tampered-body and cross-type lanes.",
+        "limitations": "Retained record only; authority validation (§4) absent, so role equality is the only role check exercised."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Caller passes the correct require_anyone per type and separately validates authority (§4) for the signer role."
+    ],
+    "host_responsibilities": [
+      "Issuer/verifier host must enforce the per-type anyone table and authority chains before trusting a signature."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a verifier calls verify_lch_signed_object for an Offer with require_anyone=False and accepts a buyer-designated signature; the Bend API permits it, and no production caller in-tree sets the flag correctly by construction.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Signature verification, anyone-verifier enforcement and signer-role equality are real and lane-pinned when the caller sets the flags. PARTIAL: the normative defaults (which types require anyone, authority backing) live in the caller, single-signature only, and library-unreachable.",
+    "confidence": "HIGH",
+    "risk": "High: a designated-verifier Offer isexistence-proof downgrade (only one party can verify) if a host mis-sets the flag.",
+    "recommended_verification": [
+      "Replace the free Bool with a per-type policy (anyone-required types table from §2.2) inside verify_lch_signed_object; fixture every type's verifier rule; add multi-signature cases."
+    ],
+    "related_brcs": [
+      77,
+      78
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R011",
+    "requirement": "An ODRL Party is an LCH identity only when lch:identity:secp256k1:<66 lowercase hex of a 33-byte compressed key> decodes to exactly that valid compressed key; display names/certificates/DNS/origins never substitute; times are whole seconds since epoch and MUST NOT pass through float narrowing.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "2.3 BSV identity Party IRIs and time",
+      "lines": [
+        236,
+        245
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def verify_lch_signed_object.go(",
+        "lines": [
+          542,
+          548
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Expected signer is gated by Common.sec_compressed_ok before signature verification, so the key half of the identity comparison is machine-checked in Bend.",
+        "limitations": "No IRI render/parse code exists: nothing decodes lch:identity:... or checks lowercase-hex exactness, and ODRL Parties are not modelled at all."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No lch:identity IRI handling was found in pkgs/ or adapters/.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host renders/parses Party IRIs and compares decoded keys exactly."
+    ],
+    "host_responsibilities": [
+      "ODRL/host layer must map compensatedParty/assigner/assignee Parties through the exact IRI codec and reject non-canonical forms."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: uppercase-hex or a hostname Party IRI is accepted by a host policy evaluator that string-compares Parties; Bend never parses the IRI, so the substitution attack is neither stopped nor confirmed in-tree.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Half the clause (valid compressed key equality) is enforced; the IRI codec half is absent with ODRL (R015). INDETERMINATE rather than PARTIAL_SATISFIED because the clause's subject is the Party IRI correspondence, which Bend cannot express.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high: Party substitution redirects compensation (§5.4) and license subjecthood.",
+    "recommended_verification": [
+      "Implement identity-IRI render/parse with quantified roundtrip + reject lanes (uppercase, wrong length, non-curve key), tied to the ODRL layer."
+    ],
+    "related_brcs": [
+      77
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R012",
+    "requirement": "Header={lch:1, asset, acquisition[1* inline|discover], authority?, extensions?, critical?, signatures[1*]} with >=1 acquisition entry and a Controller-or-publishHeader-granted signer; Asset Body carries mediaType (post-decryption), safe name (no separators/NUL/dot-components/absolute path; apps must sanitize and not write header-chosen paths unchecked), representation{ciphertextDigest[32],ciphertextLength,plaintextDigest?,encryption,locators}, rights[1*] naming every known rights holder with controller keys, optional provenance/composition; locators MUST identify exact digest bytes (uhrp/chirp/https recognized), digest verified regardless of transport, unknown schemes unsupported.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "3.1 Header shape; 3.2 Asset Body",
+      "lines": [
+        250,
+        333
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no Header/Asset schema validation code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def parse_lch_file(",
+        "lines": [
+          441,
+          442
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend splits framing and can hash trailing ciphertext, but the header slice is never decoded: no acquisition entries, rights list, name sanitization, locator-scheme or signer-role checks exist on this path.",
+        "limitations": "All §3 field rules are host/parser duties currently unimplemented in-tree (see R004)."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No LCH Header/Asset CDDL validator was found in pkgs/; planning/requirements/licensed-content.md:16-19 assigns only framing/IDs/segments/grants to IMPLEMENTED.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Host CBOR/schema parser validates Header/Asset bodies and sanitizes names before any filesystem use."
+    ],
+    "host_responsibilities": [
+      "Publisher must name every known rights holder and commit exact locators; client must digest-verify locators and sanitize `name`."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a header with name='../../etc/passwd', zero rights entries, or an unknown locator scheme is accepted by every Bend helper, because the body is opaque bytes end-to-end.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "§3 is the document's structural core and is absent beyond framing: bodies are opaque, so signer authority, acquisition entries, rights and locator rules cannot be checked in Bend. INDETERMINATE (host parser could exist) but no in-tree candidate was found.",
+    "confidence": "MEDIUM",
+    "risk": "High: path traversal via `name` and locators to wrong bytes are direct attacks (§19).",
+    "recommended_verification": [
+      "Schema layer over the CBOR codec (R004): quantified laws for acquisition>=1, name-safety reject class, rights>=1, locator-scheme allowlist, unknown-scheme reject."
+    ],
+    "related_brcs": [
+      26,
+      167
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R013",
+    "requirement": "Authority Objects MUST be signed by grantor; a chain is valid only if the first grantor controls every covered interest, each grantor equals the previous grantee, every link covers the exercised Asset/capability/action/profile, time is inside every interval, non-final links permit delegation within remainingDepth, and revocation outpoints are unspent; implementations MUST reject cycles, repeated Authority IDs, chains >16 links, and any widening of capability/action/profile/interest/validity in delegated grants.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "4. Authority Grants (chain validity)",
+      "lines": [
+        371,
+        381
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no authority-chain validation code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No Authority Grant chain validator (capability/delegation/depth/widening/cycle checks) was found in pkgs/; LchAuthority exists only as a preimage type name (licensed_content.bend:229,485).",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Verifier supplies parsed grant bodies and the exercised capability/action/profile context."
+    ],
+    "host_responsibilities": [
+      "Verifier host must build chains from Controller roots, enforce depth/cycle/widening rules, and check capability coverage per operation (publishHeader/issueOffer/issueLicense/releaseKey/receivePayment)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a self-delegating cycle or a grant widened by its grantee is accepted by a host that only checks the final signature; Bend has no chain code to stop it, and §3/§6 signer checks depend on this missing layer.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Authority is the trust root for Header/Offer/License/Payee signing (§§2.2,3.1,6.1,9.3,10.1), and it is entirely unimplemented in Bend. This absence caps R010/R012/R019/R025 at PARTIAL/INDETERMINATE regardless of signature correctness.",
+    "confidence": "MEDIUM",
+    "risk": "Critical: forged seller/issuer authority is the primary impersonation vector.",
+    "recommended_verification": [
+      "Pure chain validator over parsed Authority bodies: quantified laws for cycle/repeat/>16/widening rejects and depth expiry; authority fixtures from §17 (revocation states group R014)."
+    ],
+    "related_brcs": [
+      52,
+      77
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R014",
+    "requirement": "revocationOutpoint/revocationMaxAgeSeconds MUST be both present or both absent, maxAge<=86400, BRC-52 all-zero sentinel forbidden; verifier MUST query a locally-validated tracker or explicitly trusted source, bind result to network/chain-tip/observation-time, validate BEEF/Merkle/SPV proof material rather than trusting status text, and accept only fresh (age<=maxAge) unspent; spent-mempool/confirmed/unknown fail closed; mempool spend is temporary, reorg invalidates cache, offline verifier may rely only on fresh cache; spending never revokes already-issued Licenses.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "4. Authority Grants (revocation freshness)",
+      "lines": [
+        382,
+        389
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no revocation freshness querying code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No Authority revocation-outpoint freshness check was found in pkgs/; generic SPV/outpoint-evidence modules exist for other BRCs but no LCH revocation path composes them.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Configured BSV transaction-status source (local tracker or trusted service) with retained authenticated responses; chain tip/height and observation time bound to each result."
+    ],
+    "host_responsibilities": [
+      "Verifier host must implement fail-closed freshness, reorg cache invalidation and proof-material validation; legal effect on issued Licenses stays with the Agreement."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a spent or stale revocation outpoint is accepted from a cached 'unspent' text response; Bend's SPV primitives could validate proof material, but no LCH code path invokes them for this clause.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Revocation freshness is host/SPV-dependent and uncomposed in-tree. Generic Bend SPV machinery (audited under other BRCs) is not evidence for this clause. INDETERMINATE with a concrete composition task below.",
+    "confidence": "MEDIUM",
+    "risk": "High: revoked sellers remain trusted until freshness is enforced.",
+    "recommended_verification": [
+      "Compose Outpoint/SPV evidence into an LCH revocation checker (network+tip+time binding, age<=maxAge, fail-closed states) with §17 fresh/stale/mempool/confirmed/unknown/reorg fixtures; host-contract for the status source."
+    ],
+    "related_brcs": [
+      52
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R015",
+    "requirement": "Policies MUST conform to ODRL 2.2 (Model+Vocabulary) with LCH profile IRI https://bsv.brc.dev/apps/0170#odrl-profile; Offer MUST be @type Offer with seller assigner, LCH Asset target and profile; License MUST be @type Agreement with issuer/assigner, buyer assignee, same Asset/profile; default invalid conflict only (MUST NOT select perm/prohibit). Policy Reference: at least one of inline/locator, both=>identical bytes, UTF-8 JSON-LD no BOM, SHA-256==digest before any processing; lchv prefix MUST NOT be rewritten to lch:; apps MUST ship exact supported contexts and MUST NOT fetch/trust remote contexts by URL; transmitted bytes are never normalized for hashing.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "5.1 Adoption of ODRL; 5.2 Policy bytes",
+      "lines": [
+        394,
+        443
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no ODRL policy parsing code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Zero ODRL-policy code was found in pkgs/ (searched ODRL/odrl): no JSON-LD expansion, context pinning, digest check or conflict handling exists for LCH policies.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Host ships pinned ODRL+LCH contexts and a JSON-LD processor; policy bytes are supplied exact."
+    ],
+    "host_responsibilities": [
+      "Application MUST digest-check policy bytes before parsing, use only shipped contexts, and virtual-substitute self UIDs without rewriting transmitted bytes (see R019/R025)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a policy naming a malicious remote context is fetched and expanded by a host JSON-LD processor, changing rule meaning after digest check; no Bend code pins contexts, so the attack surface is entirely host-side and unmitigated in-tree.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "ODRL is the normative rights language (§5) and the licensing center of gravity; Bend has no representation of it. Every policy-dependent clause (R016-R019, R025, R036-R040) inherits this gap. INDETERMINATE: a conforming host evaluator is conceivable but absent.",
+    "confidence": "MEDIUM",
+    "risk": "Critical: context substitution rewrites permissions silently.",
+    "recommended_verification": [
+      "ODRL evaluator slice: pinned contexts, digest-before-parse, Offer/Agreement shape checks, invalid-conflict only; differential fixtures vs pinned §17 policy digests."
+    ],
+    "related_brcs": [
+      369
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R016",
+    "requirement": "Action mapping uses ODRL terms (play/display/read/execute/archive/reproduce/extract/aggregate/modify/derive/distribute/present; compensate/nextPolicy/reviewPolicy/watermark duties); LCH adds render/train (includedIn use), unwrap (includedIn reproduce), retainLch and presentTerms duties; left operands selection/connectivity/enforcementClass/commercialPurpose/wrapperRequired; a BSV compensation Duty MUST have uid, compensatedParty and odrl:compensate with payAmount eq xsd:integer in satoshi unit (no fractional/negative/fiat/float); enforcement classes advisory/conformingApplication/protectedModule have the §5.4 meanings.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "5.3 Actions; 5.4 Constraints and enforcement terms",
+      "lines": [
+        446,
+        502
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no ODRL action/constraint/duty evaluation code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No LCH action vocabulary, compensation-duty shape check, or enforcement-class handling was found in pkgs/ or adapters/.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Host ODRL evaluator (R015) supplies expanded atomic rules."
+    ],
+    "host_responsibilities": [
+      "Applications SHOULD request the most specific action; export decomposition (unwrap/reproduce vs derive/distribute) is the application's duty (§5.3)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an Offer compensation duty with a float payAmount or fiat unit is accepted by a lenient host parser and priced differently from the Payment Offer (R020); Bend has no duty to reject it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Vocabulary definitions themselves are precise, but no evaluator exists to apply them. Recorded INDETERMINATE; the satoshi-integer duty shape is the highest-value pure check to add.",
+    "confidence": "MEDIUM",
+    "risk": "High: duty/amount mismatch is a direct underpayment vector (with R020).",
+    "recommended_verification": [
+      "Duty-shape validator (uid/compensatedParty/payAmount eq integer satoshi) as a quantified law once ODRL parsing lands (R015); action-specificity fixtures for export cases."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R017",
+    "requirement": "For a requested action a client MUST: digest-check policy bytes, validate policy+profiles, expand compact properties to atomic Rules, reject conflicts, verify Permission coverage (action/Asset/buyer/Selection/constraints), verify Prohibitions and precondition Duties, verify it implements every result-affecting term, and deny if no fully-understood Permission grants. Unknown profile is skipped; unknown critical term makes only that profile unusable.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "5.5 Fail-closed policy processing",
+      "lines": [
+        505,
+        517
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no fail-closed ODRL evaluation code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No permission/prohibition/duty evaluation for LCH actions was found in pkgs/; licensed_content.bend contains no ODRL symbols.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Expanded policy model from R015/R016 evaluator."
+    ],
+    "host_responsibilities": [
+      "Client application must implement the 8-step gate and per-profile skip semantics before any decryption/rendering."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client decrypts first and checks policy after (or treats unknown terms as non-critical); nothing in Bend sequences policy evaluation before segment opening, because open_lch_segment takes only descriptor+CEK.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The fail-closed algorithm is unimplemented; notably open_lch_segment has no policy parameter, so even a correct host must compose the gate outside Bend. INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "High: decrypt-before-authorize defeats the licensing model.",
+    "recommended_verification": [
+      "Gate composition API: policy decision (allow/deny per action+selection) required as input to segment opening; mutation fixtures (conflict, unknown term, prohibition) expecting deny."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R018",
+    "requirement": "An Offer MAY carry humanTerms (Policy References generalized to any media type, optional BCP47 language); a License MUST bind the digest of every human term the buyer was required to accept; where #presentTerms applies downstream, the referenced bytes or a digest-verified locator MUST accompany the derivative/transfer workflow.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "5.6 Human-readable terms",
+      "lines": [
+        520,
+        523
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no human-terms binding code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No humanTerms handling or accepted-digest binding was found; License Bodies are not modelled (R025).",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Offer/License host carries term references; buyer acceptance recorded by host."
+    ],
+    "host_responsibilities": [
+      "Issuer must copy accepted term digests into the License; derivative workflows must accompany #presentTerms bytes/locators."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a License is issued without binding a required human term, later repudiated as never-presented; Bend cannot detect it without a License schema (R025).",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Human-terms binding depends on missing License/Offer schemas (R019/R025) and ODRL (R015). INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: unbound terms undermine evidentiary value (§20).",
+    "recommended_verification": [
+      "License-schema check: acceptedHumanTermDigests subset/bind-equality vs Offer humanTerms; presentTerms accompaniment fixtures in composition tests (R037)."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R019",
+    "requirement": "Offer Body (version/assetId/usageProfile/seller/licenseIssuer/requiredInterests/authorityIds?/policy/humanTerms?/payment/keyDelivery/enforcement/notBefore/notAfter?/nonce[16]/extensions?/critical?) MUST be signed by seller, with seller+issuer authority for every required interest and granted action; top-level ODRL Offer uid MUST equal the computed Offer IRI via literal lch:offer:self placeholder + virtual substitution only (never rewrite transmitted bytes/nested strings); target MUST be computed Asset IRI. Inline offers are immutable in their Header; discovered offers MUST be signed, seller==discovery entry, Asset/profile matching query, and cannot silently change Asset/use; withdrawal prevents new Licenses without revoking issued ones/CEKs.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "6. Offers and acquisition entries",
+      "lines": [
+        570,
+        589
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def verify_lch_signed_object(",
+        "lines": [
+          550,
+          551
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Generic BRC-77 verification can check an Offer body's signature/role/ID over opaque bytes when the caller supplies seller+anyone settings (see R010).",
+        "limitations": "No Offer schema, seller/issuer authority check (§4), self-UID virtual substitution, target check, discovery matching or withdrawal handling exists."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No Offer Body validator was found in pkgs/; LchOffer exists only as a preimage type name.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host parses Offer bodies and ODRL policy (R015) and validates authority (§4)."
+    ],
+    "host_responsibilities": [
+      "Seller/issuer endpoints must sign offers, honour discovery matching and withdrawal semantics; clients must not rewrite policy bytes."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a discovered Offer for a different Asset (or seller != discovery entry) is accepted by a host that checks only its signature; Bend's generic verifier would pass it, since body fields are opaque.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Only the generic signed-object primitive exists; every Offer-specific rule is missing. PARTIAL status (primitive present) with INDETERMINATE verdict for the §6 obligation as a whole.",
+    "confidence": "MEDIUM",
+    "risk": "High: offer substitution redirects payment and keys.",
+    "recommended_verification": [
+      "Offer validator: schema + seller sig + authority coverage + self-UID virtual-substitution differential fixtures (nested lch:offer:self must NOT be rewritten) + discovery-match lanes."
+    ],
+    "related_brcs": [
+      77,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R020",
+    "requirement": "Payment Offer v1 (BSV/satoshi, recoveryPeriodSeconds>=86400, fixed|unit|quote pricing): every dutyUid MUST name an ODRL compensate Duty whose compensatedParty==requirement payee and payAmount==pricing result, else Offer invalid; fixed total=sum(satoshis); unit amount=per-unit * max(minimumUnits, ceil(quantity/unitSize)), maximumUnits excess requires quote/another Offer (never silent cap); all amounts/totals MUST fit BRC-100 SatoshiValue with checked overflow before payment; no implicit recovery default and expiry MUST NOT truncate recovery of pre-expiry transactions; >1 requirement requires multilateral (§11).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "7.1 Payment Offer",
+      "lines": [
+        594,
+        643
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no LCH pricing arithmetic code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No payment-offer/pricing validation (duty binding, ceil/min/max, SatoshiValue range, recovery>=86400) was found for LCH in pkgs/; generic amount helpers exist for other BRCs but do not compose an LCH Payment Offer.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Parsed Offer + ODRL duties (R015/R016) and requested quantity."
+    ],
+    "host_responsibilities": [
+      "Client/issuer must compute totals with checked arithmetic, compare to duty payAmounts, and route multi-requirement offers to §11."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: quantity/unitSize multiplication overflows U64 or exceeds SatoshiValue and wraps to a small total; Bend's checked U64 helpers (used in descriptors, R022) are not applied to any LCH pricing path because none exists.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Pricing is pure datetime-free arithmetic ideal for Bend, yet absent. The dutyUid<->requirement<->payAmount triangle also needs ODRL (R016). INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "High: overflow/underpayment directly transfers value.",
+    "recommended_verification": [
+      "Quantified pricing laws: fixed sum, unit ceil/min/max-noncap, overflow and SatoshiValue-bound rejects, recovery>=86400, duty-binding mismatch rejects; §17 selection/price vectors."
+    ],
+    "related_brcs": [
+      100,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R021",
+    "requirement": "Ranges are half-open [start,end), MUST be sorted, non-empty, non-overlapping, non-adjacent (producers merge before signing), start<end; selection types all|segments|bytes|pages|media-fragment with immutable selection IDs via §2.1; for segmented AES-GCM a Quote/License for bytes/pages/fragment MUST carry exact normalized segment ranges, issuer rounds outward to decodable/key-period boundaries and discloses coverage+price before payment; clients MUST NOT assume a media-fragment reveals exactly its nominal duration.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "7.2 Selection",
+      "lines": [
+        657,
+        664
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no selection validation/normalisation code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No Selection range validation (sorted/disjoint/non-adjacent/start<end) or outward-rounding/disclosure logic was found in pkgs/; LchSelection exists only as a preimage type name.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Descriptor (R022) segment geometry and offer pricing (R020)."
+    ],
+    "host_responsibilities": [
+      "Issuer must normalize+round selections and disclose enlarged coverage/price in Quote before payment; client must verify segmentSelection against descriptor."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an overlapping or unsorted range list is signed into a License Request and double-counted in pricing, or a 10s fragment silently delivers a whole key period undisclosed; Bend has no selection predicate to reject either.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Selection normalization is small, pure and security-relevant, and is missing; segment opening (R023) validates records, not requested ranges. INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "Medium-high: undisclosed enlargement overcharges and over-delivers keys (cf. R036).",
+    "recommended_verification": [
+      "Range-normalization quantified laws (sort/disjoint/non-adjacent/empty rejects; merge is producer-only) + rounding-to-key-period differential fixtures vs §17 selections."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R022",
+    "requirement": "Mandatory core mechanism #a256gcm-segmented-v1: encryptionId/CEKs/noncePrefix(4B) from a CSPRNG, each CEK exactly 32 uniform bytes never reused across representations/key periods; KeyID=SHA-256('LCH key id v1'||0x00||CEK) and candidate CEK MUST match before decryption; keyPeriods MUST partition [0,segmentCount) exactly once in increasing order with no gaps/overlaps; segmentCount=max(1,ceil(P/S)), ciphertextLength=P+16*segmentCount (empty plaintext = one tag-only record).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "8.1 Encryption descriptor (CSPRNG generation duty is host-side; see also §19 in R043)",
+      "lines": [
+        667,
+        713
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def validate_lch_descriptor(",
+        "lines": [
+          630,
+          636
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "validate_lch_descriptor checks encId 32B, noncePrefix 4B+bytes_ok, segmentSize/Count nonzero, count equations incl. empty-plaintext special case, and validate_lch_periods exact partition with 32B keyIds and checked addition (583-636); lch_key_id computes the §8.1 commitment (573-581).",
+        "limitations": "CSPRNG generation and CEK non-reuse across representations are host/publisher duties Bend cannot observe; duplicate keyIds across periods are not rejected (same commitment would pass hash32_ok twice)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_licensed_content_lch_empty_periods_rejected",
+        "lines": [
+          10690,
+          10693
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified law: empty keyPeriods rejected for every segmentCount.",
+        "limitations": "Only the empty-list branch is quantified; partition completeness beyond fixtures is inspection-level."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/licensed-content/verified_lch.mjs",
+        "symbol": "'lch-descriptor-gap-periods'",
+        "lines": [
+          264,
+          275
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "retained_record",
+        "scope": "Descriptor lanes: gap periods and bad ciphertext-length rejected; empty-plaintext descriptor accepted in segment lane.",
+        "limitations": "Retained record only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Publisher CSPRNG generates encryptionId/CEKs/noncePrefix; Bend validates the resulting descriptor."
+    ],
+    "host_responsibilities": [
+      "Publisher must use a CSPRNG, never reuse CEKs, and should run a duplicate encryptionId/KeyID detector (§19)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: two key periods share one keyId (hence, by the commitment definition, one CEK); validate_lch_descriptor accepts because periods are checked for contiguity and 32-byte shape but not keyId distinctness. No production publisher exists in-tree to refute this.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Descriptor mathematics (partition, count equations, empty case, checked overflow) is faithfully implemented and lane-pinned. PARTIAL for CSPRNG/non-reuse host duties, the duplicate-keyId gap, and library-unreachability.",
+    "confidence": "HIGH",
+    "risk": "Medium: CEK reuse across periods collapses per-period key release (R036).",
+    "recommended_verification": [
+      "Add keyId-distinctness check + quantified partition law (contiguous, exact cover, distinct ids); host CSPRNG contract test for publisher tooling."
+    ],
+    "related_brcs": [
+      167
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R023",
+    "requirement": "Segment i: IV=noncePrefix||u64be(i), AAD='LCH A256GCM segmented v1'||0x00||encryptionId||u64be(i)||u64be(segmentCount)||u64be(plaintextLength)||keyId; AES-256-GCM 16B tag, record=ciphertext||tag, no per-record IV stored; decryptor MUST authenticate the complete record before releasing plaintext; tag/KeyID/partition/reorder/truncation/extra bytes invalidate; authenticated records MAY render early but content MUST be marked partial until Selection complete; CHIRP-aligned segmentSize 4194288 SHOULD be used for one-record-per-leaf; other mechanisms MUST specify exact algorithms/nonce/tag/AAD/layout/random-access/key/failure semantics ('AES-GCM' alone insufficient) and unknown mechanisms make only that profile unusable.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "8.2 Segment encryption; 8.3 CHIRP alignment; 8.4 Other encryption mechanisms",
+      "lines": [
+        714,
+        751
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def open_lch_segment(",
+        "lines": [
+          716,
+          729
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "open_lch_segment revalidates the descriptor, range-gates the index, derives the period keyId, requires SHA-256 commitment equality with the CEK BEFORE decrypting, builds exact IV (noncePrefix||u64be(i)) and §8.2 AAD (660-666), exact-length-gates the record incl. tag split and 16B tag, then Aes.aes_gcm_decrypt (711-729).",
+        "limitations": "Decrypt-only: no Bend encryptor/publisher path; partial-render marking and record fetching are host duties; CHIRP alignment is a publisher SHOULD with no Bend check; other-mechanism profiles are unmodelled."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/licensed-content/verified_lch.mjs",
+        "symbol": "'lch-segment-0-open'",
+        "lines": [
+          265,
+          275
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "retained_record",
+        "scope": "Segments 0/1/2 + empty open against independent Node AES-256-GCM; wrong-CEK commitment, tampered tag, reordered, out-of-range, truncated rejects.",
+        "limitations": "Retained record only; oracle-generated records, not the pinned §17 vector set."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host fetches exact records, supplies CEKs from grants (R028/R029), and marks partial content."
+    ],
+    "host_responsibilities": [
+      "Decryptor/host must authenticate before release and label partial selections; publishers choosing CHIRP leaves SHOULD use 4194288-byte segments."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host renders segment 0 plaintext before segment 1 fails authentication without marking the work partial; Bend returns per-record results only, so the marking duty is host-side and unverified.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The decrypt side of §8.2 is the strongest part of the Bend implementation: commitment-before-decrypt, exact IV/AAD, exact record lengths, reorder/tag rejection are all inspection- and lane-backed. PARTIAL because encryption (publisher side), partial-render labelling, CHIRP alignment and alternate mechanisms are absent/host.",
+    "confidence": "HIGH",
+    "risk": "Medium: unauthenticated-tile release or silent partial rendering deceives the licensee.",
+    "recommended_verification": [
+      "Publisher-side encryptor sharing the descriptor validator (roundtrip law) or explicit fence as decrypt-only; partial-render labelling contract in host tests; consume §17 segmentedEncryption vectors."
+    ],
+    "related_brcs": [
+      167,
+      2
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R024",
+    "requirement": "License Request binds offerId/assetId/buyer/action/selection/acceptedPolicyDigest(+human term digests)/requestNonce/createdAt/mechanismChoices; its object ID is the purchase idempotency key; BRC-105+BRC-78 core MUST identify buyer and bind policy digest before payment; issuer MUST reject any Asset/Offer/action/Selection/terms/validity/mechanism mismatch. Before paying the client MUST validate Header/Asset/Offer/authority/policy/permission, resolve+length-verify ciphertext, digest-verify whole ciphertext or every required record, contact license+every Payee endpoint, and expose exact total/payees/action/selection/offer/terms to wallet policy.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "9.1 License Request Body; 9.2 Availability preflight",
+      "lines": [
+        757,
+        788
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no license-request/preflight flow code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No License Request issuer checks or §9.2 preflight sequence were found in pkgs/; LchLicenseRequest exists only as a preimage type with a designated-signature fixture lane (R010).",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Client preflight + issuer server + ciphertext storage (UHRP/CHIRP/HTTPS) + wallet policy display."
+    ],
+    "host_responsibilities": [
+      "Client must complete all five preflight steps before spending; issuer must reject mismatched requests."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: payment is created for an Offer whose policy was never validated (or ciphertext never resolved); Bend helpers sequence nothing, so the §9.2 gate is entirely host-enforced and unproven.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Preflight is an application/issuer workflow; no LCH client or issuer exists in-tree. Generic ID/signature primitives (R009/R010) do not discharge it. INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "High: paying for unavailable/unvalidated content is the exact failure §9.2 exists to prevent.",
+    "recommended_verification": [
+      "Preflight state machine in host LCH client composition tests: each skipped step (bad policy, missing record, unreachable payee) must block createAction; issuer mismatch-reject fixtures."
+    ],
+    "related_brcs": [
+      105,
+      26,
+      167
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R025",
+    "requirement": "License MUST be signed by issuer (Offer licenseIssuer or issueLicense authority), subject==request buyer; Agreement MUST target Asset, assignee=subject, include action+Selection, preserve Prohibitions/downstream Duties, bind accepted terms; each fulfilled compensation Duty names its exact settlement profile+evidence (#receipt-complete-v1: receipt IDs; #authorized-output-v1: authorization+evidence+ack IDs; no cross-profile substitution to weaken); Agreement uid uses lch:license:self virtual substitution as in R019. Identical resubmitted payment+same requestId MUST return same/equivalent License with no second payment; payment reuse under a different request MUST be rejected. Offline-permitted periods MUST NOT require network contact; status endpoints cannot recall released raw CEKs and offers/apps MUST describe that limit.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "9.3 License Body; 9.4 Validity, offline use, and revocation",
+      "lines": [
+        791,
+        841
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no License schema/issuance code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No License Body validator, fulfillment-profile evidence check, idempotent reissue or subject/issuer binding logic was found in pkgs/.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Issuer server + ODRL evaluator (R015) + settlement evidence (R030-R034)."
+    ],
+    "host_responsibilities": [
+      "Issuer must bind agreement/terms/evidence exactly and honour idempotent recovery; apps must not demand network during permitted offline periods or overclaim revocation."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an issuer returns a License with subject != buyer, or fulfills a receipt-complete duty with an authorized-output bundle; Bend has no License validator to reject either substitution.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "License issuance is the protocol's payoff and is unimplemented beyond generic preimage typing. INDETERMINATE; R036 key-grant exactness also lands here.",
+    "confidence": "MEDIUM",
+    "risk": "Critical: wrong-subject or evidence-downgraded licenses are forged entitlements.",
+    "recommended_verification": [
+      "License validator: issuer/subject/agreement/fulfillment-profile binding laws + idempotent-reissue/reuse-reject fixtures against §17 objects; offline-contact prohibition in player host tests."
+    ],
+    "related_brcs": [
+      77,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R026",
+    "requirement": "#brc105-single-v1: client POSTs signed License Request over BRC-103/104, server returns standard 402 challenge, client pays exact one-requirement amount, repeats with x-bsv-payment, receives signed License; server identity MUST equal Payee or hold receivePayment authority; issuer MUST verify payment before issuing; BRC-118 MAY carry large bodies; valid pre-expiry payment MUST be idempotently redeliverable until challenge expiry+recoveryPeriodSeconds with no second payment during recovery.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "10.1 BRC-105 single-payee profile",
+      "lines": [
+        844,
+        857
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no BRC-105 LCH purchase flow code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No LCH BRC-105 endpoint/client (402 handling, x-bsv-payment retry, recovery window) was found in pkgs/ or adapters/; generic wallet payment capability is not composed into an LCH purchase.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Wallet (BRC-100) for payment creation; BRC-103/104 transport; issuer/payee servers."
+    ],
+    "host_responsibilities": [
+      "Servers must verify payment+identity/authority before issuance and honour idempotent redelivery through the recovery window."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an issuer issues a License on an unverified or second payment request for the same License Request; no in-tree LCH server exists to refute it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "BRC-105 is the mandatory full-core mechanism (§Status, §14.1, §21) and no LCH integration exists in Bend, adapters, or the wallet tree (searched BRC-105/LCH: no hits). INDETERMINATE host-contract.",
+    "confidence": "MEDIUM",
+    "risk": "High: premature issuance releases CEKs without settled payment.",
+    "recommended_verification": [
+      "Host-contract integration test with a reference issuer/payee: 402->pay->retry->License, wrong-payee reject, recovery redelivery without re-charge; Bend-side only the recovery arithmetic (R007/R020)."
+    ],
+    "related_brcs": [
+      105,
+      118,
+      103,
+      104,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R027",
+    "requirement": "#brc121-single-v1 follows BRC-121, but the LCH response MUST still be a signed License (R025), and a client MUST NOT infer that rereading the protected URL consumes another payment when its License already grants the action.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "10.2 BRC-121 profile",
+      "lines": [
+        858,
+        867
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no BRC-121 LCH profile code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No BRC-121 LCH integration was found in the audited trees.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "HTTP payment service + License issuer (R026 stack)."
+    ],
+    "host_responsibilities": [
+      "Server must return a signed License; client must consult the License before any repeat payment."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client re-pays on every reread under BRC-121 because no License entitlement check exists in-tree.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Same absence as R026, with the additional signed-License/no-recharge rules depending on R025. INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: systematic double-charging of buyers.",
+    "recommended_verification": [
+      "Metered-event fixtures (§14.3/R041): reread within entitlement performs no payment; BRC-121 response without License rejected."
+    ],
+    "related_brcs": [
+      121
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R028",
+    "requirement": "Each keyGrant.payload for #brc78-key-v1 is a complete BRC-78 serialized encrypted message, releaser->subject, plaintext exactly keyId(32)||CEK(32); version bytes are normatively 42 42 10 33 and MUST NOT be reversed; recipient MUST compare embedded KeyID, License keyId and §8.1-derived KeyID before use; releaser MUST be issuer or hold releaseKey authority; License may contain only key periods needed for its segmentSelection.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "10.3 BRC-78 CEK delivery",
+      "lines": [
+        876,
+        887
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def open_brc78_cek_grant(",
+        "lines": [
+          779,
+          780
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "open_brc78_cek_grant enforces version bytes [66,66,16,51] (757-759), sender==expected releaser and recipient==expected subject, decrypts via Msg.decrypt_encrypted (BRC-78), then verify_raw_cek_grant checks embedded==expected and derived==expected keyIds (761-780).",
+        "limitations": "releaseKey authority (§4) is not checked: expected_releaser is a caller value; 'only needed periods' is a License-level rule (R025/R036) not enforced here."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/licensed-content/verified_lch.mjs",
+        "symbol": "'lch-brc78-grant-valid'",
+        "lines": [
+          281,
+          284
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "retained_record",
+        "scope": "BRC-78 valid, reversed-version, wrong-releaser and wrong-subject lanes against an independent Node BRC-78 oracle.",
+        "limitations": "Retained record only."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Caller supplies expected releaser/subject/keyId and recipient private key; authority checked by caller (§4)."
+    ],
+    "host_responsibilities": [
+      "Releaser must hold releaseKey authority; license issuer must include only needed periods."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a caller passes an unauthorized releaser as expected_releaser and a valid grant from them is accepted; Bend enforces equality to the caller's expectation, not authority.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The cryptographic half of §10.3 (version discipline, sender/subject binding, triple keyId comparison) is implemented and oracle-laned, including the reversed-version trap. PARTIAL for authority, period-scoping and library-unreachability.",
+    "confidence": "HIGH",
+    "risk": "High if caller expectation is attacker-controlled; low when composed with §4 (absent).",
+    "recommended_verification": [
+      "Bind expected_releaser to the §4 authority check (R013); period-scoping check in License validator (R036); keep reversed-version lane in gate controls."
+    ],
+    "related_brcs": [
+      78
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R029",
+    "requirement": "Raw #raw-key-v1 payload is keyId||CEK with no extra encryption, permitted ONLY when the profile requires authenticated confidential transport (e.g. BRC-103/104 over validated HTTPS) and the Agreement requires no stronger buyer/device binding; payload MUST NOT be stored/logged outside Agreement-permitted behaviour. DRM payloads are opaque; their mechanism spec MUST define capability-id, persistence/renewal/release/offline/device/output/error semantics and LCH MUST NOT reinterpret opaque DRM policy.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "10.4 Raw CEK delivery; 10.5 DRM-specific delivery",
+      "lines": [
+        896,
+        903
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def verify_raw_cek_grant(",
+        "lines": [
+          754,
+          755
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "verify_raw_cek_grant requires exact 64-byte payload, 32B expected keyId, embedded==expected and SHA-256-derived==expected, returning the CEK (735-755).",
+        "limitations": "Transport confidentiality, Agreement binding strength, and storage/logging behaviour are not (and cannot be) checked on this pure path; no DRM mechanism handling exists."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/licensed-content/verified_lch.mjs",
+        "symbol": "'lch-raw-grant-valid'",
+        "lines": [
+          278,
+          280
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "retained_record",
+        "scope": "Raw valid, wrong-embedded-id and commitment-mismatch lanes.",
+        "limitations": "Retained record only; transport conditions untested by construction."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Authenticated confidential transport + Agreement (R025) supplied by host."
+    ],
+    "host_responsibilities": [
+      "Host transport must be BRC-103/104-class confidential; apps must not log/store raw payloads beyond the Agreement; DRM profiles must publish full mechanism semantics."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: verify_raw_cek_grant is called on a payload received over plaintext HTTP or copied into logs; Bend returns the CEK either way, since transport/storage are invisible to the pure function.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Payload/commitment verification is exact; the gating conditions (transport, binding strength, storage) are host duties with no audited host. PARTIALLY_SATISFIED for the checkable half.",
+    "confidence": "HIGH",
+    "risk": "High: raw CEK in logs/plaintext transport is total content compromise.",
+    "recommended_verification": [
+      "Host-contract: raw grants only over the authenticated-transport profile flag in the License; log-redaction fixtures; DRM mechanism-spec checklist per §10.5 before any DRM profile is claimed."
+    ],
+    "related_brcs": [
+      103,
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R030",
+    "requirement": "Issuer returns signed Quote (request/offer/asset/selection/expiry/total + one signed Demand per ODRL compensation duty); each Demand MUST be Payee-signed, bind buyer==request buyer, name exactly one settlement profile, use fresh single-use Payee-generated derivationPrefix; validator MUST compare every Demand buyer to the signed request; Quote MUST be issuer-signed, total==sum(Demands)==ODRL duties, Quote/Demands share expiresAt/recoveryUntil with recoveryUntil==expiresAt+recoveryPeriodSeconds checked. Baseline #receipt-complete-v1 MUST be supported by full core; #authorized-output-v1 is opt-in (R034); unknown/absent profile MUST fail closed before tx creation (never default to baseline). Each Demand endpoint is independently Payee-chosen. Before tx creation client MUST directly obtain Payee-signed Payment Readiness per Demand (issuedAt<=now<readyUntil<=expiresAt, exact recoveryUntil), persist all readiness objects, and repeat if any readyUntil expires; readiness is not settlement evidence.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "11.1 Quote and Payment Demands (incl. Payment Readiness)",
+      "lines": [
+        916,
+        976
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no multilateral Quote/Demand/Readiness code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No Quote/Demand/Readiness construction or validation was found in pkgs/; the four type names exist only in the preimage registry (licensed_content.bend:234-240,490-496). Wallet tree search found no multilateral/LCH payment code.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Per-Payee Demand endpoints + issuer Quote endpoint + host persistence/clock."
+    ],
+    "host_responsibilities": [
+      "Payees must sign demands/readiness with fresh prefixes and durable ledgers; client must gather readiness directly from every Payee and persist it."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a coordinator asserts all Payees are ready (or reuses one Payee's prefix/endpoint for another), and a transaction is created that only one Payee can internalize; Bend has no multipay validator to reject it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Multilateral settlement is a headline §11 feature with zero Bend implementation beyond type names. All interrelated checks (bindings, totals, deadlines, readiness, profile selection) are missing together. INDETERMINATE host-contract.",
+    "confidence": "MEDIUM",
+    "risk": "Critical: one atomic tx with an unready/wrong Payee strands buyer funds (see R033).",
+    "recommended_verification": [
+      "Multipay validator slice: Quote/Demand/Readiness schemas + binding/total/deadline laws + readiness freshness; §17 multilateralPayment vectors incl. federated case 7 (R041)."
+    ],
+    "related_brcs": [
+      29,
+      105,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R031",
+    "requirement": "Lifecycle states finalized/broadcast/accepted/mined are distinct; Atomic BEEF alone proves none beyond structure/ancestry and finalized bytes MUST NOT be presented as paid without corresponding evidence (multipay baseline establishes only finalized). One transaction, one BRC-29 P2PKH output per Demand: protocol [2,'3241645161d8'], Demand derivationPrefix, fresh unique 32B suffix (receipt-complete) or exact authorized suffix (authorized-output), Payee counterparty, exact satoshis, wallet ordering allowed; prefix/suffix unpadded base64url, KeyID '<prefix> <suffix>' single-space only. Client MUST pre-derive authorized scripts byte-for-byte before wallet creation (mismatch fails pre-payment), after finalization MUST match derived script+amount to exactly one previously-unmatched output per Demand recording its index (missing/duplicate/ambiguous=ERR_LCH_PAYMENT); wallets unable to return finalized bytes MUST refuse the profile; transport is one Atomic BEEF.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "11.2 Transaction construction",
+      "lines": [
+        979,
+        1000
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no multilateral transaction construction code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No LCH multipay construction (per-Demand BRC-29 derivation, script byte-compare, output matching) was found in pkgs/; generic BRC-29/wallet code elsewhere is not composed for LCH demands.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "BRC-100 wallet returning finalized bytes; BRC-29 derivation context (buyer wallet + Payee counterparty)."
+    ],
+    "host_responsibilities": [
+      "Wallet must return finalized tx bytes or refuse; client must derive/compare scripts before and after creation and transport one Atomic BEEF."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a wallet reorders/randomizes outputs and the client assumes Demand order instead of deriving+matching, delivering remittances to wrong Payees; no LCH code performs the required match.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Construction discipline (lifecycle honesty, script derivation/matching, single-use suffix rules) is entirely host/wallet-side and absent for LCH. INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "Critical: misdirected outputs pay wrong parties irreversibly once delivered.",
+    "recommended_verification": [
+      "Host-wallet integration fixtures: shuffled outputs matched by derivation, duplicate-script ambiguity rejects with ERR_LCH_PAYMENT, authorized-script mismatch fails before signing; Bend-side derivation checks where BRC-29 helpers exist."
+    ],
+    "related_brcs": [
+      29,
+      95,
+      100,
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R032",
+    "requirement": "Per Payee, client sends signed Payment Delivery directly to that Demand's endpoint over declared authenticated transport; Payee MUST verify Demand, signer/buyer==Demand buyer, amount, derived locking script, output index, Atomic BEEF, tx validity under wallet policy and single-use prefix BEFORE internalizeAction(protocol='wallet payment') with base64url prefix/suffix + hex buyer remittance (receiving derivation buyer-counterparty, forSelf:true). Client MUST persist Quote/Readiness/Authorizations/AtomicBEEF/remittances/signed Deliveries before first delivery, retain each Receipt, never discard/recreate on a slow Payee; receipt-complete needs exactly one valid Receipt per Demand. Receipt txid is unreversed hex-decoded bytes. Exact redelivery returns same/equivalent Receipt; different tx/output/buyer/request reuse MUST be rejected. Issuer MUST independently verify txid/indices/amounts/bindings/signatures/evidence before License; coordinator acknowledgement/timeout/silence is never settlement evidence.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "11.3 Direct delivery",
+      "lines": [
+        1003,
+        1044
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no direct Payee delivery/internalization code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No LCH Payment Delivery/Receipt flow was found; the wallet tree has generic internalizeAction (extension/background.mjs, src/interfaces.d.ts) but no LCH Demand/Delivery/Receipt composition (searched LCH/multilateral/PaymentDemand: no hits).",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Payee receiving wallets/endpoints; buyer persistent store; issuer completion endpoint."
+    ],
+    "host_responsibilities": [
+      "Payees must claim single-use prefixes durably before internalizeAction; buyer must persist fan-out state pre-delivery; issuer must verify all evidence before issuance."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a Payee internalizes before verifying single-use/output index (double-claim), or the buyer recreates the transaction after one slow delivery; generic wallet internalizeAction exists but no LCH claim discipline is audited.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Direct delivery is a multi-role host protocol; no LCH roles exist in-tree. Generic wallet internalizeAction capability is noted but does not evidence Demand-bound verification/claiming. INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "Critical: double-internalization or lost receipts strand funds/keys.",
+    "recommended_verification": [
+      "Reference Payee/issuer host tests: persist-before-send, per-Payee claim idempotency, reuse rejects, receipt-complete gating vs §17 vectors (case 7)."
+    ],
+    "related_brcs": [
+      29,
+      100,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R033",
+    "requirement": "Accept idempotent recovery while now<recoveryUntil for transactions created before expiresAt; no new tx at/after expiresAt; client MUST retain Quote/Readiness/AtomicBEEF/remittances/Deliveries/Receipts until License or deadline; after creation and before License the app MUST show explicit pending-settlement state (strongest evidenced lifecycle state, per-Demand profile+proof type, satisfied/required counts, recovery deadline), MUST NOT collapse missing proof into a fresh purchase or call finalized-only bytes completed payment, and MUST surface unresolved settlement without releasing keys at deadline; wallet MUST NOT auto-create a replacement after ambiguous failure (retry existing tx first); unconfirmed-tx creation time is unprovable from BEEF/locktime/first-seen and MUST NOT be inferred.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "11.4 Failure and recovery",
+      "lines": [
+        1047,
+        1054
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no pending-settlement/recovery UX and rules code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No LCH pending-settlement state, recovery-deadline enforcement or no-replacement logic was found in pkgs/adapters/wallet.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Buyer app persistent store + wallet + clock; Payee/issuer idempotent endpoints (R030/R032)."
+    ],
+    "host_responsibilities": [
+      "App must retain artifacts, display evidenced lifecycle state honestly, retry the same tx, and never release keys on unresolved settlement."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: after a timeout the app silently creates a second transaction (double-pay) or labels finalized bytes 'paid'; the §11.4 prohibitions target exactly this UX, which has no implementation to audit.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Recovery behaviour is host-app territory with no LCH app in-tree. The pure deadline predicates are also missing (R007). INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "High: double-payment and false 'paid' states are the named failure modes.",
+    "recommended_verification": [
+      "Host tests: ambiguous-failure retry-same-tx, deadline-passed unresolved state with no key release, creation-time non-inference; reuse R007 deadline predicates."
+    ],
+    "related_brcs": [
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R034",
+    "requirement": "#authorized-output-v1 (opt-in only): Payee-signed Payment Authorization idempotent per Demand binding every field exactly, authorizedAt<=now<authorizedUntil<=expiresAt, exact recoveryUntil, Payee-generated single-use suffix, derived nonempty lockingScript<=10000B (buyer counterparty, forSelf), never a second destination. Evidence provider (signed-processor-acceptance-v1, minimum accepted only): independently parses exact Atomic BEEF, exactly one authorized output, evaluates stated policy, signs txid+authorizationId, authorizedAt<=observedAt<recoveryUntil, atomically binds first accepted txid and rejects conflicts; broadcast/wallet-finalized/issuer labels insufficient, MUST NOT relabel as mined. Delivery provider durably stores byte-exact Authorization+Delivery before ack and ack before return, identity/endpoint==Authorization, storedAt<availableUntil and availableUntil>=recoveryUntil, exact-repeat returns same ack, conflicts rejected. Retrieval: fresh Payee-signed request (nonce) while requestedAt<availableUntil returns exact stored objects. Issuer MAY issue without Receipt only after verifying all four objects+IDs, exact completion BEEF, one distinct authorized output/amount, all bindings, accepted policy and retention; each Demand satisfied exactly once (Receipt XOR authorized bundle only for demands that selected it; mixing/reuse/unknown policy MUST fail closed). Late internalization returns a Receipt without duplicating/revoking the License. Trust/privacy tradeoffs (delegated providers, linkability, pre-internalization/pre-mining key release) MUST be disclosed; Payees not accepting them select receipt-complete.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "11.5 Payee-authorized output settlement",
+      "lines": [
+        1057,
+        1162
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no authorized-output fallback providers code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No Payment Authorization/Transaction Evidence/Delivery Ack/Retrieval implementation was found in pkgs/adapters/wallet; type names exist only in the preimage registry.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Payee endpoint + evidence provider + durable delivery provider + issuer verifier; processor-acceptance policy service."
+    ],
+    "host_responsibilities": [
+      "Providers must implement atomic claim, durable retention through recoveryUntil, authenticated retrieval, and honest accepted-not-mined labelling; Payee must pre-authorize exact destination+providers."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an unavailable delivery provider or broadcast-only evidence still releases a License (weaker-proof downgrade), or a receipt-complete Demand is satisfied by a bundle; §11.5 forbids both, but no in-tree verifier enforces the distinction.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The fallback is the most intricate host protocol in the BRC and is wholly absent. Its security rests on provider atomicity/durability that Bend cannot provide. INDETERMINATE host-contract; never cite finalized/broadcast states as fallback evidence.",
+    "confidence": "MEDIUM",
+    "risk": "High: fallback mistakes release keys against uninternalized/unmined outputs.",
+    "recommended_verification": [
+      "Reference provider pair fixtures from §17: offline success + wrong script/amount/provider, broadcast-only, short retention, unavailable provider, conflicting accepted tx, strict-profile fallback reject (cases 8-9)."
+    ],
+    "related_brcs": [
+      29,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R035",
+    "requirement": "Multilateral endpoint: POST deterministic CBOR, media type exactly application/vnd.bsv.lch+cbor; type=<message-type> (sender SHOULD emit lowercase), registered operations/statuses (preflight 204 no-body; license-request->quote 200; payment-demand->payment-readiness; payment-authorization-request->payment-authorization; payment-delivery->payment-receipt; payment-delivery-store->payment-delivery-ack; payment-delivery-retrieval 200/404 stored-delivery; transaction-evidence-request->transaction-evidence; payment-completion->license; license-recovery 200/404). Payment Completion MUST carry exactly one profile-valid proof per Demand (empty receipts valid only if all demands use authorized bundles). Dispatch strictly by each object's signed endpoint (MUST NOT rewrite to issuer origin; co-location allowed but role/provider/Payee identities verified independently). Bodies deterministic CBOR bounded while streaming, Cache-Control: no-store, browser endpoints SHOULD support CORS; malformed/unsupported/expired/payment-failed/unavailable MUST fail without key material; errors SHOULD be deterministic CBOR {code} type=error (HTTP status does not replace stable code). Exact redelivery idempotent: durably claim Demand before wallet call (atomic shared claim multi-replica; in-process map only single-process reference), same fingerprint returns stored Receipt, other fingerprint rejected.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "11.6 Deterministic-CBOR HTTP binding",
+      "lines": [
+        1165,
+        1211
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no deterministic-CBOR HTTP binding code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No §11.6 endpoint implementation (media types, operation table, dispatch, no-store, durable claim) was found in pkgs/adapters/cli; no LCH CBOR codec exists to bind (R004).",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Issuer/Payee/provider HTTP servers + durable stores; client dispatcher."
+    ],
+    "host_responsibilities": [
+      "Servers must bound streaming bodies, set no-store, dispatch by signed endpoints, claim demands atomically, and never issue keys on failure."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client rewrites all Demand deliveries to the issuer origin (co-located deployment shortcut) and a wrong-Payee delivery is internalized; §11.6 requires per-object signed-endpoint dispatch, unenforced in-tree.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Transport binding is host-server work with no implementation; it also depends on the missing CBOR codec. INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "High: endpoint rewriting and non-atomic claims break per-Payee control (§11).",
+    "recommended_verification": [
+      "Reference server per §21 role classes with §17 httpBinding vectors (media types/statuses/error envelopes) + federated three-origin case 7; atomic-claim concurrency test."
+    ],
+    "related_brcs": [
+      103,
+      104
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R036",
+    "requirement": "Quote MUST convert semantic Selection to exact segmentSelection and list granted key periods; touching any part of a period discloses+bills the entire period (visible before payment). License keyGrants MUST contain every intersecting key period exactly once and NO other period (including whole-Asset Licenses: omitting a later period is incomplete delivery, not a partial implementation); ciphertext/CHIRP-leaf possession implies no entitlement. Signed Quote is authoritative where local price calculation is ambiguous.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "12. Quantity-controlled key release",
+      "lines": [
+        1212,
+        1227
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def find_period_key(",
+        "lines": [
+          643,
+          649
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Per-segment period lookup exists for decryption (643-649) and descriptor partition is validated (R022), so the geometric substrate for exact period sets is present.",
+        "limitations": "No Quote segmentSelection conversion, enlargement disclosure, or License keyGrants set-equality (exactly-intersecting-once) check exists; grants are verified one-by-one (R028/R029), never as a set."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No keyGrants set validator was found in pkgs/.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Parsed Quote/License (R024/R025) + descriptor (R022)."
+    ],
+    "host_responsibilities": [
+      "Issuer must disclose rounded coverage/price pre-payment and deliver exactly the intersecting periods; client must verify grant-set equality."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a whole-Asset License omits the final key period (or adds an unrequested period) and every per-grant check still passes; §12 explicitly calls omission incomplete delivery, but no Bend set check exists to catch it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Substrate (periods/lookup/per-grant commitment) is present; the §12 set-level MUST is not. INDETERMINATE for the obligation as stated, PARTIAL for substrate.",
+    "confidence": "MEDIUM",
+    "risk": "High: missing period breaks purchased content; extra period leaks unpurchased content.",
+    "recommended_verification": [
+      "Grant-set validator: intersecting(periods, segmentSelection)==keyIds(grants) as multiset laws (missing/duplicate/extra rejects) incl. whole-Asset case; §17 missing/duplicate/out-of-selection lanes."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R037",
+    "requirement": "Assets created via aggregate/extract/derive MUST carry C2PA 2.4 Manifest reference + Composition Record (train alone does not make a derivative; claimed training provenance uses inputTo ingredients; no implied dataset-root graph in v1). Per source: current c2pa.ingredient.v3, componentOf+placed for components, inputTo for non-component AI/process inputs, SHOULD mixed/remixed for audio composition, SHOULD regionOfInterest for partials, MUST carry org.bsv.lch.sourceAsset=source Asset IRI (informationalURI SHOULD match); never fabricate an active source manifest. Composition Record: c2paManifestDigest==provenance.digest, every source License MUST grant the creation action covering sourceSelection, c2paIngredient MUST reproduce the hashed URI resolving to the ingredient assertion (Asset-ID match alone insufficient, repeated placements distinct), #whole-placement-v1 requires derivedSelection={all} (edits are non-critical descriptive metadata, integer ratios only per §1.2), unknown mapping profile MUST fail closed and C2PA metadata MUST NOT substitute for a selective mapping profile; nextPolicy carried/applied or discharged-with-receipts exactly.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "13.1 Required C2PA provenance; 13.2 Composition Record",
+      "lines": [
+        1230,
+        1294
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no C2PA/composition validation code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No C2PA parsing/validation or Composition Record checker was found in pkgs/adapters; LchCompositionRecord exists only as a preimage type name. The pinned media pair (0170-c2pa-composition.mp3/.c2pa) exists in ReferenceRepos but no Bend runner consumes it.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "C2PA validator (c2patool-class) + source Licenses + manifest store."
+    ],
+    "host_responsibilities": [
+      "Creator must embed ingredient v3 bindings + custom sourceAsset field and carry nextPolicy/receipts; resolver must verify hashed-URI identity per placement."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a Composition Record points at the right Asset ID but the wrong ingredient assertion (second placement of same source), silently applying the wrong selection/policy; Bend cannot parse either record to detect it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Composition provenance is external-standard (C2PA 2.4) plus LCH binding, neither implemented in-tree. INDETERMINATE host-contract; the pinned C2PA pair is unconsumed evidence available for a future slice.",
+    "confidence": "MEDIUM",
+    "risk": "High: provenance/policy mis-binding propagates obligations wrongly (R038).",
+    "recommended_verification": [
+      "C2PA validation slice over pinned pair (hashed-URI/assertion/asset binding; signingCredential.untrusted expected for dev cert per §17) + Composition Record binding laws (digest equality, license coverage, whole-placement)."
+    ],
+    "related_brcs": [
+      369
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R038",
+    "requirement": "Nested resolution: inspect only ingredients whose derivedSelection intersects the request, map intersection via mappingProfile, evaluate source nextPolicies, recurse, flatten compensation duties into signed Demands, one transaction, direct delivery to every Payee (§11). Resolvers MUST track (AssetId,Duty uid,Selection) tuples, reject cycles, support >=32 nesting levels, reject (never truncate) deeper graphs; dedup identical duties only under shared-uid semantics+aggregation rule (same Payee key alone insufficient). Raw derivative export only if Agreement grants derive+reproduce+unwrap(+distribute as applicable) with no remaining #retainLch; #retainLch exports MUST stay wrapped with Composition Record+downstream policy; #presentTerms transfers MUST present+record acceptance.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "13.3 Nested payment resolution; 13.4 Export behavior",
+      "lines": [
+        1295,
+        1316
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no nested composition resolution/export code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No composition resolver (intersection/mapping/recursion/cycle/depth) or export gate was found in pkgs/adapters.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Source Licenses/Composition Records (R037) + multipay stack (R030-R032)."
+    ],
+    "host_responsibilities": [
+      "Resolver host must implement tuple-tracked recursion with cycle/depth rejects; exporter must honour retainLch/presentTerms from the License."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a 33-deep composition is truncated to 32 levels and the deepest Payee silently dropped, or a cycle loops until resource exhaustion (§19 caps); no resolver exists in-tree to bound either.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Nested settlement is the composition payoff (movie/song/stems) and depends on R030-R037, all absent. INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "High: dropped obligations underpay rights holders; cycles exhaust resolvers.",
+    "recommended_verification": [
+      "Resolver over parsed records: quantified depth-bound/cycle-reject laws (small graphs) + differential fixtures vs §17 nestedComposition (case 6); export-gate fixtures for retainLch/presentTerms."
+    ],
+    "related_brcs": [
+      29,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R039",
+    "requirement": "Initial usage profiles: #fixed-render-v1 (play/display/read/execute/render, fixed pricing; full core = BRC-105+segmented GCM+BRC-78), #metered-range-v1 (selection+exact Quote, releasable periods, only intersecting keys), #metered-event-v1 (count/event constraints; MAY BRC-105/121; License records reusable/time-bounded/single-action; MUST NOT charge a reread the Agreement permits), #rental-v1 (dateTime/elapsed/meteredTime, explicit connectivity+enforcement, offline only if Agreement says), #compose-v1 (aggregate/extract/derive + C2PA/Record + preserved duties + multipay when >1 Payee), #training-v1 (train only, no implied display/distribute/ownership; no Composition Record merely for training, inputTo when provenance claimed). Catalogue/UI concerns stay in app schemas.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "14. Initial acquisition profiles",
+      "lines": [
+        1317,
+        1377
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no acquisition-profile implementations code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No implementation claims any §14 profile; no profile-dispatch or metered/rental/compose/train behaviour was found in the audited trees.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Full LCH application stack (R001-R038)."
+    ],
+    "host_responsibilities": [
+      "An app claiming a profile must implement its full mechanism set (§15) and must not infer rental/connectivity or training rights beyond the Agreement."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a 'rental' profile inferred online-only enforcement (or a training license used for display) by naming convention rather than Agreement constraints; no app exists in-tree to contradict it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Profile definitions bind claiming implementations; none claim any profile in-tree. INDETERMINATE, deliberately not NOT_APPLICABLE: §14 constrains any future full-core claim (§21).",
+    "confidence": "LOW",
+    "risk": "Medium: profile-name inference replaces Agreement evaluation (R017).",
+    "recommended_verification": [
+      "Per-profile conformance claim matrix in any future LCH app (mechanisms x profiles), gated by §16 cases 1-5,10,11."
+    ],
+    "related_brcs": [
+      105,
+      121
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R040",
+    "requirement": "An app claiming LCH support MUST publish/expose the exact usage profiles, payment/encryption/key-delivery mechanisms, enforcement classes, ODRL terms and selector types it implements ('BRC-170 compatible' alone insufficient); MUST pass payment construction through the BRC-100 wallet boundary, SHOULD label Asset/Offer/profile/action+human description for BRC-65/BRC-111 policy, and MUST NOT infer spending permission from the LCH Policy (wallet authorization is separate). Wallet MAY approve repetitive low-value purchases under its own persisted permissions/budgets; the BRC neither requires per-payment prompts nor authorizes bypassing wallet policy.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "15. Application and wallet behavior",
+      "lines": [
+        1380,
+        1385
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Module self-scopes LCH work to framing, preimages/IDs, BRC-77, validity, segmented decryption and CEK grants; no LCH application/wallet behaviour code is present in this module.",
+        "limitations": "Other pkgs/adapters were searched for the named LCH feature; absence is recorded, not a proof about external hosts."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No LCH application exists in-tree to publish a supported set or label payments; generic BRC-100 wallet surfaces (Bend wallet modules + E:\\bendbsv-wallet) contain no LCH terms (searched LCH/ODRL/multilateral: no hits).",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "BRC-100 wallet (native/JS) + LCH application label/policy plumbing."
+    ],
+    "host_responsibilities": [
+      "App must declare its exact supported set and route all spending through wallet consent with descriptive labels; wallet keeps spending authority."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an app treats a granted ODRL Permission as spending permission and constructs payments without wallet consent; generic wallet boundaries exist, but no LCH app composes them, so the MUST NOT is currently vacuous rather than violated.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No LCH-claiming app/wallet integration exists to assess. Recorded HOST_CONTRACT/INDETERMINATE; generic BRC-100 capability in-tree is not LCH evidence.",
+    "confidence": "MEDIUM",
+    "risk": "High: conflating content permission with spend permission breaks the wallet boundary.",
+    "recommended_verification": [
+      "When an LCH app lands: supported-set declaration fixture + label assertions (Asset/Offer/profile/action) + spend-boundary test (policy grant alone cannot createAction)."
+    ],
+    "related_brcs": [
+      100,
+      65,
+      111,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R041",
+    "requirement": "§16's 13 cases are normative pass/fail (purchased MP3, web font, pay-per-page, range audio, DAW composition, nested movie, federated band, offline authorized Payee, unavailable/invalid fallback, AI training, rental, unknown semantics, tampering). §17's companion vector set + C2PA pair define deterministic CBOR/IDs, framing equivalence, segmented records/offsets/tamper, policy digests, BRC-77/78, selections/prices, BRC-29 scripts/indices/IDs, both settlement profiles + failure lanes, HTTP binding bytes/statuses/errors, output matching, deadlines/idempotency, revocation states, C2PA bindings, whole-placement/nested/cycle rules and time boundaries; a conforming implementation MUST reproduce success vectors it claims and reject negatives; disclosed test keys MUST never be reused in production; C2PA dev-cert pair MUST validate with signingCredential.untrusted expected (not a production trust assertion).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "16. Reference conformance cases; 17. Conformance vectors",
+      "lines": [
+        1386,
+        1431
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def open_lch_segment(",
+        "lines": [
+          716,
+          729
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "The Bend-side lanes that do exist (framing/IDs/signatures/intervals/segments/grants) are exercised by an independent Node-oracle fixture, not by consuming the pinned §17 vectors.",
+        "limitations": "Pinned apps/media/0170-conformance-vectors.json (332459 bytes, @bsv/lch-generated) and the C2PA pair are present in ReferenceRepos but no in-tree runner reads them; lanes cover none of §§9-15 behaviour."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/licensed-content/verified_lch.mjs",
+        "symbol": "'lch-frame-inline-valid'",
+        "lines": [
+          236,
+          284
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "retained_record",
+        "scope": "41 LCH lanes in verified_lch.mjs (9 framing, 7 IDs/sigs, 6 intervals, 12 segment/descriptor, 7 grants, counted in-file; +12 BRC-198 lanes = the ledger's 53) registered in the licensed_content suite of conformance/check_receipts_and_positions.mjs:136-138 with altered-expectation controls.",
+        "limitations": "Retained ledger record (planning/requirements/licensed-content.md:50-51) only; not re-executed this audit; cases are oracle-generated equivalents, not §17 bytes."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No test in-tree asserts §16 cases 2,5-13 end-to-end (font/DAW/nested/federated/offline-fallback/training/rental/unknown-profile behaviours).",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Pinned vector files under ReferenceRepos/BRCs/apps/media/ as the reference oracle."
+    ],
+    "host_responsibilities": [
+      "Any claiming implementation must run claimed §17 lanes + negatives and keep test keys out of production."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: citing the 41 oracle-generated lanes as §17 conformance would overclaim: e.g. authorized-output wrong-script and HTTP-binding vectors have no corresponding lane, so a profile could be 'verified' while failing them.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "A real compiled subset exists and is gate-registered, but it is a parallel oracle suite for the pure core only — it does not consume the pinned vectors and covers none of the licensing/payment/composition cases. PARTIALLY_SATISFIED scoped strictly to those lanes.",
+    "confidence": "HIGH",
+    "risk": "Medium: vector overclaim is the main evidence-escalation risk for this BRC.",
+    "recommended_verification": [
+      "Runner consuming apps/media/0170-conformance-vectors.json per claimed lane (CBOR reject set first, then segments/objects), C2PA pair validation lane, and §16 case matrix mapping each case to a lane or explicit host-test."
+    ],
+    "related_brcs": [
+      77,
+      78,
+      29
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R042",
+    "requirement": "Implementations SHOULD expose stable errors at least as specific as ERR_LCH_FRAMING/CBOR/SIGNATURE/AUTHORITY/REVOCATION/ENDPOINT/PROFILE_UNSUPPORTED/POLICY/TERMS/CONTENT_UNAVAILABLE/CONTENT_DIGEST/KEY/AUTHENTICATION/SELECTION/QUOTE/PAYMENT/DELIVERY/LICENSE/PROVENANCE/CYCLE; errors MUST NOT include CEKs, decrypted content, private keys, BRC-78 plaintexts or unrelated wallet data; HTTP binding errors SHOULD carry {code} (§11.6).",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "18. Error handling",
+      "lines": [
+        1434,
+        1460
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "type LchError is Data:",
+        "lines": [
+          196,
+          221
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend LCH errors are a typed subset (framing/ct/signature/anyone/role/validity/descriptor/periods/commitment/segment/decrypt/grant/overflow) with no secret payloads (only nested Msg/Gcm error tags).",
+        "limitations": "No ERR_LCH_* string codes or consumer/CLI mapping exists in-tree, and CBOR/AUTHORITY/ENDPOINT/POLICY/QUOTE/PAYMENT/DELIVERY/LICENSE/PROVENANCE/CYCLE classes have no producers because those layers are absent."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No ERR_LCH_ code mapping was found in adapters/consumer or cli/.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host/consumer error-mapping layer above the pure Bend errors."
+    ],
+    "host_responsibilities": [
+      "Adapters must map typed errors to stable ERR_LCH_* codes and keep secrets/plaintext out of error paths and logs."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a consumer surfaces a raw Bend MsgError chain (or worse, a grant payload in a debug log) instead of ERR_LCH_KEY; no mapping layer exists in-tree to guarantee either the code or the redaction.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Typed fail-closed errors with no secret carriage satisfy the MUST NOT half; the SHOULD code taxonomy is unmapped and several classes are unproducible. INDETERMINATE (host mapping could conform).",
+    "confidence": "MEDIUM",
+    "risk": "Medium: unstable/secret-bearing errors leak keys and break integrators.",
+    "recommended_verification": [
+      "ERR_LCH_* mapping table in consumer/CLI with per-code fixtures (incl. §11.6 {code} envelopes) and secret-redaction tests on every grant/decrypt error path."
+    ],
+    "related_brcs": [
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R043",
+    "requirement": "Untrusted-input discipline: MUST impose depth/allocation/string/array/header/policy/media limits, check framing length before allocation, apply URL SSRF/origin policy. Fresh CEKs+nonce prefixes per §8 (catastrophic GCM reuse on repeat), SHOULD maintain duplicate encryptionId/KeyID detector. Exact AAD required, never empty-AAD standalone decrypt. Privacy: ciphertext/metadata/payment linkages disclosed; publishers may omit plaintextDigest etc.; providers MUST restrict stored-Delivery access and minimize logs. DRM cannot stop a capable renderer (advisory honesty); crypto does not prove content value/issuer honesty. Permanent-offline + retroactive-revocation promises are contradictory/invalid. Composition resolvers MUST cycle-check, cap resources, verify sources independently, reject missing obligations. Payment recovery: retain tx, retry delivery, no automatic second tx; authorized-output MUST preserve lifecycle labels (never accepted-as-mined) and SHOULD expose provider dependencies pre-enablement.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "19. Security and privacy considerations",
+      "lines": [
+        1463,
+        1502
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "def open_lch_segment(",
+        "lines": [
+          716,
+          729
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Exact-AAD segment authentication before plaintext release is implemented (R023), and descriptor/framing checks fail closed on absurd sizes within the materialised-list model.",
+        "limitations": "Parser resource limits/depth caps, duplicate-id detection, SSRF policy, privacy/log discipline, resolver caps and lifecycle labelling are host duties with no LCH implementation in-tree."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No LCH parser-limit, SSRF or resolver-cap implementation was found; generic consumer dataBytes bounds (adapters/consumer/CAPABILITIES.md) are not LCH-composed.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host parsers/network/renderers/resolvers with explicit limits; CSPRNG (§8.1)."
+    ],
+    "host_responsibilities": [
+      "Hosts must bound all untrusted parsing, prevent SSRF/credential leakage, keep DRM/privacy claims honest, and cap composition resolution."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a deeply nested CBOR/policy/composition input exhausts a host parser before Bend sees it (Bend inputs are pre-materialised lists); §19's check-before-allocation duty is precisely the part Bend's model cannot discharge.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "One §19 MUST (exact AAD, authenticate-before-release) is implemented; the rest is host/parser/resolver discipline, mostly absent for LCH. Grouped verdict INDETERMINATE with PARTIAL substrate — do not cite segment auth as §19 conformance overall.",
+    "confidence": "MEDIUM",
+    "risk": "High: parser/SSRF/graph attacks are the spec's named residual risks.",
+    "recommended_verification": [
+      "Host parser-limit + SSRF fixtures (R008), duplicate-id detector in publisher tooling, resolver cap/cycle tests (R038), log-redaction audit (R042)."
+    ],
+    "related_brcs": [
+      26,
+      167
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R044",
+    "requirement": "LCH records improve evidence but do not define ownership/contract/consumer/fair-use/privacy/tax/securities/anti-circumvention law; apps MUST NOT describe an LCH signature as a government-qualified signature, a C2PA claim as proof of copyright ownership, or a DRM mechanism as universal legal enforcement absent independent legal basis.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "20. Legal and evidentiary considerations",
+      "lines": [
+        1503,
+        1510
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No LCH UI/publisher claims exist in-tree to audit; licensed_content.bend makes no legal representations (pure verifiers only).",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "App/publisher communications and legal review outside Bend."
+    ],
+    "host_responsibilities": [
+      "Applications/publishers must keep signature/C2PA/DRM descriptions within §20 limits; human terms (§5.6) remain controlling where machine policy is incomplete."
+    ],
+    "counterexample": {
+      "description": "Not applicable as a code counterexample: no Bend code makes legal claims; a hypothetical host UI overclaiming 'qualified signature' status would violate this clause outside the audited tree.",
+      "status": "not_applicable"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "NON_FORMAL legal-scoping clause: no deterministic Bend obligation beyond not emitting such claims, and no emitter exists. INDETERMINATE/UNKNOWN rather than deferral-justified, because a future app could violate it in strings Bend never sees.",
+    "confidence": "LOW",
+    "risk": "Low in-tree; medium for any future LCH product's marketing/UI copy.",
+    "recommended_verification": [
+      "If an LCH app/publisher ships, legal-copy review against §20 (allowed descriptions of signatures, C2PA claims, DRM) as a release checklist item; no proof recommended."
+    ],
+    "related_brcs": [],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  },
+  {
+    "brc": 170,
+    "requirement_id": "BRC-0170-R045",
+    "requirement": "Reference layering: CBOR/framing -> Asset ID/BRC-77 -> ODRL pinned profile -> segmented GCM range reads -> BRC-105/BRC-78 -> License storage/recovery -> metered selections/periods -> Authority -> multilateral direct settlement -> authorized-output durable retrieval -> C2PA composition. The minimum full core Reader implements #fixed-render-v1 with deterministic CBOR, BRC-77, ODRL, BRC-105, BRC-78 and segmented AES-256-GCM; narrower apps may truthfully claim narrower sets (§15). Reference deployments need per-Payee routable endpoints/wallets, durable ledgers/retention/atomic claims, encrypted CEK storage at scale, independent wallet identities, bounded public endpoints and CHIRP/UHRP/HTTPS retention (single-process in-memory reference MAY co-locate roles with distinct identities/stores).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/apps/0170.md",
+      "sha256": "2328a2ce6d205dfe9f89dc0f1abea4a4c4da0fc09fa94f68be0a00d52c8d153e",
+      "section": "21. Implementation guidance (layering; minimum full core Reader)",
+      "lines": [
+        1511,
+        1532
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/licensed_content.bend",
+        "symbol": "BRC-170 Locked Content Header (LCH) & BRC-198 Overlay/Covenant Settlement",
+        "lines": [
+          189,
+          194
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend delivers layers 1-2 partially (framing/IDs/signatures over opaque bytes), layer 4 decrypt-half, and BRC-78/raw grant opening; CBOR codec, ODRL, BRC-105 purchase, License recovery, multipay and C2PA layers are absent (R004/R015/R026/R030/R037).",
+        "limitations": "No full-core Reader exists in-tree; the module self-fences to the pure core, consistent with §15 truthful narrow claims if documented."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "planning/requirements/licensed-content.md",
+        "symbol": "ADAPTER",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Capability record planning/capability-evidence.json '170' claims only lch-envelope-and-period-validation (delivered-bounded) — accurate narrow scoping, not a full-core claim.",
+        "limitations": "Absence in audited trees does not prove an external host non-conforms; hence INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host reference deployment roles per §21 (creator wizard, content host, issuer endpoint, per-Payee wallets/providers, player wallet split)."
+    ],
+    "host_responsibilities": [
+      "Deployments must keep signed objects invariant while substituting operational stores; scaled services need transactional shared ledgers and durable retention."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: citing the pure core as a 'full core Reader' would skip CBOR/ODRL/BRC-105 layers entirely; the in-tree capability claim does not do this, but no Reader exists to test the §21 minimum.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "§21 is guidance plus one definitional minimum. Bend's honest bounded claim matches the 'narrower apps may claim narrower sets' allowance, but the full-core Reader minimum is unmet and unimplemented. INDETERMINATE.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: implying a full Reader from envelope checks would mislead integrators.",
+    "recommended_verification": [
+      "Dependency-ordered build-out per §21 layers (CBOR -> ODRL -> BRC-105/BRC-78 purchase -> License recovery) with §15 supported-set declaration at each step; re-audit when fixed-render-v1 is claimed end-to-end."
+    ],
+    "related_brcs": [
+      105,
+      77,
+      78
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.155"
+    ]
+  }
+]
