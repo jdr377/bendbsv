@@ -1,0 +1,593 @@
+[
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R001",
+    "requirement": "This document is aspirational rather than descriptive of the interoperable behavior implemented by bsv-blockchain/ts-sdk.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Status",
+      "lines": [5, 7]
+    },
+    "nature": ["NON_FORMAL"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def base_url_go(sch: BaseUrlScheme, tail_ok: Bool, local_preset: Bool) -> Result<&2, &2, AdvertError, AdvertOk>:",
+        "lines": [627, 637],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header (lines 39-45) and base_url_go treat composite schemes as aspirational future extensions that are rejected and never interpreted, mirroring the pinned aspirational status.",
+        "limitations": "Status statement itself imposes no computable predicate; this is documentary alignment of the Bend boundary, not a proof about ts-sdk behavior (external implementation not in tree)."
+      }
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {"description": "Not applicable: a status/scope definition imposes no runtime predicate that an input could falsify; the deterministic scheme clauses it governs are assessed separately in R002-R013.", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The Status section defines scope only: the document is aspirational and not descriptive of current ts-sdk interoperability. There is no deterministic clause in these lines that a Bend predicate could check beyond treating the later facilitator mechanisms as non-baseline, which R005/R009-R012 assess. Non-formality rationale: no input/output obligation is stated here, so deferral of this line as a standalone requirement is justified while its embedded deterministic scheme rules are still assessed separately.",
+    "confidence": "HIGH",
+    "risk": "Low for this line itself; risk sits in downstream readers mistaking example schemes for current interoperability (addressed by R004/R005/R013).",
+    "recommended_verification": ["Keep the aspirational-status header in overlay_adverts.bend aligned with any future revision of the pinned Status section; re-decompose if upstream promotes facilitator schemes to interoperable requirements."],
+    "related_brcs": [88],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R002",
+    "requirement": "Current resolver and broadcaster implementations expect concrete host base URLs in SHIP and SLAP advertisements and use https: in production.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Status (current implementations, bullets 1-2)",
+      "lines": [11, 12]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def base_url_ok(+u: String, local_preset: Bool) -> Result<&2, &2, AdvertError, AdvertOk>:",
+        "lines": [648, 652],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "base_url_ok splits scheme from remainder; https requires a // tail with nonempty printable-ASCII remainder via base_tail_ok, http requires the caller local preset.",
+        "limitations": "Bare base_url_ok imposes no host grammar and allows @ ? # backslash in the tail; the SHIP/SLAP discovery path adds those rejections (discovery_url_ok, lines 853-855). No library/CLI/C/JS/wallet caller reaches this helper (grep this audit)."
+      },
+      {
+        "classification": "BOUNDARY_CHECKED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_overlay_adverts_base_url_https_ok:",
+        "lines": [7816, 7817],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: base_url_ok(\"https://api.example.com\", False) == Done{AdvertOk}. Paired reflexivity proof at PROOF.bend:5848-5849 (present, not re-run this audit).",
+        "limitations": "Closed {==} law covers exactly one https input (AGENTS.md 3.5: name is not scope); it is not a quantified theorem over all https URLs."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/overlay-adverts/contract_fixtures.jsonl",
+        "symbol": "url-ok-https",
+        "lines": [25, 25],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture lane url-ok-https expects value ok for a plain https base URL; lanes url-rej-no-host (line 31) and url-rej-space (line 32) expect BadBaseUrl.",
+        "limitations": "Fixture present in retained suite; not executed in this audit (no verify/proof runs in this allocation)."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Descriptive lines about current ts-sdk resolver/broadcaster behavior are mirrored as BendBSV admission policy; ts-sdk itself is external and not assessed."],
+    "host_responsibilities": ["Host supplies the local_preset boolean and the advertised URL string; Bend never fetches the host, so reachability/DNS/TLS validity of the concrete host remain host duties."],
+    "counterexample": {"description": "Hypothetical: a caller validating only with the record-level overlay_sync ship_token_ok would accept the hostless URL 'https://' (host_scheme_ok prefix plus an 8-byte minimum, no nonempty-tail check); the strong discovery path (discovery_url_ok over base_url_ok) rejects it, and no in-tree production admission caller uses the weak validator alone.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "On the strong SHIP/SLAP path the rule is implemented exactly: verify_discovery_advert -> discovery_url_ok -> base_url_ok accepts https only with a concrete // host tail and rejects credentials/query/fragment/backslash and overlong URLs, backed by one closed https law and fixture lanes. It is only partial because the module is absent from library.bend/CLI/C/JS/wallets, the bare base_url_ok helper is weaker than the discovery path, and the weaker overlay_sync record validators (host_url_ok) accept a hostless https:// prefix.",
+    "confidence": "HIGH",
+    "risk": "Medium: a consumer reaching for the weak record-level validator or bare base_url_ok instead of the discovery admission path could admit a hostless or credential-bearing base URL.",
+    "recommended_verification": ["Retire or tighten overlay_sync host_url_ok/ship_token_ok/slap_token_ok to the discovery predicates (nonempty clean tail) so there is one URL admission path.", "Quantify base_url_ok over the https scheme class in LAWS.bend or cite executed contract-fixture lanes at HEAD."],
+    "related_brcs": [22, 24, 88, 180],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R003",
+    "requirement": "Current implementations allow plain http: only for the SDK's local preset.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Status (current implementations, bullet 3)",
+      "lines": [13, 13]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def base_url_go(sch: BaseUrlScheme, tail_ok: Bool, local_preset: Bool) -> Result<&2, &2, AdvertError, AdvertOk>:",
+        "lines": [627, 637],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "UrlHttp with local_preset=False fails HttpNotAllowed before tail checks; with True it still requires the // nonempty clean tail. The preset is a caller-supplied Bool, never inferred from the URL.",
+        "limitations": "Bend cannot verify that True corresponds to a genuine local/development deployment; preset provenance is host configuration. overlay_sync host_url_ok separately hardcodes http://localhost:/127.0.0.1: prefixes with no preset flag."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/overlay-adverts/verified_discovery.mjs",
+        "symbol": "ship-local-http-production",
+        "lines": [63, 64],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Signed-discovery cases: ship-local-http-explicit (http:true) expects admission; ship-local-http-production (default http:false) expects InvalidDiscoveryUrl.",
+        "limitations": "Fixture harness present in tree; not executed in this audit."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/overlay-adverts/contract_fixtures.jsonl",
+        "symbol": "url-rej-http",
+        "lines": [26, 27],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Lanes url-ok-http-local (line 26, local preset True) expect ok and url-rej-http (line 27, False) expect error HttpNotAllowed, driven by conformance/overlay_adverts_contract_runner.bend lines 278-281.",
+        "limitations": "Fixture present; not executed in this audit. No closed law pins the http gate (only https-ok and composite-reject laws exist)."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["The caller-supplied local_preset Bool faithfully models the SDK local preset deployment choice."],
+    "host_responsibilities": ["Host/deployment config asserts local_preset only for genuine local development; production hosts must not set it. Bend cannot audit the deployment environment."],
+    "counterexample": {"description": "Hypothetical: a host that sets local_preset=True for a production http:// advertisement would be admitted by base_url_ok (fixture lane url-ok-http-local accepts any host under the flag); the flag is trusted caller input by design, so this needs host misconfiguration, not a Bend bypass.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The gate itself is exact and fail-closed on the strong path: http is rejected (HttpNotAllowed/InvalidDiscoveryUrl) unless the caller explicitly asserts the local preset, and the URL is never inspected to infer locality. Satisfaction is partial because preset truthfulness is an unverifiable host assertion, the record-level overlay_sync validator hardcodes loopback http prefixes without any preset flag (a second, divergent policy), and no public library/CLI/consumer/wallet surface exposes the gate.",
+    "confidence": "HIGH",
+    "risk": "Medium: a production deployment mistake (preset flag left on) silently downgrades advertisement URLs to plaintext http for every consumer of that host config.",
+    "recommended_verification": ["Unify overlay_sync host_scheme_ok with the preset-flag model or delete the record-level validators in favor of admit_discovery_output.", "Add a closed law for base_url_ok http with False == Fail{HttpNotAllowed} beside the existing https/composite laws."],
+    "related_brcs": [88, 180],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R004",
+    "requirement": "Current implementations do not negotiate composite schemes such as https+bsvauth+smf: or non-HTTP transports directly from advertisement URLs.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Status (current implementations, bullet 4)",
+      "lines": [14, 14]
+    },
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def classify_scheme(+sch: String) -> BaseUrlScheme:",
+        "lines": [581, 585],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "classify_scheme is exact-match https/http, else UrlComposite when the scheme contains '+', else UrlOther; base_url_go (627-637) fails both as SchemeComposite/SchemeNotAllowed before any tail interpretation, so no negotiation or feature inference exists.",
+        "limitations": "Scheme comparison is case-sensitive lowercase and schemes longer than 39 chars fail scheme_split; the pinned text gives only lowercase examples and states no case/length rule, so this strictness is unpinned (see uncertainties)."
+      },
+      {
+        "classification": "BOUNDARY_CHECKED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_cat_overlay_adverts_base_url_composite_reject:",
+        "lines": [7820, 7821],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: base_url_ok(\"https+bsvauth+smf://example.com\", False) == Fail{SchemeComposite}; paired reflexivity proof at PROOF.bend:5851-5852 (present, not re-run).",
+        "limitations": "Single closed case for one composite spelling; https+bsvauth+scrypt-offchain, https+rtt, and js8c+bsvauth+smf rejections rest on code inspection plus the url-rej-composite fixture lane, not separate laws."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/overlay-adverts/verified_discovery.mjs",
+        "symbol": "ship-composite-scheme",
+        "lines": [71, 71],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Signed SHIP discovery with url https+bsvauth://overlay.example expects InvalidDiscoveryUrl through admit_discovery_output.",
+        "limitations": "Fixture present; not executed in this audit."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Hosts must not expect peers to negotiate facilitator features from advertisement URL schemes; any future negotiation needs a concrete facilitator specification (R013)."],
+    "counterexample": {"description": "Hypothetical distinguishing case that was traced and found closed: 'https+bsvauth+smf://example.com' and 'wss://example.com' both fail before tail handling (SchemeComposite/SchemeNotAllowed, mapped to InvalidDiscoveryUrl at admission); no code path parses '+'-separated scheme tokens into auth/payment features.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Non-negotiation is implemented as hard rejection on every Bend path inspected: the strong classifier never interprets composite or other schemes, the signed-discovery fixture expects rejection, and even the weaker overlay_sync prefix validator cannot match a composite scheme. It remains partial only because the classifier is unreachable from library/CLI/C/JS/wallet surfaces and only one composite spelling carries a closed law.",
+    "confidence": "HIGH",
+    "risk": "Low-Medium: future facilitator deployments will be rejected at admission until a concrete specification lands; that is the pinned document's own stated posture, not a silent downgrade.",
+    "recommended_verification": ["Add closed laws or executed fixture lanes for the remaining named examples (https+bsvauth+scrypt-offchain, https+rtt, js8c+bsvauth+smf:) so each pinned example has its own negative control."],
+    "related_brcs": [88, 180],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R005",
+    "requirement": "Implementers SHOULD therefore treat the mechanisms described below as future extension ideas, not as present-day interoperability requirements.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Status (implementer guidance)",
+      "lines": [16, 16]
+    },
+    "nature": ["INTEROPERABILITY_CHOICE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def base_url_go(sch: BaseUrlScheme, tail_ok: Bool, local_preset: Bool) -> Result<&2, &2, AdvertError, AdvertOk>:",
+        "lines": [627, 637],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header (lines 39-45) restates the guidance verbatim in effect: composite schemes are rejected as aspirational and never interpreted; no scheme is inferred as supported beyond https and preset-gated http.",
+        "limitations": "Guidance compliance at the Bend boundary is inspection-based; downstream host/wallet products choosing their own advertisement handling are outside this tree."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def verify_discovery_advert(kind: DiscoveryKind, mode: DiscoveryVerification, local_http: Bool, satoshis: U64.U64, +script: +List<U32>) -> Result<&2, &2, DiscoveryError, VerifiedDiscovery>:",
+        "lines": [975, 976],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "The production SHIP/SLAP admission entrypoint routes every advertisement URL through discovery_url_ok/base_url_ok, so facilitator mechanisms cannot become de-facto requirements through the admission path.",
+        "limitations": "verify_discovery_advert is reachable inside pkgs (overlay_sync.admit_discovery_output, live_services eviction) and conformance runners, but is not exported by library.bend."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Implementers/hosts must not treat the example schemes as interoperability targets until a concrete facilitator specification exists."],
+    "counterexample": {"description": "Hypothetical: a downstream host that bypasses Bend admission and hand-rolls a resolver accepting https+bsvauth+smf: would violate this SHOULD; no such resolver exists in this tree (grep for bsvauth/composite handling found only rejection code and fixtures).", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BendBSV follows the SHOULD exactly at its boundary: every facilitator mechanism in the document is rejected as non-interoperable and the module header records the aspirational posture. Satisfaction is partial rather than full because the classifier is not exposed on the public library/CLI/consumer/wallet surfaces, so a wallet developer cannot discover the enforced posture from the public API.",
+    "confidence": "HIGH",
+    "risk": "Medium: wallet developers may reimplement advertisement parsing (no public BendBSV entrypoint exists) and accidentally promote an example scheme to supported.",
+    "recommended_verification": ["Export the scheme policy (or a typed UnsupportedFacilitatorScheme result) through library.bend/capabilities so wallet developers inherit the SHOULD by construction."],
+    "related_brcs": [88],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R006",
+    "requirement": "Currently, there are only HTTPS URLs within SHIP and SLAP advertisements.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Status (current state)",
+      "lines": [18, 18]
+    },
+    "nature": ["FORMALIZABLE"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def classify_scheme(+sch: String) -> BaseUrlScheme:",
+        "lines": [581, 585],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Only exact 'https' (and preset-gated 'http') classify as admissible; every other scheme is UrlComposite/UrlOther and fails in base_url_go.",
+        "limitations": "This mirrors the descriptive claim as admission policy; it cannot verify the ecosystem-wide claim about all live SHIP/SLAP advertisements (external fact)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/overlay-adverts/contract_fixtures.jsonl",
+        "symbol": "url-rej-scheme-other",
+        "lines": [29, 29],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane url-rej-scheme-other expects SchemeNotAllowed for wss://example.com, the pinned SLAP non-HTTPS example.",
+        "limitations": "Fixture present; not executed in this audit."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["The descriptive present-tense claim is assessed as the admission policy BendBSV enforces, not as a verified census of live advertisements."],
+    "host_responsibilities": ["Advertisers must publish https base URLs (or preset-gated local http); Bend admission rejects all other schemes."],
+    "counterexample": {"description": "Hypothetical: the record-level overlay_sync host_scheme_ok admits http://localhost:/127.0.0.1: prefixes without any preset flag, so a caller using ship_token_ok alone could admit a non-HTTPS advertisement in a production context; the strong discovery path rejects it absent the preset.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "As an enforced policy the claim holds on the strong path (https-only plus preset-gated local http, everything else rejected). It is partial because the dual record-level validator encodes a divergent loopback-http allowance with no preset, and because no public surface exposes the policy. No VIOLATED: the divergent path needs a caller misusing the weak validator, and the admission path fails closed.",
+    "confidence": "MEDIUM",
+    "risk": "Low-Medium: dual URL policies across overlay_sync and overlay_adverts invite inconsistent admission decisions between callers.",
+    "recommended_verification": ["Collapse to a single scheme policy module/function shared by overlay_sync and overlay_adverts (preset-gated http, no hardcoded loopback prefixes)."],
+    "related_brcs": [88],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R007",
+    "requirement": "The https: scheme indicates that, according to pre-defined rules (such as headers and the /submit or /lookup paths), submission or lookups are facilitated over HTTPS.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Status (meaning of https:)",
+      "lines": [20, 20]
+    },
+    "nature": ["HOST_DEPENDENT"],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def discovery_url_ok(+url: String, allow_local_http: Bool) -> Bool:",
+        "lines": [853, 855],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend accepts an https base URL as the facilitation endpoint identity (<=4096 bytes, no credentials/query/fragment/backslash) inside verified SHIP/SLAP announcements; it performs no HTTP submission or lookup itself.",
+        "limitations": "The predefined rules referenced (headers, /submit, /lookup paths) belong to BRC-22/BRC-24 service definitions and to host servers; no Bend code in this module resolves routes or issues requests (manifest_fetch_availability is AdvertUnavailable, lines 785-787)."
+      }
+    ],
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Pre-defined facilitation rules are those of the BRC-22 topic-manager / BRC-24 lookup-service specifications, incorporated by reference."],
+    "host_responsibilities": ["Host implements the HTTPS facilitator server (submission/lookup endpoints, headers, TLS) behind an admitted https base URL; Bend validates only the advertisement URL form and the signed announcement."],
+    "counterexample": {"description": "Hypothetical: an admitted https advertisement whose host serves no /submit or /lookup route (or wrong headers) is accepted by Bend discovery admission, because route facilitation is a host duty Bend cannot observe; the URL predicate itself is not thereby contradicted.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The formalizable kernel of the definition - an https advertisement URL denotes HTTPS facilitation at that concrete host - is exactly what discovery admission enforces. The remainder (headers and /submit//lookup facilitation behavior) is a host/service contract owned by BRC-22/BRC-24 and by operator servers that do not exist in this tree, so satisfaction is necessarily partial and host-dependent rather than a Bend theorem.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: consumers may read VerifiedDiscovery with an https URL as evidence the endpoint actually facilitates correctly; Bend proves only the signed advertisement's form and signature.",
+    "recommended_verification": ["Document in capability evidence that https admission is form+signature only; assess /submit and /lookup facilitation under BRC-22/BRC-24 reviews, not against BRC-101 line 20."],
+    "related_brcs": [22, 24, 88],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R008",
+    "requirement": "Other URL schemes can be used in the protocol portion of URLs for scenarios such as pre-submission authentication, charging for submission/lookup, off-chain/private values, non-final trajectories, real-time lookups, IPv6 bridges, or non-HTTPS/non-internet transports such as radio/JS8 Call.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Motivation (scenarios)",
+      "lines": [22, 33]
+    },
+    "nature": ["NON_FORMAL", "AMBIGUOUS_SPECIFICATION"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def classify_scheme(+sch: String) -> BaseUrlScheme:",
+        "lines": [581, 585],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "No Bend code implements authentication-before-acceptance, submission/lookup charging, off-chain values, non-final acceptance, WebSocket lookups, IPv6 bridges, or radio transports from URL schemes; the classifier only distinguishes https/http/composite/other.",
+        "limitations": "The pinned text lists motivations without defining any scheme grammar, negotiation, or error behavior for these scenarios, so there is no deterministic predicate to implement or refute."
+      }
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": [],
+    "host_responsibilities": ["Future facilitator operators would own authentication, charging, off-chain value handling, and transport bridging; none is specified concretely enough to assign to a host contract today."],
+    "counterexample": {"description": "Not applicable as a falsifiable predicate: the scenario list states desires ('sometimes we want to do things like...'), not acceptance rules; absence of these features in Bend is the document's own aspirational posture, assessed as deferral.", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "These lines are motivation, not obligations: they enumerate scenarios that other schemes could serve, with no grammar, bounds, negotiation rules, or error cases stated. Non-formality rationale: a Bend predicate cannot be written or falsified against a wish list, and inventing facilitator semantics would exceed the pinned text; the deterministic scheme rules the scenarios motivate are nevertheless assessed separately in R002-R006 and R013.",
+    "confidence": "HIGH",
+    "risk": "Low for conformance today; the scenarios remain entirely unimplemented, so any product claim of auth/charging/off-chain facilitator support via advertisement URLs would be unsupported.",
+    "recommended_verification": ["Revisit only if upstream publishes a concrete facilitator specification defining scheme grammars and negotiation; until then keep these scenarios out of capability claims."],
+    "related_brcs": [88],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R009",
+    "requirement": "Future SHIP advertisements might use composite schemes such as https+bsvauth+smf://, https+bsvauth+scrypt-offchain://, or https+rtt:// (examples given), rather than only https:// URLs contemplated currently.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Examples (SHIP composite schemes)",
+      "lines": [35, 43]
+    },
+    "nature": ["HOST_DEPENDENT", "AMBIGUOUS_SPECIFICATION"],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def classify_scheme(+sch: String) -> BaseUrlScheme:",
+        "lines": [581, 585],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend deliberately does not implement https+bsvauth+smf, https+bsvauth+scrypt-offchain, or https+rtt facilitation: all three classify UrlComposite (scheme contains '+', not exact 'https') and fail SchemeComposite in base_url_go. See also the closed composite law under R004.",
+        "limitations": "Rejection verified by inspection for the scrypt-offchain and rtt spellings; only the bsvauth+smf spelling carries a closed law and fixture lane."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/overlay-adverts/contract_fixtures.jsonl",
+        "symbol": "url-rej-composite",
+        "lines": [28, 28],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane url-rej-composite expects SchemeComposite for https+bsvauth+smf://example.com; no lanes exist for the scrypt-offchain or rtt spellings as facilitator support (they would equally classify UrlComposite by inspection).",
+        "limitations": "Fixture present; not executed in this audit. Rejection is the correct current behavior per R004/R005, not facilitator support."
+      }
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Example URLs are illustrative ('might be something like'), not a scheme registry or grammar."],
+    "host_responsibilities": ["A future facilitator host would need to publish a concrete specification for bsvauth/smf/scrypt-offchain/rtt scheme semantics before any Bend or wallet support could be assigned."],
+    "counterexample": {"description": "Hypothetical: a SHIP advertisement bearing https+rtt://example.com (non-finals accepted) is rejected at Bend admission today; per the pinned Status this is intended current behavior, and becomes a gap only if upstream promotes the example to a specification.", "status": "hypothetical"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The examples are explicitly hypothetical ('might be') and the document's closing line conditions any assumption of plain-HTTPS-external schemes on a concrete facilitator specification and interoperable implementation existing, which the same document says does not yet exist. Implementing bsvauth/smf/scrypt-offchain/rtt negotiation now would invent wire semantics the pinned text never states, so deferral is justified; current rejection behavior is assessed under R004.",
+    "confidence": "HIGH",
+    "risk": "Medium for future interop: BendBSV nodes will reject facilitator advertisements if the ecosystem standardizes these schemes without a Bend update; low for current conformance.",
+    "recommended_verification": ["Track upstream facilitator specifications for BRC-101 schemes; when one is pinned, decompose its grammar/negotiation into new requirements with per-scheme fixtures and laws."],
+    "related_brcs": [88],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R010",
+    "requirement": "A future SLAP advertisement might use wss:// for real-time event-listening live WebSocket lookup streaming (example given).",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Examples (SLAP wss)",
+      "lines": [45, 45]
+    },
+    "nature": ["HOST_DEPENDENT", "AMBIGUOUS_SPECIFICATION"],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/overlay-adverts/contract_fixtures.jsonl",
+        "symbol": "url-rej-scheme-other",
+        "lines": [29, 29],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Lane url-rej-scheme-other expects SchemeNotAllowed for wss://example.com; Bend discovery admission maps this to InvalidDiscoveryUrl. No WebSocket client, subscription, or streaming code exists in the tree (grep this audit).",
+        "limitations": "Fixture present; not executed in this audit."
+      }
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["A future real-time lookup host would provide the wss endpoint and streaming protocol; clients would need subscription/replay semantics that BRC-101 does not define."],
+    "counterexample": {"description": "Hypothetical: a SLAP advertisement bearing wss://example.com is rejected today (SchemeNotAllowed); correct per lines 14-18 current-state text, and a gap only against the aspirational example.", "status": "hypothetical"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The wss URL is given as an example ('using' a scheme for a scenario the document lists as a desire), inside a document that twice states only HTTPS URLs currently exist and composite/non-HTTP schemes are not negotiated. No streaming semantics, message formats, or fallback rules are pinned, so there is nothing deterministic to implement; deferral follows the document's own condition in line 51.",
+    "confidence": "HIGH",
+    "risk": "Low today; real-time lookup consumers have no BendBSV path and must not claim SLAP streaming support.",
+    "recommended_verification": ["Require a pinned wss facilitator specification (subscription, replay, auth) before adding any WebSocket lookup surface; keep url-rej-scheme-other as the negative control until then."],
+    "related_brcs": [88],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R011",
+    "requirement": "A future SLAP advertisement might use js8c+bsvauth+smf: with a GPS/frequency/radius query for JS8 Call lookup (example given; grammar unspecified).",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Examples (SLAP js8c)",
+      "lines": [47, 47]
+    },
+    "nature": ["HOST_DEPENDENT", "AMBIGUOUS_SPECIFICATION"],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def classify_scheme(+sch: String) -> BaseUrlScheme:",
+        "lines": [581, 585],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "js8c+bsvauth+smf contains '+', so it classifies UrlComposite and fails SchemeComposite before any tail/query handling; the ?lat/&long/&freq/&radius query grammar is never parsed (discovery_url_ok would also reject '?' outright).",
+        "limitations": "No dedicated js8c fixture lane exists; rejection follows by inspection from the composite rule and the url-rej-composite lane for a sibling spelling."
+      }
+    ],
+    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["A future JS8 Call facilitator/bridge host would own radio transport, coordinate/frequency semantics, and bsvauth/smf negotiation; none is defined in the pinned text."],
+    "counterexample": {"description": "Hypothetical: the pinned example URL 'js8c+bsvauth+smf:?lat=40&long=130&freq=40meters&radius=1000miles' is rejected twice over (composite scheme and '?' query) at Bend admission; intended today, but the example also lacks a closing parenthesis and any query grammar in the source, so even its intended acceptance shape is indeterminate.", "status": "hypothetical"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "This is the least specified example in the document: a composite non-HTTP scheme, no // authority, an ad-hoc query string, and a line that ends without closing its parenthesis. There is no grammar to validate against, and the Status section explicitly frames such schemes as future extension ideas. Deferral is justified; the only currently assessable behavior, rejection without interpretation, is covered under R004.",
+    "confidence": "MEDIUM",
+    "risk": "Low for current conformance; high ambiguity if any implementer guesses a js8c query grammar from this single example line.",
+    "recommended_verification": ["If upstream ever specifies JS8 Call advertisements, pin the full URL grammar (scheme tokens, authority/query form, coordinate bounds) and add positive/negative fixtures before any parser is written."],
+    "related_brcs": [88],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R012",
+    "requirement": "The example SHIP/SLAP schemes would allow advertising overlay services with advanced capabilities including real-time updates, non-final submission, mutual authentication, payment, off-chain/private values, and non-HTTP transports.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Examples (claimed benefits)",
+      "lines": [49, 49]
+    },
+    "nature": ["NON_FORMAL", "AMBIGUOUS_SPECIFICATION"],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def base_url_go(sch: BaseUrlScheme, tail_ok: Bool, local_preset: Bool) -> Result<&2, &2, AdvertError, AdvertOk>:",
+        "lines": [627, 637],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "No Bend mechanism advertises or consumes real-time updates, non-final submission, mutual authentication, payment, off-chain values, or non-HTTP transports via URL schemes; base_url_go only admits https/preset-http and rejects the rest.",
+        "limitations": "The sentence is a conditional benefit claim ('would allow'), not a conformance predicate; nothing in the pinned text defines acceptance for these capabilities."
+      }
+    ],
+    "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+    "assumptions": [],
+    "host_responsibilities": ["Capability facilitation (auth, payment, streaming, off-chain data) would be host/service duties under future facilitator specifications."],
+    "counterexample": {"description": "Not applicable: a 'would allow' benefit statement cannot be falsified by an input; the falsifiable current-behavior claims in the same document are assessed in R002-R006/R013.", "status": "not_applicable"},
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Line 49 asserts hypothetical benefits of schemes the document elsewhere says do not yet interoperate. It states no acceptance rule, bound, or negotiation behavior a Bend predicate could check. Non-formality rationale: benefit prose with conditional mood ('would allow', 'may eventually provide') carries no deterministic obligation; deferring it while assessing the document's deterministic scheme rules separately is the methodology-compliant disposition.",
+    "confidence": "HIGH",
+    "risk": "Low, provided capability evidence never upgrades these benefits into claimed facilitator support.",
+    "recommended_verification": ["Keep facilitator capabilities out of capability-evidence claims until a concrete specification exists; re-decompose line 49 only against such a specification."],
+    "related_brcs": [88],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  },
+  {
+    "brc": 101,
+    "requirement_id": "BRC-0101-R013",
+    "requirement": "Wallets and overlay clients SHOULD assume plain HTTPS base URLs (or local HTTP for development) when processing SHIP and SLAP advertisements, until a concrete facilitator specification and interoperable implementation exist.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/overlays/0101.md",
+      "sha256": "4d9fa338ba4fd28a9484700f052f565a2c399d0d7bb7ea713a2e68d1d7d92de3",
+      "section": "Closing guidance",
+      "lines": [51, 51]
+    },
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_adverts.bend",
+        "symbol": "def base_url_ok(+u: String, local_preset: Bool) -> Result<&2, &2, AdvertError, AdvertOk>:",
+        "lines": [648, 652],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "The assume-plain-HTTPS rule is the classifier's total behavior: https admitted, http only under explicit local preset, composite/other rejected; used by both SHIP/SLAP discovery admission and BRC-180 manifest validation.",
+        "limitations": "Wallets and overlay clients as products do not consume this helper in-tree: library.bend imports no overlay_adverts/overlay_sync/live_services module (import block ends at line 78), and grep of cli/, adapters/, and bendbsv-wallet @992d7e1 found no base_url_ok/verify_discovery caller."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sync.bend",
+        "symbol": "def admit_discovery_output(kind: Advert.DiscoveryKind, mode: Advert.DiscoveryVerification, local_http: Bool, +output: TBytes.TxOutBytes) -> Result<&2, &2, Advert.DiscoveryError, AuthenticatedAnnouncement>:",
+        "lines": [686, 689],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Production admission path from a transaction output to an authenticated SHIP/SLAP announcement passes the host-supplied local_http flag into verify_discovery_advert, preserving the SHOULD's manual locality decision at the wallet/host boundary.",
+        "limitations": "admit_discovery_output is reached inside pkgs by live_services eviction verification and by conformance runners only; no CLI/C/JS/wallet surface calls it."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "import ./pkgs/protocols/outpoint_metadata.bend as OutpointMetadata",
+        "lines": [66, 78],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "The public library import block (lines 66-78) contains no overlay_adverts, overlay_sync, or live_services import, confirming the SHOULD is not inherited by library/CLI/consumer/wallet consumers.",
+        "limitations": "Absence shown by import block plus this audit's grep; a future import would require re-assessment of every surface rating in this review."
+      }
+    ],
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["'Until a concrete facilitator specification and interoperable implementation exist' remains true at the pinned revision; no such specification is in tree."],
+    "host_responsibilities": ["Wallet/host integrators must route SHIP/SLAP advertisement URLs through the Bend admission path (or replicate its https/preset-http-only policy) and must supply the local-development decision explicitly."],
+    "counterexample": {"description": "Hypothetical: because no wallet surface calls the classifier, a wallet that resolves advertisements with a generic URL fetcher could be handed ws:// or https+rtt:// and fail later (or worse, fetch a non-HTTP transport) instead of failing closed at admission; the Bend library itself contains no such fetcher.", "status": "hypothetical"},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The SHOULD's substance is implemented fail-closed in Bend (plain HTTPS, or caller-asserted local HTTP, for both discovery admission and manifest validation) and the two reachable in-pkgs callers preserve the manual preset decision. Full satisfaction would require the policy to be reachable where the SHOULD aims it - wallets and overlay clients - but library.bend, CLI, C/JS adapters, and both wallets (@992d7e1) expose no advertisement-URL entrypoint, and the weak overlay_sync record validators encode a divergent loopback policy. Hence partial, with no VIOLATED: no in-tree path negotiates a non-baseline scheme.",
+    "confidence": "HIGH",
+    "risk": "Medium-High for wallet developers: the absence of a public entrypoint invites reimplementation, and a generic fetcher would mishandle composite/wss/js8c advertisements instead of rejecting them at admission.",
+    "recommended_verification": ["Expose verify_discovery_advert/admit_discovery_output (or at minimum base_url_ok with its typed AdvertError) through library.bend capabilities and the C/JS consumer bridge, with executed verified_discovery lanes at HEAD.", "Add a wallet-side negative test: composite and wss advertisement URLs are rejected before any network fetch is attempted."],
+    "related_brcs": [22, 24, 88, 180],
+    "beads": ["bsv-j64p", "bsv-j64p.92"]
+  }
+]

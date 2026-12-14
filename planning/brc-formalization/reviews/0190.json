@@ -1,0 +1,3397 @@
+[
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R001",
+  "requirement": "Room, reading, admission, manifest, condition, verdict, holder and role carry the section 1 meanings; gates govern reading (rendering) only, admission is distinct and specified only for a room publishing a condition, and the holder is custody rather than qualification.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "1. Terminology",
+   "lines": [
+    71,
+    80
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "type GateCondition",
+    "lines": [
+     878,
+     898
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Gate types: 3 admissions, 7 conditions (ban..fee), ConditionEval pass/fail/index/shortfall/indeterminate, GateVerdict outcome/condition/index/shortfall.",
+    "limitations": "GateVerdict has no period (fee) or height (timelock) field required by section 3.3."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def room_access_valid",
+    "lines": [
+     93,
+     99
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Legacy RoomAccess record check: three 32-byte hashes plus a granted Bool.",
+    "limitations": "Pre-gate stored-grant-shaped helper, unreachable from library.bend; models named-accessor+granted, the shape section 2 forbids for manifests. Not a BRC-190 gate evaluator."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Distinguishing case: evaluating RoomAccess{accessor,token,granted=True} succeeds as a named stored grant, whereas BRC-190 admission must be a predicate over a signed manifest that must not enumerate admittees. No production caller reaches room_access_valid, so this is hypothetical, not a live violation.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend has typed condition/verdict vocabulary (GateCondition, ConditionEval, GateVerdict) matching the section 3.3 names for the seven conditions. The legacy RoomAccess record (accessor hash + granted flag) instead models a stored grant, which the terminology and section 2 reject; it is unreachable from library.bend (only LAWS/conformance runner reference it), so the gap is recorded as partial rather than as a live contradiction.",
+  "confidence": "HIGH",
+  "risk": "A future caller could revive room_access_valid as a 'gate' and reintroduce named-admittee stored grants under a BRC-190 label.",
+  "recommended_verification": [
+   "Retire or clearly quarantine room_access_valid/sample_room_* so no surface presents a granted-flag record as BRC-190 admission."
+  ],
+  "related_brcs": [
+   169,
+   218
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R002",
+  "requirement": "Every condition that is on must pass (conjunction, no OR across types); a condition that is on but not yet configured admits; where a manifest states at least one condition admission is self-service without approval, while stating none entitles nobody to join.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2. The Manifest",
+   "lines": [
+    84,
+    88
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Room client must parse the manifest, map absent/off/on-but-unconfigured correctly, and join self-service when a condition is stated."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: a half-typed vouch condition (on=true, no handles) must admit; no Bend function maps manifest fields to ConditionEval, so a host encoding it as indeterminate would contradict section 2 undetectably in Bend. Hypothetical because no room client in either repo performs this mapping.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "evaluate_gate_conditions returns GateQualifies only when all seven supplied ConditionEvals pass, which is the conjunction once facts are supplied. Bend has no manifest parser, so 'on', 'on but unconfigured' (must admit) versus off/absent (must pass) cannot be derived inside Bend; the host must map absent/off/unconfigured-on to EvalPass. Self-service joining and room transport are host-client duties absent from both repos.",
+  "confidence": "HIGH",
+  "risk": "A host mapping an on-but-unconfigured condition to EvalIndeterminate or EvalFail would lock everyone out, exactly the editor failure section 2 names; Bend cannot detect that mis-mapping.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169,
+   218
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R003",
+  "requirement": "The manifest MUST be readable by anyone who can see the room exists, including failing readers; it MUST NOT enumerate the identities it admits; and a change to it is reported in the room.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2. The Manifest",
+   "lines": [
+    86,
+    88
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def room_access_valid",
+    "lines": [
+     93,
+     99
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Legacy RoomAccess record check: three 32-byte hashes plus a granted Bool.",
+    "limitations": "Pre-gate stored-grant-shaped helper, unreachable from library.bend; models named-accessor+granted, the shape section 2 forbids for manifests. Not a BRC-190 gate evaluator."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host/room client must serve the signed manifest to any reader who can see the room, never embed admittee lists in it, and post/report every manifest change in the room."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: a relay serves a gated room's contents metadata but withholds the manifest from a failing reader; Bend has no serving path, so the violation would be host-side and hypothetical from this codebase.",
+   "status": "hypothetical"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Readability, non-enumeration in serving/storage and in-room change reporting are room-client/host acts; Bend's pure admission functions neither serve manifests nor enumerate admittees. Deferral is justified for Bend because no pure acceptance decision depends on serving or reporting, but it is conditional on a host client existing (none is in either repo). The legacy RoomAccess record would violate non-enumeration if used for admission; it is unreachable, hence hypothetical.",
+  "confidence": "MEDIUM",
+  "risk": "A serving host could hide the manifest from failing readers or report changes only to insiders, recreating the opaque list this section forbids, with no Bend path able to object.",
+  "recommended_verification": [
+   "When a room client lands, fixture-test manifest visibility to a failing reader and in-room change reporting; do not claim this clause from Bend primitives alone."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R004",
+  "requirement": "A manifest carries the required fields version=1, counter, signedAt (block height), room (room:<domain>/<local>) and holder, plus optional effectiveFrom, replaces, burn, successor, dormantAfter and condition objects, with ungateBurn (decimal string) required while any condition is on.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.1 Shape",
+   "lines": [
+    92,
+    105
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_manifest_admission",
+    "lines": [
+     1143,
+     1144
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Admission decision over abstracted version/counter/max-array-length/sig_valid inputs: unknown version or failed sig -> Indeterminate; length>16 or non-increasing counter -> Rejected.",
+    "limitations": "sig_valid, prev_counter and max_array_len are caller-supplied; no JSON parse, duplicate-condition, replaces or field-shape checks."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host parser must validate required/conditional fields before calling Bend admission; Bend must not be cited as validating the full section 2.1 shape."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: manifest with a condition on but no ungateBurn, valid signature and advancing counter; Bend admission accepts the abstracted inputs because ungateBurn presence is not an input. Hypothetical: no parser exists to feed it either way.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "gate_manifest_admission checks the version/counter/length/signature slice of the shape over abstracted inputs, and verify_ungate_burn checks a burn amount when supplied. There is no manifest record type or parser in Bend validating field presence, room/holder/signedAt formats, conditional ungateBurn, or successor/dormantAfter coherence, so shape conformance is host-supplied.",
+  "confidence": "HIGH",
+  "risk": "A host could accept a manifest missing holder/signedAt/ungateBurn and still obtain GateAdmissionAccepted from the abstracted Bend decision if it passes sig_valid=True and a fresh counter.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R005",
+  "requirement": "Condition shapes are token/vouch/renounce/quorum/timelock/fee/roles with mode any/all where a field holds more than one entry (defaults per gate type), minimums/shares/fees keyed by canonical <protocol>:<id>, timelock minimum in satoshis and blocks as a count, roles weights in satoshi-blocks, and source as a non-authoritative hint; thresholds are decimal strings compared as decimals always, and the manifest is RFC 8785 canonicalised before signing.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.1 Shape; encoding rules",
+   "lines": [
+    109,
+    125
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def decimal_ge_str",
+    "lines": [
+     1023,
+     1027
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact decimal-string parse/compare (parse_decimal, cmp_decimal, decimal_add) with zero floating point; used for threshold comparisons.",
+    "limitations": "Standalone helpers; not wired into a token/timelock/fee evaluator (none exists)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_manifest_digest",
+    "lines": [
+     1108,
+     1109
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "SHA-256 over caller-supplied canonical bytes after byte-domain check.",
+    "limitations": "Does not canonicalise JSON (RFC 8785) or parse fields; caller supplies canonical bytes."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/licensed-content/verified_gates.mjs",
+    "symbol": "brc190-decimal-029999999999999998-fails-03",
+    "lines": [
+     132,
+     137
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Decimal fixtures: 0.1+0.2 meets 0.3 exactly, 0.29999999999999998 fails 0.3, trailing zeros equal, carry across the point, exponent/trailing-dot rejected.",
+    "limitations": "Retained fixture record in repo; not re-run this audit per constraints (no verify.ps1/proof sweeps). Driver registers gateCases in the licensed_content suite (check_receipts_and_positions.mjs)."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/licensed-content/verified_gates.mjs",
+    "symbol": "brc190-manifest-published-sha256",
+    "lines": [
+     113,
+     116
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Published 351-byte canonical manifest SHA-256 replayed, plus valid/tampered/non-byte signature cases.",
+    "limitations": "Retained fixture record in repo; not re-run this audit per constraints (no verify.ps1/proof sweeps). Driver registers gateCases in the licensed_content suite (check_receipts_and_positions.mjs)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must RFC 8785-canonicalise before signing/verifying, apply per-gate mode defaults, canonical asset keying, and treat source strictly as a hint."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: the same manifest object serialised with different key order/number formatting after JSON parse; host A signs bytes X, host B verifies bytes Y. Bend hashes whichever bytes it is given, so the disagreement is a host-canonicalisation hypothetical, not a Bend computation error.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The decimal half is fully Bend-assessable and implemented exactly (parse/cmp/add over digit lists, no floats), replaying the published vectors. RFC 8785 canonicalisation, JSON parsing, mode defaults, keying and source handling are host inputs: gate_manifest_digest hashes caller-supplied canonical bytes and no gate evaluator consumes the condition shapes.",
+  "confidence": "HIGH",
+  "risk": "Two clients canonicalising differently would verify different digests for 'the same' manifest; Bend's digest primitive would faithfully hash both, so agreement depends entirely on the host canonicaliser.",
+  "recommended_verification": [
+   "Add an end-to-end fixture: JSON manifest -> RFC 8785 bytes -> digest -> signature, so canonicalisation stops being an untested host assumption."
+  ],
+  "related_brcs": [
+   65,
+   169,
+   218
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R006",
+  "requirement": "A client rejects rather than partially evaluates a manifest with more than one condition of each type or more than sixteen entries in any array, and a client meeting an unknown version treats every condition as indeterminate rather than evaluating a recognised subset.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.1 Shape (limits and version)",
+   "lines": [
+    127,
+    129
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_manifest_admission",
+    "lines": [
+     1143,
+     1144
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Admission decision over abstracted version/counter/max-array-length/sig_valid inputs: unknown version or failed sig -> Indeterminate; length>16 or non-increasing counter -> Rejected.",
+    "limitations": "sig_valid, prev_counter and max_array_len are caller-supplied; no JSON parse, duplicate-condition, replaces or field-shape checks."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_licensed_content_gate_bad_sig_indeterminate:",
+    "lines": [
+     10707,
+     10712
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Quantified law: for every U64 counter, Maybe<U64> previous counter and U32 max length, gate_manifest_admission(1,counter,prev,len,False) == GateAdmissionIndeterminate. Paired proof in PROOF.bend.",
+    "limitations": "Quantified only over the admission function's abstract sig_valid=False input; a caller must actually compute sig_valid honestly. No kernel verdict claimed this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/licensed-content/verified_gates.mjs",
+    "symbol": "brc190-admission-unknown-version-indeterminate",
+    "lines": [
+     119,
+     123
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Admission fixtures: valid advance accepted; unknown version and bad signature indeterminate; >16 and replayed counter rejected.",
+    "limitations": "Retained fixture record in repo; not re-run this audit per constraints (no verify.ps1/proof sweeps). Driver registers gateCases in the licensed_content suite (check_receipts_and_positions.mjs)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Distinguishing case: manifest carrying two token conditions, each array <=16; Bend admission has no duplicate-condition input and would accept abstracted valid inputs. Hypothetical because no Bend parser constructs those inputs.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Unknown-version -> indeterminate and >16/array -> rejected are implemented in gate_manifest_admission (the bad-signature half is quantified in law) and fixtured. The >16 check is a single caller-supplied max_array_len scalar and the more-than-one-condition-of-each-type rejection has no parser input at all, so both limit halves depend on an honest host measurement.",
+  "confidence": "HIGH",
+  "risk": "A manifest with two token objects could be partially evaluated by a host parser that only forwards one length and one signature verdict to Bend.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R007",
+  "requirement": "A room identifier is room:<domain>/<local> with uniqueness from the holder-controlled domain; an asset is named by a (protocol,id) pair (registered: 1sat origin outpoint, bsv21 token id), an unregistered protocol yields indeterminate rather than failing the reader, and an asset MUST NOT be identified by display name (names are shown resolved from the reference).",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.2 Identifiers",
+   "lines": [
+    131,
+    135
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_manifest_admission",
+    "lines": [
+     1143,
+     1144
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Admission decision over abstracted version/counter/max-array-length/sig_valid inputs: unknown version or failed sig -> Indeterminate; length>16 or non-increasing counter -> Rejected.",
+    "limitations": "sig_valid, prev_counter and max_array_len are caller-supplied; no JSON parse, duplicate-condition, replaces or field-shape checks."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host parser/resolver must enforce room:<domain>/<local> and (protocol,id) references, return indeterminate for unregistered protocols, and resolve display names from references only."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: token condition naming protocol 'naka-motor-club' (a display name) or an unregistered protocol; Bend has no registry check, so acceptance would be entirely host-decided. Hypothetical: no evaluator exists to run it.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "No Bend gate code validates room identifier format, asset protocol registration, or name-versus-reference identification; gate_manifest_admission takes no protocol/room inputs. The spec's own Implementations section (lines 610-612) notes the reference prototype identified contracts by display name contrary to this clause; no room client in either audited repo does better or worse because none exists here.",
+  "confidence": "MEDIUM",
+  "risk": "Name-based gating lets an impersonator mint a same-named contract and satisfy the gate; nothing in Bend currently prevents a host from building that.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R008",
+  "requirement": "A manifest is signed over its canonical form by the holder named in the manifest it replaces (or, for the first manifest, the holder in the room creation record) and by nobody else; a derived admin and an acting admin under section 7.4 cannot change a manifest.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.3 Integrity",
+   "lines": [
+    137,
+    139
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def verify_gate_manifest_signature",
+    "lines": [
+     1124,
+     1125
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Low-S DER ECDSA verification of SHA-256(canonical bytes) under a caller-supplied compressed holder public key.",
+    "limitations": "Holder key is caller-supplied; no binding to manifest holder field or predecessor/creation-record holder."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must resolve the predecessor/creation holder, verify only under that key, and refuse manifest signing by derived/acting admins."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: manifest signed by a derived admin's key, presented with that key as holder_pub; Bend verification succeeds. The predecessor-binding check that must reject it is absent (host duty), hence hypothetical rather than a live Bend path.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "verify_gate_manifest_signature verifies the ECDSA signature under a caller-supplied holder public key, which is the Bend-assessable cryptographic half. Binding that key to the predecessor manifest's holder field (or creation-record holder) requires resolution/parsing the host must do; Bend accepts any supplied compressed key. The admin/acting-admin signing prohibitions are enforced nowhere in Bend because there is no signing path.",
+  "confidence": "HIGH",
+  "risk": "Any key a host mistakenly supplies becomes 'the holder' for Bend purposes, so a self-appointed admin signature would verify if the host resolves the wrong holder.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R009",
+  "requirement": "A client MUST verify the signature before evaluating and MUST treat a manifest failing verification as indeterminate rather than absent; the counter must exceed the highest already accepted for that room.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.3 Integrity",
+   "lines": [
+    141,
+    143
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_manifest_admission",
+    "lines": [
+     1143,
+     1144
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Admission decision over abstracted version/counter/max-array-length/sig_valid inputs: unknown version or failed sig -> Indeterminate; length>16 or non-increasing counter -> Rejected.",
+    "limitations": "sig_valid, prev_counter and max_array_len are caller-supplied; no JSON parse, duplicate-condition, replaces or field-shape checks."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_licensed_content_gate_bad_sig_indeterminate:",
+    "lines": [
+     10707,
+     10712
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Quantified law: for every U64 counter, Maybe<U64> previous counter and U32 max length, gate_manifest_admission(1,counter,prev,len,False) == GateAdmissionIndeterminate. Paired proof in PROOF.bend.",
+    "limitations": "Quantified only over the admission function's abstract sig_valid=False input; a caller must actually compute sig_valid honestly. No kernel verdict claimed this audit."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def verify_gate_manifest_signature",
+    "lines": [
+     1124,
+     1125
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Low-S DER ECDSA verification of SHA-256(canonical bytes) under a caller-supplied compressed holder public key.",
+    "limitations": "Holder key is caller-supplied; no binding to manifest holder field or predecessor/creation-record holder."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/licensed-content/verified_gates.mjs",
+    "symbol": "brc190-admission-bad-sig-indeterminate",
+    "lines": [
+     119,
+     123
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Admission fixtures including bad-signature indeterminate and replayed-counter rejected.",
+    "limitations": "Retained fixture record in repo; not re-run this audit per constraints (no verify.ps1/proof sweeps). Driver registers gateCases in the licensed_content suite (check_receipts_and_positions.mjs)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must verify before evaluating, pass the true verification result, and persist the highest accepted counter per room."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: host passes sig_valid=True for a tampered manifest; Bend admission then decides on counter/length alone. Hypothetical host misuse of an abstracted Bool input, labelled here so the SATISFIED scope (decision logic given honest inputs) is not overstated.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "At the Bend-assessable acceptance boundary this clause is met exactly: gate_manifest_admission maps sig_valid=False (and unknown version) to GateAdmissionIndeterminate for every counter/previous/length (quantified law), rejects non-increasing counters, and accepts only advancing counters with a valid signature; verify_gate_manifest_signature supplies the real ECDSA check. What remains host-side is computing sig_valid honestly and persisting the highest accepted counter; those are recorded as limitations, not as Bend gaps in the decision itself.",
+  "confidence": "HIGH",
+  "risk": "Correctness depends on the host actually running signature verification and counter persistence; a host that hard-codes sig_valid=True bypasses the quantified guarantee without Bend detecting it.",
+  "recommended_verification": [
+   "Bind sig_valid into the Bend signature (remove the Bool abstraction) when a manifest parser lands, so the quantified law covers the composed path."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R010",
+  "requirement": "A room creation record states whether the room carries a manifest (served none for such a room is indeterminate), and a client that has accepted a manifest never afterwards treats the room as ungated without a later signed manifest turning the conditions off.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.3 Integrity",
+   "lines": [
+    143,
+    145
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Room client must persist accepted-manifest state and creation-record manifest assertion, and return indeterminate (never ungated) on unjustified absence."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: returning reader's client is served no manifest after having accepted one; Bend has no accepted-state to consult, so only a host state machine can return indeterminate. Hypothetical: no such client exists in either repo.",
+   "status": "hypothetical"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Deletion resistance is client state: remembering accepted manifests and consulting the creation record. Bend's pure admission function has no room/serving state and treats absent input as the caller's concern. Deferral is justified for the pure layer, conditional on a host client implementing the state machine; the spec itself notes a forged creation record for an unseen room is undetectable within this document.",
+  "confidence": "MEDIUM",
+  "risk": "A relay deleting a manifest downgrades a gated room to ungated for first-time readers whose creation record it also controls.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R011",
+  "requirement": "A change excluding a current participant (or demoting one via raised role thresholds) takes effect only with effectiveFrom at least 1008 blocks beyond signedAt, is reported when signed, shows affected participants they are affected, and until then the replaced manifest continues to decide; heights, not wall-clock times, are the reference.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.4 Change",
+   "lines": [
+    151,
+    157
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_change_notice_ok",
+    "lines": [
+     1229,
+     1230
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Notice arithmetic: immediate only when no_stricter && !ungate_burn_lowered; otherwise requires effectiveFrom >= signedAt+1008 via checked U64 addition, overflow -> GateOverflow.",
+    "limitations": "no_stricter and ungate_burn_lowered are caller-supplied Bools; no manifest diff, pending-manifest selection, reporting or affected-participant display."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/licensed-content/verified_gates.mjs",
+    "symbol": "brc190-notice-1008-exact-ok",
+    "lines": [
+     149,
+     153
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Notice fixtures: looser immediate, exactly signedAt+1008 accepted, +1007 rejected, lowered burn requires notice, overflow rejected.",
+    "limitations": "Retained fixture record in repo; not re-run this audit per constraints (no verify.ps1/proof sweeps). Driver registers gateCases in the licensed_content suite (check_receipts_and_positions.mjs)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must classify changes per section 2.5, select predecessor until effectiveFrom, report at signing, and warn affected participants."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: excluding change presented with no_stricter=True and no effectiveFrom; Bend returns Done. The manifest-comparison classification that must have prevented this is a caller Bool, hence hypothetical.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The arithmetic core is exact: gate_change_notice_ok requires effectiveFrom >= signedAt+1008 (checked U64 addition, overflow rejected) whenever the change is not immediately-ok, and fixtured boundary cases pass as retained records. Classification inputs (excluding/demoting, lowered burn), pending-versus-current selection, reporting and affected-participant display are host-side and absent.",
+  "confidence": "HIGH",
+  "risk": "A host could apply a tightening immediately by mis-supplying no_stricter=True; the notice checker cannot audit the classification it was handed.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R012",
+  "requirement": "Whether a change excludes or demotes MUST be decided by comparing the manifests under section 2.5 and MUST NOT be decided by evaluating current participants against the candidate rule.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.4 Change",
+   "lines": [
+    155,
+    157
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def vouch_no_stricter",
+    "lines": [
+     1176,
+     1188
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Vouch set-relation classification preserving sign: any-shrink stricter, all-grow stricter, on->off looser, off->on stricter, any->all stricter.",
+    "limitations": "Only vouch (and renounce separately); token/quorum/timelock/fee/roles comparisons absent."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def renounce_no_stricter",
+    "lines": [
+     1191,
+     1203
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Renounce classification with opposite sign to vouch: any-grow stricter, all-shrink stricter.",
+    "limitations": "Only renounce handle-set relation; renounce gate evaluation itself absent."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_change_notice_ok",
+    "lines": [
+     1229,
+     1230
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Notice arithmetic: immediate only when no_stricter && !ungate_burn_lowered; otherwise requires effectiveFrom >= signedAt+1008 via checked U64 addition, overflow -> GateOverflow.",
+    "limitations": "no_stricter and ungate_burn_lowered are caller-supplied Bools; no manifest diff, pending-manifest selection, reporting or affected-participant display."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Distinguishing case: holder iterates candidate thresholds against the roster (the balance oracle) and passes the resulting Bool to gate_change_notice_ok; Bend cannot distinguish this from a structural comparison. Hypothetical host behaviour.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend provides manifest-comparison fragments (vouch/renounce set relations feeding no_stricter) and no roster-evaluation function, so the forbidden method is not implemented in Bend. But comparators for token/quorum/timelock/fee are absent and no_stricter arrives as a Bool, so the MUST NOT is honoured by absence rather than by an enforced Bend decision procedure.",
+  "confidence": "HIGH",
+  "risk": "Because classification is an opaque Bool at the Bend boundary, a host could roster-evaluate to obtain it and Bend would still return the notice verdict.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R013",
+  "requirement": "Strictness is a partial order on admitted sets (X at least as strict as Y iff every reader admitted by X is admitted by Y) with the per-condition table including renounce's opposite sign and roles/source never strictness-moving; where incomparable or unprovable, the change MUST be treated as excluding.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.5 Comparing two manifests",
+   "lines": [
+    171,
+    198
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def vouch_no_stricter",
+    "lines": [
+     1176,
+     1188
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Vouch set-relation classification preserving sign: any-shrink stricter, all-grow stricter, on->off looser, off->on stricter, any->all stricter.",
+    "limitations": "Only vouch (and renounce separately); token/quorum/timelock/fee/roles comparisons absent."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def renounce_no_stricter",
+    "lines": [
+     1191,
+     1203
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Renounce classification with opposite sign to vouch: any-grow stricter, all-shrink stricter.",
+    "limitations": "Only renounce handle-set relation; renounce gate evaluation itself absent."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/licensed-content/verified_gates.mjs",
+    "symbol": "brc190-renounce-any-grow-stricter",
+    "lines": [
+     144,
+     153
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Strictness fixtures incl. vouch any-grow looser/shrink stricter and renounce opposite-sign cases.",
+    "limitations": "Retained fixture record in repo; not re-run this audit per constraints (no verify.ps1/proof sweeps). Driver registers gateCases in the licensed_content suite (check_receipts_and_positions.mjs)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Distinguishing case: minimums raised per asset (stricter per table) with no Bend comparator; host supplies no_stricter=True and Bend notice check passes immediately. Hypothetical because the missing comparator is the gap, not a wrong Bend computation.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The two handle-set comparators implement the vouch and renounce rows exactly, including renounce sign inversion and mode transitions, defaulting to stricter (False) outside the provably-looser/equal cases, which matches the conservative incomparable=excluding rule for those rows. Token (minimums/shares/assets/mode), quorum (count/distinct), timelock (minimum/blocks), fee (amount/period/asset/to) rows and the roles/source-never rules have no Bend comparators.",
+  "confidence": "HIGH",
+  "risk": "A token-minimum raise or fee-recipient change classified by an unaudited host Bool could take effect immediately despite excluding readers.",
+  "recommended_verification": [
+   "Implement token/quorum/timelock/fee comparators as pure Bend set-relation functions with the table as quantified laws, especially renounce sign and mode transitions."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R014",
+  "requirement": "A pending manifest carries replaces (digest of its predecessor); a client holding no predecessor fetches it or returns indeterminate; at most one change may be pending, and signing a new manifest replaces any pending one and restarts its notice.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.4 Change",
+   "lines": [
+    159,
+    161
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_manifest_digest",
+    "lines": [
+     1108,
+     1109
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "SHA-256 over caller-supplied canonical bytes after byte-domain check.",
+    "limitations": "Does not canonicalise JSON (RFC 8785) or parse fields; caller supplies canonical bytes."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must fetch missing predecessors or return indeterminate, enforce single-pending semantics, and restart notice on replacement."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: client receives only a pending tightening manifest whose replaces digest it does not hold; spec requires indeterminate, Bend offers no path that computes this state. Hypothetical: no pending-selection code exists to violate it.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "gate_manifest_digest can hash a predecessor's canonical bytes, but Bend has no replaces-digest comparison, predecessor fetch state, pending-manifest selection, or single-pending enforcement. All are decidable from supplied manifest records, so the absence is a Bend-assessable gap rather than a deferrable host fact.",
+  "confidence": "HIGH",
+  "risk": "A holder could chain pending changes (restarting clocks in secret) or swap a harsher manifest into an already-announced window; no Bend check exists to refuse either.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R015",
+  "requirement": "A manifest with any condition on declares ungateBurn; turning conditions off references a provably unspendable output worth at least the declared amount, verified before acceptance and indeterminate where unverifiable; the amount may be raised immediately, lowering follows the notice rule.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "2.4 Change (ungating)",
+   "lines": [
+    163,
+    169
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def verify_ungate_burn",
+    "lines": [
+     1299,
+     1300
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Requires claimed >= required, verifies outpoint evidence over Atomic BEEF against caller chain view/policy, and requires OP_RETURN or OP_FALSE OP_RETURN locking script.",
+    "limitations": "Manifest-level duties (ungateBurn present while any condition on; lowering notice; holder signature on the ungating manifest) are not checked by this primitive."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_change_notice_ok",
+    "lines": [
+     1229,
+     1230
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Notice arithmetic: immediate only when no_stricter && !ungate_burn_lowered; otherwise requires effectiveFrom >= signedAt+1008 via checked U64 addition, overflow -> GateOverflow.",
+    "limitations": "no_stricter and ungate_burn_lowered are caller-supplied Bools; no manifest diff, pending-manifest selection, reporting or affected-participant display."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/licensed-content/verified_gates.mjs",
+    "symbol": "brc190-burn-op-return-valid",
+    "lines": [
+     161,
+     165
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Burn fixtures: OP_RETURN and OP_FALSE OP_RETURN accepted at/above amount; spendable P2PKH, insufficient amount and untrusted anchor rejected.",
+    "limitations": "Retained fixture record in repo; not re-run this audit per constraints (no verify.ps1/proof sweeps). Driver registers gateCases in the licensed_content suite (check_receipts_and_positions.mjs)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must require declared ungateBurn while any condition is on, verify the burn before accepting ungating, and return indeterminate when unverifiable."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: ungating manifest omits ungateBurn while conditions were on, with a valid burn supplied anyway; Bend burn primitive accepts the output because declared-presence is not its input. Hypothetical composition gap.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "verify_ungate_burn is the exact Bend-assessable core: amount >= required, Atomic BEEF outpoint evidence against the caller's chain view/policy, and OP_RETURN/OP_FALSE-OP_RETURN provably-unspendable head (a merely unused address fails the script check). gate_change_notice_ok separately requires notice when lowered. Declared-ness while conditions are on, holder signature on the ungating manifest and raise/lower classification remain host/supplied-Bool duties.",
+  "confidence": "HIGH",
+  "risk": "A chain-view host supplying a false anchor is mitigated by the package policy check (untrusted anchor rejected in fixtures), but manifest-level presence/signature checks remain unaudited host duties.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R016",
+  "requirement": "Two conforming clients evaluating the same manifest against the same reader from the same facts MUST reach the same verdict; conditions evaluate in order ban, renounce, vouch, quorum, holding, timelock, fee with the first failure reported, and an unobtainable fact yields indeterminate as its own state.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "3.1 Order and determinism",
+   "lines": [
+    204,
+    208
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/licensed-content/verified_gates.mjs",
+    "symbol": "brc190-order-renounce-before-token",
+    "lines": [
+     126,
+     129
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Ordering fixtures: renounce before token, ban before renounce, indeterminate preserved, all-pass qualifies.",
+    "limitations": "Retained fixture record in repo; not re-run this audit per constraints (no verify.ps1/proof sweeps). Driver registers gateCases in the licensed_content suite (check_receipts_and_positions.mjs)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must supply facts evaluated at the same height/state for the determinism clause to bite cross-client."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: two hosts supply EvalPass vs EvalIndeterminate for the same token fact (one indexer reached, one not); Bend faithfully returns different verdicts from different inputs. This bounds, but does not contradict, the same-facts determinism clause.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "At the Bend-assessable boundary the clause is met: evaluate_gate_conditions is a pure deterministic function implementing exactly ban->renounce->vouch->quorum->token->timelock->fee (token is the holding slot), first non-pass wins, indeterminate is a distinct outcome, and agreement is by construction given identical ConditionEval facts. SATISFIED is scoped to that decision function; producing identical facts (indexers, resolution, discovery) is host-dependent and recorded in neighbouring requirements. Two scope notes: Bend's all-pass verdict has condition=None whereas appendix examples show a token condition on qualifies (section 3.3 does not explicitly require a condition there), and an earlier indeterminate outranks a later failure, which follows the same order.",
+  "confidence": "HIGH",
+  "risk": "Verdicts diverge in practice if hosts supply different facts or different ConditionEval mappings; determinism of the ordering function cannot compensate for fact disagreement.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R017",
+  "requirement": "Gates evaluate current standing, not standing at joining; a cached verdict does not outlive the shortest ttl of its resolutions and does not exceed five minutes without a ttl; a cache is discarded on a BRC-169 section 4.4 key change.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "3.2 Freshness",
+   "lines": [
+    210,
+    212
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Room client must bound verdict caching by shortest resolution ttl (max five minutes without ttl) and discard on reader key change."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: reader sells the qualifying item, host serves a cached qualifies verdict past ttl; no Bend code path is involved. Hypothetical host-cache failure.",
+   "status": "hypothetical"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Freshness bounds client caches; Bend's gate functions are pure and stateless, so they neither cache nor serve stale verdicts. Deferral is justified for the pure layer: the obligation attaches to whatever host room client caches verdicts/resolutions. No such client exists in either audited repo, so this is a host contract awaiting a host, not a Bend guarantee.",
+  "confidence": "MEDIUM",
+  "risk": "A host client caching verdicts indefinitely would keep sold-token or withdrawn-vouch readers admitted; Bend cannot expire a cache it does not hold.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R018",
+  "requirement": "A verdict is produced as data (never a sentence) with outcomes qualifies/fails/indeterminate only, condition among ban/renounce/vouch/quorum/token/timelock/fee, index for multi-entry decisions, period on fee verdicts, height on timelock verdicts, and shortfall on quantitative failures (timelock shortfall carrying both locked/required amounts and blocks).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "3.3 Verdicts",
+   "lines": [
+    214,
+    232
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "type GateCondition",
+    "lines": [
+     878,
+     898
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Gate types: 3 admissions, 7 conditions (ban..fee), ConditionEval pass/fail/index/shortfall/indeterminate, GateVerdict outcome/condition/index/shortfall.",
+    "limitations": "GateVerdict has no period (fee) or height (timelock) field required by section 3.3."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Distinguishing case: a failing fee verdict must accompany its period and a timelock verdict its computation height (section 3.3, section 4.5(4)); GateVerdict at licensed_content.bend:897-898 has no such fields, so evaluate_gate_conditions cannot emit them. Static type inspection proves the absence; no wrong qualifies/fails decision follows from it.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Outcomes, condition enum, index and an opaque shortfall string exist and are data, not prose. The type cannot carry two mandated fields: GateVerdict{outcome,condition,index,shortfall} has no period field for fee verdicts and no height field for timelock verdicts, and timelock's dual shortfall figures can only ride inside an unstructured String with no Bend type enforcing them. This is statically inspectable in the type definition, but the failure is missing data, not a wrong admission, so the verdict is PARTIALLY_SATISFIED rather than VIOLATED.",
+  "confidence": "HIGH",
+  "risk": "Fee/timelock consumers (including BRC-218 agents) cannot reliably extract period/height from Bend verdicts and may re-derive them inconsistently across clients.",
+  "recommended_verification": [
+   "Extend GateVerdict (or a fee/timelock verdict variant) with period and height fields and typed timelock shortfalls; add fixtures asserting the published section 3.3 example shapes."
+  ],
+  "related_brcs": [
+   218
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R019",
+  "requirement": "Quantities are only ever the reader's own: evaluating for another person (roster, picker, preview, export) MUST NOT display, log or export any quantity or derived bar/shortfall, though a qualitative reason may be shown; and a client MUST NOT report a verdict, or that one was computed, to the room or any ecosystem host.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "3.3 Verdicts (disclosure)",
+   "lines": [
+    232,
+    236
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_licensed_content_gate_third_party_redacts_shortfall:",
+    "lines": [
+     10702,
+     10705
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Quantified law: for every Maybe<String> shortfall, redact_shortfall(False,sf) == None. Paired proof in PROOF.bend.",
+    "limitations": "Covers the redaction helper only; host callers must pass for_self=False for third-party surfaces and must not log quantities elsewhere. No kernel verdict claimed this audit."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def redact_shortfall",
+    "lines": [
+     1151,
+     1154
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Shortfall is returned only when for_self=True; third-party evaluation always yields None.",
+    "limitations": "for_self is a caller-chosen Bool; Bend cannot detect a host passing True for a third party."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/licensed-content/verified_gates.mjs",
+    "symbol": "brc190-disclosure-third-party-redacts-shortfall",
+    "lines": [
+     140,
+     141
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Disclosure fixtures: self shows shortfall, third-party evaluation redacts it.",
+    "limitations": "Retained fixture record in repo; not re-run this audit per constraints (no verify.ps1/proof sweeps). Driver registers gateCases in the licensed_content suite (check_receipts_and_positions.mjs)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must evaluate third parties with for_self=False, never log/export quantities, and never report verdicts or their computation to rooms/hosts."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: roster code calls evaluate_gate_conditions(...,for_self=True) and renders shortfalls for every participant; Bend cannot detect the misuse of its Bool. Hypothetical host misuse, hence PARTIALLY_SATISFIED not VIOLATED.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The Bend-assessable half is proved: redact_shortfall(False,sf)==None for every sf (quantified law), and evaluate_gate_conditions routes every failure shortfall through it, so a Bend third-party verdict cannot carry a quantity. for_self is caller-chosen, and display/log/export/reporting prohibitions bind the host rendering/client, which does not exist in either repo; pure Bend functions report nothing anywhere.",
+  "confidence": "HIGH",
+  "risk": "A host passing for_self=True for roster rendering, or logging GateVerdict values, reopens the balance oracle despite the proved helper.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R020",
+  "requirement": "Where a reader acts through a BRC-169 delegate, the gate is evaluated against the principal; a delegate's holdings/vouches/statements never substitute in either direction, a delegate exercises no capability beyond its principal's roles and certificate scope, and its actions are attributable to both.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "3.4 Delegation",
+   "lines": [
+    240,
+    242
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Room client must resolve delegation to the principal, evaluate only principal facts, and cap delegate capabilities by roles intersect certificate scope."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: agent holds the qualifying asset, principal does not; host supplies token EvalPass from the agent's holdings and Bend qualifies. Hypothetical host fact-selection failure; Bend has no principal/delegate inputs to object with.",
+   "status": "hypothetical"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Which identity's facts feed evaluation is a host resolution act (BRC-169 section 9 delegation certificates); Bend's evaluator consumes ConditionEval facts without identity inputs, so it neither substitutes delegate facts nor can enforce principal-only evaluation. Deferral is justified conditional on a host client supplying principal facts; no delegation handling exists in either repo's gate path.",
+  "confidence": "MEDIUM",
+  "risk": "A delegate holding a rare item could be evaluated as the reader and gain roles its principal lacks, if the host feeds delegate facts.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R021",
+  "requirement": "A holding gate names a contract (not an item), sets a minimum only for fungible assets, renders minimum zero as any holding, defaults several assets to any, and may show which item/register entry satisfies the gate.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "4.1 Holding",
+   "lines": [
+    248,
+    254
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def decimal_ge_str",
+    "lines": [
+     1023,
+     1027
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact decimal-string parse/compare (parse_decimal, cmp_decimal, decimal_add) with zero floating point; used for threshold comparisons.",
+    "limitations": "Standalone helpers; not wired into a token/timelock/fee evaluator (none exists)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Indexer/client must supply per-contract holdings (confirmed outputs at declared holding keys) and any/all/minimum semantics; Bend should gain the pure predicate."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: reader holds two items of a contract with minimum 3 units fungible-equivalent semantics misapplied, or holds one item under an NF gate with a fractional minimum; no Bend function computes either decision. Hypothetical absence, not a wrong computation.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "Decimal comparison helpers exist, but no Bend holding evaluator implements contract holding, fungible minimums, zero-as-any, any/all asset modes, or register-backed item display. Facts (outputs controlled, supply/bands) come from an indexer host-side as the ledger records. The pure predicate over supplied held amounts is Bend-assessable and absent.",
+  "confidence": "HIGH",
+  "risk": "Thresholds could be applied to the wrong asset granularity (per-item instead of per-contract) by any future host evaluator claiming Bend support.",
+  "recommended_verification": [
+   "Implement a pure holding predicate over (held decimal strings, minimums, mode) reusing decimal_ge_str/decimal_sum_ge_str, with any/all and zero-minimum laws/fixtures."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R022",
+  "requirement": "Holding keys are published by the holder alongside the handle (BRC-169 section 5.1); the declaration MUST be signed in both directions (identity key naming the holding key, holding key naming the handle); clients should offer a dedicated holding key and warn that declaration publicly attributes outputs at that key.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "4.1 Holding (declaration)",
+   "lines": [
+    252,
+    260
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def verify_holding_key_declaration",
+    "lines": [
+     1253,
+     1256
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Both ECDSA signatures verified: identity key over id_stmt and holding key over holding_stmt, with compressed-key and byte checks.",
+    "limitations": "Statements are opaque caller blobs; Bend does not check their contents name each other's handle/key. Publication endpoint is host-side."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/fixtures/licensed-content/verified_gates.mjs",
+    "symbol": "brc190-holding-bidirectional-valid",
+    "lines": [
+     156,
+     158
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Holding fixtures: bidirectional valid accepted; missing consent and bad identity signatures rejected.",
+    "limitations": "Retained fixture record in repo; not re-run this audit per constraints (no verify.ps1/proof sweeps). Driver registers gateCases in the licensed_content suite (check_receipts_and_positions.mjs)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Holder/client must publish holdingKeys at resolution, construct both directional statements naming the counterpart, and offer dedicated keys with the permanence warning."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: identity signs an unrelated statement and holding key signs a different unrelated statement, both valid signatures over wrong contents; Bend accepts because contents are opaque inputs. Hypothetical host statement-construction failure.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "verify_holding_key_declaration verifies both real low-S DER ECDSA signatures and is fixtured for valid/missing-consent/bad-identity cases, which is the cryptographic core. The statements are opaque blobs: Bend never checks that id_stmt names this holding key/handle or that holding_stmt names this handle, publication at the resolution endpoint is host-side, and the dedicated-key SHOULD/warning is UI.",
+  "confidence": "HIGH",
+  "risk": "A host that assembles statements carelessly could bind a handle to a rich stranger's key if it signs/verifies unrelated statements; Bend's signature checks alone do not prove statement content.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R023",
+  "requirement": "An indexer is a witness, not an authority: a client MUST NOT treat a named indexer authoritative (source is a hint; prefer one's own), returns indeterminate when no trusted indexer is reachable, bounds lag by section 3.2, and does not count unconfirmed transfers as holdings.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "4.1 Holding (indexer)",
+   "lines": [
+    262,
+    266
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Client must prefer its own indexer, treat manifest source only as a hint, require confirmed outputs, and return indeterminate when no trusted indexer is reachable."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: token source points at holder's indexer returning inflated holdings; a deferring host supplies EvalPass and Bend qualifies. Hypothetical host-deference failure.",
+   "status": "hypothetical"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Bend consumes caller-supplied ConditionEval facts and contains no indexer client, so it cannot treat any indexer as authoritative; the witness/source/indeterminate discipline binds the host client that queries indexers. Deferral is justified for the pure layer conditional on a host honouring it; no room client exists in either repo.",
+  "confidence": "MEDIUM",
+  "risk": "A manifest naming a holder-controlled source could steer verdicts for every reader who defers to it, the privileged-view arrangement section 4.1 exists to remove.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R024",
+  "requirement": "A vouch gate counts only attributed BRC-52 attestations with a peer certifier resolvable to a handle (binding attestations do not count), named handles resolve shown (confusability rules apply), several handles default to any; attestation discovery SHOULD be served at the resolution endpoint, manifest source is a fallback, and reaching neither endpoint nor source yields indeterminate, not 'nobody vouched'.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "4.2 Vouch",
+   "lines": [
+    268,
+    274
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def vouch_no_stricter",
+    "lines": [
+     1176,
+     1188
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Vouch set-relation classification preserving sign: any-shrink stricter, all-grow stricter, on->off looser, off->on stricter, any->all stricter.",
+    "limitations": "Only vouch (and renounce separately); token/quorum/timelock/fee/roles comparisons absent."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Ecosystem should serve attestation outpoints+certifiers at resolution; client must fall back to manifest source and return indeterminate when neither is reachable."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: reader has only handle-to-key binding attestations; a host counting them supplies vouch EvalPass and Bend qualifies. Hypothetical: no Bend counter enforces the attributed-only rule.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "Only the vouch strictness comparator exists in Bend. There is no attestation counting, attributed-versus-binding discrimination, handle resolution display, discovery lookup, or neither-reachable indeterminate logic; vouch_no_stricter classifies manifest changes without evaluating any attestation. Counting attributed attestations over supplied certificate records is Bend-assessable and absent; discovery itself is host/ecosystem duty.",
+  "confidence": "HIGH",
+  "risk": "Binding attestations (people confirming spelling) summed as vouches, or silent discovery failure read as zero vouches, would admit/fail the wrong readers respectively.",
+  "recommended_verification": [
+   "Implement a pure vouch predicate over typed attestation records (attributed peer-certifier only, any/all, resolved handles) with binding-attestation negative fixtures."
+  ],
+  "related_brcs": [
+   52,
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R025",
+  "requirement": "A renounce gate admits by default and closes on a statement against the reader by any named handle (default any); only attributed statements gate and the reader is told which handle blocked them; an unreachable source does NOT make it indeterminate (it admits, while saying the check did not complete).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "4.3 Renounce",
+   "lines": [
+    276,
+    280
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def renounce_no_stricter",
+    "lines": [
+     1191,
+     1203
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Renounce classification with opposite sign to vouch: any-grow stricter, all-shrink stricter.",
+    "limitations": "Only renounce handle-set relation; renounce gate evaluation itself absent."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Client must search attributed statements only, name the blocking handle, and on unreachable source admit while disclosing the incomplete check."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: unattributed statement against reader exists; host supplies renounce EvalFail and Bend reports CondRenounce. Hypothetical: the attributed-only filter that must reject it is not implemented in Bend.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "Bend implements renounce's opposite-sign strictness comparator but no renounce evaluator: statement search, attributed-only filtering, named-handle reporting, and the unreachable-source-admits asymmetry versus vouch are all absent. Over supplied statement records these are Bend-assessable decisions.",
+  "confidence": "HIGH",
+  "risk": "Acting on unattributed negative statements would let anonymous claims exclude readers at scale (section 4.3 calls this a security requirement); no Bend check prevents a host mapping them to EvalFail.",
+  "recommended_verification": [
+   "Implement renounce evaluation over typed statement records with attributed-only and unreachable-admits fixtures; note this is in the spec's minimal-implementation floor."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R026",
+  "requirement": "A quorum gate requires at least N distinct handles' attestations about the reader, counted once per signing key (never per attestation), optionally requiring distinct ecosystems computed from handle domains, with discovery subject to section 4.2.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "4.4 Quorum",
+   "lines": [
+    282,
+    286
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Client/indexer must supply discoverable attestations; Bend should gain once-per-signing-key (and optional distinct-ecosystem) counting."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: single signing key with 50 attestations toward reader, quorum N=3; host counting per attestation supplies EvalPass. Hypothetical: Bend has no dedup predicate to refuse it.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "No quorum counting exists in Bend: no per-signing-key deduplication, distinct-ecosystem computation, threshold comparison over attestation sets, or discovery-indeterminate handling. The spec's Implementations section likewise lists quorum as not yet implemented in the reference client (lines 610-612).",
+  "confidence": "HIGH",
+  "risk": "One party minting many attestations could clear any N if counting is per-attestation; a Sybil ring in one ecosystem clears it cheaply without the distinct-domain option.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   52,
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R027",
+  "requirement": "A timelock gate requires both minimum locked satoshis and minimum remaining blocks, measured forward from current tip to unlock height (decaying), compared as decimals; expired locks contribute nothing and MUST NOT be counted; multiple locks sum amounts and sum per-lock amount-by-duration weights (never the product of extremes).",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "4.5 Timelock",
+   "lines": [
+    288,
+    299
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def decimal_ge_str",
+    "lines": [
+     1023,
+     1027
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact decimal-string parse/compare (parse_decimal, cmp_decimal, decimal_add) with zero floating point; used for threshold comparisons.",
+    "limitations": "Standalone helpers; not wired into a token/timelock/fee evaluator (none exists)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Indexer must report genuine encumbrance and unlock heights for confirmed locks at declared keys; client must not count expired locks."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: lock past unlock height still counted by a host supplying timelock EvalPass; Bend has no expiry computation to reject it. Hypothetical absence of the mandated predicate, not a computed Bend error.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "Decimal helpers could compare the figures, but no Bend timelock evaluator exists: lock discovery/encumbrance genuineness via the section 4.1 mapping+indexer, forward remaining-duration computation, expiry exclusion, amount summation and per-lock weight summation are all absent. The spec's Implementations section lists timelock as specified-not-implemented in the reference client as well.",
+  "confidence": "HIGH",
+  "risk": "Counting an expired lock would let one commitment buy standing forever; multiplying summed amount by longest duration would inflate weight from one large brief plus one tiny long lock.",
+  "recommended_verification": [
+   "Implement timelock evaluation over typed lock records (amount, unlock height, tip) with expired-lock, decay-boundary and sum-of-products fixtures/laws."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R028",
+  "requirement": "Clients should tell timelock readers locks cannot be shortened or moved by room/client, recommend terms beyond the minimum and multiple staggered locks, and show each unlock height (blocks and day estimate) and the height at which weight falls below each held rung.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "4.5 Timelock (client duties)",
+   "lines": [
+    301,
+    311
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Lock-creating client must warn term cannot be shortened, recommend staggered locks beyond the minimum, and show unlock/fall-below heights."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: client creates one lock at exactly the minimum blocks with no staggered successors; reader is demoted at expiry. Hypothetical host UX failure; no Bend code performs lock creation.",
+   "status": "hypothetical"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "These are disclosure/UX duties of the client creating locks and rendering ladders; Bend gate code creates no locks and renders nothing, and correctly cannot shorten locks (no lock-moving code exists). Deferral is justified for the pure layer; the wealth-test, key-loss and publicity costs must be surfaced by a future room client.",
+  "confidence": "MEDIUM",
+  "risk": "Readers committing to a single cliff lock discover too late that standing lapses while coins remain immobile, and that the lock publicly declares means.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R029",
+  "requirement": "A ban (no manifest entry, applying to every room) is an attributed room-scoped statement in the room's own record; only statements scoped to this room count; indeterminate where ban status cannot be determined from a partial/unreachable record; a later signed lift by a role that could impose it supersedes the ban and nothing is deleted.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "4.6 The ban condition",
+   "lines": [
+    313,
+    321
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Room client must read its own record, scope-filter statements, return indeterminate on partial records, and apply later-signed lifts without deleting history."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: ban statement scoped to room A evaluated in room B; host supplies ban EvalFail from the wrong scope and Bend reports it. Hypothetical: no scope filter exists in Bend to refuse.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "evaluate_gate_conditions can report CondBan first from a supplied Eval, but Bend has no ban/statement scoping, partial-record indeterminate logic, or later-signed-lift resolution. Over supplied room-record statements these decisions are pure and Bend-assessable; the record itself is host-held room contents. The spec marks bans non-optional in any implementation (section on minimal implementations), so the absence also breaks that floor.",
+  "confidence": "HIGH",
+  "risk": "Conflating room-scoped bans with renounce statements would let one moderator's decision follow a person across rooms, which sections 4.6/7.2 exist to prevent.",
+  "recommended_verification": [
+   "Implement ban evaluation over typed scoped statements (scope match, attributed author role, later-signed lift wins, partial->indeterminate) with cross-room negative fixtures."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R030",
+  "requirement": "A fee requires a holding minimum (discarded without one), is denominated in the minimum's asset, carries a BRC-218 period, names its recipient handle resolved/displayed as a payee, discloses amount+period+recipient together before commitment, is never offered on a timelock condition, and is not a BRC-169 toll.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "5. Recurring Fees",
+   "lines": [
+    323,
+    335
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Configuration client must enforce minimum coupling and same asset, resolve/display recipient, disclose amount+period+recipient together, and refuse fee on timelock."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: manifest with fee on, no token minimum, recipient absent; Bend has no fee-shape check to reject it. Hypothetical: no fee evaluator or validator exists.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "No fee validation exists in Bend: no minimum-coupling, same-asset, period, recipient-resolution, joint-disclosure, timelock-exclusion or toll-distinction checks. Some elements are manifest-validation predicates over typed records (Bend-assessable), others are configuration-screen disclosures (host). The spec's Implementations section lists fee as configurable-but-not-settled in the reference client.",
+  "confidence": "HIGH",
+  "risk": "A fee without a minimum becomes a hidden subscription; an unnamed recipient charge cannot be refused or audited; fee-on-timelock double-charges immobilised funds.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   65,
+   169,
+   218
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R031",
+  "requirement": "A room cannot pull a fee (non-payment only stops rendering; a settled period is unaffected by later raises); a fee payment MUST be identifiable as this room's fee for this period via BRC-65 labelling; where payments to the recipient cannot be enumerated the condition is indeterminate rather than failing; the first period is settled as part of joining.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "5. Recurring Fees (enforcement)",
+   "lines": [
+    329,
+    331
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Wallet/payment labelling must bind room+period (BRC-65); client must settle first period at joining and use indeterminate when payments cannot be enumerated."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: reader paid the recipient without room/period labelling; second client cannot attribute it, host supplies fee EvalFail and Bend fails them. Hypothetical: no Bend payment-attribution predicate exists.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "evaluate_gate_conditions can place CondFee last from a supplied Eval, but Bend has no payment labelling check, recipient-payment enumeration, first-period settlement, or cannot-enumerate indeterminate logic. Payment discovery/labelling involves wallet/indexer hosts (BRC-65/BRC-218); the evaluability predicate over a supplied payment list is Bend-assessable and absent.",
+  "confidence": "HIGH",
+  "risk": "Unlabelled payments make 'has this person paid' unevaluable by a second client, and a first period invoiced after joining puts every self-service arrival immediately in arrears.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   65,
+   218
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R032",
+  "requirement": "A failing reader still sees the room exists with its name and participant number (not list, messages or derivatives), is told which requirement they miss with their own arithmetic (indeterminate presented as such), sees the whole rule and any roles ladder with per-condition status, and sees their own rung/next rung inside the room; any satisfying action offered passes BRC-218 section 4 confirmation.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "6. What a Failing Reader Is Told",
+   "lines": [
+    337,
+    349
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Room client must show existence/name/count to failing readers, whole-rule and ladder status, own rung position, and route satisfying actions through BRC-218 confirmation."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: failing reader UI hides the roles ladder and second failing condition; Bend verdict data is unaffected because rendering is host-side. Hypothetical host presentation failure.",
+   "status": "hypothetical"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Disclosure rendering is room-client presentation; Bend produces only the verdict data those screens render (see R018 for its missing period/height fields). No room client exists in either audited repo to render existence/count, whole-rule status, ladders, or own-position. Deferral is justified for the pure layer (Bend must not leak others' quantities, R019) conditional on a host implementing section 6.",
+  "confidence": "MEDIUM",
+  "risk": "A client showing only the first failure walks readers through paid trial-and-error; showing participant lists/messages to failing readers leaks exactly what the gate withholds.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   218
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R033",
+  "requirement": "Roles are only member/mod/admin, never assigned by naming an individual, derived from an existing gate condition via rarity band (cumulative threshold, contract ordering), amount/share, explicitly-configured named entities, quorum attestation count (same distinctness), or lock weight (summed satoshi-blocks); strongest role wins, roles re-evaluate with the gate, and demotion is told directly while only the qualitative role may be shown.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "7.1 Derivation",
+   "lines": [
+    357,
+    367
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def decimal_ge_str",
+    "lines": [
+     1023,
+     1027
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact decimal-string parse/compare (parse_decimal, cmp_decimal, decimal_add) with zero floating point; used for threshold comparisons.",
+    "limitations": "Standalone helpers; not wired into a token/timelock/fee evaluator (none exists)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Contract/indexer must publish band ordering and supply; client must derive roles per configured mapping and tell demoted participants directly."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: collection where 'Exotic' is the commonest tier; host-assumed ordering grants admin to common holders. Hypothetical: Bend has no derivation to constrain it.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "No Bend role-derivation code exists: no band ordering/cumulative reading, amount/share thresholding, named-entity opt-in, quorum-count roles, lock-weight computation, strongest-wins combination, re-evaluation or demotion signalling. Decimal helpers are the only reusable substrate. The spec's Implementations section lists timelock ladder, quorum counts and proportional share as not yet implemented in the reference client too.",
+  "confidence": "HIGH",
+  "risk": "A host inventing a band ordering (assuming Exotic>Rare universally) silently misassigns roles for collections whose ordering differs; appointing moderators by name reintroduces the list the section refuses.",
+  "recommended_verification": [
+   "Implement pure role derivation over typed facts/thresholds per mapping, with cumulative-band, strongest-wins and demotion fixtures; quantify share formula (R035)."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R034",
+  "requirement": "Member reads/posts, mod also deletes/bans members, admin also bans mods/closes the room (manifest custody excluded); banning is strictly downward never sideways, custody is not a rank (holder may act on any participant and cannot be acted on); deletion leaves a removal record; a ban is an attributed room-scoped statement (subject told by whom, not portable to renounce elsewhere, liftable by any imposing role); closing is a signed statement rendering the room closed with history readable.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "7.2 Capabilities",
+   "lines": [
+    369,
+    377
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Room host/client must execute only downward bans, record attributed scoped ban statements with author/time, leave deletion tombstones, and honour signed closures without deleting history."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: mod bans another mod (sideways) or admin bans admin; Bend has no rank predicate to refuse. Hypothetical: no authorization entrypoint exists.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "No capability authorization exists in Bend gate code: no downward-only ban checks, custody exemption, deletion tombstones, attributed ban statement construction/evaluation, or signed closure handling. Authorization predicates over typed (actor role, target role, statement) records are Bend-assessable; executing deletions/closures in room transport is host work. Both halves are absent.",
+  "confidence": "HIGH",
+  "risk": "Sideways/self-rank bans could empty the admin set in one click; a global (unscoped) ban statement would leak one room's moderation into reputation everywhere.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R035",
+  "requirement": "Absolute thresholds are uncapped; share-of-supply thresholds cap the privileged population using the contract's published total supply (never participant holdings; not for unbounded/unknowable supply) with exact integer comparison held*100 >= threshold*supply and indeterminate (no absolute fallback) when supply/bands are unreadable; rarity bands cap cumulatively (band-and-above) and ceilings are shown at configuration; lock weight caps nothing and rooms must be told so at configuration.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "7.3 Thresholds that cap themselves",
+   "lines": [
+    379,
+    401
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def decimal_ge_str",
+    "lines": [
+     1023,
+     1027
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact decimal-string parse/compare (parse_decimal, cmp_decimal, decimal_add) with zero floating point; used for threshold comparisons.",
+    "limitations": "Standalone helpers; not wired into a token/timelock/fee evaluator (none exists)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Indexer must publish total supply and cumulative band populations; configuration UI must show ceilings and warn lock weight is uncapped."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: share gate evaluated with participant-sum denominator; one departure promotes everyone remaining. Hypothetical: no Bend share predicate exists to forbid the wrong denominator.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "No share/rarity/lock-weight threshold code exists in Bend. The exact integer share comparison and cumulative-band ceiling computations are pure arithmetic over supplied (held, threshold, supply, band population) values and are Bend-assessable; supply/band facts are issuer/indexer host data. The shareholder-ladder numbers (6.9%/21.8%) are explicitly illustrative ('borrow the shape, not the numbers'), so they are not assessed as constants.",
+  "confidence": "HIGH",
+  "risk": "Falling back to absolute comparison when supply is unreadable, or using participant-held supply as denominator, silently changes who governs as people join/leave.",
+  "recommended_verification": [
+   "Implement share comparison (held*100 >= threshold*supply, overflow-checked) and cumulative-band ceiling helpers with boundary fixtures (14 at 6.9%, 4 at 21.8% as arithmetic checks only)."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R036",
+  "requirement": "The holder is an admin regardless of derivation and is exempt from the room's gates (shown as custody, not qualification); a client warns before applying a manifest under which no current participant qualifies; where the holder is not a participant and nobody derives admin, the acting admin is highest derived role, then earliest attributable message, then lowest identity key as unsigned integer, and acting admins still cannot change the manifest.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "7.4 Custody",
+   "lines": [
+    421,
+    429
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Client must show holder as custody, exempt holder from gates, warn on no-qualifier manifests, and apply the specified acting-admin order."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: two clients pick different acting admins from the same roster (fairness invention vs specified order); Bend has no tie-break function to arbitrate. Hypothetical absence.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "No holder-exemption, no-qualifier warning, or acting-admin tie-breaking exists in Bend (there is no role derivation at all, R033). The tie-break order is a pure function over room records and is Bend-assessable; warning UX is host-side. Holder-only manifest signing is partially supported at the signature primitive (R008) but custody semantics are not modelled.",
+  "confidence": "HIGH",
+  "risk": "Without the visible holder exemption a room can lock out its only admin; with an invisible one it becomes a backdoor. Divergent acting-admin tie-breaks make the same room moderatable in one client and frozen in another.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R037",
+  "requirement": "In a room with no manifest or no condition on, every participant is an admin; a client does not badge a universal role (holder excepted); every participant being admin does not confer manifest-signing power (only the holder can gate the room).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "7.5 A room with no gate",
+   "lines": [
+    431,
+    435
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Distinguishing case: ordinary group chat participant signs first manifest gating on a condition only they meet; had flat derivation been implemented without the holder-only restriction, Bend would endorse capture. Hypothetical: no derivation/signing composition exists.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "Flat-room derivation has no Bend implementation because role derivation (R033) is absent entirely. The rule itself is a pure default over manifest on/off state. The badge suppression is presentation; the signing-power restriction is already partially covered by R008's holder-key primitive but not composed with flat admin derivation.",
+  "confidence": "HIGH",
+  "risk": "Letting any flat-room admin sign the first gate lets one participant gate everyone else around themselves in a single click (section 7.5/2.3 capture scenario).",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R038",
+  "requirement": "Rotating an identity key does not move holdings at unchanged holding keys or zero a reader's holdings (the signed declaration goes stale, not void); genuine rotation (old-key handover signed, ecosystem reissue, or prior attestors' quorum attesting the new binding) may carry standing forward, preferring attestor quorum for valuable gates, while a reassigned handle must not inherit standing.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "8.1-8.2 Rotation",
+   "lines": [
+    447,
+    465
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def verify_holding_key_declaration",
+    "lines": [
+     1253,
+     1256
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Both ECDSA signatures verified: identity key over id_stmt and holding key over holding_stmt, with compressed-key and byte checks.",
+    "limitations": "Statements are opaque caller blobs; Bend does not check their contents name each other's handle/key. Publication endpoint is host-side."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Resolver/client must detect key changes, gather handover/reissue/attestor evidence per room policy, and re-verify declarations under the new key before carrying standing."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: handle reassigned to a new party after release; host carrying standing by handle alone grants the predecessor's roles. Hypothetical: no Bend rotation-evidence evaluator exists.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The re-declaration signature check (verify_holding_key_declaration) is the reusable Bend core for a genuine rotation under a new identity key. Bend has no key-change comparison (BRC-169 4.4), handover/reissue/attestor-quorum evidence evaluation, or standing carry-forward decision; holdings-at-key evaluation itself (R021) is absent. Which evidence a room accepts is room policy within the spec's options.",
+  "confidence": "HIGH",
+  "risk": "Carrying standing across every key change lets a reassigned handle inherit admissions/roles (impersonation); carrying across none permanently dispossesses legitimate rotators.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R039",
+  "requirement": "A manifest may name one successor with dormantAfter blocks; after that much holder silence the successor may sign a custody-transfer manifest under the ordinary notice/reporting rules, and any holder signature resets the clock; voting and host reassignment are rejected alternatives; clients should prompt for a successor when a room is gated.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "8.3-8.4 Custody succession",
+   "lines": [
+    467,
+    481
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_change_notice_ok",
+    "lines": [
+     1229,
+     1230
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Notice arithmetic: immediate only when no_stricter && !ungate_burn_lowered; otherwise requires effectiveFrom >= signedAt+1008 via checked U64 addition, overflow -> GateOverflow.",
+    "limitations": "no_stricter and ungate_burn_lowered are caller-supplied Bools; no manifest diff, pending-manifest selection, reporting or affected-participant display."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Room client must track holder signing heights, enforce dormantAfter+notice on succession, and prompt for a successor at gating time."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: holder signed one block ago, successor signs transfer claiming dormancy; Bend has no last-signed-height predicate to refuse. Hypothetical absence.",
+   "status": "hypothetical"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "No successor/dormancy check exists in Bend: holder-last-signed height computation, dormancy comparison, successor-matches-manifest binding, or clock-reset by any holder signature are unimplemented. The dormantAfter comparison is pure given last-signed height inputs; custody acceptance also needs R014 pending/replaces machinery. Prompting is host UX (SHOULD).",
+  "confidence": "HIGH",
+  "risk": "A dormant holder's room stays moderatable but permanently unamendable; conversely a loose dormancy check lets a named successor seize custody from an active holder.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R040",
+  "requirement": "A gate decides only what a conforming client renders: it does not encrypt, authenticate, or constrain non-conforming clients; send enforcement belongs to the identity's messagebox (BRC-169 section 8), and confidentiality requires keyed contents, which is out of scope and not a substitute gate.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "9. What a Gate Is Not",
+   "lines": [
+    483,
+    489
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Clients must word gates as conforming-client rendering rules only; rooms needing confidentiality must key contents separately (out of scope here)."
+  ],
+  "counterexample": {
+   "description": "Not applicable as a Bend computation counterexample: no Bend code encrypts room contents or claims to; the residual risk is host wording, recorded in host responsibilities.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Bend's gate functions only return verdicts/admissions and make no confidentiality or authentication claim, so the negative boundary holds by construction in the pure layer. Wording that could oversell a UI toggle as a security boundary is a host-client presentation duty. JUSTIFIED_DEFERRAL records that confidentiality mechanisms are explicitly out of scope, not that Bend provides them.",
+  "confidence": "MEDIUM",
+  "risk": "Users assuming gated means confidential act on a rendering toggle as if it were encryption, especially for rooms that were subscribed/displayed before lapsing (section 6/9).",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R041",
+  "requirement": "Gate choice guidance (leave reach/small/family/one-person/confidential/openable-archive/liquidity-poor rooms ungated; gate on a fact never a feeling; suitability table by room type) is advisory for whoever configures a room.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "10. Choosing a Gate",
+   "lines": [
+    491,
+    522
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Configuration UI should surface section 10 unsuitable-room warnings and the timelock-exit/wealth-drift consequences before gating."
+  ],
+  "counterexample": {
+   "description": "Not applicable: no Bend entrypoint chooses gates for rooms; suitability is human/configuration judgement the spec itself frames as advice.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Section 10 is deliberative guidance with heuristic thresholds (e.g. 'roughly where members stop recognising each other's names'), not a decidable predicate over records; no deterministic clause in it was found that Bend could assess separately beyond the gate mechanics already covered per-section. Deferral is therefore justified: configuration-time warnings belong to a future room client, and treating suitability heuristics as formal requirements would fabricate precision the spec disclaims. Embedded deterministic items nearby (fee never on its own is in the table) are assessed in R030, and timelock-exit warnings in R028.",
+  "confidence": "MEDIUM",
+  "risk": "Clients that auto-suggest gates for unsuitable rooms (help channels, family groups) convert social judgement into wrong predicates excluding specific people.",
+  "recommended_verification": [
+   "If a configuration client lands, encode only the crisp warnings (fee needs minimum, timelock exit suspension, uncapped lock weight) as tests; keep suitability heuristics as documented advice."
+  ],
+  "related_brcs": [
+   218
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R042",
+  "requirement": "Stake (custodial half), tenure, proof-instead-of-lookup admission, and recency are explicitly not specified here; any future proof-based candidate MUST have transparent setup, render-time-cheap verification, a carried chain height, and a specified lapse behaviour.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "11. Not Specified Here",
+   "lines": [
+    524,
+    540
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Future proof-gate hosts must meet transparent-setup, cheap-verification, height-carrying and lapse requirements before claiming conformance."
+  ],
+  "counterexample": {
+   "description": "Not applicable: Bend has no proof/tenure/stake-custody/recency admission path to contradict the candidate requirements.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "The spec deliberately leaves these gate types unspecified and records conditions any candidate must meet; Bend implements none of them (no proof verifier, tenure, stake-custody or recency surface in the gate section), and claiming them would contradict the text. JUSTIFIED_DEFERRAL is the spec's own disposition. The MUSTs bind only a hypothetical future candidate, so they are recorded as constraints rather than assessed as current behaviour; separately, the non-custodial lock half of stake is specified and assessed as the timelock gate (R027/R028).",
+  "confidence": "MEDIUM",
+  "risk": "Shipping a per-circuit proof gate without transparent setup would recreate a privileged forgery holder in every room using that circuit.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169,
+   218
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ },
+ {
+  "brc": 190,
+  "requirement_id": "BRC-0190-R043",
+  "requirement": "A minimal implementation supports section 4.3 (renounce) with sections 2, 3, 4.6 and 6; section 4.6 (ban) is not optional in any implementation.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0190.md",
+   "sha256": "ae98415cd0c22ab85659f309ff9cb6c51163f74784173d15793f6de81cee5c59",
+   "section": "Implementations (minimal floor)",
+   "lines": [
+    614,
+    618
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def gate_manifest_admission",
+    "lines": [
+     1143,
+     1144
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Admission decision over abstracted version/counter/max-array-length/sig_valid inputs: unknown version or failed sig -> Indeterminate; length>16 or non-increasing counter -> Rejected.",
+    "limitations": "sig_valid, prev_counter and max_array_len are caller-supplied; no JSON parse, duplicate-condition, replaces or field-shape checks."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/licensed_content.bend",
+    "symbol": "def evaluate_gate_conditions",
+    "lines": [
+     1162,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Deterministic chain ban -> renounce -> vouch -> quorum -> token -> timelock -> fee over seven precomputed ConditionEval inputs; first non-pass (fail or indeterminate) wins; all-pass -> GateQualifies.",
+    "limitations": "Per-condition fact evaluation (holding/vouch/renounce/quorum/timelock/fee/ban) is supplied by the caller as ConditionEval; off/unconfigured conditions must be supplied as EvalPass by the host."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/licensed-content.md",
+    "symbol": "Handle resolution",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Ledger records BRC-169 handle/attestation lookup, RFC 8785 canonicalisation, indexer queries, fee collection and client rendering as host duties.",
+    "limitations": "No room client exists in this repo to discharge them; see host obligations in the markdown report."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "A minimal room client must add renounce evaluation, ban enforcement, and section 6 disclosure on top of Bend primitives before claiming the floor."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: a client built only on Bend primitives cannot evaluate the cheapest (renounce) gate or enforce bans, so it fails the stated floor while passing every primitive fixture. Hypothetical composition claim; no production client makes it in-repo.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend supplies fragments of the floor's section 2 (admission/version/counter/signature primitives, R006/R009) and section 3 (deterministic ordering/redaction, R016/R019), but the floor's distinctive halves are missing: no renounce evaluator (R025), no ban evaluator (R029), and section 6 rendering is host-side (R032). Bend alone therefore does not meet even the minimal-implementation floor; the spec's Nexus reference claims (lines 608-612) describe a different client not present in either audited repo and were not audited as BendBSV behaviour.",
+  "confidence": "HIGH",
+  "risk": "Claiming minimal BRC-190 conformance from the primitives alone would ship a gate evaluator with no gate type and no ban enforcement, i.e. an unmoderatable room.",
+  "recommended_verification": [
+   "Add a compiled fixture/law for this clause on the production path and re-audit reachability from library.bend."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.173"
+  ]
+ }
+]
