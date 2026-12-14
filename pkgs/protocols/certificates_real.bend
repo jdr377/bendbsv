@@ -45,8 +45,22 @@ type Certificate is Data:
     signature: +List<U32>
   }
 
+# The host authenticates one current chain view before providing observations.
+# txid uses the exact byte order of the signed certificate's txid field.
+type RevocationOutpointState is Data:
+  OutpointSpent{}
+  OutpointUnspent{}
+  OutpointUnknown{}
+
+type RevocationObservation is Data:
+  RevocationObservation{txid: +List<U32>, vout: U32, state: RevocationOutpointState}
+
+type RevocationView is Data:
+  RevocationView{observations: +List<RevocationObservation>, allow_disabled_types: +List<+List<U32>>}
+
 type TrustPolicy is Data:
   TrustPolicy{trusted_certifiers: +List<+List<U32>>, revoked_serials: +List<+List<U32>>}
+  OutpointTrustPolicy{trusted_certifiers: +List<+List<U32>>, revocation: RevocationView}
 
 type SigValidity is Data:
   SigValid{}
@@ -56,6 +70,8 @@ type TrustStatus is Data:
   Trusted{}
   Untrusted{}
   Revoked{}
+  UnknownRevocation{}
+  DisabledRevocationPolicyRequired{}
 
 type RevealError is Data:
   FieldNotFound{}
@@ -101,33 +117,63 @@ def contains(haystack: +List<+List<U32>>, +needle: +List<U32>) -> Bool:
 # Trust / revocation are explicit policy results, never derived from signature.
 # ------------------------------------------------------------------------------
 
-def trust_status.revoked(is_revoked: Bool) -> TrustStatus:
-  match is_revoked:
-    case True{}:
-      Revoked{}
-    case False{}:
-      Untrusted{}
+def disabled_revocation_outpoint(txid: +List<U32>, vout: U32) -> Bool:
+  U32.is_eq(vout, 0) && bytes_eq(txid, List.replicate(U32, 32n, 0))
 
-def trust_status.trusted(is_trusted: Bool, +policy: TrustPolicy) -> TrustStatus:
-  match is_trusted:
-    case True{}:
+def revocation_outpoint_status.observed(matches: Bool, status: RevocationOutpointState, previous: RevocationOutpointState) -> RevocationOutpointState:
+  match matches status previous:
+    case True{} OutpointSpent{} _:
+      OutpointSpent{}
+    case True{} OutpointUnspent{} OutpointUnknown{}:
+      OutpointUnspent{}
+    case _ _ prior:
+      prior
+
+def revocation_outpoint_status.go(+txid: +List<U32>, +vout: U32, observations: +List<RevocationObservation>, status: RevocationOutpointState) -> RevocationOutpointState:
+  match observations:
+    case Nil{}:
+      status
+    case RevocationObservation{observed_txid, observed_vout, observed_state} <> tail:
+      +matches = U32.is_eq(vout, observed_vout) && bytes_eq(txid, observed_txid)
+      revocation_outpoint_status.go(txid, vout, tail, revocation_outpoint_status.observed(matches, observed_state, status))
+
+def revocation_outpoint_status(txid: +List<U32>, vout: U32, observations: +List<RevocationObservation>) -> RevocationOutpointState:
+  revocation_outpoint_status.go(txid, vout, observations, OutpointUnknown{})
+
+def revocation_status.outpoint(status: RevocationOutpointState) -> TrustStatus:
+  match status:
+    case OutpointSpent{}:
+      Revoked{}
+    case OutpointUnspent{}:
       Trusted{}
-    case False{}:
-      Untrusted{}
+    case OutpointUnknown{}:
+      UnknownRevocation{}
 
-def trust_status.revoked_gate(is_revoked: Bool, +trusted: +List<+List<U32>>, +certifier: +List<U32>, +policy: TrustPolicy) -> TrustStatus:
-  match is_revoked:
-    case True{}:
+def revocation_status(disabled: Bool, type_id: +List<U32>, txid: +List<U32>, vout: U32, view: RevocationView) -> TrustStatus:
+  match disabled view:
+    case True{} RevocationView{_, allowed_types}:
+      Bool.pick(TrustStatus, contains(allowed_types, type_id), Trusted{}, DisabledRevocationPolicyRequired{})
+    case False{} RevocationView{observations, _}:
+      revocation_status.outpoint(revocation_outpoint_status(txid, vout, observations))
+
+def trust_status.issuer(status: TrustStatus, authorized: Bool) -> TrustStatus:
+  match status authorized:
+    case Revoked{} _:
       Revoked{}
-    case False{}:
-      trust_status.trusted(contains(trusted, certifier), policy)
+    case _ False{}:
+      Untrusted{}
+    case accepted True{}:
+      accepted
 
 def trust_status(cert: Certificate, policy: TrustPolicy) -> TrustStatus:
   match cert:
-    case Certificate{+type_id, +serial, +subject, +certifier, +revocation_txid, revocation_vout, +fields, +signature}:
+    case Certificate{type_id, _, _, certifier, +txid, +vout, _, _}:
       match policy:
-        case TrustPolicy{+trusted_certifiers, +revoked_serials}:
-          trust_status.revoked_gate(contains(revoked_serials, serial), trusted_certifiers, certifier, policy)
+        # A serial-only policy carries no authenticated outpoint or type evidence.
+        case TrustPolicy{trusted, _}:
+          trust_status.issuer(revocation_status(disabled_revocation_outpoint(txid, vout), type_id, txid, vout, RevocationView{Nil{}, Nil{}}), contains(trusted, certifier))
+        case OutpointTrustPolicy{trusted, view}:
+          trust_status.issuer(revocation_status(disabled_revocation_outpoint(txid, vout), type_id, txid, vout, view), contains(trusted, certifier))
 
 # ==============================================================================
 # Real backend wiring (bsv-plan-certificates-real).

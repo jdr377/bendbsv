@@ -35,6 +35,10 @@ def trust_str(v: Cert.TrustStatus) -> String:
       "Untrusted"
     case Cert.Revoked{}:
       "Revoked"
+    case Cert.UnknownRevocation{}:
+      "UnknownRevocation"
+    case Cert.DisabledRevocationPolicyRequired{}:
+      "DisabledRevocationPolicyRequired"
 
 def reveal_err(e: Cert.RevealError) -> String:
   match e:
@@ -285,6 +289,13 @@ def direct_result(result: Result<&2, &2, Cert.RevealError, Unit>) -> String:
     case Fail{e}:
       reveal_err(e)
 
+def fixture_trust(+cert: Cert.Certificate, certifier: +List<U32>) -> String:
+  match cert:
+    case Cert.Certificate{_, _, _, _, txid, vout, _, _}:
+      +obs : Cert.RevocationObservation = Cert.RevocationObservation{txid, vout, Cert.OutpointUnspent{}}
+      +policy : Cert.TrustPolicy = Cert.OutpointTrustPolicy{[certifier], Cert.RevocationView{[obs], Nil{}}}
+      trust_str(Cert.trust_status(cert, policy)) ++ "/" ++ sig_str(Cert.verify_certificate_signature(cert))
+
 def core.operation(op: FixtureOperation, +id: String, +cert: Cert.Certificate, type_id: +List<U32>, serial: +List<U32>, certifier: +List<U32>, extra: +List<+List<U32>>, expected: String) -> (String & Bool):
   match op extra:
     case Verify{} Nil{}:
@@ -296,7 +307,7 @@ def core.operation(op: FixtureOperation, +id: String, +cert: Cert.Certificate, t
     case Invoice{} Nil{}:
       expect(id, byte_str(Cert.certificate_signature_invoice(type_id, serial)), expected)
     case Trust{} Nil{}:
-      expect(id, trust_str(Cert.trust_status(cert, Cert.TrustPolicy{[certifier], Nil{}})) ++ "/" ++ sig_str(Cert.verify_certificate_signature(cert)), expected)
+      expect(id, fixture_trust(cert, certifier), expected)
     case Reveal{} name <> priv <> peer <> wrapped <> (verifier <> Nil{}) <> (allowed <> Nil{}) <> Nil{}:
       expect(id, reveal_result(Cert.reveal_field_decrypted(cert, name, U32.is_eq(allowed, 1), wrapped, peer, priv, U32.is_eq(verifier, 1))), expected)
     case Sign{} priv <> Nil{}:

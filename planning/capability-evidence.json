@@ -14954,7 +14954,7 @@
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "Certifier trust and revocation lists are caller-supplied policies, never inferred from signature validity."
+            "Signature validity authenticates the signed certificate bytes. The host authenticates and refreshes the chain observations and supplies the certifier allowlist."
           ],
           "evidence": [
             {
@@ -15048,8 +15048,8 @@
               "id": "bsv_plan_certificates_real_master_keyring_empty_incomplete",
               "kind": "validation",
               "scope": "validation",
-              "statement_bytes": 387,
-              "statement_sha256": "dcea0b66a732d0ae6bccc02dc1e3ad56f8736a4523db2275326b506b360b9d1c",
+              "statement_bytes": 511,
+              "statement_sha256": "4eabe96e77bdf77adb31d16d0ad8ee014918ce83d40112388f1a201072865915",
               "proof_ref": "PROOF.bend:Laws.bsv_plan_certificates_real_master_keyring_empty_incomplete"
             },
             {
@@ -15091,6 +15091,127 @@
               "kind": "validation",
               "scope": "validation",
               "file_sha256": "8fe73037e73d6c6e4cdeacd85fe36add742842e5f4d6940914d08b233a9744a9"
+            }
+          ]
+        },
+        {
+          "id": "cl-52-revocation-signed-outpoint",
+          "clause": "Match both signed outpoint coordinates to an authenticated observation. Exact spent dominates unspent, unknown evidence blocks use, and the exact disabled sentinel requires affirmative policy for the signed certificate type.",
+          "kind": "validation",
+          "required_scope": [
+            "validation"
+          ],
+          "status": "delivered-bounded",
+          "assumptions": [
+            "Observations describe one current host-authenticated chain view and use the certificate txid byte order. Bend does not fetch or authenticate the chain source."
+          ],
+          "evidence": [
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc52_wrong_revocation_vout_unknown",
+              "kind": "validation",
+              "scope": "validation",
+              "statement_bytes": 493,
+              "statement_sha256": "85997614f6527186e6f926a28854d1b3a70aee929e9f6c83caba8368e9b27cf6",
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc52_wrong_revocation_vout_unknown"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc52_spent_observation_dominates_unspent",
+              "kind": "validation",
+              "scope": "validation",
+              "statement_bytes": 410,
+              "statement_sha256": "139b42a9b1e6bbe480594620f9b26af91d1a4396b87dc24afa6b8b468505dc07",
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc52_spent_observation_dominates_unspent"
+            },
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc52_disabled_revocation_without_type_policy",
+              "kind": "validation",
+              "scope": "validation",
+              "statement_bytes": 533,
+              "statement_sha256": "1926af9ff1c722479bcfda22df38e5bcd86a922bf7f4f339557b59fc0711fcf0",
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc52_disabled_revocation_without_type_policy"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-reject-cert-spent-outpoint",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-exchange-response-accepted",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-revocation-wrong-txid",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-revocation-wrong-vout",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-revocation-unknown",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-revocation-sentinel-wrong-type",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-revocation-zero-txid-only",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-revocation-zero-vout-only",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-revocation-signed-vout-altered",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-revocation-sentinel-allowed",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
             }
           ]
         }
@@ -15516,7 +15637,7 @@
               "type": "fixture",
               "id": "auth-handshake-accepted",
               "file": "conformance/fixtures/auth-real/fixtures.jsonl",
-              "file_sha256": "68d04eab2fd77af6e004d4782d62c545b83ccf131c5caf68f82b3f6c3b7512d7",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3",
               "kind": "vector",
               "scope": "vector"
             },
@@ -15524,7 +15645,7 @@
               "type": "fixture",
               "id": "auth-reject-wrong-identity-initial-response",
               "file": "conformance/fixtures/auth-real/fixtures.jsonl",
-              "file_sha256": "68d04eab2fd77af6e004d4782d62c545b83ccf131c5caf68f82b3f6c3b7512d7",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3",
               "kind": "vector",
               "scope": "vector"
             },
@@ -15605,7 +15726,62 @@
               "file": "conformance/fixtures/auth-real/fixtures.jsonl",
               "kind": "validation",
               "scope": "validation",
-              "file_sha256": "68d04eab2fd77af6e004d4782d62c545b83ccf131c5caf68f82b3f6c3b7512d7"
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            }
+          ]
+        },
+        {
+          "id": "cl-103-certificate-revocation",
+          "clause": "Certificate exchange checks the signed outpoint against the local view before disclosing fields or approving application messages. Refreshing the view clears required certificate approval.",
+          "kind": "validation",
+          "required_scope": [
+            "validation"
+          ],
+          "status": "delivered-bounded",
+          "assumptions": [
+            "The host refreshes the authenticated revocation view when it changes and uses the returned session state. Revocation inputs do not appear in certificate messages."
+          ],
+          "evidence": [
+            {
+              "type": "law",
+              "id": "bsv_av1e_brc103_request_keeps_revocation_local",
+              "kind": "validation",
+              "scope": "validation",
+              "statement_bytes": 367,
+              "statement_sha256": "2db34f9aec5ac3a7289aac6b532da27b8b246cf3559007ff59788a390da67c64",
+              "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc103_request_keeps_revocation_local"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-exchange-in-initial-response-accepted",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "vector",
+              "scope": "vector",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-revocation-sentinel-missing-policy",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-reject-cert-spent-outpoint",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
+            },
+            {
+              "type": "fixture",
+              "id": "auth-cert-revocation-refresh-blocks-use",
+              "file": "conformance/fixtures/auth-real/fixtures.jsonl",
+              "kind": "validation",
+              "scope": "validation",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3"
             }
           ]
         }
@@ -15634,7 +15810,7 @@
               "type": "fixture",
               "id": "auth-http-req-preimage-post-query-body",
               "file": "conformance/fixtures/auth-real/fixtures.jsonl",
-              "file_sha256": "68d04eab2fd77af6e004d4782d62c545b83ccf131c5caf68f82b3f6c3b7512d7",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3",
               "kind": "vector",
               "scope": "vector"
             },
@@ -15642,7 +15818,7 @@
               "type": "fixture",
               "id": "auth-http-req-parse-roundtrip",
               "file": "conformance/fixtures/auth-real/fixtures.jsonl",
-              "file_sha256": "68d04eab2fd77af6e004d4782d62c545b83ccf131c5caf68f82b3f6c3b7512d7",
+              "file_sha256": "a911be9e94c0c2a42560befd7cb5522518825e865d43fc399f7d4ebd46255cf3",
               "kind": "vector",
               "scope": "vector"
             },
@@ -18093,8 +18269,8 @@
               "type": "law",
               "id": "bsv_plan_cat_certificates_trust_policy_fixture",
               "scope": "vector",
-              "statement_sha256": "2ada052aeec35464ba22906e2fc1c3c14ae7ff040d75730053b5f0f73bdb95b4",
-              "statement_bytes": 662,
+              "statement_sha256": "fd2cf99217dcea5e65a6cf0643004d5245e8185599a9aabdcbd33c28d84b0775",
+              "statement_bytes": 694,
               "proof_ref": "PROOF.bend"
             },
             {

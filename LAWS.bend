@@ -5321,7 +5321,7 @@ law bsv_plan_cat_certificates_verifier_keyring_subset_fixture:
 law bsv_plan_cat_certificates_trust_policy_fixture:
   {Certificates.trust_policy([[2, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]], [[9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]]) == Done{Certificates.TrustPolicy{[[2, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]], [[9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]]}} : Result<&2, &2, Certificates.CertError, Certificates.TrustPolicy>}
 
-# LAW: a serial listed in the supplied revoked set is reported revoked.
+# LOCAL LEGACY POLICY: this checks serial-list membership, independently of signed-outpoint acceptance.
 law bsv_plan_cat_certificates_is_revoked_fixture:
   {Certificates.is_revoked([9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9], Certificates.TrustPolicy{[[2, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]], [[9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]]}) == True{} : Bool}
 
@@ -16963,3 +16963,30 @@ law bsv_plan_certificates_real_master_keyring_empty_incomplete:
   for +field: CertificatesReal.CertField
   for +rest: +List<CertificatesReal.CertField>
   {CertificatesReal.complete_keyring(Nil{}, Con{field, rest}) == False{} : Bool}
+
+# BRC-52 Revocation and BRC-103 §7.3. An observation about output 8 is irrelevant to output 7, even if the txid is equal.
+law bsv_av1e_brc52_wrong_revocation_vout_unknown:
+  for +txid: +List<U32>
+  for +observed_txid: +List<U32>
+  for observed_state: CertificatesReal.RevocationOutpointState
+  {CertificatesReal.revocation_outpoint_status(txid, 7, [CertificatesReal.RevocationObservation{observed_txid, 8, observed_state}]) == CertificatesReal.OutpointUnknown{} : CertificatesReal.RevocationOutpointState}
+
+# Local handling of BRC-52 evidence. Spent dominates a later unspent observation in the same supplied view.
+law bsv_av1e_brc52_spent_observation_dominates_unspent:
+  for matched: Bool
+  {CertificatesReal.revocation_outpoint_status.observed(matched, CertificatesReal.OutpointUnspent{}, CertificatesReal.OutpointSpent{}) == CertificatesReal.OutpointSpent{} : CertificatesReal.RevocationOutpointState}
+
+# BRC-52 Revocation. The disabled sentinel needs affirmative policy for its type irrespective of ledger observations.
+law bsv_av1e_brc52_disabled_revocation_without_type_policy:
+  for +type_id: +List<U32>
+  for +txid: +List<U32>
+  for vout: U32
+  for +observations: +List<CertificatesReal.RevocationObservation>
+  {CertificatesReal.revocation_status(True{}, type_id, txid, vout, CertificatesReal.RevocationView{observations, Nil{}}) == CertificatesReal.DisabledRevocationPolicyRequired{} : CertificatesReal.TrustStatus}
+
+# BRC-103 §6.4. The request exposes the certifier and requested field scope. The verifier's host revocation context stays local.
+law bsv_av1e_brc103_request_keeps_revocation_local:
+  for +certifiers: +List<+List<U32>>
+  for +types: +List<AuthReal.RequestedCertType>
+  for view: CertificatesReal.RevocationView
+  {AuthReal.public_certificate_request(AuthReal.OutpointCertificatePolicy{certifiers, types, view}) == AuthReal.CertificatePolicy{certifiers, types, Nil{}} : AuthReal.CertificatePolicy}

@@ -803,8 +803,20 @@ def s5_cert_trust(st: Certificates.TrustStatus) -> String:
       "ERR:Cert:Untrusted"
     case Certificates.Revoked{}:
       "ERR:Cert:Revoked"
+    case Certificates.UnknownRevocation{}:
+      "MISSING_CONTEXT:Cert:UnknownRevocation"
+    case Certificates.DisabledRevocationPolicyRequired{}:
+      "MISSING_CONTEXT:Cert:DisabledRevocationPolicyRequired"
 
-def s5_cert_sig(sig: Certificates.SigValidity, +has_pol: Bool, +cert: Certificates.Certificate, +trusted: +List<+List<U32>>, +revoked: +List<+List<U32>>) -> String:
+def s5_revocation_view(observation: +List<U32>) -> Certificates.RevocationView:
+  match observation:
+    case status <> vout <> txid:
+      +state = Bool.pick(Certificates.RevocationOutpointState, U32.is_eq(status, 1), Certificates.OutpointSpent{}, Certificates.OutpointUnspent{})
+      Certificates.RevocationView{[Certificates.RevocationObservation{txid, vout, state}], Nil{}}
+    case _:
+      Certificates.RevocationView{Nil{}, Nil{}}
+
+def s5_cert_sig(sig: Certificates.SigValidity, +has_pol: Bool, +cert: Certificates.Certificate, +trusted: +List<+List<U32>>, evidence: +List<U32>) -> String:
   match sig:
     case Certificates.SigInvalid{}:
       "ERR:Cert:SigInvalid"
@@ -813,14 +825,14 @@ def s5_cert_sig(sig: Certificates.SigValidity, +has_pol: Bool, +cert: Certificat
         case False{}:
           "MISSING_CONTEXT:Cert:NoTrustPolicy"
         case True{}:
-          s5_cert_trust(Certificates.trust_status(cert, Certificates.TrustPolicy{trusted, revoked}))
+          s5_cert_trust(Certificates.trust_status(cert, Certificates.OutpointTrustPolicy{trusted, s5_revocation_view(evidence)}))
 
-def s5_cert_parse(r: Result<&2, &2, Certificates.RevealError, Certificates.Certificate>, +has_pol: Bool, +trusted: +List<+List<U32>>, +revoked: +List<+List<U32>>) -> String:
+def s5_cert_parse(r: Result<&2, &2, Certificates.RevealError, Certificates.Certificate>, +has_pol: Bool, +trusted: +List<+List<U32>>, evidence: +List<U32>) -> String:
   match r:
     case Fail{_}:
       "ERR:Cert:Parse"
     case Done{+cert}:
-      s5_cert_sig(Certificates.verify_certificate_signature(cert), has_pol, cert, trusted, revoked)
+      s5_cert_sig(Certificates.verify_certificate_signature(cert), has_pol, cert, trusted, evidence)
 
 def s5_nonempty_list(+bs: +List<U32>) -> +List<+List<U32>>:
   match bs:
@@ -845,7 +857,7 @@ def s5_dispatch(is0: Bool, +is1: Bool, +a1: +List<U32>, +a2: +List<U32>, +a3: +L
         case True{}:
           s5_enc_parse(Messages.parse_encrypted(a1), a2)
         case False{}:
-          s5_cert_parse(Certificates.parse_certificate_binary(a1), s5_flag_bool(a2), s5_nonempty_list(a3), s5_nonempty_list(a4))
+          s5_cert_parse(Certificates.parse_certificate_binary(a1), s5_flag_bool(a2), s5_nonempty_list(a3), a4)
 
 def run_s5.m(+mode_bs: +List<U32>, +a1: +List<U32>, +a2: +List<U32>, +a3: +List<U32>, +a4: +List<U32>) -> String:
   match mode_bs:

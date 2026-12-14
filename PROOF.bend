@@ -9543,17 +9543,17 @@ def Laws.bsv_plan_auth_real_general_cert_required_blocks(state, sess, time, peer
 
 def Laws.bsv_plan_auth_real_cert_sig_invalid_rejected(cert, type_id, entries, peer_pub, policy, local_priv):
   match policy:
-    case AuthReal.CertificatePolicy{_, _, _}:
+    case _:
       {==}
 
 def Laws.bsv_plan_auth_real_cert_revoked_rejected(cert, type_id, entries, peer_pub, policy, local_priv):
   match policy:
-    case AuthReal.CertificatePolicy{_, _, _}:
+    case _:
       {==}
 
 def Laws.bsv_plan_auth_real_cert_untrusted_rejected(cert, type_id, entries, peer_pub, policy, local_priv):
   match policy:
-    case AuthReal.CertificatePolicy{_, _, _}:
+    case _:
       {==}
 
 def Laws.bsv_plan_auth_real_cert_empty_exchange_rejected(peer_pub, policy, local_priv):
@@ -11980,4 +11980,20 @@ def Laws.bsv_plan_auth_real_initial_response_consumed_challenge(state, time, loc
   {==}
 
 def Laws.bsv_plan_certificates_real_master_keyring_empty_incomplete(field, rest):
+  {==}
+
+def Laws.bsv_av1e_brc52_wrong_revocation_vout_unknown(txid, observed_txid, observed_state):
+  {==}
+
+def Laws.bsv_av1e_brc52_spent_observation_dominates_unspent(matched):
+  match matched:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def Laws.bsv_av1e_brc52_disabled_revocation_without_type_policy(type_id, txid, vout, observations):
+  {==}
+
+def Laws.bsv_av1e_brc103_request_keeps_revocation_local(certifiers, types, view):
   {==}

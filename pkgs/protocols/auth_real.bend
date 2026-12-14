@@ -67,6 +67,8 @@ type AuthRealError is Data:
   InvalidCertificate{}
   UntrustedCertificate{}
   RevokedCertificate{}
+  UnknownCertificateRevocation{}
+  DisabledRevocationPolicyRequired{}
   CertificatePolicyMismatch{}
   CertificateRequired{}
   InvalidHttpFrame{}
@@ -91,6 +93,11 @@ type CertificatePolicy is Data:
     certifiers: +List<+List<U32>>,
     types: +List<RequestedCertType>,
     revoked_serials: +List<+List<U32>>
+  }
+  OutpointCertificatePolicy{
+    certifiers: +List<+List<U32>>,
+    types: +List<RequestedCertType>,
+    revocation: Cert.RevocationView
   }
 
 type AuthSession is Data:
@@ -654,12 +661,52 @@ def encode_requested_types(xs: +List<RequestedCertType>) -> +List<U32>:
                 List.append(&2, U32, nat_varint(List.length(&2, +List<U32>, fields)), encode_bytes_list(fields)))
       List.append(&2, U32, head, encode_requested_types(t))
 
-def encode_certificate_policy(+policy: CertificatePolicy) -> +List<U32>:
+def certificate_policy_certifiers(policy: CertificatePolicy) -> +List<+List<U32>>:
   match policy:
-    case CertificatePolicy{+certifiers, +types, _}:
-      +c_part = List.append(&2, U32, nat_varint(List.length(&2, +List<U32>, certifiers)), encode_bytes_list(certifiers))
-      +t_part = List.append(&2, U32, nat_varint(List.length(&2, RequestedCertType, types)), encode_requested_types(types))
-      List.append(&2, U32, c_part, t_part)
+    case CertificatePolicy{certifiers, _, _}:
+      certifiers
+    case OutpointCertificatePolicy{certifiers, _, _}:
+      certifiers
+
+def certificate_policy_types(policy: CertificatePolicy) -> +List<RequestedCertType>:
+  match policy:
+    case CertificatePolicy{_, types, _}:
+      types
+    case OutpointCertificatePolicy{_, types, _}:
+      types
+
+def public_certificate_request(+policy: CertificatePolicy) -> CertificatePolicy:
+  CertificatePolicy{certificate_policy_certifiers(policy), certificate_policy_types(policy), Nil{}}
+
+def local_certificate_trust(policy: CertificatePolicy) -> Cert.TrustPolicy:
+  match policy:
+    case CertificatePolicy{certifiers, _, serials}:
+      Cert.TrustPolicy{certifiers, serials}
+    case OutpointCertificatePolicy{certifiers, _, view}:
+      Cert.OutpointTrustPolicy{certifiers, view}
+
+# Supply a fresh, authenticated host view before accepting an exchange. A new
+# view invalidates prior certificate authorization for this session.
+def set_session_revocation_view.found(found: Maybe<&2, AuthSession>, state: AuthState, view: Cert.RevocationView) -> Result<&2, &2, AuthRealError, AuthState>:
+  match found:
+    case None{}:
+      Fail{SessionNotFound{}}
+    case Some{AuthSession{sn, pn, pk, auth, +required, _, +policy, time, used}}:
+      +policy_with_view : CertificatePolicy = OutpointCertificatePolicy{certificate_policy_certifiers(policy), certificate_policy_types(policy), view}
+      +next : AuthSession = AuthSession{sn, pn, pk, auth, required, Bool.not(required), policy_with_view, time, used}
+      Done{put_session(state, next)}
+
+def set_session_revocation_view(+state: AuthState, session_nonce: +List<U32>, view: Cert.RevocationView) -> Result<&2, &2, AuthRealError, AuthState>:
+  match state:
+    case AuthState{sessions, _}:
+      set_session_revocation_view.found(find_session(sessions, session_nonce), state, view)
+
+def encode_certificate_policy(+policy: CertificatePolicy) -> +List<U32>:
+  +certifiers = certificate_policy_certifiers(policy)
+  +types = certificate_policy_types(policy)
+  +c_part = List.append(&2, U32, nat_varint(List.length(&2, +List<U32>, certifiers)), encode_bytes_list(certifiers))
+  +t_part = List.append(&2, U32, nat_varint(List.length(&2, RequestedCertType, types)), encode_requested_types(types))
+  List.append(&2, U32, c_part, t_part)
 
 def encode_one_cert.res(enc: Result<&2, &2, Cert.RevealError, +List<U32>>) -> Result<&2, &2, AuthRealError, +List<U32>>:
   match enc:
@@ -748,20 +795,24 @@ def verify_one_cert.fields(non_empty: Bool, allowed: Maybe<&2, +List<+List<U32>>
       verify_one_cert.decrypted(decrypt_disclosed_entries(entries, cert, peer_pub, local_priv, allowed_fields, Nil{}), cert)
 
 def verify_one_cert.trust(status: Cert.TrustStatus, +cert: Cert.Certificate, +type_id: +List<U32>, +entries: +List<Cert.KeyringEntry>, +peer_pub: +List<U32>, +policy: CertificatePolicy, +local_priv: +List<U32>) -> Result<&2, &2, AuthRealError, VerifiedCertificate>:
-  match status policy:
-    case Cert.Revoked{} _:
+  match status:
+    case Cert.Revoked{}:
       Fail{RevokedCertificate{}}
-    case Cert.Untrusted{} _:
+    case Cert.Untrusted{}:
       Fail{UntrustedCertificate{}}
-    case Cert.Trusted{} CertificatePolicy{_, types, _}:
-      verify_one_cert.fields(non_empty_list(Cert.KeyringEntry, entries), find_requested_fields(types, type_id), cert, entries, peer_pub, local_priv)
+    case Cert.UnknownRevocation{}:
+      Fail{UnknownCertificateRevocation{}}
+    case Cert.DisabledRevocationPolicyRequired{}:
+      Fail{DisabledRevocationPolicyRequired{}}
+    case Cert.Trusted{}:
+      verify_one_cert.fields(non_empty_list(Cert.KeyringEntry, entries), find_requested_fields(certificate_policy_types(policy), type_id), cert, entries, peer_pub, local_priv)
 
 def verify_one_cert.sig(validity: Cert.SigValidity, +cert: Cert.Certificate, +type_id: +List<U32>, entries: +List<Cert.KeyringEntry>, +peer_pub: +List<U32>, +policy: CertificatePolicy, +local_priv: +List<U32>) -> Result<&2, &2, AuthRealError, VerifiedCertificate>:
-  match validity policy:
-    case Cert.SigInvalid{} _:
+  match validity:
+    case Cert.SigInvalid{}:
       Fail{InvalidCertificate{}}
-    case Cert.SigValid{} CertificatePolicy{certifiers, _, revoked}:
-      verify_one_cert.trust(Cert.trust_status(cert, Cert.TrustPolicy{certifiers, revoked}), cert, type_id, entries, peer_pub, policy, local_priv)
+    case Cert.SigValid{}:
+      verify_one_cert.trust(Cert.trust_status(cert, local_certificate_trust(policy)), cert, type_id, entries, peer_pub, policy, local_priv)
 
 def verify_one_cert.subject(matches: Bool, +cert: Cert.Certificate, +type_id: +List<U32>, entries: +List<Cert.KeyringEntry>, +peer_pub: +List<U32>, +policy: CertificatePolicy, +local_priv: +List<U32>) -> Result<&2, &2, AuthRealError, VerifiedCertificate>:
   match matches:
@@ -802,14 +853,10 @@ def valid_certifiers_list(certifiers: +List<+List<U32>>) -> Bool:
       valid_identity_key(c) && valid_certifiers_list(rest)
 
 def policy_certifiers_ok(+policy: CertificatePolicy) -> Bool:
-  match policy:
-    case CertificatePolicy{certifiers, _, _}:
-      valid_certifiers_list(certifiers)
+  valid_certifiers_list(certificate_policy_certifiers(policy))
 
 def policy_requires_certs(+policy: CertificatePolicy) -> Bool:
-  match policy:
-    case CertificatePolicy{certifiers, _, _}:
-      non_empty_list(+List<U32>, certifiers)
+  non_empty_list(+List<U32>, certificate_policy_certifiers(policy))
 
 # ==============================================================================
 # 7. BRC-103 Mutual Authentication State Machine Transitions
@@ -824,7 +871,7 @@ def initiate_handshake.expected_ok(ok: Bool, state: AuthState, +time: TimePolicy
     case True{} TimePolicy{now, _, _}:
       +req_certs = policy_requires_certs(cert_policy)
       +sess : AuthSession = AuthSession{session_nonce, None{}, expected_peer, False{}, req_certs, Bool.not(req_certs), cert_policy, now, Nil{}}
-      +msg : InitialRequestMsg = InitialRequestMsg{default_version(), local_pub, session_nonce, cert_policy}
+      +msg : InitialRequestMsg = InitialRequestMsg{default_version(), local_pub, session_nonce, public_certificate_request(cert_policy)}
       Done{HandshakeStartOut{add_session(state, sess), msg}}
 
 def initiate_handshake.check_expected(expected_peer: Maybe<&2, +List<U32>>) -> Bool:
@@ -869,7 +916,7 @@ def receive_initial_request.signed(sig_res: Result<&2, &2, AuthRealError, +List<
       # Unsigned initialRequest leaves is_authenticated = False{} until peer sends a signed follow-up.
       +sess : AuthSession = AuthSession{server_nonce, Some{peer_nonce}, Some{peer_pub}, False{}, req_certs, Bool.not(req_certs), server_policy, now, Con{peer_nonce, Nil{}}}
       +st1 : AuthState = record_initial_nonce(add_session(state, sess), peer_pub, peer_nonce)
-      +resp : InitialResponseMsg = InitialResponseMsg{default_version(), local_pub, server_nonce, peer_nonce, certs_to_send, server_policy, sig}
+      +resp : InitialResponseMsg = InitialResponseMsg{default_version(), local_pub, server_nonce, peer_nonce, certs_to_send, public_certificate_request(server_policy), sig}
       Done{InitialRequestOut{st1, resp}}
 
 def receive_initial_request.pub(pub_res: Result<&2, &2, AuthRealError, +List<U32>>, state: AuthState, +time: TimePolicy, +local_priv: +List<U32>, +server_nonce: +List<U32>, +peer_pub: +List<U32>, +peer_nonce: +List<U32>, +server_policy: CertificatePolicy, certs_to_send: +List<Cert.CertificateWithKeyring>) -> Result<&2, &2, AuthRealError, InitialRequestOut>:
@@ -1007,7 +1054,7 @@ def send_certificate_request.signed(sig_res: Result<&2, &2, AuthRealError, +List
     case Done{sig} AuthSession{sn, pn, pk, auth, _, _, _, _, used} TimePolicy{now, _, _}:
       +req_certs = policy_requires_certs(policy)
       +next_sess : AuthSession = AuthSession{sn, pn, pk, auth, req_certs, Bool.not(req_certs), policy, now, used}
-      +msg : CertificateRequestMsg = CertificateRequestMsg{default_version(), local_pub, msg_nonce, sn, peer_nonce, policy, sig}
+      +msg : CertificateRequestMsg = CertificateRequestMsg{default_version(), local_pub, msg_nonce, sn, peer_nonce, public_certificate_request(policy), sig}
       Done{CertRequestSendOut{put_session(state, next_sess), msg}}
 
 def send_certificate_request.pub(pub_res: Result<&2, &2, AuthRealError, +List<U32>>, state: AuthState, +sess: AuthSession, +time: TimePolicy, +local_priv: +List<U32>, +msg_nonce: +List<U32>, +peer_pub: +List<U32>, +peer_nonce: +List<U32>, +policy: CertificatePolicy) -> Result<&2, &2, AuthRealError, CertRequestSendOut>:
@@ -1054,7 +1101,7 @@ def receive_certificate_request.sig(sig_valid: Bool, state: AuthState, +sess: Au
       Fail{InvalidSignature{}}
     case True{} AuthSession{sn, pn, pk, _, creq, cval, pol, _, used} TimePolicy{now, _, _}:
       +next_sess : AuthSession = AuthSession{sn, pn, pk, True{}, creq, cval, pol, now, Con{msg_nonce, used}}
-      Done{CertRequestRecvOut{put_session(state, next_sess), peer_pub, requested}}
+      Done{CertRequestRecvOut{put_session(state, next_sess), peer_pub, public_certificate_request(requested)}}
 
 def receive_certificate_request.replay(replayed: Bool, state: AuthState, +sess: AuthSession, +time: TimePolicy, +local_priv: +List<U32>, +peer_pub: +List<U32>, +msg_nonce: +List<U32>, +requested: CertificatePolicy, +sig: +List<U32>) -> Result<&2, &2, AuthRealError, CertRequestRecvOut>:
   match replayed sess:

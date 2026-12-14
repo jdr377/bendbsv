@@ -299,7 +299,8 @@ message verification via `Messages` (`scope: message`):
   "certificate_hex": "010203...",
   "policy": {
     "trusted_certifiers_hex": ["02bb58..."],
-    "revoked_serials_hex": []
+    "revocation_outpoints": [{"txid_hex": "000001...", "vout": 7, "status": "unspent"}],
+    "allow_disabled_types_hex": []
   }
 }
 ```
@@ -312,11 +313,10 @@ Accepts either raw BRC-52 binary wire (`certificate_hex`) or a structured
 
 - Verifies the certificate preimage and anyone-counterparty BRC-42/ECDSA
   signature first (`SigInvalid` / `InvalidCertificate` -> `outcome=invalid`).
-- Certifier trust and revocation are **never** inferred from a valid signature:
-  - With `policy` supplied: `trusted` -> `outcome=valid`; `revoked` or
-    `untrusted-certifier` -> `outcome=invalid`.
-  - Without `policy`: a valid signature returns `outcome=missing-context`,
-    `detail="sig-valid-no-trust-policy"`.
+- Supply the certifier allowlist and current revocation observations from an authenticated chain or revocation source. Observation txids use the same 32-byte order as the certificate's signed `revocation_txid_hex`. Verification matches the txid and unsigned 32-bit output index together.
+- The exact `unspent` observation and an allowed certifier yield `valid`. An exact `spent` observation yields `invalid` with detail `revoked`, including when another entry reports the same outpoint unspent. `unknown`, missing evidence or evidence for a different outpoint yields `missing-context` with detail `unknown-revocation-outpoint` for an allowed certifier.
+- The all-zero txid and output index zero use the explicit `allow_disabled_types_hex` list. Include the 32-byte certificate type only when local policy accepts that type without UTXO revocation. Without an allowance the result is `missing-context` with detail `missing-disabled-revocation-policy`.
+- The legacy `revoked_serials_hex` field is accepted for parsing existing requests. It cannot establish revocation status. A valid signature with no policy still yields `missing-context` with detail `sig-valid-no-trust-policy`.
 
 ### Operation: `bsv21-packet`
 
@@ -420,6 +420,5 @@ One line per request, in input order:
 - Missing context never becomes trusted context and never becomes `valid`.
 - An anchor is trusted only when the caller names it in `view.anchor` and
   the headers bind to it (height + id, PoW, linkage, Merkle root).
-- Certificate signature validity is strictly separated from caller-supplied
-  certifier trust and revocation policies.
+- Certificate `valid` requires a recognized certifier and a matching trusted outpoint observation or approved disabled-sentinel policy. The caller authenticates and refreshes those observations before verification.
 - A malformed request never reaches the verifier and never produces a verdict.

@@ -27,6 +27,7 @@ import base64
 import hashlib
 import hmac
 import json
+import runpy
 import struct
 from pathlib import Path
 
@@ -814,6 +815,10 @@ def main() -> None:
     CERT_WIRE_BAD_SIG = flip_byte(bytes.fromhex(CERT_WIRE), len(bytes.fromhex(CERT_WIRE)) - 1).hex()
     CERT_CERTIFIER = "02bb58b5feca505c74edc000d8282fc556e51a1024fc8e7d7e56c6f887c5c8d5f2"
     CERT_SERIAL = "65666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f8081828384"
+    CERT_TXID = "00" * 31 + "01"
+    CERT_VOUT = 7
+    CERT_OUTPOINT_UNSPENT = "0007" + CERT_TXID
+    CERT_OUTPOINT_SPENT = "0107" + CERT_TXID
 
     add_e2e(
         "s5-brc77-signed-valid",
@@ -853,30 +858,30 @@ def main() -> None:
     add_e2e(
         "s5-brc52-cert-trusted-valid",
         "e2e_messages_certs",
-        ["02", CERT_WIRE, "01", CERT_CERTIFIER, ""],
+        ["02", CERT_WIRE, "01", CERT_CERTIFIER, CERT_OUTPOINT_UNSPENT],
         "OK:BRC52_TRUSTED",
         "Pinned @bsv/sdk@4.0.1 BRC-52 certificate binary passes ECDSA + explicit trust policy",
     )
     add_e2e(
         "s5-brc52-mutate-cert-sig",
         "e2e_messages_certs",
-        ["02", CERT_WIRE_BAD_SIG, "01", CERT_CERTIFIER, ""],
+        ["02", CERT_WIRE_BAD_SIG, "01", CERT_CERTIFIER, CERT_OUTPOINT_UNSPENT],
         "ERR:Cert:SigInvalid",
         "Single-field mutation: flipped byte in BRC-52 certificate signature rejected as SigInvalid",
     )
     add_e2e(
         "s5-brc52-mutate-untrusted-certifier",
         "e2e_messages_certs",
-        ["02", CERT_WIRE, "01", ALICE_PUB.hex(), ""],
+        ["02", CERT_WIRE, "01", ALICE_PUB.hex(), CERT_OUTPOINT_UNSPENT],
         "ERR:Cert:Untrusted",
         "Single-field mutation: certifier absent from trust policy rejected as Untrusted",
     )
     add_e2e(
-        "s5-brc52-mutate-revoked-serial",
+        "s5-brc52-mutate-spent-outpoint",
         "e2e_messages_certs",
-        ["02", CERT_WIRE, "01", CERT_CERTIFIER, CERT_SERIAL],
+        ["02", CERT_WIRE, "01", CERT_CERTIFIER, CERT_OUTPOINT_SPENT],
         "ERR:Cert:Revoked",
-        "Single-field mutation: certificate serial present in revocation list rejected as Revoked",
+        "Matching authenticated signed outpoint reported spent is rejected as Revoked",
     )
     add_e2e(
         "s5-brc52-non-success-missing-policy",
@@ -1133,9 +1138,15 @@ def main() -> None:
         {"id": "cli-msg-encrypted-missing-key", "op": "message", "mode": "encrypted", "envelope_hex": SDK_ENCRYPTED},
         "missing-context", "message", "missing-recipient-key",
     )
-    # 8. certificate: wire trusted, wire no policy (missing-context), wire bad sig
+    # 8. certificate: authenticate the exact signed outpoint and the disabled type policy.
+    cert_fixture = runpy.run_path(str(ROOT / "conformance/fixtures/auth-real/generate_fixtures.py"))
+    sentinel_wire = b"".join(cert_fixture["certificate_with_outpoint"](bytes(32), 0)).hex()
+    cert_type = cert_fixture["CERT_TYPE"].hex()
+    on_chain = {"txid_hex": CERT_TXID, "vout": CERT_VOUT, "status": "unspent"}
+    trusted = {"trusted_certifiers_hex": [CERT_CERTIFIER]}
+    trusted_exact = {**trusted, "revocation_outpoints": [on_chain]}
     add_cli(
-        {"id": "cli-cert-wire-trusted", "op": "certificate", "certificate_hex": CERT_WIRE, "policy": {"trusted_certifiers_hex": [CERT_CERTIFIER], "revoked_serials_hex": []}},
+        {"id": "cli-cert-wire-trusted", "op": "certificate", "certificate_hex": CERT_WIRE, "policy": trusted_exact},
         "valid", "certificate", "trusted",
     )
     add_cli(
@@ -1143,9 +1154,50 @@ def main() -> None:
         "missing-context", "certificate", "sig-valid-no-trust-policy",
     )
     add_cli(
-        {"id": "cli-cert-wire-bad-sig", "op": "certificate", "certificate_hex": CERT_WIRE_BAD_SIG, "policy": {"trusted_certifiers_hex": [CERT_CERTIFIER], "revoked_serials_hex": []}},
+        {"id": "cli-cert-wire-bad-sig", "op": "certificate", "certificate_hex": CERT_WIRE_BAD_SIG, "policy": trusted_exact},
         "invalid", "certificate", "SigInvalid",
     )
+    observations = [
+        ("spent", {**on_chain, "status": "spent"}, "invalid", "revoked"),
+        ("unknown", {**on_chain, "status": "unknown"}, "missing-context", "unknown-revocation-outpoint"),
+        ("wrong-txid", {**on_chain, "txid_hex": bytes.fromhex(CERT_TXID)[::-1].hex()}, "missing-context", "unknown-revocation-outpoint"),
+        ("wrong-vout", {**on_chain, "vout": CERT_VOUT + 1}, "missing-context", "unknown-revocation-outpoint"),
+    ]
+    for name, observation, outcome, detail in observations:
+        add_cli(
+            {"id": "cli-cert-revocation-" + name, "op": "certificate", "certificate_hex": CERT_WIRE,
+             "policy": {**trusted, "revocation_outpoints": [observation]}}, outcome, "certificate", detail,
+        )
+    structured = {
+        "type_hex": cert_type, "serial_hex": CERT_SERIAL, "subject_hex": cert_fixture["A_PUB"].hex(),
+        "certifier_hex": CERT_CERTIFIER, "revocation_txid_hex": CERT_TXID, "revocation_vout": CERT_VOUT,
+        "signature_hex": CERT_SIG,
+        "fields": [{"name_hex": name.hex(), "value_hex": cert_fixture[value].hex()}
+                   for name, value in [(b"alpha", "ALPHA_FIELD"), (b"beta", "BETA_FIELD")]],
+    }
+    add_cli(
+        {"id": "cli-cert-record-revocation-unspent", "op": "certificate", "certificate": structured,
+         "policy": trusted_exact}, "valid", "certificate", "trusted",
+    )
+    add_cli(
+        {"id": "cli-cert-record-revocation-signed-vout-altered", "op": "certificate",
+         "certificate": {**structured, "revocation_vout": CERT_VOUT + 1},
+         "policy": {**trusted, "revocation_outpoints": [{**on_chain, "vout": CERT_VOUT + 1}]}},
+        "invalid", "certificate", "SigInvalid",
+    )
+    add_cli(
+        {"id": "cli-cert-revocation-legacy-serial", "op": "certificate", "certificate_hex": CERT_WIRE,
+         "policy": {**trusted, "revoked_serials_hex": [CERT_SERIAL]}}, "missing-context", "certificate", "unknown-revocation-outpoint",
+    )
+    for name, types, outcome, detail in [
+        ("allows-type", [cert_type], "valid", "trusted"),
+        ("without-type", [], "missing-context", "missing-disabled-revocation-policy"),
+        ("different-type", [bytes.fromhex(cert_type)[::-1].hex()], "missing-context", "missing-disabled-revocation-policy"),
+    ]:
+        add_cli(
+            {"id": "cli-cert-disabled-" + name, "op": "certificate", "certificate_hex": sentinel_wire,
+             "policy": {**trusted, "allow_disabled_types_hex": types}}, outcome, "certificate", detail,
+        )
 
     # 9. bsv21-packet: deploy+mint valid, diamond merge valid, over-transfer invalid,
     #    atomic BEEF forbidden, unanchored missing-context
@@ -1341,9 +1393,9 @@ def main() -> None:
     cli_req_path = OUT_DIR / "cli_requests.ndjson"
     cli_exp_path = OUT_DIR / "cli_expected.json"
 
-    fixtures_path.write_text("\n".join(json.dumps(f, separators=(",", ":")) for f in fixtures) + "\n", encoding="utf-8")
-    cli_req_path.write_text("\n".join(json.dumps(r, separators=(",", ":")) for r in cli_reqs) + "\n", encoding="utf-8")
-    cli_exp_path.write_text(json.dumps(cli_exp, indent=2) + "\n", encoding="utf-8")
+    fixtures_path.write_text("\n".join(json.dumps(f, separators=(",", ":")) for f in fixtures) + "\n", encoding="utf-8", newline="\r\n")
+    cli_req_path.write_text("\n".join(json.dumps(r, separators=(",", ":")) for r in cli_reqs) + "\n", encoding="utf-8", newline="\r\n")
+    cli_exp_path.write_text(json.dumps(cli_exp, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Wrote {len(fixtures)} E2E fixtures -> {fixtures_path}")
     print(f"Wrote {len(cli_reqs)} CLI requests -> {cli_req_path}")
     print(f"Wrote {len(cli_exp)} CLI expectations -> {cli_exp_path}")

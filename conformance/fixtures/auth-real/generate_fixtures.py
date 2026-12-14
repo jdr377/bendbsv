@@ -129,7 +129,11 @@ def auth_invoice(nonce_a: bytes, nonce_b: bytes) -> bytes:
 
 def sign_auth_der(signer_priv: bytes, peer_pub: bytes, nonce_a: bytes, nonce_b: bytes, data: bytes) -> bytes:
     child_priv = brc42_child_priv(signer_priv, peer_pub, auth_invoice(nonce_a, nonce_b))
-    d = int.from_bytes(child_priv, "big")
+    return sign_der(child_priv, data)
+
+
+def sign_der(priv: bytes, data: bytes) -> bytes:
+    d = int.from_bytes(priv, "big")
     h = hashlib.sha256(data).digest()
     z = int.from_bytes(h, "big") % N
     k = rfc6979_k(d, h)
@@ -227,6 +231,14 @@ VERIFIER_ALPHA = b"AuEKwl+eZqI5p3q/yNCJEznPwUe6YL6lUdCGacRegEwwzB+gtux4Q68xtJn83
 VERIFIER_BETA = b"6qXFFnv9eb0/dDc9oH4eY4db1Hk6287Z1Nk63M2eRe+ROe4rniIENfulgY1HDe3CEBdoBJQVMWn0x80HhQ3A1JXc7UipX0o2XWPGhcFYvzE="
 CERT_SIG = bytes.fromhex("3045022100ae24efa2d99ca747c3f445ca761675be980da3799dd979ab845a2e3162c6bc8f02204bf93543511f9667850f645dfcb297bf8a144176f702961df2e3cd121209e9be")
 ALPHA_PT_HEX = b"Bend-BSV Batch V: certified alpha field".hex()
+
+
+def certificate_with_outpoint(txid: bytes, vout: int) -> tuple[bytes, bytes]:
+    invoice = b"2-certificate signature-" + base64.b64encode(CERT_TYPE) + b" " + base64.b64encode(CERT_SERIAL)
+    child_priv = brc42_child_priv(bytes([0x2B] * 32), encode_sec(G), invoice)
+    prefix = (CERT_TYPE + CERT_SERIAL + A_PUB + CERTIFIER_PUB + txid + varint(vout)
+              + b"\x02" + lp(b"alpha") + lp(ALPHA_FIELD) + lp(b"beta") + lp(BETA_FIELD))
+    return prefix, sign_der(child_priv, prefix)
 
 CERT_SIG_TAMPERED = bytearray(CERT_SIG)
 CERT_SIG_TAMPERED[11] ^= 0x01
@@ -390,13 +402,21 @@ def lanes():
         "Explicit TimePolicy skew enforcement", "Session last_update ahead of now + max_clock_skew fails ClockViolation")
 
     # --- Group F: BRC-52/53 certificate exchange accepted & failed paths ---
+    assert certificate_with_outpoint(CERT_TXID, CERT_VOUT)[1] == CERT_SIG
+    zero_txid = bytes(32)
+    other_txid = bytes(reversed(CERT_TXID))
+    sentinel_sig = certificate_with_outpoint(zero_txid, 0)[1]
+    zero_txid_sig = certificate_with_outpoint(zero_txid, 1)[1]
+    zero_vout_sig = certificate_with_outpoint(CERT_TXID, 0)[1]
+
     def cert_args(mode, *, a_priv=A_PRIV, csig=CERT_SIG, kname=b"alpha", kwrap=VERIFIER_ALPHA,
-                  pol_certifier=CERTIFIER_PUB, pol_rev=0, pol_field=b"alpha"):
+                  pol_certifier=CERTIFIER_PUB, pol_rev=0, pol_field=b"alpha", cert_txid=CERT_TXID,
+                  cert_vout=CERT_VOUT, observed_txid=CERT_TXID, observed_vout=CERT_VOUT, disabled_type=b""):
         return [
             a_priv, B_PRIV, NONCE_A, NONCE_B, NONCE_CREQ, NONCE_CRESP, NONCE_HTTP, REQ_ID,
-            CERT_TYPE, CERT_SERIAL, A_PUB, CERTIFIER_PUB, CERT_TXID, bytes([CERT_VOUT]),
+            CERT_TYPE, CERT_SERIAL, A_PUB, CERTIFIER_PUB, cert_txid, bytes([cert_vout]),
             b"alpha", ALPHA_FIELD, b"beta", BETA_FIELD, csig, kname, kwrap,
-            pol_certifier, bytes([pol_rev]), pol_field, bytes([mode])
+            pol_certifier, bytes([pol_rev]), pol_field, bytes([mode]), observed_txid, bytes([observed_vout]), disabled_type
         ]
 
     add("auth-cert-exchange-response-accepted", "cert-flow", cert_args(0), "OK:" + ALPHA_PT_HEX,
@@ -417,9 +437,9 @@ def lanes():
     add("auth-reject-cert-untrusted-certifier", "cert-flow", cert_args(5, pol_certifier=A_PUB), "UntrustedCertificate",
         "BRC-103 §6.4 explicit certifier allowlist",
         "Certificate from certifier not in policy.certifiers fails UntrustedCertificate")
-    add("auth-reject-cert-revoked-serial", "cert-flow", cert_args(6, pol_rev=1), "RevokedCertificate",
-        "BRC-103 §4.5 / §7.3 explicit revocation policy",
-        "Certificate whose serial is in policy.revoked_serials fails RevokedCertificate")
+    add("auth-reject-cert-spent-outpoint", "cert-flow", cert_args(6, pol_rev=1), "RevokedCertificate",
+        "BRC-103 §4.5 / §7.3 exact signed revocation outpoint",
+        "The genuine certificate's signed txid and vout have a matching spent observation")
     add("auth-reject-cert-wrong-subject", "cert-flow", cert_args(7, a_priv=C_PRIV), "IdentityMismatch",
         "BRC-103 §4.5 / validateCertificates subject binding",
         "Attacker C presenting A's valid signed certificate fails subject binding with IdentityMismatch")
@@ -435,6 +455,32 @@ def lanes():
     add("auth-reject-replayed-cert-response", "cert-flow", cert_args(11), "ReplayedNonce",
         "BRC-103 §7.1 atomic certificateResponse replay",
         "Replaying accepted certificateResponse into returned state fails ReplayedNonce")
+
+    outpoint_cases = [
+        ("unknown", cert_args(6, pol_rev=2), "UnknownCertificateRevocation", "the exact observation is unknown"),
+        ("missing", cert_args(6, pol_rev=3), "UnknownCertificateRevocation", "there are no observations"),
+        ("legacy-serial", cert_args(6, pol_rev=4), "UnknownCertificateRevocation", "a serial match carries no signed-outpoint context"),
+        ("wrong-txid", cert_args(6, observed_txid=other_txid), "UnknownCertificateRevocation", "reverse the observation txid and keep the exact vout"),
+        ("wrong-vout", cert_args(6, observed_vout=8), "UnknownCertificateRevocation", "keep the exact observation txid and change vout"),
+        ("conflicting-spent", cert_args(6, pol_rev=5), "RevokedCertificate", "exact spent wins over a contradictory unspent observation"),
+        ("sentinel-allowed", cert_args(1, csig=sentinel_sig, cert_txid=zero_txid, cert_vout=0, pol_rev=3,
+                                      disabled_type=CERT_TYPE), "OK:" + ALPHA_PT_HEX, "the signed sentinel uses the exact certificate type allowance"),
+        ("sentinel-missing-policy", cert_args(1, csig=sentinel_sig, cert_txid=zero_txid, cert_vout=0),
+         "DisabledRevocationPolicyRequired", "a signed disabled sentinel without type policy fails closed"),
+        ("sentinel-wrong-type", cert_args(6, csig=sentinel_sig, cert_txid=zero_txid, cert_vout=0,
+                                         disabled_type=bytes(reversed(CERT_TYPE))), "DisabledRevocationPolicyRequired", "a different type allowance cannot authorize the signed sentinel"),
+        ("zero-txid-only", cert_args(6, csig=zero_txid_sig, cert_txid=zero_txid, cert_vout=1,
+                                     disabled_type=CERT_TYPE), "UnknownCertificateRevocation", "zero txid with nonzero vout still needs an exact observation"),
+        ("zero-vout-only", cert_args(6, csig=zero_vout_sig, cert_vout=0,
+                                     disabled_type=CERT_TYPE), "UnknownCertificateRevocation", "nonzero txid with zero vout still needs an exact observation"),
+        ("signed-vout-altered", cert_args(6, cert_vout=8, observed_vout=8),
+         "InvalidCertificate", "a matching observation for a changed vout cannot authorize the original issuer signature"),
+        ("refresh-blocks-use", cert_args(12), "CertificateRequired",
+         "after a valid exchange the verifier installs a fresh view and must revalidate before accepting signed application traffic"),
+    ]
+    for name, args, expected, note in outpoint_cases:
+        add("auth-cert-revocation-" + name, "cert-flow", args, expected,
+            "Pinned BRC-52 outpoint rule with independent Python RFC 6979 signatures for altered certificate outpoints", note)
 
     return L
 

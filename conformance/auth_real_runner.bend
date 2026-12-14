@@ -55,6 +55,10 @@ def err_str(e: AuthReal.AuthRealError) -> String:
       "UntrustedCertificate"
     case AuthReal.RevokedCertificate{}:
       "RevokedCertificate"
+    case AuthReal.UnknownCertificateRevocation{}:
+      "UnknownCertificateRevocation"
+    case AuthReal.DisabledRevocationPolicyRequired{}:
+      "DisabledRevocationPolicyRequired"
     case AuthReal.CertificatePolicyMismatch{}:
       "CertificatePolicyMismatch"
     case AuthReal.CertificateRequired{}:
@@ -551,21 +555,38 @@ def op_cert_flow.replay_cr(r: Result<&2, &2, AuthReal.AuthRealError, AuthReal.Ce
     case Fail{e}:
       err_str(e)
 
-def op_cert_flow.recv_cr(r_recv: Result<&2, &2, AuthReal.AuthRealError, AuthReal.CertResponseRecvOut>, +st_a: AuthReal.AuthState, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +msg: AuthReal.CertificateResponseMsg, +is_replay: Bool) -> String:
-  match r_recv is_replay:
-    case Fail{e} _:
+def op_cert_flow.refreshed(refreshed: Result<&2, &2, AuthReal.AuthRealError, AuthReal.AuthState>, +st_a: AuthReal.AuthState, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +vcs: +List<AuthReal.VerifiedCertificate>) -> String:
+  match refreshed:
+    case Fail{e}:
       err_str(e)
-    case Done{AuthReal.CertResponseRecvOut{st_b2, _, _}} True{}:
-      op_cert_flow.replay_cr(AuthReal.receive_certificate_response(st_b2, base_time(), b_priv, msg))
-    case Done{AuthReal.CertResponseRecvOut{st_b2, _, vcs}} False{}:
-      op_cert_flow.unlock_http(AuthReal.sign_http_request(st_a, base_time(), a_priv, a_nonce, http_nonce, req), st_b2, b_priv, req, vcs)
+    case Done{state}:
+      op_cert_flow.unlock_http(AuthReal.sign_http_request(st_a, base_time(), a_priv, a_nonce, http_nonce, req), state, b_priv, req, vcs)
 
-def op_cert_flow.sent_cr(r_send: Result<&2, &2, AuthReal.AuthRealError, AuthReal.CertResponseSendOut>, +st_b: AuthReal.AuthState, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +is_replay: Bool) -> String:
+def op_cert_flow.after_certificate(replay: Bool, refresh: Bool, +st_a: AuthReal.AuthState, +st_b: AuthReal.AuthState, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +msg: AuthReal.CertificateResponseMsg, +vcs: +List<AuthReal.VerifiedCertificate>) -> String:
+  match replay refresh:
+    case True{} _:
+      op_cert_flow.replay_cr(AuthReal.receive_certificate_response(st_b, base_time(), b_priv, msg))
+    case False{} True{}:
+      match msg:
+        case AuthReal.CertificateResponseMsg{_, _, _, _, nonce, _, _}:
+          +view : Cert.RevocationView = Cert.RevocationView{Nil{}, Nil{}}
+          op_cert_flow.refreshed(AuthReal.set_session_revocation_view(st_b, nonce, view), st_a, a_priv, b_priv, a_nonce, http_nonce, req, vcs)
+    case False{} False{}:
+      op_cert_flow.unlock_http(AuthReal.sign_http_request(st_a, base_time(), a_priv, a_nonce, http_nonce, req), st_b, b_priv, req, vcs)
+
+def op_cert_flow.recv_cr(r_recv: Result<&2, &2, AuthReal.AuthRealError, AuthReal.CertResponseRecvOut>, +st_a: AuthReal.AuthState, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +msg: AuthReal.CertificateResponseMsg, +mode: U32) -> String:
+  match r_recv:
+    case Fail{e}:
+      err_str(e)
+    case Done{AuthReal.CertResponseRecvOut{st_b2, _, vcs}}:
+      op_cert_flow.after_certificate(U32.is_eq(mode, 11), U32.is_eq(mode, 12), st_a, st_b2, a_priv, b_priv, a_nonce, http_nonce, req, msg, vcs)
+
+def op_cert_flow.sent_cr(r_send: Result<&2, &2, AuthReal.AuthRealError, AuthReal.CertResponseSendOut>, +st_b: AuthReal.AuthState, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +mode: U32) -> String:
   match r_send:
     case Fail{e}:
       err_str(e)
     case Done{AuthReal.CertResponseSendOut{st_a2, +msg}}:
-      op_cert_flow.recv_cr(AuthReal.receive_certificate_response(st_b, base_time(), b_priv, msg), st_a2, a_priv, b_priv, a_nonce, http_nonce, req, msg, is_replay)
+      op_cert_flow.recv_cr(AuthReal.receive_certificate_response(st_b, base_time(), b_priv, msg), st_a2, a_priv, b_priv, a_nonce, http_nonce, req, msg, mode)
 
 def op_cert_flow.mode01.a(r: Result<&2, &2, AuthReal.AuthRealError, AuthReal.InitialResponseOut>) -> String:
   match r:
@@ -595,7 +616,7 @@ def op_cert_flow.mode02.recv_req(r_recv: Result<&2, &2, AuthReal.AuthRealError, 
     case Fail{e}:
       err_str(e)
     case Done{AuthReal.CertRequestRecvOut{st_a2, _, _}}:
-      op_cert_flow.sent_cr(AuthReal.send_certificate_response(st_a2, base_time(), a_priv, a_nonce, cr_nonce, [env]), st_b, a_priv, b_priv, a_nonce, http_nonce, req, False{})
+      op_cert_flow.sent_cr(AuthReal.send_certificate_response(st_a2, base_time(), a_priv, a_nonce, cr_nonce, [env]), st_b, a_priv, b_priv, a_nonce, http_nonce, req, 0)
 
 def op_cert_flow.mode02.sent_req(r_send: Result<&2, &2, AuthReal.AuthRealError, AuthReal.CertRequestSendOut>, +st_a: AuthReal.AuthState, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +cr_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +env: Cert.CertificateWithKeyring) -> String:
   match r_send:
@@ -633,16 +654,16 @@ def op_cert_flow.mode03.signed(r_s: Result<&2, &2, AuthReal.AuthRealError, AuthR
     case Done{AuthReal.SignedHttpRequest{_, AuthReal.GeneralMsg{v, pk, mn, yn, _, sig}, _}}:
       auth_req_res(AuthReal.verify_http_request(st_b, base_time(), b_priv, req, v, pk, mn, yn, sig))
 
-def op_cert_flow.hs(r_hs: Result<&2, &2, AuthReal.AuthRealError, HandshakePair>, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +cr_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +certs: +List<Cert.CertificateWithKeyring>, +is_before_cert: Bool, +is_replay: Bool) -> String:
+def op_cert_flow.hs(r_hs: Result<&2, &2, AuthReal.AuthRealError, HandshakePair>, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +cr_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +certs: +List<Cert.CertificateWithKeyring>, +is_before_cert: Bool, +mode: U32) -> String:
   match r_hs is_before_cert:
     case Fail{e} _:
       err_str(e)
     case Done{HandshakePair{st_a, st_b}} True{}:
       op_cert_flow.mode03.signed(AuthReal.sign_http_request(st_a, base_time(), a_priv, a_nonce, http_nonce, req), st_b, b_priv, req)
     case Done{HandshakePair{st_a, st_b}} False{}:
-      op_cert_flow.sent_cr(AuthReal.send_certificate_response(st_a, base_time(), a_priv, a_nonce, cr_nonce, certs), st_b, a_priv, b_priv, a_nonce, http_nonce, req, is_replay)
+      op_cert_flow.sent_cr(AuthReal.send_certificate_response(st_a, base_time(), a_priv, a_nonce, cr_nonce, certs), st_b, a_priv, b_priv, a_nonce, http_nonce, req, mode)
 
-def op_cert_flow.dispatch(is_m1: Bool, is_m2: Bool, is_empty: Bool, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +b_nonce: +List<U32>, +creq_nonce: +List<U32>, +cr_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +pol: AuthReal.CertificatePolicy, +env: Cert.CertificateWithKeyring, +is_before_cert: Bool, +is_replay: Bool) -> String:
+def op_cert_flow.dispatch(is_m1: Bool, is_m2: Bool, is_empty: Bool, +a_priv: +List<U32>, +b_priv: +List<U32>, +a_nonce: +List<U32>, +b_nonce: +List<U32>, +creq_nonce: +List<U32>, +cr_nonce: +List<U32>, +http_nonce: +List<U32>, +req: Auth.HttpRequestAuth, +pol: AuthReal.CertificatePolicy, +env: Cert.CertificateWithKeyring, +is_before_cert: Bool, +mode: U32) -> String:
   match is_m1 is_m2 is_empty:
     case True{} _ _:
       # Mode 1: Client (b_priv = verifier) requests cert in initialRequest; Server (a_priv = subject) attaches cert in initialResponse!
@@ -658,11 +679,11 @@ def op_cert_flow.dispatch(is_m1: Bool, is_m2: Bool, is_empty: Bool, +a_priv: +Li
       # Empty cert list in certificateResponse
       op_cert_flow.hs(
         establish_session(a_priv, b_priv, a_nonce, b_nonce, AuthReal.empty_cert_policy(), pol),
-        a_priv, b_priv, a_nonce, cr_nonce, http_nonce, req, Nil{}, is_before_cert, is_replay)
+        a_priv, b_priv, a_nonce, cr_nonce, http_nonce, req, Nil{}, is_before_cert, mode)
     case False{} False{} False{}:
       op_cert_flow.hs(
         establish_session(a_priv, b_priv, a_nonce, b_nonce, AuthReal.empty_cert_policy(), pol),
-        a_priv, b_priv, a_nonce, cr_nonce, http_nonce, req, [env], is_before_cert, is_replay)
+        a_priv, b_priv, a_nonce, cr_nonce, http_nonce, req, [env], is_before_cert, mode)
 
 # --- Runner dispatch ---
 
@@ -698,15 +719,37 @@ def parse_op(cap: String) -> Op:
     case _:
       OpUnknown{}
 
-def rev_list_pick.go(is_zero: Bool, +ser: +List<U32>) -> +List<+List<U32>>:
-  match is_zero:
-    case True{}:
+def fixture_disabled_policy(type_id: +List<U32>) -> +List<+List<U32>>:
+  match type_id:
+    case Nil{}:
       Nil{}
-    case False{}:
-      [ser]
+    case first <> tail:
+      [first <> tail]
 
-def rev_list_pick(+flag: U32, +ser: +List<U32>) -> +List<+List<U32>>:
-  rev_list_pick.go(U32.is_eq(flag, 0), ser)
+def fixture_observation_state(spent: Bool, unknown: Bool) -> Cert.RevocationOutpointState:
+  match spent unknown:
+    case True{} _:
+      Cert.OutpointSpent{}
+    case False{} True{}:
+      Cert.OutpointUnknown{}
+    case False{} False{}:
+      Cert.OutpointUnspent{}
+
+def fixture_observations(absent: Bool, conflicting: Bool, +txid: +List<U32>, +vout: U32, state: Cert.RevocationOutpointState) -> +List<Cert.RevocationObservation>:
+  match absent conflicting:
+    case True{} _:
+      Nil{}
+    case False{} True{}:
+      [Cert.RevocationObservation{txid, vout, Cert.OutpointUnspent{}}, Cert.RevocationObservation{txid, vout, Cert.OutpointSpent{}}]
+    case False{} False{}:
+      [Cert.RevocationObservation{txid, vout, state}]
+
+def fixture_certificate_policy(legacy: Bool, certifier: +List<U32>, type_id: +List<U32>, field: +List<U32>, serial: +List<U32>, view: Cert.RevocationView) -> AuthReal.CertificatePolicy:
+  match legacy:
+    case True{}:
+      AuthReal.CertificatePolicy{[certifier], [AuthReal.RequestedCertType{type_id, [field]}], [serial]}
+    case False{}:
+      AuthReal.OutpointCertificatePolicy{[certifier], [AuthReal.RequestedCertType{type_id, [field]}], view}
 
 def decoded(parsed: Maybe<+List<+List<U32>>>, op: Op, +id: String, expected: String) -> (String & Bool):
   match parsed op:
@@ -734,14 +777,16 @@ def decoded(parsed: Maybe<+List<+List<U32>>>, op: Op, +id: String, expected: Str
       +hdrs : +List<Auth.AuthHeader> = [Auth.AuthHeader{h1n, h1v}, Auth.AuthHeader{h2n, h2v}]
       +req : Auth.HttpRequestAuth = Auth.HttpRequestAuth{rid, meth, pth, opt_bytes(qf, qry), hdrs, opt_bytes(bf, bdy)}
       expect(id, op_http_flow.sess(establish_session(a_priv, b_priv, na, nb, AuthReal.empty_cert_policy(), AuthReal.empty_cert_policy()), a_priv, b_priv, c_priv, c_pub, b_pub, na, nb, rqn, rsn, req, first_u8(tamper)), expected)
-    case Some{a_priv <> b_priv <> na <> nb <> creq_n <> cr_n <> http_n <> rid <> +tid <> +ser <> subj <> certifier <> txid <> vout <> f1n <> f1v <> f2n <> f2v <> csig <> kname <> kwrap <> pol_certifier <> pol_rev_flag <> pol_field <> mode <> Nil{}} OpCertFlow{}:
+    case Some{a_priv <> b_priv <> na <> nb <> creq_n <> cr_n <> http_n <> rid <> +tid <> +ser <> subj <> certifier <> txid <> vout <> f1n <> f1v <> f2n <> f2v <> csig <> kname <> kwrap <> pol_certifier <> pol_rev_flag <> pol_field <> mode <> obs_txid <> obs_vout <> disabled_type <> Nil{}} OpCertFlow{}:
       +cert : Cert.Certificate = Cert.Certificate{tid, ser, subj, certifier, txid, first_u8(vout), [Cert.CertField{f1n, f1v}, Cert.CertField{f2n, f2v}], csig}
       +env : Cert.CertificateWithKeyring = Cert.CertificateWithKeyring{cert, [Cert.KeyringEntry{kname, kwrap}]}
-      +rev_list : +List<+List<U32>> = rev_list_pick(first_u8(pol_rev_flag), ser)
-      +pol : AuthReal.CertificatePolicy = AuthReal.CertificatePolicy{[pol_certifier], [AuthReal.RequestedCertType{tid, [pol_field]}], rev_list}
+      +flag = first_u8(pol_rev_flag)
+      +status = fixture_observation_state(U32.is_eq(flag, 1), U32.is_eq(flag, 2))
+      +view : Cert.RevocationView = Cert.RevocationView{fixture_observations(U32.is_eq(flag, 3), U32.is_eq(flag, 5), obs_txid, first_u8(obs_vout), status), fixture_disabled_policy(disabled_type)}
+      +pol = fixture_certificate_policy(U32.is_eq(flag, 4), pol_certifier, tid, pol_field, ser, view)
       +req : Auth.HttpRequestAuth = Auth.HttpRequestAuth{rid, [80, 79, 83, 84], [47, 111, 107], None{}, Nil{}, Some{[49]}}
       +m = first_u8(mode)
-      expect(id, op_cert_flow.dispatch(U32.is_eq(m, 1), U32.is_eq(m, 2), U32.is_eq(m, 10), a_priv, b_priv, na, nb, creq_n, cr_n, http_n, req, pol, env, U32.is_eq(m, 3), U32.is_eq(m, 11)), expected)
+      expect(id, op_cert_flow.dispatch(U32.is_eq(m, 1), U32.is_eq(m, 2), U32.is_eq(m, 10), a_priv, b_priv, na, nb, creq_n, cr_n, http_n, req, pol, env, U32.is_eq(m, 3), m), expected)
     case _ _:
       verdict_go(id, False{}, "invalid-auth-real-arguments")
 

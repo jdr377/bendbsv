@@ -359,6 +359,7 @@ type Keyring is Data:
 
 type TrustPolicy is Data:
   TrustPolicy{trusted_certifiers: +List<+List<U32>>, revoked_serials: +List<+List<U32>>}
+  OutpointTrustPolicy{trusted_certifiers: +List<+List<U32>>, revocation: CertReal.RevocationView}
 
 def keyring_value_ok(+bytes: +List<U32>) -> Bool:
   # IV(32) || ciphertext (>= 0) || tag(16) => at least 48 bytes.
@@ -654,11 +655,17 @@ def is_trusted_certifier(+certifier: +List<U32>, +policy: TrustPolicy) -> Bool:
   match policy:
     case TrustPolicy{trusted_certifiers, revoked_serials}:
       contains_bytes(trusted_certifiers, certifier)
+    case OutpointTrustPolicy{trusted_certifiers, _}:
+      contains_bytes(trusted_certifiers, certifier)
 
+# Legacy list membership for serial-only records. Certificate acceptance calls
+# the signed-outpoint decision in certificates_real.bend.
 def is_revoked(+serial: +List<U32>, +policy: TrustPolicy) -> Bool:
   match policy:
     case TrustPolicy{trusted_certifiers, revoked_serials}:
       contains_bytes(revoked_serials, serial)
+    case OutpointTrustPolicy{_, _}:
+      False{}
 
 def trusted_certifiers_ok.go(+certifiers: +List<+List<U32>>, ok: Bool) -> Bool:
   match certifiers:
@@ -835,6 +842,8 @@ def to_real_trust_policy(policy: TrustPolicy) -> CertReal.TrustPolicy:
   match policy:
     case TrustPolicy{trusted, revoked}:
       CertReal.TrustPolicy{trusted, revoked}
+    case OutpointTrustPolicy{trusted, view}:
+      CertReal.OutpointTrustPolicy{trusted, view}
 
 def verify_certificate_signature.res(v: CertReal.SigValidity) -> Result<&2, &2, CertError, Unit>:
   match v:
@@ -854,6 +863,10 @@ def verify_certificate_trusted.status(st: CertReal.TrustStatus) -> Result<&2, &2
       Fail{BadIdentityKey{}}
     case CertReal.Revoked{}:
       Fail{BadRevocation{}}
+    case CertReal.UnknownRevocation{}:
+      Fail{MissingDependency{}}
+    case CertReal.DisabledRevocationPolicyRequired{}:
+      Fail{MissingDependency{}}
 
 def verify_certificate_with_policy(+cert: Certificate, +policy: TrustPolicy) -> Result<&2, &2, CertError, CertReal.TrustStatus>:
   do Result<&2, &2, CertError, CertReal.TrustStatus>:

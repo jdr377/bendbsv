@@ -47,6 +47,10 @@ def trust_name(v: Cert.TrustStatus) -> String:
       "Untrusted"
     case Cert.Revoked{}:
       "Revoked"
+    case Cert.UnknownRevocation{}:
+      "UnknownRevocation"
+    case Cert.DisabledRevocationPolicyRequired{}:
+      "DisabledRevocationPolicyRequired"
 
 def reveal_err(e: Cert.RevealError) -> String:
   match e:
@@ -65,14 +69,17 @@ def reveal_err(e: Cert.RevealError) -> String:
     case Cert.ResourceLimit{}:
       "ResourceLimit"
 
-# Fixed synthetic certificate: certifier = [3, 2, 1], serial = [9, 8, 7].
+def fixture_revocation_txid() -> +List<U32>:
+  List.replicate(U32, 32n, 0)
+
+# Fixed structural fixture: certifier = [3, 2, 1], serial = [9, 8, 7].
 def cert() -> Cert.Certificate:
   Cert.Certificate{
     [1, 1, 1, 1],
     [9, 8, 7],
     [2, 2, 2],
     [3, 2, 1],
-    [0, 0, 0],
+    fixture_revocation_txid(),
     1,
     [Cert.CertField{[101, 109, 97, 105, 108], [100, 97, 116, 97]},
      Cert.CertField{[110, 97, 109, 101], [120, 121, 122]}],
@@ -84,9 +91,9 @@ def policy(trust: Bool, revoke: Bool) -> Cert.TrustPolicy:
     case True{}:
       match revoke:
         case True{}:
-          Cert.TrustPolicy{[[3, 2, 1]], [[9, 8, 7]]}
+          Cert.OutpointTrustPolicy{[[3, 2, 1]], Cert.RevocationView{[Cert.RevocationObservation{fixture_revocation_txid(), 1, Cert.OutpointSpent{}}], Nil{}}}
         case False{}:
-          Cert.TrustPolicy{[[3, 2, 1]], Nil{}}
+          Cert.OutpointTrustPolicy{[[3, 2, 1]], Cert.RevocationView{[Cert.RevocationObservation{fixture_revocation_txid(), 1, Cert.OutpointUnspent{}}], Nil{}}}
     case False{}:
       Cert.TrustPolicy{Nil{}, Nil{}}
 

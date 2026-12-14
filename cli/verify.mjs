@@ -335,26 +335,51 @@ function parsePaymentTerms(terms) {
   return { ok: true, locktime, hasSequences, sequences: seqList };
 }
 
+function parseCertificatePolicyKeys(items, width, path) {
+  if (!Array.isArray(items)) return { ok: false, reason: `${path}: expected an array` };
+  const parsed = [];
+  for (const [i, value] of items.entries()) {
+    const key = parseHex(value, `${path}[${i}]`, width);
+    if (!key) return { ok: false, reason: `${path}[${i}]: expected exactly ${width}-byte hex` };
+    parsed.push(bytesToList(key));
+  }
+  return { ok: true, value: listsToList(parsed) };
+}
+
+function parseCertificateObservations(items) {
+  if (!Array.isArray(items)) return { ok: false, reason: 'policy.revocation_outpoints: expected an array' };
+  const parsed = [];
+  const states = new Map([['spent', 'OutpointSpent'], ['unspent', 'OutpointUnspent'], ['unknown', 'OutpointUnknown']]);
+  for (const [i, item] of items.entries()) {
+    const path = `policy.revocation_outpoints[${i}]`;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { ok: false, reason: `${path}: expected an object` };
+    }
+    const txid = parseHex(item.txid_hex, `${path}.txid_hex`, 32);
+    if (!txid) return { ok: false, reason: `${path}.txid_hex: expected exactly 32-byte hex` };
+    if (!isUintWithin(item.vout, 0xFFFFFFFF)) {
+      return { ok: false, reason: `${path}.vout: expected an integer 0..4294967295` };
+    }
+    const state = states.get(item.status);
+    if (!state) return { ok: false, reason: `${path}.status: expected spent, unspent, or unknown` };
+    parsed.push({ $: 'RevocationObservation', txid: bytesToList(txid), vout: item.vout, state: { $: state } });
+  }
+  return { ok: true, value: listsToList(parsed) };
+}
+
 function parseCertPolicy(pol) {
-  if (pol === undefined || pol === null) return { ok: true, hasPolicy: false, trusted: [], revoked: [] };
-  if (typeof pol !== 'object') return { ok: false, reason: 'policy: expected an object or null' };
-  const tArr = pol.trusted_certifiers_hex ?? [];
-  const rArr = pol.revoked_serials_hex ?? [];
-  if (!Array.isArray(tArr)) return { ok: false, reason: 'policy.trusted_certifiers_hex: expected an array' };
-  if (!Array.isArray(rArr)) return { ok: false, reason: 'policy.revoked_serials_hex: expected an array' };
-  const trusted = [];
-  for (let i = 0; i < tArr.length; i++) {
-    const b = parseHex(tArr[i], `policy.trusted_certifiers_hex[${i}]`, 33);
-    if (!b) return { ok: false, reason: `policy.trusted_certifiers_hex[${i}]: expected exactly 33-byte hex` };
-    trusted.push(bytesToList(b));
-  }
-  const revoked = [];
-  for (let i = 0; i < rArr.length; i++) {
-    const b = parseHex(rArr[i], `policy.revoked_serials_hex[${i}]`, 32);
-    if (!b) return { ok: false, reason: `policy.revoked_serials_hex[${i}]: expected exactly 32-byte hex` };
-    revoked.push(bytesToList(b));
-  }
-  return { ok: true, hasPolicy: true, trusted, revoked };
+  if (pol === undefined || pol === null) return { ok: true, value: { $: 'None' } };
+  if (typeof pol !== 'object' || Array.isArray(pol)) return { ok: false, reason: 'policy: expected an object or null' };
+  const trusted = parseCertificatePolicyKeys(pol.trusted_certifiers_hex ?? [], 33, 'policy.trusted_certifiers_hex');
+  if (!trusted.ok) return trusted;
+  const legacy = parseCertificatePolicyKeys(pol.revoked_serials_hex ?? [], 32, 'policy.revoked_serials_hex');
+  if (!legacy.ok) return legacy;
+  const disabled = parseCertificatePolicyKeys(pol.allow_disabled_types_hex ?? [], 32, 'policy.allow_disabled_types_hex');
+  if (!disabled.ok) return disabled;
+  const observations = parseCertificateObservations(pol.revocation_outpoints ?? []);
+  if (!observations.ok) return observations;
+  const revocation = { $: 'RevocationView', observations: observations.value, allow_disabled_types: disabled.value };
+  return { ok: true, value: { $: 'Some', value: { $: 'OutpointTrustPolicy', trusted_certifiers: trusted.value, revocation } } };
 }
 
 function parseCertRecord(rec) {
@@ -533,12 +558,12 @@ async function callOp(core, req) {
       const wire = parseHex(req.certificate_hex, 'certificate_hex', null);
       if (wire === null) return { ok: false, reason: 'certificate_hex: expected hex (even length, valid digits)' };
       return { ok: true, result: bendResultToJson(core.verify_certificate_wire(
-        bytesToList(wire), pol.hasPolicy, listsToList(pol.trusted), listsToList(pol.revoked))) };
+        bytesToList(wire), pol.value)) };
     }
     const rec = parseCertRecord(req.certificate);
     if (!rec.ok) return { ok: false, reason: rec.reason };
     return { ok: true, result: bendResultToJson(core.verify_certificate_record(
-      rec.cert, pol.hasPolicy, listsToList(pol.trusted), listsToList(pol.revoked))) };
+      rec.cert, pol.value)) };
   }
   if (op === 'bsv21-packet') {
     const pkt = parseHex(req.packet_hex, 'packet_hex', null);

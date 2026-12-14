@@ -174,6 +174,76 @@
     "scope": "certificate",
     "detail": "SigInvalid"
   },
+  "cli-cert-revocation-spent": {
+    "id": "cli-cert-revocation-spent",
+    "operation": "certificate",
+    "outcome": "invalid",
+    "scope": "certificate",
+    "detail": "revoked"
+  },
+  "cli-cert-revocation-unknown": {
+    "id": "cli-cert-revocation-unknown",
+    "operation": "certificate",
+    "outcome": "missing-context",
+    "scope": "certificate",
+    "detail": "unknown-revocation-outpoint"
+  },
+  "cli-cert-revocation-wrong-txid": {
+    "id": "cli-cert-revocation-wrong-txid",
+    "operation": "certificate",
+    "outcome": "missing-context",
+    "scope": "certificate",
+    "detail": "unknown-revocation-outpoint"
+  },
+  "cli-cert-revocation-wrong-vout": {
+    "id": "cli-cert-revocation-wrong-vout",
+    "operation": "certificate",
+    "outcome": "missing-context",
+    "scope": "certificate",
+    "detail": "unknown-revocation-outpoint"
+  },
+  "cli-cert-record-revocation-unspent": {
+    "id": "cli-cert-record-revocation-unspent",
+    "operation": "certificate",
+    "outcome": "valid",
+    "scope": "certificate",
+    "detail": "trusted"
+  },
+  "cli-cert-record-revocation-signed-vout-altered": {
+    "id": "cli-cert-record-revocation-signed-vout-altered",
+    "operation": "certificate",
+    "outcome": "invalid",
+    "scope": "certificate",
+    "detail": "SigInvalid"
+  },
+  "cli-cert-revocation-legacy-serial": {
+    "id": "cli-cert-revocation-legacy-serial",
+    "operation": "certificate",
+    "outcome": "missing-context",
+    "scope": "certificate",
+    "detail": "unknown-revocation-outpoint"
+  },
+  "cli-cert-disabled-allows-type": {
+    "id": "cli-cert-disabled-allows-type",
+    "operation": "certificate",
+    "outcome": "valid",
+    "scope": "certificate",
+    "detail": "trusted"
+  },
+  "cli-cert-disabled-without-type": {
+    "id": "cli-cert-disabled-without-type",
+    "operation": "certificate",
+    "outcome": "missing-context",
+    "scope": "certificate",
+    "detail": "missing-disabled-revocation-policy"
+  },
+  "cli-cert-disabled-different-type": {
+    "id": "cli-cert-disabled-different-type",
+    "operation": "certificate",
+    "outcome": "missing-context",
+    "scope": "certificate",
+    "detail": "missing-disabled-revocation-policy"
+  },
   "cli-bsv21-deploy-mint-valid": {
     "id": "cli-bsv21-deploy-mint-valid",
     "operation": "bsv21-packet",

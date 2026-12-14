@@ -712,30 +712,32 @@ def cert_trust_outcome(st: Certificates.TrustStatus) -> VerifyOutcome:
       outcome("invalid", "certificate", "revoked")
     case Certificates.Untrusted{}:
       outcome("invalid", "certificate", "untrusted-certifier")
+    case Certificates.UnknownRevocation{}:
+      outcome("missing-context", "certificate", "unknown-revocation-outpoint")
+    case Certificates.DisabledRevocationPolicyRequired{}:
+      outcome("missing-context", "certificate", "missing-disabled-revocation-policy")
 
-def cert_sig_outcome(sig: Certificates.SigValidity, has_policy: Bool, cert: Certificates.Certificate, trusted: +List<+List<U32>>, revoked: +List<+List<U32>>) -> VerifyOutcome:
-  match sig:
-    case Certificates.SigInvalid{}:
+def cert_sig_outcome(sig: Certificates.SigValidity, policy: Maybe<&2, Certificates.TrustPolicy>, cert: Certificates.Certificate) -> VerifyOutcome:
+  match sig policy:
+    case Certificates.SigInvalid{} _:
       outcome("invalid", "certificate", "SigInvalid")
-    case Certificates.SigValid{}:
-      match has_policy:
-        case False{}:
-          outcome("missing-context", "certificate", "sig-valid-no-trust-policy")
-        case True{}:
-          cert_trust_outcome(Certificates.trust_status(cert, Certificates.TrustPolicy{trusted, revoked}))
+    case Certificates.SigValid{} None{}:
+      outcome("missing-context", "certificate", "sig-valid-no-trust-policy")
+    case Certificates.SigValid{} Some{trust}:
+      cert_trust_outcome(Certificates.trust_status(cert, trust))
 
-def verify_certificate_record(+cert: Certificates.Certificate, has_policy: Bool, trusted: +List<+List<U32>>, revoked: +List<+List<U32>>) -> VerifyOutcome:
-  cert_sig_outcome(Certificates.verify_certificate_signature(cert), has_policy, cert, trusted, revoked)
+def verify_certificate_record(+cert: Certificates.Certificate, policy: Maybe<&2, Certificates.TrustPolicy>) -> VerifyOutcome:
+  cert_sig_outcome(Certificates.verify_certificate_signature(cert), policy, cert)
 
-def verify_certificate_parsed(r: Result<&2, &2, Certificates.RevealError, Certificates.Certificate>, has_policy: Bool, trusted: +List<+List<U32>>, revoked: +List<+List<U32>>) -> VerifyOutcome:
+def verify_certificate_parsed(r: Result<&2, &2, Certificates.RevealError, Certificates.Certificate>, policy: Maybe<&2, Certificates.TrustPolicy>) -> VerifyOutcome:
   match r:
     case Fail{_}:
       outcome("invalid", "certificate", "InvalidCertificate")
     case Done{cert}:
-      verify_certificate_record(cert, has_policy, trusted, revoked)
+      verify_certificate_record(cert, policy)
 
-def verify_certificate_wire(+cert_bytes: +List<U32>, has_policy: Bool, trusted: +List<+List<U32>>, revoked: +List<+List<U32>>) -> VerifyOutcome:
-  verify_certificate_parsed(Certificates.parse_certificate_binary(cert_bytes), has_policy, trusted, revoked)
+def verify_certificate_wire(+cert_bytes: +List<U32>, policy: Maybe<&2, Certificates.TrustPolicy>) -> VerifyOutcome:
+  verify_certificate_parsed(Certificates.parse_certificate_binary(cert_bytes), policy)
 
 # --- decimal helpers for structured machine tags ------------------------------
 
@@ -877,6 +879,10 @@ def auth_error_outcome(e: AuthReal.AuthRealError) -> VerifyOutcome:
       outcome("invalid", "auth", "UntrustedCertificate")
     case AuthReal.RevokedCertificate{}:
       outcome("invalid", "auth", "RevokedCertificate")
+    case AuthReal.UnknownCertificateRevocation{}:
+      outcome("missing-context", "auth", "UnknownCertificateRevocation")
+    case AuthReal.DisabledRevocationPolicyRequired{}:
+      outcome("missing-context", "auth", "DisabledRevocationPolicyRequired")
     case AuthReal.CertificatePolicyMismatch{}:
       outcome("invalid", "auth", "CertificatePolicyMismatch")
     case AuthReal.CertificateRequired{}:

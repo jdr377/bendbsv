@@ -1198,6 +1198,10 @@ def verify_one_legacy_cert.trust(status: Cert.TrustStatus) -> Result<&2, &2, Leg
       Fail{BadCertificateList{}}
     case Cert.Revoked{}:
       Fail{BadCertificateList{}}
+    case Cert.UnknownRevocation{}:
+      Fail{BadCertificateList{}}
+    case Cert.DisabledRevocationPolicyRequired{}:
+      Fail{BadCertificateList{}}
 
 def verify_one_legacy_cert.sig(validity: Cert.SigValidity, +cert: Cert.Certificate, +trust: Cert.TrustPolicy) -> Result<&2, &2, LegacyAuthError, Unit>:
   match validity:
