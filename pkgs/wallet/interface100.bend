@@ -2507,10 +2507,26 @@ def has_some_insertion(+v: Maybe<&2, BasketInsertion>) -> Bool:
     case Some{_}:
       True{}
 
+# BRC-29 derivation text: the exact strings used in the key ID, preserved
+# byte-for-byte and never base64-decoded or re-encoded (0029.md:121), even
+# when sender generation used base64 random data. The BRC-100 Base64String
+# naming describes that generation only; validation here is UTF-8 text:
+# each component at least 1 byte, combined "<prefix> <suffix>" keyID at
+# most 800 UTF-8 bytes (the downstream Brc43.make_key_id bound), and both
+# components must UTF-8-encode (utf8_byte_len is None for surrogates and
+# code points above U+10FFFF). This matches actions100 and the C/JS
+# internalizeAction spec bytes, which derive from the literal text.
+def derivation_text_parts_ok(+pre_len: Maybe<&2, Nat>, +suf_len: Maybe<&2, Nat>) -> Bool:
+  match pre_len suf_len:
+    case Some{pn} Some{sn}:
+      (Nat.is_ge(pn, 1n) && Nat.is_ge(sn, 1n) && Nat.is_le((pn + 1n + sn : Nat), 800n))
+    case _ _:
+      False{}
+
 def wallet_payment_ok(+p: WalletPayment) -> Bool:
   match p:
     case WalletPayment{derivationPrefix, derivationSuffix, senderIdentityKey}:
-      (base64_in(derivationPrefix, 1n, 512n) && base64_in(derivationSuffix, 1n, 512n) && pubkey_in(senderIdentityKey))
+      (derivation_text_parts_ok(utf8_byte_len(derivationPrefix), utf8_byte_len(derivationSuffix)) && pubkey_in(senderIdentityKey))
 
 def wallet_payment_valid(+v: Maybe<&2, WalletPayment>) -> Bool:
   match v:

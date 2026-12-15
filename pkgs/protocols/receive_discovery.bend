@@ -24,7 +24,10 @@ import ../primitives/u64.bend as U64
 #     no wallet-engine state mutation, no persistence.
 #   * No rules about which addresses to hand out or how derivation works;
 #     derivations are deterministic and out of this boundary.
-#   * Pruning and deepScan semantics are adapter duties.
+#   * Prune/deep-scan/recover/allocation decisions are pure transitions
+#     below over host-supplied facts (staleness, fresh-scan funded flags,
+#     ingestion outcome, synced counter); scanning, clocks and the
+#     save/load calls themselves remain adapter duties.
 # ==============================================================================
 
 # --------------------------------------------------------------------------
@@ -440,6 +443,212 @@ def decide_delivery_str(+d: DeliveryDecision) -> String:
       "skip-duplicate"
     case RejectEvent{reason}:
       decision_reason_str(reason)
+
+# ==============================================================================
+# BRC-155 hand-out, prune, deep-scan, recover, and atomic adoption.
+# Pure transitions over supplied host facts. The host owns: deriving
+# addresses, scanning (untrusted hints), SPV internalization, clocks,
+# the save/load calls and their copy isolation, serialization of
+# mutating operations, and multi-device counter policy. A mutating
+# operation is: candidate = pure transition on the committed snapshot,
+# persist(candidate) by the host, live = adopt_*(saved_ok, candidate,
+# live). Failed save keeps the live snapshot; retry recomputes the
+# candidate from it and the engine's idempotent internalize makes the
+# replay credit exactly once (BRC-155 Durability, lines 91-95).
+# ==============================================================================
+
+def counter(state: ReceiptState) -> U64.U64:
+  match state:
+    case ReceiptState{next, _}:
+      next
+
+type AllocateOutcome is Data:
+  Allocated{index: U64.U64, state: ReceiptState}
+  IndexExhausted{}
+
+# nextAddress allocation: index = next_index, append active entry,
+# increment. The maximum counter value is the exhaustion sentinel and
+# is never handed out.
+def allocate_next.pick(maxed: Bool, +next: U64.U64, +entries: +List<ReceiptEntry>) -> AllocateOutcome:
+  match maxed:
+    case True{}:
+      IndexExhausted{}
+    case False{}:
+      Allocated{next, ReceiptState{u64_add_or_max_h(next, U64.U64{1, 0}), List.append(&2, ReceiptEntry, entries, [ReceiptEntry{next, True{}, Nil{}}])}}
+
+def allocate_next(+state: ReceiptState) -> AllocateOutcome:
+  match state:
+    case ReceiptState{next, entries}:
+      allocate_next.pick(u64_eq(next, U64.U64{4294967295, 4294967295}), next, entries)
+
+# Prune one entry: retire (status flip only, seen preserved) exactly
+# when active, stale, and the fresh scan reports no live UTXOs. A stale
+# funded entry stays active here; its absorb-and-record-seen step is
+# the discover transition after the host's durable internalize.
+def prune_entry(active: Bool, stale: Bool, funded: Bool, +i: U64.U64, +seen: +List<+List<U32>>) -> ReceiptEntry:
+  match active stale funded:
+    case True{} True{} False{}:
+      ReceiptEntry{i, False{}, seen}
+    case _ _ _:
+      ReceiptEntry{i, active, seen}
+
+def prune_funded_ok(blocked: Bool, result: Ingestion) -> Bool:
+  match blocked result:
+    case True{} InternalizedDurably{}:
+      True{}
+    case True{} _:
+      False{}
+    case False{} _:
+      True{}
+
+def prune_one(ok: Bool, active: Bool, stale: Bool, funded: Bool, +i: U64.U64, +seen: +List<+List<U32>>) -> Maybe<&2, ReceiptEntry>:
+  match ok:
+    case True{}:
+      Some{prune_entry(active, stale, funded, i, seen)}
+    case False{}:
+      None{}
+
+def prune_entries.join(one: Maybe<&2, ReceiptEntry>, rest: Maybe<&2, +List<ReceiptEntry>>) -> Maybe<&2, +List<ReceiptEntry>>:
+  match one rest:
+    case Some{e} Some{es}:
+      Some{Con{e, es}}
+    case _ _:
+      None{}
+
+def prune_entries.go(+entries: +List<ReceiptEntry>, +stales: +List<Bool>, +fundeds: +List<Bool>, +result: Ingestion) -> Maybe<&2, +List<ReceiptEntry>>:
+  match entries:
+    case Nil{}:
+      match stales fundeds:
+        case Nil{} Nil{}:
+          Some{Nil{}}
+        case _ _:
+          None{}
+    case ReceiptEntry{+i, active, +seen} <> et:
+      match stales:
+        case s <> st:
+          match fundeds:
+            case f <> fu:
+              prune_entries.join(prune_one(prune_funded_ok(andb(active, andb(s, f)), result), active, s, f, i, seen), prune_entries.go(et, st, fu, result))
+            case Nil{}:
+              None{}
+        case Nil{}:
+          None{}
+
+def prune_state.finish(r: Maybe<&2, +List<ReceiptEntry>>, +next: U64.U64, +entries: +List<ReceiptEntry>) -> ReceiptState:
+  match r:
+    case Some{out}:
+      ReceiptState{next, out}
+    case None{}:
+      ReceiptState{next, entries}
+
+# stale/funded flag lists are positional per entry. A length mismatch,
+# or a stale funded entry without InternalizedDurably, discards the
+# whole candidate (state returned unchanged).
+def prune_state(+state: ReceiptState, +stale_flags: +List<Bool>, +funded_flags: +List<Bool>, result: Ingestion) -> ReceiptState:
+  match state:
+    case ReceiptState{next, entries}:
+      prune_state.finish(prune_entries.go(entries, stale_flags, funded_flags, result), next, entries)
+
+def deep_entry(hit: Bool, active: Bool, funded: Bool, result: Ingestion, +i: U64.U64, +seen: +List<+List<U32>>) -> ReceiptEntry:
+  match hit active funded result:
+    case True{} False{} True{} InternalizedDurably{}:
+      ReceiptEntry{i, True{}, seen}
+    case _ _ _ _:
+      ReceiptEntry{i, active, seen}
+
+def deep_entries(+entries: +List<ReceiptEntry>, +index: U64.U64, +funded: Bool, +result: Ingestion) -> +List<ReceiptEntry>:
+  match entries:
+    case Nil{}:
+      []
+    case ReceiptEntry{+i, active, +seen} <> tail:
+      Con{deep_entry(u64_eq(i, index), active, funded, result, i, seen), deep_entries(tail, index, funded, result)}
+
+def deep_resurrect(+state: ReceiptState, +index: U64.U64, funded: Bool, result: Ingestion) -> ReceiptState:
+  match state:
+    case ReceiptState{next, entries}:
+      ReceiptState{next, deep_entries(entries, index, funded, result)}
+
+def deep_one(active: Bool, +i: U64.U64, +seen: +List<+List<U32>>) -> Maybe<&2, ReceiptEntry>:
+  match active:
+    case True{}:
+      None{}
+    case False{}:
+      Some{ReceiptEntry{i, False{}, seen}}
+
+def deep_join(one: Maybe<&2, ReceiptEntry>, +rest: +List<ReceiptEntry>) -> +List<ReceiptEntry>:
+  match one:
+    case Some{e}:
+      Con{e, rest}
+    case None{}:
+      rest
+
+def deep_scan_range.go(+entries: +List<ReceiptEntry>) -> +List<ReceiptEntry>:
+  match entries:
+    case Nil{}:
+      []
+    case ReceiptEntry{+i, active, +seen} <> tail:
+      deep_join(deep_one(active, i, seen), deep_scan_range.go(tail))
+
+def deep_scan_range(+state: ReceiptState) -> +List<ReceiptEntry>:
+  match state:
+    case ReceiptState{_, entries}:
+      deep_scan_range.go(entries)
+
+def recover_entries.go(n: Nat, +idx: U32, +acc: +List<ReceiptEntry>) -> +List<ReceiptEntry>:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      recover_entries.go(p, U32.add(idx, 1), List.append(&2, ReceiptEntry, acc, [ReceiptEntry{U64.U64{idx, 0}, True{}, Nil{}}]))
+
+def recover_entries(n: Nat) -> +List<ReceiptEntry>:
+  recover_entries.go(n, 0, Nil{})
+
+def recover_full.count_ok(+counter: U64.U64, n: Nat) -> Bool:
+  match counter:
+    case U64.U64{lo, hi}:
+      andb(U32.is_eq(hi, 0), Nat.is_eq(U32.to_nat(lo), n))
+
+def recover_full.has_entries(+entries: +List<ReceiptEntry>) -> Bool:
+  match entries:
+    case Nil{}:
+      False{}
+    case _ <> _:
+      True{}
+
+def recover_full.nonempty(+state: ReceiptState) -> Bool:
+  match state:
+    case ReceiptState{next, entries}:
+      or_bool(notb(u64_eq(next, U64.U64{0, 0})), recover_full.has_entries(entries))
+
+def recover_full.go(ok: Bool, +counter: U64.U64, n: Nat) -> Maybe<&2, ReceiptState>:
+  match ok:
+    case True{}:
+      Some{ReceiptState{counter, recover_entries(n)}}
+    case False{}:
+      None{}
+
+# Full-range recovery rebuild: entries 0..counter-1 active with empty
+# seen marks (seen/metadata are not reconstructable from chain). The
+# host supplies the structural count n, which must equal the synced
+# U64 counter (single-word counters only); a non-empty state requires
+# force. Gap-scan recovery remains a host scan loop over these facts.
+def recover_full(+state: ReceiptState, force: Bool, +counter: U64.U64, +n: Nat) -> Maybe<&2, ReceiptState>:
+  recover_full.go(andb(recover_full.count_ok(counter, n), or_bool(force, notb(recover_full.nonempty(state)))), counter, n)
+
+def adopt_receipt(saved: Bool, +candidate: ReceiptState, +live: ReceiptState) -> ReceiptState:
+  match saved:
+    case True{}:
+      candidate
+    case False{}:
+      live
+
+def adopt_delivery(saved: Bool, +candidate: DiscoverySourceState, +live: DiscoverySourceState) -> DiscoverySourceState:
+  match saved:
+    case True{}:
+      candidate
+    case False{}:
+      live
 
 # ==============================================================================
 # Host ports (network scanning, internalize, durable persistence, clock)

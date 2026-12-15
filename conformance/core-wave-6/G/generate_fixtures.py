@@ -567,7 +567,10 @@ g4('allocate-next', 'allocate', {'state': RS0},
    f"allocated:{RS0['next_index']}:{ser_receipt(_a)}")
 g4('allocate-empty', 'allocate', {'state': RS_EMPTY},
    f"allocated:0:{ser_receipt(m_allocate(RS_EMPTY))}")
-g4('allocate-exhausted', 'allocate', {'state': RS_MAX}, 'exhausted')
+# JSON numbers cannot represent 2^64-1 exactly; carry the counter as a
+# decimal string (driver u64() feeds it to BigInt). Expectation unchanged.
+_RS_MAX_IN = {'next_index': str(RS_MAX['next_index']), 'entries': []}
+g4('allocate-exhausted', 'allocate', {'state': _RS_MAX_IN}, 'exhausted')
 _a2 = m_allocate(_a)
 g4('allocate-twice-chained', 'allocate', {'state': _a},
    f"allocated:{_a['next_index']}:{ser_receipt(_a2)}")

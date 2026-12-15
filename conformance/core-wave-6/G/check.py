@@ -131,11 +131,10 @@ def parse_kv(stdout):
     return out
 
 
-def consumer_lane(art_dir, node_bin):
+def run_c_consumer(art_dir):
     gen = load_gen()
     vecs = gen.build_consumer_vectors()
     c_dir = art_dir / 'c'
-    js_dir = art_dir / 'js' / 'esm'
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
         lines = ['#ifndef W6G_VECTORS_H', '#define W6G_VECTORS_H', '#include <stdint.h>']
@@ -158,19 +157,41 @@ def consumer_lane(art_dir, node_bin):
             [str(c_bin), str(c_dir / 'libexec' / 'bendbsv-worker'),
              str(c_dir / 'libexec' / 'bendbsv-wallet-worker')],
             capture_output=True, text=True)
-        if c_res.returncode != 0:
-            print('C consumer failed:', c_res.stderr, c_res.stdout, file=sys.stderr)
-            return False
-        c_out = parse_kv(c_res.stdout)
+    if c_res.returncode != 0:
+        print('C consumer failed:', c_res.stderr, c_res.stdout, file=sys.stderr)
+        return None
+    return parse_kv(c_res.stdout)
 
-        js_res = subprocess.run(
-            [node_bin, str(HERE / 'consumer.mjs'), str(js_dir)],
-            input=json.dumps(vecs), capture_output=True, text=True)
-        if js_res.returncode != 0:
-            print('JS consumer failed:', js_res.stderr, js_res.stdout, file=sys.stderr)
-            return False
-        js_out = parse_kv(js_res.stdout)
 
+def run_js_consumer(js_dir, node_bin):
+    gen = load_gen()
+    vecs = gen.build_consumer_vectors()
+    script = str(HERE / 'consumer.mjs')
+    esm = str(js_dir)
+    if node_bin.endswith('.exe'):
+        script = subprocess.check_output(['wslpath', '-w', script], text=True).strip()
+        esm = subprocess.check_output(['wslpath', '-w', esm], text=True).strip()
+    js_res = subprocess.run(
+        [node_bin, script, esm],
+        input=json.dumps(vecs), capture_output=True, text=True)
+    if js_res.returncode != 0:
+        print('JS consumer failed:', js_res.stderr, js_res.stdout, file=sys.stderr)
+        return None
+    return parse_kv(js_res.stdout)
+
+
+def print_kv(out):
+    for k, v in out.items():
+        print(f'{k}: {v}')
+
+
+def consumer_lane(art_dir, node_bin):
+    c_out = run_c_consumer(art_dir)
+    if c_out is None:
+        return False
+    js_out = run_js_consumer(art_dir / 'js' / 'esm', node_bin)
+    if js_out is None:
+        return False
     if c_out != js_out:
         print('MISMATCH between C and JS outputs!', file=sys.stderr)
         print('C :', c_out, file=sys.stderr)
@@ -185,17 +206,40 @@ def consumer_lane(art_dir, node_bin):
 def main():
     args = sys.argv[1:]
     consumer_dir = None
+    consumer_c = consumer_js = None
     node_bin = shutil.which('node') or 'node'
     i = 0
     while i < len(args):
         if args[i] == '--consumer' and i + 1 < len(args):
             consumer_dir = Path(args[i + 1]).resolve()
             i += 2
+        elif args[i] == '--consumer-c' and i + 1 < len(args):
+            consumer_c = Path(args[i + 1]).resolve()
+            i += 2
+        elif args[i] == '--consumer-js' and i + 1 < len(args):
+            consumer_js = Path(args[i + 1]).resolve()
+            i += 2
         elif not args[i].startswith('--'):
             node_bin = args[i]
             i += 1
         else:
             i += 1
+
+    # Single-consumer modes (used when cc/ELF workers and node live in
+    # different environments, e.g. WSL + Windows node.exe): print only
+    # the observable kv lines for cross-environment comparison.
+    if consumer_c is not None:
+        out = run_c_consumer(consumer_c)
+        if out is None:
+            return 1
+        print_kv(out)
+        return 0
+    if consumer_js is not None:
+        out = run_js_consumer(consumer_js, node_bin)
+        if out is None:
+            return 1
+        print_kv(out)
+        return 0
 
     errs = structural()
     for e in errs:

@@ -258,8 +258,17 @@ int main(int argc, char **argv) {
     req(bendbsv_session_wallet_action_beef(sess, signed_tx, signed_len,
         beef, beef_len, &contig_beef, pkg, sizeof pkg, &pkg_len) == BENDBSV_OK, "pkg");
 
-    bendbsv_spv_options rec_opts = contig_beef;
+    bendbsv_receipt_options rec_opts = {0};
     rec_opts.mode = BENDBSV_ATOMIC_BEEF;
+    rec_opts.script_flags = sflags;
+    rec_opts.has_anchor = 1;
+    rec_opts.script_work = 200;
+    rec_opts.base_height = 1000;
+    rec_opts.anchor_height = 1000;
+    memcpy(rec_opts.anchor_id, id_1000, 32);
+    rec_opts.minimum_fee = 1;
+    rec_opts.headers = hdr_1000_arr;
+    rec_opts.header_count = 1;
     bendbsv_recipient exp = {2500, next_lock, sizeof next_lock};
     bendbsv_result vres = {0};
     bendbsv_status st_ver = bendbsv_session_verify_payment(sess, pkg, pkg_len,
