@@ -2045,34 +2045,18 @@ def opt_u32_bool(+v: Maybe<&2, U32>, +lo: U32, +hi: U32) -> Bool:
 def u32_all_ok(+v: U32) -> Bool:
   True{}
 
-def hex_len_halves_ok(+n: Nat, ok: Bool, +ln: Nat) -> Bool:
-  match ok:
-    case False{}:
+# Local interoperability policy, not a JSON MUST in the pinned BRC-100 text:
+# unlockingScript (script now) and unlockingScriptLength (script later) are
+# alternatives. Supplying both is ambiguous about signing intent, so reject
+# it even when the declared length matches the script byte length.
+def unlocking_form_exclusive(+us: Maybe<&2, String>, +usl: Maybe<&2, U32>) -> Bool:
+  match us usl:
+    case Some{_} None{}:
+      True{}
+    case None{} Some{_}:
+      True{}
+    case _ _:
       False{}
-    case True{}:
-      Nat.is_eq(n, Nat.mul(ln, 2n))
-
-def hex_len_halves_n(r: (Nat & Bool), +ln: Nat) -> Bool:
-  match r:
-    case (n, ok):
-      hex_len_halves_ok(n, ok, ln)
-
-def hex_len_halves(+s: String, +ln: Nat) -> Bool:
-  hex_len_halves_n(hex_go(s, False{}, True{}, 0n), ln)
-
-def unlocking_len_against(+s: String, +usl: Maybe<&2, U32>) -> Bool:
-  match usl:
-    case None{}:
-      True{}
-    case Some{l}:
-      hex_len_halves(s, U32.to_nat(l))
-
-def unlocking_len_consistent(+us: Maybe<&2, String>, +usl: Maybe<&2, U32>) -> Bool:
-  match us:
-    case None{}:
-      True{}
-    case Some{s}:
-      unlocking_len_against(s, usl)
 
 def at_most_one_set(+a: Bool, +b: Bool) -> Bool:
   (notb(a && b))
@@ -2081,7 +2065,7 @@ def exactly_one_of(+a: Bool, +b: Bool) -> Bool:
   ((a && notb(b)) || (notb(a) && b))
 
 def action_input_checked(+outpoint: String, +inputDescription: String, +us: Maybe<&2, String>, +usl: Maybe<&2, U32>, +seq: Maybe<&2, U32>) -> Bool:
-  (outpoint_in(outpoint) && action_description_ok(inputDescription) && (has_some_s(us) || has_some_u32(usl)) && unlocking_len_consistent(us, usl) && opt_hex_in(us, 0n, 1000000000n) && opt_u32_bool(usl, 1, 4294967295) && opt_u32_bool(seq, 0, 4294967295))
+  (outpoint_in(outpoint) && action_description_ok(inputDescription) && unlocking_form_exclusive(us, usl) && opt_hex_in(us, 0n, 1000000000n) && opt_u32_bool(usl, 1, 4294967295) && opt_u32_bool(seq, 0, 4294967295))
 
 def action_input_ok(+i: CreateActionInput) -> Bool:
   match i:
@@ -4551,6 +4535,29 @@ def selected_action_labels(show: Bool, time_filtered: Bool, xs: +List<+List<U32>
     case False{}: None{}
     case True{}: Some{with_brc114_label(time_filtered, with_brc153_label(history_labels(xs), ref_bytes), created_ms)}
 
+# BRC-153 complete-history gate: a supplied stable reference is non-empty
+# host-supplied bytes (ActionHistoryMeta.reference_bytes). Legacy
+# ActionHistory rows and Meta rows with None/empty reference_bytes carry no
+# supplied reference; never invent one from txid, labels or entropy.
+def ref_bytes_supplied(ref_bs: Maybe<&2, +List<U32>>) -> Bool:
+  match ref_bs:
+    case None{}:
+      False{}
+    case Some{Nil{}}:
+      False{}
+    case Some{bs}:
+      True{}
+
+def action_row_reference_supplied(r: WQ.ActionRow) -> Bool:
+  ref_bytes_supplied(WQ.action_reference_bytes(r))
+
+def action_rows_references_supplied(+rows: +List<WQ.ActionRow>) -> Bool:
+  match rows:
+    case Nil{}:
+      True{}
+    case h <> t:
+      (action_row_reference_supplied(h) && action_rows_references_supplied(t))
+
 def map_action_row(r: WQ.ActionRow, fields: HistoryFields) -> WalletAction:
   match r fields:
     case WQ.ActionRow{id_bs, labels, sats, t, status, WQ.ActionHistory{outgoing, desc, version, lt, ins, outs}} HistoryFields{l, i, src, sig, o, lock, tf}:
@@ -4718,10 +4725,17 @@ def history_result(st: Actions100.WalletState, r: ListActionsResult, valid: Bool
 def checked_history(st: Actions100.WalletState, +r: ListActionsResult) -> EngineOutcome:
   history_result(st, r, list_actions_result_ok(r))
 
-def exec_list_actions.res(fields: HistoryFields, out: WQ.ActionOutcome, +st: Actions100.WalletState) -> EngineOutcome:
-  match out:
-    case WQ.OutcomeOkA{rows, total, _}:
+def exec_list_actions.complete(show_labels: Bool, supplied: Bool, +fields: HistoryFields, +rows: +List<WQ.ActionRow>, total: Nat, +st: Actions100.WalletState) -> EngineOutcome:
+  match show_labels supplied:
+    case True{} False{}:
+      engine_err(st, "ERR_MISSING_REFERENCE", "listActions with includeLabels requires a supplied stable action reference for every returned action")
+    case _ _:
       checked_history(st, ListActionsResult{U32.from_nat(total), map_action_rows(rows, fields)})
+
+def exec_list_actions.res(fields: HistoryFields, show_labels: Bool, out: WQ.ActionOutcome, +st: Actions100.WalletState) -> EngineOutcome:
+  match out:
+    case WQ.OutcomeOkA{+rows, total, _}:
+      exec_list_actions.complete(show_labels, action_rows_references_supplied(rows), fields, rows, total, st)
     case WQ.QueryDeniedA{_}:
       engine_err(st, "ERR_PERMISSION_DENIED", "listActions denied by wallet permission decision")
     case WQ.QueryErrorA{_}:
@@ -4731,8 +4745,10 @@ def exec_list_actions(+args: ListActionsArgs, +rows: +List<WQ.ActionRow>, +perm:
   match args:
     case ListActionsArgs{+labels, +lmode, l, i, src, sig, o, lock, +limit, +offset, _}:
       +label_bytes = str_list_to_utf8(labels)
+      +show_labels = bool_is_true(l)
       exec_list_actions.res(
-        HistoryFields{bool_is_true(l), bool_is_true(i), bool_is_true(src), bool_is_true(sig), bool_is_true(o), bool_is_true(lock), WQ.query_uses_time_filter(label_bytes)},
+        HistoryFields{show_labels, bool_is_true(i), bool_is_true(src), bool_is_true(sig), bool_is_true(o), bool_is_true(lock), WQ.query_uses_time_filter(label_bytes)},
+        show_labels,
         WQ.query_100_actions(
           WQ.QueryA100{
             WQ.ActFilter{labels_to_opt_filter(labels), map_label_mode(lmode), None{}, None{}, None{}},

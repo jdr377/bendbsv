@@ -147,7 +147,7 @@
     {
       "id": "W3-E06",
       "title": "Unlocking script provided versus declared length and mutually exclusive fields.",
-      "status": "RED",
+      "status": "GREEN",
       "pins": [
         {
           "path": "ReferenceRepos/BRCs/wallet/0100.md",
@@ -159,17 +159,18 @@
           ]
         }
       ],
-      "symbol": "validate_request -> validate_create_action_args/action_input_checked/unlocking_len_consistent (interface100.bend:2063-2089,2869-2872); engine rows via exec_create_action defer_inputs/draft_matches",
+      "symbol": "validate_request -> validate_create_action_args/action_input_checked/unlocking_form_exclusive (interface100.bend:2052,2067); engine rows via exec_create_action defer_inputs/draft_matches",
       "route": "E/driver.mjs validate_request lane (12 rows) + trace lane (4 engine rows)",
       "fixture": "conformance/core-sweep-3/E/W3-E06.jsonl",
-      "scenarios": 16,
-      "distinct_inputs": 16,
+      "scenarios": 20,
+      "distinct_inputs": 20,
       "expectation_source": "Pinned text: unlockingScriptLength is the length given when the script will be provided later (L669) and the ABI encodes length=-1 when a script is present (L1686-1687), i.e. the two fields are alternatives. Frozen: unlock-only ok, length-only (anchor/1/max) ok, neither fail, both-present fail (consistent or not), length 0 fail, odd/bad hex fail, empty unlock ok (present empty hex, matches empty draft script); engine: length-only defers to signable even with signAndProcess=true (L681), wrong declared length still defers (not matched at create), length 0 -> ERR_INVALID_ARGS.",
-      "bounds": "16 scenarios: 12 validate_request + 4 engine create rows.",
+      "bounds": "20 scenarios: 12 validate_request + 4 engine create rows (historical) + wave-4 additive both-empty-script, multi-input exclusivity, valid-forms pair, engine both-consistent-invalid no-mutation witness",
       "assumptions": [
-        "MUTUAL-EXCLUSION READING: both-present is invalid even when the declared length equals the script byte length (ABI L1686-1687 + L669 rationale); this is the interpretation under test, flagged for coordinator review"
+        "LOCAL INTEROPERABILITY POLICY (EMBER-SWEEP-4 SS4, not a pinned BRC-100 JSON MUST): unlockingScript and unlockingScriptLength are alternatives (length assigns later provision, lines 668-681; both fields optional in the object type, line 699; mutually exclusive wire encodings, lines 1686-1687). Both-present is rejected at the application boundary even when lengths agree, so caller signing intent is not lost on serialization. Callers currently supplying consistent duplicates will now be rejected (recorded compatibility change).",
+        "Empty-string unlockingScript alone still counts as present; length-only 1 and U32 max accepted; length 0 rejected (PositiveInteger). Protocol-specific empty-script cases and deferred signProcess semantics unchanged."
       ],
-      "observed": "driver RESULT fail: 14/16 PASS. RED rows: w3e-e06-v-both-consistent want=fail:Invalid got=ok; w3e-e06-v-both-consistent-short want=fail:Invalid got=ok. Smallest delta: validate_request accepts both unlockingScript and unlockingScriptLength when lengths agree (unlocking_len_consistent, interface100.bend:2070-2075), contrary to the frozen ABI mutual-exclusion reading. Oracle kept intact. Coordinator review: retained RED. BRC-100 lines 669/681 imply unlockingScriptLength is for later provision, but no explicit MUST-reject-both at the JSON layer; Bend accepting both when lengths agree is a defensible local policy. Decision needed (spec clarification or local policy adoption) — no repair to an unstated MUST.",
+      "observed": "Wave-4 repair: driver RESULT ok 20/20 PASS. Historical RED rows w3e-e06-v-both-consistent and w3e-e06-v-both-consistent-short now fail:Invalid as frozen (unlocking_form_exclusive replaces unlocking_len_consistent in action_input_checked). Additive witnesses: v-both-empty-script-len1, v-multi-one-both-consistent, v-multi-valid-forms, eng-both-consistent-invalid (post-state == initial, no mutation). No accepted historical test outside W3-E06 conflicted (interface100 actions-create-inconsistent-length still passes).",
       "control": "scratch mutation on passing neighbour w3e-e06-v-unlock-only expected ok->fail:Invalid -> FAIL w3e-e06-v-unlock-only field=value want=fail:Invalid got=ok"
     },
     {

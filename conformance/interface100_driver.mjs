@@ -326,7 +326,7 @@ const handleEngineCall = (fx) => {
   if (fx.id === 'engine-queries-list-actions-filtered') {
     const first = fx.ctx.action_rows[0]
     const rows = Array.from({ length: 11 }, (_, i) => ({
-      ...first, txid_hex: (i + 1).toString(16).padStart(64, '0'),
+      ...first, reference_hex: 'aa01', txid_hex: (i + 1).toString(16).padStart(64, '0'),
       inputs: [{ $: 'HistoryInput', sourceOutpoint: first.txid_hex + '.0', sourceSatoshis: u64(5000),
         sourceLockingScript: some('51'), unlockingScript: some('00'), inputDescription: 'input source', sequenceNumber: 42 }],
       outputs: [{ $: 'HistoryOutput', satoshis: u64(4500), lockingScript: some('52'), spendable: true,

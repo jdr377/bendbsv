@@ -470,6 +470,50 @@ add(C, "actions", "engine_call", la_args(["pay"], include_labels=True, limit=1, 
     labelled_expected(A9, ["pay"], True, lim=1, off=1), S9, ctx(action_rows=A9),
     {"check_response_valid": True, "include_labels_in_output": True})
 
+# Wave-4 missing-reference boundary (EMBER-SWEEP-4 section 3): labels requested
+# but any projected row lacks a supplied stable reference -> whole-result
+# missing-dependency signal; no dropped/partial rows, no fabricated reference.
+# Labels disabled keeps the legacy/no-reference domain unchanged.
+S9B = S9 + "; wave-4 boundary: includeLabels true without a supplied stable reference signals ERR_MISSING_REFERENCE for the whole result (no fabricated reference, no partial rows)"
+MISS = "error:ERR_MISSING_REFERENCE"
+LEG = [act(0x55, ["pay"], 500)]
+add(C, "actions", "engine_call", la_args([], include_labels=True), MISS, S9B,
+    ctx(action_rows=LEG), {"check_response_valid": True, "include_labels_in_output": True})
+add(C, "actions", "engine_call", la_args([], include_labels=True), MISS, S9B,
+    ctx(action_rows=[act(0x66, ["pay", "reference aaaa"], 600, ms=1000, ref=None)]),
+    {"check_response_valid": True, "include_labels_in_output": True})
+add(C, "actions", "engine_call", la_args([], include_labels=True), MISS, S9B,
+    ctx(action_rows=[act(0x77, ["pay"], 700, ms=1000, ref="")]),
+    {"check_response_valid": True, "include_labels_in_output": True})
+add(C, "actions", "engine_call", la_args([], include_labels=True), MISS, S9B,
+    ctx(action_rows=[act(0x11, ["pay"], 100, ms=1000, ref="cafe01"), act(0x55, ["pay"], 500)]),
+    {"check_response_valid": True, "include_labels_in_output": True})
+add(C, "actions", "engine_call", la_args([], include_labels=False),
+    labelled_expected(LEG, [], False), S9B, ctx(action_rows=LEG),
+    {"check_response_valid": True, "include_labels_in_output": True})
+add(C, "actions", "engine_call", la_args([], include_labels=False),
+    labelled_expected([act(0x66, ["pay"], 600, ms=1000, ref=None)], [], False), S9B,
+    ctx(action_rows=[act(0x66, ["pay"], 600, ms=1000, ref=None)]),
+    {"check_response_valid": True, "include_labels_in_output": True})
+IDENT = [act(0x77, ["pay"], 700, ms=1000, ref="aa01"), act(0x88, ["pay"], 700, ms=1000, ref="bb02")]
+add(C, "actions", "engine_call", la_args([], include_labels=True),
+    labelled_expected(IDENT, [], True), S9, ctx(action_rows=IDENT),
+    {"check_response_valid": True, "include_labels_in_output": True})
+add(C, "actions", "engine_call", la_args(["pay"], include_labels=True),
+    labelled_expected([act(0x11, ["pay", "reference fffffff0"], 100, ms=1000, ref="cafe01", status="ActionUnproven")], ["pay"], True),
+    S9, ctx(action_rows=[act(0x11, ["pay", "reference fffffff0"], 100, ms=1000, ref="cafe01", status="ActionUnproven")]),
+    {"check_response_valid": True, "include_labels_in_output": True})
+add(C, "actions", "engine_call", la_args([], include_labels=True),
+    labelled_expected([act(0x11, ["pay", "reference fffffff0"], 100, ms=1000, ref="cafe01")], [], True),
+    S9, ctx(action_rows=[act(0x11, ["pay", "reference fffffff0"], 100, ms=1000, ref="cafe01")]),
+    {"check_response_valid": True, "include_labels_in_output": True})
+REF_E06 = "7733652d6530362d656e672d6c656e6774682d6f6e6c792d6465666572"
+add(C, "actions", "engine_call", la_args([], include_labels=True),
+    labelled_expected([act(0x99, ["pay"], 900, ms=4000, ref=REF_E06)], [], True),
+    S9 + "; supplied bytes are the E06 eng-length-only-defer draft reference (w3e-e06-eng-length-only-defer), whose base64 signable form signAction accepts (E08/E09 traces)",
+    ctx(action_rows=[act(0x99, ["pay"], 900, ms=4000, ref=REF_E06)]),
+    {"check_response_valid": True, "include_labels_in_output": True})
+
 # F10 -------------------------------------------------------------------------
 C = "W3-F10"; card(C)
 S10 = (f"BRC-0112-R001/R002/R003/R004/R006/R008/R014 (balance prefix re-purposes totalOutputs, no outputs, "
@@ -553,7 +597,8 @@ for cid, rows in CARDS.items():
         case = {k: v for k, v in r.items() if k not in ("id", "card", "scenario", "source", "expected")}
         canon.append(json.dumps(case, sort_keys=True, ensure_ascii=False))
     assert len(set(canon)) == len(canon), f"{cid}: duplicate whole-case inputs"
-    assert len(rows) <= 16, f"{cid}: over 16 scenarios"
+    cap = 24 if cid == "W3-F09" else 16
+    assert len(rows) <= cap, f"{cid}: over {cap} scenarios"
     path = os.path.join(HERE, f"W3-F{cid[-2:]}.jsonl")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         for r in rows:

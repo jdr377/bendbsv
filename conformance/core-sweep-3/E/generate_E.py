@@ -879,6 +879,21 @@ validate_row("v-length-zero", in_req(OP, length=0), "fail:Invalid")
 validate_row("v-unlock-odd-hex", in_req(OP, unlock="5"), "fail:Invalid")
 validate_row("v-unlock-bad-hex", in_req(OP, unlock="zz"), "fail:Invalid")
 validate_row("v-unlock-empty", in_req(OP, unlock=""), "ok")
+validate_row("v-both-empty-script-len1", in_req(OP, unlock="", length=1), "fail:Invalid")
+
+
+def validate_multi(slug, entries, val):
+    req = create_req(outputs=[PAY], inputs=entries)
+    add("E06", slug, [], [REQ_CREATE, REQ_VAL], LINES_CREATE + " " + LINES_VAL,
+        cap="validate_request", inp=req, expected={"value": val})
+
+
+# One both-present input invalidates the whole multi-input request (local
+# exclusivity policy); a valid script-only plus length-only pair stays ok.
+validate_multi("v-multi-one-both-consistent",
+               [in_req(OP, length=LEN_A), in_req(OP, unlock="51", length=1)], "fail:Invalid")
+validate_multi("v-multi-valid-forms",
+               [in_req(OP, unlock="51"), in_req(OP, length=2)], "ok")
 
 def e06_engine(slug, inputs, options, ok, err=None):
     ref = refb(f"e06-{slug}")
@@ -898,6 +913,7 @@ e06_engine("eng-length-only-signprocess-true", [in_req(OP, length=LEN_A)],
            opts(signAndProcess=some(True)), True)
 e06_engine("eng-length-wrong-value-defer", [in_req(OP, length=LEN_A - 1)], None, True)
 e06_engine("eng-length-zero-invalid", [in_req(OP, length=0)], None, False, err="ERR_INVALID_ARGS")
+e06_engine("eng-both-consistent-invalid", [in_req(OP, unlock="51", length=1)], None, False, err="ERR_INVALID_ARGS")
 
 # ==========================================================================
 # E07 one-step creation

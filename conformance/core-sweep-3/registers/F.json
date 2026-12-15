@@ -311,12 +311,12 @@
     {
       "id": "W3-F09",
       "title": "Synthetic reference labels, replacement of forged data and includeLabels false.",
-      "status": "BLOCKED",
-      "symbol": "execute_engine -> exec_list_actions -> selected_action_labels/with_brc153_label/with_brc114_label (interface100.bend:4518-4535) + WQ.query_actions_parsed",
+      "status": "GREEN",
+      "symbol": "execute_engine -> exec_list_actions -> exec_list_actions.complete (action_rows_references_supplied gate, interface100.bend:4554,4728) -> selected_action_labels/with_brc153_label/with_brc114_label + WQ.query_actions_parsed",
       "route": "conformance/interface100_driver.mjs engine_call lane + include_labels_in_output flag (labels rendered txid:label|label, none when suppressed)",
       "fixture": "conformance/core-sweep-3/F/W3-F09.jsonl",
-      "scenarios": 10,
-      "distinct_inputs": 10,
+      "scenarios": 20,
+      "distinct_inputs": 20,
       "pins": [
         {
           "path": "ReferenceRepos/BRCs/wallet/0153.md",
@@ -347,12 +347,13 @@
         }
       ],
       "expectation_source": "Frozen from 0153 lines 37-51 (exactly one synthetic reference <lowerhex> only when includeLabels true; forged reference entries replaced) and 0114 lines 79-89 (exactly one action time label under time-filtered includeLabels) in conformance/core-sweep-3/F/generate_fixtures.py before Bend run; synthetic appended after ordinary labels (presence/uniqueness pinned, order is the documented driver rendering)",
-      "bounds": "10 executable scenarios over 4 Meta actions with supplied reference bytes: synthesis, forged replacement (single/multiple), ordinary-order preservation, includeLabels false/absent suppression, time+reference composition, empty page, paginated labels",
+      "bounds": "20 scenarios: 10 historical Meta-with-reference rows (synthesis, forged replacement, suppression, time composition, pagination) + wave-4 additive legacy/Meta-None/Meta-empty/mixed missing-reference signal rows, labels-disabled legacy domain, distinct references on identical rows, status change, reload",
       "assumptions": [
-        "host supplies stable reference bytes per action (Meta reference_hex) for executable rows",
-        "BLOCKED subcase: Meta rows with reference absent (None/empty) and legacy plain ActionHistory rows carry no reference field, so two actions differing only by reference collapse to the same representable input while 0153 lines 37-41 require distinct synthetic labels -- elision witness, no fixture row can carry the required distinct expectations; coordinator decision needed (host-always-supplies-reference assumption vs Bend stripping forged entries when reference unknown)"
+        "Host supplies stable reference bytes per action (Meta reference_hex) for BRC-153-capable history; pure Bend never constructs ActionHistoryMeta from a draft reference and cannot verify reference_bytes equals the draft reference issued at create/sign time (storage contract is host-side; adapters/consumer wallet_bridge currently builds Meta rows with None reference and will signal ERR_MISSING_REFERENCE if its host requests labels).",
+        "Wave-4 boundary (EMBER-SWEEP-4 SS3): when labels are requested and any returned row lacks a supplied stable reference (legacy ActionHistory, Meta None/empty), the whole projection returns ERR_MISSING_REFERENCE -- no dropped rows, no partial rows, no silently changed totals, no invented reference. Labels disabled: legacy domain unchanged.",
+        "Exact-reference acceptance at sign/abort is witnessed by E08/E09 traces (returned base64 reference byte-matches drafts); w3f09-20 ties label bytes to those same draft-reference bytes."
       ],
-      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): executable rows PASS w3f09-01..10 exactly, RESULT ok exit 0. BLOCKED for no-reference rows as in assumptions (with_brc153_label leaves forged entries and emits no synthetic when reference_bytes is None/empty or legacy-shaped)",
+      "observed": "Wave-4 repair: driver RESULT ok 20/20 PASS (w3f09-01..10 historical unchanged, w3f09-11..20 additive). Missing-reference rows return error:ERR_MISSING_REFERENCE whole-result; labels-disabled legacy rows project as before. Three accepted interface100 fixture rows were given supplied references by the integrator (documented dispositions, purposes preserved).",
       "control": "Scratch copy of first row w3f09-01 expected.value total digit 4->9 (covers executable rows only): exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
