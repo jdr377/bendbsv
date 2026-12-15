@@ -1,0 +1,1688 @@
+[
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R001",
+    "requirement": "If one BRC-100 wallet handles both ordinary pseudonymous activity and a later identity-requiring regulated token, does the identified relationship expose/contaminate the pseudonymous activity? The paper's answer: not automatically, but the risk becomes substantial unless regulated activity sits behind a genuine wallet/data firewall; a separate basket is organisational, not strong identity, separation, and the analysis applies to any identity-verified asset/service.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Purpose (spillover question)",
+      "lines": [
+        7,
+        12
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Framing question and thesis; its testable residues (basket-vs-wallet separation, cert minimisation, linkage defaults) are assessed at R007-R020.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Wallet/app architects answer the spillover question per deployment topology (R008)."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: The framing thesis is retained as context; deferring it while assessing each deterministic architectural clause below loses nothing and avoids inventing a 'contamination' predicate Bend cannot carry. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      52,
+      69,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R002",
+    "requirement": "MNEE is presented as a regulated stablecoin operating through 1Sat Ordinals whose terms distinguish verified MNEE Customers (direct issuance/redemption, identity verification, recordkeeping, compliance monitoring) from unverified Non-Customers who may hold/use MNEE, and describe responding to lawful identity/activity requests and address freezes; the paper does not claim MNEE presently requires BRC-100 identity keys or BRC-52 certificates.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Regulated-token scenario (MNEE terms)",
+      "lines": [
+        14,
+        15
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "MNEE terms/product behaviour are external facts not present in the audited Bend or wallet trees and were not fetched this audit.",
+        "limitations": "External-source claim; Bend has no MNEE/issuer logic to check it against."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Issuer/terms compliance is the issuer's and its regulators' domain; wallet code cannot verify it."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "JUSTIFIED_DEFERRAL: External issuer terms cannot be verified from the audited trees, so the MNEE-specific claims are indeterminate here. The architecture guidance that follows does not depend on their truth and is assessed independently at R007 onward. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "LOW",
+    "risk": "Medium if readers treat the summary as current legal/terms advice.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      47,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R003",
+    "requirement": "MNEE can already coexist with BRC-100 in one consumer wallet (Yours Wallet is cited as a BRC-100 wallet supporting BSV, 1Sat Ordinals, tokens and MNEE while tracking keys/history and optionally syncing remotely), raising the question of mixing identified regulated activity with intended-pseudonymous activity in one wallet.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Regulated-token scenario (Yours Wallet coexistence)",
+      "lines": [
+        16,
+        18
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Third-party wallet product claims are outside the audited trees and were not fetched.",
+        "limitations": "External product claim; the reference wallet at 992d7e1 was grepped for MNEE/regulated handling and none was located, which says nothing about Yours Wallet."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Third-party wallet behaviour is that vendor's claim surface."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "JUSTIFIED_DEFERRAL: The coexistence example is external product evidence this audit cannot confirm. The wallet-topology question it poses is real for any BRC-100 wallet and is assessed at R007-R014 without relying on the example. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "LOW",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R004",
+    "requirement": "Identity attached to one regulated-token account/transaction does not automatically reveal every BRC-42-derived key or BSV output of the same wallet, and outside observers cannot derive the complete transaction graph merely from the identity public key; cryptographic non-linkability is only one privacy layer.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Does identity poison the wallet? (cryptographic layer)",
+      "lines": [
+        20,
+        22
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/key_linkage.bend",
+        "symbol": "counterparty linkage revelation",
+        "lines": [
+          43,
+          62
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "key_linkage header documents BRC-69/BRC-93 privacy assumptions: linkage disclosures reveal specific shared secrets/offsets to a verifier; derived keys are not publicly linkable from the identity key alone - documented assumptions, explicitly NOT an anonymity theorem.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts must not leak derived-key relations via logs/backups (R005); observers' graph knowledge also grows from public chain analysis."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BRC-42/43 derivation in Bend gives no public path from identity key to sibling derived keys, consistent with the statement, and BRC-93 limits are documented as assumptions rather than proved unlinkability. Metadata-layer linkage (R005/R006) can still correlate without breaking crypto - exactly the text's caveat - hence partial, with the cryptographic half credited at the assumption level only.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: 'not automatically revealed' must not be read as 'unlinkable in practice'.",
+    "recommended_verification": [
+      "Keep unlinkability as a documented BRC-42/93 assumption; do not claim an anonymity theorem."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      69,
+      93,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R005",
+    "requirement": "A single BRC-100 wallet may maintain transaction/output histories, baskets/labels/tags, application-origin records, derivation/counterparty information, identity keys/certificates, token instructions/provenance, local-or-remote storage and optional key-linkage capabilities; BRC-100 expressly combines identity, certificates, baskets, metadata and linkage in one wallet interface.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Does identity poison the wallet? (shared metadata surface)",
+      "lines": [
+        23,
+        32
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "Capability{1008, 100",
+        "lines": [
+          173,
+          173
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "library.bend Capability 1008 (BRC-100): Interface100/MethodTypes/Actions/Queries100/Permissions, real BRC-2/3/29/43/46/73/98/99/100/112 execution with explicit adapter boundaries.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "type WalletGrant",
+        "lines": [
+          296,
+          305
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "WalletGrant{token, revoked} plus originator-bound ApprovalEvent and per-originator OriginatorSpend ledger types; revoked grants never match (scope_matches_go).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host storage determines who can read the combined record (R012)."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend's wallet types carry exactly this surface (baskets and custom instructions in wallet state, originator-bound grants/events, certificate types, linkage methods). Retention location (local vs remote sync) is host storage, so the combined-interface fact is Bend-true while the accumulated-record risk is host-side - partial.",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      46,
+      52,
+      69,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R006",
+    "requirement": "If regulated and pseudonymous activities share one wallet database, device profile, application account or storage provider, an application operator, wallet provider, forensic examiner or compelled party may correlate them without defeating BRC-42 cryptography - identity spillover through shared metadata/infrastructure, not automatic public exposure.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Does identity poison the wallet? (correlation consequence)",
+      "lines": [
+        33,
+        34
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Correlation capability depends on host data holdings and access paths; Bend pure layer holds no database/device/account.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Operators minimise shared databases/accounts/providers across the two activity classes."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Consequence thesis about shared host infrastructure. Its mitigation clauses (separate wallet/storage/auth, R008/R012) are assessed deterministically below; the correlation outcome itself is not a Bend predicate. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R007",
+    "requirement": "BRC-100 baskets group/track outputs and restrict which applications may access them (useful permission separation), but two baskets in one wallet may still share the master-key environment, wallet history, storage database, remote sync provider, user account/device, permission manager and recovery package - so a 'MNEE basket' vs 'private BSV basket' split does not guarantee the implementation, storage provider or a holder of complete records cannot see both.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Why a separate basket is not a firewall (shared substrate)",
+      "lines": [
+        36,
+        45
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def scope_matches_live2",
+        "lines": [
+          625,
+          631
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "scope_matches_live2 requires token_originator == requesting_originator (bytes_eq) plus token validity and scope match, so one application's basket/protocol grant does not authorize another originator; basket_token_matches (552-560) then checks the exact basket name.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "type WalletGrant",
+        "lines": [
+          296,
+          305
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "WalletGrant{token, revoked} plus originator-bound ApprovalEvent and per-originator OriginatorSpend ledger types; revoked grants never match (scope_matches_go).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "UNVERIFIED",
+      "js_wallet": "UNVERIFIED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts must not represent basket separation as identity separation (see R008)."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Accurately describes the Bend model: BasketToken scope restricts per-originator basket access, while all baskets live under one master_priv/wallet state (single WalletState, one recovery input). Permission separation without substrate separation is exactly what the types express; the host-side shared-DB/account clauses are deployment facts consistent with the pure layer.",
+    "confidence": "HIGH",
+    "risk": "Medium: users may over-trust basket labels as privacy boundaries.",
+    "recommended_verification": [
+      "Wallet docs/UI should label baskets as organisation/permissions, never as identity firewalls."
+    ],
+    "related_brcs": [
+      46,
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R008",
+    "requirement": "Regulated-token activity should use a separate wallet boundary - a distinct BRC-100 wallet instance with separate master key and identity key, separate wallet database, separate storage/backups, separate permissions, and a separate application account/session where practical, with no automatic access to the primary BSV wallet; a second basket/profile in the same wallet should not be represented as equivalent separation.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Recommended architecture §1 (separate regulated-token wallet)",
+      "lines": [
+        46,
+        56
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def decide_wallet_perm",
+        "lines": [
+          1002,
+          1015
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "decide_wallet_perm is the pure wallet authorization transition over explicit WalletPermitInput (originator, method, operation scope, grants, approval events, clock, registry, spend ledger); PermitPromptRequired is not an authorization.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def scope_matches_live2",
+        "lines": [
+          625,
+          631
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "scope_matches_live2 requires token_originator == requesting_originator (bytes_eq) plus token validity and scope match, so one application's basket/protocol grant does not authorize another originator; basket_token_matches (552-560) then checks the exact basket name.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Deploy regulated tokens in a separate master-key wallet instance with separate DB, storage, backups, permissions and account/session."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host offering a 'private basket' toggle inside one master-key wallet satisfies every Bend scope check while violating this recommendation's equivalence warning; Bend cannot detect the misrepresentation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend supports the compliant deployment shape: independent master-key/WalletState instances with disjoint grant sets give genuine key/database separation, and nothing in the engine forces a shared instance. But the firewall itself (separate DB/storage/account/session, no-auto-access wiring, honest representation) is entirely host deployment - Bend has no multi-wallet registry that could enforce or even detect basket-as-firewall misrepresentation.",
+    "confidence": "HIGH",
+    "risk": "High if a basket is marketed as equivalent separation.",
+    "recommended_verification": [
+      "Wallet qualification: two-instance deployment test proving no shared DB/grant/recovery-package path between regulated and primary wallets."
+    ],
+    "related_brcs": [
+      46,
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R009",
+    "requirement": "The regulated-token wallet should contain only the regulated token, minimum BSV/supporting outputs, credentials required for that regulated activity, and records necessary to use/recover those assets; ordinary savings, pseudonymous payments, social activity, collectibles and unrelated tokens should remain in a separate wallet.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Recommended architecture §2 (regulated wallet contents)",
+      "lines": [
+        57,
+        63
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def scope_matches_live2",
+        "lines": [
+          625,
+          631
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "scope_matches_live2 requires token_originator == requesting_originator (bytes_eq) plus token validity and scope match, so one application's basket/protocol grant does not authorize another originator; basket_token_matches (552-560) then checks the exact basket name.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "type WalletGrant",
+        "lines": [
+          296,
+          305
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "WalletGrant{token, revoked} plus originator-bound ApprovalEvent and per-originator OriginatorSpend ledger types; revoked grants never match (scope_matches_go).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts/users keep unrelated assets and credentials out of the regulated instance."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend scopes can confine an instance to a token basket/protocol and minimum funding, but contents policy (what the user/app puts in the regulated instance) is deployment choice. No Bend maximum-contents or asset-class rule exists - partial/host-contract.",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      46,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R010",
+    "requirement": "Where verification is required, the regulated service should use a credential/identity dedicated to it: do not request the root identity key merely because it is available, do not make the regulated identity the identifier for unrelated activity, do not require the same certificate for payments/social/unregulated tokens, limit certificate disclosure to exact required fields, and prefer verified eligibility over underlying personal data.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Recommended architecture §3 (dedicated regulated identity)",
+      "lines": [
+        64,
+        67
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def exec_get_public_key.dispatch",
+        "lines": [
+          3811,
+          3823
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "exec_get_public_key.dispatch distinguishes identityKey=true (counterparty Self root public key) from the derived-key path (invoice from protocolID/keyID/counterparty, forSelf handling).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def trust_status",
+        "lines": [
+          168,
+          177
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "trust_status returns a TrustStatus (Trusted/Untrusted/Revoked/UnknownRevocation) for a certificate against an explicit certifier/serial or outpoint policy; it produces no fund-freezing or key-destroying effect in the pure layer.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Regulated applications request dedicated credentials and exact fields only; wallets prompt on root-key/cert expansion."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend makes each clause expressible: derived keys instead of identityKey=true, per-service certificate field scopes (CertificateFieldsToken), and explicit certifier policies. Request behaviour (root-key avoidance, cross-service reuse) is application/host policy - partial, same structure as BRC-151 R033/R034 credited there.",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      42,
+      52,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R011",
+    "requirement": "The regulated-token application should not receive BRC-69 linkage for unrelated counterparties, permission to inspect other wallet instances, broad transaction-history access, unrelated baskets, or authority to export/correlate the general identity; any linkage revelation should require fresh, narrowly described human approval and never be bundled into routine token onboarding.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Recommended architecture §4 (disable cross-wallet linkage)",
+      "lines": [
+        68,
+        75
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def method_kind",
+        "lines": [
+          342,
+          393
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "method_kind binds RevealCounterpartyKeyLinkage and RevealSpecificKeyLinkage to CryptoKind operation scope, so linkage requires a crypto-scope grant/approval like other sensitive crypto operations, not a silent default in the pure engine.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def scope_matches_live2",
+        "lines": [
+          625,
+          631
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "scope_matches_live2 requires token_originator == requesting_originator (bytes_eq) plus token validity and scope match, so one application's basket/protocol grant does not authorize another originator; basket_token_matches (552-560) then checks the exact basket name.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def decide_wallet_perm",
+        "lines": [
+          1002,
+          1015
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "decide_wallet_perm is the pure wallet authorization transition over explicit WalletPermitInput (originator, method, operation scope, grants, approval events, clock, registry, spend ledger); PermitPromptRequired is not an authorization.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts deny cross-instance/history/basket/linkage scopes to the regulated app by default; fresh approval per linkage."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Each denied capability maps to a distinct Bend scope (linkage=CryptoKind, baskets=BasketToken, history=spend/basket scopes, other instances=separate master state Bend never exposes to an application). Fresh narrow approval is the ApprovalEvent model. Enforcement still depends on the host routing every call through decide_wallet_perm and never granting linkage persistently (cf. BRC-151 R049/R050).",
+    "confidence": "HIGH",
+    "risk": "High: cross-wallet linkage/export re-creates the spillover the firewall exists to prevent.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      46,
+      69,
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R012",
+    "requirement": "Separate keys in one shared remote database weaken the firewall: regulated and pseudonymous wallets should not depend on the same storage account where separation is reasonably maintainable, shared login/analytics identifiers and device fingerprints should be minimised, and even then IP/device/timing/direct transfers may correlate - the goal is removing unnecessary architectural linkage, not making correlation impossible.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Recommended architecture §5 (separate storage and authentication)",
+      "lines": [
+        76,
+        79
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "No verification of approval",
+        "lines": [
+          45,
+          51
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header states explicitly: not a prompt UI/network client/token-store reader; no verification of approval-event authenticity or signatures; the host asserts them; this boundary decides over supplied bytes only.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts use separate storage accounts/backups and minimise shared identifiers for the two instances."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Storage/authentication topology is entirely host-side (Bend pure layer stores nothing). The impossibility caveat is accurate and important: Bend key separation cannot defeat network/timing/transfer correlation, so full satisfaction is impossible by construction - partial credit reflects correct Bend boundary behaviour, not achieved unlinkability.",
+    "confidence": "HIGH",
+    "risk": "Medium: residual correlation via IP/timing/transfers persists under any wallet design.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R013",
+    "requirement": "Identified and pseudonymous funds should not be combined as inputs in the same transaction, and users should be warned that direct transfers between the wallets may create an observable relationship (amounts, timing, counterparties, change patterns can reconnect activities despite separate keys); a wallet firewall limits internal metadata spillover, not on-chain links users create.",
+    "normative_strength": "SHOULD_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Recommended architecture §6 (do not mix inputs; warn on direct transfers)",
+      "lines": [
+        80,
+        83
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates.bend",
+        "symbol": "def p2pkh_lock_script",
+        "lines": [
+          171,
+          183
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "P2PKH locking template 0x76 0xa9 0x14 <20-byte hash> 0x88 0xac built from a P2pkhLock hash; a conventional-address locking script needs no BRC-100 recipient, certificate or application.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/actions100.bend",
+        "symbol": "def create_action.finalize",
+        "lines": [
+          694,
+          699
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "create_action.finalize tracks draft outputs/reservations in the pure wallet state; output locking scripts are host-supplied values in the action model.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host coin selection must refuse cross-class input mixing; wallet UI must warn on direct inter-wallet transfers."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host building one transaction spending both a regulated-wallet-labelled and a pseudonymous-labelled input passes Bend action checks (inputs are opaque sources); only host labelling prevents it. No mixed-input refusal was located in pkgs/wallet.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The warning half is accurate host guidance and the on-chain-linkage caveat is correct. The prevention half has no Bend implementation: create_action consumes host-selected inputs with no identity-class labels, so nothing in the pure layer refuses a mixed-classcoin selection. Coin/labelling policy and warnings are host duties - partial with an explicit enforcement gap.",
+    "confidence": "HIGH",
+    "risk": "High: one mixed-input transaction permanently links the classes on-chain.",
+    "recommended_verification": [
+      "Add labelled-input coin selection in wallet hosts (regulated vs pseudonymous classes) with a mixed-input refusal fixture."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R014",
+    "requirement": "The regulated-token wallet should have its own complete backup/recovery (restoring it must not require importing the primary wallet or exposing unrelated keys/history), and developers should test: independent token recovery, BSV withdrawal to a conventional address, token migration to another compatible wallet, credential removal when no longer needed, and that closing the regulated account leaves the unrelated wallet unaffected.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Recommended architecture §7 (independent recovery and exit)",
+      "lines": [
+        84,
+        91
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth.bend",
+        "symbol": "def derive_pairwise_payment_private_key",
+        "lines": [
+          1370,
+          1375
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "derive_pairwise_payment_private_key(master_priv, site_key, version_digits, sender_pub, prefix, suffix): recipient BRC-29 private derivation requires the master key, pairwise site key, sender public key and the payment prefix/suffix.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/actions100.bend",
+        "symbol": "WalletPayment",
+        "lines": [
+          131,
+          136
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "WalletPayment internalize protocol carries derivation_prefix, derivation_suffix and sender_identity_key as explicit record fields.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates.bend",
+        "symbol": "def p2pkh_lock_script",
+        "lines": [
+          171,
+          183
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "P2PKH locking template 0x76 0xa9 0x14 <20-byte hash> 0x88 0xac built from a P2pkhLock hash; a conventional-address locking script needs no BRC-100 recipient, certificate or application.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/actions100.bend",
+        "symbol": "def create_action.finalize",
+        "lines": [
+          694,
+          699
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "create_action.finalize tracks draft outputs/reservations in the pure wallet state; output locking scripts are host-supplied values in the action model.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Providers implement/test independent backup, recovery, exit, credential removal and account-closure isolation."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Separate master instances make independent recovery well-defined in Bend terms (disjoint keys/records), and conventional-address withdrawal is primitive-supported. The five tests are wallet-qualification procedures (cf. BRC-151 R044, unassessed there for the same evidence reason); none was located as an executed record in the audited trees.",
+    "confidence": "MEDIUM",
+    "risk": "High: coupled recovery packages re-merge the firewall at restore time.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      29,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R015",
+    "requirement": "A wallet firewall cannot remove regulated-asset-inherent controls: an issuer may still retain customer identification and transaction records, monitor activity, comply with subpoenas, or freeze identified addresses under its legal authority/terms, and MNEE's published terms are said to contemplate verification, reconstruction, monitoring, information requests and freeze requests.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "What separation cannot prevent (issuer powers; MNEE terms)",
+      "lines": [
+        92,
+        94
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Issuer powers/terms are legal/external facts; Bend tokens/scripts have no issuer-identity surface to assess them against.",
+        "limitations": "External legal claim; wallet separation limits are credited at R017."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Issuers/regulators exercise asset-level controls; wallets must disclose them (R020)."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Issuer-power limits are legal/product facts, deferred here. The wallet-side consequence - separation prevents unnecessary exposure but cannot pseudonymise the regulated asset itself - is assessed at R017. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R016",
+    "requirement": "MNEE is said to advertise an enterprise program in which partner-originated tokens may carry invisible metadata linking them to the originating partner, visible to MNEE and participating partners.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "What separation cannot prevent (MNEE partner metadata)",
+      "lines": [
+        95,
+        96
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Partner-metadata behaviour is an external product claim not present in audited trees and not fetched.",
+        "limitations": "External claim; no Bend token type carries issuer-partner metadata semantics to check."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Issuer/partner metadata behaviour is the issuer's product/terms surface; wallet hosts must not promise its absence."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "JUSTIFIED_DEFERRAL: Indeterminate external claim, deferred. It does not affect Bend requirements: any such metadata would live in token custom instructions/scripts handled opaquely by the wallet layer. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "LOW",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R017",
+    "requirement": "Wallet separation can prevent a regulated-token relationship from unnecessarily exposing unrelated BSV activity, but it cannot make the regulated token itself pseudonymous or remove issuer-level visibility/control; the paper argues against unnecessary mixing, not against regulated tokens.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "What separation cannot prevent (wallet-side limit)",
+      "lines": [
+        96,
+        97
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def exec_get_public_key.dispatch",
+        "lines": [
+          3811,
+          3823
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "exec_get_public_key.dispatch distinguishes identityKey=true (counterparty Self root public key) from the derived-key path (invoice from protocolID/keyID/counterparty, forSelf handling).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "type WalletGrant",
+        "lines": [
+          296,
+          305
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "WalletGrant{token, revoked} plus originator-bound ApprovalEvent and per-originator OriginatorSpend ledger types; revoked grants never match (scope_matches_go).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts implement the separation; issuers retain asset-level visibility regardless."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Consistent with the Bend boundary: separate instances/scopes demonstrably limit wallet-internal exposure (R008/R010/R011), while on-chain token scripts/instructions and issuer records remain visible by design outside wallet control. 'Cannot make pseudonymous' is a correct limitation statement - partial because prevention itself is deployment-dependent.",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R018",
+    "requirement": "Before adding a regulated token, developers should be able to answer yes: the token uses a separate wallet key root; its wallet database is separate from ordinary BSV activity; remote storage and backups are separated.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Minimum checklist (key root, database, storage separation)",
+      "lines": [
+        99,
+        102
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def decide_wallet_perm",
+        "lines": [
+          1002,
+          1015
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "decide_wallet_perm is the pure wallet authorization transition over explicit WalletPermitInput (originator, method, operation scope, grants, approval events, clock, registry, spend ledger); PermitPromptRequired is not an authorization.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def scope_matches_live2",
+        "lines": [
+          625,
+          631
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "scope_matches_live2 requires token_originator == requesting_originator (bytes_eq) plus token validity and scope match, so one application's basket/protocol grant does not authorize another originator; basket_token_matches (552-560) then checks the exact basket name.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Operators answer and evidence each checklist item per deployment."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Separate key root is a Bend-expressible deployment (distinct master instance); separate database/storage/backups are host topology with no Bend surface. Checklist self-attestation is a host/operator act - partial/host-contract, mirroring R008's fuller analysis (not double-counted: this is the checklist's key/storage subset).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R019",
+    "requirement": "Checklist: identity credentials are limited to the regulated function; the root identity key is avoided; unrelated baskets and histories are inaccessible to the regulated application.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Minimum checklist (credential and scope confinement)",
+      "lines": [
+        103,
+        105
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def exec_get_public_key.dispatch",
+        "lines": [
+          3811,
+          3823
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "exec_get_public_key.dispatch distinguishes identityKey=true (counterparty Self root public key) from the derived-key path (invoice from protocolID/keyID/counterparty, forSelf handling).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def scope_matches_live2",
+        "lines": [
+          625,
+          631
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "scope_matches_live2 requires token_originator == requesting_originator (bytes_eq) plus token validity and scope match, so one application's basket/protocol grant does not authorize another originator; basket_token_matches (552-560) then checks the exact basket name.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def method_kind",
+        "lines": [
+          342,
+          393
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "method_kind binds RevealCounterpartyKeyLinkage and RevealSpecificKeyLinkage to CryptoKind operation scope, so linkage requires a crypto-scope grant/approval like other sensitive crypto operations, not a silent default in the pure engine.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Regulated app hosts grant only function-scoped credentials; root key and unrelated scopes stay ungranted."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Each item maps to a Bend scope/handler distinction assessed at R010/R011 (derived-not-root dispatch, exact cert fields, basket/history scope confinement, linkage CryptoKind gating). Checklist attestation itself is operator evidence, hence partial rather than satisfied.",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      42,
+      52,
+      69,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R020",
+    "requirement": "Checklist: BRC-69 linkage disabled by default; identified/pseudonymous inputs never combined; users warned direct transfers may link on-chain; regulated wallet recoverable/closable independently; ordinary BSV can exit to a conventional address; issuer monitoring/freezing/recordkeeping powers clearly disclosed.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Minimum checklist (linkage, mixing, recovery, exit, disclosure)",
+      "lines": [
+        106,
+        111
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def method_kind",
+        "lines": [
+          342,
+          393
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "method_kind binds RevealCounterpartyKeyLinkage and RevealSpecificKeyLinkage to CryptoKind operation scope, so linkage requires a crypto-scope grant/approval like other sensitive crypto operations, not a silent default in the pure engine.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/templates.bend",
+        "symbol": "def p2pkh_lock_script",
+        "lines": [
+          171,
+          183
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "P2PKH locking template 0x76 0xa9 0x14 <20-byte hash> 0x88 0xac built from a P2pkhLock hash; a conventional-address locking script needs no BRC-100 recipient, certificate or application.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/actions100.bend",
+        "symbol": "def create_action.finalize",
+        "lines": [
+          694,
+          699
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "create_action.finalize tracks draft outputs/reservations in the pure wallet state; output locking scripts are host-supplied values in the action model.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "type WalletGrant",
+        "lines": [
+          296,
+          305
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "WalletGrant{token, revoked} plus originator-bound ApprovalEvent and per-originator OriginatorSpend ledger types; revoked grants never match (scope_matches_go).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Hosts disable linkage by default, refuse mixed inputs, warn on direct transfers, and disclose issuer powers."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Linkage-default-off and conventional exit are pure-layer supported (R011/R014); independent recovery/closure follows from instance separation; mixing-input prevention remains the known Bend gap (R013) and transfer warnings/issuer disclosures are host duties. Partial as a bundle - no single clause is contradicted, two depend wholly on hosts.",
+    "confidence": "HIGH",
+    "risk": "Medium-high: the mixing clause is the bundle's weakest link (see R013).",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      69,
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R021",
+    "requirement": "If checklist answers are no, the application should disclose that introducing the regulated token may increase correlation risk for all activity held within that wallet environment.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Minimum checklist (negative-answer disclosure)",
+      "lines": [
+        112,
+        113
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Risk disclosure wording is operator documentation; Bend cannot compute an application's correlation-risk disclosure obligation.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Applications with any checklist 'no' publish the correlation-risk disclosure."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Disclosure duty for non-conforming deployments. Defer to operator documentation governance; the underlying correlation mechanics are assessed at R005/R006/R012. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 152,
+    "requirement_id": "BRC-0152-R022",
+    "requirement": "Adding one regulated token does not automatically reveal every key/transaction, but co-locating identified and pseudonymous activity in one wallet/storage/account makes separation depend on permissions/promises rather than a technical boundary; the safest principle is regulated assets in a separate wallet - not merely a separate basket - established before combined defaults lock in.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0152.md",
+      "sha256": "4f17cd8beb94739399e965631114b966bdbd84b746ebd51cd99c7f46082307bc",
+      "section": "Conclusion (separate wallet, not separate basket)",
+      "lines": [
+        114,
+        118
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Summary principle; every clause was assessed at R004-R021 (cryptographic non-revelation R004, basket substrate R007, separate-wallet deployment R008).",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Architects establish the wallet boundary before combined-wallet defaults ossify."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Closing summary restating already-assessed clauses; deferring the summary avoids double-counting while the principle itself is credited through R007/R008. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      46,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  }
+]

@@ -1,0 +1,484 @@
+[
+  {
+    "brc": 156,
+    "requirement_id": "BRC-0156-R001",
+    "requirement": "BRC-156 is withdrawn by the author: do not implement; it has no normative content and must not be implemented or cited; interoperable tip-to-origin provenance is BRC-150.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0156.md",
+      "sha256": "5a6c3c89c2d6f9f048a93f202b2e5379e1441e378866841d6dfd3b2c8a146d07",
+      "section": "Status (withdrawn; no normative content)",
+      "lines": [
+        5,
+        7
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def provenance.gate",
+        "lines": [
+          456,
+          465
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "provenance.gate rejects v != 2 with UnsupportedVersion before structural/tip/origin/beef gates.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Withdrawal is a registry/specification act, not a Bend obligation. Justified deferral is the correct disposition for the status itself; the two enforceable MUST NOTs it announces are assessed normally at R004/R005 because Bend's provenance layer can (and does) reject v3. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low: the hazard is implementers resurrecting v3, addressed by R004/R005.",
+    "recommended_verification": [
+      "Keep BRC-156 out of implementable profiles; point all provenance work at BRC-150."
+    ],
+    "related_brcs": [
+      150,
+      147
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 156,
+    "requirement_id": "BRC-0156-R002",
+    "requirement": "The withdrawn text had defined an optional latched transfer profile (v3 provenance, O(1) verification) for 1Sat Ordinals tips in basket 1sat; the author withdrew it because HandCash is not shipping the hardened Commit/Settle path that made the profile distinct, and soft-latch tip naming alone did not justify a separate standard.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0156.md",
+      "sha256": "5a6c3c89c2d6f9f048a93f202b2e5379e1441e378866841d6dfd3b2c8a146d07",
+      "section": "Withdrawal notice (former latched profile)",
+      "lines": [
+        11,
+        13
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Historical author-motivation (HandCash shipping plans) is external and unverifiable in the audited trees; the former profile's normative content was removed by the withdrawal itself.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Provenance/history with no surviving normative clause to implement or violate. Retained so the withdrawal reasoning is auditable; no Bend surface exists for shipping-plan facts. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 156,
+    "requirement_id": "BRC-0156-R003",
+    "requirement": "Interoperable tip-to-origin provenance is BRC-150 (1Sat Provenance Remittance for Basket 1sat); implementations that referenced BRC-156 should read BRC-150 instead, and basket custody remains BRC-147.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0156.md",
+      "sha256": "5a6c3c89c2d6f9f048a93f202b2e5379e1441e378866841d6dfd3b2c8a146d07",
+      "section": "Withdrawal notice (successor pointer)",
+      "lines": [
+        15,
+        15
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def provenance.check",
+        "lines": [
+          484,
+          487
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "The Bend ordinal_provenance module implements the BRC-150 v2 structural layer (header cites BRC-150/BRC-147) - the successor pointer resolves to a real, actively-planned specification and a partial Bend implementation.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "Capability{27, 159",
+        "lines": [
+          156,
+          157
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "library.bend exposes the adjacent ordinal validation components (BRC-159 cap 27) but no BRC-150 capability entry - successor implementation is pkgs-layer partial, consistent with the BRC-150 audit.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Implementers follow BRC-150 for provenance and BRC-147 for basket custody, never BRC-156."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Pointer check (this audit): BRC-150 and BRC-147 are both disposition 'planned' (active) in planning/brc-coverage.json at the pinned hashes, so the successor references resolve to live specifications, not tombstones. PARTIALLY (not SATISFIED) because pointer resolution is satisfied while successor implementation completeness is BRC-150's own open gap (its receiver verdict, per the BRC-150 review) - this requirement credits only the pointer.",
+    "confidence": "HIGH",
+    "risk": "Low for the pointer; medium inherited from BRC-150's receiver gap.",
+    "recommended_verification": [
+      "Successor completeness is tracked in the BRC-150 audit, not here."
+    ],
+    "related_brcs": [
+      147,
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 156,
+    "requirement_id": "BRC-0156-R004",
+    "requirement": "Wallets MUST NOT create latch outputs, latch markers or v3 provenance objects described by earlier revisions of BRC-156.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0156.md",
+      "sha256": "5a6c3c89c2d6f9f048a93f202b2e5379e1441e378866841d6dfd3b2c8a146d07",
+      "section": "For implementers (no latch creation)",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def provenance.gate",
+        "lines": [
+          456,
+          465
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "provenance.gate rejects v != 2 with UnsupportedVersion before structural/tip/origin/beef gates.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def provenance.check",
+        "lines": [
+          484,
+          487
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "provenance.check runs the v2 structural scan only; it is the sole provenance gate in this module and produces no latch/v3 object.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample: searches found no latch/v3 creation path, and provenance.gate rejects v!=2 before any Done result; absence claims are scoped to the audited trees.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied at the Bend provenance layer, narrowly scoped: no latch-output/marker/v3 creation function was located in pkgs/library/adapters (targeted latch/v3 searches; only unrelated prompt-errors 'latches' wording exists), and the sole provenance constructor path, provenance.check/provenance.gate, rejects every v != 2 with UnsupportedVersion - a v3 object cannot be produced as Done through it. Scope limit: ordinal_provenance is pkgs-only (not library/consumer-reachable), so satisfaction is about absence of a creation path plus v3 rejection, not about a shipped wallet surface honouring it.",
+    "confidence": "MEDIUM",
+    "risk": "Low in Bend; ecosystem risk if external wallets resurrect v3 (outside this audit).",
+    "recommended_verification": [
+      "Keep a regression grep/fixture that v=3 yields UnsupportedVersion in the ordinal provenance contract suite."
+    ],
+    "related_brcs": [
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 156,
+    "requirement_id": "BRC-0156-R005",
+    "requirement": "Wallets MUST NOT treat latch markers or v3 provenance objects as proof of origin; BRC-150 defines only v2 and treats any other version as non-conforming.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0156.md",
+      "sha256": "5a6c3c89c2d6f9f048a93f202b2e5379e1441e378866841d6dfd3b2c8a146d07",
+      "section": "For implementers (latch/v3 is not origin proof)",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def provenance.gate",
+        "lines": [
+          456,
+          465
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "provenance.gate rejects v != 2 with UnsupportedVersion before structural/tip/origin/beef gates.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "def provenance.check",
+        "lines": [
+          484,
+          487
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "provenance.check runs the v2 structural scan only; it is the sole provenance gate in this module and produces no latch/v3 object.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied narrowly for versions: provenance.gate returns UnsupportedVersion for all v != 2, so no v3/latch object can emerge as a conforming/proven result from the Bend gate. Explicit scope limit carried from the BRC-150 audit: v2 structural Done is not itself origin proof (receiver composition is BRC-150 R012 there) - this requirement is credited only for 'non-v2 is never proof', which is exactly its text.",
+    "confidence": "HIGH",
+    "risk": "Low for v3; the residual proof gap lives in BRC-150, not here.",
+    "recommended_verification": [
+      "Do not upgrade this to a general 'provenance is sound' claim; that verdict belongs to BRC-150."
+    ],
+    "related_brcs": [
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 156,
+    "requirement_id": "BRC-0156-R006",
+    "requirement": "Specifications MUST NOT cite BRC-156 as a way to follow an object's lineage; cite BRC-150 instead.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0156.md",
+      "sha256": "5a6c3c89c2d6f9f048a93f202b2e5379e1441e378866841d6dfd3b2c8a146d07",
+      "section": "For implementers (citation discipline)",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/ordinal_provenance.bend",
+        "symbol": "BRC-150",
+        "lines": [
+          13,
+          16
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "ordinal_provenance header cites BRC-150 (§Provenance object v2) and BRC-147 as its authorities, with no BRC-156 lineage citation (targeted search: no '0156'/'BRC-156' references in pkgs/library/adapters; only the coverage registry retains the retired number).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Specification authors cite BRC-150 for lineage and BRC-147 for custody; BRC-156 only as a withdrawn pointer."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "JUSTIFIED_DEFERRAL: Citation discipline is a documentation/specification duty Bend code can only exemplify. Bend sources comply (successor citations present, BRC-156 absent from code references), but external specifications/wallet docs are outside audit reach - hence partial/host-contract rather than satisfied. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      147,
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 156,
+    "requirement_id": "BRC-0156-R007",
+    "requirement": "BRC number 156 is retired and will not be reassigned; the file remains only so existing references resolve.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0156.md",
+      "sha256": "5a6c3c89c2d6f9f048a93f202b2e5379e1441e378866841d6dfd3b2c8a146d07",
+      "section": "Number retirement",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Number-allocation/retirement is BRC-repository governance (cf. ReferenceRepos/BRCs/AGENTS.md numbering rules); no Bend surface allocates BRC numbers.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Registry policy, correctly deferred in the coverage catalogue ('Withdrawn proposal; retain provenance'). Bend has no numbering authority and none is needed. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      150
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  }
+]

@@ -1,0 +1,2908 @@
+[
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R001",
+  "requirement": "A conforming BRC-100 application SHOULD greet an arriving user with a single coherent login surface organized into Magic Link, Social Login, Web3 Login and Metanet Login buckets (abstract summary).",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "Abstract",
+   "lines": [
+    7,
+    7
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "single, coherent login surface organized into four named buckets",
+    "lines": [
+     7,
+     7
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). Abstract SHOULD summarising the operative MUSTs decomposed at R005-R011 (section 1) and R025-R042; no independent predicate beyond those sections.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100,
+   110
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R002",
+  "requirement": "The compatible-wallet list is resolved at runtime from a wallet catalog endpoint keyed by detected operating system (not hard-coded per app), with three ordering modes: rating-ranked, random-from-catalog, and a hardcoded trusted shortlist in random order when no endpoint is configured (abstract summary).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "Abstract",
+   "lines": [
+    9,
+    9
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "resolved at runtime from a **wallet catalog endpoint** keyed by the user's detected operating system",
+    "lines": [
+     9,
+     9
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). Abstract summary of section 3, decomposed operatively at R014-R021; recorded here so the abstract's catalog/ordering claim is not lost, adding no separate predicate.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R003",
+  "requirement": "The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be interpreted as described in RFC 2119.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "Abstract (conventions)",
+   "lines": [
+    11,
+    11
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "interpreted as described in RFC 2119",
+    "lines": [
+     11,
+     11
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). Keyword-convention sentence governing strength assignment for every other record in this review; it defines no behaviour itself.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   110
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R004",
+  "requirement": "Motivation: with no BRC-100 wallet present (or on an unanticipated platform) apps today produce dead ends, wrong-device recommendations, or all-or-nothing gates, and each added step/unexplained error reduces completion while progressive disclosure outperforms front-loaded commitment.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "Motivation",
+   "lines": [
+    17,
+    23
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "The dead end.** The application calls into a wallet substrate, finds none",
+    "lines": [
+     17,
+     23
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). Problem statement and cited UX research premises; no conformance predicate. The three failure modes are what R005-R042 operationalise.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100,
+   110
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R005",
+  "requirement": "The application MUST present sign-in through a single login surface exposing all authentication options (modal, sheet or page), resolving wallet recommendations dynamically.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "1. Single Login Surface and Bucket Hierarchy",
+   "lines": [
+    29,
+    33
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST expose all authentication options through one surface",
+    "lines": [
+     29,
+     33
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100,
+   110
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R006",
+  "requirement": "The surface MUST be organized into FOUR named buckets in order from lowest-friction to most-self-sovereign: Magic Link, Social Login, Web3 Login, Metanet Login (verified self-custody via a BRC-100-compatible wallet).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "1. Single Login Surface and Bucket Hierarchy",
+   "lines": [
+    33,
+    40
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "organized into FOUR named buckets, presented in this order",
+    "lines": [
+     33,
+     40
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R007",
+  "requirement": "The Web3 Login bucket MUST combine, in one presentation rather than separate menus, BSV wallets that are not yet self-custody on BRC-100 (e.g. HandCash) with non-BSV chain wallets reached via WalletConnect.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "1. Single Login Surface and Bucket Hierarchy",
+   "lines": [
+    37,
+    39
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST present them together rather than in separate menus",
+    "lines": [
+     37,
+     39
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Section 1 statement; restated operatively at section 7 (line 153) and section 11 (line 267), recorded at R039."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R008",
+  "requirement": "The surface MUST NOT require choosing self-custody before seeing lower-friction buckets and MUST NOT hide the Metanet path behind an unrelated menu.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "1. Single Login Surface and Bucket Hierarchy",
+   "lines": [
+    42,
+    42
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST NOT require the user to choose self-custody before seeing the lower-friction buckets",
+    "lines": [
+     42,
+     42
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R009",
+  "requirement": "All four buckets MUST resolve to the same authenticated application session so downstream code is indifferent to the bucket used (section 9).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "1. Single Login Surface and Bucket Hierarchy",
+   "lines": [
+    42,
+    42
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "resolve to the **same authenticated application session**",
+    "lines": [
+     42,
+     42
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Section 1 statement of the section 9 invariant, recorded operatively at R034."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R010",
+  "requirement": "Users signing in via any non-Metanet bucket MUST be able to migrate their account to Metanet later (section 10); the migration entry point MUST live in account settings and SHOULD NOT be forced during the first session.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "1. Single Login Surface and Bucket Hierarchy",
+   "lines": [
+    42,
+    42
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST be able to migrate their account to Metanet later",
+    "lines": [
+     42,
+     42
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Section 1 statement of the section 10 duty, recorded operatively at R035-R037."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R011",
+  "requirement": "Protocol identifiers MUST NOT appear in any user-facing surface: specifically 'BRC-100', 'BRC-103', 'BRC-104', 'BRC-42/43', 'substrate', 'WalletConnect' (in action copy) and similar jargon must not appear in buttons, labels, headings, tooltips, toasts or error copy; bucket labels SHOULD use the plain names and the section 6 handshake MUST be presented as 'Metanet Login'.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "1. User-facing terminology",
+   "lines": [
+    44,
+    44
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST NOT appear in any user-facing surface",
+    "lines": [
+     44,
+     44
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a login button reading 'Connect BRC-100 substrate via WalletConnect' violates the enumerable ban; no such surface is shipped in either repo, so unconfirmed against deployments.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Deterministic residue assessed normally: the banned-string list is enumerable and lintable over user-facing copy, and the dev-surface/user-surface line 'MUST be maintained'. No BRC-137 login surface exists in either audited repo to lint (no bucket UI, toasts or error copy traced), so compliance is INDETERMINATE - a host-contract string lint over rendered surfaces, not a Bend predicate. The WalletConnect footnote/'powered by' attribution carve-out in the same sentence must be preserved by any lint.",
+  "confidence": "MEDIUM",
+  "risk": "Jargon in install/login copy is exactly the confusion BRC-110/137 warn against; a leak also signals copy written by protocol authors, not users.",
+  "recommended_verification": [
+   "Host lint over rendered login/onboarding copy (buttons/labels/tooltips/toasts/errors) against the line-44 banned list, with the attribution carve-out modelled explicitly."
+  ],
+  "related_brcs": [
+   100,
+   110
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R012",
+  "requirement": "Before recommending wallets the app MUST determine the user's operating system resolving at minimum ios, android, macos, windows and linux, checking mobile platforms before desktop (iPadOS desktop-like UA; Android UA contains 'Linux').",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "2. Device and Operating-System Detection",
+   "lines": [
+    48,
+    48
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST check mobile platforms before desktop ones",
+    "lines": [
+     48,
+     48
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing inputs (from the text itself): an iPadOS desktop-UA client and an Android UA containing 'Linux' must classify as ios/android respectively; a desktop-first checker misclassifies both. No detector traced to confirm either behaviour.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Deterministic residue assessed normally: the OS enum (exactly ios/android/macos/windows/linux at minimum) and mobile-before-desktop check order are a formalizable classifier predicate - the two named traps (iPadOS, Android-'Linux') are concrete distinguishing inputs. No OS detector exists in either audited repo, so the predicate is INDETERMINATE as a host contract: a conforming component must evidence its UA/platform decision table on those two cases plus each enum value.",
+  "confidence": "MEDIUM",
+  "risk": "Wrong-platform recommendations (desktop extension to a phone user) are Motivation failure 2 (line 20); the check order exists precisely to prevent iPad/Android misclassification.",
+  "recommended_verification": [
+   "Component qualification fixtures: UA/platform decision table covering iPadOS-desktop-UA -> ios, Android-Linux-UA -> android, and each remaining enum value."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R013",
+  "requirement": "When the platform cannot be determined the app SHOULD fall back to the desktop wallet set; detection MUST run on the client and MUST NOT block initial render of the login surface.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "2. Device and Operating-System Detection",
+   "lines": [
+    48,
+    48
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST run on the client and MUST NOT block the initial render",
+    "lines": [
+     48,
+     48
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: blocking render or a wrong fallback set reintroduces friction/wrong-device failures; the fallback itself is only a SHOULD.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R014",
+  "requirement": "The recommended wallet set MUST be resolved at runtime from a wallet catalog endpoint rather than compiled into the application, so recommendations can be updated without redeploying every app.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "3. Wallet Catalog Resolution",
+   "lines": [
+    52,
+    52
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST be resolved at runtime from a **wallet catalog endpoint**",
+    "lines": [
+     52,
+     52
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a component shipping a baked-in wallet list with no endpoint violates this MUST even if today's list is correct; no component traced in either repo.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Architectural MUST assessed as host contract: runtime resolution is a deployment property (endpoint configuration vs baked-in list) of an app/component that does not exist in either audited repo. Recorded INDETERMINATE rather than deferred silently because section 8 makes the same point a component obligation (catalogUrl optional, hardcoded fallback otherwise - R020/R032): until a component exists there is nothing to qualify, and Bend pkgs/ correctly contains no catalog client (network fetching is host IO per AGENTS.md).",
+  "confidence": "MEDIUM",
+  "risk": "Hard-coded per-app wallet lists go stale and misrecommend; conversely a dead endpoint must not dead-end login (see R033).",
+  "recommended_verification": [
+   "Component config surface must expose catalogUrl (section 8) and default to runtime resolution when configured; qualify with a stub catalog."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R015",
+  "requirement": "A conforming catalog endpoint MUST accept at minimum a wallet-category selector and an operating-system selector, MUST return ONLY wallets compatible with that OS (a wallet with no install path for the OS MUST NOT appear), and each entry MUST carry enough information to render an install card and indicate BRC-100 support.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "3. Wallet Catalog Resolution",
+   "lines": [
+    54,
+    54
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST return ONLY the wallets compatible with that operating system",
+    "lines": [
+     54,
+     54
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case (named in the text): an Android catalog response containing HODOS Browser violates ONLY-compatible; no audited endpoint was queried, so unconfirmed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Deterministic filtering predicate assessed normally: for every catalog response, returned entries must be a subset of OS-compatible wallets - a decidable property over (os, entry) pairs, with the text's own counterexamples (HODOS Browser/Yours Wallet on Android). Neither a catalog endpoint nor a catalog client exists in the audited repos, and the referenced BSV Radar endpoint (R021) is external and was not fetched/qualified, so filtering conformance is INDETERMINATE: the predicate is formalizable, the system to apply it to is absent.",
+  "confidence": "HIGH",
+  "risk": "An incompatible wallet in an OS response sends users to un-installable products - Motivation failure 2; filtering is the safety core of section 3.",
+  "recommended_verification": [
+   "Catalog qualification: for each of the five OS values, assert every returned entry has a declared install path for that OS; retain stub-catalog fixtures with the component."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R016",
+  "requirement": "The abstract catalog response shape is {wallets:[{name, icon, installUrl, brc100, custodial, rating}]} with rating 0-5 (informational; canonical order is response order, line 76), queried as ?category=wallet&os=<ios|android|macos|windows|linux>.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "3. Wallet Catalog Resolution (response shape)",
+   "lines": [
+    56,
+    70
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "\"rating\": 4.6",
+    "lines": [
+     56,
+     70
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Unknown: no catalog response was fetched or validated this audit (reference endpoint external, R021), so acceptance of the example shape by any audited code is unconfirmed.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Format residue assessed normally: the JSONC example enumerates six entry fields and a 0-5 rating range, and line 76 demotes rating to informational (response order canonical) - implementable as a host-side response validator. No catalog client or validator exists in either repo (bounded searches: no catalogUrl/wallet-catalog code), so shape conformance is INDETERMINATE. Note the example is labelled 'abstract response shape', so field optionality beyond the example is AMBIGUOUS and must not be over-claimed by a validator.",
+  "confidence": "MEDIUM",
+  "risk": "A client assuming fields the endpoint omits (or trusting rating over response order) renders broken/ranked-wrong cards; over-strict validation could reject usable catalogs given the 'abstract' label.",
+  "recommended_verification": [
+   "If a component is built: validate responses against the six-field shape with rating range-checked but ordering taken from response position; treat missing-field policy as an explicit config choice."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R017",
+  "requirement": "The application MUST treat the catalog as source of truth for which wallets to show for the detected OS, SHOULD cache the result for the session, and SHOULD load it lazily on demand rather than on every page load.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "3. Wallet Catalog Resolution",
+   "lines": [
+    72,
+    72
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "treat the catalog as the source of truth for *which* wallets to show",
+    "lines": [
+     72,
+     72
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R018",
+  "requirement": "Ordering mode 1 (rating-ranked, default whenever a catalog endpoint is configured): the app MUST render wallets in the order returned by the catalog; the endpoint is expected to sort by aggregate rating, the rating field is informational and response order is canonical.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "3. Ordering policy (mode 1)",
+   "lines": [
+    74,
+    76
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST render the wallets in the order returned by the catalog",
+    "lines": [
+     74,
+     76
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: reversing a stub catalog's response order in rendered cards violates mode 1; no renderer traced.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Algorithmic residue assessed normally: 'render in returned order' is a decidable host UI property (rendered sequence == response sequence), and the mode-selection default (endpoint configured => rating-ranked) is enumerable. No component exists in either repo to render anything, so INDETERMINATE as host contract; the curation authority point (endpoint, not app, controls ranking) must survive in any component design.",
+  "confidence": "LOW",
+  "risk": "Re-sorting client-side by rating would silently override curator order and break the 'most-loved first' policy contract.",
+  "recommended_verification": [
+   "Stub-catalog render test: rendered card order equals response order in default mode."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R019",
+  "requirement": "Ordering mode 2 (random-from-catalog, opt-in): the developer MAY request client-side shuffling, but the app MUST still discard OS-incompatible wallets - randomization is within the compatible set and must never re-introduce filtered wallets.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "3. Ordering policy (mode 2)",
+   "lines": [
+    77,
+    77
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "randomize *within* the compatible set",
+    "lines": [
+     77,
+     77
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: shuffling a full hardcoded wallet list (pre-filter) can render an Android-incompatible card on iOS; no component traced to confirm.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Permission plus invariant, assessed normally: MAY shuffle is unconstrained, but 'never re-introduce incompatible wallets' is a decidable invariant over the rendered set (rendered subset of catalog-filtered set for the detected OS) that must hold under any shuffle. No component exists to shuffle or filter, hence INDETERMINATE; this invariant is the part of mode 2 a property test can actually discharge.",
+  "confidence": "MEDIUM",
+  "risk": "A shuffle implemented over an unfiltered/hardcoded list would leak incompatible wallets - the exact failure R015 forbids, laundered through randomness.",
+  "recommended_verification": [
+   "Property test: for many shuffles/seeds, rendered set always equals a permutation of the OS-filtered catalog set."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R020",
+  "requirement": "Ordering mode 3 (fallback, no catalog endpoint configured): the library MUST ship a small curated shortlist of trusted BRC-100 wallets partitioned by OS, render it in random order, OS-filter it identically to a catalog response, and keep it small enough to audit at a glance.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "3. Ordering policy (mode 3)",
+   "lines": [
+    78,
+    78
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "partitioned by OS",
+    "lines": [
+     78,
+     78
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a shipped shortlist rendered in fixed curator order, or containing a desktop-only wallet in the ios partition, violates mode 3; no shortlist traced in either repo.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Assessed normally: this is the only mode that obliges a reusable login *library* (not just an app) to ship data - an OS-partitioned hardcoded shortlist with catalog-identical filtering and deliberate random order. No such library/component exists in BendBSV or bendbsv-wallet (searches: no shortlist/catalog code; pkgs/protocols/onboarding.bend is BRC-210/227/300, a different subject), so INDETERMINATE. 'Small enough to audit at a glance' is qualitative and noted as such; the partition/filter/random parts are checkable.",
+  "confidence": "MEDIUM",
+  "risk": "An unpartitioned or ranked hardcoded shortlist makes the library a de-facto ranking/install authority for the wrong OS - the failure mode 3 exists to avoid.",
+  "recommended_verification": [
+   "If a component library is adopted: publish the per-OS shortlist as auditable data with partition/filter fixtures; random order by construction, never by curator rank."
+  ],
+  "related_brcs": [
+   100,
+   210,
+   227,
+   300
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R021",
+  "requirement": "Reference catalog: BSV Radar exposes the human listing and JSON filter endpoint (?category=wallet&os=<os>) returning per-OS compatible wallets; apps MAY point at it or at any catalog satisfying the section 3 contract.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "3. Reference implementation",
+   "lines": [
+    82,
+    94
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "Swapping the `os` value",
+    "lines": [
+     82,
+     94
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Unknown: the external BSV Radar endpoints were not fetched or qualified this audit, so their live filtering/shape conformance is unconfirmed either way.",
+   "status": "unknown"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R022",
+  "requirement": "Connect decision flow: on 'Connect a wallet' the app MUST attempt BRC-100 substrate connection (auto-detect) BEFORE presenting any install recommendation - substrate present leads to verified login (section 6), absence leads to OS detection, catalog resolution and the no-wallet view; backing out returns to fallback methods, all ending in the same session.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "4. The Connect Decision Flow",
+   "lines": [
+    98,
+    128
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST attempt substrate detection *before* presenting any install recommendation",
+    "lines": [
+     98,
+     128
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a flow rendering the wallet grid before attempting substrate auto-detect violates the before-clause even if detection later succeeds; no flow traced in either repo.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Deterministic flow residue assessed normally: the section 4 diagram is a total decision order (detect substrate -> verified login | detect OS -> catalog -> onboarding -> install-or-fallback -> same session) whose key safety property is temporal - no install screen for a user who already has a wallet. No component implementing this flow exists in either repo, so INDETERMINATE as a host-contract state machine; it is, however, exactly the kind of flow a component test can enumerate branch by branch.",
+  "confidence": "MEDIUM",
+  "risk": "Showing installs to wallet-ready users (or erroring instead of falling back) recreates Motivation failures 1-2.",
+  "recommended_verification": [
+   "Branch-covering component tests with stub substrate present/absent asserting order: substrate attempt precedes any recommendation."
+  ],
+  "related_brcs": [
+   100,
+   110
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R023",
+  "requirement": "No-wallet view: when no substrate is reachable the app MUST present an onboarding view (not a raw error) stating plainly that no wallet was detected and rendering only catalog wallets for the detected OS as a grid of icon+name cards linking to the platform install location.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "5. The No-Wallet (Onboarding) View",
+   "lines": [
+    132,
+    135
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST present an onboarding view, not a raw error",
+    "lines": [
+     132,
+     135
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R024",
+  "requirement": "The no-wallet path MUST be as few steps as possible (ideally one tap from card to installing), SHOULD communicate the next action after installation, MUST tell browser-wallet users they must re-open the app inside the wallet's browser, and MUST NOT strand the user (return to fallback methods must be allowed).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "5. The No-Wallet (Onboarding) View",
+   "lines": [
+    136,
+    138
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST NOT strand the user",
+    "lines": [
+     136,
+     138
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100,
+   110
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R025",
+  "requirement": "Verified Metanet login MUST be a challenge-response, not a bare identity key: server issues a single-use short-lived nonce bound to the identity key, the wallet signs it publicly verifiably (derived for the 'anyone' counterparty), and the server verifies the BRC-42/43-derived signature against the identity key, marks the nonce consumed, and only then establishes the session.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "6. Connecting an Existing BRC-100 Wallet",
+   "lines": [
+    142,
+    147
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "single-use, short-lived nonce bound to that identity key",
+    "lines": [
+     142,
+     147
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/crypto/brc43_contract.bend",
+    "symbol": "Anyone{}",
+    "lines": [
+     28,
+     30
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "Counterparty model: Self{} | Anyone{} | Explicit{sec} - the 'anyone' counterparty section 6 requires for publicly verifiable signatures exists as a validated type.",
+    "limitations": "Type-level existence; no handshake sequence traced."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/crypto/brc43_contract.bend",
+    "symbol": "derive_child/derive_child_bytes",
+    "lines": [
+     51,
+     54
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "Derivation availability: exact invoice bytes wired to the real limb-backend derivation through derive_child/derive_child_bytes.",
+    "limitations": "Derivation primitive only; nonce/session semantics are host state."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "async signMessage(",
+    "lines": [
+     2332,
+     2334
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "JS wallet signMessage is approval-gated (_requireApproval) before delegating to custody keys - the wallet-side signing capability section 6 assumes.",
+    "limitations": "Wallet primitive only; no nonce challenge flow in wallet or app code traced."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow.",
+   "Login servers own nonce generation, binding, expiry and single-use consumption; wallets sign only via approval-gated primitives."
+  ],
+  "counterexample": {
+   "description": "Hypothetical counterexample (inspected primitives, no server traced): a host that reads the identity key and establishes a session without consuming a bound nonce accepts any asserted key. No such host ships in either repo, hence PARTIAL not VIOLATED.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Deterministic residue assessed normally against Bend primitives: BRC-43 counterparty model includes Anyone{} (brc43_contract.bend lines 28-30) so a publicly verifiable ('anyone') derivation exists, BRC-42 derivation is wired through the real limb backend (lines 51-54), and bendbsv-wallet exposes signMessage with approval gating (wallet_runtime.mjs 2332-2334). PARTIAL because the handshake itself - nonce issuance/binding/expiry, single-use consumption, verify-before-session ordering - is server/app-host state that exists nowhere in either repo (no login server, no nonce store traced), and the BRC-100 substrate auto-detection it rides on is a host transport. The cryptographic capability is real; the protocol sequence is unimplemented host-side.",
+  "confidence": "HIGH",
+  "risk": "Accepting a bare identity key or an unconsumed/replayed nonce authenticates anyone who asserts a public key - total login bypass; verify-before-session and single-use consumption are the security core.",
+  "recommended_verification": [
+   "Server-side handshake qualification (under BRC-100/103 allocations): wrong-key, replayed-nonce, expired-nonce and bare-key cases must all fail before session establishment."
+  ],
+  "related_brcs": [
+   42,
+   43,
+   100,
+   103,
+   104
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R026",
+  "requirement": "Protocol identifiers used in the section 6 signature MUST satisfy wallet constraints (BRC-43 requires protocol names of at least five characters), MUST be identical on signing and verifying sides, and align with the BRC-103/104 mutual-authentication family (which MAY be used directly).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "6. Connecting an Existing BRC-100 Wallet",
+   "lines": [
+    149,
+    149
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "at least five characters",
+    "lines": [
+     149,
+     149
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/crypto/brc43_contract.bend",
+    "symbol": "byte length 5..400",
+    "lines": [
+     41,
+     42
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "Protocol-name checks in evaluation order include exact byte length 5..400 (line 41) - the 'at least five characters' constraint, enforced on bytes.",
+    "limitations": "Name construction only; cross-party identity of the configured name is host discipline."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: signer using a 4-character protocol name is rejected by Bend construction (5..400), but signer/verifier configuring different valid names verifies nothing - configuration divergence is host-side and unconfirmed in any deployment.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Assessed normally: Bend's BRC-43 name construction enforces byte length 5..400 (brc43_contract.bend lines 41-42) plus normalization/reserved-namespace rules, so the 'at least five characters' wallet constraint is genuinely enforced at the primitive layer, and library.bend registers BRC-103/104 capabilities (160-161). PARTIAL because identifier *identity* between signer and verifier is a host configuration discipline - no section 6 handshake exists in either repo to keep them identical (or to diverge).",
+  "confidence": "MEDIUM",
+  "risk": "Mismatched protocol identifiers produce unverifiable signatures (availability failure) or, if a verifier falls back to bare keys, silent authentication downgrade.",
+  "recommended_verification": [
+   "Handshake fixtures with identical vs divergent protocol identifiers; assert divergence fails verification rather than downgrading."
+  ],
+  "related_brcs": [
+   43,
+   100,
+   103,
+   104
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R027",
+  "requirement": "The app MUST offer at least one non-Metanet login method; the Magic Link, Social Login and Web3 Login buckets of section 1 are the conforming fallbacks.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "7. Fallback Login Buckets and Graceful Degradation",
+   "lines": [
+    153,
+    153
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST offer at least one non-Metanet login method",
+    "lines": [
+     153,
+     153
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R028",
+  "requirement": "Fallback users MUST be granted every feature not strictly requiring self-custody (browsing, reading, social actions, and custodial payments where a custodial provider is connected).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "7. Fallback Login Buckets and Graceful Degradation",
+   "lines": [
+    155,
+    155
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST grant fallback users access to every feature that does not strictly require self-custody",
+    "lines": [
+     155,
+     155
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R029",
+  "requirement": "Features genuinely requiring a self-custody BRC-100 wallet MUST be clearly marked, and the app SHOULD offer an in-context upgrade path rather than blocking outright.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "7. Fallback Login Buckets and Graceful Degradation",
+   "lines": [
+    156,
+    156
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "clearly mark features that genuinely require a self-custody BRC-100 wallet",
+    "lines": [
+     156,
+     156
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R030",
+  "requirement": "A custodial wallet token that is itself a private key (e.g. HandCash Connect authToken) MUST be treated as a server-side secret: held only in an httpOnly cookie or equivalent, MUST NOT be persisted in a database, and MUST NOT be exposed to client scripts.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "7. Fallback Login Buckets and Graceful Degradation",
+   "lines": [
+    157,
+    157
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST be held only in an `httpOnly` cookie or equivalent",
+    "lines": [
+     157,
+     157
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an app storing a HandCash Connect authToken in its user table or returning it to page JS violates all three sub-clauses; no HandCash integration traced in either repo to confirm.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Security residue assessed normally: this is an enumerable MUST_NOT over storage surfaces (cookie flags, DB contents, client-visible script state) for a named class of token. Bounded searches found no HandCash/custodial-token handling in bendbsv-wallet src//extension or Bend pkgs/, and no app server exists in either repo to hold such a token correctly or incorrectly - so INDETERMINATE (no qualifying host surface), with HIGH risk recorded because mishandling is direct key compromise. The clause binds any future Web3-bucket host, not Bend code.",
+  "confidence": "HIGH",
+  "risk": "Persisting or exposing a private-key token in DB/client scripts is wallet compromise; treating it as an ordinary session token is the exact failure named.",
+  "recommended_verification": [
+   "Host credential-handling audit + tests: httpOnly/Secure/SameSite cookie assertions, DB schema review showing no token column, client-bundle grep for token leakage."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R031",
+  "requirement": "A user authenticated by one method SHOULD later be able to associate an additional method (including a verified BRC-100 identity) with the same account, surfacing each connected method as a distinct verified credential.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "7. Fallback Login Buckets and Graceful Degradation",
+   "lines": [
+    158,
+    158
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "associate an additional method",
+    "lines": [
+     158,
+     158
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R032",
+  "requirement": "The standardized login component (section 8 contract, WalletOnboardingConfig/connect/migrateToMetanet) SHOULD be implementable from configuration alone: a conforming component MUST detect OS, attempt substrate first, perform verified login when a wallet is present, render the device-appropriate onboarding grid when absent, and expose configured fallbacks throughout.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "8. Standardized Login Component Contract",
+   "lines": [
+    162,
+    223
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "given only this configuration",
+    "lines": [
+     162,
+     223
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Interface lines 164-221 and MUST behaviours line 223; bounded searches found no such component in either repo (see .md)."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a component assembled from config that skips substrate-first detection violates line 223's MUSTs; no component traced to confirm.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Assessed normally as an interface obligation: section 8 pins an enumerable TypeScript surface (catalogUrl, walletOrdering 'rating'|'random', verifyWallet, magicLink, social, web3.bsv/walletConnect{projectId,chains,namespaces}, selfCustodyFeatures, Platform enum, connect(), migrateToMetanet()) plus five MUST behaviours (line 223). Bounded searches found no WalletOnboardingConfig, connect/migrateToMetanet component or login UI in pkgs/, library.bend, or bendbsv-wallet src//extension - the component simply does not exist in the audited trees, so INDETERMINATE (not VIOLATED: BRC-137 remained a deferred opinion with no component obligation accepted by these repos). Note the contract itself defaults: walletOrdering defaults to 'rating' with catalogUrl, 'random' with the hardcoded shortlist (lines 169-172).",
+  "confidence": "MEDIUM",
+  "risk": "Without the component, every app re-implements detection/catalog/fallback wiring and reintroduces the Motivation failures; claiming section 8 conformance without the behaviours would be false.",
+  "recommended_verification": [
+   "If adopted: implement/qualify the component against the section 8 interface verbatim, including Platform enum and ordering defaults, with stub substrate/catalog/providers."
+  ],
+  "related_brcs": [
+   100,
+   110
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R033",
+  "requirement": "The component MUST degrade safely if the catalog endpoint is unreachable - it MUST still offer fallback methods rather than presenting a dead end.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "8. Standardized Login Component Contract",
+   "lines": [
+    223,
+    223
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST degrade safely if the catalog endpoint is unreachable",
+    "lines": [
+     223,
+     223
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: pointing catalogUrl at a dead endpoint and rendering only an error violates this MUST; no component traced.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Failure-mode residue assessed normally: 'endpoint down => fallbacks still offered, no dead end' is a decidable host property over the component's error path (the Motivation dead-end failure, line 19). No component exists in either repo to fail open or closed, hence INDETERMINATE; recorded separately from R032 because failure behaviour is where onboarding standards usually break in practice.",
+  "confidence": "MEDIUM",
+  "risk": "A catalog outage becoming a total login outage couples availability of every adopting app to one endpoint.",
+  "recommended_verification": [
+   "Timeout/5xx catalog stub test asserting fallback buckets remain reachable and no raw error dead-ends the surface."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R034",
+  "requirement": "Every successful login MUST resolve to one application session of the same shape regardless of method (apps never branch on login method); value communication SHOULD be brief and MUST NOT barrier a fallback login; later wallet connection SHOULD preserve existing data/identity instead of creating a parallel account.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "9. Feature Disclosure and Session Continuity",
+   "lines": [
+    227,
+    227
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "one application session of the same shape",
+    "lines": [
+     227,
+     227
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100,
+   110
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R035",
+  "requirement": "Migration entry point MUST be in account settings for users signed in via any non-Metanet bucket without a verified Metanet identity, MUST NOT be in the first-session login flow, and SHOULD be labelled 'Migrate to Metanet'/'Migrate Account to Metanet' (MUST NOT use protocol-jargon labels).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "10. Account Migration to Metanet (entry point)",
+   "lines": [
+    233,
+    233
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST live in account settings",
+    "lines": [
+     233,
+     233
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R036",
+  "requirement": "Migration sequence MUST: keep the existing fallback session during migration; run the verified section 6 connection (installing a wallet via sections 3-5 if none); link the verified identity key to the EXISTING account (MUST NOT create a parallel account - data, history, reputation, relationships and balances stay attached); re-home data under the identity key (encrypted to/signed by it where entitled); and thereafter allow wallet-only sign-in to the same account/data with no dependence on the fallback method.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "10. Account Migration to Metanet (sequence)",
+   "lines": [
+    237,
+    241
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "link** the verified identity key to the *existing* account record",
+    "lines": [
+     237,
+     241
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical counterexample: migration creating account B linked to the wallet while fallback account A keeps the data satisfies a naive 'link' UI while violating the invariant; no migration code traced in either repo.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Critical data-integrity invariant assessed normally: 'link, never parallel-create' plus session continuity during migration and wallet-only reachability afterwards are decidable properties over an account store (same account id before/after; data attached; fallback credential removable). No account system, migration flow or app backend exists in either audited repo, so INDETERMINATE as host contract - deliberately not deferred silently, because a parallel-account bug here destroys user data/reputation, the harm section 10 exists to prevent.",
+  "confidence": "HIGH",
+  "risk": "Parallel-account creation orphans accrued data/balances and breaks the chicken-and-egg promise; premature session swap can strand the user mid-migration.",
+  "recommended_verification": [
+   "Host migration tests: pre/post account identity, data/reputation/balance attachment, wallet-only login after fallback removal, interrupted-migration recovery."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R037",
+  "requirement": "Email/PII removal on migration MUST be explicit opt-in defaulting to off: the app MUST NOT delete PII silently/as an unavoidable side effect, MUST NOT make removal a precondition of migration (user MAY retain email), and if opted in MUST erase/irreversibly anonymize after migration completes (no longer than any legal window), surfacing that the wallet becomes sole access/recovery; it SHOULD confirm wallet backup and warn irreversibility first.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "10. Email / PII removal (opt-in)",
+   "lines": [
+    243,
+    249
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST default to *off*",
+    "lines": [
+     243,
+     249
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a migration checkbox pre-ticked 'remove my email' or erasure before verification completes violates default-off/ordering; no migration surface traced.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Deterministic defaults assessed normally: opt-in default-off, not-a-precondition, erase-only-after-completion and no-silent-delete are enumerable host properties over migration UI + account store - and privacy-critical. No migration/account code exists in either repo, hence INDETERMINATE. The SHOULD backup-confirmation is recorded at its own (lower) strength inside the same clause.",
+  "confidence": "HIGH",
+  "risk": "Silent or forced PII deletion can lock users out (wallet as sole credential) or unlawfully retain/erase personal data; default-off is the safety property.",
+  "recommended_verification": [
+   "Migration UI/store tests: default-off assertion, decline-path retains email and completes migration, opt-in path erases only post-completion with consequence surfaced."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R038",
+  "requirement": "A conforming WalletConnect implementation MUST cover at minimum five ecosystem families - Ethereum/EVM L2s, Solana, Bitcoin (BTC), Cosmos/IBC, TON - with no per-chain manual integration, and SHOULD expose additional namespaces the WalletConnect project supports.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "11. Web3 Login via WalletConnect (coverage)",
+   "lines": [
+    257,
+    265
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "five most-trafficked ecosystem families",
+    "lines": [
+     257,
+     265
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a component configuring only eip155 namespaces violates the five-family minimum; no WalletConnect configuration traced.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Coverage minimum assessed normally: the five-family set is enumerable (with named example wallets per family, lines 259-263), but it is a property of an external protocol stack (WalletConnect/CAIP namespaces) integrated by a host component that does not exist in either repo (no WalletConnect code traced). INDETERMINATE: the minimum is recorded as a host qualification checklist, not credited from WalletConnect's general reputation.",
+  "confidence": "MEDIUM",
+  "risk": "Claiming multi-chain Web3 login while covering fewer families silently excludes the users section 11 exists to include.",
+  "recommended_verification": [
+   "Component config fixture asserting the five namespace families are offered (or explicitly configured by the integrator) before claiming section 11 conformance."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R039",
+  "requirement": "Presentation: BSV custodial wallets MUST render alongside the WalletConnect entry point in the single Web3 Login bucket (not a separate menu), the per-chain choice happens inside WalletConnect's picker, and this MUST hold regardless of the section 3 ordering policy.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "11. Web3 Login via WalletConnect (presentation)",
+   "lines": [
+    267,
+    267
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "alongside** the WalletConnect entry point in a single bucket",
+    "lines": [
+     267,
+     267
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R040",
+  "requirement": "WalletConnect login MUST verify control before establishing the session (SIWE-style personal_sign/signMessage over a single-use nonce, verified server-side against the returned address), end in the same session as every bucket, and upsert the user keyed by (chainNamespace, address) per CAIP-10.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "11. Web3 Login via WalletConnect (connection flow)",
+   "lines": [
+    269,
+    275
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "upserts the user keyed by `(chainNamespace, address)`",
+    "lines": [
+     269,
+     275
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: accepting a WalletConnect approval (address+session key) without a verified single-use-nonce signature, or keying users by bare address, violates this clause; no flow traced in either repo.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Security-critical residue assessed normally: verify-control-before-session over a single-use nonce and the composite (chainNamespace,address) upsert key are decidable host properties (the composite key prevents cross-chain address collision - same string address on two chains must not merge accounts). bendbsv-wallet has an approval-gated signMessage primitive (see R025 extra) but no WalletConnect/SIWE flow, server verification or CAIP-10 upsert exists in either repo, hence INDETERMINATE with HIGH risk.",
+  "confidence": "HIGH",
+  "risk": "Skipping signature verification authenticates any asserted address; single-chain-key upserts merge distinct users across chains.",
+  "recommended_verification": [
+   "Host tests: unverified/replayed nonce rejected, same address on two namespaces yields two accounts, session shape identical to other buckets (see R034)."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R041",
+  "requirement": "Web3 Login users MUST receive the same baseline access as Magic Link/Social Login users (section 7.1); BRC-100-gated features MUST be marked (section 7.2) and the section 10 migration path MUST be offered - a non-BSV wallet does not satisfy BSV self-custody features.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "11. Web3 Login via WalletConnect (access tier)",
+   "lines": [
+    277,
+    277
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "same baseline access** as Magic Link and Social Login users",
+    "lines": [
+     277,
+     277
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R042",
+  "requirement": "A Web3 Login user MUST be able to migrate to Metanet exactly as a Magic Link/Social Login user (sections 3-5 install, section 6 verify, link to existing account, optional PII erasure); holding another chain's wallet neither exempts nor short-circuits migration.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "11. Web3 Login via WalletConnect (migration parity)",
+   "lines": [
+    279,
+    279
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "MUST be able to migrate to Metanet exactly as a Magic Link or Social Login user does",
+    "lines": [
+     279,
+     279
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL/operating-guidance justification: this clause binds the BRC-100 application login surface (browser UI, session and provider wiring). No such surface exists in BendBSV pkgs//library.bend or in bendbsv-wallet (bounded searches found no WalletOnboardingConfig/component, Magic Link, Metanet Login bucket, catalog client, HandCash or WalletConnect code in either repo), and pure Bend performs no IO/UI by design (AGENTS.md). Deferring Bend formalization is therefore justified, while the clause is preserved verbatim as a host contract; deterministic residues inside this document are assessed separately at R011/R012/R015/R016/R018-R020/R022/R025/R026/R030/R032/R033/R036/R037/R038/R040.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 137,
+  "requirement_id": "BRC-0137-R043",
+  "requirement": "Implementations note: BSV Radar is stated to implement the full flow (single sign-in surface, Connect-a-wallet BRC-100 + HandCash paths, nonce-challenge verified login, OS-aware catalog grid, httpOnly HandCash token) and any category/os-filterable catalog can serve as the section 3 catalog.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0137.md",
+   "sha256": "bf5df40c8aa7879c4fdc29ad6d9a71194589b472d094f6270f6d78e1f5ec2ea2",
+   "section": "Implementations",
+   "lines": [
+    283,
+    286
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0137.md",
+    "symbol": "implements the full flow",
+    "lines": [
+     283,
+     286
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/component hosts own browser UI, HTTP sessions, cookies, databases, OS detection signals and external providers (email/social/WalletConnect/catalog); pure Bend validates only cryptographic/typed residues and performs none of the login flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). External deployment claim about a third-party service not in either audited repo and not fetched/qualified this audit; recorded as the document's claim only, never as BendBSV evidence (same treatment as historical implementations lists). Operative duties are R005-R042.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for adopting apps: without a qualified component each app reinvents onboarding and reintroduces the dead-end/wrong-recommendation failures in Motivation (lines 17-23); no Bend surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ }
+]

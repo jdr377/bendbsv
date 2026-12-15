@@ -1,0 +1,3349 @@
+[
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R001",
+    "requirement": "An application querying several hosts (one immediate, one slow, one offline) should let the user browse early results while later ones arrive, see edits/withdrawals reflected, catch up after disconnect, and know a host's collection is missing; treating a lookup as one finished answer (wait-for-all, first-answer-wins, or blind re-query) leaves duplicates, changes and missed updates unsolved.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Tempo problem (progressive multi-host view)",
+      "lines": [
+        5,
+        7
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Problem statement for a future application runtime; no such runtime surface exists in Bend library (see R002/R011 assessments).",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Application runtime (future) owns progressive/catch-up behaviour; Bend supplies evidence primitives only."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Motivating scenario, correctly deferred by the essay itself (line 15: conceptual, no wire format). Its testable residues - progressive ingestion, resumable catch-up, honest incompleteness - are assessed at R020-R024. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      90
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R002",
+    "requirement": "An application runtime is reusable in-application machinery that receives output information as it arrives, evaluates its evidence, remembers sources, and helps update the view and recover after interruptions, while each application keeps its own domain meaning (Tempo songs vs social posts); progressive results and resumable live updates are intended from the first useful version.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Application runtime (definition)",
+      "lines": [
+        9,
+        9
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No application-runtime module (source adapters + knowledge store + projections) was located in pkgs/library; wallet reconciler/chain-state components are narrower wallet machinery, assessed at R011/R014.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Future runtime implementation owns adapters/store/projections; applications keep domain rules."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Component definition for a system the essay explicitly leaves unspecified ('still need specifications and implementation work', line 15). Deferral is the document's own disposition; Bend wallet-state components are credited only where they genuinely overlap (R011/R013/R014). The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R003",
+    "requirement": "Near-term Tempo design: the seller's private overlay holds the song decryption key (replacing a separate key server); browsing stays free while an authenticated paid lookup returns listing transaction evidence plus decryption capability - giving private overlays the concrete role of reusable, authorised, purchase-recoverable key delivery.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Tempo key-server replacement (purpose)",
+      "lines": [
+        11,
+        11
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/private_overlays.bend",
+        "symbol": "BRC-81 / BRC-183 / BRC-195",
+        "lines": [
+          16,
+          60
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "private_overlays header: BRC-81 private-access admission boundary (shape checks only, key equation is a separate availability port), BRC-183 strict/federated declaration record, BRC-195 recoverable paid lookup records; trusted_context_availability() is typed Unavailable and authenticated caller/policy/funding verification are the host's.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "type PotatoesBody",
+        "lines": [
+          3353,
+          3360
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "PotatoesBody (BRC-196) binds version, acquisition_id, request_digest, seller, recipient, topic, txid, purchase_commitment, asset_id, terms_digest, release_policy, evidence_digest, schema, secret, issued_at, recovery_until.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def potatoes_ok",
+        "lines": [
+          3420,
+          3430
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "potatoes_ok performs BRC-196 structural checks for digests, policy, schema and secret; the signed delivery verifier recomputes evidenceDigest.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Seller overlay stores keys durably and authorises paid lookups; Tempo application integrates catalogue + purchase."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The mechanism exists in Bend's later private-overlay line (BRC-195 paid lookup + BRC-196 POTATOES delivery in pkgs, R027/R030/R035), so the purpose is implementable with audited components. Tempo itself is an example application - no Tempo code exists in Bend - hence partial (mechanism yes, application no).",
+    "confidence": "MEDIUM",
+    "risk": "Medium: key custody by overlay operators replaces key-server trust, it does not remove it.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      81,
+      195,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R004",
+    "requirement": "This is a conceptual proposal bringing together existing capabilities/extensions for discussion before contracts are settled: it introduces no wire format, changes no existing BRC, and does not claim the complete system is implemented; the runtime, resumable interfaces, purchase covenant and private submission results still need specifications and implementation.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Conceptual-proposal disclaimer (deferral basis)",
+      "lines": [
+        15,
+        15
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Self-disclaimer; verified by reading lines 15 with the essay's 'still need to be specified and proved' caveats at R033/R035.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: This disclaimer is the primary justification for deferring BRC-186 as a whole: the document asks for no implementation and claims none. Two of its 'still needs work' items have since been partly specified/implemented under other BRCs (195/196 - credited at R032/R035/R036); the rest remain correctly deferred. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      81,
+      195,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R005",
+    "requirement": "An output belongs to a transaction with an output index, satoshi quantity and spending script; transaction identifier + output index form its outpoint, it is a UTXO while unspent, its bytes never change once created, and what changes is spent status, available evidence and application interpretation under fixed Bitcoin rules plus application-protocol meaning.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Outpoint/UTXO foundations",
+      "lines": [
+        17,
+        17
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def outpoint_ok_bool",
+        "lines": [
+          2248,
+          2251
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Sessions Outpoint is {network, genesis_hash, txid, index}: outpoint_ok_bool matches Outpoint{network, genesis_hash, txid, _} and validates network/genesis/txid - the same (txid,index) identity used across wallet/overlay records in pkgs.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "def outpoint_eq",
+        "lines": [
+          343,
+          344
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "outpoint_eq defines outpoint identity as (txid bytes equal AND vout equal) in the BRC-36 portable-outpoint module (Capability 1003).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The (txid,index)-identifies-output half is satisfied in Bend types ({network,genesis,txid,index} outpoints across session/wallet layers, portable outpoint codecs in library Capability 1003). Immutability/unspentness are Bitcoin-consensus facts the pure layer assumes via SPV/script checks rather than proves - credited as definition-modelled, not as a Bend theorem.",
+    "confidence": "MEDIUM",
+    "risk": "Low.",
+    "recommended_verification": [
+      "No new law needed; outpoint identity is covered by BRC-12/36 audits."
+    ],
+    "related_brcs": [
+      12,
+      36,
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R006",
+    "requirement": "An editable post can be a succession of outputs where an authorised edit spends the current revision and creates its successor (identity survives, outpoint changes); application protocols decide which transitions are edits, who may make them and how identity persists, and a spend alone does not say whether a post was edited, permission withdrawn or purchase made.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Editable posts (revision succession)",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No post/application-object protocol exists in Bend; generic spend/create machinery is the only substrate (assessed at R011/R018).",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Post protocol defines authorised transitions and identity persistence per application."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Application-protocol design space, explicitly left to each protocol ('the application protocol decides'). Bend cannot adjudicate edit authority or object identity; deferral preserves the essay's layering. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      46,
+      147
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R007",
+    "requirement": "Scripts constrain spends under network-evaluable conditions; topic managers decide overlay-record effects; lookup services expose records (submission/lookup already established by BRC-22/BRC-24); overlay admission adds no consensus rule, scripts cannot consult private servers, and any external spending fact needs a defined representation and verification mechanism.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Scripts vs topic managers vs lookup (layer boundary)",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/script/interpreter.bend",
+        "symbol": "def evaluate.lock",
+        "lines": [
+          1041,
+          1048
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Script interpreter terminal evaluation consumes only the parsed script summary/stack truth (unlocking->locking sequencing); no private-server consultation surface exists in the pure engine.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Overlay operators run topic managers/lookups; applications supply verifiable representations for external facts."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The boundary holds in Bend: Script evaluation consumes only tx/script bytes, while topic/lookup effects live in overlay components (BRC-22/24 audits) and external facts enter only as supplied, typed host evidence (cf. R028 trusted-context Unavailable). Admission-vs-consensus separation is structural. Partial because BRC-22/24 completeness is audited elsewhere, not here.",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      106
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R008",
+    "requirement": "Per BRC-183, a strict overlay requires hosts serving the same topic/rules-version/scope to agree on common logical state at the same chain checkpoint, while a federated overlay permits different, potentially overlapping collections (e.g. artist vs label catalogues both answering correctly while differing); applications benefit from combining federated contributions rather than expecting identical answers.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Strict vs federated overlays (BRC-183)",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/private_overlays.bend",
+        "symbol": "BRC-183 (Strict and Federated Overlays)",
+        "lines": [
+          35,
+          40
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "private_overlays header: BRC-183 declaration boundary - a topic's rules/TM doc must explicitly state 'Strict Overlay' or 'Federated Overlay' with the state/collection it applies to and whether lookup answers are equivalent or may differ; modelled as a typed declaration record with exact audit strings, nothing else implied.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The definition is modelled exactly as a declaration record in Bend (pkgs layer), with no behavioural over-claim - matching the essay's 'calls an overlay strict/federated when its rules require/permit...' formulation. Scoped satisfied: definition modelling only; enforcement lives in the BRC-183 audit.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": [
+      "Retain with the BRC-183 audit; no additional proof for the definition itself."
+    ],
+    "related_brcs": [
+      183
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R009",
+    "requirement": "The Graph Aware Sync Protocol (BRC-76) is compatible with both strict and federated models (exchanging intended transaction graphs without requiring every host to carry every collection); BASM (BRC-136) addresses confirmed-history agreement specifically; provider synchronisation and application synchronisation are different jobs (server graph exchange does not tell a returning phone what it missed).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "GASP/BASM compatibility and sync layering",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Cross-references to BRC-76/BRC-136 mechanisms audited under their own numbers; Bend overlay_sync imports the session layer but no GASP/BASM client was assessed here.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Provider sync (GASP/BASM) and application catch-up (R023) are implemented/reconciled by their respective layers."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Layering/cross-reference statements whose substance lives in the BRC-76/BRC-136 audits. The provider-vs-application sync distinction is the load-bearing idea and is credited at R011/R023; deferring the pointer sentences is correct. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      76,
+      136
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R010",
+    "requirement": "Outputs may arrive via overlay lookup, wallet basket query, message box, direct connection or NFC (differing availability/privacy/claims), but post-receipt work - identify, obtain/evaluate evidence, remember source, decide effect - is largely shared, so an application should not need a different state engine per route.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Multiple learning routes, shared post-receipt work",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Route plurality (message box/NFC/direct) is transport/host surface; Bend has basket/lookup evidence primitives but no unified ingestion engine (R002).",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Runtime adapters normalise all routes into observations with provenance (R012)."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Architecture guidance for the future runtime. Bend's reusable evidence primitives (BEEF/SPV, R013) are the substrate; the no-per-route-engine duty belongs to that future layer. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      46,
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R011",
+    "requirement": "The runtime sits above the BRC-100 wallet, reuses SDK transaction/evidence facilities, and learning about an output neither takes custody, enrols it in a basket, nor authorises payment; the wallet acts only on explicit requests, applications can browse before connecting a wallet, and a connected wallet confers no permission for incoming records to cause action.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Runtime above wallet; learning is not custody/authority",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "No verification of approval",
+        "lines": [
+          45,
+          51
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header states explicitly: not a prompt UI/network client/token-store reader; no verification of approval-event authenticity or signatures; the host asserts them; this boundary decides over supplied bytes only.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "Capability{1008, 100",
+        "lines": [
+          173,
+          173
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "library.bend Capability 1008 (BRC-100): Interface100/MethodTypes/Actions/Queries100/Permissions, real BRC-2/3/29/43/46/73/98/99/100/112 execution with explicit adapter boundaries.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Runtime must keep observation ingestion incapable of triggering wallet actions without explicit wallet-boundary requests."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend's layering honours the boundary: Interface100/Actions act only via explicit validated methods and permission decisions, while evidence validation (BeefValidate/SPV) is read-only w.r.t. custody. No application runtime above the wallet exists in Bend library to positively enforce browse-before-connect or observation-vs-action separation - those are future-runtime duties, hence partial.",
+    "confidence": "HIGH",
+    "risk": "High if ingestion auto-enrols/authorises: ambient records become spending/confusion vectors.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      62,
+      95,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R012",
+    "requirement": "A source adapter should turn receipts into observations retaining provenance: which provider/peer supplied what, in response to which request, under what access scope, and with what authentication.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Source-adapter provenance retention",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No source-adapter/observation-with-provenance module was located in pkgs/library (targeted searches: 'source adapter', observation/provenance record types); wallet chain-state observations bind outpoints but were not found to carry request/scope/auth provenance.",
+        "limitations": "Future-runtime duty; absence scoped to searched Bend trees at b71cca8."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Future adapters must retain provider/request/scope/authentication per observation."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "JUSTIFIED_DEFERRAL: Indeterminate rather than violated: the essay prescribes this for a runtime that does not exist yet in Bend, so there is no shipped surface either satisfying or breaching it. Recorded so the coordinator does not mistake silence for compliance. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "LOW",
+    "risk": "Medium: without provenance, later revisions/conflicts cannot be attributed (see R014/R016).",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R013",
+    "requirement": "The runtime should assemble and evaluate transaction evidence against the selected chain view/policy using BEEF (BRC-62) rather than inventing a transaction format or accepting a provider's 'verified' claim as a substitute for checking.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Evidence assembly with BEEF; no provider-claim shortcut",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "Capability{1005, 62",
+        "lines": [
+          170,
+          171
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "library.bend Capability 1005 (BRC-62/95/96): checked V1/V2 envelopes, graph validation, SPV/Script spend verification; Capability 1006 Atomic BEEF anchored verification yields Verified only through a caller-trusted anchor.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Runtime selects chain view/policy and must run Bend verification per observation; never trust provider verdicts."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The no-shortcut half is implemented in Bend's evidence layer: verification is recomputation over BEEF + caller-trusted anchor/header view, and no 'provider says verified' acceptance type was located. The runtime assembly/policy half is future-host work (R002/R011), hence partial overall.",
+    "confidence": "HIGH",
+    "risk": "High: claim-accepting ingestion imports every provider forgery (cf. BRC-150 receiver gap).",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      62,
+      95,
+      96
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R014",
+    "requirement": "The runtime needs a durable knowledge store reconciling new observations with prior knowledge: transaction bytes are stable while placement/spend assessments may change; evidence and assessment context should both be remembered so conclusions can be revised on new dependencies, conflicts or reorgs, checked material can be reused with its validity context, and conclusions stay explainable/revisable without erasing earlier observations.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Knowledge store reconciliation and revisability",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "No verification of approval",
+        "lines": [
+          45,
+          51
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header states explicitly: not a prompt UI/network client/token-store reader; no verification of approval-event authenticity or signatures; the host asserts them; this boundary decides over supplied bytes only.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Runtime store retains evidence + assessment circumstances and supports revision/reorg handling."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend wallet/chain state is revisable explicit state (chain observations can supersede assessments; SPV views are caller-supplied and re-evaluable), which supports the pattern. A durable multi-source knowledge store with assessment-context retention is future-runtime/host storage - no such Bend module was located, hence partial/indeterminate-leaning (credited only for revisable-state substrate).",
+    "confidence": "LOW",
+    "risk": "Medium: overwriting assessments destroys auditability and replay safety (R019).",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R015",
+    "requirement": "Outpoints identify outputs in a network, receipts identify source-supply occasions, and application-object identities name the song/post/event being discussed: two providers can give two receipts for one output and several outputs can represent one object; deduplicating outputs is useful but discarding later receipts loses evidence/context, and the first responder does not define all later interpretations.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Three identities (outpoint, receipt, application object)",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def outpoint_ok_bool",
+        "lines": [
+          2248,
+          2251
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Sessions Outpoint is {network, genesis_hash, txid, index}: outpoint_ok_bool matches Outpoint{network, genesis_hash, txid, _} and validates network/genesis/txid - the same (txid,index) identity used across wallet/overlay records in pkgs.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Future runtime defines receipt/object identity types and retains all receipts."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Only the outpoint identity exists as a Bend type (R005); receipt and application-object identity types are future-runtime concepts with no Bend counterpart located. The dedup-vs-retain-receipts guidance is sound runtime design deferred with R002 - partial (one of three identities modelled).",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      36,
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R016",
+    "requirement": "Seen, transaction-history-verified, known-unspent, successor-accepted, catalogue-removed and stale are separate questions and must not collapse into one 'verified/final' label; unknown/pending/conflicting/stale should be represented honestly, unconfirmed transactions may inform provisional views, and non-final amendments must not silently replace earlier transactions by arrival order.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Separate epistemic questions; honest states",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/certificates_real.bend",
+        "symbol": "def revocation_status.outpoint",
+        "lines": [
+          143,
+          157
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "revocation_status.outpoint maps OutpointSpent to Revoked, OutpointUnspent to Trusted, OutpointUnknown to UnknownRevocation; revocation_outpoint_status folds host-supplied RevocationObservations, spent winning over unspent.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def decide_wallet_perm",
+        "lines": [
+          1002,
+          1015
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "decide_wallet_perm is the pure wallet authorization transition over explicit WalletPermitInput (originator, method, operation scope, grants, approval events, clock, registry, spend ledger); PermitPromptRequired is not an authorization.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Runtime tracks each epistemic question separately and exposes pending/conflicting/stale honestly."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend's typed statuses embody the separation pattern (revocation Unknown vs Trusted vs Revoked; prompt-required vs authorised; SPV anchored vs unanchored outcomes) rather than a single boolean. A runtime assessment-state vocabulary (unknown/pending/conflicting/stale per output/question) does not exist in Bend library, so the duty is partially substrate-supported, host-implemented.",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R017",
+    "requirement": "Completeness is scoped: one provider finishing its catalogue query does not claim world knowledge, wallet paging does not promise a snapshot, repeated identical assertions do not prove independence or non-omission, creation evidence does not prove present unspentness, and byte agreement does not prove complete answers; same-answer markets (BRC-178) answer a different question from complementary federated contributions.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Scoped completeness (what evidence cannot prove)",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "No verification of approval",
+        "lines": [
+          45,
+          51
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header states explicitly: not a prompt UI/network client/token-store reader; no verification of approval-event authenticity or signatures; the host asserts them; this boundary decides over supplied bytes only.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Runtime/UI label scope, snapshot-ness and independence limits per answer."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend's fail-closed typed outcomes (unknown ≠ trusted, prompt ≠ authorised, unanchored SPV ≠ verified) are consistent instances of scoped claims, and no Bend function claims snapshot/completeness semantics for paged lists. The general completeness-reporting duty is runtime/host presentation - partial by layer.",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      46,
+      62,
+      178
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R018",
+    "requirement": "Application state emerges via application-owned projections turning accepted output knowledge into domain records (catalogues, post revisions, conversation events); the shared runtime supplies evidence/changes/context while projections supply meaning, interpretations should be rebuildable from retained information (or missing-history retrieval explained), and transaction-verification ancestry is not always sufficient application history.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Projections and rebuildability",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Projections are per-application domain code; Bend deliberately has no application-object layer (R006/R015).",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Each application implements/rebuilds its projection from retained evidence."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Layering guidance for the future runtime. Deferral is correct: Bend cannot rebuild a Tempo catalogue or post history it does not model, and the ancestry-vs-history warning is credited as design context. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R019",
+    "requirement": "Consuming old outputs and creating new ones in one transition should present as one coherent change (never both revisions current, never unexplained deletion); applications define conflict rules (network arrival order is not edit order; live transport cannot settle authority), and replaying a stored change should not send another payment or repeat an external action - interpretation and authorised effects need separate boundaries.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Coherent transitions; replay must not repeat effects",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/actions100.bend",
+        "symbol": "def create_action.finalize",
+        "lines": [
+          694,
+          699
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "create_action tracks drafts/reservations atomically in wallet state (reserve_tracked_outputs inside one transition), modelling consume+create as one state change rather than two independent views.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Runtime/hosts make observation replay effect-free; only explicit wallet requests cause payments/actions."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a runtime that re-executes wallet actions on redelivered observations would double-pay; Bend's pure transitions are effect-free, so the failure needs host mis-wiring, unconfirmed in shipped wallets.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Atomic draft/reservation transitions support the coherence half, and the pure layer has no payment-sending side effects to replay (sending is host broadcast of an already-built transaction). Idempotent replay of stored changes (same observation, no second effect) is runtime/host machinery - the reference wallet's CAS outbox is idempotent by inspection at 992d7e1, but that is outside Bend evidence - hence partial.",
+    "confidence": "MEDIUM",
+    "risk": "High: replay-double-pay is the classic ingestion bug this clause targets.",
+    "recommended_verification": [
+      "Fixture: re-deliver a stored transition observation and assert no new draft/payment/effect in wallet hosts."
+    ],
+    "related_brcs": [
+      22,
+      62,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R020",
+    "requirement": "Progressive ingestion should work both across hosts (early catalogues browsable while later ones arrive) and within a host (records flowing storage -> evidence preparation -> client in bounded portions); the two capabilities are distinct and each needs honest description - multi-host progressive clients do not prove single-host streaming.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Progressive ingestion (multi-host and within-host)",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No progressive/streaming ingestion surface exists in Bend library; lookup paging/streaming contracts are R022/R025 future work.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Lookup/runtime layers advertise per-host streaming capability honestly."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Capability guidance for the future runtime/lookup layer. Bend provides bounded parsers/verifiers but no streaming delivery contract to assess - deferral with the capability-honesty warning retained. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R021",
+    "requirement": "The runtime should distinguish collection progress, processing (verification queue) progress and live continuity, apply resource limits (bytes, queued observations, dependency retrieval, verification work, retained history), and treat reaching a limit as partial/deferred-under-budget - never as invalid output or established emptiness.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Collection vs processing vs continuity; resource-limit semantics",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "No verification of approval",
+        "lines": [
+          45,
+          51
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header states explicitly: not a prompt UI/network client/token-store reader; no verification of approval-event authenticity or signatures; the host asserts them; this boundary decides over supplied bytes only.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Runtime maps resource-limit failures to partial/deferred (never invalid/empty) and reports the three progress kinds separately."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend components fail closed with typed errors on oversize/malformed inputs, which is safe but conflates 'resource limit' with 'invalid' at the pure-function boundary - the partial/deferred semantics must be applied by the host runtime mapping typed failures to budget outcomes. No collection/processing/continuity progress model exists in Bend. Partial: fail-closed substrate yes, three-progress model no.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: limit-as-invalid silently drops valid outputs under load.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R022",
+    "requirement": "A capable live source should establish a position in its change history, deliver a view associated with that position, and replay later changes, so an edit landing during initial delivery appears in the view or the replay; a merely open stream makes no such promise.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Live updates: position, view and replay linkage",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No resumable live-update protocol (position/view/replay) was located in Bend pkgs/library; GASP/BASM sync is provider-level (R009), not this client contract.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Live sources implement position+view+replay; clients verify gap-freedom before claiming currency."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Future lookup/runtime contract, explicitly left to detailed specifications (line 55). Deferral justified; R023 assesses its deterministic idempotence/reset companions against existing wallet machinery. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      24,
+      76,
+      136
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R023",
+    "requirement": "Resumption needs durable memory both sides (source retains promised replay history; client saves accepted observations + recovery position); repeated delivery is ordinary and re-accepting an event must not duplicate its effect; expired history, changed authorisation or rebuilt source state requires an explicit reset/fresh view, never a quietly skipped gap; each position is per-provider/query-scope, not a global clock.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Resumable relationships: durability, idempotence, explicit reset",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def decide_wallet_perm",
+        "lines": [
+          1002,
+          1015
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "decide_wallet_perm is the pure wallet authorization transition over explicit WalletPermitInput (originator, method, operation scope, grants, approval events, clock, registry, spend ledger); PermitPromptRequired is not an authorization.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Sources/clients persist history+positions, deduplicate effects, and reset explicitly on gaps."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a client reconnecting without position/gap checks would miss edits silently; no Bend live client exists to confirm or refute this for shipped surfaces.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "No Bend resumable-stream protocol exists to satisfy this directly. Partial credit only for substrate properties: Bend state transitions are explicit/replayable pure functions and the reference wallet's CAS outbox/reconciler is idempotent with crash-restart recovery (inspected at 992d7e1, outside Bend evidence root). Explicit-reset-on-gap and per-scope positions are unimplemented Bend-side - recorded partial with LOW confidence rather than indeterminate because wallet machinery genuinely overlaps the idempotence clause.",
+    "confidence": "LOW",
+    "risk": "High: quiet gap-skipping presents stale views as current.",
+    "recommended_verification": [
+      "Specify/test a resumable lookup contract (position, replay, reset, dedup) before claiming live-update support."
+    ],
+    "related_brcs": [
+      24,
+      76
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R024",
+    "requirement": "Progressive initial results and resumable live updates belong in the first useful version; simpler finite sources remain usable with visible limits; disconnection makes knowledge stale without erasing it; source withdrawal, Bitcoin spend, application deletion and access loss are separate events even if one interface hides the item for several.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Progressive+resumable in v1; source separations",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Versioning/scope guidance for the future runtime; Bend has no v1 runtime to measure against.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Runtime v1 ships progressive+resumable together and keeps withdrawal/spend/deletion/access-loss distinct."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Adoption/scope guidance. The four-events separation maps to R016's epistemic separation already credited there; deferring this summary clause avoids double-counting. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      24
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R025",
+    "requirement": "These relationships should survive transport/storage choices (HTTP/framed stream/message channel carriage, database retention, UI presentation own neither output nor edit definitions); authentication must survive the choices too - a scheme authenticating only a complete response does not automatically authenticate an early streamed portion; framing/authentication/recovery/negotiation details are left to specifications preserving these promises.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Transport independence; streaming authentication",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "No verification of approval",
+        "lines": [
+          45,
+          51
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header states explicitly: not a prompt UI/network client/token-store reader; no verification of approval-event authenticity or signatures; the host asserts them; this boundary decides over supplied bytes only.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Future streaming specs must authenticate prefixes/increments themselves, not inherit whole-response signatures."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host streaming a Bend-signed complete response in pieces without per-chunk authentication would expose unauthenticated early portions; no such streamer was located in Bend, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend's authenticated-message machinery signs/verifies complete canonical messages (no incremental-stream authentication was located), and the pure layer is transport/storage agnostic by construction - so Bend neither violates the streamed-portion clause nor implements streaming authentication. The clause is a correct security constraint on future specs; partial reflects absence of a violating surface plus absence of the feature.",
+    "confidence": "MEDIUM",
+    "risk": "High if a future streamer reuses whole-message signatures for early chunks (prefix spoofing).",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      77,
+      78,
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R026",
+    "requirement": "A private overlay is a system where an overlay node holds non-public information (independent of strict/federated), distinct from a public service storing ciphertext only clients interpret; the two privacy models/trust arrangements differ (e.g. seller-held content key vs host-held opaque encrypted events) and can coexist.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Private overlay (definition and trust models)",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/private_overlays.bend",
+        "symbol": "BRC-81 / BRC-183 / BRC-195",
+        "lines": [
+          16,
+          60
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "private_overlays header: BRC-81 private-access admission boundary (shape checks only, key equation is a separate availability port), BRC-183 strict/federated declaration record, BRC-195 recoverable paid lookup records; trusted_context_availability() is typed Unavailable and authenticated caller/policy/funding verification are the host's.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Operators declare which trust model (secret-holding node vs opaque ciphertext host) each topic uses."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend's private_overlays module models the node-holds-secrets pattern (BRC-81 admission, BRC-195 paid lookup) as distinct from public transaction/graph data, consistent with the definition. Ciphertext-only public storage is generic overlay behaviour (BRC-22/24 audits) - partial by layering, definition itself is accurately modelled.",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      81,
+      183,
+      195
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R027",
+    "requirement": "Submitters can already supply off-chain values alongside BEEF that participate in topic evaluation/notifications, and lookups can return context alongside BEEF (private-overlay implementation work; transports in BRC-22/BRC-24); BRC-81 describes one earlier private-overlay proposal and is not the definition of the broader capability.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Existing private channels (submit context; lookup context)",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/private_overlays.bend",
+        "symbol": "BRC-81 / BRC-183 / BRC-195",
+        "lines": [
+          16,
+          60
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "private_overlays header: BRC-81 private-access admission boundary (shape checks only, key equation is a separate availability port), BRC-183 strict/federated declaration record, BRC-195 recoverable paid lookup records; trusted_context_availability() is typed Unavailable and authenticated caller/policy/funding verification are the host's.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Topic managers/lookup services carry private context only under their declared authorisation (R028)."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Existence is corroborated in Bend's private-overlay boundary (BRC-81 admission records, BRC-195 lookup records with funding/context) at pkgs layer. The cited implementation commit and BRC-22/24 transport completeness are external/audited-elsewhere - partial, with the BRC-81-not-the-definition caveat correctly reflected in the module's multi-BRC header.",
+    "confidence": "MEDIUM",
+    "risk": "Medium: context bytes beside BEEF must not be mistaken for authenticated meaning (R028).",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      81,
+      195
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R028",
+    "requirement": "Private channels alone do not establish who may publish, how data survives restart, or who may retrieve it: operators need protected storage and a trustworthy request context (caller identity plus verified payment/authorization, decided by the topic/service); a valid public transaction must not authorise every copier to receive its associated secret, and BEEF must not be treated as authenticating arbitrary context bytes carried beside it.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Private-channel limits (publication, storage, retrieval, authorisation)",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/private_overlays.bend",
+        "symbol": "BRC-81 / BRC-183 / BRC-195",
+        "lines": [
+          16,
+          60
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "private_overlays header: BRC-81 private-access admission boundary (shape checks only, key equation is a separate availability port), BRC-183 strict/federated declaration record, BRC-195 recoverable paid lookup records; trusted_context_availability() is typed Unavailable and authenticated caller/policy/funding verification are the host's.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def authenticate_purchase_delivery",
+        "lines": [
+          6001,
+          6010
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "authenticate_purchase_delivery verifies a POTATOES delivery wire against PurchaseDeliveryContext and a PurchaseReleaseContext - recipient/acquisition binding is checked in the pure layer, not from a bare txid.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Operators provide protected durable storage and authenticated caller+payment context; topics decide permissions."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host releasing POTATOES secrets to anyone presenting the (public) purchase txid would violate this clause while Bend's verifier - if actually invoked - would reject mismatched recipients; the failure requires bypassing the verifier.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend honours the negative halves structurally: private_overlays declares trusted_context_availability() Unavailable (authenticated caller/policy/funding verification are the host's - fail-closed, not faked), and BRC-196 delivery verifies recipient/acquisition bindings in authenticate_purchase_delivery rather than accepting txid possession. Protected storage/restart survival are host duties with no Bend surface - hence partial, and the Unavailable port is an honest gap, not a violation.",
+    "confidence": "HIGH",
+    "risk": "Critical: secret release on public-tx possession alone is unauthenticated disclosure.",
+    "recommended_verification": [
+      "Keep trusted-context Unavailable until a specified authenticated-context contract exists; never default-allow."
+    ],
+    "related_brcs": [
+      22,
+      62,
+      81,
+      195,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R029",
+    "requirement": "Public evidence enters the shared knowledge process while a private-result handler checks recipient/acquisition bindings, unwraps the permitted secret and stores it in the correct account context; responses about one listing may carry different rights; buyer-specific keys must not go to general caches, public feeds or ordinary graph synchronisation, and authorised replication of private state is separate from public graph sync.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Private-result client handling and secret hygiene",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def authenticate_purchase_delivery",
+        "lines": [
+          6001,
+          6010
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "authenticate_purchase_delivery verifies a POTATOES delivery wire against PurchaseDeliveryContext and a PurchaseReleaseContext - recipient/acquisition binding is checked in the pure layer, not from a bare txid.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "type PotatoesBody",
+        "lines": [
+          3353,
+          3360
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "PotatoesBody (BRC-196) binds version, acquisition_id, request_digest, seller, recipient, topic, txid, purchase_commitment, asset_id, terms_digest, release_policy, evidence_digest, schema, secret, issued_at, recovery_until.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def potatoes_ok",
+        "lines": [
+          3420,
+          3430
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "potatoes_ok performs BRC-196 structural checks for digests, policy, schema and secret; the signed delivery verifier recomputes evidenceDigest.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Clients verify bindings before unwrapping, store secrets per-account, and keep buyer keys out of caches/feeds/graph-sync."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Binding-check half is implemented in pkgs (authenticate_purchase_delivery over PurchaseDeliveryContext; PotatoesBody recipient/commitment fields). Account-context storage, cache/feed exclusion and replication separation are client/host integration duties; overlay_sessions/private_overlays are not library-capability surfaces (no BRC-81/183/195/196 capability in library.bend), hence partial and pkgs-scoped.",
+    "confidence": "HIGH",
+    "risk": "High: secret leakage via caches/feeds/sync defeats per-buyer authorisation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      81,
+      195,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R030",
+    "requirement": "Near-term Tempo flow: artists publish listings and supply decryption material privately to the chosen seller/its authorised replicas; the seller checks association and retains it durably; catalogue browsing is free; an authenticated purchase lookup (payment via BRC-105) returns listing BEEF plus private decryption context; the listing need not be spent per sale in this phase.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Tempo nearer-term private-overlay purchase flow",
+      "lines": [
+        65,
+        67
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/private_overlays.bend",
+        "symbol": "BRC-81 / BRC-183 / BRC-195",
+        "lines": [
+          16,
+          60
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "private_overlays header: BRC-81 private-access admission boundary (shape checks only, key equation is a separate availability port), BRC-183 strict/federated declaration record, BRC-195 recoverable paid lookup records; trusted_context_availability() is typed Unavailable and authenticated caller/policy/funding verification are the host's.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "type PotatoesBody",
+        "lines": [
+          3353,
+          3360
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "PotatoesBody (BRC-196) binds version, acquisition_id, request_digest, seller, recipient, topic, txid, purchase_commitment, asset_id, terms_digest, release_policy, evidence_digest, schema, secret, issued_at, recovery_until.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def potatoes_ok",
+        "lines": [
+          3420,
+          3430
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "potatoes_ok performs BRC-196 structural checks for digests, policy, schema and secret; the signed delivery verifier recomputes evidenceDigest.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Seller overlay stores keys durably; app performs free browse and authenticated paid purchase lookup."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Mechanism-level support exists in Bend's BRC-195/196 records (authenticated paid lookup, listing+private context, durable acquisition records - R032/R035). Tempo application behaviour, encrypted-content hosting (UHRP/CHIRP roles) and BRC-105 payment wiring are application/host integrations not present as a Tempo surface in Bend - partial by layer.",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      26,
+      105,
+      167,
+      195,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R031",
+    "requirement": "BRC-101 facilitator advertisement with authentication/payment is conceptual (composite URL negotiation explicitly aspirational), so the near term can use an explicitly selected HTTPS facilitator with the required behaviour; discovering catalogues and buying from a chosen seller are separate operations, combining search results must not quietly purchase from every responding host, and listener choice of seller/asset/terms is part of acquisition.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Facilitator discovery vs purchase choice (BRC-101 aspirations)",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "type PotatoesBody",
+        "lines": [
+          3353,
+          3360
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "PotatoesBody (BRC-196) binds version, acquisition_id, request_digest, seller, recipient, topic, txid, purchase_commitment, asset_id, terms_digest, release_policy, evidence_digest, schema, secret, issued_at, recovery_until.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def potatoes_ok",
+        "lines": [
+          3420,
+          3430
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "potatoes_ok performs BRC-196 structural checks for digests, policy, schema and secret; the signed delivery verifier recomputes evidenceDigest.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Applications make exactly the user-chosen purchase(s); facilitators are explicitly selected in the near term."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The no-silent-multi-purchase clause is honoured by the BRC-196 acquisition-binding model (each delivery binds one seller/recipient/terms commitment - a second host's response is a distinct acquisition requiring its own terms). Facilitator discovery/HTTPS selection is host integration; BRC-101 negotiation status is correctly characterised as aspirational in the text itself.",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      101,
+      105,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R032",
+    "requirement": "A purchase needs durable association of accepted terms, buyer, payment and recoverable result (payment may succeed while the response is lost, or the listing may change mid-purchase); the buyer should recover the same acquisition without another charge; current catalogue membership is not the purchase record; key-server replacement must preserve access, purchase evidence, royalties/outstanding obligations and move key delivery into the overlay interface.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Acquisition durability and charge-free recovery",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/private_overlays.bend",
+        "symbol": "BRC-81 / BRC-183 / BRC-195",
+        "lines": [
+          16,
+          60
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "private_overlays header: BRC-81 private-access admission boundary (shape checks only, key equation is a separate availability port), BRC-183 strict/federated declaration record, BRC-195 recoverable paid lookup records; trusted_context_availability() is typed Unavailable and authenticated caller/policy/funding verification are the host's.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def purchase_result_delivered",
+        "lines": [
+          3110,
+          3134
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Purchase-result state predicates: admitted-delivery-pending requires STEAK without POTATOES, delivery-failed requires STEAK without POTATOES, delivered requires STEAK and POTATOES exactly there (module comments at 3115-3131).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Sellers persist acquisition associations durably and re-deliver without recharging; buyers retain purchase evidence."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BRC-195 Acquired records in Bend carry status-binding rules and BRC-196 purchase state requires the commitment through pending/delivered states (recovery_until bound in PotatoesBody) - the durable-association model exists in pkgs. Durable storage itself, royalty/obligation accounting and charge-free re-delivery enforcement are host duties; listing-change races need R038 handling. Partial by layer.",
+    "confidence": "HIGH",
+    "risk": "High: lost-response-without-recovery turns successful payments into confiscation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      105,
+      195,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R033",
+    "requirement": "Longer-term sketch: a listing output as a continuing right-to-sell whose covenant script constrains the spending transaction and successor (any listener submits a purchase-order recreating the listing with exactly the song-price more satoshis - e.g. 1-sat listing at 1000-sat price continues at 1001, then 2001 - listener-funded, no fresh seller signature per sale); the essay itself states the exact script, lineage checks, buyer binding and construction still need specification and proof, and that this is a replacement model, not the current Tempo script.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Tempo longer-term purchase covenant (design sketch)",
+      "lines": [
+        73,
+        75
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No continuing-listing purchase covenant was located in Bend (targeted searches for listing/covenant purchase constructs); generic script templates and checked-U64 conservation exist but no such covenant type/function was found.",
+        "limitations": "Sketch-stage design; arithmetic identity (successor = predecessor + price) is internally consistent but unimplemented and unproved."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Future covenant specification must define script, lineage, buyer binding, fees and proof obligations."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: The essay explicitly defers its own covenant ('still need to be specified and proved'). Justified deferral is therefore the document's disposition, not an auditor convenience: there is no Bend obligation to violate. The exact-price arithmetic is noted as a precise, future-formalisable claim for whenever a covenant BRC is written. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low now (nothing shipped); high later if the sketch is implemented without the promised specification work.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      106,
+      147,
+      170
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R034",
+    "requirement": "In the covenant phase: the listener discovers the current listing freely, the wallet constructs/funds the purchase-order spend, evidence is submitted to the seller's private overlay via topic submission, the topic manager evaluates the transition and the service applies its admission/release policy - payment is the covenant transition itself (no hidden second purchase in a paid lookup; any service fee is a separate disclosed agreement).",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Covenant-phase purchase flow (conditional on R033)",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Flow conditional on the unspecified R033 covenant; no such submission/release path exists in Bend beyond generic BRC-22 submission and BRC-196-style bindings credited at R035/R036.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Wallet/overlay implement the flow only under a future covenant specification."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Conditional application flow for a deferred design (R033). Its STEAK/POTATOES release half is assessed at R035/R036 against the specified BRC-196 mechanism; the covenant-submission half has nothing to assess yet. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      105,
+      195,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R035",
+    "requirement": "STEAK is the BRC-22 topical-admission acknowledgement; POTATOES adds a private result for an authorised recipient (e.g. the just-purchased song's decryption capability) at a generic private-response boundary; a future specification should bind the result to operator, topic, transaction, application object and authorised recipient; entitlement must not be a replayable public transaction ID, and STEAK must not become an open bag for arbitrary fields - extensions need negotiated behaviour preserving existing clients.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "STEAK vs POTATOES (admission vs private result; recipient binding)",
+      "lines": [
+        79,
+        81
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "type PotatoesBody",
+        "lines": [
+          3353,
+          3360
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "PotatoesBody (BRC-196) binds version, acquisition_id, request_digest, seller, recipient, topic, txid, purchase_commitment, asset_id, terms_digest, release_policy, evidence_digest, schema, secret, issued_at, recovery_until.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def potatoes_ok",
+        "lines": [
+          3420,
+          3430
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "potatoes_ok performs BRC-196 structural checks for digests, policy, schema and secret; the signed delivery verifier recomputes evidenceDigest.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def authenticate_purchase_delivery",
+        "lines": [
+          6001,
+          6010
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "authenticate_purchase_delivery verifies a POTATOES delivery wire against PurchaseDeliveryContext and a PurchaseReleaseContext - recipient/acquisition binding is checked in the pure layer, not from a bare txid.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def purchase_result_delivered",
+        "lines": [
+          3110,
+          3134
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Purchase-result state predicates: admitted-delivery-pending requires STEAK without POTATOES, delivery-failed requires STEAK without POTATOES, delivered requires STEAK and POTATOES exactly there (module comments at 3115-3131).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Private-response extensions must be negotiated; verifiers must check recipient/commitment, never bare txid possession."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "BRC-196 in Bend (pkgs) is the specified counterpart the essay anticipates: PotatoesBody binds seller, recipient, topic, txid, purchase_commitment, asset_id and terms_digest, potatoes_ok checks digests/policy/schema/secret, authenticate_purchase_delivery re-verifies against delivery context, and delivered state requires STEAK+POTATOES with exact state predicates. Remaining gaps vs the essay: application-object binding is via asset_id/terms (application-defined), negotiated-extension client preservation is host/wire policy, and the module is not a library capability - partial, pkgs-scoped.",
+    "confidence": "HIGH",
+    "risk": "High if txid-as-entitlement is accepted anywhere (public replay = free secrets).",
+    "recommended_verification": [
+      "Retain with the BRC-196 audit; add a replay fixture (valid txid, wrong recipient/commitment) if not already present."
+    ],
+    "related_brcs": [
+      22,
+      81,
+      195,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R036",
+    "requirement": "Admission and delivery need a recoverable relationship: before releasing a secret, commit the admission+acquisition association under the stated durability policy; admission may succeed while delivery is still pending (reportable as such); after lost responses/restarts the recipient should recover the same result even if later buyers spent the successor listing; historical replay, index rebuilding and graph synchronisation must not be mistaken for new secret-release authorisations; public history and protected acquisition records have different audiences/retention.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Recoverable admission/delivery (commit before release)",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def purchase_result_delivered",
+        "lines": [
+          3110,
+          3134
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Purchase-result state predicates: admitted-delivery-pending requires STEAK without POTATOES, delivery-failed requires STEAK without POTATOES, delivered requires STEAK and POTATOES exactly there (module comments at 3115-3131).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "type PotatoesBody",
+        "lines": [
+          3353,
+          3360
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "PotatoesBody (BRC-196) binds version, acquisition_id, request_digest, seller, recipient, topic, txid, purchase_commitment, asset_id, terms_digest, release_policy, evidence_digest, schema, secret, issued_at, recovery_until.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def potatoes_ok",
+        "lines": [
+          3420,
+          3430
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "potatoes_ok performs BRC-196 structural checks for digests, policy, schema and secret; the signed delivery verifier recomputes evidenceDigest.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Services persist admission+acquisition before release and re-deliver the identical result post-restart without treating replay as new authority."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a service releasing secrets on local validation without persisted admission would lose/duplicate deliveries on restart; the Bend state predicates forbid POTATOES outside delivered, so the failure requires host state-machine bypass.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The state-machine half is implemented in pkgs: pending states require STEAK without POTATOES and delivered requires both (purchase_result_* predicates), i.e. release is a distinct committed step after admission, with recovery_until/commitment carried in the body. Durability promises, crash-restart re-delivery and replay-is-not-authorisation enforcement are host storage/service duties - partial by layer, with the Bend state contract correctly ordered (no POTATOES before delivered).",
+    "confidence": "HIGH",
+    "risk": "Critical: release-before-commit loses secrets/entitlements on crash; replay-as-authority re-issues secrets.",
+    "recommended_verification": [
+      "Host-test: kill between admission and delivery, restart, recover identical POTATOES without new payment or new authorisation."
+    ],
+    "related_brcs": [
+      195,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R037",
+    "requirement": "Services must explain their acceptance threshold for irreversible secret release: local validation, processor acceptance and block confirmation differ, STEAK does not mean mined, early-released keys cannot be recalled after conflict/reorg, a covenant cannot force an unavailable seller to send an off-chain key (preflight/commitments/recovery/replicas address only parts), and the design does not establish trustless atomic payment-for-secret exchange - 'evidentiary' names verifiability of the result's relation to admission/recipient, not removal of those limits.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Release-threshold honesty (STEAK is not mined; no atomicity claim)",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "type PotatoesBody",
+        "lines": [
+          3353,
+          3360
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "PotatoesBody (BRC-196) binds version, acquisition_id, request_digest, seller, recipient, topic, txid, purchase_commitment, asset_id, terms_digest, release_policy, evidence_digest, schema, secret, issued_at, recovery_until.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def potatoes_ok",
+        "lines": [
+          3420,
+          3430
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "potatoes_ok performs BRC-196 structural checks for digests, policy, schema and secret; the signed delivery verifier recomputes evidenceDigest.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def purchase_result_delivered",
+        "lines": [
+          3110,
+          3134
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Purchase-result state predicates: admitted-delivery-pending requires STEAK without POTATOES, delivery-failed requires STEAK without POTATOES, delivered requires STEAK and POTATOES exactly there (module comments at 3115-3131).",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Operators publish release thresholds and must not market delivery as trustless atomic exchange."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend's model matches the honesty requirements structurally: release_policy is an explicit PotatoesBody field, STEAK-bearing pending states are distinct from delivered, and no Bend type claims mined/atomic exchange semantics for delivery. Threshold disclosure and preflight/replica mitigations are operator duties; the no-atomicity limitation is correctly stated and not contradicted by any Bend claim located.",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      62,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R038",
+    "requirement": "With one continuing listing, two listeners can discover the same outpoint but both spends cannot become the accepted continuation; applications should resolve an uncertain first attempt before treating a retry against a newer listing as another purchase; live updates reduce stale discovery without removing the race; splitting sale rights into parallel listings is one administrative option (parallel capacity, not a fixed-copy-count assertion).",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Single-listing concurrency (competing spends)",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/actions100.bend",
+        "symbol": "def create_action.chain_gate",
+        "lines": [
+          700,
+          705
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "create_action chain/conflict gates exclude double-spend conflicts in wallet state (OutpointNotSpendable on conflict) - reservation/conflict substrate for exactly-one-continuation within one wallet.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Applications resolve uncertain purchase attempts before retrying as new purchases; sellers may split lineages."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: two wallets submitting competing spends of one listing outpoint - one fails on-chain, but an application retrying blindly against the successor pays twice; Bend wallet gates are per-wallet and cannot coordinate the two listeners.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Within one wallet, Bend reservation/conflict gates prevent spending an already-reserved/conflicted outpoint twice. Cross-listener/listener-vs-listener races, uncertain-attempt resolution before retry-as-new-purchase, and lineage splitting are application/overlay policy with no Bend listing model (R033 deferred) - partial substrate credit only.",
+    "confidence": "MEDIUM",
+    "risk": "High: retry-after-uncertainty double-buys.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      62,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R039",
+    "requirement": "Further administrative routes (merging same-lineage outputs, distributing proceeds, price updates, retirement) remain choices for separate specifications; a merge must account for every predecessor exactly once (separate checks against one successor do not conserve the total), payouts need defined authority/recipients/reserves, and earlier acquisition obligations must be preserved.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Administrative merge/payout/price/retirement (deferred routes)",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/primitives/u64.bend",
+        "symbol": "def add",
+        "lines": [
+          89,
+          90
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "Checked U64 add: two-word amounts, overflow rejected with typed AmountError (never wraps) - the conservation-accounting substrate; no listing merge/payout construct was located in Bend.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Future admin-route specs must define authority, recipients, reserves and conservation proofs."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The conservation principle (count every predecessor once; successor-side checks alone do not conserve) is sound and consistent with Bend's checked-U64 amount discipline in transaction validation generally. No merge/payout/price/retirement specification or Bend implementation exists - the essay defers them itself - hence partial (principle credited, routes deferred with R033).",
+    "confidence": "LOW",
+    "risk": "Medium: successor-only checks are a classic conservation bypass in merge designs.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      170
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R040",
+    "requirement": "Content licensing is distinct: encrypted-bytes holder, key-holding seller, payment recipient and licence-granting authority may differ; BRC-170 LCH supplies concepts (assets, authority, offers, buyer licences, key delivery, acquisition recovery) to build on; a lookup-context key is not automatically an LCH licence and overlay admission does not establish seller authority; each Tempo phase needs its explicit LCH profile (BRC-105-funded lookup vs covenant accumulation vs BRC-29 immediate settlement differ), and BRC-369 is related work, not an automatic POTATOES binding.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Licensing relationships (LCH BRC-170; BRC-369 non-binding)",
+      "lines": [
+        91,
+        93
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "LCH/profile relationships are cross-specification design decisions; no LCH acquisition-profile binding to POTATOES was located in Bend overlay sessions (searched for LCH/license binding in that module's purchase records).",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Tempo phases define explicit LCH acquisition/settlement profiles; do not conflate key delivery with licensing."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Cross-BRC relationship guidance, deferrable to the BRC-170/profile specifications. Bend's BRC-196 binding (R035) deliberately does not claim licence semantics - matching the essay's 'key is not automatically a licence' warning - so there is no contradiction to record, only unspecified integration. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      105,
+      170,
+      196,
+      369
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R041",
+    "requirement": "Media delivery (retrieving/authenticating encrypted segments, seeking, decoding) is separate from streaming catalogue UTXO changes; a state foundation must accommodate both without becoming a player, and the nearer private-overlay purchase need not wait for every licensing feature or the later covenant.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Media delivery separation (bytes vs UTXO-change streaming)",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Player/content-delivery responsibilities are application scope boundaries with no Bend surface.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Scope-boundary guidance for applications. No deterministic Bend clause is embedded; the phase-independence point is already credited at R003/R034. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      170,
+      196
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R042",
+    "requirement": "For private conversations, prompt encrypted notification and accepted durable event are different observations; membership, writer authority, key epochs and history access belong to the conversation protocol; a transport recovery position cannot order late messages around membership changes; presence/typing may stay ephemeral; the common runtime helps with evidence/provenance/recovery within those domain/privacy boundaries.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Private conversations (notification vs durable event; membership)",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Conversation protocol semantics (membership/epochs/authority) are application-layer concerns; Bend evidence machinery is domain-agnostic substrate credited at R013/R016.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Conversation protocols own membership/ordering rules; transports only carry observations."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Domain-boundary exposition for a future runtime consumer. Deferral preserves the essay's layering; the notification-vs-acceptance distinction mirrors R016's epistemic separation already assessed. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      24,
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R043",
+    "requirement": "An editable post (publish/discover/edit/interact/disconnect/catch-up across overlapping slow providers and mid-change joins) is a compact end-to-end example, richer social apps exercise combined state, and neither the music catalogue nor conversation group rules should become universal schemas for every lookup.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Worked examples (editable post cycle; BlockIt; schema non-universality)",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Example applications (post app, BlockIt) are illustrative; no such applications exist in the audited trees.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Illustrative scope-setting with no normative Bend clause. Retained as context for future runtime test scenarios (R047). The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      90
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R044",
+    "requirement": "Operator coordination requests (review/suppress advertisements, consider service evidence) are attributable advice unless a specific authority arrangement says otherwise; each recipient applies its own policy; removing an advertisement locally neither spends its UTXO nor rewrites common admitted history, keeping discovery policy distinct from deletion power.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Operator coordination advice (local suppression is not deletion)",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/live_services.bend",
+        "symbol": "def eviction_request_wire_action",
+        "lines": [
+          2272,
+          2276
+        ],
+        "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+        "execution_status": "source_inspection_only",
+        "scope": "live_services eviction wire actions are exactly 'suppress'/'restore' local request actions over advertisement evidence - local handling records, not UTXO spends.",
+        "limitations": "Pure Bend layer only; host wallet/UI/storage duties are not discharged by this evidence. Not executed in this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "UNVERIFIED",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Operators attribute advice and apply local policy; authority arrangements must be explicit where they exist."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend's live-services eviction/suppression modelling matches the boundary: suppression is a local policy record over evidence, with no spend/history-rewrite semantics in the type. Attributability/authority arrangements are operator policy - partial by layer.",
+    "confidence": "MEDIUM",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      87,
+      101
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R045",
+    "requirement": "The durable foundation is the agreements between responsibilities (adapters, evidence, knowledge store, projections, private handlers, wallets, topic managers/lookups/private stores/delivery); capabilities must describe actual guarantees, and two modules are meaningfully interchangeable only when they handle the same recorded scenarios, failures and recovery cases consistently - not merely when TypeScript method names match.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Interchangeability by scenarios, not method names",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Interchangeability-by-scenario is qualification methodology for future modules; Bend capability claims are inventoried in library.bend but scenario corpora for this runtime do not exist.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Module vendors publish capability guarantees and pass shared scenario/failure/recovery corpora."
+    ],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Qualification-methodology guidance. Correctly deferred to future runtime conformance work; recorded here so generic 'API-compatible' claims are not later substituted for scenario evidence. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R046",
+    "requirement": "Detailed BRCs should specify the shareable agreements (output observations/assessments, incremental lookup and resumable changes, private publication/lookup results, admission-linked private delivery, application/licensing profiles) around a small TypeScript application core with optional adapters; reference implementations, independent consumers and reproducible multi-host examples should test them before being called stable, and no single proposal needs to settle every layer.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Roadmap (detailed BRCs and independent consumers before stability)",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Roadmap/process statement; partly realised since (BRC-195/196 specified and pkgs-implemented - credited at R032/R035/R036) while runtime/resumable/covenant agreements remain unwritten.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Programme roadmap, deferrable by nature. Its partial realisation via BRC-195/196 is credited in those requirements; the remaining items (observations, incremental/resumable lookup, covenant) are the open specification debt this audit confirms. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      22,
+      24,
+      76,
+      81,
+      195,
+      196,
+      369
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  },
+  {
+    "brc": 186,
+    "requirement_id": "BRC-0186-R047",
+    "requirement": "Applications participate in the wider inward/outward flow: intentions via app+wallet, transaction changes under Bitcoin rules, overlays recognising topic-relevant changes, services exposing public evidence and authorised private results, and applications learning progressively with recoverable context - over a fixed protocol base with specialisable surrounding components.",
+    "normative_strength": "AMBIGUOUS",
+    "source": {
+      "path": "ReferenceRepos/BRCs/opinions/0186.md",
+      "sha256": "89aacbf6b97bcb2e3bf1ae3ea982d7c3af5e35d8445b7259a6ab87c8063ad0f8",
+      "section": "Conclusion (Mandala flow summary)",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Closing synthesis restating R002-R046; no clause not already assessed.",
+        "limitations": "Absence is scoped to targeted searches this audit; wallet-repo behaviour was inspected only where the report states it and is never upgraded to Bend evidence."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [],
+    "host_responsibilities": [],
+    "counterexample": {
+      "description": "No counterexample attempted: this is a non-executable or host/UI/process statement, so no Bend distinguishing input exists at this layer.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "JUSTIFIED_DEFERRAL: Summary restatement; deferring it avoids double-counting its clauses (runtime, overlays, private results, progressive learning), each assessed above. The statement is retained as design context; Bend has no obligation surface for it at this revision and no embedded deterministic clause in it was found that Bend fails (deterministic companions are assessed separately where they exist).",
+    "confidence": "HIGH",
+    "risk": "Low; opinion/guidance statement with no direct Bend obligation.",
+    "recommended_verification": [
+      "Retain as design context; re-assess only if a successor BRC makes this statement normative."
+    ],
+    "related_brcs": [
+      90
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.1"
+    ]
+  }
+]

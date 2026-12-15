@@ -1,0 +1,739 @@
+[
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R001",
+  "requirement": "The Mandala Network architecture has three primary layers - Transaction Processors, Overlay Services and Transacting Parties - forming a framework for managing blockchain transactions on which outputs, overlays and scripts interact.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "Abstract",
+   "lines": [
+    5,
+    7
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "three primary layers",
+    "lines": [
+     5,
+     7
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R002",
+  "requirement": "In the Mandala Network each output is a declaration: a set of conditions, encapsulated in scripts evaluated by edge validators, under which its value can be claimed; the sender defines the terms and fulfilment depends on the recipient meeting them.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "Outputs: The Declarative Foundation",
+   "lines": [
+    11,
+    11
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "outputs are the fundamental building blocks",
+    "lines": [
+     11,
+     11
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   12,
+   14
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R003",
+  "requirement": "Outputs can represent complex conditions such as puzzle solutions, service provision or product delivery, created with specific terms anticipating a claimant capable of fulfilling them.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "Outputs: The Declarative Foundation",
+   "lines": [
+    13,
+    13
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "Outputs can represent complex conditions",
+    "lines": [
+     13,
+     13
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   14
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R004",
+  "requirement": "Overlay Services are curators and managers of the context surrounding outputs and scripts, operating on top of the core Transaction Processing Network and providing specialized views and functions beyond basic blockchain capabilities.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "Overlay Services: The Curators of Context",
+   "lines": [
+    17,
+    17
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "Overlay Services act as the curators",
+    "lines": [
+     17,
+     17
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_core.bend",
+    "symbol": "overlay network core boundaries",
+    "lines": [
+     17,
+     20
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "Concrete overlay machinery in BendBSV is specified by BRC-22/24/64 (overlay_core.bend header), not by this essay; topic admission and lookup execution are explicit host ports.",
+    "limitations": "Header scope only; says nothing about Mandala layering as such."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R005",
+  "requirement": "Each Overlay Service is free to define its own rules, selectively tracking outputs and interacting with Transacting Parties based on its specific goals and requirements.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "Overlay Services: The Curators of Context",
+   "lines": [
+    17,
+    17
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "free to define its own rules",
+    "lines": [
+     17,
+     17
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   64,
+   87
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R006",
+  "requirement": "Overlay Services can scale from small specialized applications to large global systems, focus on narrow or broad domains, form alliances sharing or trading information about outputs and scripts, or remain isolated and autonomous.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "Overlay Services: The Curators of Context",
+   "lines": [
+    19,
+    19
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "can also form alliances",
+    "lines": [
+     19,
+     19
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   88,
+   180
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R007",
+  "requirement": "Overlay Services can integrate out-of-band/external data to influence decision-making, e.g. to determine validity or relevance of outputs, creating context-aware layers over the core blockchain.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "Overlay Services: The Curators of Context",
+   "lines": [
+    21,
+    21
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "integrate out-of-band data",
+    "lines": [
+     21,
+     21
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "An overlay host that consults external data must supply and authenticate that data itself; Bend validates only supplied evidence and never treats external assertions as chain facts."
+  ],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   22,
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R008",
+  "requirement": "Mandala scripts are the logical components enforcing the conditions under which outputs can be claimed; embedded in transactions and evaluated by edge validators, they range from simple signatures to complex multi-step processes.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "Scripts: The Logic of Interaction",
+   "lines": [
+    25,
+    25
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "Scripts in the Mandala Network are the logical components",
+    "lines": [
+     25,
+     25
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   14,
+   22
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R009",
+  "requirement": "Scripts dynamically interact with the network and Overlay Services: evaluated as transactions move inward, their results propagate outward so parties see the latest state through validation and block assembly.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "Scripts: The Logic of Interaction",
+   "lines": [
+    27,
+    27
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "scripts are not just static pieces of code",
+    "lines": [
+     27,
+     27
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_core.bend",
+    "symbol": "topic_admit_availability",
+    "lines": [
+     681,
+     682
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend overlay core models admission/lookup/delivery as unavailable host ports (topic_admit_availability/lookup_execute_availability/overlay_deliver_availability all OverlayUnavailable) - consistent with this essay assigning flow to network/overlay hosts, not to pure Bend.",
+    "limitations": "Port declarations only; no flow was executed or traced end to end this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Transaction/overlay hosts own inward evaluation and outward propagation of script results; Bend models admission as typed ports, never as performed network flow."
+  ],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R010",
+  "requirement": "A Mandala script could specify that conditions must be met not only on-chain but also in an external data source managed by an Overlay Service, enabling multi-layered applications using on-chain and off-chain data (descriptive lowercase 'must', not an RFC-2119 clause).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "Scripts: The Logic of Interaction",
+   "lines": [
+    29,
+    29
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "certain conditions must be met not just within the blockchain",
+    "lines": [
+     29,
+     29
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 91,
+  "requirement_id": "BRC-0091-R011",
+  "requirement": "As Mandala evolves its core keeps transaction integrity/security while Overlay Services and script logic drive adaptability across applications from simple payments to complex ecosystems; outputs are points of interaction, scripts the governing logic, overlays the curators of context.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0091.md",
+   "sha256": "8f2ff103987d3e5eb2fb851fcc2b4d43b0933b6ce9169c6d80f91ffc0f7737c3",
+   "section": "The Evolution of the Mandala Network",
+   "lines": [
+    33,
+    35
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0091.md",
+    "symbol": "outputs serve as the points of interaction",
+    "lines": [
+     33,
+     35
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: an architectural description with no input, output or state transition in BendBSV to falsify.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). No RFC-2119 keyword occurs in the document (the single lowercase 'must' at line 29 is descriptive prose, recorded at R010).",
+  "confidence": "HIGH",
+  "risk": "Low for code: risk is only that readers treat this architecture essay as a wire/protocol specification or invent predicates it does not state.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   22,
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ }
+]

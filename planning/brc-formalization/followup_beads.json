@@ -1,0 +1,9 @@
+{
+  "audit-followup-secrets": "bsv-j64p.265",
+  "audit-followup-recovery-format": "bsv-j64p.266",
+  "audit-followup-payment-correctness": "bsv-j64p.267",
+  "audit-followup-key-validation": "bsv-j64p.268",
+  "audit-followup-evidence-gates": "bsv-j64p.269",
+  "audit-followup-protocol-completion": "bsv-j64p.270",
+  "audit-followup-version-prompts": "bsv-j64p.271"
+}

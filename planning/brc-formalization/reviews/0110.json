@@ -1,0 +1,1547 @@
+[
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R001",
+  "requirement": "MetaNet onboarding uses temporary keys for instant access without sign-up, standardized UI components for key export and cross-app communication, and contextual communication of blockchain benefits so users understand why persistence matters (abstract summary).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Abstract",
+   "lines": [
+    6,
+    6
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "Temporary key generation enables instant access without sign-up",
+    "lines": [
+     6,
+     6
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). This abstract sentence summarises sections 1-7, which are recorded individually at R003-R022; it adds no independent predicate.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R002",
+  "requirement": "MetaNet apps fail if users cannot immediately perceive utility; immediate engagement via temporary keys, mobile-first UX and contextual value communication improves retention, adoption and long-term participation (motivation).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Motivation",
+   "lines": [
+    11,
+    11
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "MetaNet-enabled applications fail if users cannot immediately perceive utility",
+    "lines": [
+     11,
+     11
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R003",
+  "requirement": "On initial visit an app MUST generate temporary keys asynchronously.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 1. Temporary Key Generation",
+   "lines": [
+    18,
+    18
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "generate temporary keys asynchronously",
+    "lines": [
+     18,
+     18
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   100,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R004",
+  "requirement": "Key generation MUST complete within 0.5 s; otherwise users MUST be allowed to browse placeholder data until ready (delays beyond 0.1 s interrupt flow and beyond 1 s break task continuity, per cited NN/g research).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 1. Temporary Key Generation",
+   "lines": [
+    19,
+    20
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "within **0.5 s**",
+    "lines": [
+     19,
+     20
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an app whose ephemeral keygen blocks first render for 2 s with no placeholder violates the bound; no such app is shipped in either repo, so this is a host-qualification counterexample, unconfirmed against any deployment.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Deterministic residue assessed normally: the 0.5 s bound (with 0.1 s/1 s research thresholds) is a measurable host timing property, not a Bend-provable predicate - pure Bend has no clock, async runtime or UI. No temporary-key generation path exists in either audited repo (bounded searches: no temporary-key/onboarding surface in pkgs/ or bendbsv-wallet beyond an unrelated Chrome test-profile mention), and no timing evidence was traced for any app host, so conformance is INDETERMINATE rather than deferred-away: a future app host must evidence generation latency and placeholder browsing.",
+  "confidence": "MEDIUM",
+  "risk": "Users blocked >0.5 s without placeholder content abandon onboarding; timing claims without measurement are unverifiable.",
+  "recommended_verification": [
+   "Any BRC-110 app host must retain keygen latency measurements (p50/p95 vs 0.5 s) and a placeholder-browsing test; Bend records the bound as a host contract only."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R005",
+  "requirement": "Users MUST access core features without sign-up, download or authentication.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 2. Immediate Access and Deferred Onboarding",
+   "lines": [
+    23,
+    23
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "access core features without sign-up, download, or authentication",
+    "lines": [
+     23,
+     23
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R006",
+  "requirement": "Temporary keys MUST unlock a subset of functionality for the visiting user.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 2. Immediate Access and Deferred Onboarding",
+   "lines": [
+    25,
+    25
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "unlock a subset of functionality",
+    "lines": [
+     25,
+     25
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R007",
+  "requirement": "Apps MUST NOT enforce explicit onboarding (tutorials, forced walkthroughs) before core functionality is visible.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 2. Immediate Access and Deferred Onboarding",
+   "lines": [
+    26,
+    26
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "MUST NOT** enforce explicit onboarding",
+    "lines": [
+     26,
+     26
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R008",
+  "requirement": "Apps MUST be designed mobile-first, prioritizing small-screen usability (touch targets, minimal UI) before adapting for desktop.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 3. Mobile-First, Responsive Design",
+   "lines": [
+    29,
+    29
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "designed mobile-first",
+    "lines": [
+     29,
+     29
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R009",
+  "requirement": "Responsive design MUST prevent content dispersion or degraded usability on larger devices.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 3. Mobile-First, Responsive Design",
+   "lines": [
+    30,
+    30
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "prevent content dispersion",
+    "lines": [
+     30,
+     30
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R010",
+  "requirement": "Apps MUST NOT force key saving during first sessions.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 4. Optional Persistence via Standard Banner",
+   "lines": [
+    33,
+    33
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "force key saving during first sessions",
+    "lines": [
+     33,
+     33
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R011",
+  "requirement": "Apps MUST display a standardized, dismissible banner (configurable top/bottom) prompting optional persistence.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 4. Optional Persistence via Standard Banner",
+   "lines": [
+    34,
+    34
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "standardized, dismissible banner",
+    "lines": [
+     34,
+     34
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R012",
+  "requirement": "The banner MUST include a link/button to export or onboard and a permanent 'What is this?' link.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 4. Optional Persistence via Standard Banner",
+   "lines": [
+    35,
+    37
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "permanent **\"What is this?\"** link",
+    "lines": [
+     35,
+     37
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R013",
+  "requirement": "The 'What is this?' link MUST open a drawer with a one-paragraph explanation of what MetaNet is, how the app uses it, which features require persistence and why, and which features do not.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 4. Optional Persistence via Standard Banner",
+   "lines": [
+    38,
+    42
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "MUST** open a drawer with a one-paragraph explanation",
+    "lines": [
+     38,
+     42
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R014",
+  "requirement": "The standardized export screen (via the banner) MUST provide clear export instructions, enable one-click export to supported MetaNet wallets, and show a neutral curated list of compliant wallets.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 5. Standardized Export Screen",
+   "lines": [
+    45,
+    48
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "Enable one-click export to supported MetaNet wallets",
+    "lines": [
+     45,
+     48
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R015",
+  "requirement": "Wallets MUST implement compatible import functionality for the standardized export (no export/import byte format, key encoding or handshake is defined in BRC-110).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 5. Standardized Export Screen",
+   "lines": [
+    49,
+    49
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "implement compatible import functionality",
+    "lines": [
+     49,
+     49
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Pinned clause names no format; compatibility predicate cannot be formed from this text (see rationale)."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Unknown: because BRC-110 defines no export bytes, no distinguishing import-compatibility case can be constructed from the pinned text; acceptance by bendbsv-wallet import is unconfirmed either way.",
+   "status": "unknown"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Deterministic residue assessed normally and found underspecified: 'compatible import' has no defined export encoding, key material format, checksum or transport anywhere in BRC-110, so two honest wallets cannot be tested for compatibility against this text alone. bendbsv-wallet does provide reviewed-import persistence in its extension (README: 'reviewed imports that remain visible after reopening'), but with no BRC-110 format to import against, compatibility is INDETERMINATE - the wallet surface and the BRC-110 export screen simply never meet. A successor profile (e.g. BRC-137/BRC-300 wallet-choice work) would need to pin the format before this MUST can be discharged.",
+  "confidence": "MEDIUM",
+  "risk": "Users exporting from an app may find no wallet accepts the exported material - the exact dead end BRC-110/137 exist to remove.",
+  "recommended_verification": [
+   "Pin an export/import format (encoding, checksum, versioning) in a successor profile before claiming BRC-110 wallet compatibility; until then record import support as host contract, not conformance."
+  ],
+  "related_brcs": [
+   137,
+   300
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R016",
+  "requirement": "Apps MUST clearly indicate which features require persistent keys, MetaNet certificates or social certificates.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 6. Feature Disclosure and Blockchain Value Communication",
+   "lines": [
+    52,
+    52
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "clearly indicate which features require persistent keys",
+    "lines": [
+     52,
+     52
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R017",
+  "requirement": "Apps MUST communicate the unique benefits of blockchain usage in context at the point of use (identity persistence/social reputation, immutability, micropayments).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 6. Feature Disclosure and Blockchain Value Communication",
+   "lines": [
+    53,
+    55
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "unique benefits of blockchain usage** *in context*",
+    "lines": [
+     53,
+     55
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R018",
+  "requirement": "Benefit explanations MUST emphasize user benefit over technical detail in a maximum of two lines of paragraph text.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 6. Feature Disclosure and Blockchain Value Communication",
+   "lines": [
+    56,
+    56
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "maximum two lines of paragraph text",
+    "lines": [
+     56,
+     56
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a five-line at-point-of-use explanation in a fixed-width fixture would violate the bound; no audited app renders such copy, so unconfirmed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Deterministic residue assessed normally: 'maximum two lines' is an enumerable host UI bound, but line-breaking depends on viewport/font/rendering host facts, and no app surface exists in either audited repo to measure against. It is therefore recorded as a host-contract INDETERMINATE (testable by a future app host with fixed viewport/font fixtures), not as Bend-provable and not silently deferred: the bound is real, the measuring surface is absent.",
+  "confidence": "LOW",
+  "risk": "Trivial for code; UX risk only (over-long explanations lose users, per the cited research).",
+  "recommended_verification": [
+   "Host UI fixtures at declared viewport/font widths asserting <=2 rendered lines for each contextual explanation."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R019",
+  "requirement": "Temporary users MUST be able to communicate across MetaNet apps in real time with other temporary and certified users.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 7. Cross-App Communication",
+   "lines": [
+    60,
+    60
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "communicate across MetaNet apps",
+    "lines": [
+     60,
+     60
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   88,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R020",
+  "requirement": "Apps MUST show the total network-wide online user count.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 7. Cross-App Communication",
+   "lines": [
+    61,
+    61
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "show total network-wide online users",
+    "lines": [
+     61,
+     61
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R021",
+  "requirement": "Identified users (with social certificates) MUST be distinguishable from temporary/unidentified users.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 7. Cross-App Communication",
+   "lines": [
+    62,
+    62
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "distinguishable",
+    "lines": [
+     62,
+     62
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this is application UX/operating guidance addressed to MetaNet apps. It contains no wire format, encoding, state transition or cryptographic rule for pure Bend in pkgs/ to implement or prove - compliance is a host UI/behaviour property (rendering, timing, in-app communication) in an application surface that does not exist in either audited repo (bounded searches found no temporary-key, banner or MetaNet-app surface in pkgs/, library.bend or bendbsv-wallet src/extension). Deferral from Bend formalization is therefore justified; the clause is recorded here in full as a host contract for any future app component, and its deterministic residues are split out where they exist (R004, R015, R018, R022).",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   42,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R022",
+  "requirement": "Identified users MUST be able to mute or apply a 'trolltoll' to unidentified users, or opt out of visibility across MetaNet apps.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Specification 7. Cross-App Communication",
+   "lines": [
+    63,
+    63
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "mute or apply a \"trolltoll\"",
+    "lines": [
+     63,
+     63
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/commands.bend",
+    "symbol": "\"trolltoll\"",
+    "lines": [
+     851,
+     851
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "global_verbs() includes VerbSpec{\"trolltoll\", [MaybeRecipient{}, Toll{}]} - the toll verb exists at grammar level.",
+    "limitations": "Grammar only; header lines 7-9 assign resolution/effects to the caller adapter."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/commands.bend",
+    "symbol": "BRC-218 local text grammar",
+    "lines": [
+     7,
+     9
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "Module self-scopes as grammar: 'Resolution, confirmation, delegation verification and effects belong to the caller's dispatch adapter.'",
+    "limitations": "Bounds the trolltoll evidence to parsing; no enforcement traced."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an app parsing 'trolltoll @user 100' via the BRC-218 grammar but never charging/blocking still satisfies the Bend verb spec while violating R022's enforcement MUST; no app traced, so unconfirmed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Assessed normally against the nearest Bend surface: pkgs/protocols/commands.bend defines a 'trolltoll' verb spec (global_verbs, line 851: MaybeRecipient + Toll slots) - but its own header (lines 7-9) scopes it as 'BRC-218 local text grammar... Resolution, confirmation, delegation verification and effects belong to the caller's dispatch adapter.' A parsed verb is not mute/toll enforcement, visibility opt-out, or cross-app presence, none of which exists in either repo. Hence INDETERMINATE: vocabulary residue present in Bend, operative MUST entirely host-side and unqualified.",
+  "confidence": "MEDIUM",
+  "risk": "Apps could claim trolltoll support from grammar alone while unidentified users remain unmutable/visible - a moderation and privacy gap.",
+  "recommended_verification": [
+   "Qualify mute/trolltoll/opt-out in the app host (effect on delivery/visibility), citing BRC-218 grammar only for command syntax."
+  ],
+  "related_brcs": [
+   218
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 110,
+  "requirement_id": "BRC-0110-R023",
+  "requirement": "Implementation guidance lists standardized banner guidelines, encouraged mobile-first design, an IRC-style cross-app communication overlay, export/import flows tested across wallets, contextual tooltips/hints, and in-app value of persistence at the right journey moment.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/opinions/0110.md",
+   "sha256": "310c2ce63962fc20b35248e22f63b4256d65dd3445efd4c8a5590fbe81970594",
+   "section": "Implementations",
+   "lines": [
+    67,
+    73
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/opinions/0110.md",
+    "symbol": "Standardized banner guidelines",
+    "lines": [
+     67,
+     73
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "MetaNet application hosts own UI, timing, networking and key handling; pure Bend (pkgs/) performs none of these and must never be presented as the app surface."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: this statement is descriptive or qualitative prose with no format, field, bound, algorithm, state transition or error behaviour that pure Bend code under pkgs/ could implement, prove or violate. Deferral from the Bend formalization programme is therefore justified and complete for this clause; any concrete mechanism it gestures at is assessed under its own BRC (Bend map in the .md). This section restates sections 1-7 as deployment guidance ('strongly encouraged', 'tested across multiple wallets'); operative clauses are recorded at R003-R022 and no new predicate is added here.",
+  "confidence": "MEDIUM",
+  "risk": "Medium for external apps only: a host claiming BRC-110 conformance could gate users behind sign-up/onboarding this text forbids; no Bend/library surface is affected.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ }
+]

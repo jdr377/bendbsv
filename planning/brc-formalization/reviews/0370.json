@@ -1,0 +1,1724 @@
+[
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R001",
+    "requirement": "Terminology (section 1): sealed ordinal, 32-byte reveal key k in [1,n-1] (not the AES key), symmetric key SHA-256('metanet keyed content symmetric v1'||k), key commitment SHA-256('metanet keyed content commitment v1'||k), inscription output script, script_id=SHA-256(that script), genesis outpoint '<64 lowercase hex>:<vout, no leading zeros>' matching ^[0-9a-f]{64}:(0|[1-9][0-9]{0,9})$, public reveal, targeted grant, owner and recipient.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "1. Terminology",
+      "lines": [
+        65,
+        75
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "type PublicReveal is Data:",
+        "lines": [
+          160,
+          176
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "PublicReveal{script_id,data_key,outpoint} byte lists, GrantFields/Grant string records and Bie1Blob types encode the reveal/grant vocabulary; outpoint text validation exists (reveal_outpoint_text).",
+        "limitations": "No SealedOrdinal or sealed-field type, no script_id computation function and no symmetric/commitment derivation are defined in inscriptions.bend; those live (for BRC-369) in messages.bend, which inscriptions.bend does not import."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/messages.bend",
+        "symbol": "def keyed_symmetric_domain()",
+        "lines": [
+          436,
+          440
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The two BRC-369 domain strings are byte-pinned in messages.bend, exactly the strings sections 1-2 reuse.",
+        "limitations": "messages.bend is the BRC-369 lane (library.bend imports messages_real.bend instead); nothing composes these derivations into a sealed ordinal."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Callers supply scripts, keys and outpoints as byte lists/strings consistent with the definitions."
+    ],
+    "host_responsibilities": [
+      "Hosts must resolve the genesis output (BRC-159 origin) and supply its exact scriptPubKey bytes; Bend cannot observe that a caller-supplied script is the true genesis script."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host hands reveal_public_check a script_id/outpoint pair for a different ordinal; the parser returns a PublicReveal record (shape only) because script_id recomputation and genesis resolution are absent (assessed in R007/R020).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Most vocabulary has typed Bend counterparts and the outpoint grammar is enforced, but the defining computations (script_id, symmetric/commitment derivation as a sealed-ordinal constructor) are not realised in the 370 module; satisfaction rests on fragments plus caller discipline.",
+    "confidence": "HIGH",
+    "risk": "Medium: fragmentary typing lets integrators believe a sealed-ordinal object exists in Bend when only reveal/grant records do.",
+    "recommended_verification": [
+      "Add a script_id derivation (SHA-256 of genesis script) and a sealed-field record in inscriptions.bend, or document the caller-bytes contract explicitly with host obligations."
+    ],
+    "related_brcs": [
+      159,
+      160,
+      369
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R002",
+    "requirement": "The owner MUST generate k as the BRC-369 content key: 32 bytes encoding a scalar in [1,n-1] from a cryptographically secure random source, fresh per sealed ordinal, not derived from the owner's identity key, the content, or any reusable secret; reusing a content key across two ordinals is a MUST NOT (2.1).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "2.1 The sealed ordinal key",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def key_release_port_availability()",
+        "lines": [
+          611,
+          614
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "inscriptions.bend expressly performs no AES/ECDH/key generation; the key-release port reports Unavailable{}.",
+        "limitations": "No key sampler, freshness tracker or scalar-range gate for a sealing builder exists in the 370 path; searched pkgs/, library.bend, cli/, adapters/ and both wallets for a sealing/key-generation composition: none."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/messages.bend",
+        "symbol": "def keyed_content_symmetric_key(+k: +List<U32>)",
+        "lines": [
+          449,
+          460
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The reusable BRC-369 derivations gate only on key32 (exactly 32 valid bytes) before hashing.",
+        "limitations": "Producer lane does not enforce [1,n-1] (verify lane does via Scalar.secret_from_bytes, BRC-0369-R002); a zero/reused k would derive a computable symmetric key if a host composed these helpers naively."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "A future sealing host samples k with a CSPRNG and never reuses it."
+    ],
+    "host_responsibilities": [
+      "Owner host must sample k uniformly from [1,n-1] per sealed ordinal with a CSPRNG, never derive it from identity keys/content/reusable secrets, and keep it secret until reveal."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host sealing two ordinals with k=0 or a reused k produces publicly recomputable symmetric keys; no in-tree sealing path exists to execute this through, so it is not VIOLATED.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Sampling freshness/independence is entirely host-side and no audited surface implements sealing at all, so the MUST can neither be confirmed nor shown violated; the reusable derivation producers additionally lack the [1,n-1] gate outside the verify lane. Ideal guarantee = fresh in-range CSPRNG k per ordinal; current = no generator; gap is total but absence-only.",
+    "confidence": "HIGH",
+    "risk": "High if a future wallet composes the producer helpers without an entropy/range contract: reused or zero k silently publishes both contents.",
+    "recommended_verification": [
+      "Gate any future sealing builder on Scalar.secret_from_bytes range plus a documented CSPRNG/freshness host contract; add zero/n/max negative fixtures."
+    ],
+    "related_brcs": [
+      369
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R003",
+    "requirement": "The sealed field is nonce(12)||gcm_ciphertext||tag(16)||key_commitment(32), exactly 60 bytes longer than the content: AES-256-GCM with no associated data under SHA-256('metanet keyed content symmetric v1'||k) (never k itself), commitment SHA-256('metanet keyed content commitment v1'||k), one unsegmented blob under one fresh 12-byte nonce (2.2).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "2.2 The sealed field",
+      "lines": [
+        81,
+        87
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "#      the public-reveal output (TKORV1, exactly four minimal pushes, no",
+        "lines": [
+          51,
+          62
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header scopes BRC-370 support to reveal/grant/wrap-shape validation and states 'No AES-256-GCM / AES-128-CBC / HMAC / ECDH computation' (lines 68-69 in the WHAT-IS-NOT list).",
+        "limitations": "inscriptions.bend contains no sealed-field parser or builder: no nonce/ciphertext/tag/commitment splitting, no +60 length check, no GCM encrypt/decrypt for single-blob sealed fields."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_proof_keyed_message_contracts_symmetric_hash:",
+        "lines": [
+          13902,
+          13907
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Quantified BRC-369 derivations: for every byte-valid exactly-32 k, symmetric key and commitment digest equal the domain-separated SHA-256 values; hash-inputs-distinct law separates the domains.",
+        "limitations": "Derivation equality only, in messages.bend (not imported by inscriptions.bend, not reachable via a 370 library capability); does not prove nonce freshness, single-blob framing, or GCM behaviour (BRC-0369-R003/R004)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/tokens/0370.md",
+        "symbol": "ae1daaa8c71b1c98dbe9ff85c3995b1d3eb2dfe123ce1ecc223591e6a5a21b9c",
+        "lines": [
+          213,
+          224
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Spec-vector self-consistency recomputed this audit outside Bend (python/node): symmetric key, commitment, sealed-field GCM decrypt to 'sealed ordinal content vector' all reproduce.",
+        "limitations": "External arithmetic on the pinned test vector only; no Bend code path was executed and Bend still lacks the construction. Not evidence of Bend implementation."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Caller supplies a valid in-range k, fresh nonce and plaintext; entropy is a host input."
+    ],
+    "host_responsibilities": [
+      "Owner host must pick a fresh 12-byte nonce per sealing (k fresh per ordinal makes nonce reuse a reused-k event), encrypt with no AAD and append the commitment."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host hand-rolls the sealed field with segmented BRC-369 framing or AAD; no Bend sealed-field parser exists to reject the deviation. Spec vector itself is internally consistent (verified this audit).",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Ideal = single-blob GCM sealing with the two domain-separated derivations and appended commitment. Current Bend guarantee: derivations exist only in the BRC-369 messages lane with quantified laws; the 370 module has no sealed-field construct at all. Why hard: full-width AES-GCM fixture plus parser soundness (split points, +60 length, commitment tail) rather than a single hash equality. Absence is not a static contradiction, hence INDETERMINATE.",
+    "confidence": "HIGH",
+    "risk": "High: without a Bend sealed-field parser/builder every 370 consumer hand-composes the framing that binds key, ciphertext and commitment.",
+    "recommended_verification": [
+      "Sealed-field codec in inscriptions.bend (split nonce/ct/tag/commitment, length>=60 check) with full-width Case-vector fixture (sealed field line 231) and truncation/tail-swap negatives; compose messages.bend derivations or re-prove locally."
+    ],
+    "related_brcs": [
+      369,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R004",
+    "requirement": "The sealed field MUST be placed as the content body of a valid 1Sat inscription envelope (BRC-159/BRC-160) with an owner-chosen content type; an owner wishing to conceal the true media type SHOULD inscribe a neutral content type such as application/octet-stream (2.3).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "2.3 Placement in the envelope",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope_check(+bs: +List<U32>)",
+        "lines": [
+          1239,
+          1240
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The same module's BRC-160 envelope_check parses the ord envelope (content-type required non-empty UTF-8, content field 0), so a sealed field carried as opaque content bytes is parseable.",
+        "limitations": "envelope_check is the generic BRC-160 validator; no sealed-ordinal builder exists to place a sealed field, and neutral-content-type choice is unenforced host policy."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "Capability{28, 160,",
+        "lines": [
+          157,
+          158
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "library.bend lists BRC-160 (Capability 28) as delivered via Inscriptions/OrdinalValidate with ord-envelope grammar validation.",
+        "limitations": "No BRC-370 capability is listed; the envelope half is generic 160 substrate, not a sealed-ordinal placement path."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "The host builds the inscription transaction; Bend validates envelope syntax over supplied script bytes."
+    ],
+    "host_responsibilities": [
+      "Owner host must inscribe the sealed field in a valid envelope and should choose a neutral content type when the true type is sensitive."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host inscribes the sealed field with the true media type in cleartext (defeating the SHOULD's purpose); envelope_check accepts it because content-type choice is unconstrained. No builder exists to test.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The MUST half (valid envelope, opaque content) is supported by the delivered BRC-160 validator in the same imported module; the sealed-placement composition and the SHOULD neutral-type duty are host-side with no enforcing builder or checker, capping satisfaction at PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Low-medium: envelope syntax is sound; the risk is privacy leakage via content type, which is exactly what the SHOULD guards.",
+    "recommended_verification": [
+      "Sealed-builder fixture: sealed field in envelope under application/octet-stream parses via the production placement path; document neutral-type host guidance for wallet developers."
+    ],
+    "related_brcs": [
+      159,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R005",
+    "requirement": "A sealed ordinal MUST NOT carry a cleartext metadata section that would fingerprint the sealed content (for example its true name or type); metadata placement for unsealed inscriptions is out of scope (2.4).",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "2.4 No fingerprinting metadata",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "type Envelope is Data:",
+        "lines": [
+          131,
+          134
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Envelope preserves unknown fields verbatim in occurrence order (BRC-160 last-wins resolution); nothing distinguishes fingerprinting metadata for sealed content.",
+        "limitations": "There is no sealed-ordinal-specific rejection of metadata fields anywhere in inscriptions.bend, library.bend, cli/, adapters/ or wallets (searched); envelope_check would accept a sealed content body plus true-name metadata fields."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No sealed-ordinal builder or metadata-fingerprint checker exists in any audited surface.",
+        "limitations": "Absence only; no builder to violate through."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "A sealed-ordinal definition (forbidden metadata tags) must be fixed by the builder host."
+    ],
+    "host_responsibilities": [
+      "Owner host must not attach fingerprinting metadata (name/type) to a sealed ordinal; Bend has no checker to delegate to."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host-built sealed ordinal carrying a true-name metadata field passes envelope_check (unknown fields preserved) and leaks exactly what 2.4 forbids; no sealed builder exists in-tree to execute this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Formally easy once a builder exists (reject metadata tags on sealed envelopes), but today the MUST NOT is wholly host-side: the generic envelope validator deliberately preserves unknown fields and no 370 composition narrows it. Absence without a violating caller is INDETERMINATE, not VIOLATED.",
+    "confidence": "HIGH",
+    "risk": "Medium: fingerprinting metadata defeats the seal's confidentiality purpose while looking like a valid inscription.",
+    "recommended_verification": [
+      "Sealed-envelope checker rejecting metadata fields (or an allowlist) with negatives carrying name/type fields; full sealed-ordinal fixture from the spec vector script (line 237)."
+    ],
+    "related_brcs": [
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R006",
+    "requirement": "A public reveal is one output whose script is exactly OP_FALSE OP_RETURN <push 'TKORV1'> <push script_id> <push data_key> <push outpoint> with minimal pushes and nothing further (3.1); the output MUST carry zero satoshis and is provably unspendable (3.2).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "3.1-3.2 Public reveal output script and value",
+      "lines": [
+        95,
+        103
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def reveal_public_check(+bs: +List<U32>)",
+        "lines": [
+          1330,
+          1331
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "reveal_public_check parses exactly [0,106] header, 0x06 'TKORV1' tag, 0x20-prefixed 32-byte script_id and data_key pushes, direct-push outpoint, and requires Nil tail (no trailing data).",
+        "limitations": "Script-byte shape only: satoshi value is a transaction-layer quantity absent from the byte parser, and no reveal-output builder exists to emit zero-value outputs."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/inscriptions/contract_fixtures.jsonl",
+        "symbol": "insc-reveal-public-ok",
+        "lines": [
+          10,
+          10
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Pinned Case A reveal parses ok via inscriptions_contract_runner (reveal_bytes lines 195-196); retained suite.",
+        "limitations": "Closed-vector tier only; retained record, not re-run this audit, and builder/value half unimplemented."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Caller supplies the candidate output script bytes; output value comes from the host-built transaction."
+    ],
+    "host_responsibilities": [
+      "Owner host must fund the reveal output with exactly zero satoshis; Bend script parsing cannot observe value."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host emits the correct script on a value-carrying output; no builder or tx-level check exists in-tree. Script shape itself accepts only the exact 3.1 form (see R008).",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Byte-exact script shape is implemented and fixture-pinned; the zero-satoshi half is transaction construction with no Bend builder, so the combined 3.1+3.2 obligation is partially satisfied.",
+    "confidence": "HIGH",
+    "risk": "Low: OP_RETURN output is unspendable regardless of value; a funded output only wastes the funder's satoshis.",
+    "recommended_verification": [
+      "Reveal-output builder (tx layer) emitting zero value with the exact script; fixture asserting value==0 at construction."
+    ],
+    "related_brcs": [
+      18
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R007",
+    "requirement": "In a public reveal, script_id MUST equal SHA-256 of the sealed ordinal's inscription output script, data_key MUST be that ordinal's reveal key, and outpoint MUST be its genesis outpoint naming the output whose script hashes to script_id (3.3).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "3.3 Binding fields",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "type PublicReveal is Data:",
+        "lines": [
+          162,
+          163
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "PublicReveal carries the three fields as byte lists after shape/length/regex checks.",
+        "limitations": "No recomputation of SHA-256(inscription script), no comparison of data_key against any sealed field, and no genesis-outpoint resolution exists in the 370 path; a well-shaped reveal for a foreign ordinal parses identically."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No script_id derivation or genesis binding function for BRC-370 exists in pkgs/, library.bend, cli/, adapters/ or wallets (searched script_id).",
+        "limitations": "Absence only."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Reader/owner host supplies the ordinal's genesis script bytes and outpoint from chain data."
+    ],
+    "host_responsibilities": [
+      "Publisher must emit the true genesis script_id/outpoint; reader must recompute script_id from the held ordinal (3.3/5.1) - neither exists in Bend."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a poisoned reveal naming a victim ordinal's script_id with a junk data_key parses as a valid PublicReveal; only the absent 5.1 commitment/tag checks would reject it as a reveal of that ordinal (R020).",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The binding equalities are cleanly formalizable (one SHA-256 and two byte equalities) but entirely absent: Bend checks push lengths and outpoint grammar only. No in-tree publisher/reader violates them because no such path exists, hence INDETERMINATE rather than VIOLATED.",
+    "confidence": "HIGH",
+    "risk": "High for a future reader: accepting a bound-to-wrong-ordinal key decrypts the wrong content or, worse, lends credibility to a substituted one.",
+    "recommended_verification": [
+      "script_id recompute + binding check (genesis script bytes in, equality out) with Case A vector (lines 234-240) and wrong-ordinal/wrong-key negatives."
+    ],
+    "related_brcs": [
+      159,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R008",
+    "requirement": "A parser MUST accept an output as a public reveal only when it is exactly OP_FALSE OP_RETURN plus exactly four minimal data pushes: tag 'TKORV1', 32-byte script_id, 32-byte data_key, and a well-formed ASCII outpoint ^[0-9a-f]{64}:(0|[1-9][0-9]{0,9})$, with no trailing data; any other shape is not a public reveal (3.4).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "3.4 Strict parser acceptance",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def reveal_public_check.tag(+r: Maybe<&2, PairBytes>)",
+        "lines": [
+          1272,
+          1279
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Tag bytes [6,84,75,79,82,86,49] and header [0,106] are byte-compared; script_id/data_key pushes must start with direct-push 0x20 (push_of_len, 704-709) so PUSHDATA forms reject as BadScriptId/BadDataKey; outpoint push must be direct (<76, nonzero) and regex-checked incl. <=10-digit vout (out_tail.fin 905-911); tail must be Nil (542-547).",
+        "limitations": "Acceptance is shape-only by design (3.4); binding to an ordinal is R007/5.1. Reachable via LAWS/conformance runner and the library Inscriptions alias, but library.bend lists no BRC-370 capability and no production caller invokes it."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/inscriptions/contract_fixtures.jsonl",
+        "symbol": "insc-reveal-public-trailing",
+        "lines": [
+          11,
+          12
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Retained negatives: trailing byte -> BadPublicReveal; uppercase outpoint hex -> BadOutpointText; closed Case A law LAWS.bend:6404-6405 (PROOF.bend:4538 reflexivity).",
+        "limitations": "Closed single-vector laws ({==} = one case each, AGENTS 3.5); no quantified parser-soundness law (accept <=> exact form for all inputs) and not re-run this audit."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Input is raw output-script bytes."
+    ],
+    "host_responsibilities": [
+      "None beyond supplying candidate script bytes; feed ingestion rules are R009."
+    ],
+    "counterexample": {
+      "description": "No counterexample to the shape parser found by inspection: non-minimal pushes (direct-push opcodes enforced), wrong tag, wrong lengths, bad outpoint and trailing data all reject. Residual hypothetical is reachability: only conformance/library-alias callers exist.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The 3.4 acceptance predicate is implemented exactly as specified and fixture/law-pinned on Case A plus trailing/bad-outpoint negatives. Capped at PARTIAL by methodology: no production caller composes it, no BRC-370 library capability is declared, and evidence is closed-vector rather than a quantified parser theorem.",
+    "confidence": "HIGH",
+    "risk": "Low for the parser itself; medium for ecosystem readers who hand-roll a laxer parser.",
+    "recommended_verification": [
+      "Quantified parser law (for all byte strings: accept iff exact 3.1 form with minimal pushes and regex outpoint) or differential fuzzing vs a reference parser; declare a library capability or document conformance-only status."
+    ],
+    "related_brcs": [
+      18
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R009",
+    "requirement": "The tag TKORV1 is reserved by BRC-370 and MUST NOT be reused by or confused with any other OP_RETURN protocol; in particular a public reveal is not a record in, and MUST NOT be ingested by, any timed-reveal or whistleblower feed such as BRC-216's, and its tag is disjoint from theirs (3.5).",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "3.5 Tag reservation and feed isolation",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    "nature": [
+      "INTEROPERABILITY_CHOICE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def reveal_public_check.tag2(+ok: Bool, +rest: +List<U32>)",
+        "lines": [
+          1254,
+          1259
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The parser accepts only the exact 6-byte tag TKORV1 after OP_FALSE OP_RETURN; BRC-216 timed_reveal.bend is a separate module with its own TKDM2/TKSH2 tags and is never consulted for reveals.",
+        "limitations": "No OP_RETURN feed/indexer exists in BendBSV to ingest or mis-ingest reveals; disjointness against external protocols (BRC-216 feeds, whistleblower feeds) is ecosystem behaviour outside the tree."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Searched pkgs/, cli/, adapters/ and wallets for TKORV1 ingestion/feed code: none.",
+        "limitations": "Absence of any feed makes the MUST NOT vacuous in-tree."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Other protocols' tags are external facts."
+    ],
+    "host_responsibilities": [
+      "Feed/indexer hosts must not ingest TKORV1 outputs as timed-reveal records; wallet/indexer developers must route by exact tag."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an external BRC-216-style indexer ingesting all OP_RETURN outputs counts a TKORV1 reveal as a timed firing; no such indexer exists in-tree to contradict.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend half is exact: TKORV1 is recognised distinctly and timed_reveal code is never cross-credited (spot-check fence concurs). The ecosystem MUST NOT (other feeds must not ingest) cannot be discharged by this repo, hence PARTIAL rather than SATISFIED.",
+    "confidence": "HIGH",
+    "risk": "Medium in ecosystem: mis-ingestion would count reveals as timed disclosures in unrelated feeds.",
+    "recommended_verification": [
+      "Document TKORV1 routing in host/indexer contracts; negative fixture that timed_reveal admission rejects TKORV1 scripts and vice versa."
+    ],
+    "related_brcs": [
+      216,
+      18
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R010",
+    "requirement": "Publishing a public reveal is irreversible once confirmed (3.6) and a delivered targeted grant cannot be revoked (4.6): there is no retraction path in either reveal mode.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "3.6 + 4.6 Irreversibility",
+      "lines": [
+        111,
+        153
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Irreversibility is a physical/computational fact (permanent chain data; a learned key cannot be unlearned), not a predicate any code establishes.",
+        "limitations": "No publication/delivery path exists in-tree that could offer revocation; nothing to assess beyond the stated fact."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Owners must treat delivery/publication as final; no host may promise retraction."
+    ],
+    "counterexample": {
+      "description": "Not applicable: no counterexample is constructible against a statement of physical fact; the security-relevant duty (do not deliver if prevention is required, 4.6) is assessed with the grant lifecycle.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "Deferred as NON_FORMAL: irreversibility follows from chain permanence and key disclosure itself, with no formalizable acceptance predicate beyond 'no revoke operation exists', which holds vacuously. The operational consequence (owner MUST NOT deliver when prevention is required) is a host lifecycle duty recorded in R016/R021 host responsibilities rather than a Bend theorem.",
+    "confidence": "MEDIUM",
+    "risk": "Low as a formalization item; high operationally if owners misunderstand delivery as revocable.",
+    "recommended_verification": [
+      "None for Bend; wallet UX should warn irreversibility before any future reveal/delivery action."
+    ],
+    "related_brcs": [
+      369
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R011",
+    "requirement": "A targeted reveal grant is a JSON object with fields magic='TKRG1', v=1, script_id (64 lowercase hex), outpoint, recipient (33-byte compressed hex), key_commitment (64 lowercase hex, defined in 4.1 as SHA-256(reveal_key) yet stated to equal the sealed ordinal's 2.2 commitment), owner (33-byte compressed hex), ts (integer ms), sig (DER hex) and wrap; classification/name/content_type ride only inside wrap (4.1).",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "4.1 Grant fields",
+      "lines": [
+        115,
+        128
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "type Grant is Data:",
+        "lines": [
+          172,
+          173
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Grant/GrantFields typed records carry exactly the ten named fields (ts as canonical-integer string, v as U32 pinned to 1).",
+        "limitations": "No JSON parser exists: field presence/duplicates/unknown-field handling and all string typing are host duties before Bend sees a Grant record."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/tokens/0370.md",
+        "symbol": "759c4f37b144f98eabcd42bc03aea46cc4b26894e6cf7ca5ff5265b3fe788df7",
+        "lines": [
+          119,
+          124
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Recomputed this audit: SHA-256(k)=ca89bd69... != the 4.1/vector commitment 759c4f37..., while SHA-256('metanet keyed content commitment v1'||k)=759c4f37... exactly.",
+        "limitations": "Spec-text inconsistency executed against the pinned vector: 4.1's plain 'SHA-256(reveal_key)' contradicts 2.2 (line 87), the vector (line 222) and 5.2's 'BRC-369 commitment'. Bend checks only that key_commitment is 32-byte hex, so it discriminates neither reading."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host JSON parser supplies typed fields; the commitment reading must follow 2.2/5.2 (domain-separated) per the vector."
+    ],
+    "host_responsibilities": [
+      "Grant producer/verifier hosts must resolve the 4.1 wording to the domain-separated commitment (2.2) and must not sign the plain SHA-256(k) value."
+    ],
+    "counterexample": {
+      "description": "Spec-internal contradiction proved by execution: plain SHA-256(k) ca89bd69... differs from the committed/vector value 759c4f37... that 4.1 itself says key_commitment 'equals' (2.2). Implementation is not marked CONTRADICTION because Bend never computes either value.",
+      "status": "static_contradiction"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Field set and shapes are typed in Bend, but one defining equation in 4.1 is wrong relative to the rest of the document and its vectors. Until the text is corrected to the domain-separated form, a literal 4.1 implementer and a 2.2/5.2 implementer produce different grants that mutually fail 5.2 - an interoperability break invisible to Bend's length-only hex check.",
+    "confidence": "HIGH",
+    "risk": "High for interop: two conforming-looking readers disagree on key_commitment, and the signed value is exactly the field a substituted-key attack abuses.",
+    "recommended_verification": [
+      "Erratum: change 4.1 to SHA-256('metanet keyed content commitment v1'||reveal_key); add a Bend commitment-recompute fixture so the signed commitment is verified, not merely length-checked (R021)."
+    ],
+    "related_brcs": [
+      369
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R012",
+    "requirement": "A grant object MAY carry additional fields; a verifier ignores unknown fields and MUST reconstruct the signed range (4.3) from the named fields alone, never from the object as received (4.1 tail).",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "4.1 Additional fields and reconstruction duty",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def canonical_grant_string(+g: GrantFields)",
+        "lines": [
+          718,
+          739
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "canonical_grant_string/canonical_grant_bytes rebuild the signed range exclusively from the eight GrantFields named fields in fixed sorted order (domain||0x00 prefix included), never from a received object.",
+        "limitations": "No JSON ingestion exists in Bend: ignoring unknown fields, duplicate-key rejection and 'object as received' non-use are host-parser duties; the eight-field record enforces reconstruction only for callers already inside Bend."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host parser delivers exactly the named fields to Bend."
+    ],
+    "host_responsibilities": [
+      "Verifier hosts must ignore unknown fields and reconstruct the signed range from named fields; signers must never sign object-minus-sig/wrap deltas."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host verifier that hashes the received JSON minus sig/wrap accepts a grant with reordered/extra fields that the owner never signed; Bend's reconstruction is unreachable without the host parser doing it correctly first.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend-side reconstruction is exactly the named-fields-only rule and byte-pinned (R015); the JSON-boundary half (unknown/duplicate fields) is host work with no Bend parser to audit, capping satisfaction at PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Medium-high: signing the wrong byte range is the classic grant-forgery/replay vector this clause exists to close.",
+    "recommended_verification": [
+      "Host JSON contract fixture: extra-field and reordered grants verify only via named-field reconstruction; duplicate-key grants reject."
+    ],
+    "related_brcs": [
+      3
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R013",
+    "requirement": "A grant MUST be rejected before any further processing unless: magic='TKRG1'; v is integer 1; ts is an integer; script_id, outpoint, recipient, key_commitment, owner, sig and wrap are JSON strings; key_commitment decodes to 32 bytes; outpoint matches ^[0-9a-f]{64}:(0|[1-9][0-9]{0,9})$; and each string is within a sane length bound - in particular a numeric binding field is malformed and must not pass signature checking then crash a consumer (4.2).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "4.2 Pre-signature rejection",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def grant_check(+g: Grant)",
+        "lines": [
+          1360,
+          1363
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "grant_check chains bounded(1024/string) -> magic -> v=1 -> canonical-integer ts -> 32-byte-hex script_id/key_commitment -> outpoint regex -> SEC-shaped recipient/owner -> strict-DER sig framing -> BIE1 wrap shape, each with a distinct typed error, all before any signature verification (none exists).",
+        "limitations": "On-curve validity is R014 (shape only). The JSON-string typing half cannot be expressed in the Bend Grant record: a JSON number never reaches Bend - rejection depends entirely on the host JSON parser, which does not exist in-tree. The 1024 bound is a local choice; 4.2's 'sane length bound' is unquantified, and a legitimate wrap/name exceeding 1024 chars would reject."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/inscriptions/contract_fixtures.jsonl",
+        "symbol": "insc-grant-bad-magic",
+        "lines": [
+          13,
+          15
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "retained_record",
+        "scope": "Retained negatives: bad magic -> BadGrantMagic; leading-zero ts -> BadGrantTimestamp; Case B grant ok (line 13); closed laws LAWS.bend:6408-6413.",
+        "limitations": "Closed vectors, retained record, not re-run; no fixture for numeric-typed fields (unrepresentable in Bend) or over-bound wrap strings."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host JSON parser must deliver string-typed fields or reject wrong types before constructing a Grant."
+    ],
+    "host_responsibilities": [
+      "Hosts must reject non-string binding fields, duplicate/absent fields and over-bound strings at parse; Bend receives only typed records."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a JavaScript host parses outpoint as a number, reconstructs GrantFields with a coerced string, and canonical bytes then differ from the owner's signed range - caught only if sig verification (absent, R016/R021) is later added faithfully. The 1024-byte wrap bound also hypothetically rejects a valid grant with a long wrap-envelope name.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Every Bend-expressible 4.2 check is implemented in the specified pre-signature position with typed errors and retained fixtures. Satisfaction is capped because the clause's motivating case (non-string JSON field reaching a consumer) is decided by an absent host parser, the length bound is an unquantified local policy, and on-curve validity (same sentence of 4.2) is separately VIOLATED in R014.",
+    "confidence": "HIGH",
+    "risk": "Medium: type confusion at the JSON boundary is the exact crash/forgery path 4.2 hardening targets.",
+    "recommended_verification": [
+      "Host-parser contract fixtures (number/bool/object binding fields, duplicates, missing fields, >1024 wrap) and a documented bound rationale; quantified grant_check rejection laws for each field class."
+    ],
+    "related_brcs": [
+      78
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R014",
+    "requirement": "Under 4.2, owner and recipient MUST each be a valid 33-byte compressed secp256k1 public key ON THE CURVE; a grant failing this must be rejected before any further processing.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "4.2 On-curve owner/recipient keys",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "CONTRADICTION",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def is_compressed_sec(+bs: +List<U32>)",
+        "lines": [
+          880,
+          882
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "is_compressed_sec_gate requires only length 33 and prefix 02/03 (sec_prefix_ok 552-557); grant_owner_ok is literally grant_recipient_ok (989-990). No x<p check, no curve-equation/residue check, no Sec.decode_sec_pubkey call exists on the grant path.",
+        "limitations": "Module header honestly scopes this as '33-byte compressed SEC shapes' with the key-release port owning authentication, but grant_check's Done outcome is the 4.2 gate a caller would rely on, and off-curve keys pass it (subject to hex/DER/wrap shape)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Hex decoding to 33 bytes (Bend); curve membership requires point decompression."
+    ],
+    "host_responsibilities": [
+      "Recipient host must decompress/validate owner and recipient points before trusting a grant; Bend's shape check is not a substitute."
+    ],
+    "counterexample": {
+      "description": "grant_check returns Done{Grant} for owner=02||ff*32 (x>=p, not a curve point) provided the remaining fields are well-shaped, because the only key predicate is prefix+length (inscriptions.bend:552-557,772-777,880-882,989-990). Proved by inspection of the exact predicate chain; not executed (Bend runs excluded by allocation).",
+      "status": "static_contradiction"
+    },
+    "verdict": "VIOLATED",
+    "rationale": "4.2 lists on-curve validity among the conditions that must hold 'before any further processing'. The production gate positively accepts off-curve keys: acceptance of a forbidden input class by the very predicate meant to reject it is a static contradiction, distinct from mere absence of a signer/reader elsewhere. Downstream ECDSA verification against a non-point 'owner' is undefined behaviour for any host trusting grant_check Done.",
+    "confidence": "HIGH",
+    "risk": "High if any consumer treats grant_check Done as '4.2 passed': signature verification and BIE1 unwrap would then operate on attacker-chosen non-points (invalid-curve surface).",
+    "recommended_verification": [
+      "Replace/augment is_compressed_sec on the grant path with Sec.decode_sec_pubkey (curve membership) for owner and recipient; negative fixtures: x>=p, non-residue x, 04-prefix and 33-byte off-curve keys."
+    ],
+    "related_brcs": [
+      2,
+      3
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R015",
+    "requirement": "The signed range is the closed tuple magic,v,script_id,outpoint,recipient,key_commitment,owner,ts (all REQUIRED) reconstructed from the parsed grant; the owner MUST sign D||0x00||canonical(fields) where D='sealed-ordinal-reveal-grant-v1' and canonical is deterministic JSON: UTF-8, keys sorted by code point (key_commitment,magic,outpoint,owner,recipient,script_id,ts,v), no whitespace, integer-only values, RFC 8259 mandatory escapes only with all other characters literal UTF-8, no duplicate keys (4.3).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "4.3 Canonical signed range",
+      "lines": [
+        132,
+        138
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def canonical_grant_bytes(+g: GrantFields)",
+        "lines": [
+          870,
+          871
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "canonical_grant_string emits domain||0x00||'{sorted eight fields, ts verbatim integer string, v as 1}' (718-739) and reproduces the pinned 474-byte Case B signed range exactly (closed law LAWS.bend:6412-6413).",
+        "limitations": "quoted() (602-603) performs no escaping: correct only because every valid signed field is confined to hex/outpoint/digits/'TKRG1' by the 4.2 shapes. canonical_grant_bytes itself imposes no shape gate, so out-of-domain strings containing '\"', '\\' or controls would emit non-canonical bytes; no general canonical-JSON function (needed for the 4.4 wrap envelope P, whose name/content_type are arbitrary) exists."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/tokens/0370.md",
+        "symbol": "sealed-ordinal-reveal-grant-v1",
+        "lines": [
+          254,
+          264
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Signed-bytes hex (line 263, 474 bytes) matches the canonical JSON (line 257) under SHA-256; the pinned DER signature verifies against the owner key (recomputed this audit, python ECDSA).",
+        "limitations": "External spec-vector arithmetic only; Bend emission is closed-law pinned, signature production/verification absent (R016/R021)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Fields reaching canonical_grant_bytes have passed 4.2 shapes (host-typed)."
+    ],
+    "host_responsibilities": [
+      "Signers/verifiers must hash exactly D||0x00||canonical(named fields); hosts must not feed unchecked strings to the emitter."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a caller passes GrantFields with ts='1\"}' (impossible after grant_check, possible directly) and the emitter produces ambiguous bytes two parsers read differently. No in-tree caller does this; grant_check-first composition prevents it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "For the entire valid 4.2 field domain the emission is byte-exact and vector-pinned, including domain separator placement, 0x00 byte, sorted order and integer rendering. PARTIAL because the emitter is not itself the canonical-JSON algorithm of 4.3 (no escaping/general strings - the wrap envelope needs exactly that), and signing/verification of the range is absent.",
+    "confidence": "HIGH",
+    "risk": "Medium: canonicalization divergence is a signature-forgery class bug; currently fenced only by shape confinement.",
+    "recommended_verification": [
+      "General canonical encoder (mandatory-escapes-only, UTF-8 literal) shared by grant range and wrap envelope, with escaping negatives ('\"', '\\', U+0000-U+001F, non-ASCII, duplicate keys at host parse)."
+    ],
+    "related_brcs": [
+      369,
+      78
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R016",
+    "requirement": "The grant signature is ECDSA over secp256k1 by the owner's identity key over SHA-256(D||0x00||canonical(signed_fields)), produced with an RFC 6979 deterministic nonce, low-S normalized, and DER-encoded; a verifier hashing the identical canonical bytes must obtain the identical digest (4.3).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "4.3 Signature production",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def grant_sig_ok(+s: String)",
+        "lines": [
+          1165,
+          1166
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "grant_sig_ok hex-decodes and DER-parses the signature (Der.der_parse enforces canonical DER with r,s nonzero and <n via scalar_from_mag, der.bend:169-187,459-460).",
+        "limitations": "Framing/range only: no ECDSA verification against owner, no low-S check on this path, no RFC 6979 signer for grants anywhere in inscriptions.bend, library.bend, cli/, adapters/ or wallets (searched sealed-ordinal/TKRG1). Generic BRC-3 ECDSA exists under its own capability but is not composed into a 370 signer."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No tkrg1/grant-signature production or verification function exists in any audited surface.",
+        "limitations": "Absence only; the pinned Case B signature itself verifies externally (R015 evidence)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Owner identity private key and RFC 6979 nonce derivation are host/signer inputs."
+    ],
+    "host_responsibilities": [
+      "Owner host must sign with RFC 6979 + low-S + DER over the 4.3 digest; recipient host must verify (R021) - neither composition exists in Bend."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host signer using random-k ECDSA with occasional high-S leaks the identity key on nonce reuse or produces malleable grants; no signer exists in-tree to execute this, and der_parse accepting high-S is framing tolerance, not a production of forbidden signatures.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Ideal = deterministic, low-S, DER production over the exact digest, with verification as the acceptance dual. Current: Bend checks DER framing and scalar range only; production is entirely absent and verification is R021. The cryptographic core (secp256k1 ECDSA) exists elsewhere in the tree but is uncomposed for 370, so absence is INDETERMINATE, not VIOLATED.",
+    "confidence": "HIGH",
+    "risk": "High: owner identity key compromise via nonce failure, or forged grants accepted by hosts that mistake DER framing for verification.",
+    "recommended_verification": [
+      "Grant signer/verifier composition: canonical bytes (R015) -> SHA-256 -> RFC6979 ECDSA sign/verify with low-S enforcement; Case B fixture (sig line 269) must verify, wrong-domain/wrong-owner/high-S negatives must reject."
+    ],
+    "related_brcs": [
+      3,
+      42,
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R017",
+    "requirement": "wrap is the standard base64 (RFC 4648, padded) encoding of 'BIE1'||E||C||M where E is a fresh ephemeral compressed public key, C=AES-128-CBC(key_e,iv,PKCS#7(canonical(P))) with (iv,key_e,key_m) split from SHA-512(compressed ECDH secret S=e*R), M=HMAC-SHA256(key_m,'BIE1'||E||C); P carries v=1, 32-byte hex key, classification, name and content_type, with the minimum contract being v==1 and a 32-byte lowercase-hex key (4.4).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "4.4 BIE1 wrap construction",
+      "lines": [
+        140,
+        149
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def wrap_shape(+b64: String)",
+        "lines": [
+          1057,
+          1058
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "wrap_shape base64-decodes and enforces 'BIE1' tag, 33-byte ephemeral, ciphertext >=16 and multiple of 16 (ge48_and_mod16 over ct||mac length, 562-563,876-877) and 32-byte MAC, returning a typed Bie1Blob.",
+        "limitations": "Shape only by explicit module scope: no ECDH, SHA-512 split, AES-128-CBC/PKCS#7 or HMAC computation exists in inscriptions.bend (header lines 68-69), and no wrap builder exists in any audited surface."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "ReferenceRepos/BRCs/tokens/0370.md",
+        "symbol": "QklFMQPG0+/I43vcAZMXpJOu0YJkE7oLx",
+        "lines": [
+          280,
+          284
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "executed_this_audit",
+        "scope": "Case C vector recomputed this audit externally: HMAC over 'BIE1'||E||C verifies after ECDH with the recipient key, and AES-128-CBC decrypts to the pinned canonical envelope {classification,content_type,key,name,v} (fixed ephemeral line 280); wrap_shape closed law LAWS.bend:6416-6417.",
+        "limitations": "External spec arithmetic + Bend shape law only; Bend neither builds nor opens a wrap."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Ephemeral private key e and recipient public key R are signer inputs; envelope field values are owner-chosen."
+    ],
+    "host_responsibilities": [
+      "Owner host must draw fresh e per wrap, derive (iv,key_e,key_m) exactly as specified and MAC 'BIE1'||E||C before encryption-order mistakes; no Bend builder exists."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host builder reusing one ephemeral across grants, or MACing C alone, produces wraps that shape-check identically; wrap_shape cannot distinguish. No builder exists in-tree.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Framing (base64, tag, ephemeral/ciphertext/MAC lengths and alignment) is implemented and Case-C-pinned, and the pinned vector is externally consistent to the byte. The cryptographic construction that gives the framing meaning is absent, so the requirement as written (to-the-byte wrap) is only partially satisfied. Hard-formalization note: CBC+HMAC+ECDH composition needs full-width fixtures (open/close roundtrip, MAC-failure, wrong-recipient) rather than a quantified law over all keys.",
+    "confidence": "HIGH",
+    "risk": "High: ephemeral reuse or MAC-scope errors silently destroy recipient-only confidentiality/integrity while passing every Bend check.",
+    "recommended_verification": [
+      "BIE1 close/open in Bend (ECDH compressed-S, SHA-512 split, AES-128-CBC+PKCS#7, HMAC) with Case C fixed-ephemeral fixture and MAC/wrong-key/padding negatives; canonical-P encoder per R015."
+    ],
+    "related_brcs": [
+      52,
+      78
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R018",
+    "requirement": "Only the holder of the recipient identity private key r opens wrap: recompute S=r*E, derive the same (iv,key_e,key_m), verify M, decrypt C, un-pad, and accept only a v==1 envelope carrying a 32-byte key (classification/name/content_type arrive only via this opening) (4.4 tail, 5.2).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "4.4 Recipient opening (with 5.2)",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def key_release_port_availability()",
+        "lines": [
+          611,
+          614
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "key_release_port_availability() returns Unavailable{} with comment 'BRC-370 opening: AES-256-GCM / AES-128-CBC / HMAC-SHA256 / ECDH / SHA-256/512. Never performed here'; needed_backend_result fails MissingDependency{} (619-620).",
+        "limitations": "Opening is an explicit typed port, not implemented in Bend, library, CLI, adapters or wallets (searched BIE1/TKRG1 across both repos: only inscriptions.bend shape code and fixtures)."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Recipient private key r is a host-held secret; Bend would take it as an input."
+    ],
+    "host_responsibilities": [
+      "Recipient host must verify HMAC before decrypting/un-padding and must reject non-v1 or non-32-byte-key envelopes; no Bend opener exists to delegate to."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host opener that decrypts before MAC verification exposes padding-oracle behaviour, or accepts a v!=1 envelope; no opener exists in-tree, and the Case C vector opens correctly under an external reference (R017 evidence).",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The recipient-only opening is the confidentiality mechanism of the targeted reveal and is wholly a port: Bend classifies a blob's shape and reports the crypto unavailable. Externally verified vector correctness does not transfer to any Bend surface, and absence without a violating opener is INDETERMINATE.",
+    "confidence": "HIGH",
+    "risk": "High: any future hand-rolled opener is one MAC-order mistake from a padding oracle against the recipient identity key.",
+    "recommended_verification": [
+      "BIE1 opener (MAC-before-decrypt ordering enforced in Bend) with Case C open fixture, wrong-recipient and tampered-MAC/padding negatives; v/key envelope minimum-contract checks."
+    ],
+    "related_brcs": [
+      52
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R019",
+    "requirement": "Any sealed ordinal MUST NOT carry an author-identity section (BRC-217), whether to be revealed publicly, by grant, or not at all (4.5).",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "4.5 No author section on sealed ordinals",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def transcript_check(+bs: +List<U32>)",
+        "lines": [
+          1364,
+          1365
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "transcript_check parses a BRC-217 OP_RETURN transcript including its author section (prefix/address/algorithm/signature/selector), so author-section presence is detectable in that output shape.",
+        "limitations": "No composition asserts absence for a sealed ordinal: sealed ordinals are lock+envelope scripts while author sections live on OP_RETURN transcripts, and no builder/checker joins envelope_check + transcript absence into a 'sealed ordinal' judgement anywhere in-tree."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Searched for a sealed-ordinal author-absence check across pkgs/, library.bend, cli/, adapters/ and wallets: none.",
+        "limitations": "Absence only."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host inscription builder decides envelope contents."
+    ],
+    "host_responsibilities": [
+      "Owner host must never attach a BRC-217 author section to a sealed ordinal; wallet inscription UX must not offer it for sealed content."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host inscribes sealed content then attaches a BRC-217 author section on the companion OP_RETURN output, permanently linking owner identity to the ciphertext; transcript_check would parse it happily as a valid 217 record and nothing rejects the combination.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The prohibition is trivially formalizable once a sealed-ordinal object exists (absence of the author-section shape), but no such object or builder exists; the 217 detector serves a different protocol shape. Absence is INDETERMINATE, with the leak exactly as severe as 4.5 describes if a future builder ignores it.",
+    "confidence": "HIGH",
+    "risk": "Medium-high: identity linkage defeats the seal's purpose retroactively and permanently (chain data).",
+    "recommended_verification": [
+      "Sealed-ordinal acceptance check: valid envelope with sealed-field content AND no author section present; negative fixture with a 217 author section attached."
+    ],
+    "related_brcs": [
+      217,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R020",
+    "requirement": "A public reader holding a sealed ordinal MUST: parse per 3.4; recompute script_id=SHA-256(genesis inscription script); accept only on equality; check the BRC-369 commitment of data_key against the sealed field's commitment; derive the symmetric key and AES-256-GCM-decrypt (sealed field minus trailing commitment), accepting only if the tag verifies - treating script_id mismatch as 'not this ordinal' and continuing past commitment/tag failures to other candidates with the same script_id so poisoned outputs cannot suppress the genuine key (5.1; cf. 5.3).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "5.1 Public reader verification",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def reveal_public_check(+bs: +List<U32>)",
+        "lines": [
+          1330,
+          1331
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Only step 1 (strict 3.4 parse, R008) exists in the 370 module.",
+        "limitations": "Steps 2-5 absent: no script_id recompute (R007), no commitment recompute against a sealed field (no sealed-field parser, R003), no GCM decrypt/tag verification composed for sealed ordinals, and no candidate-loop/fall-through reader semantics anywhere in-tree. Capability evidence (cl-370-reveal) itself records section 5 as open."
+      },
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "planning/capability-evidence.json",
+        "symbol": "cl-370-reveal",
+        "lines": [
+          6971,
+          6971
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "clause 370/cl-370-reveal (delivered-bounded, vector scope) assumptions state signature verification, wrap opening, commitment binding, chain matching and sealed decryption 'remain open'.",
+        "limitations": "Retained capability record at audit revision; corroborates absence, is not itself an implementation."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Reader host supplies the ordinal (genesis script + sealed field) and candidate reveal outputs from chain/indexer data."
+    ],
+    "host_responsibilities": [
+      "Reader host must run all three checks in order, must not conclude 'unrevealable' from one poisoned candidate, and must not render content before tag verification."
+    ],
+    "counterexample": {
+      "description": "Hypothetical (spec's own threat): an attacker publishes a junk TKORV1 output with the victim script_id and wrong data_key; a reader that stops at the first commitment/tag failure either suppresses the genuine reveal or, if it skips checks, accepts substituted content. No reader exists in-tree to exhibit either failure.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Ideal = ordered parse->bind->commit->decrypt with poison-resistant fall-through. Current = parse only. The remaining steps are each substrate-available elsewhere (SHA-256, messages.bend derivations/GCM segment decrypt, envelope parser) but uncomposed, and the fall-through loop over same-script_id candidates is a reader state machine that does not exist. Absence is INDETERMINATE; the parser step alone must not be mistaken for reader conformance (capability evidence says exactly this).",
+    "confidence": "HIGH",
+    "risk": "High: first-candidate-wins or check-skipping readers are exploitable by anyone who can publish OP_RETURN outputs.",
+    "recommended_verification": [
+      "Public-reader composition in Bend (sealed-field split -> script_id bind -> commitment -> GCM tag) with Case A end-to-end fixture (lines 226-250) and poisoned-first-candidate fall-through fixtures."
+    ],
+    "related_brcs": [
+      369,
+      159,
+      160
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R021",
+    "requirement": "A targeted recipient MUST: reject unless 4.2 holds; verify sig over the 4.3 range against owner; open wrap to a v==1, 32-byte-key envelope; reject unless the BRC-369 commitment of key equals the signed key_commitment; read the output script at outpoint from the chain and reject unless its SHA-256 equals script_id; parse the inscription there and reject if none; then derive the symmetric key, GCM-decrypt and accept only on tag verification - needing neither owner seed nor indexer (5.2; cf. 5.3).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "5.2 Targeted recipient verification",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def grant_check(+g: Grant)",
+        "lines": [
+          1360,
+          1363
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Step 1 exists at shape level: grant_check performs the 4.2 field/shape/DER-framing/BIE1-shape gate (R013, with R014 on-curve violation), and canonical_grant_bytes emits the exact bytes a signature check would hash (R015).",
+        "limitations": "Steps 2-7 absent: no ECDSA verification (R016), no wrap opening (R018), no commitment-vs-signed comparison (and 4.1's definition is ambiguous, R011), no chain outpoint read or SHA-256(script)==script_id, no inscription-parse-at-outpoint composition, no GCM decrypt/tag step. key_release_port_availability() is Unavailable{}."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def envelope_check(+bs: +List<U32>)",
+        "lines": [
+          1239,
+          1240
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Generic envelope parsing exists for the 'parse the inscription' step if a host supplies the genesis script bytes.",
+        "limitations": "No outpoint resolution/hash binding exists; parsing attacker-supplied script bytes alone proves nothing about the named outpoint."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Host supplies chain access for the named outpoint (scriptPubKey bytes) and the recipient private key; those are acceptance inputs, not trust in an indexer beyond chain data itself."
+    ],
+    "host_responsibilities": [
+      "Recipient host must execute the full ordered chain and reject at the first failure; must confirm owner identity out-of-band when identity matters (spec Security: owner field is self-asserted)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a forged grant with valid shapes, framing-valid DER and a wrap carrying a substituted key passes every Bend check that exists today (grant_check Done, canonical bytes emit) because sig verification, wrap opening and commitment comparison are absent; accepting it would decrypt attacker-chosen content under a 'verified' grant. No recipient consumer exists in-tree to exhibit the acceptance, hence not VIOLATED.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Only the pre-signature shape gate and canonical emission exist; every cryptographic and chain step that distinguishes a genuine grant from a well-shaped forgery is missing, and one gate sub-check (on-curve) is positively wrong (R014). The ordered acceptance rules are formalizable as one Bend composition once the crypto ports land; today the composite recipient obligation is largely unimplemented, scored INDETERMINATE rather than VIOLATED because no consumer performs the faulty acceptance.",
+    "confidence": "HIGH",
+    "risk": "Critical in prospect: grants are bearer-like signed objects; a shape-only verifier is a forgery oracle's best friend.",
+    "recommended_verification": [
+      "End-to-end recipient verification in Bend with Case B+C+sealed-vector fixture (lines 226-294) and negatives: bad sig, wrong domain, re-aimed recipient, substituted wrap key, wrong script_id at outpoint, no inscription, bad GCM tag."
+    ],
+    "related_brcs": [
+      369,
+      159,
+      160,
+      3
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  },
+  {
+    "brc": 370,
+    "requirement_id": "BRC-0370-R022",
+    "requirement": "Security guidance: an owner SHOULD pad content to a size bucket before sealing when exact plaintext size is sensitive (sealed length leaks it); a grant SHOULD be delivered over a confidential, authenticated channel (it leaks owner, recipient, script_id, outpoint and ts in cleartext); an owner revealing publicly SHOULD fund the reveal from coins unlinkable to their identity (Security considerations).",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0370.md",
+      "sha256": "8f606805b0b0a70220562ec8e4d43899b0a4b7d070a4060946454aa4f9b5f91a",
+      "section": "Security considerations (size padding, grant channel, reveal funding)",
+      "lines": [
+        177,
+        187
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "No sealing builder, padding scheme, delivery channel or reveal-funding path exists in BendBSV or either wallet to assess these SHOULDs against.",
+        "limitations": "Absence only; padding would be plaintext pre-processing (the 2.2 field has no padding field), channel/funding are host operations."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Owner hosts should bucket-pad sensitive-size plaintexts before sealing, deliver grants confidentially/authenticatedly, and fund reveals unlinkably; wallet UX must surface the cleartext grant metadata leak."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an owner seals an unpadded evidentiary document and delivers the grant over a public channel, leaking exact size and the owner->recipient link; no in-tree tooling either prevents or performs this.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "These are SHOULD-level host behaviours with no Bend predicate to prove or refute: size bucketing is a pre-sealing choice, channel confidentiality and coin unlinkability are transport/funding facts. Recorded as host contract so wallet developers see the obligations; not a deferral of any formalizable MUST (padding/channel do not change the wire formats assessed in R003/R011-R018).",
+    "confidence": "HIGH",
+    "risk": "Medium: metadata leakage (size, parties, timing) survives perfect cryptography if hosts ignore the guidance.",
+    "recommended_verification": [
+      "Wallet developer guidance + UX warnings; optional padded-sealing fixture demonstrating bucket lengths are indistinguishable."
+    ],
+    "related_brcs": [
+      369
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.264"
+    ]
+  }
+]

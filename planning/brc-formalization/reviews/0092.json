@@ -1,0 +1,690 @@
+[
+ {
+  "brc": 92,
+  "requirement_id": "BRC-0092-R001",
+  "requirement": "BRC-92 is withdrawn by its author and its normative content is removed in the pinned text.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0092.md",
+   "sha256": "6eb96241ef29830d69eee5e3c7877ae1e03ee69eda4a43caf8b6a039d4bc42d0",
+   "section": "Status / Withdrawal notice",
+   "lines": [
+    5,
+    9
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0092.md",
+    "symbol": "Withdrawn by the author",
+    "lines": [
+     5,
+     9
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable as a current obligation: the pinned text withdraws the protocol (line 5-9) and removes its normative content, so no audited surface can violate a withdrawn format by not implementing it.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: lines 5-9 are a withdrawal notice, not a protocol clause. Because normative content is expressly removed, there is no current wire format, transition or rejection rule in this document for Bend code to implement or violate; retaining the notice as provenance is the complete and correct treatment, with operative token duties assessed under successors BRC-162/BRC-107 (R004-R008).",
+  "confidence": "HIGH",
+  "risk": "Misreading withdrawn text as current would manufacture false conformance duties and could resurrect an incompatible format.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   107,
+   162
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 92,
+  "requirement_id": "BRC-0092-R002",
+  "requirement": "Historical (withdrawn) BRC-92 format: outputs prefixed with '!' (0x21), followed by a genesis-outpoint assetId and an amount, all dropped before an arbitrary locking script.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0092.md",
+   "sha256": "6eb96241ef29830d69eee5e3c7877ae1e03ee69eda4a43caf8b6a039d4bc42d0",
+   "section": "Withdrawal notice (historical definition)",
+   "lines": [
+    9,
+    9
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0092.md",
+    "symbol": "outputs prefixed with `!` (`0x21`)",
+    "lines": [
+     9,
+     9
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onecolor.bend",
+    "symbol": "BadId{}",
+    "lines": [
+     67,
+     71
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "Successor prefix: id slot is OP_0 or a direct push of exactly 32 or 36 bytes, BadId otherwise; a 1-byte '!' first push cannot parse as a BRC-162 coin id (see R006).",
+    "limitations": "Static header/error inspection only; no coin_check execution this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable as a current obligation: the pinned text withdraws the protocol (line 5-9) and removes its normative content, so no audited surface can violate a withdrawn format by not implementing it.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "This is the document's only deterministic residue: a push-and-drop prefix layout (! push, genesis-outpoint assetId, amount, drops, arbitrary locking script). It is assessed normally and found deliberately unimplemented: current pinned text retains it only as history (line 9, 'defined a minimalist token protocol'), and Bend's successor decoder (onecolor.bend) implements the incompatible BRC-162 layout instead (id slot OP_0 or 32/36-byte push, BadId otherwise) with no '!' marker handling anywhere in pkgs/. Deferral is justified solely because withdrawal (R001) supersedes the format for new work, not because the clause is vague.",
+  "confidence": "HIGH",
+  "risk": "Legacy BRC-92 outputs on-chain would be rejected/misparsed by BRC-162 tooling; implementing the '!' prefix today would fork token compatibility.",
+  "recommended_verification": [
+   "Do not implement the '!' prefix; keep any legacy-format handling, if ever scoped, as a separate explicitly-legacy adapter assessed under BRC-107's allocation."
+  ],
+  "related_brcs": [
+   107,
+   161,
+   162
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 92,
+  "requirement_id": "BRC-0092-R003",
+  "requirement": "Historical (withdrawn) BRC-92 issuance, redemption and recovery were managed through a chain of issuer-authorized outpoints.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0092.md",
+   "sha256": "6eb96241ef29830d69eee5e3c7877ae1e03ee69eda4a43caf8b6a039d4bc42d0",
+   "section": "Withdrawal notice (historical definition)",
+   "lines": [
+    9,
+    9
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0092.md",
+    "symbol": "chain of issuer-authorized outpoints",
+    "lines": [
+     9,
+     9
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable as a current obligation: the pinned text withdraws the protocol (line 5-9) and removes its normative content, so no audited surface can violate a withdrawn format by not implementing it.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: the pinned text gives no algorithm for this chain - no authorization proof format, transition rule, amount bound or error case survives withdrawal. With normative content removed (R001) there is nothing determinate left to implement in Bend; issuer-authorized lineage in current protocols is assessed under BRC-161/162/176.",
+  "confidence": "HIGH",
+  "risk": "Low; risk is inventing an authorization-chain format the withdrawn text no longer defines.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   107,
+   161,
+   162
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 92,
+  "requirement_id": "BRC-0092-R004",
+  "requirement": "BRC-92 was withdrawn in favour of a single fungible token specification; its binary successor is 1Color (BRC-162), which keeps this protocol's push-and-drop prefix and uses the BSV-21 token model.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0092.md",
+   "sha256": "6eb96241ef29830d69eee5e3c7877ae1e03ee69eda4a43caf8b6a039d4bc42d0",
+   "section": "Withdrawal notice (successor)",
+   "lines": [
+    11,
+    11
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0092.md",
+    "symbol": "keeps this protocol's push-and-drop prefix",
+    "lines": [
+     11,
+     11
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0162.md",
+    "symbol": "New fungible tokens SHOULD be issued under this document",
+    "lines": [
+     32,
+     32
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-162 message section confirms the lineage claim ('original Mandala Token Protocol (BRC-92, now withdrawn)... 1Color uses the BSV-21 token model with the push-and-drop prefix that BRC-92 introduced').",
+    "limitations": "Successor document text only; its implementation depth is assessed in R005."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Textual successor claim verified directly in the successor document: BRC-162 line 32 states it 'uses the BSV-21 token model with the push-and-drop prefix that BRC-92 introduced' and line 18 calls 1Color the binary encoding of BSV-21. The catalogue reason for BRC-92 ('implement the active successor profile separately') is therefore discharged by a real, planned BRC (162, bead bsv-plan-cat-onecolor), whose Bend implementation is assessed at R005/R006 - not by any BRC-92 code.",
+  "confidence": "HIGH",
+  "risk": "Low; successor identification is explicit in both pinned texts.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   161,
+   162
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 92,
+  "requirement_id": "BRC-0092-R005",
+  "requirement": "New fungible tokens SHOULD be issued under BRC-162 (1Color).",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0092.md",
+   "sha256": "6eb96241ef29830d69eee5e3c7877ae1e03ee69eda4a43caf8b6a039d4bc42d0",
+   "section": "Withdrawal notice (successor)",
+   "lines": [
+    11,
+    11
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0092.md",
+    "symbol": "New fungible tokens SHOULD be issued under BRC-162",
+    "lines": [
+     11,
+     11
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onecolor.bend",
+    "symbol": "WHAT THIS MODULE IS - the 1Color binary prefix",
+    "lines": [
+     14,
+     17
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "Prefix boundary: <push id|OP_0> <push amount|OP_0> OP_2DROP [<push payload> OP_DROP] <rest>, 32/36-byte id rules, minimal amount encoding.",
+    "limitations": "Codec/conservation boundary only; deploy-at-output-0 and issuance remain host/indexer per lines 53-56."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "library.bend",
+    "symbol": "Capability{33, 161,",
+    "lines": [
+     162,
+     162
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "Public library registers 'BSV-21 Fungible Token Semantics (BRC-161/162/163)' (Capability 33) over Bsv21/OneColor/Bsv21Validate.",
+    "limitations": "Capability registration is a claim surface; execution evidence lives in the BRC-161/162 allocations, not re-run here."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Issuers must deploy under BRC-161/162 with canonical ids; hosts/indexers supply chain and admission decisions Bend never infers from parsing."
+  ],
+  "counterexample": {
+   "description": "Hypothetical distinguishing case (inspected, not executed): a host building a fresh '!' prefixed deploy parses under no current Bend path (onecolor BadId for the id slot), while a BRC-162 deploy parses via coin_check - issuance choice is host-side, hence PARTIAL not VIOLATED.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Assessed normally as a SHOULD addressed to issuers/hosts, with Bend support as the formalizable residue: library.bend registers Capability 33 (BRC-161/162/163) and onecolor.bend implements the exact BRC-162 prefix (OP_2DROP layout, 32/36-byte ids, minimal script-number amounts), per-coin conservation and deploy/authority roles. PARTIAL because issuance itself - building deploy transactions and indexer admission - is expressly a host rule per onecolor.bend lines 53-56 ('No indexer admission... issuance control (issuer authority is the host's rule)'), and no BRC-162-specific issuance API in C/JS/wallet surfaces was traced this audit; the SHOULD binds token issuers, not the Bend library, so no violation is claimed.",
+  "confidence": "MEDIUM",
+  "risk": "Hosts issuing new fungible tokens outside BRC-162/161 create the incompatibility line 13 warns of; Bend support does not stop a host from building a non-162 deploy.",
+  "recommended_verification": [
+   "Assess BRC-162 issuance/indexer duties under BRC-162's own allocation; if a wallet issuance flow is claimed, qualify its deploy construction against onecolor coin_check fixtures."
+  ],
+  "related_brcs": [
+   161,
+   162,
+   207
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 92,
+  "requirement_id": "BRC-0092-R006",
+  "requirement": "BRC-92 and BRC-162 formats are not compatible on-chain: a BRC-92 output's first push is the 1-byte '!' marker, which is not a valid BRC-162 token id, so BRC-92 outputs are not BRC-162 outputs.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0092.md",
+   "sha256": "6eb96241ef29830d69eee5e3c7877ae1e03ee69eda4a43caf8b6a039d4bc42d0",
+   "section": "Withdrawal notice (incompatibility)",
+   "lines": [
+    13,
+    13
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0092.md",
+    "symbol": "not a valid BRC-162 token id",
+    "lines": [
+     13,
+     13
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0162.md",
+    "symbol": "<push token id | OP_0>",
+    "lines": [
+     79,
+     83
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-162 wire format begins <push token id|OP_0> <push amount|OP_0> OP_2DROP - no '!' marker slot exists in the successor layout.",
+    "limitations": "Successor text; decoder behaviour evidenced from onecolor.bend header (R002 extra)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "MISSING",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample: the distinguishing case (1-byte '!' first push) is rejected as BadId by the BRC-162 id-slot rule inspected at onecolor.bend 67-71; this confirms rather than falsifies the clause. Not executed this audit.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Deterministic incompatibility claim verified by construction in the successor decoder: onecolor.bend accepts an id slot only as OP_0 (deploy) or a direct push of exactly 32 or 36 bytes (36-byte vout 0 also BadId, lines 18-22, 69-71), so a 1-byte '!' push in the id slot yields BadId and can never decode as a BRC-162 coin. The claim thus holds in the audited code without any BRC-92 path existing - exactly the separation the withdrawal requires.",
+  "confidence": "HIGH",
+  "risk": "Low; residual risk is only if a host parses '!' outputs with a legacy parser and presents them as 1Color.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   161,
+   162
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 92,
+  "requirement_id": "BRC-0092-R007",
+  "requirement": "The NFT and BoundKey constructions described in (withdrawn) BRC-92 are not carried forward into BRC-162.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0092.md",
+   "sha256": "6eb96241ef29830d69eee5e3c7877ae1e03ee69eda4a43caf8b6a039d4bc42d0",
+   "section": "Withdrawal notice (incompatibility)",
+   "lines": [
+    13,
+    13
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0092.md",
+    "symbol": "NFT and BoundKey constructions described here are not carried forward",
+    "lines": [
+     13,
+     13
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_tokens.bend",
+    "symbol": "Withdrawn BRC-92 behavior is NOT",
+    "lines": [
+     23,
+     24
+    ],
+    "revision": "b71cca8cda5f7cc6b674799746e1154e03612752",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-107/108 module explicitly scopes OUT withdrawn BRC-92 behaviour ('Withdrawn BRC-92 behavior is NOT imported'), corroborating non-carry-forward in Bend code.",
+    "limitations": "Header scope statement; module body not traced line by line this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable as a current obligation: the pinned text withdraws the protocol (line 5-9) and removes its normative content, so no audited surface can violate a withdrawn format by not implementing it.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "NON_FORMAL justification: because normative content was removed (R001), the pinned text defines no NFT or BoundKey construction to carry forward or to assess; the sentence is a scope-exclusion about the successor. Bounded searches found no Mandala/BoundKey token construction in pkgs/ implementing BRC-92 semantics (the BoundKey type in pkgs/protocols/documents.bend is a document-party key, a different BRC's concept, and identity_tokens.bend line 23 states 'Withdrawn BRC-92 behavior is NOT imported'). Deferral is complete; NFT/token successors are assessed under BRC-113/115 and BRC-207, not here.",
+  "confidence": "MEDIUM",
+  "risk": "Low; risk is conflating the unrelated documents.bend BoundKey party-key type with a BRC-92 token construction.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   113,
+   115,
+   162
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 92,
+  "requirement_id": "BRC-0092-R008",
+  "requirement": "BRC-107 and the documents that extend it build on the format defined in (withdrawn) BRC-92.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0092.md",
+   "sha256": "6eb96241ef29830d69eee5e3c7877ae1e03ee69eda4a43caf8b6a039d4bc42d0",
+   "section": "Withdrawal notice (lineage)",
+   "lines": [
+    15,
+    15
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0092.md",
+    "symbol": "build on the format defined here",
+    "lines": [
+     15,
+     15
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0107.md",
+    "symbol": "extends BRC-92 (Mandala Token Protocol)",
+    "lines": [
+     5,
+     7
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-107 abstract: 'This specification extends BRC-92 (Mandala Token Protocol) with cryptographic commitments...' (line 7).",
+    "limitations": "BRC-107 text only; its current status against the withdrawal is BRC-107's allocation question."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0115.md",
+    "symbol": "BRC-0092 (Mandala Token Protocol)",
+    "lines": [
+     8,
+     15
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-115 Required Dependencies list BRC-0042, BRC-0092, BRC-0107 and BRC-0108 (lines 8-15) - an extending document building on BRC-92 by citation.",
+    "limitations": "Dependency list only; no BRC-115 implementation traced this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Not applicable: a non-formal statement with no Bend/wallet execution path or conformance predicate a counterexample could target.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Lineage claim verified in the extending documents themselves: BRC-107 line 7 'extends BRC-92 (Mandala Token Protocol)' and retains its '21' (0x21) prefix with genesis-outpoint assetId and amount (lines 27-35), and BRC-115 lists BRC-0092 and BRC-0107 as required dependencies (lines 10-11). Bend's identity_tokens.bend implements BRC-107/108 typed records while importing no BRC-92 behaviour, matching the split this sentence describes. The claim is about document lineage, so no BRC-92 implementation is implied or required.",
+  "confidence": "HIGH",
+  "risk": "Low; note BRC-107's own text predates/ignores the withdrawal, so its compatibility claim with BRC-92 tokens must be assessed under BRC-107, not credited here.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   107,
+   108,
+   113,
+   115
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ },
+ {
+  "brc": 92,
+  "requirement_id": "BRC-0092-R009",
+  "requirement": "The last version of BRC-92 with its full content is available at a linked repository-history URL (external GitHub blob).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0092.md",
+   "sha256": "6eb96241ef29830d69eee5e3c7877ae1e03ee69eda4a43caf8b6a039d4bc42d0",
+   "section": "Withdrawal notice (provenance link)",
+   "lines": [
+    15,
+    15
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "ReferenceRepos/BRCs/tokens/0092.md",
+    "symbol": "available in the [repository history]",
+    "lines": [
+     15,
+     15
+    ],
+    "revision": "99ee33ea5980313a5c2b01a02a1e42569d981fd6",
+    "execution_status": "source_inspection_only",
+    "scope": "Pinned text at the recorded SHA-256, read completely this audit; exact clause cited.",
+    "limitations": "Textual clause only; no execution claimed. Absence claims for code are by bounded searches recorded in the .md Bend map."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Unknown: the external repository-history URL was not fetched this audit, so the linked content's identity with the claimed last full BRC-92 version is unconfirmed in either direction.",
+   "status": "unknown"
+  },
+  "verdict": "UNASSESSED",
+  "rationale": "Provenance pointer only. The linked historical full text was not fetched or audited in this pass (pinned document is authoritative for this review; external history is outside the pinned SHA), so whether the link resolves to the claimed last full version is honestly UNASSESSED. No normative duty depends on it: R002/R003 already record everything the current text preserves about the withdrawn format.",
+  "confidence": "LOW",
+  "risk": "Low; only provenance risk if readers treat unfetched history as audited normative text.",
+  "recommended_verification": [
+   "No Bend code action; retain as design context and assess concrete duties under their own BRC allocations."
+  ],
+  "related_brcs": [
+   107
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.1"
+  ]
+ }
+]
