@@ -133,6 +133,9 @@ const DEST_X = p2pkhDest(0x11), DEST_Y = p2pkhDest(0x22), DEST_Z = p2pkhDest(0x3
 const SCRIPT_CAPS_DEST = 'script:76649d1560a19192282962c83a535b543b544dcf4da3d7ef89d428083435479f'
 const AGENT = 'agent-a1'
 const txid32 = Array.from({ length: 32 }, (_, i) => 200 - i)
+// W6-A04 signing context: no-expiry, first-install durable (allows).
+const CAND = { $: 'Some', value: { $: 'PolicyRevision', account_id: list([7, 0, 0, 0, 0, 0, 0, 0]), origin_token: list(bytesOf('agent-a1')), issued_at: u(200), nonce: list(bytesOf('a1')), payload_fingerprint: list(Array(32).fill(9)) } }
+const DUREMPTY = { $: 'DurableRevisionEmpty' }
 
 function coreReq({ total = 100, now = 2000, origin = AGENT, expected = AGENT, off = 0, nw = 1 } = {}) {
   return { $: 'SpendRequest', total: u(total), now: u(now), origin: list(bytesOf(origin)), expected_origin: list(bytesOf(expected)), off_allowlist: u(off), new_distinct_dests: u(nw) }
@@ -152,18 +155,18 @@ function coreReq({ total = 100, now = 2000, origin = AGENT, expected = AGENT, of
   assertCounters(led1, { spent_total: 100n, period_spent: 100n, actions_in_window: 1n, distinct_seen_dests: 1n, period_new_dests: 1n, burst_count: 1n, next_seq: 1n, entries: 1 }, 'A reserve')
 
   // Unfrozen neighbours on the actual reserved ledger.
-  assert.equal(sp.signing_authorization(led1, u(0), list(txid32)).$, 'SignPermitted')
-  assert.equal(sp.signing_authorization(led1, u(0), list([255, ...txid32.slice(1)])).$, 'ChangedTransactionRefused')
-  assert.equal(sp.signing_authorization(led1, u(9), list(txid32)).$, 'SignUnknownReservation')
+  assert.equal(sp.signing_authorization(led1, u(0), list(txid32), u(2000), u(0), CAND, DUREMPTY).$, 'SignPermitted')
+  assert.equal(sp.signing_authorization(led1, u(0), list([255, ...txid32.slice(1)]), u(2000), u(0), CAND, DUREMPTY).$, 'ChangedTransactionRefused')
+  assert.equal(sp.signing_authorization(led1, u(9), list(txid32), u(2000), u(0), CAND, DUREMPTY).$, 'SignUnknownReservation')
 
   // Freeze the snapshot (harness rebuild, same entries/counters).
   const frozen = frozenCopy(led1, true)
-  const fx = sp.signing_authorization(frozen, u(0), list(txid32))
+  const fx = sp.signing_authorization(frozen, u(0), list(txid32), u(2000), u(0), CAND, DUREMPTY)
   assert.equal(fx.$, 'SignFrozen', 'frozen ledger must refuse signing (BRC-0181-R030)')
   assert.equal(sp.signing_effect_str(fx), 'sign:frozen')
   // Frozen wins before lookup: unknown seq and changed digest also SignFrozen.
-  assert.equal(sp.signing_authorization(frozen, u(9), list(txid32)).$, 'SignFrozen')
-  assert.equal(sp.signing_authorization(frozen, u(0), list([255])).$, 'SignFrozen')
+  assert.equal(sp.signing_authorization(frozen, u(9), list(txid32), u(2000), u(0), CAND, DUREMPTY).$, 'SignFrozen')
+  assert.equal(sp.signing_authorization(frozen, u(0), list([255]), u(2000), u(0), CAND, DUREMPTY).$, 'SignFrozen')
   // Signing attempt is pure: counters unchanged.
   assertCounters(frozen, { spent_total: 100n, period_spent: 100n, entries: 1 }, 'A frozen signing attempt')
 
@@ -173,11 +176,11 @@ function coreReq({ total = 100, now = 2000, origin = AGENT, expected = AGENT, of
   assert.equal(uval(sp.rollback_result_effect(rb).debit), 100n)
   const ledRb = sp.rollback_result_ledger(rb)
   assertCounters(ledRb, { frozen: true, spent_total: 0n, period_spent: 0n, actions_in_window: 0n, distinct_seen_dests: 0n, period_new_dests: 0n, burst_count: 0n, next_seq: 1n, entries: 1 }, 'A rollback exact re-credit')
-  assert.equal(sp.signing_authorization(ledRb, u(0), list(txid32)).$, 'SignFrozen', 'rollback preserves frozen; no unfreeze function')
+  assert.equal(sp.signing_authorization(ledRb, u(0), list(txid32), u(2000), u(0), CAND, DUREMPTY).$, 'SignFrozen', 'rollback preserves frozen; no unfreeze function')
   // Isolate status on an unfrozen snapshot rebuild (harness only): after
   // rollback the seq is no longer pending.
   const ledRbLive = frozenCopy(ledRb, false)
-  assert.equal(sp.signing_authorization(ledRbLive, u(0), list(txid32)).$, 'SignNotPending')
+  assert.equal(sp.signing_authorization(ledRbLive, u(0), list(txid32), u(2000), u(0), CAND, DUREMPTY).$, 'SignNotPending')
 
   // Reserve again after rollback: re-debits exactly once, seq not reused.
   const again = sp.reserve_autonomous_spend(env, pol, coreReq({ total: 100 }), { $: 'NoFeeTracking' }, list(txid32), list([outpoint(7, 0)]), list([list(bytesOf(DEST_X))]), ledRbLive)
@@ -188,7 +191,7 @@ function coreReq({ total = 100, now = 2000, origin = AGENT, expected = AGENT, of
   // Settled neighbour: commit first (unfrozen), signing => already-settled.
   const committed = sp.commit_reservation(led1, u(0))
   assert.equal(sp.commit_result_effect(committed).$, 'CommitSettled')
-  assert.equal(sp.signing_authorization(sp.commit_result_ledger(committed), u(0), list(txid32)).$, 'SignAlreadySettled')
+  assert.equal(sp.signing_authorization(sp.commit_result_ledger(committed), u(0), list(txid32), u(2000), u(0), CAND, DUREMPTY).$, 'SignAlreadySettled')
   // Commit also available while frozen.
   const committedFrozen = sp.commit_reservation(frozen, u(0))
   assert.equal(sp.commit_result_effect(committedFrozen).$, 'CommitSettled')
@@ -199,8 +202,8 @@ function coreReq({ total = 100, now = 2000, origin = AGENT, expected = AGENT, of
   const synthState = { $: 'LedgerState', frozen: false, frozen_reason: 'manual freeze', period_spent: u(1), spent_total: u(1), actions_in_window: u(1), distinct_seen_dests: u(0), period_new_dests: u(0), burst_count: u(1) }
   const synthPending = { $: 'Reservation', seq: u(0), debit: u(1), txid: list(Array.from({ length: 32 }, (_, i) => i)), reserved_inputs: list([]), dests: list([]), status: { $: 'Pending' }, now: u(0), new_dests: u(0) }
   const synth = { $: 'LifecycleLedger', state: synthState, next_seq: u(1), entries: list([synthPending]) }
-  assert.equal(sp.signing_authorization(synth, u(0), list(Array.from({ length: 32 }, (_, i) => i))).$, 'SignPermitted')
-  assert.equal(sp.signing_authorization(frozenCopy(synth, true), u(0), list(Array.from({ length: 32 }, (_, i) => i))).$, 'SignFrozen')
+  assert.equal(sp.signing_authorization(synth, u(0), list(Array.from({ length: 32 }, (_, i) => i)), u(2000), u(0), CAND, DUREMPTY).$, 'SignPermitted')
+  assert.equal(sp.signing_authorization(frozenCopy(synth, true), u(0), list(Array.from({ length: 32 }, (_, i) => i)), u(2000), u(0), CAND, DUREMPTY).$, 'SignFrozen')
   console.log('A freeze trace: ok')
 }
 
@@ -322,9 +325,9 @@ function coreReq({ total = 100, now = 2000, origin = AGENT, expected = AGENT, of
   assert.deepEqual(unlist(ok.reservation.dests).map(strOf), [DEST_X])
 
   // Changed draft after reservation.
-  assert.equal(sp.signing_authorization_draft(ok.ledger, u(0), list(draftBytes)).$, 'SignPermitted')
-  assert.equal(sp.signing_authorization_draft(ok.ledger, u(0), list([10, 20, 30, 40, 51])).$, 'ChangedTransactionRefused')
-  assert.equal(sp.signing_authorization_draft(frozenCopy(ok.ledger, true), u(0), list(draftBytes)).$, 'SignFrozen')
+  assert.equal(sp.signing_authorization_draft(ok.ledger, u(0), list(draftBytes), u(2000), u(0), CAND, DUREMPTY).$, 'SignPermitted')
+  assert.equal(sp.signing_authorization_draft(ok.ledger, u(0), list([10, 20, 30, 40, 51]), u(2000), u(0), CAND, DUREMPTY).$, 'ChangedTransactionRefused')
+  assert.equal(sp.signing_authorization_draft(frozenCopy(ok.ledger, true), u(0), list(draftBytes), u(2000), u(0), CAND, DUREMPTY).$, 'SignFrozen')
 
   // Mismatched destination (derived off-allowlist).
   {
@@ -359,7 +362,7 @@ function coreReq({ total = 100, now = 2000, origin = AGENT, expected = AGENT, of
   }
   // Mismatched digest length: short presented (signing), short stored (core
   // reserve), and short stored + identical short presented must not permit.
-  assert.equal(sp.signing_authorization(ok.ledger, u(0), list([1, 2, 3])).$, 'ChangedTransactionRefused')
+  assert.equal(sp.signing_authorization(ok.ledger, u(0), list([1, 2, 3]), u(2000), u(0), CAND, DUREMPTY).$, 'ChangedTransactionRefused')
   {
     const led = ledgerObj()
     const env2 = makeEnvelope({ fields, max_fee: 100, origin: AGENT, allowlist: [DEST_X] })
@@ -371,7 +374,7 @@ function coreReq({ total = 100, now = 2000, origin = AGENT, expected = AGENT, of
   {
     const pend = { $: 'Reservation', seq: u(0), debit: u(100), txid: list([1, 2, 3]), reserved_inputs: list([]), dests: list([]), status: { $: 'Pending' }, now: u(2000), new_dests: u(1) }
     const led = { $: 'LifecycleLedger', state: ledgerObj().state, next_seq: u(1), entries: list([pend]) }
-    assert.equal(sp.signing_authorization(led, u(0), list([1, 2, 3])).$, 'ChangedTransactionRefused')
+    assert.equal(sp.signing_authorization(led, u(0), list([1, 2, 3]), u(2000), u(0), CAND, DUREMPTY).$, 'ChangedTransactionRefused')
   }
   // Superseded / unavailable / empty authority (literal envelope with
   // issued_at=200, nonce=a1, account 7, digest 32x9).

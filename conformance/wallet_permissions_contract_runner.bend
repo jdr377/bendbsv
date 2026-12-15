@@ -100,22 +100,22 @@ def cert_legacy_grant() -> +List<W.WalletGrant>:
   Con{grant_token(Perms.CertificateToken{cert_type(), dummy_key()}), Nil{}}
 
 def approve(+op: W.OperationScope) -> +List<W.ApprovalEvent>:
-  Con{W.ApprovalEvent{app_originator(), True{}, op, [201]}, Nil{}}
+  Con{W.ApprovalEvent{app_originator(), True{}, op, Methods.CreateAction{}, [201]}, Nil{}}
 
 def deny(+op: W.OperationScope) -> +List<W.ApprovalEvent>:
-  Con{W.ApprovalEvent{app_originator(), False{}, op, [202]}, Nil{}}
+  Con{W.ApprovalEvent{app_originator(), False{}, op, Methods.CreateAction{}, [202]}, Nil{}}
 
 def approve_other(+op: W.OperationScope) -> +List<W.ApprovalEvent>:
-  Con{W.ApprovalEvent{other_originator(), True{}, op, [203]}, Nil{}}
+  Con{W.ApprovalEvent{other_originator(), True{}, op, Methods.CreateAction{}, [203]}, Nil{}}
 
 def deny_other(+op: W.OperationScope) -> +List<W.ApprovalEvent>:
-  Con{W.ApprovalEvent{other_originator(), False{}, op, [204]}, Nil{}}
+  Con{W.ApprovalEvent{other_originator(), False{}, op, Methods.CreateAction{}, [204]}, Nil{}}
 
 def prefix_originator() -> +List<U32>:
   [97, 112]
 
 def approve_prefix(+op: W.OperationScope) -> +List<W.ApprovalEvent>:
-  Con{W.ApprovalEvent{prefix_originator(), True{}, op, [205]}, Nil{}}
+  Con{W.ApprovalEvent{prefix_originator(), True{}, op, Methods.CreateAction{}, [205]}, Nil{}}
 
 def pinned_registry() -> +List<Modulos.RegistryEntry>:
   Modulos.pinned_basket_registry()

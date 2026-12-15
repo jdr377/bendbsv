@@ -47,7 +47,7 @@ def draft_bytes() -> +List<U32>:
   [10, 20, 30, 40, 50]
 
 def outputs() -> +List<SP.PolicyOutput>:
-  [SP.PolicyOutput{SP.PolicyRawScript{[118, 169, 20, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 136, 172]}, U64.U64{100, 0}}]
+  [SP.PolicyOutput{SP.PolicyRawScript{[118, 169, 20, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 136, 172]}, U64.U64{100, 0}}]
 
 def inputs() -> +List<Prevout.Outpoint>:
   [Prevout.Outpoint{[11, 11], 0}]
@@ -81,30 +81,46 @@ def rollback_str(+ledger: SP.LifecycleLedger, +seq: U64.U64) -> String:
 def step1(+l0: SP.LifecycleLedger) -> (String & SP.LifecycleLedger):
   +o = reserve_at(l0, SP.DurableRevisionEmpty{})
   +s = SP.reserve_outcome_str(o) ++ ";" ++ sign_at(outcome_ledger(o), U64.U64{0, 0}, U64.U64{2500, 0}, durable_equal()) ++ ";" ++ SP.signing_effect_str(SP.signing_authorization_draft(with_frozen(outcome_ledger(o), True{}), U64.U64{0, 0}, draft_bytes(), U64.U64{2500, 0}, U64.U64{3000, 0}, candidate(), durable_equal())) ++ ";" ++ rollback_str(with_frozen(outcome_ledger(o), True{}), U64.U64{0, 0})
-  +l = outcome_ledger(reserve_at(with_frozen(SP.rollback_result_ledger(SP.rollback_reservation(with_frozen(outcome_ledger(o), True{}), U64.U64{0, 0})), False{}), durable_equal()))
+  +l = with_frozen(SP.rollback_result_ledger(SP.rollback_reservation(with_frozen(outcome_ledger(o), True{}), U64.U64{0, 0})), False{})
   (s, l)
 
 def step2(+l1: SP.LifecycleLedger) -> (String & SP.LifecycleLedger):
   +o = reserve_at(l1, durable_equal())
-  +s = SP.reserve_outcome_str(o) ++ ";" ++ sign_at(outcome_ledger(o), U64.U64{2, 0}, U64.U64{3000, 0}, durable_equal()) ++ ";" ++ rollback_str(outcome_ledger(o), U64.U64{2, 0})
-  +l = outcome_ledger(reserve_at(SP.rollback_result_ledger(SP.rollback_reservation(outcome_ledger(o), U64.U64{2, 0})), durable_equal()))
+  +s = SP.reserve_outcome_str(o) ++ ";" ++ sign_at(outcome_ledger(o), U64.U64{1, 0}, U64.U64{3000, 0}, durable_equal()) ++ ";" ++ rollback_str(outcome_ledger(o), U64.U64{1, 0})
+  +l = SP.rollback_result_ledger(SP.rollback_reservation(outcome_ledger(o), U64.U64{1, 0}))
   (s, l)
 
 def step3(+l2: SP.LifecycleLedger) -> (String & SP.LifecycleLedger):
   +o = reserve_at(l2, durable_equal())
-  +s = SP.reserve_outcome_str(o) ++ ";" ++ sign_at(outcome_ledger(o), U64.U64{3, 0}, U64.U64{2500, 0}, durable_newer()) ++ ";" ++ rollback_str(outcome_ledger(o), U64.U64{3, 0})
-  +l = outcome_ledger(reserve_at(SP.rollback_result_ledger(SP.rollback_reservation(outcome_ledger(o), U64.U64{3, 0})), durable_equal()))
+  +s = SP.reserve_outcome_str(o) ++ ";" ++ sign_at(outcome_ledger(o), U64.U64{2, 0}, U64.U64{2500, 0}, durable_newer()) ++ ";" ++ rollback_str(outcome_ledger(o), U64.U64{2, 0})
+  +l = SP.rollback_result_ledger(SP.rollback_reservation(outcome_ledger(o), U64.U64{2, 0}))
   (s, l)
 
 def step4(+l3: SP.LifecycleLedger) -> (String & SP.LifecycleLedger):
   +o = reserve_at(l3, durable_equal())
-  +s = SP.reserve_outcome_str(o) ++ ";" ++ sign_at(outcome_ledger(o), U64.U64{4, 0}, U64.U64{2500, 0}, SP.DurableRevisionUnavailable{}) ++ ";" ++ rollback_str(outcome_ledger(o), U64.U64{4, 0})
-  +l = SP.rollback_result_ledger(SP.rollback_reservation(outcome_ledger(o), U64.U64{4, 0}))
+  +s = SP.reserve_outcome_str(o) ++ ";" ++ sign_at(outcome_ledger(o), U64.U64{3, 0}, U64.U64{2500, 0}, SP.DurableRevisionUnavailable{}) ++ ";" ++ rollback_str(outcome_ledger(o), U64.U64{3, 0})
+  +l = SP.rollback_result_ledger(SP.rollback_reservation(outcome_ledger(o), U64.U64{3, 0}))
   (s, l)
 
+def run4(+s123: String, pair: (String & SP.LifecycleLedger)) -> String:
+  match pair:
+    case (s4, l4):
+      s123 ++ ";" ++ s4 ++ ";spent=" ++ SP.u64_decimal(SP.lifecycle_spent_total(l4))
+
+def run3(+s12: String, pair: (String & SP.LifecycleLedger)) -> String:
+  match pair:
+    case (s3, l3):
+      run4(s12 ++ ";" ++ s3, step4(l3))
+
+def run2(+s1: String, pair: (String & SP.LifecycleLedger)) -> String:
+  match pair:
+    case (s2, l2):
+      run3(s1 ++ ";" ++ s2, step3(l2))
+
+def run1(pair: (String & SP.LifecycleLedger)) -> String:
+  match pair:
+    case (s1, l1):
+      run2(s1, step2(l1))
+
 def main() -> String:
-  s1 l1 = step1(ledger0())
-  s2 l2 = step2(l1)
-  s3 l3 = step3(l2)
-  s4 l4 = step4(l3)
-  s1 ++ ";" ++ s2 ++ ";" ++ s3 ++ ";" ++ s4 ++ ";spent=" ++ SP.u64_decimal(SP.lifecycle_spent_total(l4))
+  run1(step1(ledger0()))

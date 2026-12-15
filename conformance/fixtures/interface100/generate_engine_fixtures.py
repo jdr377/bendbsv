@@ -696,7 +696,7 @@ def main():
     lane("wrong-peer", "crypto", pub, policy([grant(token(cp={"$": "CpSelf"}))]), denied, ctx)
     lane("level2", "crypto", pub, policy([grant(token())]), "PermitAuthorized/pubkey:" + want_cp_pub, ctx)
     op = {"$": "CryptoOp", "protocol_id": protocol(2, "secure chat"), "counterparty": peer}
-    refusal = {"$": "ApprovalEvent", "originator": origin, "approved": False, "op": op, "nonce": [1]}
+    refusal = {"$": "ApprovalEvent", "originator": origin, "approved": False, "op": op, "nonce": [1], "method": {"$": "GetPublicKey"}}
     lane("explicit-refusal", "crypto", pub, policy([grant(token())], events=[refusal]), denied, ctx)
     add("engine-denied-before-crypto", "crypto", "engine_call", pub,
         "error:ERR_PERMISSION_DENIED", ctx=dict(ctx, perm="denied"))

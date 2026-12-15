@@ -205,7 +205,7 @@ check('a03-input-substitution-host-attested', () => {
   assert.equal(o1.$, 'Reserved'); assert.equal(o2.$, 'Reserved')
   assert.deepEqual(unlist(o1.reservation.txid), unlist(o2.reservation.txid))
   assert.equal(uval(o2.ledger.state.spent_total), 500n)
-  assert.equal(uval(unlist(o2.reservation.reserved_inputs)[0].txid.head), 8)
+  assert.equal(unlist(unlist(o2.reservation.reserved_inputs)[0].txid)[0], 8)
 })
 
 // ---------- A04: signing-time freeze/expiry/supersession/durable ----------

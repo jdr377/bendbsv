@@ -118,3 +118,36 @@ package text: conformance/core-wave-6/A/autonomous_caller.bend, a compiled
 offline Bend caller driving reserve -> signing gate -> rollback with
 deterministic durable/clock inputs. No unattended signing service (caller
 only computes pure effects), no broadcast.
+
+## Post-fix dispositions (W6-A fix commits)
+
+- A01 SATISFIED: Bend neighbours already held; sibling default-deny +
+  provider-error wrapping fixed (sibling 3491e24). Retained sibling
+  suites pass with explicit local approval in test/demo hosts;
+  run_all.mjs stale-core failure byte-identical on base.
+- A02 SATISFIED in Bend type: ApprovalEvent now carries the exact method
+  and a non-empty nonce is required (`find_event` matches originator +
+  method + nonce-present + exact op incl. counterparty). Residual host
+  duty, unchanged and explicit: nonce single-use consumption and prompt
+  authenticity (Bend decides over supplied bytes).
+- A03 SATISFIED for dest_caps: reserve core derives present-only min
+  from the verified envelope (SS5.2 check 6); global projection retained
+  for the supplied-record binding and direct
+  decide_spend_post_build_envelope callers (tighten-only, documented).
+  Altered payout/change/fee via derived facts SATISFIED. Altered input
+  substitution remains a documented host-attestation gap (builder-report
+  inputs vs draft_bytes correspondence is host-attested in this typed
+  boundary; A03 therefore partial on that sub-point).
+- A04 SATISFIED: signing gate re-checks frozen -> expiry -> durable
+  authority (new signature); denied attempts are pure and rollback by
+  seq releases inputs (re-reserve demonstrated). Overlap/pruning
+  neighbours retained from W5-04.
+- A05 SATISFIED at execute_engine_with_host.admit with genuine-approval
+  downstream proof; uncovered paths above remain documented gaps.
+- A06 PARTIAL by design: no production caller/deployed autonomous path
+  exists; autonomous_caller.bend demonstrates the production-facing pure
+  entry offline. Deployment gap stays open — the Bead must not close on
+  A06, nor on the A03 input-attestation sub-point.
+
+Integrator-owned follow-ups are listed in PROPOSED_LAWS.md (LAWS/PROOF
+signature updates, library.bend signing-gate example, ledger rows).

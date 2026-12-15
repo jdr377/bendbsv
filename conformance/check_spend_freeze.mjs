@@ -10,6 +10,8 @@ const sp = (await import(pathToFileURL(resolve(plan.artifact)).href)).default
 const list = xs => xs.reduceRight((tail, head) => ({ $: 'Con', head, tail }), { $: 'Nil' })
 const u = lo => ({ $: 'U64', lo, hi: 0 })
 const digest = Array.from({length: 32}, (_, i) => i)
+const CAND = { $: 'Some', value: { $: 'PolicyRevision', account_id: list([7, 0, 0, 0, 0, 0, 0, 0]), origin_token: list([97]), issued_at: u(200), nonce: list([97]), payload_fingerprint: list(Array(32).fill(9)) } }
+const DUREMPTY = { $: 'DurableRevisionEmpty' }
 function sign(frozen, presented) {
   const state = { $: 'LedgerState', frozen, frozen_reason: 'manual freeze',
     period_spent: u(1), spent_total: u(1), actions_in_window: u(1),
@@ -18,7 +20,7 @@ function sign(frozen, presented) {
     reserved_inputs: list([]), dests: list([]), status: { $: 'Pending' },
     now: u(0), new_dests: u(0) }
   const ledger = { $: 'LifecycleLedger', state, next_seq: u(1), entries: list([pending]) }
-  return sp.signing_authorization(ledger, u(0), list(presented)).$
+  return sp.signing_authorization(ledger, u(0), list(presented), u(2000), u(0), CAND, DUREMPTY).$
 }
 const live = sign(false, digest)
 const changed = sign(false, [255, ...digest.slice(1)])

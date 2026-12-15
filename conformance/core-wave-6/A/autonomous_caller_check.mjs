@@ -2,7 +2,7 @@
 // and compare its pure main() result with the frozen expectation recorded
 // in cases.json (derived from pinned BRC-181 SS5/SS6/SS9 text).
 import { readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 

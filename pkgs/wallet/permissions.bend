@@ -296,9 +296,15 @@ type OpKind is Data:
 type WalletGrant is Data:
   WalletGrant{token: Perms.Token, revoked: Bool}
 
-# BRC-100 / BRC-116 §3.1: every approval/denial event is bound to an originator.
+# BRC-100 / BRC-116 §3.1: every approval/denial event is bound to an
+# originator. W6-A02: the event is also bound to the exact BRC-100 method
+# it was decided for and must carry a non-empty nonce (the fresh decision
+# token for this call); an event minted for another method, or with no
+# nonce, is not a match. Single-use consumption of the nonce and prompt
+# authenticity remain host duties (see RequestPolicy); this boundary
+# decides over the supplied bytes only.
 type ApprovalEvent is Data:
-  ApprovalEvent{originator: +List<U32>, approved: Bool, op: OperationScope, nonce: +List<U32>}
+  ApprovalEvent{originator: +List<U32>, approved: Bool, op: OperationScope, method: Methods.Method, nonce: +List<U32>}
 
 # BRC-116 §4.2: cumulative monthly DSAP spend ledger entry per originator.
 type OriginatorSpend is Data:
@@ -658,18 +664,72 @@ def any_grant_matches(+grants: +List<WalletGrant>, +op: OperationScope, +now: Na
 
 def e_originator(+e: ApprovalEvent) -> +List<U32>:
   match e:
-    case ApprovalEvent{originator, _, _, _}:
+    case ApprovalEvent{originator, _, _, _, _}:
       originator
 
 def e_approved(+e: ApprovalEvent) -> Bool:
   match e:
-    case ApprovalEvent{_, approved, _, _}:
+    case ApprovalEvent{_, approved, _, _, _}:
       approved
 
 def e_op(+e: ApprovalEvent) -> OperationScope:
   match e:
-    case ApprovalEvent{_, _, op, _}:
+    case ApprovalEvent{_, _, op, _, _}:
       op
+
+def e_method(+e: ApprovalEvent) -> Methods.Method:
+  match e:
+    case ApprovalEvent{_, _, _, method, _}:
+      method
+
+def e_nonce(+e: ApprovalEvent) -> +List<U32>:
+  match e:
+    case ApprovalEvent{_, _, _, _, nonce}:
+      nonce
+
+def nonce_present(+bs: +List<U32>) -> Bool:
+  match bs:
+    case Nil{}:
+      False{}
+    case _ <> _:
+      True{}
+
+def event_nonce_ok(+e: ApprovalEvent) -> Bool:
+  nonce_present(e_nonce(e))
+
+def method_index(+m: Methods.Method) -> U32:
+  match m:
+    case Methods.CreateAction{}: 0
+    case Methods.SignAction{}: 1
+    case Methods.AbortAction{}: 2
+    case Methods.ListActions{}: 3
+    case Methods.InternalizeAction{}: 4
+    case Methods.ListOutputs{}: 5
+    case Methods.RelinquishOutput{}: 6
+    case Methods.GetPublicKey{}: 7
+    case Methods.RevealCounterpartyKeyLinkage{}: 8
+    case Methods.RevealSpecificKeyLinkage{}: 9
+    case Methods.Encrypt{}: 10
+    case Methods.Decrypt{}: 11
+    case Methods.CreateHmac{}: 12
+    case Methods.VerifyHmac{}: 13
+    case Methods.CreateSignature{}: 14
+    case Methods.VerifySignature{}: 15
+    case Methods.AcquireCertificate{}: 16
+    case Methods.ListCertificates{}: 17
+    case Methods.ProveCertificate{}: 18
+    case Methods.RelinquishCertificate{}: 19
+    case Methods.DiscoverByIdentityKey{}: 20
+    case Methods.DiscoverByAttributes{}: 21
+    case Methods.IsAuthenticated{}: 22
+    case Methods.WaitForAuthentication{}: 23
+    case Methods.GetHeight{}: 24
+    case Methods.GetHeaderForHeight{}: 25
+    case Methods.GetNetwork{}: 26
+    case Methods.GetVersion{}: 27
+
+def method_eq(+a: Methods.Method, +b: Methods.Method) -> Bool:
+  U32.is_eq(method_index(a), method_index(b))
 
 def is_none_bool(+m: Maybe<&2, Bool>) -> Bool:
   match m:
@@ -699,39 +759,38 @@ def fresh_event_pick(+e: ApprovalEvent, op_match: Bool) -> Maybe<&2, Bool>:
     case False{}:
       None{}
 
-def fresh_event_origin(+e: ApprovalEvent, orig_match: Bool, +op: OperationScope) -> Maybe<&2, Bool>:
+def fresh_event_match4(+e: ApprovalEvent, +method: Methods.Method, +op: OperationScope) -> Maybe<&2, Bool>:
+  fresh_event_pick(e, andb(andb(method_eq(e_method(e), method), event_nonce_ok(e)), op_eq(e_op(e), op)))
+
+def fresh_event_origin(+e: ApprovalEvent, orig_match: Bool, +method: Methods.Method, +op: OperationScope) -> Maybe<&2, Bool>:
   match orig_match:
     case True{}:
-      fresh_event_pick(e, op_eq(e_op(e), op))
+      fresh_event_match4(e, method, op)
     case False{}:
       None{}
 
-def fresh_event_go(+e: ApprovalEvent, +originator: +List<U32>, +op: OperationScope) -> Maybe<&2, Bool>:
-  fresh_event_origin(e, bytes_eq(e_originator(e), originator), op)
+def fresh_event_go(+e: ApprovalEvent, +originator: +List<U32>, +method: Methods.Method, +op: OperationScope) -> Maybe<&2, Bool>:
+  fresh_event_origin(e, bytes_eq(e_originator(e), originator), method, op)
 
-def fresh_event_hit(+e: ApprovalEvent, orig_match: Bool, +op: OperationScope, +hit: Maybe<&2, Bool>) -> Maybe<&2, Bool>:
-  match orig_match:
-    case False{}:
-      hit
-    case True{}:
-      match hit:
-        case Some{v}:
-          Some{v}
-        case None{}:
-          fresh_event_pick(e, op_eq(e_op(e), op))
+def fresh_event_hit2(+e: ApprovalEvent, +originator: +List<U32>, +method: Methods.Method, +op: OperationScope, hit: Maybe<&2, Bool>) -> Maybe<&2, Bool>:
+  match hit:
+    case Some{v}:
+      Some{v}
+    case None{}:
+      fresh_event_go(e, originator, method, op)
 
-def fresh_event(+e: ApprovalEvent, +originator: +List<U32>, +op: OperationScope, +hit: Maybe<&2, Bool>) -> Maybe<&2, Bool>:
-  fresh_event_hit(e, bytes_eq(e_originator(e), originator), op, hit)
+def fresh_event(+e: ApprovalEvent, +originator: +List<U32>, +method: Methods.Method, +op: OperationScope, hit: Maybe<&2, Bool>) -> Maybe<&2, Bool>:
+  fresh_event_hit2(e, originator, method, op, hit)
 
-def find_event.go(+events: +List<ApprovalEvent>, +originator: +List<U32>, +op: OperationScope, hit: Maybe<&2, Bool>) -> Maybe<&2, Bool>:
+def find_event.go(+events: +List<ApprovalEvent>, +originator: +List<U32>, +method: Methods.Method, +op: OperationScope, hit: Maybe<&2, Bool>) -> Maybe<&2, Bool>:
   match events:
     case Nil{}:
       hit
     case +e <> t:
-      find_event.go(t, originator, op, fresh_event(e, originator, op, hit))
+      find_event.go(t, originator, method, op, fresh_event(e, originator, method, op, hit))
 
-def find_event(+events: +List<ApprovalEvent>, +originator: +List<U32>, +op: OperationScope) -> Maybe<&2, Bool>:
-  find_event.go(events, originator, op, None{})
+def find_event(+events: +List<ApprovalEvent>, +originator: +List<U32>, +method: Methods.Method, +op: OperationScope) -> Maybe<&2, Bool>:
+  find_event.go(events, originator, method, op, None{})
 
 # ==============================================================================
 # Extension scheme recognition (BRC-98 / BRC-99 / BRC-123)
@@ -964,7 +1023,7 @@ def decide_wallet_grants2(+grants: +List<WalletGrant>, +op: OperationScope, now:
 def decide_wallet_grants(+grants: +List<WalletGrant>, +originator: +List<U32>, +op: OperationScope, +now: Nat, +spent_ledger: +List<OriginatorSpend>, fallback: WalletDecision) -> WalletDecision:
   decide_wallet_grants2(grants, op, now, fallback, any_grant_matches(grants, op, now, originator, ledger_spent_sum(spent_ledger, originator)))
 
-def decide_wallet_step3(+originator: +List<U32>, +op: OperationScope, +grants: +List<WalletGrant>, now: Nat, +spent_ledger: +List<OriginatorSpend>, with_events: WalletDecision) -> WalletDecision:
+def decide_wallet_step3(+originator: +List<U32>, +method: Methods.Method, +op: OperationScope, +grants: +List<WalletGrant>, now: Nat, +spent_ledger: +List<OriginatorSpend>, with_events: WalletDecision) -> WalletDecision:
   match with_events:
     case PermitAuthorized{reason}:
       PermitAuthorized{reason}
@@ -973,7 +1032,7 @@ def decide_wallet_step3(+originator: +List<U32>, +op: OperationScope, +grants: +
     case _:
       decide_wallet_grants(grants, originator, op, now, spent_ledger, with_events)
 
-def decide_wallet_step2(+originator: +List<U32>, +op: OperationScope, +grants: +List<WalletGrant>, +events: +List<ApprovalEvent>, now: Nat, +spent_ledger: +List<OriginatorSpend>, unknown_ext: Bool, level0: Bool) -> WalletDecision:
+def decide_wallet_step2(+originator: +List<U32>, +method: Methods.Method, +op: OperationScope, +grants: +List<WalletGrant>, +events: +List<ApprovalEvent>, now: Nat, +spent_ledger: +List<OriginatorSpend>, unknown_ext: Bool, level0: Bool) -> WalletDecision:
   match unknown_ext:
     case True{}:
       PermitUnknownExtension{"unknown extension"}
@@ -982,9 +1041,9 @@ def decide_wallet_step2(+originator: +List<U32>, +op: OperationScope, +grants: +
         case True{}:
           PermitAuthorized{"security-level-0"}
         case False{}:
-          decide_wallet_step3(originator, op, grants, now, spent_ledger, decide_wallet_with_events(find_event(events, originator, op)))
+          decide_wallet_step3(originator, method, op, grants, now, spent_ledger, decide_wallet_with_events(find_event(events, originator, method, op)))
 
-def decide_wallet_step1(+originator: +List<U32>, +op: OperationScope, +grants: +List<WalletGrant>, +events: +List<ApprovalEvent>, now: Nat, +spent_ledger: +List<OriginatorSpend>, kind_ok: Bool, level_ok: Bool, status_ok: Bool, level0: Bool, unknown_ext: Bool) -> WalletDecision:
+def decide_wallet_step1(+originator: +List<U32>, +method: Methods.Method, +op: OperationScope, +grants: +List<WalletGrant>, +events: +List<ApprovalEvent>, now: Nat, +spent_ledger: +List<OriginatorSpend>, kind_ok: Bool, level_ok: Bool, status_ok: Bool, level0: Bool, unknown_ext: Bool) -> WalletDecision:
   match kind_ok:
     case False{}:
       PermitDenied{"method/op mismatch"}
@@ -997,12 +1056,12 @@ def decide_wallet_step1(+originator: +List<U32>, +op: OperationScope, +grants: +
             case True{}:
               PermitAuthorized{"status-method"}
             case False{}:
-              decide_wallet_step2(originator, op, grants, events, now, spent_ledger, unknown_ext, level0)
+              decide_wallet_step2(originator, method, op, grants, events, now, spent_ledger, unknown_ext, level0)
 
 def decide_wallet_perm(+input: WalletPermitInput) -> WalletDecision:
   match input:
     case WalletPermitInput{originator, method, op, grants, events, now, registry, spent_ledger}:
-      decide_wallet_step1(originator, op, grants, events, now, spent_ledger,
+      decide_wallet_step1(originator, method, op, grants, events, now, spent_ledger,
         final_kind_check(method, op),
         op_supported(op),
         status_method(method),

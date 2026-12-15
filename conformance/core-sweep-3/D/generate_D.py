@@ -100,10 +100,12 @@ def policy(origin=W, grants=None, events=None, now=10, pact=None, ledger=None):
     return {"$": "RequestPolicy", "originator": b(origin), "grants": grants or [], "events": events or [],
             "now": now, "registry": [], "spent_ledger": ledger or [],
             "pact_set": [{"$": "ProtocolId", "level": lv, "name": b(nm)} for lv, nm in (pact or [])]}
-def event(origin, approved, level, name, cp_kind, sec=None, nonce=(1,)):
+def event(origin, approved, level, name, cp_kind, sec=None, nonce=(1,), method="GetPublicKey"):
+    # W6-A02: approval events are bound to the exact method decided for;
+    # every D crypto() row is a GetPublicKey request.
     return {"$": "ApprovalEvent", "originator": b(origin), "approved": approved,
             "op": {"$": "CryptoOp", "protocol_id": {"$": "ProtocolId", "level": level, "name": b(name)},
-                   "counterparty": perm_cp(cp_kind, sec)}, "nonce": list(nonce)}
+                   "counterparty": perm_cp(cp_kind, sec)}, "nonce": list(nonce), "method": {"$": method}}
 def some(v): return {"$": "Some", "value": v}
 NONE = {"$": "None"}
 

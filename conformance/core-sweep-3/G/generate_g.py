@@ -879,10 +879,10 @@ def restart_snapshot_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: 
   restart_done(SP.commit_reservation(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}))
 
 def sign_presented_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState, +presented_txid: +List<U32>) -> String:
-  SP.signing_effect_str(SP.signing_authorization(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}, presented_txid))
+  SP.signing_effect_str(SP.signing_authorization(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}, presented_txid, U64.U64{2000, 0}, SP.policy_expiry(policy), SP.envelope_revision_candidate(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], [])), SP.DurableRevisionEmpty{}))
 
 def sign_after_commit_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
-  SP.signing_effect_str(SP.signing_authorization(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}, tx_a()))
+  SP.signing_effect_str(SP.signing_authorization(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}, tx_a(), U64.U64{2000, 0}, SP.policy_expiry(policy), SP.envelope_revision_candidate(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], [])), SP.DurableRevisionEmpty{}))
 
 '''
 

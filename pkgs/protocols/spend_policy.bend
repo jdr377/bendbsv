@@ -2600,6 +2600,79 @@ def decide_spend_post_build_envelope.mx(+request: SpendRequest, +ledger: LedgerS
 def decide_spend_post_build_envelope(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +envelope: VerifiedPolicyEnvelope, +knowledge: FeeKnowledge) -> PostBuildDecision:
   decide_spend_post_build_envelope.mx(request, ledger, policy, knowledge, envelope_policy_record(envelope), envelope_max_fee(envelope))
 
+type DurableRevision is Data:
+  DurableRevisionUnavailable{}
+  DurableRevisionEmpty{}
+  DurableRevisionCurrent{revision: PolicyRevision}
+
+type EnvelopeAuthorityRelation is Data:
+  AuthorityCandidateMissing{}
+  AuthorityUnavailable{}
+  AuthorityFirstInstall{}
+  AuthorityCurrentEqual{}
+  AuthoritySupersede{}
+  AuthoritySuperseded{}
+
+def envelope_authority_relation.eq_order(same_fp: Bool) -> EnvelopeAuthorityRelation:
+  match same_fp:
+    case True{}:
+      AuthorityCurrentEqual{}
+    case False{}:
+      AuthoritySuperseded{}
+
+def envelope_authority_relation.order(+cur: PolicyRevision, +cand: PolicyRevision, ord: Cmp) -> EnvelopeAuthorityRelation:
+  match ord:
+    case GT{}:
+      AuthoritySupersede{}
+    case LT{}:
+      AuthoritySuperseded{}
+    case EQ{}:
+      envelope_authority_relation.eq_order(revision_fingerprint_eq(cur, cand))
+
+def envelope_authority_relation.current(+cur: PolicyRevision, +cand: PolicyRevision, same_key: Bool) -> EnvelopeAuthorityRelation:
+  match same_key:
+    case False{}:
+      AuthoritySuperseded{}
+    case True{}:
+      envelope_authority_relation.order(cur, cand, revision_order_of(cur, cand))
+
+def envelope_authority_relation(+candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision) -> EnvelopeAuthorityRelation:
+  match candidate durable:
+    case None{} _:
+      AuthorityCandidateMissing{}
+    case Some{_} DurableRevisionUnavailable{}:
+      AuthorityUnavailable{}
+    case Some{_} DurableRevisionEmpty{}:
+      AuthorityFirstInstall{}
+    case Some{cand} DurableRevisionCurrent{cur}:
+      envelope_authority_relation.current(cur, cand, revision_same_key(cur, cand))
+
+def envelope_authority_relation_str(+r: EnvelopeAuthorityRelation) -> String:
+  match r:
+    case AuthorityCandidateMissing{}:
+      "authority:candidate-missing"
+    case AuthorityUnavailable{}:
+      "authority:unavailable"
+    case AuthorityFirstInstall{}:
+      "authority:first-install"
+    case AuthorityCurrentEqual{}:
+      "authority:current-equal"
+    case AuthoritySupersede{}:
+      "authority:supersede"
+    case AuthoritySuperseded{}:
+      "authority:superseded"
+
+def authority_relation_allows(+r: EnvelopeAuthorityRelation) -> Bool:
+  match r:
+    case AuthorityFirstInstall{}:
+      True{}
+    case AuthorityCurrentEqual{}:
+      True{}
+    case AuthoritySupersede{}:
+      True{}
+    case _:
+      False{}
+
 type ReservationStatus is Data:
   Pending{}
   Settled{}
@@ -2623,6 +2696,9 @@ type SigningEffect is Data:
   SignAlreadySettled{}
   SignUnknownReservation{}
   SignFrozen{}
+  SignPolicyExpired{}
+  SignPolicySuperseded{}
+  SignAuthorityUnavailable{}
 
 type CommitEffect is Data:
   CommitSettled{}
@@ -2989,19 +3065,95 @@ def reserve_autonomous_spend.decide(+request: SpendRequest, +knowledge: FeeKnowl
     case PostBuildReject{verdict, _}:
       ReserveRefused{verdict, ledger}
 
-# Bound core retained for regression: internally runs the full post-build
-# pipeline (`decide_spend_post_build_envelope`, hence W5-02 envelope binding,
-# then S5.2 then S5.3 in order, with max_fee derived from the envelope,
-# never caller-supplied), the draft-length and input-overlap gates, and
-# checked allocation. On any refusal the lifecycle ledger is returned
-# unchanged (provisional release, no debit). The single production entry
-# is reserve_draft_spend (draft-derived facts + authority gate); this core
-# keeps its signature for retained callers/regression fixtures and must not
-# be presented as the production path.
+# W6-A03 (BRC-181 SS5.2 check 6, line 362): dcaps are the caps of the dests
+# PRESENT in this request that carry a dest_caps entry; the check rejects
+# iff total > min(present dcaps). The PolicyRecord projection carries only
+# the global min over all envelope rows, so the reserve core derives the
+# present-only min from the same verified envelope rows and the request
+# dests, then runs the S5.2/S5.3 pipeline on that effective record. The
+# supplied record must still equal the global projection (W5-02 binding);
+# only the dest_caps fields of the effective record differ, and both values
+# are derived from the verified envelope, never from the caller.
+def present_dest_caps.next(acc: Maybe<&2, U64.U64>, +amount: U64.U64, present: Bool) -> Maybe<&2, U64.U64>:
+  match present:
+    case False{}:
+      acc
+    case True{}:
+      envelope_dest_caps_min_acc(acc, amount)
+
+def present_dest_caps.go(+rows: +List<Sessions.PacketJson>, +dests: +List<+List<U32>>, acc: Maybe<&2, U64.U64>) -> Maybe<&2, U64.U64>:
+  match rows acc:
+    case Nil{} _:
+      acc
+    case Sessions.PacketArray{[Sessions.PacketString{+dest}, Sessions.PacketInteger{Sessions.PacketJsonInteger{+amount, False{}}}]} <> rest sofar:
+      present_dest_caps.go(rest, dests, present_dest_caps.next(sofar, amount, member_bytes(dests, Sessions.json_codepoints(dest))))
+    case _ <> _ _:
+      acc
+
+def present_dest_caps.rows_value(+value: Sessions.PacketJson) -> Maybe<&2, +List<Sessions.PacketJson>>:
+  match value:
+    case Sessions.PacketArray{rows}:
+      Some{rows}
+    case _:
+      None{}
+
+def present_dest_caps.rows_mx(mval: Maybe<&2, Sessions.PacketJson>) -> Maybe<&2, +List<Sessions.PacketJson>>:
+  match mval:
+    case Some{value}:
+      present_dest_caps.rows_value(value)
+    case None{}:
+      None{}
+
+def present_dest_caps.of_rows(rows_m: Maybe<&2, +List<Sessions.PacketJson>>, +dests: +List<+List<U32>>) -> Maybe<&2, U64.U64>:
+  match rows_m dests:
+    case Some{rows} d:
+      present_dest_caps.go(rows, d, None{})
+    case None{} _:
+      None{}
+
+def present_dest_caps_of(+envelope: VerifiedPolicyEnvelope, +dests: +List<+List<U32>>) -> Maybe<&2, U64.U64>:
+  match envelope:
+    case VerifiedPolicyEnvelope{payload, _, _}:
+      present_dest_caps.of_rows(present_dest_caps.rows_mx(Sessions.packet_json_member(payload, "dest_caps")), dests)
+
+def policy_with_present_caps(+derived: PolicyRecord, present: Maybe<&2, U64.U64>) -> PolicyRecord:
+  match derived present:
+    case PolicyRecord{e, p, pc, pw, tb, r, _, _, et, eo, cb, cd} Some{m}:
+      PolicyRecord{e, p, pc, pw, tb, r, m, True{}, et, eo, cb, cd}
+    case PolicyRecord{e, p, pc, pw, tb, r, _, _, et, eo, cb, cd} None{}:
+      PolicyRecord{e, p, pc, pw, tb, r, U64.U64{0, 0}, False{}, et, eo, cb, cd}
+
+def reserve_autonomous_spend.bound_match(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +request: SpendRequest, +knowledge: FeeKnowledge, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, +state: LedgerState, +derived: PolicyRecord, +max_fee: U64.U64, same: Bool) -> ReserveOutcome:
+  match same:
+    case False{}:
+      ReserveRefused{Reject{"signed policy envelope mismatch"}, ledger}
+    case True{}:
+      +effective = policy_with_present_caps(derived, present_dest_caps_of(envelope, dests))
+      reserve_autonomous_spend.decide(request, knowledge, txid, inputs, dests, seq, entries, ledger, decide_spend_post_build(request, state, effective, max_fee, knowledge))
+
+def reserve_autonomous_spend.bound(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +request: SpendRequest, +knowledge: FeeKnowledge, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, +state: LedgerState, derived: Maybe<&2, PolicyRecord>, max_fee_m: Maybe<&2, U64.U64>) -> ReserveOutcome:
+  match derived max_fee_m:
+    case Some{+d} Some{+mf}:
+      reserve_autonomous_spend.bound_match(envelope, policy, request, knowledge, txid, inputs, dests, seq, entries, ledger, state, d, mf, policy_record_eq(d, policy))
+    case _ _:
+      ReserveRefused{Reject{"signed policy envelope incomplete"}, ledger}
+
+# Bound core retained for regression: internally runs the W5-02 envelope
+# binding (derived record + max_fee from the verified envelope, never
+# caller-supplied; incomplete wins over mismatch, ledger unchanged), then
+# the S5.2/S5.3 pipeline on the present-dest effective record (W6-A03),
+# the draft-length and input-overlap gates, and checked allocation. On any
+# refusal the lifecycle ledger is returned unchanged (provisional release,
+# no debit). The single production entry is reserve_draft_spend
+# (draft-derived facts + authority gate); this core keeps its signature
+# for retained callers/regression fixtures and must not be presented as
+# the production path. Direct callers of decide_spend_post_build_envelope
+# retain the global-min dest_caps projection (tighten-only); the reserve
+# paths above apply normative check 6 over present dests.
 def reserve_autonomous_spend(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +request: SpendRequest, +knowledge: FeeKnowledge, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +ledger: LifecycleLedger) -> ReserveOutcome:
   match ledger:
     case LifecycleLedger{state, seq, entries}:
-      reserve_autonomous_spend.decide(request, knowledge, txid, inputs, dests, seq, entries, ledger, decide_spend_post_build_envelope(request, state, policy, envelope, knowledge))
+      reserve_autonomous_spend.bound(envelope, policy, request, knowledge, txid, inputs, dests, seq, entries, ledger, state, envelope_policy_record(envelope), envelope_max_fee(envelope))
 
 def reserve_outcome_str(+o: ReserveOutcome) -> String:
   match o:
@@ -3048,24 +3200,53 @@ def signing_authorization.lookup(found: Maybe<&2, Reservation>, +presented: +Lis
     case Some{r}:
       signing_authorization.pending(r, presented)
 
-def signing_authorization.frozen_gate(+entries: +List<Reservation>, +seq: U64.U64, +presented_txid: +List<U32>, frozen: Bool) -> SigningEffect:
+def signing_expired(+now: U64.U64, +expiry_epoch: U64.U64) -> Bool:
+  andb(notb(u64_eq(expiry_epoch, u64_zero())), u64_ge(now, expiry_epoch))
+
+def signing_authorization.authority_gate(+entries: +List<Reservation>, +seq: U64.U64, +presented_txid: +List<U32>, relation: EnvelopeAuthorityRelation) -> SigningEffect:
+  match relation:
+    case AuthorityCandidateMissing{}:
+      SignAuthorityUnavailable{}
+    case AuthorityUnavailable{}:
+      SignAuthorityUnavailable{}
+    case AuthoritySuperseded{}:
+      SignPolicySuperseded{}
+    case _:
+      signing_authorization.lookup(lifecycle_lookup(entries, seq), presented_txid)
+
+def signing_authorization.expired_gate(+entries: +List<Reservation>, +seq: U64.U64, +presented_txid: +List<U32>, +candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision, expired: Bool) -> SigningEffect:
+  match expired:
+    case True{}:
+      SignPolicyExpired{}
+    case False{}:
+      signing_authorization.authority_gate(entries, seq, presented_txid, envelope_authority_relation(candidate, durable))
+
+def signing_authorization.frozen_gate(+entries: +List<Reservation>, +seq: U64.U64, +presented_txid: +List<U32>, +now: U64.U64, +expiry_epoch: U64.U64, +candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision, frozen: Bool) -> SigningEffect:
   match frozen:
     case True{}:
       SignFrozen{}
     case False{}:
-      signing_authorization.lookup(lifecycle_lookup(entries, seq), presented_txid)
+      signing_authorization.expired_gate(entries, seq, presented_txid, candidate, durable, signing_expired(now, expiry_epoch))
 
 # W5-01 (BRC-181 S9/check 1): frozen is checked BEFORE reservation lookup,
 # so a frozen ledger yields SignFrozen for any seq/digest/entries. Settlement
 # (commit/rollback) is unchanged and remains available while frozen; there
 # is deliberately no unfreeze function in this pure layer.
-def signing_authorization(+ledger: LifecycleLedger, +seq: U64.U64, +presented_txid: +List<U32>) -> SigningEffect:
+# W6-A04: the gate also re-checks, in order, clock expiry (SS9 expiry bullet,
+# check 2: expired AT expiry_epoch, 0 means no expiry) and durable authority
+# (SS9 supersession: candidate must be first-install, current-equal, or a
+# strictly greater superseding revision; unavailable durable state and a
+# missing candidate refuse). Order: frozen -> expiry -> authority ->
+# lookup/status/commitment. now/expiry/candidate/durable are host-supplied
+# current inputs, as at reserve time; a denied attempt is pure (no signing
+# effect) and the reservation remains rollback-releasable by seq.
+def signing_authorization(+ledger: LifecycleLedger, +seq: U64.U64, +presented_txid: +List<U32>, +now: U64.U64, +expiry_epoch: U64.U64, +candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision) -> SigningEffect:
   match ledger:
     case LifecycleLedger{LedgerState{frozen, _, _, _, _, _, _, _}, _, entries}:
-      signing_authorization.frozen_gate(entries, seq, presented_txid, frozen)
+      signing_authorization.frozen_gate(entries, seq, presented_txid, now, expiry_epoch, candidate, durable, frozen)
 
-def signing_authorization_draft(+ledger: LifecycleLedger, +seq: U64.U64, +draft_bytes: +List<U32>) -> SigningEffect:
-  signing_authorization(ledger, seq, draft_commitment(draft_bytes))
+def signing_authorization_draft(+ledger: LifecycleLedger, +seq: U64.U64, +draft_bytes: +List<U32>, +now: U64.U64, +expiry_epoch: U64.U64, +candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision) -> SigningEffect:
+  signing_authorization(ledger, seq, draft_commitment(draft_bytes), now, expiry_epoch, candidate, durable)
 
 def signing_effect_str(+e: SigningEffect) -> String:
   match e:
@@ -3081,6 +3262,12 @@ def signing_effect_str(+e: SigningEffect) -> String:
       "sign:unknown-reservation"
     case SignFrozen{}:
       "sign:frozen"
+    case SignPolicyExpired{}:
+      "sign:policy-expired"
+    case SignPolicySuperseded{}:
+      "sign:policy-superseded"
+    case SignAuthorityUnavailable{}:
+      "sign:authority-unavailable"
 
 def commit_reservation.status2(+seq: U64.U64, +state: LedgerState, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, status: ReservationStatus) -> (LifecycleLedger & CommitEffect):
   match status:
@@ -3268,79 +3455,6 @@ def rollback_effect_str(+e: RollbackEffect) -> String:
 #   * Atomic lock, durability of ledger + durable revision, monotonic
 #     clock, exclusive coin holding and broadcast stay host duties.
 # --------------------------------------------------------------------------
-
-type DurableRevision is Data:
-  DurableRevisionUnavailable{}
-  DurableRevisionEmpty{}
-  DurableRevisionCurrent{revision: PolicyRevision}
-
-type EnvelopeAuthorityRelation is Data:
-  AuthorityCandidateMissing{}
-  AuthorityUnavailable{}
-  AuthorityFirstInstall{}
-  AuthorityCurrentEqual{}
-  AuthoritySupersede{}
-  AuthoritySuperseded{}
-
-def envelope_authority_relation.eq_order(same_fp: Bool) -> EnvelopeAuthorityRelation:
-  match same_fp:
-    case True{}:
-      AuthorityCurrentEqual{}
-    case False{}:
-      AuthoritySuperseded{}
-
-def envelope_authority_relation.order(+cur: PolicyRevision, +cand: PolicyRevision, ord: Cmp) -> EnvelopeAuthorityRelation:
-  match ord:
-    case GT{}:
-      AuthoritySupersede{}
-    case LT{}:
-      AuthoritySuperseded{}
-    case EQ{}:
-      envelope_authority_relation.eq_order(revision_fingerprint_eq(cur, cand))
-
-def envelope_authority_relation.current(+cur: PolicyRevision, +cand: PolicyRevision, same_key: Bool) -> EnvelopeAuthorityRelation:
-  match same_key:
-    case False{}:
-      AuthoritySuperseded{}
-    case True{}:
-      envelope_authority_relation.order(cur, cand, revision_order_of(cur, cand))
-
-def envelope_authority_relation(+candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision) -> EnvelopeAuthorityRelation:
-  match candidate durable:
-    case None{} _:
-      AuthorityCandidateMissing{}
-    case Some{_} DurableRevisionUnavailable{}:
-      AuthorityUnavailable{}
-    case Some{_} DurableRevisionEmpty{}:
-      AuthorityFirstInstall{}
-    case Some{cand} DurableRevisionCurrent{cur}:
-      envelope_authority_relation.current(cur, cand, revision_same_key(cur, cand))
-
-def envelope_authority_relation_str(+r: EnvelopeAuthorityRelation) -> String:
-  match r:
-    case AuthorityCandidateMissing{}:
-      "authority:candidate-missing"
-    case AuthorityUnavailable{}:
-      "authority:unavailable"
-    case AuthorityFirstInstall{}:
-      "authority:first-install"
-    case AuthorityCurrentEqual{}:
-      "authority:current-equal"
-    case AuthoritySupersede{}:
-      "authority:supersede"
-    case AuthoritySuperseded{}:
-      "authority:superseded"
-
-def authority_relation_allows(+r: EnvelopeAuthorityRelation) -> Bool:
-  match r:
-    case AuthorityFirstInstall{}:
-      True{}
-    case AuthorityCurrentEqual{}:
-      True{}
-    case AuthoritySupersede{}:
-      True{}
-    case _:
-      False{}
 
 def envelope_payload_of(+envelope: VerifiedPolicyEnvelope) -> +List<Sessions.PacketMember>:
   match envelope:
