@@ -1258,3 +1258,119 @@ def query_100_outputs(+query: ListOutputsQuery, +rows: +List<OutputRow>) -> Quer
       query_outputs_gate(False{}, filter, limit, offset, rows, perm, perm_is_authorized(perm), perm_reason(perm))
     case QueryNewest{filter, limit, offset, perm}:
       query_outputs_gate(True{}, filter, limit, offset, rows, perm, perm_is_authorized(perm), perm_reason(perm))
+
+# --------------------------------------------------------------------------
+# BRC-153 reference label projection (consumer bridge op 50, mode bit 2)
+# --------------------------------------------------------------------------
+# Shared pure rule. Byte-label port of the interface100.bend engine rule
+# (with_brc153_label / action_rows_references_supplied over String labels;
+# ActionRow.labels here are UTF-8 byte lists): strip every label starting
+# with "reference ", then append exactly one "reference <lowercase hex>"
+# label built only from host-supplied ActionHistoryMeta.reference_bytes.
+# A selected page is incomplete when any row in it has None/empty
+# reference bytes; unselected rows never reach this projection.
+
+type LabelledAction is Data:
+  LabelledAction{id: +List<U32>, labels: +List<+List<U32>>}
+
+type LabelledPage is Data:
+  LabelledPageOk{total: Nat, rows: +List<LabelledAction>}
+  LabelledPageMissingReference{reason: String}
+
+def reference_prefix() -> +List<U32>:
+  [114, 101, 102, 101, 114, 101, 110, 99, 101, 32]
+
+def hex_nibble_byte.pick(lt10: Bool, +n: U32) -> U32:
+  match lt10:
+    case True{}:
+      U32.add(48, n)
+    case False{}:
+      U32.add(87, n)
+
+def hex_nibble_byte(+n: U32) -> U32:
+  hex_nibble_byte.pick(U32.is_lt(n, 10), n)
+
+def bytes_to_hex_bytes(+bs: +List<U32>) -> +List<U32>:
+  match bs:
+    case Nil{}:
+      Nil{}
+    case +b <> rest:
+      Con{hex_nibble_byte(U32.shrn(b, 4n)), Con{hex_nibble_byte(U32.and(b, 15)), bytes_to_hex_bytes(rest)}}
+
+def reference_label_bytes(+ref_bs: +List<U32>) -> +List<U32>:
+  List.append(&2, U32, reference_prefix(), bytes_to_hex_bytes(ref_bs))
+
+def strip_reference_labels.step(is_ref: Bool, +h: +List<U32>, +rest: +List<+List<U32>>) -> +List<+List<U32>>:
+  match is_ref:
+    case True{}:
+      rest
+    case False{}:
+      Con{h, rest}
+
+def strip_reference_labels(+xs: +List<+List<U32>>) -> +List<+List<U32>>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case +h <> t:
+      strip_reference_labels.step(bytes_starts_with(h, reference_prefix()), h, strip_reference_labels(t))
+
+def reference_bytes_supplied(+ref_bs: Maybe<&2, +List<U32>>) -> Bool:
+  match ref_bs:
+    case None{}:
+      False{}
+    case Some{Nil{}}:
+      False{}
+    case Some{_ <> _}:
+      True{}
+
+def action_reference_supplied(+row: ActionRow) -> Bool:
+  reference_bytes_supplied(action_reference_bytes(row))
+
+def action_rows_references_supplied(+rows: +List<ActionRow>) -> Bool:
+  match rows:
+    case Nil{}:
+      True{}
+    case +h <> t:
+      andb(action_reference_supplied(h), action_rows_references_supplied(t))
+
+def action_id_of(+row: ActionRow) -> +List<U32>:
+  match row:
+    case ActionRow{id, _, _, _, _, _}:
+      id
+
+def with_reference_label(+xs: +List<+List<U32>>, +ref_bs: +List<U32>) -> +List<+List<U32>>:
+  List.append(&2, +List<U32>, strip_reference_labels(xs), [reference_label_bytes(ref_bs)])
+
+def labelled_action.pick(supplied: Bool, +row: ActionRow, +ref_bs: +List<U32>) -> LabelledAction:
+  match supplied:
+    case True{}:
+      LabelledAction{action_id_of(row), with_reference_label(action_labels_of(row), ref_bs)}
+    case False{}:
+      LabelledAction{action_id_of(row), action_labels_of(row)}
+
+def labelled_action.of_ref(+row: ActionRow, +ref_bs: Maybe<&2, +List<U32>>) -> LabelledAction:
+  match ref_bs:
+    case None{}:
+      labelled_action.pick(False{}, row, Nil{})
+    case Some{bs}:
+      labelled_action.pick(notb(is_empty_bytes(bs)), row, bs)
+
+def labelled_action(+row: ActionRow) -> LabelledAction:
+  labelled_action.of_ref(row, action_reference_bytes(row))
+
+def labelled_actions(+rows: +List<ActionRow>) -> +List<LabelledAction>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case +h <> t:
+      Con{labelled_action(h), labelled_actions(t)}
+
+def project_action_page.pick(supplied: Bool, +rows: +List<ActionRow>, total: Nat) -> LabelledPage:
+  match supplied:
+    case True{}:
+      LabelledPageOk{total, labelled_actions(rows)}
+    case False{}:
+      LabelledPageMissingReference{"missing reference for selected action"}
+
+def project_action_page(+rows: +List<ActionRow>, total: Nat) -> LabelledPage:
+  project_action_page.pick(action_rows_references_supplied(rows), rows, total)

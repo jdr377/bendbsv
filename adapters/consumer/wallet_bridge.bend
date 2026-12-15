@@ -1969,112 +1969,158 @@ def opt_tags(xs: +List<+List<U32>>) -> Maybe<&2, +List<+List<U32>>>:
 
 # Operation 50 selects IDs from an authorized history index. No time or
 # status predicates are enabled and no synthetic history leaves this query.
+# Mode bit 2 (value 4) additionally requests BRC-153 labels: each row then
+# carries its supplied reference bytes, the shared queries100 projection
+# (WQ.project_action_page) strips forged `reference ...` labels and appends
+# exactly one wallet-authored label, and the reply is total u32 plus, per
+# selected row, txid (32 bytes) and labels (u16 count + blobs). A selected
+# row without supplied reference bytes fails the whole reply with [42]
+# (missing-reference); modes 0-3 keep the legacy txid-only reply.
 def action_ids(rows: +List<WQ.ActionRow>) -> +List<+List<U32>>:
   match rows:
     case Nil{}: Nil{}
     case WQ.ActionRow{id, _, _, _, _, _} <> rest: Con{id, action_ids(rest)}
 
-def action_reply(result: WQ.ActionOutcome) -> +List<U32>:
+def enc_labelled_rows.body(xs: +List<WQ.LabelledAction>) -> +List<U32>:
+  match xs:
+    case Nil{}: []
+    case WQ.LabelledAction{id, labels} <> rest: app(app(id, enc_blobs(labels)), enc_labelled_rows.body(rest))
+
+def action_reply.page(page: WQ.LabelledPage) -> +List<U32>:
+  match page:
+    case WQ.LabelledPageOk{total, rows}: ok_bytes(app(u32_le(nat_to_u32(total, 0)), enc_labelled_rows.body(rows)))
+    case WQ.LabelledPageMissingReference{_}: [42]
+
+def action_reply.ok_labels(result: WQ.ActionOutcome) -> +List<U32>:
+  match result:
+    case WQ.OutcomeOkA{rows, total, _}: action_reply.page(WQ.project_action_page(rows, total))
+    case WQ.QueryDeniedA{_}: [37]
+    case WQ.QueryErrorA{_}: [1]
+
+def action_reply.legacy(result: WQ.ActionOutcome) -> +List<U32>:
   match result:
     case WQ.OutcomeOkA{rows, total, _}: ok_bytes(app(u32_le(nat_to_u32(total, 0)), enc_txids(action_ids(rows))))
     case WQ.QueryDeniedA{_}: [37]
     case WQ.QueryErrorA{_}: [1]
 
+def action_reply(with_labels: Bool, result: WQ.ActionOutcome) -> +List<U32>:
+  match with_labels:
+    case True{}: action_reply.ok_labels(result)
+    case False{}: action_reply.legacy(result)
+
 type ActionIndex is Data:
   ActionIndex{rev: +List<WQ.ActionRow>, rest: +List<U32>}
 
-def action_row_push(rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, labels: +List<+List<U32>>, created_ms: Maybe<&2, U64.U64>, rest: +List<U32>) -> Maybe<&2, ActionIndex>:
-  Some{ActionIndex{Con{WQ.ActionRow{id, labels, sat, U64.U64{0, 0}, Methods.ActionUnprocessed{}, WQ.ActionHistoryMeta{False{}, "", 0, 0, Nil{}, Nil{}, created_ms, None{}}}, rev}, rest}}
+def action_row_push(rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, labels: +List<+List<U32>>, created_ms: Maybe<&2, U64.U64>, ref_bs: Maybe<&2, +List<U32>>, rest: +List<U32>) -> Maybe<&2, ActionIndex>:
+  Some{ActionIndex{Con{WQ.ActionRow{id, labels, sat, U64.U64{0, 0}, Methods.ActionUnprocessed{}, WQ.ActionHistoryMeta{False{}, "", 0, 0, Nil{}, Nil{}, created_ms, ref_bs}}, rev}, rest}}
 
-def action_time_val(rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, labels: +List<+List<U32>>, r: Maybe<&2, ReadU64>) -> Maybe<&2, ActionIndex>:
+# Zero-length reference bytes count as missing (BRC-153 gate in queries100).
+def action_ref_opt(+bs: +List<U32>) -> Maybe<&2, +List<U32>>:
+  match bs:
+    case Nil{}: None{}
+    case _: Some{bs}
+
+def action_ref_val(rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, labels: +List<+List<U32>>, created_ms: Maybe<&2, U64.U64>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ActionIndex>:
+  match r:
+    case None{}: None{}
+    case Some{ReadBytes{bs, rest}}:
+      action_row_push(rev, id, sat, labels, created_ms, action_ref_opt(bs), rest)
+
+def action_after_time(has_ref_col: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, labels: +List<+List<U32>>, created_ms: Maybe<&2, U64.U64>, rest: +List<U32>) -> Maybe<&2, ActionIndex>:
+  match has_ref_col:
+    case False{}: action_row_push(rev, id, sat, labels, created_ms, None{}, rest)
+    case True{}: action_ref_val(rev, id, sat, labels, created_ms, read_blob(rest))
+
+def action_time_val(has_ref_col: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, labels: +List<+List<U32>>, r: Maybe<&2, ReadU64>) -> Maybe<&2, ActionIndex>:
   match r:
     case None{}: None{}
     case Some{ReadU64{ms, rest}}:
-      action_row_push(rev, id, sat, labels, Some{ms}, rest)
+      action_after_time(has_ref_col, rev, id, sat, labels, Some{ms}, rest)
 
-def action_time.flag(is_none: Bool, is_some: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, labels: +List<+List<U32>>, tail: +List<U32>) -> Maybe<&2, ActionIndex>:
+def action_time.flag(has_ref_col: Bool, is_none: Bool, is_some: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, labels: +List<+List<U32>>, tail: +List<U32>) -> Maybe<&2, ActionIndex>:
   match is_none is_some:
-    case True{} _: action_row_push(rev, id, sat, labels, None{}, tail)
-    case False{} True{}: action_time_val(rev, id, sat, labels, read_u64(tail))
+    case True{} _: action_after_time(has_ref_col, rev, id, sat, labels, None{}, tail)
+    case False{} True{}: action_time_val(has_ref_col, rev, id, sat, labels, read_u64(tail))
     case _ _: None{}
 
-def action_time(has_time_col: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, labels: +List<+List<U32>>, rest: +List<U32>) -> Maybe<&2, ActionIndex>:
+def action_time(has_time_col: Bool, has_ref_col: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, labels: +List<+List<U32>>, rest: +List<U32>) -> Maybe<&2, ActionIndex>:
   match has_time_col rest:
     case False{} _:
-      action_row_push(rev, id, sat, labels, None{}, rest)
+      action_after_time(has_ref_col, rev, id, sat, labels, None{}, rest)
     case True{} +flag <> tail:
-      action_time.flag(U32.is_eq(flag, 0), U32.is_eq(flag, 1), rev, id, sat, labels, tail)
+      action_time.flag(has_ref_col, U32.is_eq(flag, 0), U32.is_eq(flag, 1), rev, id, sat, labels, tail)
     case True{} Nil{}:
       None{}
 
-def action_labels(has_time_col: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, ActionIndex>:
+def action_labels(has_time_col: Bool, has_ref_col: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, ActionIndex>:
   match r:
     case None{}: None{}
     case Some{ReadBlobs{labels, rest}}:
-      action_time(has_time_col, rev, id, sat, labels, rest)
+      action_time(has_time_col, has_ref_col, rev, id, sat, labels, rest)
 
-def action_count(has_time_col: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, r: Maybe<&2, ReadU32>) -> Maybe<&2, ActionIndex>:
+def action_count(has_time_col: Bool, has_ref_col: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, sat: U64.U64, r: Maybe<&2, ReadU32>) -> Maybe<&2, ActionIndex>:
   match r:
     case None{}: None{}
     case Some{ReadU32{count, zs}}:
-      action_labels(has_time_col, rev, id, sat, read_blobs(U32.to_nat(count), zs))
+      action_labels(has_time_col, has_ref_col, rev, id, sat, read_blobs(U32.to_nat(count), zs))
 
-def action_sat(has_time_col: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, r: Maybe<&2, ReadU64>) -> Maybe<&2, ActionIndex>:
+def action_sat(has_time_col: Bool, has_ref_col: Bool, rev: +List<WQ.ActionRow>, id: +List<U32>, r: Maybe<&2, ReadU64>) -> Maybe<&2, ActionIndex>:
   match r:
     case None{}: None{}
     case Some{ReadU64{sat, ys}}:
-      action_count(has_time_col, rev, id, sat, read_u16(ys))
+      action_count(has_time_col, has_ref_col, rev, id, sat, read_u16(ys))
 
-def action_id(has_time_col: Bool, rev: +List<WQ.ActionRow>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ActionIndex>:
+def action_id(has_time_col: Bool, has_ref_col: Bool, rev: +List<WQ.ActionRow>, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ActionIndex>:
   match r:
     case None{}: None{}
     case Some{ReadBytes{id, xs}}:
-      action_sat(has_time_col, rev, id, read_u64(xs))
+      action_sat(has_time_col, has_ref_col, rev, id, read_u64(xs))
 
-def action_step(has_time_col: Bool, r: Maybe<&2, ActionIndex>) -> Maybe<&2, ActionIndex>:
+def action_step(has_time_col: Bool, has_ref_col: Bool, r: Maybe<&2, ActionIndex>) -> Maybe<&2, ActionIndex>:
   match r:
     case None{}: None{}
-    case Some{ActionIndex{rev, xs}}: action_id(has_time_col, rev, read_exact(32n, xs))
+    case Some{ActionIndex{rev, xs}}: action_id(has_time_col, has_ref_col, rev, read_exact(32n, xs))
 
-def action_index(+has_time_col: Bool, q: WQ.ListActionsQuery, n: Nat, r: Maybe<&2, ActionIndex>) -> +List<U32>:
+def action_index(+has_time_col: Bool, +has_ref_col: Bool, q: WQ.ListActionsQuery, n: Nat, r: Maybe<&2, ActionIndex>) -> +List<U32>:
   match n:
     case 0n:
       match r:
-        case Some{ActionIndex{rev, Nil{}}}: action_reply(WQ.query_100_actions(q, List.reverse(&2, WQ.ActionRow, rev)))
+        case Some{ActionIndex{rev, Nil{}}}: action_reply(has_ref_col, WQ.query_100_actions(q, List.reverse(&2, WQ.ActionRow, rev)))
         case _: [1]
-    case 1n+k: action_index(has_time_col, q, k, action_step(has_time_col, r))
+    case 1n+k: action_index(has_time_col, has_ref_col, q, k, action_step(has_time_col, has_ref_col, r))
 
-def action_start(has_time_col: Bool, q: WQ.ListActionsQuery, r: Maybe<&2, ReadU32>) -> +List<U32>:
+def action_start(has_time_col: Bool, has_ref_col: Bool, q: WQ.ListActionsQuery, r: Maybe<&2, ReadU32>) -> +List<U32>:
   match r:
     case None{}: [1]
     case Some{ReadU32{n, rest}}:
-      action_index(has_time_col, q, U32.to_nat(n), Some{ActionIndex{Nil{}, rest}})
+      action_index(has_time_col, has_ref_col, q, U32.to_nat(n), Some{ActionIndex{Nil{}, rest}})
 
-def action_read(has_time_col: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, lim: U32, off: U32, r: Maybe<&2, ReadBlobs>) -> +List<U32>:
+def action_read(has_time_col: Bool, has_ref_col: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, lim: U32, off: U32, r: Maybe<&2, ReadBlobs>) -> +List<U32>:
   match r:
     case None{}: [1]
     case Some{ReadBlobs{labels, ys}}:
-      action_start(has_time_col, WQ.QueryA100{WQ.ActFilter{opt_tags(labels), mode, None{}, None{}, None{}}, lim, off, perm}, read_u16(ys))
+      action_start(has_time_col, has_ref_col, WQ.QueryA100{WQ.ActFilter{opt_tags(labels), mode, None{}, None{}, None{}}, lim, off, perm}, read_u16(ys))
 
-def action_terms(has_time_col: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, lim: U32, off: U32, r: Maybe<&2, ReadU32>) -> +List<U32>:
+def action_terms(has_time_col: Bool, has_ref_col: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, lim: U32, off: U32, r: Maybe<&2, ReadU32>) -> +List<U32>:
   match r:
     case None{}: [1]
     case Some{ReadU32{count, xs}}:
-      action_read(has_time_col, perm, mode, lim, off, read_blobs(U32.to_nat(count), xs))
+      action_read(has_time_col, has_ref_col, perm, mode, lim, off, read_blobs(U32.to_nat(count), xs))
 
-def action_filter(valid: Bool, has_time_col: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, lim: U32, off: U32, bytes: +List<U32>) -> +List<U32>:
+def action_filter(valid: Bool, has_time_col: Bool, has_ref_col: Bool, perm: WP.WalletDecision, mode: WQ.TagMode, lim: U32, off: U32, bytes: +List<U32>) -> +List<U32>:
   match valid:
     case False{}: [1]
-    case True{}: action_terms(has_time_col, perm, mode, lim, off, read_u16(bytes))
+    case True{}: action_terms(has_time_col, has_ref_col, perm, mode, lim, off, read_u16(bytes))
 
-# Mode bit 0: labelQueryMode (0=any, 1=all); bit 1: optional per-row createdAtMs.
+# Mode bit 0: labelQueryMode (0=any, 1=all); bit 1: optional per-row
+# createdAtMs; bit 2: includeLabels (per-row reference blob, labels reply).
 def op_list_actions(args: +List<+List<U32>>) -> +List<U32>:
   match args:
     case [+tag <> +mode <> l0 <> l1 <> l2 <> l3 <> o0 <> o1 <> o2 <> o3 <> rest]:
       perm = decode_perm(U32.is_eq(tag, 0), U32.is_eq(tag, 1))
       +lim = U64.reasm_word(l0, l1, l2, l3)
       off = U64.reasm_word(o0, o1, o2, o3)
-      action_filter(U32.is_lt(mode, 4) && U32.is_ge(lim, 1) && U32.is_le(lim, 10000), U32.is_ge(mode, 2), perm, decode_tag_mode(U32.is_eq(mode, 1) || U32.is_eq(mode, 3)), lim, off, rest)
+      action_filter(U32.is_lt(mode, 8) && U32.is_ge(lim, 1) && U32.is_le(lim, 10000), U32.is_eq(mode, 2) || U32.is_eq(mode, 3) || U32.is_eq(mode, 6) || U32.is_eq(mode, 7), U32.is_eq(mode, 4) || U32.is_eq(mode, 5) || U32.is_eq(mode, 6) || U32.is_eq(mode, 7), perm, decode_tag_mode(U32.is_eq(mode, 1) || U32.is_eq(mode, 3) || U32.is_eq(mode, 5) || U32.is_eq(mode, 7)), lim, off, rest)
     case _: [1]
 
 

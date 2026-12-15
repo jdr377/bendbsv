@@ -194,8 +194,10 @@ static inline int domain_status(uint8_t op, uint8_t code) {
     if (op == OP_WALLET_COLOR207)
         return code == BENDBSV_PERMISSION_DENIED || code == BENDBSV_MISSING_DEPENDENCY || code == BENDBSV_INVALID_FORMAT;
     if (op == OP_WALLET_PAGE_BEEF || op == OP_WALLET_SIGNABLE || op == OP_WALLET_ACTION_BEEF) return code == BENDBSV_INVALID_RECEIPT;
-    if (op == OP_WALLET_LIST_OUTPUTS || op == OP_WALLET_LIST_ACTIONS)
+    if (op == OP_WALLET_LIST_OUTPUTS)
         return code == BENDBSV_PERMISSION_DENIED;
+    if (op == OP_WALLET_LIST_ACTIONS)
+        return code == BENDBSV_PERMISSION_DENIED || code == BENDBSV_MISSING_REFERENCE;
     if (op == OP_WALLET_RELINQUISH_OUTPUT) return code == BENDBSV_INVALID_TRANSITION;
     if (op == OP_WALLET_CERTIFICATE)
         return code == BENDBSV_UNTRUSTED_ANCHOR || code == BENDBSV_MISSING_DEPENDENCY

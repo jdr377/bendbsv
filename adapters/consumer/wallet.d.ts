@@ -17,7 +17,8 @@ export type WalletErrorStatus =
   | 'invalid-transition'
   | 'brc29-mismatch'
   | 'permission-denied'
-  | 'wrong-recipient';
+  | 'wrong-recipient'
+  | 'missing-reference';
 
 export type WalletResult<T extends Record<string, unknown>> =
   | ({ status: 'ok' } & T)
@@ -316,8 +317,25 @@ export declare function listActions(request: {
   labelQueryMode?: 'any' | 'all';
   limit?: number;
   offset?: number;
-  rows: Array<{ txid: Uint8Array; satoshis: bigint; labels: string[]; createdAtMs?: bigint | null }>;
+  includeLabels?: false;
+  rows: Array<{ txid: Uint8Array; satoshis: bigint; labels: string[]; createdAtMs?: bigint | null; reference?: Uint8Array }>;
 }): WalletResult<{ total: number; rows: Array<{ txid: Uint8Array }> }>;
+/**
+ * BRC-153 labels listing (op-50 mode bit 2): each row may carry its stable
+ * `reference` bytes. Selected rows return exactly one wallet-authored
+ * `reference <lowercase hex>` label; a selected row without supplied
+ * reference bytes fails the whole call with status 'missing-reference'
+ * (bridge code 42). Unselected incomplete rows are unaffected.
+ */
+export declare function listActions(request: {
+  permission: 'authorized' | 'prompt-required' | 'denied';
+  labels?: string[];
+  labelQueryMode?: 'any' | 'all';
+  limit?: number;
+  offset?: number;
+  includeLabels: true;
+  rows: Array<{ txid: Uint8Array; satoshis: bigint; labels: string[]; createdAtMs?: bigint | null; reference?: Uint8Array }>;
+}): WalletResult<{ total: number; rows: Array<{ txid: Uint8Array; labels: string[] }> }>};
 
 export declare function listOutputs(request: {
   permission?: 'authorized' | 'prompt-required' | 'denied';

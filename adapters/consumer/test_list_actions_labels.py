@@ -111,7 +111,16 @@ def main():
             # --- C: full build.py staging (fresh C archive + wallet worker) ---
             c_root = stage / "cstage"
             if on_windows:
-                wsl_exec(["python3", to_wsl(SOURCE / "build.py"), "--out", to_wsl(c_root)])
+                # build.py ends with `git rev-parse HEAD`; in a linked
+                # worktree the .git file holds a Windows path that Linux
+                # git cannot resolve, so point GIT_DIR at the WSL form.
+                git_bits = []
+                git_file = ROOT / ".git"
+                if git_file.is_file():
+                    text = git_file.read_text(encoding="utf-8").strip()
+                    if text.startswith("gitdir:"):
+                        git_bits = ["env", f"GIT_DIR={to_wsl(text.split(':', 1)[1].strip())}"]
+                wsl_exec([*git_bits, "python3", to_wsl(SOURCE / "build.py"), "--out", to_wsl(c_root)])
             else:
                 run_bounded("w5-consumer-build", [sys.executable, str(SOURCE / "build.py"),
                                                   "--out", str(c_root)])

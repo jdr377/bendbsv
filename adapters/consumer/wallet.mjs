@@ -49,7 +49,7 @@ const statuses = [
   'duplicate-reference', 'unknown-reference', 'released-reference',
   'outpoint-reserved', 'outpoint-not-spendable', 'invalid-transition',
   'brc29-mismatch', 'permission-denied', 'wrong-recipient', 'invalid-difficulty',
-  'payment-script-mismatch', 'payment-amount-short',
+  'payment-script-mismatch', 'payment-amount-short', 'missing-reference',
 ];
 
 const utf8Enc = new TextEncoder();
@@ -751,8 +751,14 @@ export function atomicSubject(atomicBeef) {
 }
 
 // The host owns the authorized history snapshot. Bend selects its IDs.
-export function listActions({ permission, labels = [], labelQueryMode = 'any', limit = 10, offset = 0, rows } = {}) {
+// With includeLabels (op-50 mode bit 2, BRC-153), each row may carry its
+// stable reference bytes; Bend returns exactly one wallet-authored
+// `reference <lowercase hex>` label per selected row, or status 42
+// ('missing-reference') when a selected row has no supplied reference.
+// Without includeLabels the legacy txid-only reply is unchanged.
+export function listActions({ permission, labels = [], labelQueryMode = 'any', limit = 10, offset = 0, includeLabels = false, rows } = {}) {
   if (!Array.isArray(rows) || !isU32(offset) || !isU32(limit) || !limit || limit > 10000 ||
+      typeof includeLabels !== 'boolean' ||
       !['any', 'all'].includes(labelQueryMode) ||
       !['authorized', 'prompt-required', 'denied'].includes(permission)) return failed(1);
   const withTime = rows.some(row => row && row.createdAtMs !== undefined);
@@ -774,7 +780,7 @@ export function listActions({ permission, labels = [], labelQueryMode = 'any', l
     return 0;
   }
   w.u8(permission === 'authorized' ? 0 : permission === 'prompt-required' ? 1 : 2);
-  w.u8((labelQueryMode === 'all' ? 1 : 0) | (withTime ? 2 : 0));
+  w.u8((labelQueryMode === 'all' ? 1 : 0) | (withTime ? 2 : 0) | (includeLabels ? 4 : 0));
   w.u32(limit);
   w.u32(offset);
   const error = terms(labels);
@@ -796,15 +802,43 @@ export function listActions({ permission, labels = [], labelQueryMode = 'any', l
         return failed(1);
       }
     }
+    if (includeLabels) {
+      // Absent reference is forwarded as a zero-length blob; Bend decides
+      // whether a selected row is thereby incomplete. Supplied bytes count
+      // against the same packet budget as the labels above.
+      const reference = row.reference;
+      if (reference == null) {
+        w.blob(new Uint8Array(0));
+      } else if (!isBytes(reference)) {
+        return failed(1);
+      } else if (reference.length > 0xffff || reference.length > remaining) {
+        return failed(17);
+      } else {
+        remaining -= 2 + reference.length;
+        if (remaining < 0) return failed(17);
+        w.blob(reference);
+      }
+    }
   }
   const r = callWallet(OP_WALLET_LIST_ACTIONS, [w.finish()]);
   if (!r.ok) return r.res;
   try {
     const rd = new Reader(r.payload);
     const total = rd.u32();
-    const selected = rd.txids().map(txid => ({ txid }));
-    if (!rd.done()) return runtimeFailed();
-    return { status: 'ok', total, rows: selected };
+    if (!includeLabels) {
+      const selected = rd.txids().map(txid => ({ txid }));
+      if (!rd.done()) return runtimeFailed();
+      return { status: 'ok', total, rows: selected };
+    }
+    // Labels reply: per selected row, txid (32 bytes) then labels
+    // (u16 count + UTF-8 blobs) until the payload is exhausted.
+    const labelledRows = [];
+    while (!rd.done()) {
+      const txid = rd.exact(32);
+      const labels = rd.blobs().map((label) => utf8Dec.decode(label));
+      labelledRows.push({ txid, labels });
+    }
+    return { status: 'ok', total, rows: labelledRows };
   } catch {
     return runtimeFailed();
   }

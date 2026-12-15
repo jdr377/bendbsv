@@ -63,7 +63,9 @@ enum {
     BENDBSV_WRONG_RECIPIENT = 38,
     BENDBSV_INVALID_DIFFICULTY = 39,
     BENDBSV_PAYMENT_SCRIPT_MISMATCH = 40,
-    BENDBSV_PAYMENT_AMOUNT_SHORT = 41
+    BENDBSV_PAYMENT_AMOUNT_SHORT = 41,
+    /* listActions with includeLabels: a selected action has no supplied reference. */
+    BENDBSV_MISSING_REFERENCE = 42
 };
 
 enum { BENDBSV_BEEF = 0, BENDBSV_ATOMIC_BEEF = 1 };
