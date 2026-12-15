@@ -1,0 +1,226 @@
+BASE 6b079ca RED RUNS (spend, iface, caller lanes)
+FAIL a03-destcaps-b-500-permitted {"$":"Reject","reason":"over per-destination cap"}
++ actual - expected
+
++ 'ReserveRefused'
+- 'Reserved'
+          ^
+
+PASS a03-destcaps-b-500-permitted-control-note
+FAIL a03-destcaps-b-1000-boundary total == present cap passes check 6
++ actual - expected
+
++ 'ReserveRefused'
+- 'Reserved'
+          ^
+
+PASS a03-destcaps-b-1001-forbidden
+PASS a03-destcaps-a-50-forbidden
+PASS a03-destcaps-a5-b500-total-vs-min
+FAIL a03-destcaps-uncapped-c-permitted no present dcaps entry must not inherit global min
++ actual - expected
+
++ 'ReserveRefused'
+- 'Reserved'
+          ^
+
+PASS a03-altered-payout-over-pertx
+PASS a03-altered-change-off-allowlist
+FAIL a03-fee-over-maxfee Expected values to be strictly equal:
++ actual - expected
+
++ 'reject:over per-destination cap'
+- 'reject:fee cap exceeded'
+          ^
+
+FAIL a03-fee-at-maxfee-debits-once Expected values to be strictly equal:
++ actual - expected
+
++ 'ReserveRefused'
+- 'Reserved'
+          ^
+
+FAIL a03-input-substitution-host-attested Expected values to be strictly equal:
++ actual - expected
+
++ 'ReserveRefused'
+- 'Reserved'
+          ^
+
+PASS a04-sign-permitted-before-expiry
+FAIL a04-sign-expired-refused-rollback-releases-input got SignPermitted
++ actual - expected
+
++ 'SignPermitted'
+- 'SignPolicyExpired'
+        ^
+
+PASS a04-sign-frozen-wins-over-expiry
+FAIL a04-sign-superseded-refused-rollback got SignPermitted
++ actual - expected
+
++ 'SignPermitted'
+- 'SignPolicySuperseded'
+        ^
+
+FAIL a04-sign-unavailable-durable-refused got SignPermitted
++ actual - expected
+
++ 'SignPermitted'
+- 'SignAuthorityUnavailable'
+       ^
+
+PASS a04-sign-first-install-durable-permitted
+PASS a04-sign-changed-digest-refused
+PASS a04-overlap-out-of-order-rollback
+PASS a04-input-reuse-refused
+PASS a04-pruned-window-underflow-fail-closed
+RESULT fail (9 failures)
+FAIL a03-destcaps-b-500-permitted {"$":"Reject","reason":"over per-destination cap"}
++ actual - expected
+
++ 'ReserveRefused'
+- 'reject:over per-destination cap'
+
+FAIL a03-destcaps-b-500-permitted mutant-expectation-applied
+FAIL a03-destcaps-b-1000-boundary total == present cap passes check 6
++ actual - expected
+
++ 'ReserveRefused'
+- 'Reserved'
+          ^
+
+PASS a03-destcaps-b-1001-forbidden
+PASS a03-destcaps-a-50-forbidden
+PASS a03-destcaps-a5-b500-total-vs-min
+FAIL a03-destcaps-uncapped-c-permitted no present dcaps entry must not inherit global min
++ actual - expected
+
++ 'ReserveRefused'
+- 'Reserved'
+          ^
+
+PASS a03-altered-payout-over-pertx
+PASS a03-altered-change-off-allowlist
+FAIL a03-fee-over-maxfee Expected values to be strictly equal:
++ actual - expected
+
++ 'reject:over per-destination cap'
+- 'reject:fee cap exceeded'
+          ^
+
+FAIL a03-fee-at-maxfee-debits-once Expected values to be strictly equal:
++ actual - expected
+
++ 'ReserveRefused'
+- 'Reserved'
+          ^
+
+FAIL a03-input-substitution-host-attested Expected values to be strictly equal:
++ actual - expected
+
++ 'ReserveRefused'
+- 'Reserved'
+          ^
+
+PASS a04-sign-permitted-before-expiry
+FAIL a04-sign-expired-refused-rollback-releases-input got SignPermitted
++ actual - expected
+
++ 'SignPermitted'
+- 'SignPolicyExpired'
+        ^
+
+PASS a04-sign-frozen-wins-over-expiry
+FAIL a04-sign-superseded-refused-rollback got SignPermitted
++ actual - expected
+
++ 'SignPermitted'
+- 'SignPolicySuperseded'
+        ^
+
+FAIL a04-sign-unavailable-durable-refused got SignPermitted
++ actual - expected
+
++ 'SignPermitted'
+- 'SignAuthorityUnavailable'
+       ^
+
+PASS a04-sign-first-install-durable-permitted
+PASS a04-sign-changed-digest-refused
+PASS a04-overlap-out-of-order-rollback
+PASS a04-input-reuse-refused
+PASS a04-pruned-window-underflow-fail-closed
+RESULT fail (9 failures)
+PASS a03-altered-expectation-control
+FAIL lane-spend
+RESULT fail
+Traceback (most recent call last):
+  File "E:\bendbsv-w6-a\conformance\core-wave-6\A\check_wave6_a.py", line 246, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "E:\bendbsv-w6-a\conformance\core-wave-6\A\check_wave6_a.py", line 235, in main
+    results["iface"] = lane_iface()
+                       ^^^^^^^^^^^^
+  File "E:\bendbsv-w6-a\conformance\core-wave-6\A\check_wave6_a.py", line 190, in lane_iface
+    rows = iface_cases()
+           ^^^^^^^^^^^^^
+  File "E:\bendbsv-w6-a\conformance\core-wave-6\A\check_wave6_a.py", line 73, in iface_cases
+    t = templates()
+        ^^^^^^^^^^^
+  File "E:\bendbsv-w6-a\conformance\core-wave-6\A\check_wave6_a.py", line 49, in templates
+    return {json.loads(l)["id"]: json.loads(l) for l in rows.splitlines() if l.strip()}
+            ^^^^^^^^^^^^^
+  File "C:\msys64\mingw64\lib\python3.12\json\__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\msys64\mingw64\lib\python3.12\json\decoder.py", line 338, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\msys64\mingw64\lib\python3.12\json\decoder.py", line 354, in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ^^^^^^^^^^^^^^^^^^^^^^
+json.decoder.JSONDecodeError: Unterminated string starting at: line 1 column 158 (char 157)
+PASS a01-absent-provider-prompt
+PASS a01-no-seek-denied
+PASS a01-explicit-refusal
+PASS a01-public-level0-preserved
+PASS a01-public-status-preserved
+PASS a02-genuine-method-approval
+FAIL a02-wrong-method-prompt want=PermitPromptRequired/error:ERR_PERMISSION_REQUIRED got=PermitAuthorized/pubkey:029f3c8da8c78e3eae001ab664680d0f0aff2da3320eac3eefd58aba293995d899
+FAIL a02-wrong-method-no-seek-denied want=PermitDenied/error:ERR_PERMISSION_DENIED got=PermitAuthorized/pubkey:029f3c8da8c78e3eae001ab664680d0f0aff2da3320eac3eefd58aba293995d899
+PASS a02-wrong-peer-prompt
+PASS a02-wrong-originator-prompt
+FAIL a02-empty-nonce-prompt want=PermitPromptRequired/error:ERR_PERMISSION_REQUIRED got=PermitAuthorized/pubkey:029f3c8da8c78e3eae001ab664680d0f0aff2da3320eac3eefd58aba293995d899
+FAIL a02-privileged-wrong-method-prompt want=PermitPromptRequired/error:ERR_PERMISSION_REQUIRED got=PermitAuthorized/unsupported
+PASS a02-privileged-genuine-unsupported
+PASS a05-coin-getpub-genuine-refused
+PASS a05-coin-encrypt-genuine-refused
+PASS a05-coin-sign-genuine-refused
+PASS a05-noncoin-encrypt-genuine-unsupported
+PASS a05-level1-coinname-not-guarded
+RESULT fail
+FAIL a01-absent-provider-prompt want=PermitAuthorized/unsupported got=PermitPromptRequired/error:ERR_PERMISSION_REQUIRED
+RESULT fail
+PASS a01-altered-expectation-control
+FAIL lane-iface
+RESULT fail
+error: esm compilation of E:\bendbsv-w6-a\conformance\core-wave-6\A\autonomous_caller.bend failed with exit code 1 (toolchain bend 2.0.41):
+SOME PROOFS FAIL
+Error:
+- expected : a function type
+- observed : SP.SigningEffect
+Context:
+- ledger  : SP.LifecycleLedger
+- seq     : U64.U64
+- now     : U64.U64
+- durable : SP.DurableRevision
+Location: sign_at
+75 | def sign_at(+ledger: SP.LifecycleLedger, +seq: U64.U64, +now: U64.U64, +durable: SP.DurableRevision) -> String:
+76>|   SP.signing_effect_str(SP.signing_authorization_draft(ledger, seq, draft_bytes(), now, U64.U64{3000, 0}, candidate(), durable))
+   |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+77 | 
+--> /mnt/e/bendbsv-w6-a/conformance/core-wave-6/A/autonomous_caller.bend:76:25
+FAIL a06-autonomous-caller artifact
+FAIL lane-caller
+RESULT fail

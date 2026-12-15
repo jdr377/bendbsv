@@ -1,0 +1,51 @@
+{
+  "track": "A",
+  "bead": "bsv-j64p.265",
+  "base": "6b079ca77ad23d04415e5ced692ed78838dfd54a",
+  "pins": {
+    "BRC-116": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+    "BRC-181": "2ce8fe996f542d9fac090c3fdcf5b0f2176914d89dfae4e9f05222b08e307d0e",
+    "BRC-213": "04d57f9fd28574dd37706400c4bb67caf18013a6b9170ca367c285776d03bdec",
+    "BRC-214": "edee9490c46029631f180ae82de67ae7211943103121082bb1c3557197e5fc7c"
+  },
+  "oracle_rule": "Expectations below are derived from the pinned BRC text cited per case (0181 SS5.2 check 6 lines 360-362, SS5.3 lines 397-422, SS6 lines 544-573, SS7 lines 575-588, SS9 lines 644-650; 0116 SS6.2 lines 750-762, SS9.2 R038 lines 1012-1025; 0213 SS2 rule 2 line 92, SS7.1 line 215; 0214 SS3 rules 2/6 lines 100-104, SS2 table lines 84-93), never copied from Bend output on the base revision. Neighbour controls are included so blanket allow/deny both fail. The python orchestrator also runs an altered-expectation mutant for every lane and requires the harness to reject it.",
+  "packages": [
+    {
+      "id": "A01",
+      "requirements": ["BRC-0116-R038"],
+      "clause": "Permissions MUST never be implicitly granted; a missing approval provider must not invent consent. Bend decides; the host supplies authenticated events.",
+      "pre_fix_status": "RED (sibling JS default authorizes; Bend prompt/no-seek neighbours SATISFIED)"
+    },
+    {
+      "id": "A02",
+      "requirements": ["BRC-0116-R038"],
+      "clause": "A privileged request needs a fresh decision bound to same originator (caller), method, counterparty (peer) and exact scope (op). Stale/unrelated events cannot authorize; downstream coin refusal is then tested with a genuinely passing approval (see A05).",
+      "pre_fix_status": "RED (method and nonce not consulted by find_event on base)"
+    },
+    {
+      "id": "A03",
+      "requirements": ["BRC-0181-R019", "BRC-0181-R025"],
+      "clause": "reserve_draft_spend derives payout/destinations from typed outputs, commitment is SHA256(draft_bytes), fee re-check SS5.3 in order. SS5.2 check 6 (line 362): dcaps are caps of dests PRESENT in the request that carry a dest_caps entry; reject iff total > min(present dcaps).",
+      "pre_fix_status": "RED for present-only dest_caps (base projects global min over all envelope rows and applies it to every request); altered payout/fee/change SATISFIED; altered input substitution is a documented host-attestation gap (inputs are the builder report; correspondence to draft_bytes is host-attested, spend_policy.bend lines 3257-3269)"
+    },
+    {
+      "id": "A04",
+      "requirements": ["BRC-0181-R025", "BRC-0181-R030"],
+      "clause": "Freeze denies in-flight (SS9 line 646); expiry auto-revokes (check 2); supersession by (issued_at,nonce) with durable state (SS9 lines 621-634, 650); missing durable state must refuse, never pose as first install. Denied signing has no signing effect; the reservation rolls back by seq and its inputs are releasable.",
+      "pre_fix_status": "RED for expiry/supersession/unavailable-durable at signing (base signing_authorization checks frozen only); freeze at signing SATISFIED (W5-01)"
+    },
+    {
+      "id": "A05",
+      "requirements": ["BRC-0213-R018", "BRC-0213-R055", "BRC-0214-R014", "BRC-0214-R018"],
+      "clause": "Coin and coin-payment protocols [2,wltc reserve]/[2,<chain> coin]/[2,<chain> coin payment] are wallet-reserved (0213 line 92, line 215): applications refused derive/reveal/sign/decrypt at actual engine dispatch. Grants never cross profiles (0214 rule 2/6).",
+      "pre_fix_status": "SATISFIED at execute_engine_with_host.admit for the eight crypto/linkage methods (retained checker); uncovered paths documented in TRACE.md (direct exec_* helpers, createAction asset inputs)"
+    },
+    {
+      "id": "A06",
+      "requirements": ["BRC-0181-R019", "BRC-0181-R025", "BRC-0181-R030"],
+      "clause": "Locate a real caller for the autonomous profile. If absent, demonstrate the production-facing pure entry reserve_draft_spend -> signing gate -> commit/rollback with an independent offline Bend caller using deterministic durable/clock inputs; record absent deployment as an explicit gap. No unattended signer, no broadcast.",
+      "pre_fix_status": "GAP (no production caller in-tree; library.bend examples pin signatures only) - autonomous_caller.bend is the independent offline caller"
+    }
+  ],
+  "autonomous_caller_expected": "allow-auto:policy satisfied;sign:permitted;sign:frozen;rollback:re-credited;allow-auto:policy satisfied;sign:policy-expired;rollback:re-credited;allow-auto:policy satisfied;sign:policy-superseded;rollback:re-credited;allow-auto:policy satisfied;sign:authority-unavailable;rollback:re-credited;spent=0"
+}
