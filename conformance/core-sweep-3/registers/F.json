@@ -1,199 +1,484 @@
 {
   "track": "F",
-  "entry": null,
-  "driver": null,
+  "entry": "pkgs/wallet/interface100.bend",
+  "driver": "conformance/interface100_driver.mjs",
   "cards": [
     {
       "id": "W3-F01",
       "title": "listActions omitted limit returns the actual default page, with a longer history.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_engine -> exec_list_actions -> WQ.query_100_actions (pkgs/wallet/queries100.bend) + page_limit (interface100.bend:854)",
+      "route": "conformance/interface100_driver.mjs engine_call lane via execute_engine (validate_request -> exec_list_actions/exec_list_outputs -> queries100)",
+      "fixture": "conformance/core-sweep-3/F/W3-F01.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "800-871,812-813,828-829",
+          "requirements": [
+            "BRC-0100-R024"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0065.md",
+          "sha256": "88ec490e9665f285fdaee3202c19fd7997978952788e21b09029ffa79104dc27",
+          "lines": "17-19,61-62",
+          "requirements": [
+            "BRC-0065-R001"
+          ]
+        }
+      ],
+      "expectation_source": "Hand-computed default page (limit default 10, offset default 0) over synthetic 11- and 13-row histories applied in conformance/core-sweep-3/F/generate_fixtures.py before any Bend run; totalActions is the full filtered count before pagination",
+      "bounds": "12 scenarios: 11-row history (just over default page) omitted/explicit limit+offset continuations incl. offset==total and limit==10000 boundary; 13-row history; filtered 11-of-13 history",
+      "assumptions": [
+        "host supplies rows oldest-first (storage order is a host input; Bend preserves it)",
+        "empty labels list imposes no filter constraint (0100 leaves empty list undefined; reference storage treats empty as unconstrained -- interop evidence)",
+        "error/field projection beyond txid+satoshis+total is validated via check_response_valid"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f01-01..12 exactly, RESULT ok exit 0",
+      "control": "Scratch copy of first row w3f01-01 expected.value first digit 11->91: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F02",
       "title": "listOutputs default limit and continuation with offset.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_engine -> exec_list_outputs -> WQ.query_100_outputs (queries100.bend) + page_limit",
+      "route": "conformance/interface100_driver.mjs engine_call lane via execute_engine (validate_request -> exec_list_actions/exec_list_outputs -> queries100)",
+      "fixture": "conformance/core-sweep-3/F/W3-F02.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "919-963,920,930,945,957",
+          "requirements": [
+            "BRC-0100-R026"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0046.md",
+          "sha256": "57dfdf61e81e738daa8052023e824914ef36b8014585fd484f677d05ce17f133",
+          "lines": "15-17,80-81",
+          "requirements": [
+            "BRC-0046-R001"
+          ]
+        }
+      ],
+      "expectation_source": "Hand-computed default/explicit pages over synthetic 11-row savings history in conformance/core-sweep-3/F/generate_fixtures.py frozen before Bend run; non-spendable rows excluded per 0100 lines 920/957 (ordinary listing)",
+      "bounds": "12 scenarios: 11-row history default page + offset continuation (3/3/3/2 paging, offset==total empty), exactly-10 boundary, mixed spendable-only history, other-basket isolation",
+      "assumptions": [
+        "host rows oldest-first, one row per outpoint (no duplicate-outpoint histories in this card)",
+        "totalOutputs counts filtered spendable rows before pagination"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f02-01..12 exactly, RESULT ok exit 0",
+      "control": "Scratch copy of first row w3f02-01 expected.value first digit 11->91: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F03",
       "title": "Positive and negative output offsets with stable order and tied data where defined.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_engine -> exec_list_outputs -> WQ.output_query(newest_first/list_offset_u32) -> query_100_outputs/query_rows (queries100.bend paginate_outputs)",
+      "route": "conformance/interface100_driver.mjs engine_call lane via execute_engine (validate_request -> exec_list_actions/exec_list_outputs -> queries100)",
+      "fixture": "conformance/core-sweep-3/F/W3-F03.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "919-963,931,946",
+          "requirements": [
+            "BRC-0100-R026"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0046.md",
+          "sha256": "57dfdf61e81e738daa8052023e824914ef36b8014585fd484f677d05ce17f133",
+          "lines": "15-17,81",
+          "requirements": [
+            "BRC-0046-R001"
+          ]
+        }
+      ],
+      "expectation_source": "Frozen from 0100 line 931 (offset>=0 oldest-first skip; #-1 newest-first with -1 denoting newest, generalised to -k = k-th newest start) over 8-row synthetic history with satoshis tied to each outpoint (100+7i); generator initially omitted limit in expected computation (internally inconsistent: limit=3 but page of 8) and was corrected to the pin rule before classification -- corrected expected values are the hand pin computation, not copied Bend output",
+      "bounds": "12 scenarios: oldest offsets 0/2/7/8, newest offsets -1/-2/-4/-8/-9(enc 0/1/3/7/8), default-limit newest vs oldest contrast, limit 100 tail page; total always 8",
+      "assumptions": [
+        "host order oldest-first defines both directions (newest = last host row)",
+        "tied data = each returned outpoint carries its own row's satoshis (driver format outpoint:satoshis:spendable)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f03-01..12 exactly, RESULT ok exit 0 (after the documented generator limit correction)",
+      "control": "Scratch copy of first row w3f03-01 expected.value total digit 8->9: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F04",
       "title": "Any versus all label filters and total before pagination.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_engine -> exec_list_actions -> WQ.query_100_actions + labels_match/tag_list_match (queries100.bend)",
+      "route": "conformance/interface100_driver.mjs engine_call lane via execute_engine (validate_request -> exec_list_actions/exec_list_outputs -> queries100)",
+      "fixture": "conformance/core-sweep-3/F/W3-F04.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "800-871,804-805,820-821,834",
+          "requirements": [
+            "BRC-0100-R024"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0065.md",
+          "sha256": "88ec490e9665f285fdaee3202c19fd7997978952788e21b09029ffa79104dc27",
+          "lines": "17-19,54",
+          "requirements": [
+            "BRC-0065-R001"
+          ]
+        }
+      ],
+      "expectation_source": "Hand-filtered 6-action synthetic history (pay/vip/shop subsets incl. a label-less row) in conformance/core-sweep-3/F/generate_fixtures.py before Bend run; absent labelQueryMode frozen as default any per 0100 line 805",
+      "bounds": "12 scenarios: any/all/absent modes over [pay,vip] and [pay,vip,shop], single-label and no-match, paginated any/all proving total precedes pagination",
+      "assumptions": [
+        "label equality is byte-exact on host-supplied labels (host normalization is out of scope)",
+        "label-less row matches only unconstrained queries"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f04-01..12 exactly, RESULT ok exit 0",
+      "control": "Scratch copy of first row w3f04-01 expected.value total digit 4->9: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F05",
       "title": "Tag filters with no, partial and complete matches.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_engine -> exec_list_outputs -> WQ.query_100_outputs + output_tag_list_match (queries100.bend)",
+      "route": "conformance/interface100_driver.mjs engine_call lane via execute_engine (validate_request -> exec_list_actions/exec_list_outputs -> queries100)",
+      "fixture": "conformance/core-sweep-3/F/W3-F05.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "919-963,924-925,939-940",
+          "requirements": [
+            "BRC-0100-R026"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0046.md",
+          "sha256": "57dfdf61e81e738daa8052023e824914ef36b8014585fd484f677d05ce17f133",
+          "lines": "15-17,74-75",
+          "requirements": [
+            "BRC-0046-R001"
+          ]
+        }
+      ],
+      "expectation_source": "Hand-filtered 5-output synthetic history (2 baskets) in conformance/core-sweep-3/F/generate_fixtures.py before Bend run; absent mode frozen as default any (0100 line 925)",
+      "bounds": "12 scenarios: absent tags, empty tags list, single-tag any/all, [open,urgent] partial-under-any vs complete-under-all, no-match, impossible-complete, paginated total, other-basket composition",
+      "assumptions": [
+        "empty supplied tags list imposes no constraint (0100 undefined; SDK storage interop treats empty tag set as unconstrained) -- queries100 direct Some{[]} matches-nothing layer is bypassed by interface opt_tags_filter conversion, recorded here explicitly",
+        "ordinary tag equality byte-exact except id: tags (card F06)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f05-01..12 exactly, RESULT ok exit 0",
+      "control": "Scratch copy of first row w3f05-01 expected.value total digit 4->9: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F06",
       "title": "Identity tag case matching versus ordinary tag exactness.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_engine -> exec_list_outputs -> WQ.output_tag_eq/is_id_tag/bytes_eq_ci (queries100.bend:435-450)",
+      "route": "conformance/interface100_driver.mjs engine_call lane via execute_engine (validate_request -> exec_list_actions/exec_list_outputs -> queries100)",
+      "fixture": "conformance/core-sweep-3/F/W3-F06.jsonl",
+      "scenarios": 13,
+      "distinct_inputs": 13,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0164.md",
+          "sha256": "c2fd2bb5a68c27cb657d019d0231fa661cec191520a274030d5d1b016f5dd566",
+          "lines": "17-29,27",
+          "requirements": [
+            "BRC-0164-R001",
+            "BRC-0164-R002",
+            "BRC-0164-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "919-963,924-925",
+          "requirements": [
+            "BRC-0100-R026"
+          ]
+        }
+      ],
+      "expectation_source": "Frozen from BRC-164 line 27 (readers MUST treat id:<key> equality case-insensitively incl. 1-char keys; ordinary tags keep normal equality) applied to 7-row synthetic history in conformance/core-sweep-3/F/generate_fixtures.py before Bend run; prefix-case variants frozen as case-insensitive per retained wallet_history_check brc164-id-ci-all interop case",
+      "bounds": "13 scenarios: id key case/prefix-case variants (abc123, OTHER, ab, single-char a/A), ordinary Open/open/OPEN exactness, non-id xid: case exactness, missing and truncated keys",
+      "assumptions": [
+        "id-tag recognition requires the id: form on both row and query tags (164 lines 25-29)",
+        "single-char key id:a is a valid non-empty key per 164 line 26"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f06-01..13 exactly, RESULT ok exit 0 (including single-char key rows 09-10)",
+      "control": "Scratch copy of first row w3f06-01 expected.value total digit 2->9: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F07",
       "title": "Time-range lower inclusion, upper exclusion and unknown timestamp.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_engine -> exec_list_actions -> WQ.query_100_actions/query_actions_parsed/brc114_row_time_ok (queries100.bend:1128-1194)",
+      "route": "conformance/interface100_driver.mjs engine_call lane via execute_engine (validate_request -> exec_list_actions/exec_list_outputs -> queries100)",
+      "fixture": "conformance/core-sweep-3/F/W3-F07.jsonl",
+      "scenarios": 14,
+      "distinct_inputs": 14,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0114.md",
+          "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+          "lines": "53-71,91-95",
+          "requirements": [
+            "BRC-0114-R004",
+            "BRC-0114-R005",
+            "BRC-0114-R008"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0114.md",
+          "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+          "lines": "44-51,97-106",
+          "requirements": [
+            "BRC-0114-R003",
+            "BRC-0114-R002",
+            "BRC-0114-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "800-871",
+          "requirements": [
+            "BRC-0100-R024"
+          ]
+        }
+      ],
+      "expectation_source": "Hand-filtered 8-action Meta history (ms 1000/2000/2500/3000/4000/9999/None) in conformance/core-sweep-3/F/generate_fixtures.py before Bend run; from>=to, duplicate and invalid-timestamp rows frozen as rejected (0114 lines 101-104, interface-local code ERR_QUERY_FAILED); near-miss/response-form labels frozen as ordinary (0114 lines 28,105)",
+      "bounds": "14 scenarios: exact lower-bound inclusion, exact upper-bound exclusion, one-sided bounds, empty windows, unknown-timestamp exclusion, from>=to/duplicate/bad-ts errors, near-miss and response-form ordinary labels",
+      "assumptions": [
+        "Meta rows supply canonical ms timestamps (driver created_at_ms); plain legacy rows are not used for time filters",
+        "error code string is interface-local mapping of the pinned rejection"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f07-01..14 exactly, RESULT ok exit 0",
+      "control": "Scratch copy of first row w3f07-01 expected.value total digit 4->9: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F08",
       "title": "Time filters composed with ordinary labels before pagination.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_engine -> exec_list_actions -> WQ.query_actions_parsed/brc114_action_match (queries100.bend:1149-1187)",
+      "route": "conformance/interface100_driver.mjs engine_call lane via execute_engine (validate_request -> exec_list_actions/exec_list_outputs -> queries100)",
+      "fixture": "conformance/core-sweep-3/F/W3-F08.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0114.md",
+          "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+          "lines": "53-71,62-69",
+          "requirements": [
+            "BRC-0114-R004",
+            "BRC-0114-R005",
+            "BRC-0114-R006"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "800-871",
+          "requirements": [
+            "BRC-0100-R024"
+          ]
+        }
+      ],
+      "expectation_source": "Hand-composed window [1500,3000) x ordinary pay/vip filters over 8-action Meta history in conformance/core-sweep-3/F/generate_fixtures.py before Bend run (0114 lines 64-66 order: timestamp first, then ordinary; line 69 total/limit/offset over fully filtered set); duplicate-to row frozen rejected",
+      "bounds": "12 scenarios: any/all composition, window-only, one-sided windows, paginated composition (limit1 offset1), near-miss ordinary label inside window, duplicate control error",
+      "assumptions": [
+        "canonical ms supplied by Meta rows; unknown-ms action excluded whenever a time control is present (0114 line 93)",
+        "ordinary remainder empty means all permitted actions in range (0114 line 71)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f08-01..12 exactly, RESULT ok exit 0",
+      "control": "Scratch copy of first row w3f08-01 expected.value total digit 4->9: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F09",
       "title": "Synthetic reference labels, replacement of forged data and includeLabels false.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "BLOCKED",
+      "symbol": "execute_engine -> exec_list_actions -> selected_action_labels/with_brc153_label/with_brc114_label (interface100.bend:4518-4535) + WQ.query_actions_parsed",
+      "route": "conformance/interface100_driver.mjs engine_call lane + include_labels_in_output flag (labels rendered txid:label|label, none when suppressed)",
+      "fixture": "conformance/core-sweep-3/F/W3-F09.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0153.md",
+          "sha256": "b9449898c0d5bd11ebc4e8938c89a6a721d3cac3fb9f1f9d9882efa14233466c",
+          "lines": "21-53",
+          "requirements": [
+            "BRC-0153-R001",
+            "BRC-0153-R002",
+            "BRC-0153-R003",
+            "BRC-0153-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0114.md",
+          "sha256": "54dd261eca45c0c41861735f1a61c8180ba95757329197d09eb4676870ba90e7",
+          "lines": "77-89",
+          "requirements": [
+            "BRC-0114-R007"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "800-871,822,849",
+          "requirements": [
+            "BRC-0100-R024"
+          ]
+        }
+      ],
+      "expectation_source": "Frozen from 0153 lines 37-51 (exactly one synthetic reference <lowerhex> only when includeLabels true; forged reference entries replaced) and 0114 lines 79-89 (exactly one action time label under time-filtered includeLabels) in conformance/core-sweep-3/F/generate_fixtures.py before Bend run; synthetic appended after ordinary labels (presence/uniqueness pinned, order is the documented driver rendering)",
+      "bounds": "10 executable scenarios over 4 Meta actions with supplied reference bytes: synthesis, forged replacement (single/multiple), ordinary-order preservation, includeLabels false/absent suppression, time+reference composition, empty page, paginated labels",
+      "assumptions": [
+        "host supplies stable reference bytes per action (Meta reference_hex) for executable rows",
+        "BLOCKED subcase: Meta rows with reference absent (None/empty) and legacy plain ActionHistory rows carry no reference field, so two actions differing only by reference collapse to the same representable input while 0153 lines 37-41 require distinct synthetic labels -- elision witness, no fixture row can carry the required distinct expectations; coordinator decision needed (host-always-supplies-reference assumption vs Bend stripping forged entries when reference unknown)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): executable rows PASS w3f09-01..10 exactly, RESULT ok exit 0. BLOCKED for no-reference rows as in assumptions (with_brc153_label leaves forged entries and emits no synthetic when reference_bytes is None/empty or legacy-shaped)",
+      "control": "Scratch copy of first row w3f09-01 expected.value total digit 4->9 (covers executable rows only): exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F10",
       "title": "Balance basket underlying permission, reserved targets and spent outputs.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_engine/execute_with_policy -> exec_list_outputs -> WQ.query_100_outputs balance path query_balance (queries100.bend:1213-1234); policy_scope BasketOp stripping (interface100.bend:5144-5175)",
+      "route": "conformance/interface100_driver.mjs engine_call lane (rows 01-11) + engine_policy lane with BasketToken grants (rows 12-13)",
+      "fixture": "conformance/core-sweep-3/F/W3-F10.jsonl",
+      "scenarios": 13,
+      "distinct_inputs": 13,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0112.md",
+          "sha256": "227ba5494026f0b60ac3bdfac5e55eef7f2e309de2d73466e4b6a34a4da6f8df",
+          "lines": "15-39",
+          "requirements": [
+            "BRC-0112-R001",
+            "BRC-0112-R002",
+            "BRC-0112-R003",
+            "BRC-0112-R004",
+            "BRC-0112-R005",
+            "BRC-0112-R006",
+            "BRC-0112-R008"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0112.md",
+          "sha256": "227ba5494026f0b60ac3bdfac5e55eef7f2e309de2d73466e4b6a34a4da6f8df",
+          "lines": "73-77",
+          "requirements": [
+            "BRC-0112-R014",
+            "BRC-0112-R015",
+            "BRC-0112-R016"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "919-963,920,957,951",
+          "requirements": [
+            "BRC-0100-R026"
+          ]
+        }
+      ],
+      "expectation_source": "Hand-summed 5-output history in conformance/core-sweep-3/F/generate_fixtures.py before Bend run: balance re-purposes totalOutputs with empty outputs (0112 lines 25-31), limit/offset ignored (line 31), spent/non-spendable excluded via ordinary-listing rules applied as if target requested directly (0112 lines 29-30 + 0100 lines 920/957), balance p-module/empty/double-space targets rejected (0112 lines 39,75-76; interface code ERR_INVALID_ARGS); policy rows frozen to BRC-116 missing-grant PromptRequired semantics (retained engine-policy-missing-default fixture) -- initial freeze guessed PermitDenied and was corrected on that independent retained evidence, not on Bend output",
+      "bounds": "13 scenarios: sums 1201/500/500/300/0 with tag filters incl. id-CI and spent exclusion, limit/offset irrelevance, ordinary-listing contrast row, 4 reserved/malformed targets, underlying-basket grant authorized vs missing (prompt-required, no sum leaves boundary)",
+      "assumptions": [
+        "synthetic rows are spendable-flagged spendable outputs; spendable=false models already-spent outputs",
+        "balance tag mode uses BRC-100 any/all machinery (0112 line 28 any provided tag filters)",
+        "policy spent_ledger empty in fixture rows: driver policyCall asserts ledger+state unchanged on RespError (empty ledger evidence only)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f10-01..13 exactly, RESULT ok exit 0 (after the documented PromptRequired derivation correction)",
+      "control": "Scratch copy of first row w3f10-01 expected.value sum digit 1201->9201: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F11",
       "title": "Relinquish an existing output without spending it, followed by repeated relinquishment.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_engine/execute_with_policy -> exec_relinquish_output -> Actions100.relinquish_output (pkgs/wallet/actions100.bend:1284-1287)",
+      "route": "conformance/interface100_driver.mjs engine_call lane (rows 01-09; rows 01/09 check_relinquish_cleared asserts post-state basket=None,status=Unspent) + engine_policy lane (row 10)",
+      "fixture": "conformance/core-sweep-3/F/W3-F11.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "965-980",
+          "requirements": [
+            "BRC-0100-R027"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0046.md",
+          "sha256": "57dfdf61e81e738daa8052023e824914ef36b8014585fd484f677d05ce17f133",
+          "lines": "119-134,15-17",
+          "requirements": [
+            "BRC-0046-R001"
+          ]
+        }
+      ],
+      "expectation_source": "Frozen from 0100-R027/0046 lines 119-130 (relinquished:true; untrack from that basket without spending) over hand-built tracked-output states in conformance/core-sweep-3/F/generate_fixtures.py before Bend run; repeated relinquishment frozen as not-found (basket association already cleared, driver row 01 asserts the clearing transition row 02 then consumes)",
+      "bounds": "10 scenarios: single/multi tracked successes, wrong-vout and wrong-basket not-found, already-untracked repeated attempt as both chain successor and multi-output state, policy-authorized success anchor",
+      "assumptions": [
+        "post-state capture is driver check_relinquish_cleared on single-output rows (basket cleared, status still Unspent = not spent); multi-output rows capture only the response",
+        "Reserved/Spent-status relinquishment is unspecified in pins and out of scope"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f11-01..10 exactly, RESULT ok exit 0",
+      "control": "Scratch copy of first row w3f11-01 expected.value relinquished:true->false: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     },
     {
       "id": "W3-F12",
       "title": "Wrong basket, wrong outpoint or denied caller leaves association and ledger intact.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "symbol": "execute_with_policy/execute_engine gate -> exec_relinquish_output -> Actions100.relinquish_output (failure leaves WalletState unchanged)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane (rows 01-03,05-08,10; driver policyCall throws if action_state or spent_ledger changes on RespError) + engine_call perm=denied rows 04/09",
+      "fixture": "conformance/core-sweep-3/F/W3-F12.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "965-980",
+          "requirements": [
+            "BRC-0100-R027"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0046.md",
+          "sha256": "57dfdf61e81e738daa8052023e824914ef36b8014585fd484f677d05ce17f133",
+          "lines": "119-134,15-17",
+          "requirements": [
+            "BRC-0046-R001"
+          ]
+        }
+      ],
+      "expectation_source": "Frozen from 0100-R027 (basket+output identify the association) + 0046 lines 132-134 permission behaviour in conformance/core-sweep-3/F/generate_fixtures.py before Bend run; wrong basket/outpoint frozen not-found under an authorized-for-requested-basket grant so the failure isolates association mismatch; missing underlying grant frozen PromptRequired per BRC-116 retained missing-default evidence (see F10 correction note); plain denied rows frozen ERR_PERMISSION_DENIED; success anchor row 10 proves errors are mismatch-specific, not blanket refusal",
+      "bounds": "10 scenarios: wrong basket, wrong vout, wrong txid, both wrong, cross-basket tracked output, already-untracked, denied caller (policy-missing and host-denied, incl. denied precedence over wrong outpoint), correct-request anchor",
+      "assumptions": [
+        "policy rows carry empty spent_ledger (driver asserts it unchanged on error; non-empty ledger shape has no retained fixture precedent)",
+        "association intactness on plain engine_call denied rows rests on engine_err returning the input state; policy rows are driver-asserted"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 + .scratch/conformance_runner-esm-6243a7337502ccb8.mjs (pre-prepared, entry pkgs/wallet/interface100.bend): PASS w3f12-01..10 exactly, RESULT ok exit 0 (after the documented PromptRequired derivation correction)",
+      "control": "Scratch copy of first row w3f12-01 expected.value ERR_OUTPUT_NOT_FOUND->ERR_PERMISSION_DENIED: exit 1, single FAIL line on exactly that id with want=<mutated> got=<frozen>, RESULT fail; unmutated row PASS (see .scratch/W3F/controls/)"
     }
   ]
 }
