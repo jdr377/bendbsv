@@ -219,7 +219,7 @@ Location: sign_at
 75 | def sign_at(+ledger: SP.LifecycleLedger, +seq: U64.U64, +now: U64.U64, +durable: SP.DurableRevision) -> String:
 76>|   SP.signing_effect_str(SP.signing_authorization_draft(ledger, seq, draft_bytes(), now, U64.U64{3000, 0}, candidate(), durable))
    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-77 | 
+77 |
 --> /mnt/e/bendbsv-w6-a/conformance/core-wave-6/A/autonomous_caller.bend:76:25
 FAIL a06-autonomous-caller artifact
 FAIL lane-caller
