@@ -1,0 +1,2762 @@
+[
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R001",
+  "requirement": "UMP is an optional account-management system beneath the BRC-100 wallet interface: a BRC-100 wallet need not use UMP, UMP does not replace that interface or specify application permissions, and the descriptor token is a tracked UTXO, not money or a transferable username.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "1. Status, scope, and terminology",
+   "lines": [
+    15,
+    27
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     6,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header scopes vaults.bend to a pure contract boundary for the BRC-188 descriptor script/field signature and explicitly lists what it is not (no live credentials, storage, HTTP or routing).",
+    "limitations": "Inspection only; no BRC-100 wallet path in the audited trees was found that adopts UMP, so conformance of any external wallet is out of scope."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Whether an external wallet adopts UMP is a product decision."
+  ],
+  "host_responsibilities": [
+   "Wallet hosts must state UMP adoption (or non-adoption) in release docs and must not imply BRC-100 conformance from descriptor verification."
+  ],
+  "counterexample": {
+   "description": "Not applicable as a code counterexample: no audited surface claims to be a UMP wallet; the gap is absence of adoption, recorded as deferral. The deterministic descriptor/recovery obligations are assessed in later requirements.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Optionality and scope are product/architecture facts, not a pure predicate. BendBSV honestly implements only the descriptor-verifier slice and does not present it as a BRC-100 account system; no audited surface claims UMP account management. Deferring a wallet-adoption decision is justified because the substantive assessable obligations (descriptor, recovery, overlay) are recorded separately below.",
+  "confidence": "MEDIUM",
+  "risk": "A wallet could market descriptor verification as full UMP/BRC-100 account support, misleading users about recovery.",
+  "recommended_verification": [
+   "Decide explicitly in wallet docs whether UMP account adoption is in scope; until then cite only the bounded descriptor verifier (R013-R014)."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R002",
+  "requirement": "Outpoint canonical text is txid.index with 64 lowercase hex characters, a full stop and a decimal index 0..4294967295 with no redundant leading zero (display-order txid); a rendition is one descriptor output, a successor spends its predecessor, a lineage is the spend-connected history, and equal discovery hashes alone do not imply same lineage.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "1. Status, scope, and terminology",
+   "lines": [
+    25,
+    27
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/outpoint.bend",
+    "symbol": "type Outpoint",
+    "lines": [
+     4,
+     5
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic binary Outpoint{txid,vout} type exists; it carries no canonical text form.",
+    "limitations": "No UMP canonical-text parser/formatter (lowercase-64hex, no-leading-zero, index bound) was found wired to vaults.bend, ls_users selectors or local records."
+   },
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend imports contain no outpoint-text module and the BRC-188 slice never parses txid.index text; the verifier takes raw script bytes.",
+    "limitations": "Absence in this module does not prove no generic text helper exists elsewhere; none was found reachable from the UMP path."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Generic binary outpoints and hex helpers are trusted to exist as substrate."
+  ],
+  "host_responsibilities": [
+   "Hosts implementing UMP text surfaces must enforce the canonical spelling before query or storage use."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host accepts 'txid.00' or uppercase hex as a valid UMP outpoint and later fails to match the canonical record; no audited code makes or prevents that decision.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Binary outpoint types and decimal/hex formatting primitives exist generically in the library, but the exact UMP canonical-text predicate is not implemented on any UMP path (descriptor verification, lookup selection and local records all absent those parsers). Conservative: partial substrate, indeterminate verdict.",
+  "confidence": "MEDIUM",
+  "risk": "Non-canonical outpoint spellings (leading zeros, uppercase, colon form noted in section 12) reaching ls_users could miss or misidentify the live rendition.",
+  "recommended_verification": [
+   "Add a canonical outpoint-text predicate (64 lowercase hex + '.' + index 0..4294967295, no leading zero unless the index is exactly 0) with boundary fixtures, and wire it to any future UMP lookup/local-import path."
+  ],
+  "related_brcs": [
+   24,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R003",
+  "requirement": "All canonical keys/salts are 32-byte strings with leading zero bytes preserved (no implicit hashing/encoding in XOR); H_P=SHA256(raw P) and H_R=SHA256(raw R) hashed once, never of hex/Base64/phone/public-key forms; new roots A/V and derived profile roots MUST be nonzero and less than secp256k1 n, regenerated if necessary, never serialized in fewer than 32 bytes.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "3.1 Values and notation",
+   "lines": [
+    45,
+    60
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_core_ok",
+    "lines": [
+     353,
+     363
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Verifier enforces on-chain widths: fields 0/6/7 exactly 32 bytes and other core fields exactly 80 (descriptor_core_width), preserving leading zeros as bytes.",
+    "limitations": "Widths are checked, but H_P/H_R are never computed in vaults.bend and no root-scalar validity (nonzero, <n) check exists on a UMP path; scalar checks would belong to absent recovery."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/primitives/hash.bend",
+    "symbol": "def sha256(",
+    "lines": [
+     558,
+     580
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic SHA-256 primitive exists and is library-reachable.",
+    "limitations": "Generic SHA-256 does not by itself compute UMP discovery hashes from raw P/R or validate roots."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: a caller hashes the Base64 text of R (section 13.7 expects mismatch) or strips a leading zero root byte; the descriptor verifier checks widths only and cannot refute either downstream error.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Field-width preservation is implemented in the descriptor verifier, which is the part of this clause checkable from public descriptor bytes. Hash computation and root generation/validation have no UMP caller, so the clause is only partially satisfied at Bend-module scope.",
+  "confidence": "MEDIUM",
+  "risk": "A future recovery path that hashes hex/Base64 forms, strips leading zeros, or accepts zero/out-of-range roots would silently target the wrong account or an invalid key.",
+  "recommended_verification": [
+   "When recovery is wired, pin SHA256(raw 32-byte P/R) and root nonzero/<n checks with section 13.1 vectors (including leading-zero factors)."
+  ],
+  "related_brcs": [
+   42,
+   43
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R004",
+  "requirement": "E(K,M) is AES-256-GCM with no AAD, a fresh random 32-byte IV for every encryption (including same-key different fields) and a 16-byte tag, serialized exactly IV[32]||ciphertext||tag (80 bytes for a 32-byte key); D(K,C) parses that layout, authenticates and returns plaintext or fails; authentication failure MUST NOT return partial plaintext or trigger replacement-account creation, and no salt header/padding/version prefix/tag-length byte may be added.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "3.2 Authenticated encryption envelope",
+   "lines": [
+    64,
+    72
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/crypto/aes_gcm.bend",
+    "symbol": "def aes_gcm_decrypt(",
+    "lines": [
+     3135,
+     3135
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic AES-GCM encrypt/decrypt primitives exist in the crypto library (key/IV/tag checks in helpers at 3062-3135).",
+    "limitations": "Generic GCM is not imported by vaults.bend and no UMP E/D wrapper fixes the 32-byte IV, no-AAD or 80-byte framing, freshness, or no-partial-plaintext account policy."
+   },
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend imports (Hash, Ecdsa, Brc43, ScriptBin, TemplatesExtra, Common, Sessions) contain no AES-GCM module and no envelope parse/decrypt exists in the BRC-188 slice.",
+    "limitations": "Absence was checked by import list and term search (no Aes/xor symbols); external hosts could still compose the generic primitive."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Hosts must supply fresh randomness per encryption if a UMP writer is ever composed."
+  ],
+  "host_responsibilities": [
+   "Host entropy source must provide a fresh 32-byte IV per operation; Bend must not be cited as enforcing freshness until a writer exists."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host reuses one IV across fields 1-10 or truncates to a 12-byte GCM IV; no audited code performs UMP encryption, so this cannot be confirmed or refuted in-tree.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The cryptographic primitive exists generically but the UMP envelope contract (exact layout, fresh 32-byte IVs, fail-closed account semantics) has no composition or caller in the audited tree. Not a static contradiction: nothing decrypts with a wrong IV or returns partial plaintext because nothing decrypts at all.",
+  "confidence": "HIGH",
+  "risk": "IV reuse or partial-plaintext leakage in a future wiring would expose or corrupt root keys; currently recovery is simply unavailable.",
+  "recommended_verification": [
+   "Add a UMP envelope wrapper over the generic GCM primitive: exact 32||ct||16 split, fresh-IV generation left to the host saver, fail-closed errors; pin with section 13.2/13.3 vectors plus a tampered-tag negative."
+  ],
+  "related_brcs": [
+   78
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R005",
+  "requirement": "The token locking key is the BRC-42 self-derivation from root A with protocol [2,\"admin user management token\"], key ID \"1\", counterparty \"self\" (invoice 2-admin user management token-1; shared=SEC((r*r mod n)*G), tweak=HMAC-SHA256(shared,UTF8(invoice)), d=(r+tweak) mod n), its public key SEC(d*G); an invalid derived scalar MUST be rejected rather than used.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "3.3 Root-derived keys",
+   "lines": [
+    76,
+    93
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/crypto/brc42_limb.bend",
+    "symbol": "def brc42_tweak(",
+    "lines": [
+     109,
+     117
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic BRC-42 self/child derivation entry exists (tweak from invoice bytes and shared secret, invalid private/public rejected in helpers) and is imported by library.bend as Brc42.",
+    "limitations": "The exact UMP tuple/invoice strings appear nowhere in pkgs/, library, CLI or wallets; no caller derives the UMP token key, and the descriptor verifier accepts any compressed script key without binding it to A."
+   },
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend never derives a token key from A; descriptor_script_parsed only checks the script carries a compressed key passing Common.sec_compressed_ok.",
+    "limitations": "Source inspection only; a host could hand-derive with the generic primitive, which is exactly the unwired-substrate limitation recorded here."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: a host uses invoice '2-admin user management token-2' or skips invalid-scalar rejection; the generic primitive would compute whatever invoice it is handed, and no UMP wrapper constrains it.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Only the generic derivation substrate is satisfied: the formula components exist in a library-reachable module, but the UMP-specific tuple, invoice and A-binding are absent and unreachable. Partial credit is for substrate, not for a working UMP token-key derivation.",
+  "confidence": "MEDIUM",
+  "risk": "A host deriving with a mistyped invoice/protocol or accepting an invalid scalar would produce descriptors whose locking key no recovery path can reproduce from A.",
+  "recommended_verification": [
+   "Add a UMP token-key derivation wrapper fixing root A, invoice and counterparty self over brc42_limb, bind DescriptorEvidence.locking_key to SEC(d*G), and pin section 13.1 locking private/public vectors."
+  ],
+  "related_brcs": [
+   42,
+   43,
+   44
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R006",
+  "requirement": "The wrapping key K_wrap is BE32(x-coordinate((d_V*d_V mod n)*G)) from root V via [2,\"admin key wrapping\"]/\"1\"/\"self\" self-ECDH (explicitly not V, SHA256(V), the compressed point or SHA256(x)); token operations use the root/default profile (not a selected non-default profile), administrative protocols must be preserved independently of registry metadata, and applications gain no access merely by requesting these names.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "3.3 Root-derived keys; 3.4 Capabilities and access boundaries",
+   "lines": [
+    95,
+    114
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/crypto/brc43_contract.bend",
+    "symbol": "is_admin_reserved_namespace",
+    "lines": [
+     195,
+     203
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic BRC-43 contract treats names starting with 'admin' as the reserved namespace and routes protocol-name validation through that gate (line 201).",
+    "limitations": "This is a generic application-protocol refusal; it does not name the UMP wrapping tuple, compute K_wrap, or enforce root/default-profile selection for token operations."
+   },
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No K_wrap, wrapping-tuple string, profile-selection or factor-unwrap code exists in vaults.bend (term search: wrapping/K_wrap absent); fields 8-10 are width-checked only.",
+    "limitations": "Absence checked in the BRC-188 module; generic ECDH/BRC-42 substrate exists elsewhere but is not composed into K_wrap."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Wallet-internal derivation must bypass application protocol prompts while keeping the admin boundary des-registered enforcement in the wallet policy layer."
+  ],
+  "host_responsibilities": [
+   "Hosts must reserve both tuples to wallet administration and must not expose them through application protocol requests, regardless of registry metadata."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host wraps P under SHA256(V) because it is simpler; no audited code computes any wrapping key, so the error is neither present nor prevented in-tree.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The admin-reserved boundary has a generic substrate, but the security-critical K_wrap computation (including the explicit not-V/not-hash-x discipline) and default-profile rule are entirely absent. Indeterminate rather than partial-satisfied because the core computation the clause exists to pin is missing.",
+  "confidence": "MEDIUM",
+  "risk": "Using V or SHA256(V) as the wrapping key would make fields 8-10 decryptable by anyone with V alone in a different security posture than specified, and would fail interop with reference wallets.",
+  "recommended_verification": [
+   "Implement K_wrap exactly as BE32(x((d_V^2 mod n)*G)) with the section 13.1 wrappingKey vector as a pin, plus negative pins that V/SHA256(V)/hash(x) do not decrypt field 8."
+  ],
+  "related_brcs": [
+   42,
+   43,
+   44
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R007",
+  "requirement": "The BRC-184 ProtoMap request fixes the two exact tuples with requested names/descriptions, security level 2, key ID \"1\" and counterparty \"self\"; a metadata correction MUST NOT silently repurpose either tuple, maintainers should notify publishers of changes, and registry presence/absence/withdrawal MUST NOT determine whether a supported UMP account can be discovered, recovered or updated (nor confer authority over tm_users, ls_users, WAB choice, ownership or permissions).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "3.4 BRC-184 protocol registration",
+   "lines": [
+    105,
+    135
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     492,
+     493
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_account_descriptor never consults ProtoMap/registry metadata; equally, no tm_users/ls_users/recovery path exists whose independence could be tested.",
+    "limitations": "Registry publication is an external editorial act; absence of a Bend consumer is consistent with, but does not prove, the MUST NOT dependence rule for external hosts."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "A publisher/registry (Metanet Trust Services or another) would have to publish; no key or outpoint is asserted by the specification."
+  ],
+  "host_responsibilities": [
+   "Publishers must keep the exact tuples; wallet hosts must never gate discovery, recovery or updates on registry presence."
+  ],
+  "counterexample": {
+   "description": "Not applicable as a code counterexample: no audited code consults registry metadata for any UMP decision; the risk is in future host wiring.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Publication, review-thread handling and maintainer notification are non-formal registry processes outside the audited code. The assessable negative rule (discovery/recovery must not depend on registry records) holds vacuously in-tree only because those subsystems are absent, which is insufficient evidence for SATISFIED.",
+  "confidence": "LOW",
+  "risk": "Treating a registry listing as permission to decrypt factors would break the administrative boundary; treating absence as non-existence would strand accounts.",
+  "recommended_verification": [
+   "When UMP discovery/recovery is implemented, add a fixture/test proving a supported account works with records absent and that a listing grants no derivation access."
+  ],
+  "related_brcs": [
+   43,
+   44,
+   184
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R008",
+  "requirement": "The password is encoded as exact UTF-8 with no trimming, case-folding, Unicode normalization, prepended identity or appended terminator (canonically equivalent strings may differ); UIs SHOULD preserve input exactly, and the public salt is used as raw bytes, not as encoding text.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "4.1 Password bytes",
+   "lines": [
+    139,
+    141
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "../bendbsv-wallet/extension/vault.mjs",
+    "symbol": "PBKDF2",
+    "lines": [
+     14,
+     18
+    ],
+    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "execution_status": "source_inspection_only",
+    "scope": "The wallet extension vault derives AES keys via WebCrypto PBKDF2-SHA256 (600000 iterations) from TextEncoder password bytes for mnemonic sealing - a different scheme from UMP password-derived W.",
+    "limitations": "Extension vault is not UMP: wrong KDF hash/profile, no UMP salt-as-raw-bytes rule, no descriptor path; cited only to show the wallet password code that does exist is not this clause."
+   },
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend contains no password handling, UTF-8 password encoding or normalization decision; the descriptor verifier treats field 0 as opaque 32 bytes.",
+    "limitations": "Absence in the BRC-188 module; UI input handling is host-side in any future wallet."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Host UI must capture the password as entered and encode exact UTF-8."
+  ],
+  "host_responsibilities": [
+   "Wallet hosts must not trim, fold or normalize passwords before handing bytes to the derivation wrapper."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a UI NFC-normalizes the cafe-with-key emoji password before derivation; no audited UMP UI exists to refute it.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No UMP password-entry or derivation path exists in Bend or either wallet. The extension vault's exact-bytes encoder is analogous practice but explicitly a different KDF scheme, so it cannot satisfy this clause.",
+  "confidence": "MEDIUM",
+  "risk": "Silent Unicode normalization or trimming in a future UI would make the correct password fail (or a different password succeed) with no diagnostic.",
+  "recommended_verification": [
+   "Pin section 13.1 unicodePassword/unicodeUTF8/unicodeLegacyPBKDF2 vectors through the future derivation wrapper; require host UIs to pass entered bytes through unmodified."
+  ],
+  "related_brcs": [
+   75
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R009",
+  "requirement": "Every UMP recovery implementation MUST support legacy PBKDF2-HMAC-SHA512(UTF8(password), S, 7777 iterations, 32 bytes) for accounts with no KDF metadata (both legacy layouts); absence of metadata positively selects this derivation, readers MUST NOT apply the new-account default to legacy tokens, and a failed PBKDF2 decryption is not permission to silently retry a new KDF and rewrite the account.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "4.2 Legacy accounts: mandatory PBKDF2 support",
+   "lines": [
+    145,
+    153
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_features",
+    "lines": [
+     417,
+     425
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "The verifier positively distinguishes metadata-free layouts (LegacyBare/LegacyProfiles when the extension is empty or a single profile field) from v3 layouts, so a consumer can select legacy derivation instead of the new default.",
+    "limitations": "Classification only: vaults.bend never runs PBKDF2, never derives W, and has no failed-decryption/no-rewrite policy."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/crypto/kdf.bend",
+    "symbol": "pbkdf2_sha512",
+    "lines": [
+     448,
+     471
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic PBKDF2-HMAC-SHA512 primitive with length/iteration/byte checks exists and is library-reachable as Kdf.",
+    "limitations": "Not wired to UMP: no caller passes (password,S,7777,32) for a legacy descriptor, and section 13.1 legacy vector is not pinned against it in the UMP suite."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: a recovery host applies the v3 Argon2id default to a metadata-free token (the exact fallacy section 4.2 forbids); the verifier's layout classification prevents mistaking the layout but no recovery code exists to misuse it.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Layout selection (the safety-critical 'absence means legacy' rule) is implemented in the verifier, and the exact KDF primitive exists generically. Execution and the no-silent-rewrite failure policy are absent, hence partial.",
+  "confidence": "MEDIUM",
+  "risk": "Applying Argon2id defaults to a legacy token derives a wrong W, fails GCM, and (if a host then rewrites) could orphan the account.",
+  "recommended_verification": [
+   "Wire legacy selection to pbkdf2_sha512(password,S,7777,32) in the recovery composition; pin section 13.1 legacyPBKDF2 and a failed-decryption-no-rewrite negative."
+  ],
+  "related_brcs": [
+   75
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R010",
+  "requirement": "Version-3 metadata is umpVersion 03 || kdfAlgorithm ('argon2id'|'pbkdf2-sha512') || kdfParams JSON; Argon2id v1.3 requires all four members with deployed default {iterations:7,memoryKiB:131072,parallelism:1,hashLength:32}, producers MUST set hashLength 32 and readers MUST NOT truncate/extend other lengths; v3 PBKDF2 iterations is required and its result is always 32 bytes (fixed length takes precedence over any hashLength member; new producers SHOULD use 32 or omit it).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "4.3 Version 3 metadata",
+   "lines": [
+    157,
+    173
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_kdf_numbers",
+    "lines": [
+     374,
+     381
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Verifier bounds: Argon2id needs iterations 1..20, memoryKiB 1..262144, parallelism 1..16, memory>=8*parallelism and hashLength exactly 32; PBKDF2 needs iterations 1..10000000 with hashLength (when supplied) 1..64.",
+    "limitations": "Bounds/classification only: no Argon2id implementation exists in the audited tree and PBKDF2 execution is not wired, so defaults and fixed-32 precedence are not exercised end-to-end."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_kdf",
+    "lines": [
+     409,
+     415
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Algorithm field must be the exact byte strings 'argon2id' or 'pbkdf2-sha512'; anything else is DescriptorUnsupported.",
+    "limitations": "Exact-name matching is necessary but not sufficient for derivation correctness."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: a host truncates Argon2id hashLength=64 output to 32 bytes to fit; the verifier rejects hashLength!=32 for Argon2id, but no derivation code exists to confirm the rejection is reached in a recovery flow.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The publicly checkable metadata contract (exact algorithms, required members via omitted=0 failures, Argon2id hashLength==32, resource envelopes) is implemented in the verifier. Derivation itself (both algorithms, default parameters, PBKDF2 fixed-32 precedence at execution) is absent, so partial.",
+  "confidence": "MEDIUM",
+  "risk": "Truncating a 64-byte Argon2id result to fit XOR (forbidden) would derive a wrong W that still looks plausible until GCM fails.",
+  "recommended_verification": [
+   "Implement/wire both derivations behind the verifier's classification; pin section 13.1 argon2id default, explicit PBKDF2-20000, and hashLength:64 PBKDF2-still-32 vectors (section 13.7)."
+  ],
+  "related_brcs": [
+   75,
+   140,
+   157
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R011",
+  "requirement": "KDF JSON: member order/whitespace do not change meaning but change signed bytes, so readers MUST authenticate original bytes and MUST NOT reserialize before the field-signature check; recognized parameters must be positive-integer JSON numbers (not strings/booleans), parsers SHOULD reject duplicate names, unknown members MUST NOT be interpreted as instructions/alternates; readers MUST validate/bound work before any KDF (envelope: Argon2id <=20/262144KiB/16, PBKDF2 <=10000000, hashLength <=64, JSON <=1024 bytes, plus Argon2 parameter relations), and a device unable to process a supported account MUST report the limitation, not substitute weaker parameters or classify the account absent.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "4.3 Version 3 metadata",
+   "lines": [
+    179,
+    183
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_signature",
+    "lines": [
+     432,
+     447
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Signature is verified over the original concatenated field bytes (descriptor_fold_fields + Common.verify_der_ecdsa) before descriptor_features parses KDF metadata; KDF JSON is size-checked (descriptor_kdf_body fits<=1024 at 406-407) before packet_json_body_utf8 parsing, with numeric range checks in descriptor_kdf_numbers.",
+    "limitations": "Order is sig-check then KDF-parse; work is bounded before any KDF because no KDF runs. The unable-to-process/report-limitation duty has no UI/host implementation."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/overlay_sessions.bend",
+    "symbol": "packet_json_add_member",
+    "lines": [
+     4609,
+     4617
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "The reused JSON object builder fails on a duplicate member name (EQ case returns PacketJsonInvalid), satisfying the SHOULD-reject-duplicates rule at parse time.",
+    "limitations": "Duplicate handling is inherited from the generic packet parser, not a UMP-specific pin; no fixture in the descriptor suite feeds duplicate KDF members."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Hosts unable to run a bounded configuration must surface a resource-limit error distinct from not-found."
+  ],
+  "host_responsibilities": [
+   "Host wallets must report KDF resource limits explicitly and must not silently weaken parameters."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host reserializes params canonically before checking the signature and rejects a valid spaced-JSON token; the audited verifier checks the signature over original bytes first, so this specific error is prevented at Bend-module scope but untested by a fixture for whitespace variants.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The core acceptance rules (authenticate original bytes, numeric-only parameters via PacketJsonInteger matching with other types collapsing to failing 0, 1024-byte bound, envelope ranges, duplicate rejection) are implemented. The resource-limitation reporting duty is host-side and absent, hence partial. Mixed SHOULD (duplicates, writer member order) is in fact met by the inherited parser behaviour noted in evidence.",
+  "confidence": "LOW",
+  "risk": "Reserializing KDF JSON before signature verification would reject valid tokens or accept tampered ones; duplicate-member ambiguity could let two parsers disagree on iterations.",
+  "recommended_verification": [
+   "Add descriptor fixtures: reordered/whitespace KDF JSON (valid sig over original bytes), duplicate member, string iteration, fractional iteration, 1025-byte params (already present), and out-of-envelope Argon2id relations."
+  ],
+  "related_brcs": [
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R012",
+  "requirement": "Unknown algorithms, unsupported version markers and malformed metadata MUST produce an unsupported/malformed result and MUST NOT fall back to legacy derivation; complete current compatibility MUST support both v3 algorithms and the Argon2id default; changing derivation requires plaintext/new password + fresh salt + new W with new fields and metadata published together in one successor, while non-password updates MUST preserve S, W and KDF interpretation and MUST NOT label a legacy PBKDF2-derived W as Argon2id.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "4.3 Version 3 metadata; 4.4 Changing the derivation",
+   "lines": [
+    183,
+    189
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_features",
+    "lines": [
+     417,
+     425
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Unknown extension shapes and unknown algorithm strings yield DescriptorUnsupported (never a legacy reclassification); metadata-free tokens classify as Legacy* only when no v3 fields exist.",
+    "limitations": "No-fallback is enforced at classification; algorithm-change migration and successor publication (which need a password, fresh salt and a spending transaction) are absent."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "DescriptorError",
+    "lines": [
+     329,
+     336
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Typed errors distinguish DescriptorMalformed, DescriptorUnsupported, DescriptorResourceLimit and DescriptorInvalidSignature, so unsupported KDF metadata is not conflated with a legacy account.",
+    "limitations": "Error typing exists only for the verifier; wallet-level migration flows that could mislabel W are not implemented to be tested."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Update flows must carry password, fresh salt, new W and metadata atomically in one successor."
+  ],
+  "host_responsibilities": [
+   "Hosts performing password migration must publish fields and metadata together and must never relabel preserved legacy W."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a wallet copies the reference mismatch (new Argon2id W with omitted metadata); the verifier would classify the result as legacy and derivation would fail closed at GCM, but no writer exists in-tree to commit or prevent the mismatch.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "No-fallback and typed unsupported results are implemented in the verifier. Supporting both algorithms at execution and performing a correct migration are absent (see R009/R010), and section 14 notes the pinned reference manager itself can mismatch legacy password-change metadata - a hazard a future Bend writer must avoid by construction, not one present in audited code.",
+  "confidence": "MEDIUM",
+  "risk": "Mislabelling a legacy W as Argon2id makes the account unrecoverable by conforming readers while looking migrated.",
+  "recommended_verification": [
+   "When an update writer is built, pin: legacy token + password change + Argon2id metadata in one successor; legacy token + non-password update preserves legacy interpretation (section 13.5 shape)."
+  ],
+  "related_brcs": [
+   62,
+   95
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R013",
+  "requirement": "Core fields F0-F10 have exact order/content (salt, five XOR/envelope fields, two hashes, three K_wrap-wrapped factors) with F0/F6/F7 32 bytes and other core fields 80 bytes canonically (writers MUST emit fixed-width roots; a compatibility reader MAY left-pad historically short 1..32-byte decrypted privileged scalars in F4/F5); there is no magic/name/counter/WAB/timestamp field; the four layouts are 11/12 protocol fields (legacy), 12/13 with profiles, 14/15 (v3) and 15/16 (v3+profiles) before the signature, the v3 marker is binary 03 at field 11 (bare) or 12 (with profiles), profiles are omitted or a nonempty envelope with no empty placeholder, and readers MUST recognize layout by count/marker after removing the signature and MUST NOT guess unknown trailing extensions.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "5.1 Core fields; 5.2 Four interoperable layouts",
+   "lines": [
+    195,
+    228
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_field_count",
+    "lines": [
+     276,
+     296
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "descriptor_field_count returns 12/13/15/16 including signature for LegacyBare/LegacyProfiles/V3Bare/V3Profiles; marker_position_ok pins 11/12 (298-307).",
+    "limitations": "Single-case closed laws exist for two counts (LAWS.bend:8830-8834); the other two counts and marker positions rest on inspection plus fixture presence, not quantified laws."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_features",
+    "lines": [
+     417,
+     425
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Layout recognition after signature removal: empty extension=LegacyBare, one cons field=LegacyProfiles, [[3],alg,params]=V3Bare, [field,[3],alg,params]=V3Profiles, else DescriptorUnsupported; core widths enforced by descriptor_core_ok (358-363).",
+    "limitations": "Profile field is checked only for nonemptiness (cons shape / profiles_envelope_ok len>0 at 322-327); a short non-envelope profile would pass classification, and the MAY left-pad compat reader for decrypted F4/F5 is deliberately not implemented (documented in planning/requirements/vaults.md:158-161)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: a token-key holder signs a legacy descriptor whose sole profile field is one byte; descriptor_features classifies it LegacyProfiles and only a later GCM open (absent) would reject it as a non-envelope. Statically verifiable in code, but the signer controls their own descriptor, so impact is consumer confusion rather than forgery by a third party.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Counts, marker positions, core widths and layout-by-count/marker are implemented in the verifier and match the four section 13.4 layouts. Partial because: (a) library/wallet reachability is absent, (b) profile-envelope minimum/authenticity is not checked beyond nonempty, and (c) the optional compat left-pad reader is unpinned (permitted MAY, recorded gap).",
+  "confidence": "MEDIUM",
+  "risk": "Accepting a 1-byte 'profile' field as a profile layout could mislead a consumer into treating a malformed descriptor as a valid profiled account.",
+  "recommended_verification": [
+   "Pin all four counts/marker positions with fixtures (present for scripts in R034) and decide explicitly: either enforce a minimum envelope length (IV+tag) for profile fields or document that authenticity is deferred to GCM at recovery."
+  ],
+  "related_brcs": [
+   48
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R014",
+  "requirement": "The locking script is lock-before-data PushDrop: PUSH33(compressed locking key) OP_CHECKSIG, minimal pushes of F0..F_last then the field signature (DER ECDSA by the token key over SHA256(concatenated protocol fields), no sighash byte, signature excluded from its own preimage), then OP_2DROP per pair plus a final OP_DROP if odd; producers SHOULD use low-S; consumers MUST verify under the same-script key (never strip a field by DER appearance), MUST check the entire script/minimal pushes/exact drops/no extra opcodes/valid signature, and MUST bound per-field and aggregate sizes before expensive content (current ceiling 16777216 bytes).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "5.3 PushDrop envelope and field signature",
+   "lines": [
+    232,
+    252
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     490,
+     493
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_account_descriptor: raw-size fit (16777339 = 16777216 + framing allowance), strict script parse requiring DirectPush compressed key + OP_CHECKSIG first (479-483), minimal-push field collection via TemplatesExtra.instr_field (nonminimal -> None), exact drop accounting (descriptor_drops 345-351), core widths, aggregate decoded budget 16777216 checked before ECDSA (443-454), then DER ECDSA over SHA256(original concatenated fields) under the same-script key with sighash byte rejected by DER parse (432-447).",
+    "limitations": "Inspection only this audit: the compiled descriptor suite (R034) is present but was not re-run; low-S is not required of consumers (verify_der_ecdsa require_low_s=False), consistent with producer SHOULD. Per-field bound is implied by the aggregate decoded bound plus fixed core widths."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_descriptor.mjs",
+    "symbol": "descriptorCases",
+    "lines": [
+     31,
+     76
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Compiled-suite cases present: four published layouts with pre-call script length/SHA256 checks against section 13.4, plus mutated-field, wrong-key, sighash-byte, nonminimal-push, odd-drop-order, trailing-opcode, nonbyte, short-core, empty-profile, unknown-KDF, bad-KDF-numbers and KDF-size negatives.",
+    "limitations": "Not executed this audit (no verify.ps1/proofs per allocation); execution_status is therefore test-present-unconfirmed, and the suite entry compiles vaults.bend directly, bypassing library.bend."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: a high-S signature is accepted by the verifier (require_low_s=False); section 5.3 makes low-S a producer SHOULD and consumer acceptance correct, so this is not a counterexample. No static contradiction was found in drop accounting, minimal-push handling, or preimage construction on inspection.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "This is the strongest delivered slice: whole-script, minimal-push, drop-sequence, same-key signature and budget checks all match section 5.3 on inspection, with a faithful fixture suite present. Partial solely on reachability/evidence tier: library.bend does not import vaults.bend, no wallet/CLI/C/JS surface exposes it, and the suite was not re-run here.",
+  "confidence": "HIGH",
+  "risk": "If a consumer skipped the field signature or stripped fields by appearance, tampered descriptors would be accepted; the audited verifier does neither, but wallets not wired to it get no protection.",
+  "recommended_verification": [
+   "Expose verify_account_descriptor through library.bend (or explicitly document direct-module import as the supported path) and re-run the vaults conformance suite in the gate; add a whitespace-KDF-JSON valid-signature case (R011)."
+  ],
+  "related_brcs": [
+   48,
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R015",
+  "requirement": "New writers MUST create a one-satoshi descriptor output (historical admission does not enforce amount; discovery readers SHOULD NOT discard usable historical data solely for a different positive amount); spending uses the actual source amount with a single minimally-pushed DER signature under the token key using SIGHASH_ALL|FORKID (0x41, no ANYONECANPAY), and the script is not a covenant.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "5.4 Spending and output value",
+   "lines": [
+    254,
+    260
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_account_descriptor takes script bytes only - no amount, utxo value, unlocking script or sighash construction exists in the BRC-188 slice.",
+    "limitations": "Generic sighash/transaction machinery exists elsewhere in the library but no UMP writer/spender composes it; absence here is the evidence."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "planning/requirements/vaults.md",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     60,
+     67
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Requirements ledger records descriptor verification as delivered and recovery/continuity/creation as wallet orchestration outside the bead.",
+    "limitations": "Ledger is a lead, not execution evidence; it confirms scope rather than providing a spend path."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Creators must fund exactly one satoshi to the descriptor output."
+  ],
+  "host_responsibilities": [
+   "Host wallets must construct descriptor outputs at one satoshi and spends with 0x41 under the token key, using the actual source amount."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host spends with SIGHASH_ALL only (no FORKID) and the signature fails on-chain; no audited code signs a UMP spend, so the failure mode is prospective.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No UMP writer or spender exists in any audited surface, so the 1-satoshi rule, amount-tolerant reading and 0x41 spend signature cannot be assessed as behaviour - only as absent scope. Generic transaction/sighash primitives are substrate, not a UMP spend path.",
+  "confidence": "MEDIUM",
+  "risk": "A future writer emitting non-1-satoshi outputs or ANYONECANPAY spends would break overlay expectations and successor binding.",
+  "recommended_verification": [
+   "Pin section 13.5 (source 1 sat, update signature 0x41, expected txids/outpoint) once a spend path exists; until then keep writer claims at zero."
+  ],
+  "related_brcs": [
+   12,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R016",
+  "requirement": "Creation MUST first resolve H_P lookup evidence (a failed/ambiguous lookup is not an empty account), generate and independently save R plus fresh S/A/V and derive W (new accounts SHOULD use the v3 Argon2id default), fund the 1-satoshi token, submit transaction+BEEF to tm_users, retain exact transaction/outpoint/submission state and verify the returned txid, commit local state only on known publication success (finalizing any pending WAB association after publication, reconciling on timeout instead of generating a second account); password and recovery key MUST NOT be sent to the WAB, and a recovery-key saver MUST NOT report success before actual acceptance.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "6.1 Creating an account",
+   "lines": [
+    264,
+    273
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No creation flow, lookup, funding, submission, WAB interaction or commit gating exists in vaults.bend; the module header (15-19) excludes live credentials/network/storage.",
+    "limitations": "Host-dependent flow absence is recorded, not treated as a contradiction; external reference wallets are outside the audited trees."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Entropy, WAB authentication, funding, overlay submission and local persistence are host duties."
+  ],
+  "host_responsibilities": [
+   "Hosts must resolve discovery before offering creation, retain submission state, commit only on known success, and never transmit password or recovery key to a WAB."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host generates a second account after a submission timeout because the first actually published; no audited host implements creation, so the race is prospective only.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Creation orchestration (entropy, WAB, overlay submission, local commit) is entirely host-side and absent from Bend/CLI/wallets audited. The deterministic sub-rules (fail!=empty, commit-on-success, no blind retry, never send password/R to WAB) have no code path to assess.",
+  "confidence": "MEDIUM",
+  "risk": "Blind-retry account generation after a lost acknowledgement can strand the canonical account and create a competing lineage for the same H_P.",
+  "recommended_verification": [
+   "Specify the creation state machine as host contract tests: lookup-failure != empty, timeout reconciliation, commit-only-on-known-success, WAB payload denylist (no password/R)."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R017",
+  "requirement": "Authentication/recovery: for each factor pair (P+password via F1/F4, R+password via F2/F4, P+R via F3/F5) obtain S/KDF metadata from the authenticated token, verify the supplied factor's discovery hash, authenticate every envelope, validate root scalars, reconstruct the token public key from A and require agreement with the descriptor locking key before updates; once V is available unwrap F8-F10 to recover P, W (the password KEY, not password text) and R; never accept a plausible unauthenticated decrypted integer.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "6.2 The three factor pairs",
+   "lines": [
+    277,
+    287
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_core_ok",
+    "lines": [
+     358,
+     363
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Only core field widths are enforced; fields F1-F5/F8-F10 are never XORed, decrypted, hash-checked or scalar-validated, and no A-to-locking-key binding exists (verifier accepts any compressed script key).",
+    "limitations": "This is the central missing composition: generic GCM (R004), PBKDF2 (R009) and BRC-42 (R005) substrates exist but are not wired together."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/descriptor_vectors.json",
+    "symbol": "lockingKey",
+    "lines": [
+     1,
+     10
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Published section 13.2 core-field ciphertexts and locking key are preserved as fixture bytes.",
+    "limitations": "Preserved bytes are not executed recovery vectors in Bend; no case asserts A/V/P/W/R recovery (see R034)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Hosts must supply password/factors and protect recovered roots in session (A alone with password also yields V via F4)."
+  ],
+  "host_responsibilities": [
+   "Wallet hosts must authenticate every envelope, verify discovery hashes and the reconstructed token key before any update."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host accepts plausible plaintext from a failed GCM open or skips the locking-key match and later spends/updates the wrong descriptor; no audited code recovers factors at all, so neither behaviour is present in-tree.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Factor-pair recovery - the protocol's core promise - is unimplemented in every audited surface. Width/classification checks on the descriptor do not authenticate any factor. Absence is not a static contradiction (no path accepts unauthenticated plaintext), hence indeterminate rather than violated.",
+  "confidence": "HIGH",
+  "risk": "Without this composition BendBSV cannot recover any UMP account; a future unauthenticated-decrypt bug here would be catastrophic (wrong-root or attacker-chosen roots).",
+  "recommended_verification": [
+   "Compose recovery over the verifier: derive W (R009/R010), XOR+open the pair field, validate scalar, derive token pubkey and require equality with DescriptorEvidence.locking_key, then open F4/F5 and unwrap F8-F10; pin all six section 13.2 paths."
+  ],
+  "related_brcs": [
+   2,
+   42
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R018",
+  "requirement": "Vendor-independent recovery MUST expose the R+password path without prior authentication to the old WAB (decode saved R, compute H_R, query independent ls_users providers, validate descriptor/evidence/lineage, derive W with the exact KDF, recover A/V and wrapped factors/profiles, rebuild identities/storage, optionally rotate P via a successor the old WAB does not approve); recovery-key text MUST decode to exactly 32 raw bytes (standard padded RFC4648 Base64 in Metanet clients) and MUST NOT be hashed or used as the factor; a wallet UI may expose fewer paths as a product limitation, and recovery still needs descriptor/evidence, storage backup and update funds.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "6.3 Vendor-independent recovery; 6.4 Recovery-key text",
+   "lines": [
+    291,
+    305
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No R decoding (raw vs padded Base64 44-char text to exactly 32 bytes), discovery query, recovery flow or WAB-independence logic exists in vaults.bend or either audited wallet frontend.",
+    "limitations": "The R+password path is a stated conformance MUST for recovery tools; absence in-tree means BendBSV offers no conforming recovery tool today."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Providers, WABs and storage are external; the recovery tool must not require the old WAB."
+  ],
+  "host_responsibilities": [
+   "Recovery hosts must expose R+password without old-WAB auth and must decode recovery-key text to exactly 32 raw bytes."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a recovery UI hard-requires WAB login before accepting R+password, or hashes the Base64 text of R; no such UI exists in the audited trees.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Both the cryptographic path (subsumed by R017) and the no-WAB gating rule are absent. Nothing in-tree requires old-WAB authentication before recovery - vacuously compliant but evidenceless, because no recovery exists.",
+  "confidence": "HIGH",
+  "risk": "Users who lose WAB access would have no BendBSV recovery route despite holding R and password, contradicting UMP's core independence promise if BendBSV were relied upon for recovery.",
+  "recommended_verification": [
+   "Implement R017 composition plus Base64-text decode-to-32-bytes (MUST NOT hash or use the text as factor); add a no-WAB transport fixture where discovery is satisfied by a saved descriptor/outpoint."
+  ],
+  "related_brcs": [
+   24,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R019",
+  "requirement": "Every normal account change MUST consume the exact current UMP outpoint and publish exactly one successor in the same transaction (funding/change allowed; token need not be output zero; reject ambiguous matches), after obtaining predecessor evidence and verifying outpoint, hashes and expected token key and binding input/amount/successor/final transaction before accepting results; predecessor unavailability MUST refuse the update (no silent initial mint); retain old state/new material until the outcome is known, reconcile lost acknowledgements/concurrent spends to the accepted lineage (no last-write-wins timestamp).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "7.1 Spend the predecessor",
+   "lines": [
+    309,
+    315
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     329,
+     336
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "DescriptorEvidence carries layout/key/fields only - no outpoint, predecessor evidence, spend binding or successor construction exists in the BRC-188 slice.",
+    "limitations": "Generic transaction building exists elsewhere in the library but is not composed into a UMP predecessor-spend transition."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Hosts must supply predecessor transaction evidence and reconcile concurrent spends against the accepted chain."
+  ],
+  "host_responsibilities": [
+   "Update hosts must refuse updates without predecessor evidence and must reconcile to the accepted spend lineage."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: two devices spend the same predecessor concurrently and each client keeps its own successor (last-write-wins by local arrival); no audited client implements updates, so the hazard is prospective.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The spend-continuity transition is the second core missing composition (after recovery). The verifier can authenticate a successor descriptor in isolation but nothing binds it as the unique successor of an exact predecessor, so same-transaction/ambiguity/reconciliation rules are unassessed behaviourally.",
+  "confidence": "HIGH",
+  "risk": "An updates path that mints without consuming the predecessor, or accepts ambiguous token outputs, can fork lineage ownership.",
+  "recommended_verification": [
+   "Build the transition over generic tx machinery: exact predecessor input, one successor output identified by finalized script+value (reject ambiguity), pre-sign evidence/key checks, retain-until-known semantics; pin section 13.5."
+  ],
+  "related_brcs": [
+   12,
+   22,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R020",
+  "requirement": "Factor/profile changes MUST produce one consistent successor preserving A/V (and, per operation, P/R/S/W/KDF interpretation/profile pads as tabled): password change needs fresh S/new W/matching metadata and re-encryption; recovery/presentation replacement needs fresh saved factor, new hash and re-encryption of affected envelopes; implementations MAY re-encrypt all envelopes with fresh IVs; WAB association changes must be staged so interruption stays recoverable with idempotent reconciliation (database commit and Bitcoin transaction are not atomic).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "7.2 Factor changes",
+   "lines": [
+    319,
+    328
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No factor-change, re-encryption, root-preservation or WAB-staging logic exists; the verifier cannot tell a consistent successor from an inconsistent one beyond per-field widths.",
+    "limitations": "Consistency is a writer-side invariant; with no writer, violations are neither present nor prevented."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Hosts must stage WAB changes, retain pending+current keys, and reconcile idempotently after interruption."
+  ],
+  "host_responsibilities": [
+   "Hosts must keep one consistent factor set per successor and stage off-chain/on-chain rotation recoverably."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a password-change writer reuses the old salt or keeps old F1 while updating F9, leaving P+password recovery broken; no writer exists in-tree.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "All update semantics depend on the absent writer (R015/R019) and recovery (R017). The preserved-values table is a precise writer contract for future work; today it is unimplemented rather than contradicted.",
+  "confidence": "HIGH",
+  "risk": "An inconsistent successor (mixed old/new factors) can permanently lock out one recovery pair while appearing valid.",
+  "recommended_verification": [
+   "Pin the section 7.2 table per operation as writer fixtures: preserved roots/factors checked by re-deriving recovery pairs from the successor (with R017)."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R021",
+  "requirement": "Spending a token without an admitted successor removes the live descriptor from lookup (history bytes remain); WAB-row deletion, local-wallet deletion, relinquishing tracking and descriptor spend are distinct operations that must not be represented as one another; factor rotation does not erase old envelopes or revoke already-recoverable roots, remediation of compromised roots requires separate asset/identity migration, and a client MUST NOT promise that a password change alone revokes knowledge of historical roots.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "7.3 Deletion and revocation limits",
+   "lines": [
+    330,
+    334
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No deletion, revocation, UI-copy or overlay-eviction path exists in the BRC-188 slice; nothing in-tree promises root revocation by password change.",
+    "limitations": "The MUST NOT is a product-communication rule; vacuous compliance by absence is not positive evidence."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Overlay hosts own live-lookup removal on spend/eviction; wallets own honest deletion/revocation language."
+  ],
+  "host_responsibilities": [
+   "Hosts must distinguish the four deletion-like operations and must not promise root revocation from factor rotation."
+  ],
+  "counterexample": {
+   "description": "Not applicable as a code counterexample: no audited surface deletes accounts or promises revocation.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Deletion/revocation semantics live in overlay hosts and wallet UI copy, both absent. The deterministic kernel (rotation preserves A/V, old ciphertexts persist) follows from R017/R020 design but is not implemented to test.",
+  "confidence": "MEDIUM",
+  "risk": "Overpromising revocation could leave compromised roots in use after a password change.",
+  "recommended_verification": [
+   "Add UI/host-contract wording tests: password change never described as root revocation; deletion operations named distinctly."
+  ],
+  "related_brcs": [
+   24,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R022",
+  "requirement": "Profiles: default profile has the 16-byte all-zero ID, uses A/V directly and is not listed; each additional profile has a distinct random nonzero 16-byte ID with independent 32-byte primaryPad/privilegedPad, roots A_profile=A XOR primaryPad and V_profile=V XOR privilegedPad validated as scalars (ID/name do not derive keys); the encrypted JSON array uses integer byte arrays 0..255, nonnegative createdAt seconds, nonempty names <=250 UTF-16 code units, MUST have unique IDs, SHOULD have case-insensitively unique names reserving 'default', readers MUST bound lists (deployed max 1000), and invalid/unauthenticated profile data MUST error explicitly rather than silently discarding profiles and saving an empty list.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "8. Profiles",
+   "lines": [
+    338,
+    363
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "profiles_envelope_ok",
+    "lines": [
+     322,
+     327
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Only presence nonempty-ness is checked (present -> len>0); no profile JSON parsing, uniqueness, bounds (<=1000, name<=250), pad XOR or scalar validation exists in vaults.bend.",
+    "limitations": "Verifier substrate proves a profile field exists, nothing about its plaintext validity - see R013 hypothetical on short profile fields."
+   },
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No profile decryption (E(A,JSON) open), pad derivation or explicit-error path exists; A is never available to the verifier, by design.",
+    "limitations": "Absence is total for profile semantics; generic JSON parsing exists in overlay_sessions but is not composed for profiles."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: a host with only the descriptor verifier treats any nonempty profile field as a valid profile list and later saves an empty list after a decrypt failure; no audited code reads profiles, so the failure is prospective.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Profile identity derivation and JSON validation are entirely absent; the nonempty-field check is the only touched sub-rule. Indeterminate because a future host could implement the rest, and no audited code silently discards profiles (it never reads them).",
+  "confidence": "MEDIUM",
+  "risk": "Silently dropping invalid profiles and saving an empty list would lose profile pads/identities irreversibly.",
+  "recommended_verification": [
+   "Implement profile open+validate (E under root A, JSON bounds/uniqueness, XOR roots scalar-checked) with explicit errors; pin section 13.3 vector and duplicate-ID/1001-entry negatives."
+  ],
+  "related_brcs": [
+   42,
+   43
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R023",
+  "requirement": "The profile field is profilesEncrypted=E(A,UTF8(JSON(profileArray))) under the ROOT PRIMARY key (not V, K_wrap or a profile root); omit the field when no additional profiles exist; adding/deleting a profile publishes a successor token, switching profile is local with no transaction, publication always uses the default profile token key, and removing a profile does not spend its assets (clients SHOULD ensure assets/backups are handled before removing discovery metadata).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "8. Profiles",
+   "lines": [
+    365,
+    373
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_features",
+    "lines": [
+     417,
+     425
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "The verifier classifies profile presence positionally (LegacyProfiles/V3Profiles) but never decrypts under A or V, never checks omission-vs-empty beyond cons shape, and has no add/delete/switch/publication flow.",
+    "limitations": "Position classification is the only assessable sub-rule and it is exact; encryption key choice (A vs V/K_wrap) is untested because no decryptor exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Hosts must warn before profile-metadata removal and handle asset migration separately."
+  ],
+  "host_responsibilities": [
+   "Profile writers must encrypt under root A, omit when empty, and publish via the default-profile token key."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a writer encrypts profiles under K_wrap following the historical comment section 8 warns about; the verifier would still accept the field positionally, and no decryptor exists to catch the key error in-tree.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Key-choice and lifecycle rules for profiles are unimplemented; positional layout recognition (R013) is the sole partial substrate. The section 13.3 vector (IV 0x2b... under A) is preserved in fixture bytes but not executed against a Bend decryptor.",
+  "confidence": "MEDIUM",
+  "risk": "Encrypting profiles under V or K_wrap instead of A would hide profiles from ordinary login and break reference-wallet interop.",
+  "recommended_verification": [
+   "Pin section 13.3 ciphertext under A with a Bend GCM open once R004 wrapper exists; negative-pin V/K_wrap keys fail."
+  ],
+  "related_brcs": [
+   43
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R024",
+  "requirement": "tm_users (fairly strict overlay): hosts SHOULD replicate/reconcile records and histories and clients SHOULD use independent providers; submission is BRC-22/BEEF over HTTP POST /submit with X-Topics [\"tm_users\"] (body is BEEF, not JSON fields/bare hex; only recognized UMP inputs count in previousCoins; empty outputsToAdmit is not acknowledgement); a conforming host MUST identify candidates, validate publicly checkable format and apply ownership rules before admission, MUST NOT claim admission proves password/recovery-key consistency, and hosts claiming the full profile MUST align the weaker deployed shape check with section 5 while consumers MUST check descriptors themselves regardless of host version.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "9.1 A fairly strict overlay; 9.2 Admission input and validation",
+   "lines": [
+    379,
+    407
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     479,
+     493
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend substrate for the host's public-validation duty exists: verify_account_descriptor performs the full section 5 checks a conforming host/consuming wallet needs (far stronger than the deployed topic-manager minimum shape check described at 407).",
+    "limitations": "No tm_users topic manager, HTTP submission handler, BEEF admission or previousCoins logic exists in any audited tree; the verifier is not wired to any host."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Overlay operators run tm_users, replicate/reconcile state, and return honest admission acknowledgements."
+  ],
+  "host_responsibilities": [
+   "Hosts must validate publicly checkable format and apply ownership rules before admission and must not claim factor consistency; consumers must always self-check."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a deployed-shaped host admits a descriptor with a bad field signature because it checks only >=11 fields and 32-byte hashes; Bend's verifier would reject it, but no host in-tree calls the verifier.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The overlay host is entirely out-of-tree infrastructure. Bend provides a reusable public-validation substrate, which is partial support, but admission behaviour, replication and acknowledgement semantics cannot be assessed in audited code.",
+  "confidence": "HIGH",
+  "risk": "A host admitting on shape alone (deployed minimum) lets unauthenticated descriptors claim hashes; consumers relying on host admission without own checks inherit that risk.",
+  "recommended_verification": [
+   "If an overlay host is ever built here, wire verify_account_descriptor as the admission public check and pin section 13.8 admission rows; document host software version to consumers."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   48,
+   62,
+   64
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R025",
+  "requirement": "Ownership uses two separate namespaces (presentation,H_P) and (recovery,H_R): both claims must succeed, cross-namespace byte equality is not a collision, reprocessing the same outpoint is idempotent, takeover requires the creating transaction to actually consume the exact current owner outpoint per hash (both owners if split), sibling outputs must serialize, 'first' means first reserved/admitted under serialized durable shared state (atomic claim, not check-then-insert; not txid/fee/time/height/peer order), a new host must synchronize before claiming equivalent coverage, and a host MUST NOT silently replace a live owner for a later same-hash peer output.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "9.3 Separate hash namespaces and first-accepted ownership",
+   "lines": [
+    411,
+    433
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No ownership map, namespace separation, reservation store, claim serialization or admission state machine exists in vaults.bend or elsewhere in pkgs/ for tm_users (term search: tm_users absent).",
+    "limitations": "Generic overlay/topic state machinery for other topics was not found composed for UMP; absence of a tm_users store is the finding."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Overlay hosts must provide durable, serialized, replica-shared ownership state and pre-coverage synchronization."
+  ],
+  "host_responsibilities": [
+   "Operators must serialize competing claims atomically across replicas and must not silently replace live owners."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: two replicas concurrently reserve the same H_P for different outpoints and both admit; no audited store exists to serialize them.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "First-accepted ownership is a distributed-state protocol with no implementation in the audited trees. The rules are precisely specified (and vectorised in section 13.8) but purely prospective here.",
+  "confidence": "HIGH",
+  "risk": "Non-atomic check-then-insert or single-namespace checks would admit conflicting owners for the same discovery hash, splitting the account identity across hosts.",
+  "recommended_verification": [
+   "Implement the ownership store as a separate host service with durable shared state; execute every section 13.8 row including two-owner and cross-namespace vectors before claiming tm_users support."
+  ],
+  "related_brcs": [
+   22,
+   62,
+   64,
+   183
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R026",
+  "requirement": "Reservation lifecycle: provisional until admission succeeds (failures release claims; transfers stage successors while retaining the admitted predecessor; partial second-hash failure rolls back only this candidate; commit on admission/indexing even if unconfirmed; aborted/expired transfers leave the prior owner intact; dry runs mutate nothing); the deployed 900s provisional timeout MUST NOT expire admitted owners and multi-process hosts must coordinate expiry/commit/rollback; hosts MUST keep lookup/ownership coherent across spends, rejects, restart and reorganisation (repair/replay, no stronger convergence advertised than established); spend/eviction releases claims (hashes are reusable after genuine release, proving no continuity).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "9.4 Reservation lifecycle",
+   "lines": [
+    437,
+    449
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No reservation, timeout (900s), commit/rollback, dry-run or reorganisation-repair logic exists for tm_users in the audited trees.",
+    "limitations": "State-machine specification is complete in section 13.8; implementation absence is total."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Operators must coordinate timeouts, commits, rollbacks and reorg repair on shared state."
+  ],
+  "host_responsibilities": [
+   "Hosts must never expire admitted ownership by inactivity and must replay/repair state after rollback."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host lets the 900s provisional timer expire an admitted owner, freeing H_P for an unrelated claim; no audited host implements the timer.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Pure host state-machine duties with no audited implementation. The descriptor verifier contributes nothing to lifecycle correctness beyond candidate shape.",
+  "confidence": "HIGH",
+  "risk": "Expiring admitted owners on inactivity or leaking provisional claims enables hash hijack of live accounts.",
+  "recommended_verification": [
+   "Host implementation must execute section 13.8 lifecycle rows (pending-fails-restores-owner, dry-run-no-mutation, spend-releases-hash) against a shared store."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   62,
+   64
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R027",
+  "requirement": "Accepted transactions return admitted output indexes and retain relevant inputs as history (coinsToRetain=previousCoins when outputs admitted; no admitted outputs -> empty instructions); retained history is not a second live account (lookup removes spent/evicted outputs); legacy multi-record ambiguity remains visible, the deployed migration seeds from first already-indexed occurrence without deleting other candidates, and a migration MUST NOT declare every same-hash record to be one lineage.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "9.5 History and legacy ambiguity",
+   "lines": [
+    451,
+    457
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No tm_users history retention, lookup projection, migration seeding or ambiguity handling exists in the audited trees.",
+    "limitations": "Generic overlay history machinery (BRC-64) exists for other topics but is not composed for tm_users."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Hosts must retain history separately from the live projection and preserve legacy ambiguity visibly."
+  ],
+  "host_responsibilities": [
+   "Operators must not declare same-hash records a single lineage during migration."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a migration marks all same-hash records as one lineage and a consumer follows the first; no audited host or consumer implements either step.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "History/migration behaviour is host-database policy with no audited implementation. The MUST NOT (one lineage per hash) is a consumer-selection duty assessed under R030/R031, also absent there.",
+  "confidence": "MEDIUM",
+  "risk": "Collapsing legacy same-hash ambiguity into one lineage could select an attacker's unrelated descriptor as the victim's account.",
+  "recommended_verification": [
+   "Host migration must seed deterministically without deleting candidates; consumers must surface ambiguity (R031/R032)."
+  ],
+  "related_brcs": [
+   24,
+   64
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R028",
+  "requirement": "ls_users query: service name exactly 'ls_users' via BRC-24 POST /lookup JSON with plain-object selectors presentationHash/recoveryHash (exactly 32 bytes hex, either case normalized lowercase) or outpoint (section 1 syntax); queries need >=1 selector, no unrecognized members, string values only (invalid length/hex/object/out-of-range index are errors, not empty matches); clients SHOULD send exactly one selector, and multi-selector precedence is presentationHash > recoveryHash > outpoint (never AND/OR) after validating every supplied selector.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "10. The ls_users lookup service",
+   "lines": [
+    461,
+    479
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No ls_users query parsing, selector validation, case normalization, precedence or error shaping exists in vaults.bend; hash fields are never extracted as selectors.",
+    "limitations": "Generic BRC-24 lookup machinery for other services exists in the library but no ls_users service/query type is composed."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Lookup operators must validate all selectors and return errors (not empty) for malformed queries."
+  ],
+  "host_responsibilities": [
+   "Query builders should send exactly one selector; services must validate every selector before precedence."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a service applies presentationHash precedence without validating a malformed recoveryHash and returns results; section 10 requires a query error. No audited service exists to exhibit this.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Query semantics are deterministic and easily formalizable, but no implementation exists in any audited surface. Generic lookup substrate does not satisfy the selector-specific MUSTs (validate-all-before-precedence, errors-not-empty).",
+  "confidence": "MEDIUM",
+  "risk": "Returning empty-ok for malformed selectors can trigger blind account creation against an existing account (see R032).",
+  "recommended_verification": [
+   "Implement ls_users query validation as a pure predicate (selector set, hex32 either-case->lowercase, outpoint canonical, validate-all then precedence) with section 13.9 query rows pinned."
+  ],
+  "related_brcs": [
+   24,
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R029",
+  "requirement": "ls_users response: live records resolve to the BRC-24 output-list answer (beef byte array 0..255 + zero-based outputIndex; outer type/outputs; clean empty is exactly {\"type\":\"output-list\",\"outputs\":[]}); internal {txid,outputIndex} references are not the client format, no UMP response carries plaintext/decrypted keys, UMP assigns no meaning to optional context, and BRC-24 binary encoding (when supported) changes no selector semantics; the deployed bound is 100 most-recently-indexed records (newest first, no pagination) which is not priority or completeness proof (saturated responses MUST be treated as possibly incomplete); discovery uses BRC-88/providers with no intrinsic hostname.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "10. The ls_users lookup service",
+   "lines": [
+    481,
+    493
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No ls_users response construction, 100-record bound, ordering or discovery logic exists in the BRC-188 slice; descriptor fields are returned raw by the verifier only in conformance tests.",
+    "limitations": "Generic BRC-24 output-list handling elsewhere does not implement the UMP 100-bound/insertion-order semantics."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Providers must bound responses at 100 newest-first without pagination and must not leak plaintext material."
+  ],
+  "host_responsibilities": [
+   "Lookup hosts must return only output-list references with BEEF evidence; clients must not infer completeness or priority from a bounded response."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a client treats the first (newest) of 100 records as the account owner; section 10 forbids that inference and section 11 requires continuity checks (R031).",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Response shaping and the completeness caveat are host duties with deterministic components (exact empty shape, bound) that are simply absent. No audited code returns plaintext keys (vacuously) because no service exists.",
+  "confidence": "LOW",
+  "risk": "Treating a saturated 100-record response as complete can hide the live lineage tip behind legacy records.",
+  "recommended_verification": [
+   "Host implementation should pin exact clean-empty shape, 100-bound behaviour and a saturation warning path; consumers must treat insertion order as non-authoritative."
+  ],
+  "related_brcs": [
+   24,
+   62,
+   88
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R030",
+  "requirement": "A consumer MUST validate lookup evidence before choosing: parse/verify transaction/BEEF evidence under wallet SPV/chain rules (field signature alone is not SPV), derive the real txid and check the output index exists, parse the authenticated descriptor, check the requested hash matches the token field (or exact txid/index for outpoint queries), deduplicate identical outpoints while retaining deeper evidence, and resolve spend continuity before using secrets or updating.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "11.1 Validate before choosing",
+   "lines": [
+    497,
+    505
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     490,
+     493
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Step 2/3 substrate: the verifier parses and authenticates a descriptor script (layout, widths, KDF bounds, same-key field signature) and returns layout/key/fields for hash-field comparison by a caller.",
+    "limitations": "Steps 1 (SPV/BEEF verification), 3 (actual hash-match and txid derivation), 4 (dedup/deeper-evidence retention) and 5 (continuity) have no UMP composition; generic SPV/BEEF library machinery is not wired to descriptor selection."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Hosts/wallets must supply chain-tracking verification inputs."
+  ],
+  "host_responsibilities": [
+   "Consumers must validate BEEF/SPV, txid/index, descriptor and hash match, dedupe retaining deeper evidence, and resolve continuity before use."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a consumer takes hosts[0] output without SPV checking; the field signature would still verify (it is not an SPV proof, section 11.1) yet the transaction could be unanchored. The audited verifier correctly does not claim SPV, and no consumer exists to over-claim.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Descriptor authentication - one indispensable validation step - is implemented and reusable. Evidence validation, matching, deduplication and continuity resolution as a consumer workflow are absent, so only part of the MUST is satisfied.",
+  "confidence": "HIGH",
+  "risk": "Choosing by array position or trusting a shallow copy can select a superseded or unrelated rendition and spend/update the wrong account.",
+  "recommended_verification": [
+   "Compose selection: BEEF/SPV verify (existing library paths) -> txid/index derivation -> verify_account_descriptor -> hash-field match -> dedup keeping deepest evidence -> continuity (R031)."
+  ],
+  "related_brcs": [
+   9,
+   48,
+   62,
+   95
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R031",
+  "requirement": "Spend-based selection: a candidate is superseded if another candidate's history consumes it; choose the sole unsuperseded candidate only when evidence supports it (absent history proves neither independence nor unspentness); the legacy heuristic (sole survivor whose creation spends an authenticated UMP output with same H_P or H_R) MUST NOT be described as universal first-registration proof nor override stronger continuity evidence, and unresolved cases MUST be reported ambiguous; an optional WAB umpTokenOutpoint pin MUST NOT inject unseen outputs, waive validation, override unambiguous lineage, or become mandatory (usable only on ambiguity when it equals a validated candidate).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "11.2 Spend-based selection and legacy fallback",
+   "lines": [
+    509,
+    513
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No candidate collection, spend-graph resolution, heuristic, ambiguity reporting or WAB-pin handling exists in the BRC-188 slice; the verifier judges one script at a time.",
+    "limitations": "Per-script verdicts are deliberately not lineage judgments (DescriptorEvidence has no history), so selection semantics are entirely future work."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "WABs may supply pins as explicit trust input; hosts must supply complete spend history evidence."
+  ],
+  "host_responsibilities": [
+   "Consumers must report ambiguity rather than force a choice and must never let pins inject or override validated lineage."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a client follows a WAB pin naming an unseen output and fetches-trusts it without validation; section 11.2 forbids injection, and no audited client implements pins.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Selection is a graph/evidence algorithm over multiple candidates; a single-script verifier cannot express it. No audited code selects by position or applies the heuristic/pin, which avoids the failure modes vacuously but satisfies nothing positively.",
+  "confidence": "HIGH",
+  "risk": "Wrong selection after factor recovery attempts can lock the user into a superseded rendition or an attacker's same-hash token.",
+  "recommended_verification": [
+   "Implement selection over validated candidates with spend-continuity first, heuristic only as tie-break with explicit labelling, pin only as ambiguity fallback; pin every section 13.9 selection row."
+  ],
+  "related_brcs": [
+   24,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R032",
+  "requirement": "Lookup outcomes must stay distinct (validated account / clean empty / malformed-unsupported / unavailable-incomplete / unresolved ambiguity), malformed or failed peers MUST NOT override positive validated evidence, clean-empty is an availability policy and MUST NOT be treated as cryptographic nonexistence (absence policy SHOULD be explicit using remembered outpoints/snapshots/WAB evidence), and if a backend/local record says the account exists but the overlay cannot establish its token the client MUST offer retry/recovery instead of silently creating new roots (a different WAB presentation key does not prove the old account ceased to exist).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "11.3 Empty, failed, and inconsistent lookups",
+   "lines": [
+    517,
+    521
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No multi-provider outcome lattice, empty-vs-failed-vs-ambiguous distinction, absence policy or retry/recovery offer exists in the BRC-188 slice.",
+    "limitations": "The verifier's typed errors (R012) are per-descriptor only and do not implement provider-outcome policy."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "WABs/backends may assert existence; wallets must surface retry/recovery rather than recreating roots."
+  ],
+  "host_responsibilities": [
+   "Consumers must distinguish empty, failed, malformed and ambiguous outcomes and must offer retry/recovery when existence is asserted but no token is established."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: all providers fail, the client maps that to not-found, and creates new roots; section 11.3 requires indeterminate/retry. No audited client performs discovery or onboarding.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Outcome policy is wallet-orchestration behaviour with no audited implementation. The dangerous failure (clean-empty -> blind recreation) is prevented only by the absence of any onboarding flow, which is not satisfaction.",
+  "confidence": "HIGH",
+  "risk": "Treating 'not found' as nonexistence recreates roots for an existing account, splitting identity and stranding assets.",
+  "recommended_verification": [
+   "Implement an explicit outcome type (found/empty/unavailable/ambiguous/malformed) with the section 13.9 rows pinned, including only-failures=indeterminate and positive-evidence-preserved cases."
+  ],
+  "related_brcs": [
+   24,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R033",
+  "requirement": "Local Toolbox serialization (only for importers; non-importers may still implement the on-chain protocol fully and MUST NOT confuse local records with Script field arrays): VEC is shortest-form CompactSize length+bytes (readers MUST bound before allocation and reject truncation), local v1/v2/v3 records are version byte + eleven core VECs with 00/01-only flags (writers MUST use only 01/00; a v3-with-kdfFlag=00 reader case means legacy) plus canonical outpoint text, reconciled against the on-chain descriptor (no signature/key/BEEF inside; emit canonical spelling, not historical colon forms into ls_users); snapshots v1/v2 wrap A||VEC(record) under a fresh per-save snapshot key INCLUDED in the snapshot (16MiB bound, no AAD on version/profile), so importers MUST validate lengths/profile/account state, MUST NOT publish snapshots as public tokens, and must protect the whole snapshot by platform/backup encryption.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "12. Local serialization compatibility",
+   "lines": [
+    529,
+    563
+   ]
+  },
+  "nature": [
+   "INTEROPERABILITY_CHOICE",
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/primitives/compactsize.bend",
+    "symbol": "def encode(",
+    "lines": [
+     64,
+     83
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic canonical CompactSize encode/decode exists in the library (canonicality checks in decode helpers).",
+    "limitations": "No UMP VEC record, flag handling, snapshot envelope or outpoint-text reconciliation is composed from it in vaults.bend."
+   },
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend contains no local-record/snapshot (de)serialization (term search: snapshot/VEC absent); the requirements ledger records section 12 as GAP/out of scope (planning/requirements/vaults.md:66).",
+    "limitations": "Conditional clause: section 12 itself states non-importers may implement the on-chain protocol fully, so absence is a deferral, not a violation."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "An importer (recovery/import tool) would own local parsing and snapshot protection."
+  ],
+  "host_responsibilities": [
+   "Importers must bound lengths, reconcile against the authenticated descriptor, and protect snapshots as secret-bearing blobs."
+  ],
+  "counterexample": {
+   "description": "Not applicable: no audited surface imports or emits local token/snapshot records, and the specification permits full on-chain implementation without them.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Section 12 is explicitly conditional Toolbox-local compatibility, not an alternative on-chain envelope. Deferring import support is justified while BendBSV implements no local-format reader/writer; the deterministic formats (flag discipline, bounds, snapshot secrecy) are recorded here for any future importer and must not be confused with Script arrays meanwhile.",
+  "confidence": "MEDIUM",
+  "risk": "A future importer that publishes a snapshot (which contains A in clear recoverable form) as a token would leak the root primary key.",
+  "recommended_verification": [
+   "If import is ever supported, implement VEC readers with bound-before-alloc/truncation rejection, flag discipline, on-chain reconciliation and snapshot secrecy warnings; pin section 13.6 lengths/hashes."
+  ],
+  "related_brcs": [
+   12,
+   24
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R034",
+  "requirement": "Section 13.1-13.5 vectors: KDF outputs (legacy PBKDF2, explicit PBKDF2-20000, Argon2id default, Unicode UTF-8/no-normalization), BRC-42 token/wrapping derivations, profile roots, every core encryption field for legacy and v3-Argon2id fixtures (fixed test IVs), profile ciphertext under A, the four complete locking scripts (signatures verify over the concatenated fields; supplied signatures MUST be accepted though ECDSA nonces may differ), and the deterministic legacy->v3Profiles spend transition (source/update txids, 0x41 unlocking script, current outpoint must select the update) - every authentication path MUST recover the specified A/V and unwrapping MUST recover P/W/R.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "13. Test vectors and conformance scenarios",
+   "lines": [
+    567,
+    711
+   ]
+  },
+  "nature": [
+   "COMPUTATIONALLY_EXPENSIVE",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/descriptor_vectors.json",
+    "symbol": "lockingKey",
+    "lines": [
+     1,
+     20
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Fixture preserves section 13.1/13.2/13.4 material used by the descriptor suite: core fields, v3 replacements, profile ciphertext, locking key, params and the four published signatures with script lengths/SHA256.",
+    "limitations": "Preservation is not execution: no Bend case derives KDFs, opens GCM envelopes, unwraps factors or spends the section 13.5 transition; suite was not re-run this audit."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_descriptor.mjs",
+    "symbol": "descriptorCases",
+    "lines": [
+     48,
+     56
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "The four published layouts are framed independently in Node and their byte lengths/SHA256 checked against section 13.4 before calling Bend verify_account_descriptor (lines 51-54).",
+    "limitations": "Covers script/signature vectors only (R013/R014); KDF/GCM/recovery/spend vectors (13.1-13.3, 13.5) have no executable Bend assertion."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Hypothetical: an implementation derives the correct scripts but wrong K_wrap (SHA256(x) instead of BE32(x)); section 13.4 would pass and 13.1 wrappingKey vector would fail - no audited code computes K_wrap to exhibit this.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Section 13.4 script vectors are faithfully preserved and framed with pre-call hash checks - real vector evidence at inspection tier. Sections 13.1-13.3 (KDF/derivation/GCM recovery) and 13.5 (spend) are unexecuted/absent, so the vector requirement as a whole is only partially met.",
+  "confidence": "MEDIUM",
+  "risk": "Without executed KDF/GCM vectors, a future recovery composition could diverge (IV length, K_wrap formula, Argon2id params) while script checks still pass.",
+  "recommended_verification": [
+   "Execute section 13.1-13.3 vectors against the future KDF/GCM/recovery composition and section 13.5 against the spend path; keep the 13.4 pre-call framing checks in the gate."
+  ],
+  "related_brcs": [
+   2,
+   42,
+   48,
+   75
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R035",
+  "requirement": "Section 13.6-13.7 cases: local v1/v2/v3 records and snapshot v1/v2 byte lengths/hashes from the section 13.5 outpoint, and independent mutations of valid fixtures must be rejected as tabled (ciphertext tamper and correctly-signed GCM failure rejected without new account; missing/bogus DER signature rejected without appearance-based stripping; UTF-8 '3' marker, unknown/missing/fractional/string/oversized KDF metadata and Argon2id hashLength 64 rejected before KDF; empty profile placeholder rejected; lock-at-end/extra-opcode/nonminimal-push rejected; 31-byte hash and Base64-hashed R rejected/mismatched; wrong password/P/R never yields partial plaintext; corrupt/missing-profile snapshots are import errors; a valid snapshot without outer protection recovers A).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "13. Test vectors and conformance scenarios",
+   "lines": [
+    713,
+    773
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_descriptor.mjs",
+    "symbol": "descriptorCases",
+    "lines": [
+     62,
+     75
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Descriptor-side mutations present: mutated field, wrong token key, sighash-byte appended, nonminimal push, odd drop order, trailing opcode, nonbyte, short core, empty profile, unknown KDF, bad KDF numbers, oversized KDF params.",
+    "limitations": "Not re-run this audit; GCM-failure, UTF-8-'3', hash-length/Base64-factor, local-record/snapshot and corrupt-snapshot cases from sections 13.6-13.7 are absent because those subsystems are absent (R033/R034)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "descriptor_kdf",
+    "lines": [
+     406,
+     425
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Verifier-side rejection substrate matches several tabled rows: oversized KDF params -> DescriptorResourceLimit, unknown algorithm/shape -> DescriptorUnsupported, bad numbers -> DescriptorUnsupported, nonminimal/drop/trailing -> DescriptorMalformed.",
+    "limitations": "Rows requiring decryption, derivation, factors or snapshots cannot be assessed until those compositions exist."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must reject tabled mutations with the specified errors and must not create replacement accounts on GCM failure."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a correctly signed descriptor whose used ciphertext fails GCM causes a host to create a replacement account; section 13.7 forbids it, and no audited recovery path exists to commit or prevent it.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Script/KDF-shape rejection rows are implemented and fixture-backed at inspection tier; cryptographic and local-format rejection rows are unimplemented. The suite's negative controls are genuine but cover only the descriptor slice.",
+  "confidence": "MEDIUM",
+  "risk": "Untested rejection rows (especially GCM-failure-must-not-create-account and snapshot corruption) are exactly where a future composition could fail open.",
+  "recommended_verification": [
+   "Extend the suite per tabled row as subsystems land: tampered/GCM-failing fixtures, UTF-8 marker, short-hash/Base64-factor, and section 13.6 local/snapshot hashes."
+  ],
+  "related_brcs": [
+   48,
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R036",
+  "requirement": "Section 13.8-13.9 scenarios: overlay state transitions (initial/replay/collision/rollback/successor/rotation/sibling/concurrency/pending-expire/dry-run/spend-release/reacquire, two-owner and cross-namespace vectors) and lookup/selection scenarios (hash/public-key selector correctness, precedence and validate-all, dedup with deeper evidence, sole-unsurvives selection, legacy-heuristic limits, pin ignore/override rules, positive-evidence preservation, failures-only indeterminate, clean-empty handling, 100-limit incompleteness) must produce the tabled outcomes.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "13. Test vectors and conformance scenarios",
+   "lines": [
+    775,
+    818
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     22,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No overlay state machine or lookup/selection scenario runner exists for tm_users/ls_users in the audited trees; descriptorCases cover only single-script outcomes (R034).",
+    "limitations": "The scenario tables are complete host test specifications for future implementations; absence is total, not a contradicted expectation."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Overlay/selection implementers must execute the tabled scenarios."
+  ],
+  "host_responsibilities": [
+   "Hosts must serialize claims and surface ambiguity/incompleteness exactly as tabled."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: concurrent initial claims both admit under a non-atomic store (section 13.8 expects at most one winner); no audited store exists.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "These vectors grade subsystems (overlay admission, lookup, selection) that are themselves unimplemented (R024-R032), so they are necessarily unexecuted. Recording them as indeterminate preserves them as the acceptance contract for any future host work.",
+  "confidence": "HIGH",
+  "risk": "Shipping an overlay/selection implementation without executing these rows risks exactly the ownership and selection races the tables enumerate.",
+  "recommended_verification": [
+   "Use sections 13.8/13.9 verbatim as the acceptance suite for any future tm_users/ls_users/selection implementation."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   64
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ },
+ {
+  "brc": 188,
+  "requirement_id": "BRC-0188-R037",
+  "requirement": "Security/operational duties: WABs are trusted for one factor and honest auth state (P or R alone enables offline password guessing against published envelopes, so password strength/KDF matter and 'two of three' must not be sold as making weak passwords harmless); recovery keys/roots/sessions must be protected independently (backend holding P+R recovers without password); discovery hashes/histories leak linkage and queries leak to providers, and factors/snapshots/passwords/WAB payloads MUST NOT be published in diagnostics on the strength of hash publicity; first-accepted reservations do not authenticate civil identity or prove global first publication, pins are trust-costly support decisions, overlays cannot replace private storage/backups, operators should retain recovery evidence and not evict ownership casually, and users must be able to change client/WAB/providers/storage without generating unrelated roots.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0188.md",
+   "sha256": "3626408a6c286cb8c9c4aee963c0f54fa458a6bfb5acb3015e26f780b2483896",
+   "section": "15. Security and operational considerations",
+   "lines": [
+    845,
+    853
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "verify_account_descriptor",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header explicitly disclaims live credentials, remote storage, HTTP and routing - consistent with keeping WAB/entropy/storage/host duties outside the pure verifier and not overstating its guarantees.",
+    "limitations": "Header honesty is not a substitute for host security duties; no WAB, session store, diagnostics path or operator tooling exists in the slice to assess."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Operators/users own WAB trust decisions, independent recovery-key storage, backups and provider diversity."
+  ],
+  "host_responsibilities": [
+   "Hosts/operators must protect roots and recovery material, keep diagnostics free of factors/snapshots, and preserve independent recovery evidence."
+  ],
+  "counterexample": {
+   "description": "Not applicable as a code counterexample: no audited surface handles WAB sessions, diagnostics or operator eviction for UMP.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Section 15 is security guidance and host/operator duties; the assessable deterministic kernels (rotation preserves roots, snapshots contain A, hashes are public) are recorded in R020/R021/R033. No audited surface publishes factors or diagnostics, vacuously, because no operational surface exists.",
+  "confidence": "MEDIUM",
+  "risk": "Weak-password complacency or diagnostic leakage of factors/snapshots would defeat the two-of-three design even with correct cryptography.",
+  "recommended_verification": [
+   "Host security reviews must cover password-guessing exposure (P/R holder), root/session protection, diagnostics denylists (factors, snapshots, passwords, WAB payloads) and non-casual eviction."
+  ],
+  "related_brcs": [
+   24,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.171"
+  ]
+ }
+]
