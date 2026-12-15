@@ -213,6 +213,13 @@ def main():
     CERT_SUBJECT = "0371102fc86b5c576c72f411e083cc03eb83d1b55065406ba2a483208dbb5074ab"
     CERT_CERTIFIER = "02bb58b5feca505c74edc000d8282fc556e51a1024fc8e7d7e56c6f887c5c8d5f2"
     CERT_REV_TXID = "00" * 31 + "01"
+
+    # Synthetic host observations for the signed certificate's exact outpoint.
+    def cert_policy(status):
+        return {"trusted_certifiers_hex": [CERT_CERTIFIER], "revocation_outpoints": [
+            {"txid_hex": CERT_REV_TXID, "vout": 7, "status": status}
+        ]}
+
     CERT_ALPHA_VAL = b"ooBlpt+No+I4zO2+VWAKFt82i07SPPRmpTRF2uXLCukyHMmL6Jrfmcq9g8cAzkZ4c8ZRhICDSK3GtJDJZ7M1ZFHpGYvq1r1t9YeUOrCazAxucRvjkLLs".hex()
     CERT_BETA_VAL = b"ye27fDrR2f0O7KZNUDWpqjLQl14knckd+A/IyZ/6ySKf9zxr0cl51aOWkw3K3Yx3mShTOrG7kEGV/gmFew==".hex()
     CERT_SIG = "3045022100ae24efa2d99ca747c3f445ca761675be980da3799dd979ab845a2e3162c6bc8f02204bf93543511f9667850f645dfcb297bf8a144176f702961df2e3cd121209e9be"
@@ -327,7 +334,7 @@ def main():
                 "view": spv_view_to_cli(spv_rows["spv-header-work-rejected"]["view"]),
                 "policy": {"flags": 29, "budget": 200, "minimum_tx_fee_le_hex": le64(1), "finality": None},
             },
-            "expected": {"outcome": "invalid", "scope": "spv-spend", "detail": "Spv"},
+            "expected": {"outcome": "invalid", "scope": "spv-spend", "detail": "InsufficientWork"},
             "source": {"fixture_id": "spv-header-work-rejected", "revision": "conformance/fixtures/spv-package/fixtures.jsonl", "note": "insufficient header PoW rejected"},
         },
         {
@@ -628,7 +635,7 @@ def main():
                 "id": "certificate-brc52-trusted-valid",
                 "op": "certificate",
                 "certificate": cert_rec,
-                "policy": {"trusted_certifiers_hex": [CERT_CERTIFIER], "revoked_serials_hex": []},
+                "policy": cert_policy("unspent"),
             },
             "expected": {"outcome": "valid", "scope": "certificate", "detail": "trusted"},
             "source": {"fixture_id": "cert-sdk-verify", "revision": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl", "note": "BRC-52 SDK certificate verified under trusted certifier policy"},
@@ -640,7 +647,7 @@ def main():
                 "id": "certificate-brc52-wire-trusted-valid",
                 "op": "certificate",
                 "certificate_hex": CERT_WIRE,
-                "policy": {"trusted_certifiers_hex": [CERT_CERTIFIER], "revoked_serials_hex": []},
+                "policy": cert_policy("unspent"),
             },
             "expected": {"outcome": "valid", "scope": "certificate", "detail": "trusted"},
             "source": {"fixture_id": "cert-binary-signed", "revision": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl", "note": "BRC-52 binary wire certificate parsed and verified under trusted certifier policy"},
@@ -663,10 +670,22 @@ def main():
                 "id": "certificate-brc52-revoked-invalid",
                 "op": "certificate",
                 "certificate_hex": CERT_WIRE,
-                "policy": {"trusted_certifiers_hex": [CERT_CERTIFIER], "revoked_serials_hex": [CERT_SERIAL]},
+                "policy": cert_policy("spent"),
             },
             "expected": {"outcome": "invalid", "scope": "certificate", "detail": "revoked"},
-            "source": {"fixture_id": "cert-binary-signed:revoked", "revision": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl", "note": "revoked serial takes precedence over trusted certifier"},
+            "source": {"fixture_id": "cert-binary-signed:revoked", "revision": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl", "note": "spent revocation outpoint overrides certifier trust"},
+        },
+        {
+            "id": "certificate-brc52-serial-only-missing-context",
+            "op": "certificate",
+            "request": {
+                "id": "certificate-brc52-serial-only-missing-context",
+                "op": "certificate",
+                "certificate_hex": CERT_WIRE,
+                "policy": {"trusted_certifiers_hex": [CERT_CERTIFIER], "revoked_serials_hex": [CERT_SERIAL]},
+            },
+            "expected": {"outcome": "missing-context", "scope": "certificate", "detail": "unknown-revocation-outpoint"},
+            "source": {"fixture_id": "cert-binary-signed:serial-only", "revision": "conformance/fixtures/batch-v-worker/certificates-interop/fixtures.jsonl", "note": "legacy serial list cannot establish outpoint status"},
         },
         {
             "id": "certificate-brc52-sig-tampered-invalid",
@@ -682,12 +701,15 @@ def main():
         },
     ]
 
-    all_cases = baseline + v2_cases
+    # Other retained suites append CLI cases. Keep their inputs and ordering.
+    generated = {row["id"]: row for row in v2_cases}
+    all_cases = [generated.pop(row["id"], row) for row in existing]
+    all_cases.extend(generated.values())
     FIXTURES_PATH.write_text(
-        "\n".join(json.dumps(c, separators=(",", ":")) for c in all_cases) + "\n",
+        "\n".join(json.dumps(c) for c in all_cases) + "\n",
         encoding="utf-8",
     )
-    print(f"wrote {len(all_cases)} CLI fixtures ({len(baseline)} baseline + {len(v2_cases)} v2) to {FIXTURES_PATH}")
+    print(f"wrote {len(all_cases)} CLI fixtures (including {len(v2_cases)} v2) to {FIXTURES_PATH}")
 
 
 if __name__ == "__main__":
