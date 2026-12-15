@@ -1,0 +1,1605 @@
+[
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R001",
+  "requirement": "Scope: BRC-246 covers BRC-33 messages (chat, remittance cards, token deliveries, inter-install coordination); it does not cover coin selection, signing or broadcast, an on-chain output remains the only proof of payment or custody, and a payment by itself uses webrtpay/1 payment purpose.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "1. Scope",
+   "lines": [
+    34,
+    36
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "#   * BRC-246: signalling-plane",
+    "lines": [
+     63,
+     68
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Relay header treats BRC-246 as a bounded signalling/session-frame boundary over BRC-33 records, consistent with the scope sentence.",
+    "limitations": "Scope prose pins no decidable predicate; operative clauses follow in R002-R022."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host wallet must keep BRC-246 session delivery distinct from payment: a msg/ack never proves payment or custody; payments use the webrtpay/1 payment purpose and on-chain outputs."
+  ],
+  "counterexample": {
+   "description": "Not applicable: scoping prose with no decidable predicate; no counterexample is meaningful at Bend level.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Justified deferral: the scope sentence is framing, not a field, bound or acceptance rule. Deferring it does not defer the endpoint, signalling, dial, frame or lifetime obligations assessed separately; the custody/payment-purpose fence is recorded as a host responsibility rather than a Bend predicate.",
+  "confidence": "HIGH",
+  "risk": "Low in Bend: no code path here selects coins, signs or broadcasts; risk appears only if a future host adapter conflates session delivery with payment proof.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R002",
+  "requirement": "Endpoint definition: an endpoint is one install (identity key plus a device, a random identifier of 1 to 128 characters from [A-Za-z0-9._-] kept for the install lifetime).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "2. Endpoints",
+   "lines": [
+    40,
+    40
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def brc246_device_ok",
+    "lines": [
+     1153,
+     1155
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "brc246_device_ok checks 1..128 length and [A-Za-z0-9._-] charset via device_char_ok (1138-1155).",
+    "limitations": "Grammar only: no endpoint/install object, lifetime persistence, or identity+device pairing exists in Bend."
+   },
+   {
+    "classification": "BOUNDARY_CHECKED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_relay_device_ok",
+    "lines": [
+     9464,
+     9468
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Closed laws: device-1_A.b accepted, space-containing device rejected.",
+    "limitations": "Single-input pins only (AGENTS 3.5); no quantified grammar theorem."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/relay/contract_fixtures.txt",
+    "symbol": "brc246-device-ok",
+    "lines": [
+     68,
+     70
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Lanes device-ok, device-too-long (129), device-bad-char present.",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Host hands Bend the device string exactly as placed in signalling plaintexts."
+  ],
+  "host_responsibilities": [
+   "Host install must generate a 1..128 [A-Za-z0-9._-] device id once and persist it for the install lifetime."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The 1..128 charset grammar is exactly implemented and lane-pinned. Partial because Bend has no endpoint type, no lifetime-kept device store, and the module is reached only by LAWS/conformance runners, not library/CLI/C/JS or either wallet.",
+  "confidence": "HIGH",
+  "risk": "Medium: a host that mints mismatched lengths/charsets feeds Bend strings it rejects, but no host in-tree consumes the decision.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R003",
+  "requirement": "Two endpoints sharing one identity key MUST differ in device.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "2. Endpoints",
+   "lines": [
+    40,
+    40
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "BRC-246: signalling-plane",
+    "lines": [
+     63,
+     74
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header scopes BRC-246 to the messages purpose discriminant, device identifier, msg/ack frames and dial tiebreak; explicitly no network, sockets, connection state or sessions.",
+    "limitations": "Header is a scope statement, not evidence any host adapter implements the excluded parts."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Install/host must ensure endpoints sharing an identity key always differ in device, including reinstall/restore paths."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Bend validates each device string in isolation; no registry compares installs sharing an identity, and no production caller exists to enforce distinctness. The obligation is a host/install invariant, unassessable from pure predicates.",
+  "confidence": "HIGH",
+  "risk": "Medium-high if violated by a host: same-identity installs become indistinguishable, breaking device addressing (R006/R008) and the dial tiebreak.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R004",
+  "requirement": "The device SHOULD NOT be derived from any key or hardware identifier.",
+  "normative_strength": "SHOULD_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "2. Endpoints",
+   "lines": [
+    40,
+    40
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "BRC-246: signalling-plane",
+    "lines": [
+     63,
+     74
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header scopes BRC-246 to the messages purpose discriminant, device identifier, msg/ack frames and dial tiebreak; explicitly no network, sockets, connection state or sessions.",
+    "limitations": "Header is a scope statement, not evidence any host adapter implements the excluded parts."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must generate device ids from install-local randomness, never from identity/private keys or hardware identifiers."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Provenance of a random identifier is a host generation property; Bend receives only the resulting string and cannot distinguish random from key/hardware-derived values. No generation code exists in-tree to inspect.",
+  "confidence": "MEDIUM",
+  "risk": "Medium privacy risk if a host derives device ids from keys/hardware: a persistent cross-install identifier leaks to signal recipients.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R005",
+  "requirement": "Signalling: envelopes are webrtpay/1 sections 7.1-7.3 unchanged, encrypted with BRC-100 encrypt under protocol [2, \"webrtpay signaling\"], with plaintext purpose \"messages\".",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "3. Signalling",
+   "lines": [
+    44,
+    46
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def brc246_purpose_decision",
+    "lines": [
+     1157,
+     1169
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "brc246_purpose_ok is exact equality with \"messages\"; decision rejects others with BadSignalling (rejected:signalling).",
+    "limitations": "Discriminant only: no webrtpay envelope parse, no BRC-100 encrypt call, no protocol-string construction in Bend."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/relay/contract_fixtures.txt",
+    "symbol": "brc246-purpose-ok",
+    "lines": [
+     66,
+     67
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Lanes purpose-ok (messages accepted) and purpose-payment (rejected) present.",
+    "limitations": "Present, not executed this audit; no purpose/session-message law exists (closed device/dial laws only)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Host has already decrypted and parsed the signalling plaintext before calling brc246_purpose_decision."
+  ],
+  "host_responsibilities": [
+   "Host must implement webrtpay/1 signalling envelopes encrypted under [2, \"webrtpay signaling\"] and set purpose exactly \"messages\" for this BRC."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The one BRC-246 addition to the plaintext discriminant is exact. Partial because the surrounding webrtpay/1 envelope and its BRC-100 encryption are external host duties with no Bend model and no production caller.",
+  "confidence": "HIGH",
+  "risk": "High if a host negotiates purpose loosely: payment-purpose wallets could be sent message signals they refuse, or message signals misrouted to payment sessions.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R006",
+  "requirement": "Signalling plaintext carries fromDevice (sender) and toDevice (recipient); toDevice MAY be empty in a knock/offer to another identity, MUST be set when to equals from and in every ring, answer and reject (where it is the dial's fromDevice).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "3. Signalling",
+   "lines": [
+    47,
+    47
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def brc246_device_decision",
+    "lines": [
+     1171,
+     1179
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Only the standalone device-string grammar decision exists; no fromDevice/toDevice presence-by-message-type check exists anywhere in relay.bend.",
+    "limitations": "Absence verified by symbol search over relay.bend 1132-1520 (purpose/device/dial/frames only)."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host signalling layer must populate/check fromDevice and toDevice per message kind exactly as specified, before any acknowledgement."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No envelope record type carries from/to/fromDevice/toDevice/message-kind, so the conditional MUST-set rules cannot be evaluated in Bend. This is missing host-envelope orchestration, not a contradicted predicate.",
+  "confidence": "HIGH",
+  "risk": "High for same-account installs: a missing toDevice in ring/answer/reject or to=from signals misroutes replies between installs sharing a box.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R007",
+  "requirement": "On a messagebox carrier, signals go in box webrtpay_messages, never webrtpay_signals; a relay carrier carries them unchanged.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "3. Signalling",
+   "lines": [
+    48,
+    48
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def session_upgrade_availability",
+    "lines": [
+     1536,
+     1537
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "session_upgrade_availability() returns RelayUnavailable{}; delivery/connection/box ports likewise (1530-1543).",
+    "limitations": "Typed Unavailable port only: no WebRTC session runtime exists in Bend to reach."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must route messagebox-carrier signals to webrtpay_messages and leave relay-carrier signals unchanged."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Bend has no box-selection or carrier code; mailbox/delivery ports are typed Unavailable. Which box a host writes is entirely host-side and no host implementation exists in-tree.",
+  "confidence": "HIGH",
+  "risk": "Medium: writing to webrtpay_signals would expose message signals to payment-only wallets that refuse them, defeating the separate-box rationale.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R008",
+  "requirement": "Receiver: ignore a signal whose from is own identity and fromDevice is own device; ignore a signal whose toDevice names another device and MUST NOT acknowledge it on the messagebox; acknowledge every other signal once processed; installs sharing a box apply these rules even when they cannot open a data channel.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "3. Signalling",
+   "lines": [
+    50,
+    56
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "BRC-246: signalling-plane",
+    "lines": [
+     63,
+     74
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header scopes BRC-246 to the messages purpose discriminant, device identifier, msg/ack frames and dial tiebreak; explicitly no network, sockets, connection state or sessions.",
+    "limitations": "Header is a scope statement, not evidence any host adapter implements the excluded parts."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Each install must apply the three receiver rules on its shared box irrespective of channel availability, and must not ack other-device signals."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The ignore/no-ack/ack sequencing over a shared box is transport state Bend explicitly excludes (no connection state, ports Unavailable). No receiver loop exists in any audited tree.",
+  "confidence": "HIGH",
+  "risk": "High for multi-install accounts: acknowledging another install's signal deletes it from the shared box before the addressed install can act.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R009",
+  "requirement": "Dialing follows webrtpay/1 section 7.5 (knock, ring, offer, answer, presence and dial timeouts, network binding); a dial ending peer_unreachable, timeout or rejected sends its messages through the messagebox.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "4. Dialing and admission",
+   "lines": [
+    60,
+    60
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def session_upgrade_availability",
+    "lines": [
+     1536,
+     1537
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "session_upgrade_availability() returns RelayUnavailable{}; delivery/connection/box ports likewise (1530-1543).",
+    "limitations": "Typed Unavailable port only: no WebRTC session runtime exists in Bend to reach."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must implement the webrtpay/1 dial sequence and fall back to messagebox sending on peer_unreachable/timeout/rejected."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "WebRTC dial state machine, ICE and timeouts are host transport; Bend models none of it and session_upgrade_availability is Unavailable. Only the simultaneous-dial tiebreak predicate (R013) exists.",
+  "confidence": "HIGH",
+  "risk": "Medium: a host that drops queued messages instead of falling back to the box loses messages the BRC guarantees to deliver via BRC-33.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R010",
+  "requirement": "Polling carrier: a dialer adds the peer poll interval to both presence and dial timeouts; a polling wallet reads its signalling box at least every 2.5 s while receiving and every second while dialing.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "4. Dialing and admission",
+   "lines": [
+    62,
+    62
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "BRC-246: signalling-plane",
+    "lines": [
+     63,
+     74
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header scopes BRC-246 to the messages purpose discriminant, device identifier, msg/ack frames and dial tiebreak; explicitly no network, sockets, connection state or sessions.",
+    "limitations": "Header is a scope statement, not evidence any host adapter implements the excluded parts."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Polling hosts must widen timeouts by the peer poll interval and poll at the stated cadences while receiving/dialing."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Clock/interval arithmetic over live timers is host-side; Bend has no clock port in relay.bend and no polling loop. The sentence carries no RFC2119 keyword, read here as an operative requirement.",
+  "confidence": "MEDIUM",
+  "risk": "Low-medium: slower polling only delays session setup; the messagebox fallback still delivers, but presence answers may miss dial windows.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R011",
+  "requirement": "A wallet SHOULD ring and answer only identities the user has exchanged messages with and its own installs, otherwise reject a knock with reject not_receiving or not at all; intake limits follow webrtpay/1 section 7.6.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "4. Dialing and admission",
+   "lines": [
+    64,
+    64
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "BRC-246: signalling-plane",
+    "lines": [
+     63,
+     74
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header scopes BRC-246 to the messages purpose discriminant, device identifier, msg/ack frames and dial tiebreak; explicitly no network, sockets, connection state or sessions.",
+    "limitations": "Header is a scope statement, not evidence any host adapter implements the excluded parts."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Wallet should restrict ring/answer to known identities and own installs, reject others not_receiving or silently, and apply webrtpay intake limits."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Admission policy (known-identity set, reject code, intake limits) has no Bend representation and no wallet policy code in either audited wallet. Explicitly a host SHOULD.",
+  "confidence": "HIGH",
+  "risk": "Medium abuse surface: answering arbitrary knocks costs resources and leaks addresses (section Security), but the text is SHOULD-strength.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R012",
+  "requirement": "An endpoint has at most one messages session with another endpoint.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "4. Dialing and admission",
+   "lines": [
+    66,
+    66
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def session_upgrade_availability",
+    "lines": [
+     1536,
+     1537
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "session_upgrade_availability() returns RelayUnavailable{}; delivery/connection/box ports likewise (1530-1543).",
+    "limitations": "Typed Unavailable port only: no WebRTC session runtime exists in Bend to reach."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must track live sessions per endpoint pair and refuse/merge any second messages session."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Session uniqueness is live transport state; Bend holds no session table and the connection-state port is Unavailable. The tiebreak predicate (R013) does not by itself enforce one-session.",
+  "confidence": "HIGH",
+  "risk": "Medium: two parallel sessions to one endpoint can reorder/duplicate messages and defeat ack tracking.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R013",
+  "requirement": "Simultaneous dials between installs of one account: the endpoint whose identityKey + \"\\n\" + device sorts lower keeps its dial and the other answers it.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "4. Dialing and admission",
+   "lines": [
+    66,
+    66
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def brc246_dial_before",
+    "lines": [
+     1208,
+     1220
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "brc246_dial_before compares identityKey then device bytewise; comment argues equivalence to concatenated compare because newline (0x0A) is below every identifier character.",
+    "limitations": "Predicate only: no caller keeps/answers dials; equivalence assumes identity strings contain no char below 0x0A (true for hex keys, unstated for arbitrary host strings)."
+   },
+   {
+    "classification": "BOUNDARY_CHECKED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_relay_dial_before",
+    "lines": [
+     9470,
+     9474
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Closed laws: lower-id true, reversed false.",
+    "limitations": "Single-input pins; same-id-lower-device and equal cases are lanes, not laws."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/relay/contract_fixtures.txt",
+    "symbol": "brc246-dial-lower-id",
+    "lines": [
+     77,
+     81
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Five dial lanes incl same-id-lower-device, equal-not-before, id-longer.",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Identity keys are lowercase hex strings whose characters all exceed 0x0A, making id-then-device compare equal to concatenated compare."
+  ],
+  "host_responsibilities": [
+   "Host must apply brc246_dial_before (or equivalent) to simultaneous dials: lower endpoint keeps dialing, other answers."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The ordering predicate matches the spec for hex identity keys and ASCII devices, with lane coverage of the tie cases. Partial because no unreachable-in-production helper enforces keep/answer behaviour: library, CLI, C/JS and both wallets do not call it.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: an incorrect predicate only matters once a host dials simultaneously; ordering itself is deterministic and total on the stated domain.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R014",
+  "requirement": "Session frames: after the identity handshake, msg {t,id 1-64 chars,body} and ack {t,id} plus webrtpay/1 error and bye frames; any other t is a protocol error.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "5. Session messages",
+   "lines": [
+    70,
+    77
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def brc246_session_message_decision",
+    "lines": [
+     1508,
+     1520
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Gate accepts t=msg (id+body checks) and t=ack (id, empty body), rejects all else with BadSessionMessage.",
+    "limitations": "Gate covers only msg/ack: spec error/bye frames (line 77) are rejected here and must be routed by a host outside this decision."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def session_id_ok",
+    "lines": [
+     1135,
+     1136
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "session_id_ok requires 1..64 printable ASCII 33..126 (printable_ok 613-622).",
+    "limitations": "Stricter than spec's bare 1-64 characters: ids containing space or non-ASCII, valid per spec, are rejected by this local rule."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/relay/contract_fixtures.txt",
+    "symbol": "brc246-session-ok-msg",
+    "lines": [
+     71,
+     76
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Lanes ok-msg/ok-ack/bad-t(bye)/id-too-long/ack-with-body/empty-id present.",
+    "limitations": "bye lane expects rejected:session-message, pinning the narrowing."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must dispatch error/bye frames outside brc246_session_message_decision (or widen the gate) and treat any other t as protocol error."
+  ],
+  "counterexample": {
+   "description": "Static contradiction at the gate: brc246.gate (relay.bend:1508-1517) rejects every t other than msg/ack, and the bye lane (contract_fixtures.txt:73) expects rejected:session-message, while BRC-246 line 77 carries error/bye as session frames. Inspected, not executed; no production caller uses the gate for live frames.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "msg/ack shapes, id bounds and ack-emptiness are exact. Partial with a static narrowing: the gate rejects the spec's own error/bye frames (its bad-t lane uses bye), and the printable-id restriction is stricter than the spec's character bound. No production caller routes around the gate, so this is boundary narrowing, not a live protocol violation.",
+  "confidence": "HIGH",
+  "risk": "Medium: a host using this gate as sole frame dispatch would fail every legitimate bye/error frame and could hang sessions until timeout.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R015",
+  "requirement": "The receiver MUST pass a msg body to the same ingest path as a messagebox message from the identity the handshake proved, and send ack only after ingest accepts it.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "5. Session messages",
+   "lines": [
+    79,
+    79
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "BRC-246: signalling-plane",
+    "lines": [
+     63,
+     74
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header scopes BRC-246 to the messages purpose discriminant, device identifier, msg/ack frames and dial tiebreak; explicitly no network, sockets, connection state or sessions.",
+    "limitations": "Header is a scope statement, not evidence any host adapter implements the excluded parts."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must route session bodies through the identical BRC-33 ingest used for box messages, keyed by the handshake identity, and ack only on ingest acceptance."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Ack-after-ingest is sequencing over host ingest state and handshake-proved identity; Bend has no ingest path, no handshake, and no ack sender. Frame-shape acceptance (R014) proves nothing about ingest.",
+  "confidence": "HIGH",
+  "risk": "High if a host acks early: sender treats the message as delivered and never falls back to the box, so an ingest failure silently loses the message.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R016",
+  "requirement": "A msg MUST NOT exceed 256 KiB; a larger body goes through the messagebox.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "5. Session messages",
+   "lines": [
+    80,
+    80
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def brc246.msg_body",
+    "lines": [
+     1497,
+     1499
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "msg_body applies opaque_bytes_state(body_hex,0,262144): decoded length over 262144 rejects with ResourceLimitExceeded.",
+    "limitations": "Bound implemented but not fixture-exercised (no 256 KiB lane); minimum 0 also admits an empty body, whereas a box body is nonempty (relay header:36)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/relay/generate_contract_fixtures.py",
+    "symbol": "brc246-session-ok-msg",
+    "lines": [
+     189,
+     194
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generator lanes cover small msg/ack shapes only; no oversize lane by construction.",
+    "limitations": "Source inspected this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must send bodies over 256 KiB via the messagebox and must not treat an accepted empty msg as a delivered message."
+  ],
+  "counterexample": {
+   "description": "Static boundary deviation: brc246.msg_body (relay.bend:1497-1499) passes min=0 to opaque_bytes_state, so an empty msg body is accepted although the body is defined as what the messagebox would have carried (nonempty per relay.bend:36). Inspected only; no live caller.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The 256 KiB ceiling is enforced on decoded bytes. Partial because the minimum-0 boundary accepts empty msg bodies the messagebox path would never carry, the oversize branch has no lane, and no production caller enforces the box fallback.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: oversize rejection is safe (fail-closed); empty-body acceptance could ack a meaningless frame if a host uses this gate alone.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R017",
+  "requirement": "If no ack arrives within one second the sender MUST close the session and send the message through the messagebox; ingest MUST treat the resulting possible duplicate as a repeated messagebox delivery.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "5. Session messages",
+   "lines": [
+    81,
+    81
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def session_upgrade_availability",
+    "lines": [
+     1536,
+     1537
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "session_upgrade_availability() returns RelayUnavailable{}; delivery/connection/box ports likewise (1530-1543).",
+    "limitations": "Typed Unavailable port only: no WebRTC session runtime exists in Bend to reach."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must time acks at one second, close and resend via box on expiry, and deduplicate dual-path arrivals in ingest."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "One-second timer, close-and-resend sequencing and duplicate-tolerant ingest are host runtime duties; Bend has no clock, timer or ingest dedup.",
+  "confidence": "HIGH",
+  "risk": "High for reliability: without dedup the dual-path duplicate can double-deliver chat/remittance/coordinate messages.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R018",
+  "requirement": "An ack acknowledges delivery of a message, never a payment.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "5. Session messages",
+   "lines": [
+    82,
+    82
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def brc246.ack",
+    "lines": [
+     1481,
+     1488
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "ack frame carries only an id and no body/member indicating payment; semantics are not represented in Bend types.",
+    "limitations": "Frame shape cannot enforce the never-a-payment meaning; it is a host/UI interpretation rule."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host/UI must never present a session ack as payment or custody proof."
+  ],
+  "counterexample": {
+   "description": "Not applicable as a Bend predicate: the ack record has no payment field to contradict; misuse would be host UI behaviour, unobserved in-tree.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The ack wire shape carries no payment semantics, which is consistent, but nothing in Bend prevents a host from misreading ack as payment confirmation. Definitional fence for hosts, not a Bend-checkable predicate.",
+  "confidence": "HIGH",
+  "risk": "Medium financial misreading risk if a wallet UI treats session ack as payment proof.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R019",
+  "requirement": "Session ends when the channel closes, ICE fails, or either side sends bye; messages then use the messagebox until a new dial completes; a wallet SHOULD close a session idle for ten minutes.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "6. Lifetime",
+   "lines": [
+    86,
+    86
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "def session_upgrade_availability",
+    "lines": [
+     1536,
+     1537
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "session_upgrade_availability() returns RelayUnavailable{}; delivery/connection/box ports likewise (1530-1543).",
+    "limitations": "Typed Unavailable port only: no WebRTC session runtime exists in Bend to reach."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must end sessions on channel close/ICE failure/bye, fall back to the box, and should close after ten idle minutes."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Channel/ICE/bye lifecycle and idle timers are host transport state; Bend decisions are stateless per frame and ports are Unavailable.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: missing idle close leaks sessions/resources; messagebox fallback preserves delivery correctness.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R020",
+  "requirement": "A wallet MUST close its sessions when it locks or switches account.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "6. Lifetime",
+   "lines": [
+    86,
+    86
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "BRC-246: signalling-plane",
+    "lines": [
+     63,
+     74
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header scopes BRC-246 to the messages purpose discriminant, device identifier, msg/ack frames and dial tiebreak; explicitly no network, sockets, connection state or sessions.",
+    "limitations": "Header is a scope statement, not evidence any host adapter implements the excluded parts."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Wallet must close all messages sessions on lock and on account switch."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Lock/account-switch teardown is wallet lifecycle behaviour with no Bend session registry to close and no lock handling in either wallet tied to BRC-246 (no BRC-246 code in wallets at all).",
+  "confidence": "HIGH",
+  "risk": "High privacy/security: sessions surviving lock or account switch could deliver the prior account's messages into the wrong context.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R021",
+  "requirement": "Not a replacement for BRC-33 (first contact, offline peers and failed dials use the messagebox), not a custody channel, not history sync, and no listener/port requirement on either side.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "7. What this is not",
+   "lines": [
+    88,
+    93
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "#   * No CBOR codec, no JSON parser",
+    "lines": [
+     70,
+     74
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header likewise excludes network/storage/sockets/state, matching the not-a-listener fence.",
+    "limitations": "Framing prose; the operative fallbacks are assessed in R009/R017/R019."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Hosts must not use BRC-246 sessions as custody proof, history sync, or a listening requirement; first contact/offline/failed dials stay on BRC-33 box."
+  ],
+  "counterexample": {
+   "description": "Not applicable: negative scope statements; no Bend predicate exists to contradict.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "Justified deferral: negative scope prose contains no field or predicate beyond the operative fallback/lifetime clauses already assessed. Recording the fences as host responsibilities preserves them without inventing a Bend check.",
+  "confidence": "HIGH",
+  "risk": "Low: risk is architectural (treating sessions as custody/history), located in hosts, not in the pure decisions.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ },
+ {
+  "brc": 246,
+  "requirement_id": "BRC-0246-R022",
+  "requirement": "Security: authentication/encryption are webrtpay/1's (transcript signatures over both DTLS fingerprints, nonces and identity keys) and each body keeps its BRC-78 envelope; offers/answers reveal addresses only to the encrypted recipient; anyone can post signals to the box, bounded by known-identity answering and intake limits.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/peer-to-peer/0246.md",
+   "sha256": "8134fbc87fb80a5d825d2744985cb055092867038204eab2855d883e9abf31ae",
+   "section": "Security considerations",
+   "lines": [
+    95,
+    99
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/relay.bend",
+    "symbol": "BRC-246: signalling-plane",
+    "lines": [
+     63,
+     74
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Module header scopes BRC-246 to the messages purpose discriminant, device identifier, msg/ack frames and dial tiebreak; explicitly no network, sockets, connection state or sessions.",
+    "limitations": "Header is a scope statement, not evidence any host adapter implements the excluded parts."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/messages_real.bend",
+    "symbol": "def decrypt_encrypted",
+    "lines": [
+     834,
+     834
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-78 envelope primitives exist elsewhere in the library (per brc-reviews/0078 evidence), but no BRC-246 code composes handshake authentication or BRC-78 ingest.",
+    "limitations": "Referenced only to bound composition: segment not re-audited here; webrtpay/1 handshake itself is an external dependency."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must use the webrtpay/1 identity handshake, keep per-body BRC-78 envelopes, answer only admitted identities, and enforce intake limits."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "All three security properties depend on the external webrtpay/1 connection and host admission policy; Bend neither performs the transcript handshake nor composes BRC-78 ingest with session identity. No contradiction is claimable because no composition exists to falsify.",
+  "confidence": "MEDIUM",
+  "risk": "High in deployment: identity binding of session bodies to the handshake identity is the load-bearing property; an unauthenticated host path would allow impersonation.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   78,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.242"
+  ]
+ }
+]

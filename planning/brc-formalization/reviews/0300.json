@@ -1,0 +1,3338 @@
+[
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R001",
+  "requirement": "Versioning of every BRC-300 object: a party MUST reject an object whose version major component it does not implement (treating sender as non-conforming, not guessing), MUST ignore unrecognised fields and MUST NOT fail on an unimplemented minor version, and a chooser rejecting an offer on version grounds MUST treat the slot as unfilled and MUST NOT surface an error.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "Specification preamble - Versioning",
+   "lines": [
+    63,
+    67
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No version/major-minor parser or unknown-field policy for any metanet-connect object exists in onboarding.bend (choice_* helpers take already-extracted scalars/bytes and carry no version field) or elsewhere in pkgs/library/cli/adapters/wallet.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host chooser/house/sponsor must parse version and unknown fields before calling any Bend slice; Bend choice helpers accept no version input."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a chooser built only on current Bend slices would accept a version-2 offer's unknown amount-bearing field if a future host passed its bytes through verify_choice_signature, since no major-version gate exists to reject it; no such chooser exists to reproduce this.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The versioning rules are deterministic and formalizable, but no object parser, version type, or chooser exists in any audited surface to apply them. Absence is clean (no code path claims to accept/reject versions), so this is indeterminate rather than violated.",
+  "confidence": "HIGH",
+  "risk": "Medium: without major-version rejection a future minor/major drift can silently reinterpret offers/campaigns.",
+  "recommended_verification": [
+   "Typed version parse for campaign/offer/settlement/claim/retention objects: major>1 rejects, unknown fields ignored, minor>1 accepted; chooser fixture mapping version-reject to unfilled slot with no error surface."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R002",
+  "requirement": "Connect surface labelling and explanation: a BRC-100 application MUST offer a connect control labelled with connect vocabulary (label SHOULD be 'Connect wallet' or localized attach verb; MUST NOT be/contain 'Sign in','Log in','Sign up','Register','Create account' or localized equivalents; protocol identifiers MUST NOT appear); where it appears alongside credential-issuing controls it MUST be distinguishable by more than position, MUST carry a plain visible statement that the account is the user's and the application does not hold it (SHOULD <=2 lines, MUST NOT use self-custody/non-custodial/sovereign/decentralized unexplained), visible without navigation/hover/expansion, and MUST NOT be a barrier to other login methods.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "2.1 The control; 2.2 Connect is not sign-in",
+   "lines": [
+    97,
+    112
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No connect control, label, caption or explanatory statement exists in Bend (pure library), adapters/consumer, CLI, or either wallet (grep: 'Connect wallet', 'Sign in' label code absent).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Site/UI host owns all wording, layout and login-method composition; BRC-137 sections 1/9 supply the inherited substrate."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a site reusing a generic 'Sign in with wallet' button would breach the MUST NOT list, but no site/UI in either repo implements this control to reproduce it.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "This is UI copy/layout discipline over a surface that does not exist in BendBSV. The SHOULD-preferred wording and two-line bound are guidance; the MUST NOT vocabulary list is checkable only once a renderer exists. Host-contract indeterminate, not violated.",
+  "confidence": "HIGH",
+  "risk": "Medium: wrong vocabulary teaches the custodial mental model the whole document exists to prevent; nothing in-repo can presently commit or prevent it.",
+  "recommended_verification": [
+   "UI fixture/audit once a connect surface exists: label string assertions (forbidden substrings incl. localized list), separator/caption presence, statement visibility without interaction, other login completable without dismissal."
+  ],
+  "related_brcs": [
+   100,
+   110,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R003",
+  "requirement": "Disconnect parity: an application offering connect MUST offer disconnect reachable in no more steps than connect; disconnecting MUST end application access and MUST NOT delete/deactivate/anonymise user-owned things, MUST NOT be presented as account deletion or confirmed with loss-framed warnings, and (SHOULD, where derived data is held) MUST state what is kept and for how long.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "2.3 Disconnect",
+   "lines": [
+    118,
+    122
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No disconnect control/flow exists in either repo; onboarding.bend models no session/access state.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application host owns connection state, derived data and disconnect UX."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a disconnect flow requiring more steps than connect, or warning of data loss, would violate parity; no such flow exists to inspect.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Session/access lifecycle is entirely host-side with no implementation to assess. The ends-access/owns-nothing distinction is a host contract; Bend has no state type that could honour or break it.",
+  "confidence": "HIGH",
+  "risk": "Medium: an unwithdrawable 'connection' silently becomes a credential, falsifying the section 2.2 statement.",
+  "recommended_verification": [
+   "Host flow fixture: step count connect vs disconnect, access revoked after disconnect, user data untouched, retained-data statement present when derived data held."
+  ],
+  "related_brcs": [
+   100,
+   151
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R004",
+  "requirement": "Connect surface prohibitions: the surface MUST NOT gate wallet-independent content/functionality, MUST NOT open the chooser automatically on arrival, MUST NOT state any amount/range/comparison of wallet payouts or use reward/bonus/prize/free-money vocabulary (MAY explain the market per 3.5.5), and MUST NOT claim the user's wallet works with every application (only that shown wallets work with this one and each other).",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "2.4 What the surface MUST NOT do",
+   "lines": [
+    128,
+    131
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No connect surface or copy exists in audited code; no amount/reward strings are emitted by any Bend/wallet path because no chooser exists.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Site host owns gating, auto-open behaviour and all marketing copy."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an auto-opening chooser stating a payout range would breach three rules at once; no surface exists to reproduce it.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Negative UI/copy duties over a non-existent surface. Nothing in-repo states an amount or auto-opens a chooser (there is no chooser), so there is no static contradiction; compliance is a future host obligation.",
+  "confidence": "HIGH",
+  "risk": "Medium: stating amounts reintroduces farming sorting (section 8); auto-open spends the one attentive moment.",
+  "recommended_verification": [
+   "Copy/behaviour audit of any future surface: no wallet-independent gating, no auto-open, amount/range/reward-vocab string scan, universality-claim scan."
+  ],
+  "related_brcs": [
+   110,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R005",
+  "requirement": "Manifest declaration: a site running the section-4 auction MUST declare metanet.connect in /manifest.json (version MUST '1.0'; auction MAY absolute HTTPS bid URL, absent = no auction and chooser entirely catalog-filled; catalog SHOULD absolute HTTPS URL; chooserSlots SHOULD total slots n, minimum 2 default 2, distinct from sponsoredSlots=floor(n/2); certifier MUST when auction present); a site with no metanet.connect runs no auction and a chooser MUST NOT probe a well-known path or fall back to its own house; certifier MUST equal every receipt's certifier and MUST NOT equal the user-authentication key; a verifying sponsor MUST resolve certifier via fetching https://<fields.origin>/manifest.json; a house MUST attribute bid requests only to declaring sites.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "2.5 Declaring an auction house",
+   "lines": [
+    153,
+    163
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No manifest parser, metanet.connect type, certifier fetch/compare, or no-auction/no-probe rule exists in pkgs/library/cli/adapters/wallet (grep 'metanet.connect'/'chooserSlots': no matches).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def choice_chooser_slots_ok",
+    "lines": [
+     609,
+     610
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Only the numeric shadow exists: chooserSlots>=2 (see R008/R011). No HTTPS-URL, manifest-equality or certifier-inequality check.",
+    "limitations": "Manifest parsing/fetching and key-equality are host duties; the slot bound alone does not implement this clause."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Slot-count bound credited in R008/R011, not here."
+  ],
+  "host_responsibilities": [
+   "Site publishes manifest over HTTPS (hosting integrity is a stated security dependency, section Security); chooser/house/sponsor hosts fetch and compare certifier before acting."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a chooser probing a default house URL for a site with no metanet.connect would spend sponsor consent it never had; no chooser/prober exists to reproduce probing.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The manifest schema and consent semantics are unambiguous and partly deterministic (required fields, HTTPS absoluteness, certifier equalities/inequalities), but no parser or fetcher exists. The chooserSlots>=2 fragment is assessed in R008; the declaration/consent core is unimplemented host behaviour.",
+  "confidence": "HIGH",
+  "risk": "High: manifest is the site's consent artifact; a chooser inventing a house auctions attention the site never offered.",
+  "recommended_verification": [
+   "Manifest fixture: valid declaration, missing object -> no probe/no fallback, auction without certifier rejected, certifier==receipt certifier and != auth key, non-HTTPS auction rejected."
+  ],
+  "related_brcs": [
+   68,
+   116,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R006",
+  "requirement": "Browser-permission handling: an application MUST NOT treat refusal of the BRC-185 browser permission dialog, or a discovery round blocked by it, as absence of a wallet; a policy-blocked scan is 'blocked', not evidence of absence, and the chooser is reached on coverage never gathered is not empty coverage.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "2.6 The browser's permission comes between this control and the wallet",
+   "lines": [
+    169,
+    172
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No BRC-185 discovery round, permission state, or blocked-vs-absent distinction is implemented in the BRC-300 path in either repo.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application/discovery host must surface BRC-185 'blocked' distinctly and route coverage-unknown to the chooser fallback rules."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: treating a blocked loopback scan as 'no wallet' would show an empty/incorrect chooser; no discovery code exists to confirm the misclassification.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Depends entirely on the external BRC-185 discovery substrate and browser permission behaviour, neither implemented as a BRC-300 production path here. The negative duty cannot be breached or satisfied by absent code.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: misclassifying blocked as absent dead-ends exactly the first-time users BRC-137 exists to serve.",
+  "recommended_verification": [
+   "Host fixture with simulated blocked discovery: UI state must be blocked/coverage-unknown, chooser reachable, no 'no wallet found' claim."
+  ],
+  "related_brcs": [
+   185,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R007",
+  "requirement": "Task restoration: before any specified surface is shown the application MUST record a task reference (location plus unencoded view state) sufficient to reconstruct the task unaided; MUST restore it on every exit (connected, chooser dismissed, discovery blocked, wallet prompt denied, install detour); a connected-only screen MUST NOT end the flow; storage MUST outlive the document keyed to the session; same-device return state MUST resolve to the task reference (manual return MUST arrive at the task, not the front page); across install the reference travels in the pending record and MUST NOT outlive it (SHOULD expire far sooner); unrestorable tasks MUST land at the nearest recognised point saying what was not kept; restoration MUST NOT re-open the chooser or re-run unconfirmed actions.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "2.7 Returning the user to what they were doing",
+   "lines": [
+    178,
+    185
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No task-reference type, session storage, restoration flow, or pending-record pairing exists in either repo (grep 'task reference': no matches outside the spec).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Application host owns session persistence (survives tab discard), return-state resolution and expiry; Bend could at most type the record."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an in-memory-only task reference lost on mobile tab discard would strand the user at a landing page; no implementation exists to reproduce the loss.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Entirely application-lifecycle behaviour with no code path in Bend, library, CLI, adapters or wallet. The expiry/pairing arithmetic could be typed in Bend later, but the MUSTs are host sequencing duties today.",
+  "confidence": "HIGH",
+  "risk": "Medium: dropping the task charges the user twice for one decision and is the clause most likely to be silently dropped in a real integrating app.",
+  "recommended_verification": [
+   "Host lifecycle fixture: each of the five exits restores the pre-connect view; tab-discard simulation; stale pending record refused; unconfirmed action not re-run; unrestorable case discloses loss."
+  ],
+  "related_brcs": [
+   185,
+   219
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R008",
+  "requirement": "Chooser composition minimum: the chooser MUST open when connect is activated and no wallet is reachable over any BRC-100 substrate (MAY also open on explicit request from a wallet-holding user, SHOULD offer that control wherever the connected wallet is shown); it MUST present at least two entries from at least two distinct vendors (two builds/skins of one vendor count as one); every entry MUST be platform-installable (non-installable omitted, not greyed; at the second entry point the held wallet MUST also be omitted); fewer than two conforming entries MUST be stated naming what exists with BRC-137 section-7 fallbacks and MUST NOT be padded; SHOULD present two to five entries.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "3.1 At least two wallets, from at least two vendors",
+   "lines": [
+    193,
+    201
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def choice_chooser_slots_ok",
+    "lines": [
+     609,
+     610
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Numeric core only: chooser_slots>=2 (with sponsored<=floor(n/2), shared with R011). Vendor distinctness, platform installability, held-wallet omission and deficit fallbacks have no representation.",
+    "limitations": "Counts caller-supplied U32s; no catalog, vendor or platform identity is checked, and onboarding.bend is imported only by LAWS/conformance, not library/CLI/adapters/wallet."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_onboarding_chooser_slots_rejects_one",
+    "lines": [
+     10631,
+     10634
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified law: for every U32 s, choice_chooser_slots_ok(1,s)==False - a one-slot chooser is always rejected.",
+    "limitations": "Scope is exactly the 1-slot rejection quantified over sponsored counts; it does not prove >=2 entries are actually presented by any UI."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-chooser-slots-rejects-one",
+    "lines": [
+     147,
+     149
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: (5,2) valid, (5,3) excess rejected, (1,0) rejected.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Catalog/platform detection (BRC-137 sections 2-4) and BRC-100 reachability checks are host duties supplying vendor/platform facts."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a one-vendor, two-skin list would pass choice_chooser_slots_ok while violating distinct-vendor rule 2; no chooser/catalog exists to reproduce padding.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The >=2 numeric bound is implemented exactly and quantified over all sponsored counts in a law. Everything that makes the bound meaningful - distinct vendors, installability, held-wallet omission, honest deficit path - is host/catalog/UI behaviour with no implementation, so the clause is only partially satisfied.",
+  "confidence": "HIGH",
+  "risk": "High: a single-vendor list satisfies the letter of the count while destroying the portability proof the rule exists to provide.",
+  "recommended_verification": [
+   "Chooser fixture over a typed catalog: <2 installable/distinct-vendor entries states deficit + BRC-137 fallbacks without padding; held wallet omitted at second entry point."
+  ],
+  "related_brcs": [
+   137,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R009",
+  "requirement": "Wallet card content: every entry MUST render as a card with exactly icon (square, edge-to-edge), name (vendor-published, 1-32 chars), vendor (1-48 chars, where it differs from name), description (1-140 chars), installUrl for detected platform, sponsored disclosure when true, selfCustody (rendered only when false) - every field read from the catalog entry the offer names; unknown-wallet offers MUST be discarded with no partial/reconstructed card; vendor MUST be present and not inferred from name; description SHOULD distinguish by capability/audience and MUST NOT contain cross-entry superlatives, prices or calls to action, nor mention bounty/amount/sponsorship; selfCustody:false MUST be disclosed; browser wallets MUST carry the BRC-137 5.4 return instruction.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "3.2 The wallet card",
+   "lines": [
+    209,
+    227
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No card/catalog-entry type, length checks (1-32/1-48/1-140), catalog-sourced rendering, or description restrictions exist in either repo. The legacy SponsoredCampaign record (onboarding.bend:356-372) carries no card fields at all.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Catalog host supplies entries; chooser host renders and must source every field from the catalog entry, never the offer."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: rendering a sponsor-supplied description containing 'pays most' would breach rules 4-5; no renderer exists to reproduce it.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Field lengths and presence rules are deterministic, but there is no card type or renderer to validate against. The closed offer schema (R018) makes sponsor-supplied card content structurally unreachable in a conforming implementation, yet that chooser itself does not exist here.",
+  "confidence": "HIGH",
+  "risk": "High: the card is the phishing surface (section Security); a sponsor-written card bypasses catalog vetting entirely.",
+  "recommended_verification": [
+   "Typed catalog-entry/card validation: length boundaries 0/1/32/33, 48/49, 140/141; offer naming unknown wallet discards; description superlative/price/bounty scans; selfCustody:false disclosed."
+  ],
+  "related_brcs": [
+   137,
+   68
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R010",
+  "requirement": "Uniform presentation: every card MUST render identically in every respect other than its own content (same size/layout/fields/positions; no badge/highlight/border/colour/animation/recommended/star/rank/pre-selected distinction any entry lacks); a sponsor MUST NOT be able to purchase any such distinction and a house MUST NOT offer one; the chooser MUST NOT reorder/animate/re-render after first paint.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "3.3 Only order and inclusion are for sale",
+   "lines": [
+    229,
+    236
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No chooser renderer exists in either repo to style cards uniformly or at all; the structural half (closed offer schema with no emphasis fields) is assessed in R018.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Site/UI host owns all styling; Bend/wire format can only withhold purchasable-emphasis fields (R018)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a site styling the sponsored card larger/brighter would satisfy 3.1 in letter while defeating its purpose; no renderer exists to reproduce the styling.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Stylesheet behaviour is admitted by the spec itself (section What Is Verifiable) to be unreachable by any wire format: 'No wire format reaches a stylesheet.' With no renderer present, compliance is a pure host obligation.",
+  "confidence": "HIGH",
+  "risk": "Medium: purchasable emphasis converts the chooser back into an advertisement while keeping every auditable rule green.",
+  "recommended_verification": [
+   "UI visual fixture: identical card geometry/treatment across sponsored/unsponsored, no post-paint mutation. Partially mechanizable via closed-schema review (R018)."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R011",
+  "requirement": "Slot composition where the auction is in use: at most floor(n/2) of n slots MAY be sponsored; the remainder MUST be filled by catalog policy with no reference to any bid; sponsored/unsponsored MUST be interleaved (first slot MAY be either); no sponsor may occupy more than one slot in one chooser.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "3.4 Slot composition",
+   "lines": [
+    244,
+    249
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def choice_chooser_slots_ok",
+    "lines": [
+     609,
+     610
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "sponsored_slots <= chooser_slots/2 (U32 floor division) - exactly the at-most-floor(n/2) bound, conjoined with >=2.",
+    "limitations": "Interleaving, catalog-only filling, one-slot-per-sponsor and actual slot assignment are host/catalog duties with no code."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-chooser-slots-rejects-excess",
+    "lines": [
+     148,
+     149
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: (5,2) accepted, (5,3) rejected, (1,0) rejected.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Catalog host fills unsponsored slots; chooser host interleaves and enforces one slot per sponsor."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: grouping both sponsored slots first would pass the count bound while violating interleave rule 3; no slot assigner exists to reproduce grouping.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The floor(n/2) ceiling - the clause's only pure numeric content - is implemented exactly (U32 division is floor) and fixture-pinned at the boundary. Composition behaviour (interleave, catalog sourcing, per-sponsor uniqueness) is unimplemented host work.",
+  "confidence": "HIGH",
+  "risk": "Medium: grouped sponsored slots or a sponsor holding two slots quietly doubles paid influence beyond the design's half-the-list intent.",
+  "recommended_verification": [
+   "Slot-assignment fixture: n=2..7 compositions interleaved, <=1/sponsor, unsponsored remainder provably bid-independent."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R012",
+  "requirement": "Sponsored disclosure: a sponsored entry MUST be disclosed in text on the card in the user's language, one word/short phrase, never icon-alone, hinting at no amount/rank/comparison; it MUST expand (tap, pointer AND keyboard focus - hover alone non-conforming) to a plain explanation that placement was paid for, vendors compete by funding installers not by paying the site more, paying for placement is not the site vouching, and where 7.5 applies that the site is paid for month-later retention (SHOULD <=5 lines); the expansion MUST NOT state amounts/ranges/relative funding/promises or reward vocabulary; the chooser MUST offer one-interaction unsponsored view without account/preference/dismissal and MUST NOT require accepting sponsorship to install any entry.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "3.5 Disclosure",
+   "lines": [
+    255,
+    262
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No disclosure text, expansion interaction, unsponsored-view toggle, or localized copy exists in either repo.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Site/UI host owns localized disclosure copy and keyboard-reachable expansion; catalog host supplies sponsored flag."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an icon-only 'Featured' badge with hover-only explanation would breach rules 1-4; no chooser exists to reproduce it.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Disclosure copy and interaction affordances are host/UI duties over a non-existent chooser. The content prohibitions are string-checkable in principle but there is no string to check.",
+  "confidence": "HIGH",
+  "risk": "Medium: undisclosed sponsorship is the original Android-choice-screen failure this document inverts.",
+  "recommended_verification": [
+   "UI fixture: text disclosure present, keyboard-focus expansion, expansion contains the four required statements and no amount/rank/reward strings, unsponsored view in one interaction."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R013",
+  "requirement": "Deadline and paint stability: the chooser MUST render within the BRC-110 flow bound and MUST NOT block first paint on the auction; the auction MUST resolve or be abandoned within 250ms of the bid request (covering round trip, signature verification and local predicate evaluation; anything incomplete is offer failure, never budget extension); late offers MUST be discarded (never held for next chooser or applied post-paint); on timeout the unsponsored list MUST render with no error/spinner/empty slot; once painted, contents/order MUST NOT change until close; the deadline MUST NOT be applied to wallet requests.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "3.6 Deadline, and the rule against reordering",
+   "lines": [
+    270,
+    275
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No chooser, timer, paint discipline, or auction client exists in either repo. choice_offer_expiry_ok (onboarding.bend:589-592) bounds expiresHeight in blocks and is NOT evidence for the 250ms rule.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Chooser host owns timing/paint; house hosts own response latency; predicate evaluation must fit the same budget locally (R025)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: applying a late winning offer to an already-painted list could reorder under a user's finger (the spec's named harm); no chooser exists to reproduce reordering.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Millisecond timing and paint stability are host/runtime properties with no implementation surface here. Block-height expiry arithmetic exists (R018) but does not discharge any part of the 250ms MUST.",
+  "confidence": "HIGH",
+  "risk": "High: post-paint reordering can cause installation of a wallet the user did not choose - a safety property, not cosmetics.",
+  "recommended_verification": [
+   "Instrumented chooser fixture: paint precedes auction resolution, late offer discarded, timeout renders unsponsored silently, list immutable post-paint, wallet request exempt from deadline."
+  ],
+  "related_brcs": [
+   110,
+   219
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R014",
+  "requirement": "Bid request: one per chooser opening with auctionId MUST fresh 32-byte random, sponsoredSlots MUST floor(n/2), platform MUST detected platform, site MUST origin, locale MAY, height MUST believed-current chain height, predicatesSupported MUST names chooser can evaluate; the request MUST NOT contain any identity key/handle/certificate/device/advertising/cookie identifier/fingerprint/referrer or derived value, nor any predicate-evaluation result; site is origin only (no path/query/title); a house MUST NOT retain beyond section 4.7 needs nor join requests across auctions by any field other than site; a house MUST attribute the request to the claimed site before consuming any commitment (browser Origin header, or server-side BRC-104 mTLS against the manifest certifier key; unattributable = no offers) and MUST rate-limit per attributed origin with paceBlocks bounding commitment-batch draw as well as budget spend.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.2 The bid request",
+   "lines": [
+    311,
+    329
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No bid-request type, parser, attribution check, or rate limiter exists in either repo (grep 'sponsoredSlots'/'predicatesSupported'/'auctionId' in pkgs: no BRC-300 hits).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Chooser host mints auctionId entropy and strips identifiers; house host supplies Origin/BRC-104 attribution, retention and rate limiting."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an unattributed forged request naming a victim site would drain every eligible campaign's commitment batch (each entry consumed, 4.7.6); no house exists to reproduce the drain.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Field requirements and identifier prohibitions are crisp and formalizable, but no request object or house exists. Attribution-before-consumption is the load-bearing security rule and is entirely host/transport behaviour.",
+  "confidence": "HIGH",
+  "risk": "High: unattributed requests turn published bid sets into a free denial-of-service against every sponsor on a site.",
+  "recommended_verification": [
+   "Bid-request fixture: identifier-bearing requests rejected/absent by construction, site=origin-only shape, unattributable request yields zero offers and consumes zero commitments, per-origin rate limit."
+  ],
+  "related_brcs": [
+   104,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R015",
+  "requirement": "Campaign object: sponsor MUST be compressed key (66 hex) equal to metanet.trust.publicKey at the vendor domain (anonymous sponsor cannot bid); wallet MUST be section-3.2 card content plus per-platform install targets; predicate MUST be explicit (empty = everyone, written out); campaignRef MUST be 32-byte unique-under-sponsor value deriving both batches; bountySats/maxBidSats/siteShareSats MUST be present (siteShare zero valid explicitly); retentionBlocks MUST present when siteShareSats non-zero (minimum 1008); budget MUST carry separate bounty/placement totals plus pacing; claim MUST be HTTPS endpoint; maturityBlocks MUST (minimum 6); startHeight/endHeight MUST bound validity; signature MUST be BRC-3 over RFC 8785 canonical form (signature removed), protocol [2,'wallet choice'], key ID 'campaign', counterparty anyone.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.3 The campaign object",
+   "lines": [
+    371,
+    383
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_choice_signature",
+    "lines": [
+     549,
+     550
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Verifies BRC-3/BRC-42 anyone-counterparty ECDSA for the campaign role (choice_role_invoice:504-505) over caller-supplied canonical bytes; choice_type_digest covers the campaign type id.",
+    "limitations": "No RFC 8785 canonicalization, JSON parse, field binding, HTTPS check, 66-hex/trust-anchor equality, or predicate-shape check in Bend: canonical bytes and all fields are host-supplied trust."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def sponsored_campaign_valid",
+    "lines": [
+     365,
+     372
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Legacy shape record: 32-byte hashes + non-empty checked-byte vendor id + caller-asserted sealed_bid_ok Bool.",
+    "limitations": "sealed_bid_ok is assumed, not established - the record validator cannot evidence a real campaign; its closed laws (LAWS.bend:10620-10624) differ only in that Bool on sample inputs."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-type-campaign",
+    "lines": [
+     99,
+     100
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Type-id lane only; no campaign-signature Appendix vector exists in the spec, and fixture has no campaign-sig lane.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sponsor host authors/signs campaigns; house host canonicalizes (RFC 8785), checks trust-anchor equality and HTTPS claim endpoint before admission."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a campaign signed over canonical bytes a host mis-canonicalized would verify in Bend against the wrong object; no parser exists to reproduce mis-binding, and sealed_bid_ok=True on a fake record is the standing toy-model hazard.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The signature-verification slice (role derivation + DER ECDSA over supplied bytes) is real and shared with Appendix vectors, and numeric bounds are in R016. But the campaign as an object - parse, canonicalize, trust-anchor bind, field requirements - is unimplemented, and the named record validator proves only hash shapes plus a caller-asserted Bool.",
+  "confidence": "HIGH",
+  "risk": "High: accepting an unbound or mis-canonicalized campaign lets amounts/predicates differ from what the sponsor signed.",
+  "recommended_verification": [
+   "Campaign fixture (new): RFC 8785 canonicalization of a full campaign, signature valid/invalid, sponsor!=trust key rejected, retentionBlocks absent-with-share rejected, non-HTTPS claim rejected."
+  ],
+  "related_brcs": [
+   3,
+   68,
+   43
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R016",
+  "requirement": "Campaign amount/budget rules: bountySats is the bid - house MUST rank eligible campaigns by it alone (never maxBidSats or any function/other quantity); maxBidSats/siteShareSats MUST NOT appear in offers, influence the winner, or be deducted from bountySats; siteShareSats MUST NOT exceed bountySats; window MUST be block heights not dates; budget.bountyTotalSats MUST be at least bountySats and placementTotalSats at least maxBidSats+siteShareSats, house MUST NOT admit below-bounty remaining bounty budget and MUST stop offers when either budget exhausts; paceBlocks MUST bound both budget spend and commitment draw pro-rata (per sliding paceBlocks window, spend/draw at most ceil(total*paceBlocks/(endHeight-startHeight))); revision only by new object with later startHeight, never in place.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.3 rules 1-7",
+   "lines": [
+    385,
+    391
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def choice_campaign_bounds_ok",
+    "lines": [
+     583,
+     586
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Checked-U64 conjunction: siteShare<=bounty, bountyTotal>=bounty, placementTotal>=checked(maxBid+siteShare), maturity>=6, retention>=1008 iff share>0, start<end (check at :573-580).",
+    "limitations": "Ranking, offer-exclusion, deduction, budget-exhaustion stop, pacing-ceiling arithmetic, revision discipline and remaining-budget state are house/host duties; no paceBlocks input exists."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-bounds-valid",
+    "lines": [
+     135,
+     140
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: valid, zero-share boundary, share>bounty, maturity<6, retention<1008, placement-sum overflow all pinned.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "House host owns ranking, remaining-budget accounting, pacing windows and campaign revision admission."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: Bend's start<end rejects a single-block campaign (startHeight==endHeight) that the inclusive [start,end] window text appears to permit; no campaign parser/caller exists to reproduce rejecting a real campaign, so this stricter-than-spec edge is recorded, not charged as violated.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Every static numeric bound in rules 3 and 5 (plus maturity/retention floors) is implemented with checked addition and fixture-pinned including overflow. The behavioural halves - rank-by-bounty-only, pacing ceilings, exhaustion stops, no-in-place-revision - are house duties with no code.",
+  "confidence": "HIGH",
+  "risk": "High: ranking on maxBidSats is precisely the Android failure mode; pacing absence lets one block drain a campaign.",
+  "recommended_verification": [
+   "House fixture: ranking ignores maxBid/siteShare, pacing window ceilings for spend AND draw, exhaustion stops offers mid-window, in-place revision refused; resolve start==end edge against spec intent."
+  ],
+  "related_brcs": [
+   68
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R017",
+  "requirement": "House-side campaign eligibility: a house MUST treat a campaign as ineligible and MUST NOT draw a commitment when any of: unattributable request; height outside [startHeight,endHeight]; batch exhausted; remaining bounty budget < bountySats or placement < maxBid+siteShare; pacing ceiling reached; observed unspent voucher balance < bountySats; no install target for platform; open refusal; house floor exceeds maxBidSats; wallet not catalog-listed for the site or catalog disagrees on vendor/name/platform support; sponsor key unattested at vendor domain (BRC-68) or sponsor no longer served (8.3.5).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.3 rule 8 (eligibility, house side)",
+   "lines": [
+    392,
+    403
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No auction house, eligibility predicate, catalog lookup, voucher-balance observer, or exclusion list exists in either repo.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "House host must evaluate all eleven conditions pre-draw; catalog host supplies listing/agreement facts; chain observer supplies voucher balance."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: admitting an uncatalogued wallet would let money buy presence, not just position - the exact door conditions 10-11 close; no house exists to reproduce admission.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "A crisp eleven-condition admission predicate with no implementing subject. Several conditions are formalizable once facts are supplied, but none are represented in Bend.",
+  "confidence": "HIGH",
+  "risk": "High: this rule is the vetting moat; without it the ranking rule (R016) actively selects for malicious high bidders (section Security).",
+  "recommended_verification": [
+   "Eligibility fixture: one negative lane per condition 1-11 asserting no commitment drawn; positive lane draws exactly one ascending index."
+  ],
+  "related_brcs": [
+   68,
+   227
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R018",
+  "requirement": "Offer object: house returns at most sponsoredSlots offers, one per winning campaign; offer MUST NOT contain bountySats/maxBidSats/siteShareSats/budget/rank/price/clearing value/competitor count or anything recovering/bounding them; offer names (vendorKey+walletName) a catalog wallet and MUST carry no card content (chooser ignores any such field); bountyCommitment/commitmentIndex drawn from section 4.5 batch; predicate MUST be verbatim from campaign; signature MUST be house BRC-3 over RFC 8785 (signature removed), protocol [2,'wallet choice'], key 'offer', counterparty anyone - chooser MUST verify and discard failures without substitution; chooser MUST discard mismatched auctionId, expiresHeight below sent height, or wallet not catalog-offered for platform; expiresHeight MUST NOT exceed request height+144 (chooser discards overruns); house MUST NOT return overflow/reserve/ranked candidates beyond sponsoredSlots; schema closed - house MUST NOT add fields, chooser MUST ignore and never render unrecognised fields.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.4 The offer",
+   "lines": [
+    433,
+    441
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_choice_signature",
+    "lines": [
+     549,
+     550
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Offer-role (choice_role_invoice:506-507) BRC-42 anyone derivation + DER ECDSA verify over caller bytes; Appendix A.4 vectors fixture-pinned (R044).",
+    "limitations": "No offer parser/schema closure, amount-field exclusion, predicate-verbatim equality, auctionId/catalog binding, or slot-count enforcement - all host chooser duties over unparsed JSON."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def choice_offer_expiry_ok",
+    "lines": [
+     589,
+     592
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "requestHeight <= expiresHeight <= checked(requestHeight+144) - rules 6-7 height bounds exactly.",
+    "limitations": "Expiry compare needs host-supplied heights; no deadline-in-ms or discard-without-substitution behaviour exists."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-offer-expiry-ok",
+    "lines": [
+     141,
+     143
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: at-cap accepted, +145 and before-request rejected.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "House host constructs closed offers and draws commitments; chooser host verifies, discards per rules 5-7 and renders only from catalog."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a house adding a discreet 'priority' field would pass verify_choice_signature (bytes are caller-supplied) and a naive chooser might render it; no parser exists to reproduce acceptance.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Signature verification and the expiry window are implemented exactly and vector-pinned. The schema-closure, no-amount, verbatim-predicate, catalog-binding and no-overflow rules - the structural core of anti-farming and anti-emphasis - have no implementing parser/chooser.",
+  "confidence": "HIGH",
+  "risk": "High: an amount or rank field reaching the device destroys farming resistance regardless of rendering honesty (network tab).",
+  "recommended_verification": [
+   "Offer fixture: closed-schema parse rejecting amount-bearing/emphasis fields, predicate byte-equality with campaign, catalog binding, >sponsoredSlots refusal, discard-never-substitute."
+  ],
+  "related_brcs": [
+   3,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R019",
+  "requirement": "Commitment derivation: salt_i = SHA-256('wallet choice salt' || sponsorPrivKey(32B) || campaignRef(32B) || uint32LE(i)) with the 18-byte ASCII tag mandatory and load-bearing (domain-separating salts from the untagged voucher keys of 7.1 so a published opening never publishes a voucher key); commitment_i = SHA-256(uint64BE(bountySats) || salt_i); sponsor computes commitments for i in [0,N) and MUST NOT deliver any salt to the house.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.5 The commitment batch (derivation)",
+   "lines": [
+    451,
+    460
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def derive_bounty_salt",
+    "lines": [
+     441,
+     442
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact preimage: 18-byte tag (choice_salt_tag:409-411) || sponsor_priv || campaign_ref || put_u32_le(i), SHA-256; rejects non-32B ref (ChoiceInvalidCampaignRef) and invalid sponsor scalar (ChoiceInvalidSponsorScalar) - stricter local policy where spec is silent.",
+    "limitations": "Scalar-validity rejection goes beyond the bare formula (spec assumes a real 32B key); batch enumeration N and delivery discipline are sponsor-host duties."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def derive_bounty_commitment",
+    "lines": [
+     453,
+     456
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "commitment = SHA-256(put_u64_be(bounty) || salt_i) via compute_bounty_commitment:450-451 (hi-BE||lo-BE = uint64BE); verify_bounty_opening:471-472 recomputes and compares with typed mismatch.",
+    "limitations": "Opening-boundary behaviour (timing/winner-only) is R020; derivation itself is complete."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-salt-0",
+    "lines": [
+     103,
+     116
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: salts/commitments at i=0,1 for both sponsors, voucher-key separation, one-sat-low negative, order-key/short-ref/non-byte/short-commitment rejections.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0300.md",
+    "symbol": "3c422c2f054d9e9a2ac262dd3c4a07a73be2ad0ba6da766a4c8f2561f5dd5fde",
+    "lines": [
+     1040,
+     1045
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent recomputation this audit (python hashlib): salt_0/salt_1, commitments, voucherKey_0 and rival values all reproduce the printed Appendix A.2 bytes exactly; salt_i != voucherKey_i at i=0,1.",
+    "limitations": "Spec-vector consistency only; Bend lanes are TEST_PRESENT_UNCONFIRMED (not executed this audit)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sponsor host custodies sponsorPrivKey and delivers only the ordered commitment list; derivation needs no stored state."
+  ],
+  "counterexample": {
+   "description": "No distinguishing counterexample: endian/tag/amount variants all produce the pinned distinct digests (negative lanes + independent recomputation); omitting the tag would collide salt with voucherKey_i, which the implementation cannot do by construction.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "The derivation formulas, tag, endianness and uint64BE encoding match the spec byte-for-byte, are fixture-pinned including the domain-separation negative, and were independently recomputed this audit. Scoped SATISFIED as a pure Bend slice: onboarding.bend is not exported by library/CLI/consumer/wallet (surfaces MISSING), a reachability limit recorded in every BRC-300 record.",
+  "confidence": "HIGH",
+  "risk": "Low for the slice (hash construction); residual risk is sponsor key custody, a host duty.",
+  "recommended_verification": [
+   "None for derivation. Host qualification: sponsor tooling must never deliver salts and must size N against bids (R020)."
+  ],
+  "related_brcs": [
+   227
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R020",
+  "requirement": "Commitment batch lifecycle: house MUST consume commitments in ascending index order, each at most once, carrying value/index into the offer unmodified; consumption occurs by entering an auction not winning (N MUST be sized against bids); house MUST stop returning offers at exhaustion and MUST NOT compute commitments itself; opening (bountySats,salt_i) MUST be published only for winning campaigns, no earlier than the section 8.4 delay, never for losers; campaignRef MUST NOT be reused across campaigns under one sponsor.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.5 rules 4-8; 8.4 delayed publication",
+   "lines": [
+    461,
+    465
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_bounty_opening",
+    "lines": [
+     471,
+     472
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact opening check (recompute + compare, typed ChoiceCommitmentMismatch).",
+    "limitations": "Verifies an opening when presented; publishes nothing and enforces no winner-only/timing rule by itself."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def choice_opening_delay_ok",
+    "lines": [
+     603,
+     606
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "publishHeight >= auctionHeight + max(maturityBlocks,144) (checked add) - the 8.4.1 floor.",
+    "limitations": "Height facts are host-supplied; ascending/once-only consumption, exhaustion stop, house-never-computes and ref-reuse are sequencing duties with no state machine."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-opening-delay-floor-144",
+    "lines": [
+     144,
+     146
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: floor-144 accepted, one-block-early and maturity-wins cases rejected.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "House host owns batch cursor/exhaustion/publication timing; sponsor host owns campaignRef uniqueness and N sizing."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a house reusing index 0 across auctions would link both offers to one campaign once an opening appears; no batch cursor exists to reproduce reuse.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The two checkable predicates (opening exactness, earliest publication height) are implemented and boundary-pinned. Ascending once-only consumption, entry-consumption accounting, exhaustion and winner-only publication are stateful house duties with no implementation.",
+  "confidence": "HIGH",
+  "risk": "High: index reuse or early/loser openings leak the sortable number the design exists to withhold.",
+  "recommended_verification": [
+   "House batch fixture: ascending single-use cursor across won/lost auctions, exhaustion cutoff, loser opening never emitted, campaignRef reuse refused."
+  ],
+  "related_brcs": [
+   227
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R021",
+  "requirement": "First-price bounty pricing: winner is the eligible campaign with highest bountySats delivering exactly that amount; ties break by lowest auctionId-keyed hash of sponsor key; house MUST NOT run second-price/reserve/soft-floor variants on bountySats nor retain/rebate/discount/fail to deliver any part of a winning bounty; house MAY (and SHOULD) apply published second-price etc. to its own maxBidSats charge, independently of winner selection.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.6 First price on the bounty",
+   "lines": [
+    473,
+    481
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No ranking, tie-break, or pricing code exists in either repo (grep: no bounty ranking/compare over campaigns).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "House host owns ranking/pricing; sponsors own bid truth via commitments (R019/R020)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: two houses implementing different 'auctionId-keyed hash' tie-breaks (hash function/keying unspecified) would pick different winners on ties; no house exists to reproduce divergence.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Ranking-by-bounty is stated as a MUST twice (here and 4.3.1) with no implementing subject, and the tie-break hash construction is not pinned (which hash, how auctionId keys it), making exact tie behaviour ambiguous-specification. The first-price/no-rebate MUSTs are house conduct duties.",
+  "confidence": "HIGH",
+  "risk": "High: any deviation (second-price on bounty, fee-based ranking) transfers money from newcomer to intermediary - the document's central failure mode.",
+  "recommended_verification": [
+   "Pin tie-break construction (hash + keying + encoding) in spec or fixture; house fixture: highest-bounty wins, fee fields inert, tie resolved per pinned rule, winner pays full bounty."
+  ],
+  "related_brcs": [
+   43
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R022",
+  "requirement": "Settled record and bid set: house MUST publish a settled record for every auction returning an offer (public; outcome MUST be one of offered/installed/claimed/retained/expired/defaulted, amended upward only; MUST NOT publish before the 8.4 delay except the anchor; MUST NOT name newcomer identity key; MUST NOT contain charges/site payments/budgets; house BRC-3 signature protocol [2,'wallet choice'] key 'settlement' counterparty anyone); bidSet MUST contain every eligible campaign's drawn commitment in lexicographic order (one index consumed per eligible campaign win or lose), openings only for winners (loser openings MUST NOT appear anywhere), bidSet MUST name no sponsor/campaign/wallet; house SHOULD anchor SHA-256 over canonical (auctionId,site,platform,bidSet) as BRC-48 PushDrop to tm_walletonboarding at auction time, and where an anchor exists the record MUST match it.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.7 The settled record, and the bid set",
+   "lines": [
+    517,
+    532
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_choice_signature",
+    "lines": [
+     549,
+     550
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Settlement-role (choice_role_invoice:508-509) signature slice only.",
+    "limitations": "No record construction/publication, outcome ordering, bid-set assembly/draw, lexicographic sort, anchor creation/matching, or privacy field exclusion exists; canonical bytes are host-supplied."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-type-settlement",
+    "lines": [
+     100,
+     100
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Settlement type-id lane only; no settlement-signature Appendix vector and no bid-set lane in fixture.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "House host publishes/anchors records and consumes one index per eligible campaign; overlay hosts (BRC-48/87 topics) carry anchors."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a house dropping a losing sponsor's commitment from bidSet would be caught only if that sponsor recomputes its entry (4.7 prose); no house/publisher exists to reproduce omission or its detection.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Only the settlement signature-verification slice exists in Bend. Publication, bid-set completeness/order, winner-only openings, delay and anchor matching - the audit mechanism that catches fee-ranking - are unimplemented house duties.",
+  "confidence": "HIGH",
+  "risk": "High: without bid sets a house can silently rank on maxBidSats, the exact corruption the record exists to expose.",
+  "recommended_verification": [
+   "House fixture: bidSet contains all eligible commitments sorted, loser opening absent, anchor hash reproduces, record-after-anchor mismatch rejected by verifier tooling."
+  ],
+  "related_brcs": [
+   48,
+   87
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R023",
+  "requirement": "Billing statement and house fee: house MUST make available to each sponsor (authenticated as its sponsor key) a statement reconciling delivered bounties to budget.bountyTotalSats and placementChargedSats to budget.placementTotalSats; placementChargedSats MUST NOT exceed the winning campaign's maxBidSats per auction; house MUST publish its fee model with every charge tied to an auctionId line; fee MUST NOT be deducted from/reduce/be conditional on reducing bountySats; per-claim fees MUST be disclosed as conflicts of interest in the fee-model document; billing signature is house BRC-3 key 'billing' counterparty the addressed sponsor and MUST NOT be publicly verifiable; statements MUST NOT be published.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.8 The billing statement, and the house's fee",
+   "lines": [
+    540,
+    563
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No billing statement type, fee model, reconciliation, or billing signature role exists (choice_role_invoice has no billing role - correctly non-public, but also unverifiable-by-any-path here). sponsor_settle() is an Unavailable stub (onboarding.bend:629-630).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "House host publishes fee model and per-sponsor statements over mutually authenticated transport; sponsor host reconciles."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a house deducting its fee from bountySats or charging above maxBidSats would pass every Bend slice (no billing path exists to catch it); no house exists to reproduce overcharge.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Billing is a private house-sponsor protocol with no implementation surface. The caps (<=maxBidSats, never from bounty) are formalizable once lines exist, but no line type or checker is present.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-High: opaque overcharging or bounty deduction breaks sponsor trust in ranking-by-bounty; per-claim fees invert anti-farming incentives if undisclosed.",
+  "recommended_verification": [
+   "Billing fixture (authenticated test house): per-auction lines reconcile to budgets, charge>maxBid rejected, fee model published incl. per-claim disclosure, statement not publicly verifiable/publishable."
+  ],
+  "related_brcs": [
+   104
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R024",
+  "requirement": "Auction failure presentation: a house returning nothing/late/unparseable/unreachable is not an error to surface - the chooser renders the unsponsored list; an application MUST NOT tell a person wallet suggestions are unavailable.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "4.9 When the auction fails",
+   "lines": [
+    567,
+    569
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No auction client or failure path exists; sponsor_settle()/signer_auth() Unavailable stubs (onboarding.bend:621-630) are typed refusals, not a chooser failure surface.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Chooser host absorbs all house failures into the catalog list silently."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: an error banner 'wallet suggestions unavailable' after a house timeout would breach this rule; no chooser exists to reproduce it.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Pure presentation duty over absent machinery; grouped with the R013 timeout behaviour. Nothing in-repo surfaces an auction error because nothing surfaces an auction.",
+  "confidence": "HIGH",
+  "risk": "Low-Medium: surfacing failure reintroduces the BRC-137 dead-end this document removes.",
+  "recommended_verification": [
+   "Chooser fixture: house timeout/garbage/down all render identical unsponsored list with no error text."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R025",
+  "requirement": "Targeting predicates: chooser MUST evaluate every offer predicate locally before rendering and discard non-matches (discarded slot falls to catalog policy, MUST NOT fall to another offer, MUST NOT surface as error); chooser MUST NOT transmit evaluation results to house/sponsor/site, MUST NOT evaluate terms not listed in predicatesSupported; house MUST NOT require/request/accept predicate results or condition offers on them. Vocabulary closed (platform, language, country, over18, holdsWallet with all/any/not): chooser MUST reject unknown terms and discard the offer; predicates MUST NOT name identity keys/handles/emails/accounts/devices/addresses/coordinates/age-except-over18 or unlisted attributes; empty predicate is exactly {\"all\":[]} (all-empty satisfied by everybody, any-empty by nobody - only zero-term forms); chooser MUST discard predicates with >4 terms or >2 'not' uses; new terms only by document revision.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "5.1 Predicates are evaluated by the client; 5.2 The predicate vocabulary",
+   "lines": [
+    577,
+    607
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No predicate type, parser, evaluator, vocabulary check, or term/not counters exist in pkgs/library/cli/adapters/wallet (grep 'holdsWallet'/'over18'/'predicatesSupported': no matches).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Chooser host evaluates locally against on-device attributes within the 250ms budget and transmits nothing; house carries predicates verbatim (R018)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a chooser evaluating an unknown 'deviceId' term or transmitting match results would breach rules 5.1.2-3/5.2; no evaluator exists to reproduce either.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The predicate language is small, closed and fully formalizable (one of the document's best formalization candidates), yet entirely absent from Bend. Empty-predicate semantics and the >4-terms/>2-nots bounds are pinned in text (R028) with no validator to pin them in code.",
+  "confidence": "HIGH",
+  "risk": "High: server-side or leaky evaluation recreates RTB profiling; unevaluated predicates let sponsors target by enumeration.",
+  "recommended_verification": [
+   "Typed predicate AST + evaluator in Bend: closed vocabulary, all/any/not semantics incl. empty forms, >4/>2-not discard, unknown-term reject; host fixture asserting no evaluation result leaves device."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R026",
+  "requirement": "BAP attestation terms: client MAY satisfy country/over18 from BAP attributes (URN urn:bap:id:<attribute>:<value>:<nonce>; chain carries only its SHA-256 inside an ATTEST record); to satisfy a term client MUST hold full URN, compute urn:bap:attest:<SHA-256(id URN)>:<identity key>, locate ATTEST record for that attestation-URN hash, and verify signing address resolves to a user-trusted attestor through its ID record chain; attribute names MUST be schema.org names (over18 value '1'); client MUST NOT reveal URN/nonce/attestation/attestor/satisfaction; clients without BAP identity MUST evaluate country/over18 unsatisfied and MUST NOT infer them from address/locale/network route.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "5.3 BAP attestations",
+   "lines": [
+    614,
+    620
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No BAP URN/ATTEST/attestor-chain code exists in either repo (grep 'urn:bap': no matches; generic compliance attestation in identity_tokens.bend is an unrelated substrate not bound to BAP URNs).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Client host/indexer supplies BAP records and trust roots; evaluation itself must stay local and within 250ms."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: inferring country from IP/locale for a first-time visitor would manufacture an attested attribute; no predicate path exists to reproduce inference.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "BAP verification is deterministic given chain/indexer facts, but no BAP machinery is bound to predicates (or present at all) in audited code. Fail-closed absence semantics are spec-clear; implementation is absent.",
+  "confidence": "HIGH",
+  "risk": "Medium: forged attestation URNs would let targeting discriminate on fabricated attributes; inference workarounds break the no-profile design.",
+  "recommended_verification": [
+   "BAP predicate fixture: valid ATTEST chain satisfies term, wrong-attestor/hash rejects, no-BAP client fails closed, no network/reveal during evaluation."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R027",
+  "requirement": "BRC-52 certificate terms: client MAY satisfy the same terms from certificate fields by decrypting locally from its own master keyring and comparing; MUST NOT call proveCertificate, build a verifier keyring, or reveal a field; revocation MUST be consulted from cached state only (no network call inside the deadline; no fresh state = term unsatisfied); where BAP and certificate could both satisfy, either suffices and client MUST NOT report which.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "5.4 BRC-52 certificates",
+   "lines": [
+    626,
+    630
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Generic BRC-52 certificate substrate exists elsewhere in pkgs (certificates*.bend) but no predicate-term evaluation, cached-revocation-only rule, or no-proveCertificate discipline is bound to BRC-300 in any surface.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Wallet host decrypts/compares locally and maintains cached revocation state; chooser must never trigger proof presentation for targeting."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a chooser calling proveCertificate per offer would leak satisfaction and blow the 250ms budget; no chooser exists to reproduce the call.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The acceptance rules (local decrypt, cached revocation, fail-closed, no reveal) are formalizable acceptance logic, but no BRC-300 predicate path consumes the generic certificate substrate. Assessed on the BRC-300 binding, not BRC-52 generally.",
+  "confidence": "HIGH",
+  "risk": "Medium: proof-request leakage turns targeting into disclosure; network revocation checks break the deadline and privacy model.",
+  "recommended_verification": [
+   "Predicate fixture: cert-field term satisfied locally, stale revocation fails closed, proveCertificate never invoked (spy), source-of-satisfaction unreported."
+  ],
+  "related_brcs": [
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R028",
+  "requirement": "Minimum audience: a house MUST NOT admit a predicate whose term combination could match fewer people than a minimum it publishes; chooser MUST discard >4-term or >2-'not' predicates regardless of house admission; house MUST NOT accept enumeration/list-upload/identifier-match audiences or functional equivalents.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "5.5 Minimum audience",
+   "lines": [
+    634,
+    636
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No house admission, audience-size estimator, or predicate counter exists (see R025); the >4/>2 bound is text-only here.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "House host publishes and enforces its minimum; chooser host enforces the shared numeric caps regardless."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a five-term predicate naming a tiny cohort would pass a house with no minimum while identifying near-individuals; no house/evaluator exists to reproduce admission.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "House-side audience minima are policy-plus-estimation duties with no implementation; the chooser-side numeric caps belong to the absent evaluator (R025). The spec concedes the numbers are 'claimed rather than derived'.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: over-narrow targeting re-identifies persons floating-point style, one coarse term at a time.",
+  "recommended_verification": [
+   "House admission fixture: below-published-minimum and enumeration-style campaigns refused; chooser caps pinned by R025 evaluator tests."
+  ],
+  "related_brcs": [
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R029",
+  "requirement": "Attribution/pending record: before leaving to install, site MUST store pending record (auctionId, chosen wallet, height, task reference) keyed to browsing session; handoff MUST carry nothing (installUrl MUST NOT be decorated with attribution parameters); on return site recovers record, detects reachable wallet, reads identity key via BRC-137 verified handshake, MUST confirm returning wallet is the chosen one (getVersion vendor comparison - mismatch MUST NOT issue receipt); pending records MUST expire (MUST NOT honour >144 blocks old, SHOULD expire far sooner); vendor MAY accept auctionId deep link but conforming implementation MUST NOT depend on it.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "6.1 Attribution stays with the site",
+   "lines": [
+    661,
+    665
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No pending-record type, session keying, expiry check, getVersion confirmation, or undecorated-installUrl discipline exists in either repo.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Site host owns pending-record storage/expiry and return handshake; wallet host answers getVersion truthfully."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: honouring a 200-block-old pending record would attribute an install to a stale auction/task; no pending logic exists to reproduce stale honoring.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Record shape and the 144-block expiry are formalizable, but the session/install-crossing machinery is entirely host-side and absent. Decorated-URL prohibition is similarly unenforced text.",
+  "confidence": "HIGH",
+  "risk": "Medium: attribution parameters in install links leak auction identity to stores/vendors and break on stripping; stale records misattribute.",
+  "recommended_verification": [
+   "Pending-record fixture: store/expire at 144 boundary, mismatch-vendor return issues no receipt, installUrl byte-identical to catalog URL."
+  ],
+  "related_brcs": [
+   137,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R030",
+  "requirement": "Connect receipt: site issues a BRC-52 certificate (type base64(SHA-256('wallet choice receipt v1')), subject=newcomer key, certifier=site key per 2.5, fields auctionId/sponsor/walletVendor/getVersion-reported/origin/height, revocationOutpoint or disabled sentinel); receipt MUST be signed with fields encrypted per BRC-52 (verifier keyring for sponsor on every field); site MUST issue at most one per auctionId and refuse a second for a different subject; MUST NOT issue for a key already connected before the auction; MUST deliver receipt to newcomer's wallet not the sponsor; certifier MUST equal metanet.connect.certifier at fields.origin.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "6.2 The connect receipt",
+   "lines": [
+    673,
+    690
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_choice_signature",
+    "lines": [
+     549,
+     550
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Receipt-role slice: BRC-52 invoice '2-certificate signature-<typeId> <serial>' (choice_role_invoice:514-515) derivation + ECDSA verify over caller preimage; type digest at choice_type_digest:418-420.",
+    "limitations": "No certificate issuance/encryption, field binding (subject/certifier/origin/height), one-per-auctionId state, already-connected check, wallet delivery, or manifest equality - all host/site duties. Preimage bytes are caller-supplied."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-receipt-sig-valid",
+    "lines": [
+     122,
+     123
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: A.5 signature valid; single-bit origin tamper rejected.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Site host issues/encrypts/delivers receipts with its scoped certifier key (MUST NOT reuse user-auth key, section Security); wallet host stores and presents."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a site issuing a second receipt for a different subject under one auctionId would pass Bend's sig slice (which sees only bytes); no issuance state exists to reproduce double-issue.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Type derivation and the A.5 signature-verification slice are exact and tamper-pinned. Issuance discipline - the scarce accountable resource the anti-farming design rests on - is entirely host-side and unimplemented.",
+  "confidence": "HIGH",
+  "risk": "High: loose receipt issuance converts a site into a farm; wrong delivery (to sponsor) hands the evidence to the party it evidences against.",
+  "recommended_verification": [
+   "Receipt fixture (site host): field-level encryption/verifier keyring, double-issue refusal, pre-connected key refusal, delivery-to-wallet assertion, certifier==manifest check."
+  ],
+  "related_brcs": [
+   52,
+   68
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R031",
+  "requirement": "Claim: wallet presents receipt to sponsor claim endpoint over BRC-104 (payTo MUST be newcomer identity key and MUST equal receipt subject; newcomer BRC-3 signature over RFC 8785 canonical form, protocol [2,'wallet choice'], key ID 'claim <base64 auctionId>', counterparty anyone); wallet MAY claim automatically and MUST NOT interrupt first run with a permission dialogue for this; claims MUST be rejected before maturityBlocks elapse since fields.height with rejection stating the claimable height (not opaque failure); silent claims trigger section 6.4.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "6.3 The claim",
+   "lines": [
+    712,
+    716
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_choice_signature",
+    "lines": [
+     549,
+     550
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Claim-role slice: key 'claim '+auctionId nonempty-checked (choice_role_invoice:510-511), anyone derivation + ECDSA over caller canonical bytes; A.6 vector pinned.",
+    "limitations": "No claim endpoint/client, payTo==subject binding (fields unparsed), maturity-elapsed check with stated height, or auto-claim/first-run behaviour exists; empty-auctionId rejection is the only claim-specific guard."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-claim-sig-valid",
+    "lines": [
+     124,
+     125
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: A.6 signature valid; empty auctionId rejected as ChoiceInvalidKeyId.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Wallet host claims (silently by default, never first-run-prompting); sponsor host serves BRC-104 endpoint, enforces maturity and states claimable height on rejection."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a claim with payTo != subject but a valid newcomer signature over misbound canonical bytes would pass the Bend slice; no claim parser exists to reproduce mis-binding.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Signature slice and key-ID separation from retention (R044) are exact. The claim protocol itself - endpoint, field binding, maturity gating with informative rejection, silent-claim UX - is unimplemented on both sides.",
+  "confidence": "HIGH",
+  "risk": "High: payTo/subject mis-binding pays the wrong key; opaque early rejection teaches users the wallet is broken.",
+  "recommended_verification": [
+   "Claim fixture: payTo!=subject rejected, pre-maturity rejected naming claimable height, post-maturity accepted, no first-run prompt in auto-claim flow."
+  ],
+  "related_brcs": [
+   104,
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R032",
+  "requirement": "Funding note: a silently-claiming wallet MUST internalise funding as a BRC-65 labelled action (minimum label 'wallet onboarding', never hidden from listActions); description MUST name sponsor, site and sponsored fact in a plain user-language sentence (never protocol identifier/hash, sponsor copy forbidden, no congratulation/reward/gamification/thanks); MUST disclose sponsor now knows the funded identity key; MUST offer a note-reachable setting disabling auto-claim + auto-retention together for all later campaigns (disabling MUST NOT reverse a made claim, and wallet MUST say so), with retention-proof advance notice where applicable; MUST NOT present amounts comparatively or rank sponsors/what others would have paid.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "6.4 The funding note",
+   "lines": [
+    722,
+    728
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No silent-claim path, funding-note rendering, label-action internalisation for bounties, or opt-out setting exists in Bend/wallet (generic BRC-65 substrate elsewhere is not bound to onboarding claims).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Wallet host owns the note, its wording/setting, and honouring the disable switch; sponsor supplies no copy."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a note hiding the action from listActions or omitting the sponsor-knows-my-key disclosure would breach rules 1/4; no claiming wallet exists to reproduce omission.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The funding note is the sole compensation for silent claiming (spec's own words) and is entirely wallet-UX behaviour with no implementation. Label presence is checkable in principle; nothing checkable exists.",
+  "confidence": "HIGH",
+  "risk": "High: silent claiming spends identity disclosure without consent; without this note the trade is indefensible and likely non-compliant in practice.",
+  "recommended_verification": [
+   "Wallet fixture: silent claim produces visible labelled action naming sponsor/site/sponsored, key-disclosure present, disable switch reachable from note and honoured next campaign."
+  ],
+  "related_brcs": [
+   65
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R033",
+  "requirement": "Sponsor claim eligibility: sponsor MUST reject unless ALL hold - (1) receipt verifies, certifier resolves to fields.origin via its manifest, origin is one the campaign was served to, auctionId matches a settled record naming this sponsor; (2) subject never funded under any campaign by this sponsor (for holdsWallet:true campaigns reinterpreted as never-funded-by-this-sponsor-for-this-wallet (name+vendor), which sponsor MUST state in campaign terms); (3) subject was not already connected to certifying site at fields.height; (4) claim is first for that auctionId; (5) maturityBlocks elapsed.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "6.5 Eligibility",
+   "lines": [
+    734,
+    742
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No sponsor-side claim verifier, funded-key registry, settled-record lookup, or holdsWallet reinterpretation exists in either repo. Only maturity>=6 bound exists (choice_campaign_bounds_ok, R016/R034).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sponsor host maintains funded-key/auction state, fetches manifests, and states any holdsWallet reinterpretation in campaign terms."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: funding the same key twice for one wallet (or paying a pre-connected key) would pass every Bend slice; no sponsor verifier exists to reproduce double-funding.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Eligibility is a crisp five-condition acceptance predicate - highly formalizable once receipt/settled-record facts are supplied - with no implementing subject. Fraud scoring beyond these checks is expressly sponsor judgement (section 9), not assessed here.",
+  "confidence": "HIGH",
+  "risk": "High: eligibility is where farming profitability is actually decided sponsor-side; gaps pay farmers directly.",
+  "recommended_verification": [
+   "Sponsor verifier fixture: one negative lane per condition 1-5 plus holdsWallet reinterpretation lanes (same vendor+wallet refused, different vendor allowed when stated)."
+  ],
+  "related_brcs": [
+   52,
+   68
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R034",
+  "requirement": "Maturity: maturityBlocks is blocks between receipt height and claimability (minimum 6, default SHOULD 144); MUST be counted in blocks never wall-clock time; sponsor MAY additionally require subject key appeared in a confirmed transaction only if stated in the campaign and MUST NOT add it afterwards; maturity MUST NOT be described as a probation period.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "6.6 Maturity",
+   "lines": [
+    746,
+    750
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def choice_campaign_bounds_ok",
+    "lines": [
+     583,
+     586
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "maturityBlocks>=6 enforced in campaign bounds (check :577).",
+    "limitations": "No claim-time elapsed-blocks computation, wall-clock exclusion, confirmed-transaction condition handling, or description discipline; default-144 is a SHOULD recommendation to hosts, not a Bend rule."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-bounds-maturity-below-6",
+    "lines": [
+     138,
+     138
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lane: maturity 5 rejected; maturity 6 accepted in zero-share lane (:136).",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sponsor/wallet hosts count heights from receipt fields.height using trusted chain view; campaign terms state any extra condition up front."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a sponsor adding a confirmed-transaction requirement after campaign publication would breach rule 2; no claim path exists to reproduce late addition.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The minimum-6 floor is implemented and pinned. Counting-in-blocks, pre-statement of extra conditions, and non-probation wording are host behaviours with no code. Reorg thinness at 6 (Security) is a sponsor SHOULD to use more (144 comfortable).",
+  "confidence": "MEDIUM",
+  "risk": "Medium: wall-clock maturity or late-added conditions make claimability unpredictable and contestable.",
+  "recommended_verification": [
+   "Claim fixture: elapsed computed in heights only, pre-maturity rejection states height (R031), extra condition absent-from-campaign cannot be enforced."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R035",
+  "requirement": "Pre-funded settlement: bounty MUST be pre-funded via BRC-227 voucher construction before campaign admission; voucherKey_i = SHA-256(sponsorPrivKey || campaignRef || uint32LE(i)) (untagged, formulating 7.1.1) with same campaignRef/index as salt_i so commitment i and voucher i are the same slot (tag separation keeps opening != key); on valid claim sponsor releases voucherKey_i over the authenticated 6.3 channel only (bearer credential, never link/page/unbindable message) and newcomer spends voucher to itself (payer/owner decoupled); unclaimed vouchers MAY be reclaimed via BRC-227 gap scan; house MUST NOT admit a campaign whose voucher batch it cannot observe on-chain and MUST stop offers when unspent balance < bountySats.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "7.1 The bounty is locked before it is bid",
+   "lines": [
+    756,
+    768
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def derive_voucher_key",
+    "lines": [
+     302,
+     303
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Exact untagged BRC-227 derivation (publisher||collection||u32LE(i)) shared with BRC-227 audit; fixture lane pins voucherKey_0 != salt_0 (domain separation, R019).",
+    "limitations": "No pairing assertion between an offer's commitmentIndex and a funded voucher slot, no batch issuance/observability, gap scan, reclaim, or release channel in BRC-300 paths."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_voucher_funding",
+    "lines": [
+     345,
+     350
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic funding check exists (amount>=costs under expected voucher pubkey, evidence-verified output) from BRC-227 slice.",
+    "limitations": "Checks one output against caller costs/pubkey; does not establish batch observability, unspent-balance>=bountySats gating, or release semantics."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-voucher-key-domain-separation",
+    "lines": [
+     107,
+     107
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lane: derive_voucher_key(i=0) equals printed voucherKey_0, distinct from salt_0.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sponsor host funds/reclaims batches and releases keys only over authenticated claim channel; house host observes batch balance on-chain before admitting/stopping."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a house admitting an unfunded campaign would let a sponsor bid money it has not locked; no house/admission exists to reproduce unfunded bidding.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Both derivations and their separation (the cryptographic heart of pre-funding + commitment pairing) are implemented and vector-exact via the BRC-227 slice. Batch funding, observability gating, gap-scan reclaim and authenticated release are host duties absent here.",
+  "confidence": "HIGH",
+  "risk": "High: unfunded bidding reintroduces the promise-to-pay mode section 7.1 deliberately removed; leaked voucher keys are bearer theft.",
+  "recommended_verification": [
+   "Sponsor/house fixture: batch funded before admission, balance-drop stops offers, release only post-verified-claim over authenticated channel, reclaim after campaign end."
+  ],
+  "related_brcs": [
+   227,
+   3
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R036",
+  "requirement": "Delivered value and release timing/delivery: delivered value MUST be ordinary spendable satoshis exactly bountySats (commitment-exact; not less, not another asset), MUST NOT be locked/vested/fee-restricted/app-restricted/reclaimable once claimed; claiming transaction MUST name sponsor (BRC-29 payment message under BRC-42 with real sponsor identity key in remittance; BRC-228 unlinkable profile MUST NOT be used); sponsor SHOULD release within 1 block of valid claim and MUST within 144; delivery SHOULD use BRC-169 messagebox where published, else wallet MUST discover via BRC-155 pull procedure to a watched key; wallet internalises via ordinary internalizeAction.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "7.2 What is delivered; 7.3 Delivery to a wallet that may be offline",
+   "lines": [
+    774,
+    783
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def sponsor_settle",
+    "lines": [
+     629,
+     630
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "sponsor_settle() returns SponsorSettleUnavailable{'sponsor settlement backend not wired'} - settlement is an explicit typed unavailable dependency.",
+    "limitations": "No release transaction, amount-exactness-to-commitment check, BRC-29 naming, timing enforcement, messagebox/pull delivery, or internalisation for bounties exists in any surface."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sponsor host builds/releases transactions within 144 blocks; wallet host discovers (messagebox or pull) and internalises ordinarily."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: releasing a vested/app-locked amount or missing the 144-block MUST would leave a valid claimant unpaid with no Bend path to detect it; sponsor_settle's Unavailable stub guarantees non-delivery rather than wrong delivery, so no violation is charged.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Settlement execution is explicitly an unwired host adapter in the codebase (Unavailable by default). Amount-exactness and timing MUSTs are formalizable acceptance checks once a release exists; currently there is no release to check.",
+  "confidence": "HIGH",
+  "risk": "High: this is the money moment - locked/restricted delivery or silent non-release defeats the entire mechanism for the newcomer.",
+  "recommended_verification": [
+   "Release fixture: valid claim -> exactly bountySats spendable to newcomer key within 144 blocks, sponsor named via BRC-29, refusal path feeds R037."
+  ],
+  "related_brcs": [
+   29,
+   42,
+   155,
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R037",
+  "requirement": "Refusal to release: sponsor not releasing within the 7.2.4 window is refusing; any party holding receipt + settled record MAY publish a refusal record (opened commitment, settled record, unspent voucher output); house MUST stop returning offers for a campaign with an open refusal and MUST publish that it has; refusal record MUST NOT name newcomer identity key; nothing compels release (construction makes refusal provable/visible/expensive instead).",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "7.4 Refusal to release",
+   "lines": [
+    789,
+    792
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No refusal record type/publisher, house stop-list, or publication exists in either repo; depends on absent settlement (R036) and settled records (R022).",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Any holder may publish; house host must stop + publish campaign exclusion; newcomer key must be excluded throughout."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a house continuing offers for a refusing sponsor would keep feeding victims to a proven refuser; no house exists to reproduce continued serving.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The MAY-publish permission needs no enforcement, but the house MUST-stop-and-publish duty has no subject. Refusal evidence composition (opening+record+unspent output) is formalizable once R022/R036 exist.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: unpurposed refusal handling lets a sponsor immobilise campaign credibility at no cost while continuing to bid.",
+  "recommended_verification": [
+   "Refusal fixture: timeout after valid claim -> refusal record without identity key, house offers stop and stoppage published."
+  ],
+  "related_brcs": [
+   227
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R038",
+  "requirement": "Site share on retention: share paid from placementTotalSats (MUST NOT draw from/reduce/delay bountySats) once to receipt certifier when at fields.height+retentionBlocks: (1) bounty claimed and delivered, (2) subject key still in use, (3) subject party to >=1 confirmed transaction with a counterparty neither certifying site nor sponsor; retentionBlocks MUST be >=1008 (SHOULD substantially exceed maturityBlocks); retention MUST NOT be presented as a safety signal and catalogs MUST NOT use it as admission/ranking criterion. Proof: newcomer-signed object (auctionId, subject, retentionHeight, single boolean) BRC-3 protocol [2,'wallet choice'] key 'retention <auctionId>' anyone; proof MUST NOT name counterparty/transaction/amount/count/date and sponsor MUST NOT require more or infer condition (3) by chain/indexer observation; wallet NOT obliged to produce proof (absence MUST NOT withhold/claw back/reduce bounty); producing wallets MUST disclose in funding note and the 6.4.5 switch MUST disable both. Bounds: one share per auctionId and per (site,subject) per sponsor; none payable to house-ceased or invalid-receipt site; payment is direct sponsor->site BRC-29 (MUST NOT route through house; house MUST NOT retain/deduct/percent).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "7.5 The site's share, paid for retention rather than for installs",
+   "lines": [
+    798,
+    834
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_choice_signature",
+    "lines": [
+     549,
+     550
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Retention-role slice: key 'retention '+auctionId (choice_role_invoice:512-513), anyone derivation + ECDSA over caller bytes; A.7 valid/flipped-bit lanes pinned (R044). Proof truth (condition 3) is asserted by wallet software by design - spec admits unfalsifiable bit.",
+    "limitations": "No condition (1)-(3) evaluation, certifier/site payment, one-per bounds, ceased-serving exclusion, direct-payment routing, or not-a-safety-signal discipline exists; boolean field binding is host-parsed."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def choice_retention_ok",
+    "lines": [
+     565,
+     571
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "retentionBlocks>=1008 required iff siteShareSats>0 (inside choice_campaign_bounds_ok).",
+    "limitations": "Floor only; 'substantially longer than maturity' SHOULD and all payment/evaluation duties are host-side."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-retention-sig-valid",
+    "lines": [
+     126,
+     128
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: retention signature valid, flipped-bit rejected, claim-role confusion rejected.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Wallet host produces (or withholds) proof and discloses practice; sponsor host pays direct BRC-29 to site certifier once conditions hold and never surveils for condition 3; catalog must not rank by retention."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a sponsor paying on its own chain-indexer inference instead of the proof would surveil the funded key while appearing compliant; no sponsor payment path exists to reproduce inference.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The retention floor and proof-signature slice are exact and tamper-pinned. Condition evaluation, payment routing/bounds and presentation discipline are unimplemented host duties, and the core bit is - by the spec's own admission - asserted, not verifiable (recorded in R041).",
+  "confidence": "HIGH",
+  "risk": "High: per-install payment would corrupt receipt issuance; retention-as-safety-signal would launder victim retention into trust.",
+  "recommended_verification": [
+   "Retention fixture: all-three-conditions payment once to certifier direct from sponsor, proof with extra fields refused, no-proof claim leaves bounty intact, second share for same (site,subject,sponsor) refused."
+  ],
+  "related_brcs": [
+   29,
+   42,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R039",
+  "requirement": "Anti-farming duties: no ordering over offers may reflect payout (silence about the number is structural - offer carries no amount); house MUST be able to stop serving a site and MUST publish that it has, and MUST be able to stop serving a sponsor and MUST publish that it has (catalog SHOULD propagate/delist); sponsor MAY publish BRC-48 claim marker committing to auctionId alone (MUST NOT commit to identity key); house MUST NOT publish opened commitments before max(maturityBlocks,144) blocks post-auction, MUST NOT publish any live index/feed/ranking/query of current bounties, MUST NOT ever publish losing openings; MAY/SHOULD publish aggregates after the delay.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "8.2 Silence is a mechanism; 8.3 One receipt, one site, one identity; 8.4 Delayed publication",
+   "lines": [
+    859,
+    871
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def choice_opening_delay_ok",
+    "lines": [
+     603,
+     606
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Earliest-publication floor auctionHeight+max(maturity,144) exactly (8.4.1), shared with R020.",
+    "limitations": "No house publication surface, exclusion lists, live-feed prohibition enforcement, claim markers, or catalog propagation exist; silence-by-schema depends on absent offer parser (R018)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-opening-delay-early",
+    "lines": [
+     145,
+     146
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: one-block-early and maturity-dominant early publications rejected.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "House host owns exclusions/publications/markers; catalog host propagates sponsor exclusions; all parties keep loser openings sealed forever."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a house live-feed of current bounties by wallet would hand farmers a sortable table despite all Bend slices passing; no house exists to reproduce the feed.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The delay floor is implemented/pinned. Exclusion capability+publication, marker privacy, live-feed and loser-opening prohibitions are house/catalog conduct with no implementation; number-silence is structural only once R018's closed schema is enforced by a real chooser.",
+  "confidence": "HIGH",
+  "risk": "High: early/live bounty visibility is the farming oracle; unpublished exclusions let known-bad sites/sponsors keep drawing commitments.",
+  "recommended_verification": [
+   "House fixture: exclusion stop+publish for site and sponsor, marker commits auctionId only, no live surface, loser opening absent at all heights, aggregates only post-delay."
+  ],
+  "related_brcs": [
+   48
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R040",
+  "requirement": "Out-of-scope reservations (section 9): sponsor console reserved to a companion but a conforming console MUST produce campaign objects valid against section 4.3 signed by the sponsor's own key; fraud scoring/catalog governance/site pricing negotiation/cross-ecosystem reputation/wallet migration/non-satoshi bounties are expressly not specified here.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "9. Not Specified Here",
+   "lines": [
+    885,
+    891
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "",
+    "symbol": "",
+    "lines": [
+     null,
+     null
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "No sponsor console or campaign-authoring path exists in either repo; the only campaign-adjacent code is the signature/bounds slices (R015/R016) which a console could call after canonicalization exists.",
+    "limitations": "Absence by repository-wide search (onboarding.bend, library.bend, cli/, adapters/, conformance/, wallet at 992d7e1) for the named BRC-300 objects/terms; not proof no out-of-tree client exists."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Console/catalog-governance authors are future-companion duties; until then campaign validity is sponsor/house host work (R015-R017)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a console emitting unsigned or off-schema campaigns would breach the sole MUST in this section; no console exists to reproduce invalid emission.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Section 9 is mostly explicit non-specification (correctly recorded rather than assessed as gaps), with one forward MUST on a future console. No console exists, so that MUST is indeterminate; the reservations themselves are justified deferrals by the spec, not audit deferrals.",
+  "confidence": "MEDIUM",
+  "risk": "Medium current risk is governance vacuum (catalog admission decides security, R017), not the console MUST.",
+  "recommended_verification": [
+   "When a console lands: generated campaigns verify under R015/R016 fixtures end-to-end before admission."
+  ],
+  "related_brcs": [
+   68,
+   137
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R041",
+  "requirement": "Verifiability ledger accuracy: the section 'What Is Verifiable and What Is Merely Promised' table claims specific rows verifiable (offer/campaign signatures, commitment-bound bounty, sponsor bid/set checks, pre-funding, bid set, closed-schema no-emphasis, anchor integrity, manifest certifier binding, receipt connection fact, delivered spendable bounty, retention signature origin, catalog-sourced cards) and five merely asserted (third-party transaction fact, full ranking correctness, honest predicate evaluation, catalog vetting quality, uniform site rendering).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "What Is Verifiable and What Is Merely Promised",
+   "lines": [
+    895,
+    916
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_choice_signature",
+    "lines": [
+     549,
+     550
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Signature-origin rows have real Bend slices (offer/campaign/settlement/claim/retention/receipt roles) with Appendix vectors (R044).",
+    "limitations": "Rows additionally depend on absent parsers/houses/catalogs/chains (R014-R039); 'verifiable' in the spec means verifiable-by-someone with the artifacts, not verified by BendBSV today."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_bounty_opening",
+    "lines": [
+     471,
+     472
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Commitment/opening rows: exact recompute-and-compare slice (R019/R020).",
+    "limitations": "Bid-set/anchor/pre-funding-on-chain rows need house + chain observability that does not exist here; asserted rows remain asserted exactly as the spec admits."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-offer-sig-valid",
+    "lines": [
+     119,
+     131
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Signature lanes corroborate the signature rows at fixture level (unexecuted this audit).",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Verifiers (losing sponsors, choosers, public) need host tooling over published records to realize the verifiable rows; asserted rows need the trust the spec names."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: treating the table as BendBSV-verified today would overclaim - e.g. full-ranking correctness is unverifiable even in spec (loser openings withheld); no verifier tooling exists to reproduce a check.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The ledger is honest and matches this audit's independent mapping: signature/commitment rows have Bend slices, the rest await houses/catalogs/chains, and the five asserted rows stay asserted by design. Recorded PARTIAL because 'verifiable' rows are not yet verified end-to-end by any BendBSV surface; the spec's own four-of-eighteen framing (asserted column) is accurate, with uniform-rendering/catalog-vetting as the additional surface-side assertions it lists.",
+  "confidence": "HIGH",
+  "risk": "Medium: overstating this table as implemented assurance would mislead integrators about where trust actually sits.",
+  "recommended_verification": [
+   "Verifier tooling per row: losing-sponsor bid-set check, anchor matcher, certifier-manifest resolver, voucher observability - each as host fixture over R022/R035 artifacts."
+  ],
+  "related_brcs": [
+   3,
+   48,
+   227
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R042",
+  "requirement": "Appendix A.1 derived type identifiers: base64(SHA-256('wallet choice offer v1'))=ib+7gKQf+w+DxKnFuWqVajxR7QIliw6wETwG+hasyxE=, receipt=ed3Kq2moHEFDShm3hzFmq0UmD8x2j+jh896zXBToz3o=, campaign=bcAznTfSJH5Xfpp3cQLuVnUjzY4+Od4C3FJ/kclUVTk=, settlement=w742NXb/0eQKFvlxY7NleqYLdSumb0546Eq3sFtR5CQ=; protocol identifier [2,'wallet choice'] for all signatures except the BRC-52 receipt ([2,'certificate signature']).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "Appendix A.1 Derived identifiers",
+   "lines": [
+    1019,
+    1028
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def choice_type_digest",
+    "lines": [
+     428,
+     429
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "SHA-256 over hand-encoded exact label bytes (choice_type_label:413-426) for all four kinds.",
+    "limitations": "Labels are constants in code, not parsed from spec text; slice is unexported (library/CLI/consumer/wallet MISSING)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-type-offer",
+    "lines": [
+     97,
+     100
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "All four type-id lanes pinned to printed base64.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0300.md",
+    "symbol": "ib+7gKQf+w+DxKnFuWqVajxR7QIliw6wETwG+hasyxE=",
+    "lines": [
+     1019,
+     1024
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent recomputation this audit (python hashlib): all four printed base64 identifiers reproduce exactly.",
+    "limitations": "Spec-vector recomputation; Bend fixture lanes unexecuted this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No distinguishing counterexample: all four derivation strings recompute to the printed values and Bend encodes identical label bytes; a mutated label would change the digest and fail the pinned lanes.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Derivation strings, SHA-256, and base64 values match exactly in spec, Bend constants, fixtures, and this audit's recomputation. Scoped SATISFIED as a pure Bend slice (unexported; see reachability note in R019).",
+  "confidence": "HIGH",
+  "risk": "Low: a wrong type id would misclassify receipts/offers across implementations; none found.",
+  "recommended_verification": [
+   "None. Optional: execute the compiled choice fixture suite in the retained gate to convert TEST_PRESENT_UNCONFIRMED lanes to retained records."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R043",
+  "requirement": "Appendix A.2/A.3 commitment vectors: sponsor c0ffee..cc campaignRef 81c3..b1ba bounty 21000 gives salt_0=3c422c..5fde, commitment_0=e13a43..9060d, salt_1=3579b7..2b87, commitment_1=9ebf24..6120e, untagged voucherKey_0=89c101..eeb1 distinct from salt_0; rival 0badc0..aabb c77b12..e8c8c 12000 gives salt_0=b34e64..4aa0 commitment_0=14c8c9..df82 (published, never opened); negative: 20999 with salt_0 gives f5bd5b..7199d and MUST NOT open commitment_0.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "Appendix A.2 A commitment batch; A.3 negative vector",
+   "lines": [
+    1034,
+    1079
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def derive_bounty_salt",
+    "lines": [
+     441,
+     442
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend derivation inspected exact (see R019) for both sponsors/indices.",
+    "limitations": "Bend execution unconfirmed this audit; vectors corroborated independently instead."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-commitment-0",
+    "lines": [
+     103,
+     116
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes pin both sponsors, i=0/1, separation, valid opening, 20999 negative commitment + mismatch, and invalid-input rejections.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0300.md",
+    "symbol": "e13a43f9a5c5d90a63947e66a8bd4a8159de40580dde2bb0e65b64e22429060d",
+    "lines": [
+     1040,
+     1048
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent recomputation this audit: salts/commitments/voucherKey_0 (both sponsors) and 20999 negative all reproduce printed hex exactly; salt_i != voucherKey_i.",
+    "limitations": "Spec-vector recomputation only."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No distinguishing counterexample: the one-sat-low opening is rejected by construction (hash avalanche) and fixture-pinned; tag omission would equate salt_0 with voucherKey_0, which the tagged/untagged pair demonstrably does not.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "All A.2/A.3 printed values reproduce under the spec formulas (this audit), Bend implements the identical formulas, and fixtures pin positive, rival, separation and negative cases. Scoped to the derivation slice (unexported).",
+  "confidence": "HIGH",
+  "risk": "Low-Medium: vector drift here would break cross-implementation commitment checking; none found.",
+  "recommended_verification": [
+   "None for vectors; execute retained fixture suite opportunistically."
+  ],
+  "related_brcs": [
+   227
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ },
+ {
+  "brc": 300,
+  "requirement_id": "BRC-0300-R044",
+  "requirement": "Appendix A.4-A.7 signature vectors: offer signature (house, key 'offer') verifies over printed canonical offer and fails when maturityBlocks 144->6; BRC-52 receipt signature (site, type ed3Kq2.. serial vCKFPW..) verifies over printed CertificateBinary preimage and fails on origin tamper; claim signature (newcomer, key 'claim <auctionId>') verifies; retention signature (newcomer, key 'retention <auctionId>', distinct derived key) verifies and fails with transactedWithThirdParty flipped to false. Signatures are RFC6979 ECDSA secp256k1 low-S DER.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0300.md",
+   "sha256": "8309b468faf7c0713b5f88c80e11789171d8d95e5376979a502f5acbd4d96e39",
+   "section": "Appendix A.4 An offer signature; A.5 receipt; A.6 claim; A.7 retention",
+   "lines": [
+    1087,
+    1173
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/onboarding.bend",
+    "symbol": "def verify_choice_signature",
+    "lines": [
+     549,
+     550
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Role derivation (offer/receipt-with-serial/claim/retention, anyone counterparty, priv=1) + DER ECDSA over SHA-256(payload) inspected; key-prefix separation prevents claim/retention key reuse.",
+    "limitations": "Caller supplies canonical/preimage bytes - no RFC 8785 canonicalization or field binding in Bend (production gap credited in R015/R018/R030/R031/R038, not against the printed vectors). Fixture execution unconfirmed."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/onboarding/verified_choice_and_collectible.mjs",
+    "symbol": "brc300-offer-sig-valid",
+    "lines": [
+     119,
+     131
+    ],
+    "revision": null,
+    "execution_status": "unknown",
+    "scope": "Lanes: offer/receipt/claim/retention valid, tampered/flipped/wrong-role/non-byte/invalid-pub negatives, empty auctionId rejection.",
+    "limitations": "Fixture present but Bend execution NOT run this audit (no harness/proof run per allocation); lane presence inspected only."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0300.md",
+    "symbol": "3045022100d2f3c42662eb85348af7b439924849f194c7754d53086074de4f9ac5a66f31fc02203406da2b3b7f6282ce4be185932d9652876c7b10567faa83ed0a64545d6d449b",
+    "lines": [
+     1096,
+     1100
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent ECDSA verification this audit (pure-python secp256k1 over the printed canonical/preimage bytes and printed signing pubs): offer, receipt, claim, retention all verify; offer-tampered and retention-flipped fail.",
+    "limitations": "Verifies printed vectors against printed signing keys; BRC-42 derivation of those keys from identity keys is inspected in Bend/fixture, not re-derived this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No distinguishing counterexample: every printed negative (maturity tamper, origin tamper, flipped retention bit) fails verification this audit reproduced for the first/third; each signature is bound to its role key ID so cross-role substitution fails by construction.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "All A.4-A.7 printed signatures verify against their printed signing keys (independently this audit) and all printed negatives fail; Bend's role derivation and verifier implement the same checks and fixtures pin every lane. Scoped SATISFIED for the vectors/slice; production canonicalization/binding gaps are charged in the requirement records R015/R018/R030/R031/R038.",
+  "confidence": "HIGH",
+  "risk": "Medium: signature drift would break interop for offers/receipts/claims; none found in vectors or inspected Bend logic.",
+  "recommended_verification": [
+   "Execute compiled fixture suite in retained gate; add campaign/settlement signature vectors (spec prints none) when a house implementation exists."
+  ],
+  "related_brcs": [
+   3,
+   42,
+   43,
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.260"
+  ]
+ }
+]

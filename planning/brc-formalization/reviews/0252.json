@@ -1,0 +1,1557 @@
+[
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R001",
+  "requirement": "Recipient MUST accept a served transaction only when it hashes to the txid it asked for; any party (wallet, sibling device, counterparty, public host) MAY store or serve history transactions.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "1. A transaction is named by its txid",
+   "lines": [
+    30,
+    32
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def find_ef_by_txid",
+    "lines": [
+     1195,
+     1207
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Walk lookups select pool transactions by bytes_eq(Ef.txid(tx), target_txid): a served tx whose hash differs from the requested txid is never selected as that ancestor.",
+    "limitations": "Txid binding is inherent to pool lookup over caller-supplied bytes; no fetch/cache/serving layer exists in Bend to apply the MUST at ingress."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def validate_bnt_proof_package",
+    "lines": [
+     1716,
+     1722
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Package validation consumes deploy+package EF bytes and walks parents by computed txid (walk_one.found, MissingDependencyTx when absent).",
+    "limitations": "Ingress provenance (who served what) is the caller's; Bend cannot distinguish cache/host bytes."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Serving/fetching layer must hash every received transaction and accept it only under the txid it was asked for."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The hash-to-txid binding is structurally enforced by lookup-by-computed-txid inside the walk. Partial because serving/fetching is host behaviour and the module is reached only by conformance runners, not library/CLI/C/JS/wallets.",
+  "confidence": "HIGH",
+  "risk": "High if a host layer bypasses Bend lookup and feeds transactions by position: substitution would then be undetectable downstream.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R002",
+  "requirement": "A served transaction is still validated under BRC-255 section 7, including checking each input's claimed script and satoshis against the transaction behind it (BRC-255 section 6).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "1. A transaction is named by its txid",
+   "lines": [
+    34,
+    34
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def validate_bnt_proof_package",
+    "lines": [
+     1716,
+     1722
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Full-walk validation (bnt-walk-v1) checks deploy then each transaction via check_single_tx with parent-claim binding, claimed-prevout checks and Script/ECDSA verification (header 38-41).",
+    "limitations": "Cross-reference: BRC-255 section 6/7 correctness is assessed in the BRC-255 review, not re-proved here; step-proof path (R013) deliberately does not re-walk."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Recipient wallet must run the full BRC-255 section 7 walk (or an accepted step, R013) over every served ancestor before crediting."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The recipient-side validation the MUST points at is exactly the implemented full walk. Partial because the walk is caller-fed with a complete pool in tests/production-absent callers, and this audit scopes BRC-255 internals to their own review.",
+  "confidence": "MEDIUM",
+  "risk": "High if skipped: claimed script/satoshis are the link that stops a sender inventing ancestor outputs.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R003",
+  "requirement": "A wallet MAY keep one cache of transactions shared across assets, payments and its own devices; copying to another device copies bytes, and that device still hashes and validates it.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "1. A transaction is named by its txid",
+   "lines": [
+    34,
+    34
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def find_ef_by_txid",
+    "lines": [
+     1202,
+     1207
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Pool lookup recomputes Ef.txid(tx) for every candidate, so cache provenance is irrelevant to selection — consistent with 'still hashes'.",
+    "limitations": "No cache/storage exists in Bend; the MAY permission and shared-cache behaviour are host storage duties."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Any shared cache must be keyed/validated by computed txid on every device that reads it."
+  ],
+  "counterexample": {
+   "description": "Not applicable: a MAY permission on host storage; no Bend behaviour can contradict it.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Nothing in Bend forbids a shared cache, and lookup-by-hash is cache-safe by construction. But the permission's content (one cache across assets/devices) is host storage policy with no implementation to assess.",
+  "confidence": "HIGH",
+  "risk": "Low: the MAY cannot be violated by Bend; risk is a future host cache keyed by claimed rather than computed txid (see R001).",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R004",
+  "requirement": "Frontier and delivery visibility: a wallet's frontier is the set of asset transactions it validated and recorded (BRC-255 section 7); a sender cannot see a recipient's frontier (box ack deletes the message and tells the sender nothing), but sees its own delivery accepted with its package.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "2. Leave out history the recipient has probably validated",
+   "lines": [
+    36,
+    40
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "# Layer 5: BNT Full Lineage Walk",
+    "lines": [
+     1578,
+     1578
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Walk layer records only hop counts in ValidatedNativeTransfer; no frontier/recorded-validation set type exists in native_assets_validate.bend.",
+    "limitations": "Definitional section: frontier recording is wallet state. Symbol line is the walk-layer header bounding what Bend tracks."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Wallet must maintain its own validated/recorded frontier; sender-side records must be treated as guesses (R005)."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The definitions are coherent and Bend's walk is frontier-agnostic (it validates whatever pool it is fed). No frontier recording, delivery tracking or box interaction exists in-tree, so the visibility facts in this section are host/wallet properties, indeterminate here.",
+  "confidence": "HIGH",
+  "risk": "Medium: misunderstanding this visibility (treating delivery as knowledge) is exactly the error section 2 warns against; Bend neither commits nor guards it.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R005",
+  "requirement": "When the recipient's box accepts a delivery the sender MAY record the recipient as probably holding every transaction of that package — a guess only, not a validation for either side; a wrong guess costs a fetch, never a wrong verdict.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "2. Leave out history the recipient has probably validated",
+   "lines": [
+    42,
+    42
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def supported_capabilities",
+    "lines": [
+     110,
+     117
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Capability profile lists only bnt-walk-v1, ipt-accepted-v1, bnt-step-1-commitment-only: no delivery-record/frontier-guess mode exists.",
+    "limitations": "Absence is the evidence: no package builder or delivery recorder in Bend, so the MAY is neither exercised nor contradicted."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sender wallet may record probable holdings on box acceptance only, marked as guesses never usable as validation."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The guess-record is sender wallet state over BRC-33 delivery events; Bend has no delivery events. The safety property (wrong guess never changes a verdict) is preserved structurally because the recipient re-walks/fetches (R002/R007), but the MAY behaviour itself is unimplemented.",
+  "confidence": "HIGH",
+  "risk": "Medium: treating the guess as knowledge would strand recipients whose records were lost; the spec's fetch path (R007) is the mitigation and is host-side.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R006",
+  "requirement": "Package building: sender walks inputs back from the subject including each transaction until every branch reaches deploy, a transaction recorded for that recipient, or (IPT) an accepted transaction, omitting everything behind those points; with no recipient record the package carries the full walk. Same rules for released-IPT walks (lines 13, 44).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "2. Leave out history the recipient has probably validated",
+   "lines": [
+    42,
+    44
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets.bend",
+    "symbol": "# Proof package (BRC-255",
+    "lines": [
+     1646,
+     1647
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "native_assets.bend has a proof-package shape check (v==1, subject, txs/deploys hex) but no sender-side package builder performing frontier-truncated walks.",
+    "limitations": "No builder, no recipient-record input, no IPT-accepted truncation in Bend; validate_bnt_proof_package only consumes complete pools."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sender wallet must build packages by the stated truncation rule (deploy/recorded/accepted), full walk when no record exists."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Omitting-behind-frontier package construction is a sender algorithm over wallet records; Bend implements only the receiver walk over complete packages. Unimplemented, not contradicted: nothing in-tree builds a truncated package that could break the rule.",
+  "confidence": "HIGH",
+  "risk": "High if a future builder truncates wrongly: omitting a still-needed ancestor forces recipient fetches (safe) but omitting behind a mere guess presented as record could loop fetches; validity itself remains recipient-checked.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R007",
+  "requirement": "Recipient walk on missing input: take from cache, ask sender {t:need,txids:[...]}, or fetch by txid, and validate; a failed fetch leaves the output uncredited, and omitting a transaction never makes an output valid.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "2. Leave out history the recipient has probably validated",
+   "lines": [
+    46,
+    46
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def walk_one.found",
+    "lines": [
+     1621,
+     1626
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Missing ancestor in pool fails MissingDependencyTx — the walk never credits an output whose ancestor is absent, matching 'failed fetch leaves output uncredited'.",
+    "limitations": "Fail-closed absence handling exists; the need-request/fetch/cache acquisition loop itself is host behaviour with no in-tree implementation."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Recipient wallet must fetch missing ancestors by txid (cache/need/any host), validate each, and leave outputs uncredited on failure."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The safety core — no credit without validated ancestors — is enforced by the walk's MissingDependencyTx failure. Partial because acquiring missing transactions (need/fetch/cache) is host orchestration absent in-tree, so end-to-end recovery from omission is unimplemented.",
+  "confidence": "HIGH",
+  "risk": "Medium: a host that treats MissingDependencyTx as 'skip this branch' instead of failure would credit invalid outputs; Bend's failure must be honoured as terminal.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R008",
+  "requirement": "The sender records on delivery, not validation, so a later delivery can rely on a still-unread earlier one; a recipient SHOULD process queued deliveries in box-return order and MAY take a missing transaction from any other held message.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "2. Leave out history the recipient has probably validated",
+   "lines": [
+    48,
+    48
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def validate_bnt_proof_package",
+    "lines": [
+     1716,
+     1722
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Validation entry takes a complete pool; no delivery queue, ordering or cross-message borrowing exists in Bend.",
+    "limitations": "Timing/ordering over mailbox delivery is host state; SHOULD-strength, no in-tree behaviour to assess."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sender records at delivery acceptance; recipient should process deliveries in box order and may borrow missing txs from held messages under section 1."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Delivery-order and cross-message borrowing are mailbox-runtime policies. Bend's pool comes pre-assembled by the caller, so these duties are entirely host-side and indeterminate.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: out-of-order processing mainly causes extra fetches; borrowing across messages is safe only because R001/R002 re-hash and re-validate.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R009",
+  "requirement": "Input choice: when several resolved input sets cover the amount, the sender SHOULD choose the set minimizing the transactions section 2 includes for that recipient; ties SHOULD go to the inputs this wallet validated most recently; the choice never changes validity.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "3. Spend the inputs that leave the least history",
+   "lines": [
+    50,
+    54
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets.bend",
+    "symbol": "#   * No SP1/Groth16 step-proof verification",
+    "lines": [
+     54,
+     54
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "native_assets modules are validators/parsers; no coin-selection or input-choice function exists (symbol search for selection/minimizing loops: absent).",
+    "limitations": "SHOULD-strength sender policy over wallet UTXO/frontier state; nothing in-tree chooses inputs."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sender wallet should choose covering input sets minimizing included history for the recipient, tie-breaking by validation recency."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Least-history input selection is a wallet coin-selection policy needing recipient records and validation recency — neither exists in Bend. Validity-independence is structural (recipient walks whatever arrives, R002), but the SHOULD itself is unimplemented.",
+  "confidence": "HIGH",
+  "risk": "Low: a poor choice costs package size/fetch time only; the spec explicitly fences validity from this choice.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R010",
+  "requirement": "Step claim format: txid (32 bytes internal order) || count (u16 LE) || assets ascending by id, each asset id (20) || flags (u8: 1 item, 2 auth, 4 max follows, 8 size follows) || [max u64 LE] || [size u64 LE]; ascending order gives one encoding.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Claim",
+   "lines": [
+    58,
+    68
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets.bend",
+    "symbol": "def step_claim_check",
+    "lines": [
+     1600,
+     1605
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "step_claim_check parses 32-byte txid + u16LE count, then per-asset 20-byte id + flags byte dispatching exact optional u64LE max/size fields, rejecting unknown flags and non-ascending ids (read_assets 1490-1598).",
+    "limitations": "Parser exactness is lane/law-pinned at closed vectors; module reachable only via conformance runner/LAWS, not production surfaces."
+   },
+   {
+    "classification": "BOUNDARY_CHECKED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_native_assets_claim_ok_fixture",
+    "lines": [
+     6626,
+     6635
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Closed laws: valid claim ok; descending ids and unknown flag 16 reject BadStepClaim.",
+    "limitations": "Single-input pins, not a quantified parser-soundness theorem."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/native-assets/generate_contract_fixtures.py",
+    "symbol": "native-assets-bnt-step-1-envelope-ok",
+    "lines": [
+     88,
+     91
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generator lanes: claim ok/ascending/unknown-flag and bnt-step-1 envelope-ok in the native-assets suite.",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Provers/wallets must emit claims in exactly this ascending single encoding."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The claim grammar — widths, LE fields, flag-conditional optionals, ascending uniqueness — is exactly implemented. Partial for reachability (conformance/LAWS only) and because a claim parser alone proves nothing about step acceptance (R013).",
+  "confidence": "HIGH",
+  "risk": "Medium: parser laxness here would let malformed claims into the commitment check; current dispatch rejects all flags >15 and truncation.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R011",
+  "requirement": "Step program: proves a batch (one or more transactions, each after members it spends); reads batch, external spent transactions and a step proof for each asset-carrying one; verifies those proofs, applies BRC-255 section 4 member-by-member (deploy inputs count supply/rules; other asset inputs count only when a verified claim names the asset); commits vk digest then claims of members with asset outputs no later member spends, in batch order; parent proofs accepted only under the same vk digest.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Step program",
+   "lines": [
+    70,
+    70
+   ]
+  },
+  "nature": [
+   "COMPUTATIONALLY_EXPENSIVE",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def request_step_proof_walk_skip",
+    "lines": [
+     1857,
+     1866
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "request_step_proof_walk_skip always fails StepProofVerifierUnavailable after commitment check; supported_capabilities reports step_groth16_walk_skip_supported=False (110-117).",
+    "limitations": "Fail-closed is the spec-required behaviour until the key is pinned, but no Groth16/SP1 verification exists and no caller falls back to walking here."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets.bend",
+    "symbol": "* No SP1/Groth16 step-proof verification",
+    "lines": [
+     54,
+     54
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Header states no SP1/Groth16 step-proof verification.",
+    "limitations": "The SP1 program/source live in the BRC's media/0252 evidence, outside both audited trees, and the verifying key is unpinned (BRC line 90)."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Prover implementers must freeze the SP1 program, pin its verifying key in a BRC-252 revision, and prove batches per the stated semantics."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The step program is the cryptographic heart of section 4 and it does not exist in Bend or the wallet: no batch semantics, no in-circuit BRC-255 section 4 application, no recursive parent-proof verification. Bend's commitment-only parser (R010/R013) is not a substitute and claims no such thing.",
+  "confidence": "HIGH",
+  "risk": "Critical path: until a correct program + pinned key exist, no step proof can legitimately skip a walk — which Bend currently enforces by refusing all skips (R019).",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R012",
+  "requirement": "The step program checks neither scripts nor deploys: Bitcoin checks scripts (a mined transaction's every ancestor passed script validation), and the recipient checks each deploy itself under BRC-255 sections 2-3 since it already holds each deploy.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Step program",
+   "lines": [
+    72,
+    72
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def validate_bnt_proof_package",
+    "lines": [
+     1716,
+     1722
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend's walk does check scripts/deploys itself (conservative superset), but no step-acceptance path exists in which these duties would be delegated to Bitcoin/recipient checks.",
+    "limitations": "Definitional delegation: assessable only inside a future step-acceptance composition (R013/R014), absent in-tree."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Step acceptance must be gated on mined/miner-accepted status and recipient-side deploy checks (R013 conditions 4-5)."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "This is a design allocation, not a Bend predicate: scripts to Bitcoin mining, deploys to the recipient. Bend currently performs both in the full walk, so nothing contradicts the allocation; equally, no step path exists to discharge it.",
+  "confidence": "HIGH",
+  "risk": "High in the future composition: accepting a step for an unmined transaction would skip script checks Bitcoin never performed (see R013 condition 4).",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R013",
+  "requirement": "Accepting a step: recipient MAY stop the walk at P for asset A only when (1) proof verifies under pinned vk and public values begin with vk digest, (2) a committed claim has txid P naming A, (3) recipient holds P and checks claimed script/satoshis against it, (4) P is mined (BRC-67 Merkle path vs recipient headers) or miners accepted its spender, (5) recipient holds A's deploy reading as an asset under BRC-255 sections 2-3.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Accepting a step",
+   "lines": [
+    74,
+    80
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def verify_step_proof_commitment",
+    "lines": [
+     1844,
+     1855
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Commitment boundary checks: type==bnt-step-1, pinned vk digest 32-byte nonzero (else MissingVerifyingKey), envelope parse, pv begins with pinned digest, claim txid==expected, asset present in claim. Walk-skip then always fails closed (1857-1866).",
+    "limitations": "Conditions 1 (Groth16 verification), 4 (mined/miner-accepted) and 5 (deploy read at step) are not performed by this boundary; condition 3 is caller-side. No composition stops a walk at a step anywhere in-tree."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_native_assets_step_walk_skip_fails_closed",
+    "lines": [
+     15139,
+     15152
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Quantified: for all inputs, whenever commitment verification succeeds, request_step_proof_walk_skip == Fail{StepProofVerifierUnavailable}.",
+    "limitations": "Scope: commitment parse/binding only; precondition hok assumes a successful commitment check. This proves refusal to skip, not correct acceptance."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/native-assets-validate/fixtures.jsonl",
+    "symbol": "step-commitment-valid-no-skip",
+    "lines": [
+     35,
+     35
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Valid-commitment lane expects skip=false; neighbouring lanes cover bad type/zero-vk/wrong-digest/wrong-txid/wrong-asset/unsorted (generate_fixtures.mjs:948-1001).",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Pinned vk digest supplied by caller is the digest of the eventually-pinned verifying key (none exists yet)."
+  ],
+  "host_responsibilities": [
+   "Recipient must implement all five conditions conjunctively; the step stands in only for history behind mined P."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend implements the membership half of acceptance (conditions 1-prefix and 2) and refuses to skip until the key exists — precisely spec-compliant today. Partial because Groth16 verification, mined-status and deploy-at-step checks, and any walk-stopping composition are absent; nothing in-tree can yet accept a step.",
+  "confidence": "HIGH",
+  "risk": "Critical if added carelessly: stopping at P without condition 4 would credit outputs whose scripts Bitcoin never checked; current fail-closed posture prevents this.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R014",
+  "requirement": "The transfer spending P is still validated under BRC-255 section 7, scripts included; the step stands in only for the history behind P.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Accepting a step",
+   "lines": [
+    82,
+    82
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def request_step_proof_walk_skip",
+    "lines": [
+     1864,
+     1866
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "No acceptance composition exists: request_step_proof_walk_skip fails for every valid commitment, so no code path credits a spender via a step while still validating the spender.",
+    "limitations": "The MUST is preserved vacuously today (no step acceptance); it binds the future composition in R013 and cannot be credited as implemented."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Step-accepting recipients must still fully validate the spending transfer under BRC-255 section 7, scripts included."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Vacuous preservation: with all walk-skips refused, the spending transfer is always fully walked, satisfying the letter. Partial rather than satisfied because the two-tier validation (spending tx full, history stepped) has no implementation to assess.",
+  "confidence": "MEDIUM",
+  "risk": "High in future composition: a step path that also skips spender script checks would break BRC-255 section 7.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R015",
+  "requirement": "Delivery: a BRC-255 section 6 package MAY carry \"steps\": {txid:{type,proof hex}}; with a step for P the sender includes P in txs and omits what lies behind it; a wallet not reading steps asks for missing history with need and walks as before.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Delivery",
+   "lines": [
+    84,
+    84
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets.bend",
+    "symbol": "# Proof package (BRC-255",
+    "lines": [
+     1646,
+     1647
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "ProofPackage shape (v,subject,txs/deploys) has no steps member handling in native_assets.bend; no package parser in Bend dispatches steps.",
+    "limitations": "Package delivery parsing is host/wallet behaviour; BRC-255 package format itself is assessed in its own review."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Senders may attach steps with P included in txs; non-reading wallets must need-request the omitted history and walk."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The steps delivery field has no parser, builder or dispatcher in-tree. The fallback (need + walk) is exactly Bend's current only path, but as an absence, not an implementation of the MAY.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: ignoring steps is always safe (full walk); mishandling them (crediting without R013) is the danger, currently impossible in-tree.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R016",
+  "requirement": "Walk limit: a recipient MAY refuse a transfer whose walk back to the newest accepted step or deploy exceeds its limit; a recipient SHOULD set the limit at 1,000 transactions or more.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Walk limit",
+   "lines": [
+    86,
+    86
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def validate_bnt_proof_package.not_dep",
+    "lines": [
+     1681,
+     1690
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "max_hops is a caller-supplied Nat budget: 0 budget with work remaining fails WalkLimitExceeded, enforcing any recipient limit the caller chooses (including >=1000).",
+    "limitations": "No default 1000 (callers supply max_hops), no step-aware distance-to-newest-step measurement (steps unimplemented, R013)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/native-assets-validate/fixtures.jsonl",
+    "symbol": "capabilities-v1",
+    "lines": [
+     1,
+     1
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Capability lane pins modes incl bnt-step-1-commitment-only and skip=false.",
+    "limitations": "Present, not executed this audit; no walk-limit boundary lane inspected."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Recipient wallet should set its walk limit at 1,000+ transactions and measure walk length to newest step/deploy."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The refusal mechanism (hard hop budget, fail-closed) is implemented; the SHOULD's numeric guidance is a caller policy Bend cannot enforce, and step-relative distance is meaningless until R013 exists.",
+  "confidence": "MEDIUM",
+  "risk": "Low: limits elsewhere than >=1000 only trade proof requirements against walk time.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R017",
+  "requirement": "To transfer past a recipient's walk limit the sender MUST attach a step for a transaction within that limit; a sender holding no such step gets one from a prover (BRC-257).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Walk limit / Proving",
+   "lines": [
+    86,
+    88
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def request_step_proof_walk_skip",
+    "lines": [
+     1857,
+     1866
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "request_step_proof_walk_skip always fails StepProofVerifierUnavailable after commitment check; supported_capabilities reports step_groth16_walk_skip_supported=False (110-117).",
+    "limitations": "Fail-closed is the spec-required behaviour until the key is pinned, but no Groth16/SP1 verification exists and no caller falls back to walking here."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Sender must attach an in-limit step (obtaining one from a BRC-257 prover if needed) before sending past a recipient's limit."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No sender, prover client or step attachment exists in-tree; Bend recipients refuse all skips, so a sender past-limit transfer cannot be constructed by any audited code.",
+  "confidence": "HIGH",
+  "risk": "Medium availability risk (not safety): past-limit transfers simply cannot be sent by BendBSV wallets until proving exists; recipients fall back to costly full walks within limits.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R018",
+  "requirement": "Proving: anyone may prove (sender, issuer, proving service); a prover cannot make the program accept a false claim, only refuse; each transaction proven once and holders pass proofs on; a prover MAY batch many transactions; a wallet is not required to prove.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Proving",
+   "lines": [
+    88,
+    88
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def supported_capabilities",
+    "lines": [
+     110,
+     117
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Capability profile: step_groth16_walk_skip_supported=False; no prover code, batching or proof-passing exists in Bend/wallets.",
+    "limitations": "The BRC's own evidence (media/0252 SP1 runs, unwrapped, key unpinned — line 108) is outside both audited trees and was not re-run here."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Provers/services must not fabricate claims; wallets are not required to prove and may pass received proofs onward."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Proving is external SP1/service work (draft BRC-257). Bend neither proves nor passes proofs, and the no-false-claim property rests on the unimplemented program (R011), so all of it is indeterminate in-tree.",
+  "confidence": "HIGH",
+  "risk": "Low in-tree (no prover to misuse); high future assurance burden on the frozen program's soundness.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R019",
+  "requirement": "Proof type bnt-step-1: SP1 Groth16 over BN254 encoded as public-values length (u16 LE) || public values || SP1 proof bytes; program and verifying key pinned in a revision when frozen; until then no proof of this type skips a walk.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Proof type",
+   "lines": [
+    90,
+    90
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets.bend",
+    "symbol": "def step_envelope_check",
+    "lines": [
+     1642,
+     1643
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Envelope parser reads u16LE public-values length, splits pv/proof, and requires nonempty proof bytes (step_envelope.finish 1608-1613).",
+    "limitations": "Encoding framing only: no SP1/Groth16 verification, no pinned key exists to pin against (BRC line 90)."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_native_assets_step_walk_skip_fails_closed",
+    "lines": [
+     15142,
+     15152
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Quantified fail-closed: even valid commitments cannot skip (see R013).",
+    "limitations": "Precondition is successful commitment check; proves refusal, not encoding completeness vs future SP1 bytes."
+   },
+   {
+    "classification": "BOUNDARY_CHECKED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_native_assets_envelope_ok_fixture",
+    "lines": [
+     6638,
+     6639
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Closed envelope law: pv = vk-digest||claim bytes, proof tail accepted at framing level.",
+    "limitations": "Single vector; proof bytes opaque."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Until the program is frozen and key pinned in a revision, wallets must not let bnt-step-1 skip any walk."
+  ],
+  "counterexample": {
+   "description": "No counterexample: fail-closed refusal is the spec-required behaviour while unpinned; assessed as partial-progress, not violation.",
+   "status": "not_applicable"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend implements exactly what the spec mandates for the unpinned era: framing acceptance plus universal refusal to skip. Partial because the registered type's verification half awaits the frozen program/key, outside both trees.",
+  "confidence": "HIGH",
+  "risk": "Medium: framing-only acceptance is safe solely because skip is refused downstream; any future caller treating commitment-ok as proof-ok would break soundness.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ },
+ {
+  "brc": 252,
+  "requirement_id": "BRC-0252-R020",
+  "requirement": "A wallet MUST ignore a proof of an unregistered type, or one its verifier rejects, and walk the transactions instead.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/tokens/0252.md",
+   "sha256": "3f753e10f75a85b2d243553fecc4b197e600af08f3024fd43e5bcbe8e97b5c53",
+   "section": "4. Step proofs — Proof type",
+   "lines": [
+    92,
+    92
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_native_assets_step_unsupported_type_rejected",
+    "lines": [
+     15126,
+     15137
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Quantified: every proof_type != \"bnt-step-1\" is rejected UnsupportedProofType by verify_step_proof_commitment.",
+    "limitations": "Covers unregistered types at the commitment boundary; composition 'ignore and walk instead' is caller behaviour."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_native_assets_step_zero_vk_rejected",
+    "lines": [
+     15154,
+     15163
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "retained_record",
+    "scope": "Quantified: all-zero 32-byte vk digest rejected MissingVerifyingKey for bnt-step-1.",
+    "limitations": "Verifier-rejection side is currently universal fail-closed (R013), which subsumes ignore-and-walk but does not implement the walk fallback."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/native_assets_validate.bend",
+    "symbol": "def request_step_proof_walk_skip",
+    "lines": [
+     1857,
+     1866
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "request_step_proof_walk_skip always fails StepProofVerifierUnavailable after commitment check; supported_capabilities reports step_groth16_walk_skip_supported=False (110-117).",
+    "limitations": "Fail-closed is the spec-required behaviour until the key is pinned, but no Groth16/SP1 verification exists and no caller falls back to walking here."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Wallet must ignore unregistered/rejected proofs and complete validation by walking transactions."
+  ],
+  "counterexample": {
+   "description": "Hypothetical composition gap: boundary rejection is proved, but no in-tree caller walks instead after rejection, so end-to-end degradation is unconfirmed; not a static contradiction because no path mis-credits.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Ignorance of bad proofs is enforced at the boundary with quantified laws. Partial because 'walk instead' is a caller composition that does not exist: Bend rejects (correctly), but no production path connects rejection to a full walk, and no Groth16 verifier exists to reject against.",
+  "confidence": "HIGH",
+  "risk": "Medium: a future verifier-rejects path that errors instead of walking would hard-fail transfers the spec requires to degrade to full walks.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   30,
+   33,
+   67,
+   251,
+   253,
+   255
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.250"
+  ]
+ }
+]

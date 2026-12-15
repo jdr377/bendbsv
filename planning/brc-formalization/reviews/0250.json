@@ -1,0 +1,2527 @@
+[
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R001",
+  "requirement": "Conventions: signatures are 64-byte compact secp256k1 ECDSA over SHA-256 of a UTF-8 message, hex; public keys compressed secp256k1 hex; pack_n(s) right-pads UTF-8 to 31n bytes as n big-endian BN254 elements; Poseidon is circomlib over BN254; email commitment Poseidon(pack_9(lowercase(address)),salt).",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "1. Conventions",
+   "lines": [
+    72,
+    78
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def compact_signature_check",
+    "lines": [
+     584,
+     599
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "signed_account_message checks 128-hex (64-byte) compact signature via ecdsa_verify(SHA256(utf8(preimage))) with compressed-key decode.",
+    "limitations": "Signature convention only: no pack_n, no Poseidon, no email-commitment derivation anywhere in vaults.bend (grep-verified absence)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Circuit implementers must use pack_n/Poseidon exactly as specified; Bend hosts must hex-encode compact signatures and compressed keys as specified."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The ECDSA-over-SHA256-UTF8 compact-signature convention is implemented and reused by identifier/statement checks. Partial because pack_n, Poseidon and the salted email commitment — the ZK-side conventions — have no Bend implementation.",
+  "confidence": "HIGH",
+  "risk": "High for interoperability: a host circuit using a different packing/commitment would produce proofs Bend-side verifiers (once written) must reject; today no verifier exists to mismatch.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R002",
+  "requirement": "The host MUST refuse a timed statement whose at is more than 300 seconds from its clock.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "1. Conventions",
+   "lines": [
+    91,
+    91
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def login_clock_ok",
+    "lines": [
+     866,
+     874
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "login_clock_ok accepts iff |at-now| <= 300 via U64.sub in the correct direction and u64_le(diff,300); >300 or underflow rejects DeviceLoginTimeRejected.",
+    "limitations": "Device-side statement check; the host's own refusal is host code Bend cannot observe. Boundary inclusive at exactly 300."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_device_login.mjs",
+    "symbol": "device-login-clock-exact-limit",
+    "lines": [
+     61,
+     62
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Lanes: pending verified at now=issued+300; stale rejected at +301.",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must refuse presence/pending/restore statements with at more than 300 s from its clock; devices must supply honest now."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The ±300s window is exact, direction-safe and lane-pinned at both boundaries. Partial because it is enforced only inside verify_device_login_statement for caller-supplied now/at, on a module no production surface imports; the host endpoint refusal itself is unimplemented host code.",
+  "confidence": "HIGH",
+  "risk": "Medium: replay window is bounded only if every caller passes a trustworthy now; a host accepting skewed clocks widens replay.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R003",
+  "requirement": "Host manifest at https://<host>/.well-known/brc250.json: v=1, attesterKey, loginMailbox {localPart,domain}, googleClientIds list, circuits email-zk/oauth-zk each {id = hex SHA-256 of Groth16 verifying key, url}.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "2. Host manifest",
+   "lines": [
+    93,
+    108
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def manifest_check",
+    "lines": [
+     741,
+     787
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "DeviceLoginManifest mirrors all fields; manifest_check requires v=1, identity_key_ok(attester), nonempty mailbox parts, google_clients>=1, nonempty circuit ids/urls.",
+    "limitations": "Shape gate only: google_clients is a Nat count (host-parsed list), circuit id is nonempty-string not a 32-byte hash check, URLs unchecked."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/contract_fixtures.jsonl",
+    "symbol": "vault-host-manifest-ok",
+    "lines": [
+     22,
+     22
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Golden manifest lane present (v1, attester, login/example.com, 1 client, both circuits).",
+    "limitations": "Present, not executed this audit; no negative manifest lanes in this suite."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must serve the exact manifest JSON over TLS; device host must parse googleClientIds/circuit ids faithfully before Bend checks."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Field set and the v/attester/mailbox/google/circuit gates match the manifest schema. Partial because digest-strength (64-hex id), URL form and the actual client-id list are host-parsed, and nothing fetches, pins or serves a manifest in-tree.",
+  "confidence": "HIGH",
+  "risk": "Medium: a manifest with a non-hash circuit id or bogus URL passes manifest_check; downstream pinned-circuit verification must catch it.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R004",
+  "requirement": "The mail domain MUST accept mail for <localPart>+<anything>@<domain>; each device fetches the manifest over TLS at enrollment and pins it; a pinned manifest changes only by re-enrollment.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "2. Host manifest",
+   "lines": [
+    110,
+    110
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Device must fetch manifest over TLS at enrollment, pin it, and change it only via re-enrollment; mail domain must accept plus-addressing."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "TLS fetch, pinning storage and re-enrollment-only change are host/device duties; vaults.bend has no network or storage and no enrollment code exists in either wallet.",
+  "confidence": "HIGH",
+  "risk": "High: silent manifest substitution (new attester/circuits/mail domain) would redirect trust; pinning is the only defence and it is absent.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R005",
+  "requirement": "Device authority key is the BRC-42 child of account 0's identity key for protocol [2, \"brc250 device\"], key id 1, counterparty self.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "3. Keys",
+   "lines": [
+    112,
+    114
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def verify_device_login_statement",
+    "lines": [
+     927,
+     932
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_device_login_statement takes authority as a trusted caller input; comment states for re-enrollment it is the enrolled authority, never the replacement key.",
+    "limitations": "No BRC-42 derivation for [2,\"brc250 device\"]/1/self exists in vaults.bend (symbol/protocol-string search: absent)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Device must derive the authority key via BRC-42 exactly as specified and pass only that enrolled key as the statement trust input."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Bend verifies signatures under a caller-supplied authority key but never derives it, so the specified derivation is unimplemented in-tree. Caller-supplied trust is the central gap: a wrong derivation output still verifies signatures made by that wrong key.",
+  "confidence": "HIGH",
+  "risk": "High: if a host derives a different authority key, enrollments/approvals bind to the wrong key and cross-device verification fails or, worse, accepts a foreign authority.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R006",
+  "requirement": "Login key L is fresh for each login and discarded when the login completes or fails.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "3. Keys",
+   "lines": [
+    115,
+    115
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "New device must generate L per login, keep it secret, and discard it on completion or failure."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Key generation, storage and discard are device lifecycle duties; no login-key code exists in Bend or either wallet (grep-verified).",
+  "confidence": "HIGH",
+  "risk": "High if reused: a pasted login proof's value is bound to L; retaining L after completion extends the window for sealing vault material to a stale key.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R007",
+  "requirement": "Enrollment: pick random salt, obtain an enroll-purpose identifier, build a login proof for it (section 6), then POST /enroll {loginProof,salt,deviceAuthorityKey,device{deviceId,label},reenrollSignature if already enrolled}; host verifies proof and stores accountRef, email commitment, salt, authority key and device.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "4. Enrollment",
+   "lines": [
+    119,
+    136
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "# Returns the authenticated unpadded base64url binding",
+    "lines": [
+     894,
+     895
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_login_identifier comment: caller verifies the separate zero-knowledge proof against this binding and its pinned circuit.",
+    "limitations": "Explicit admission that ZK verification is outside the Bend function; no circuit/verifier exists in-tree."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Device must build the enroll login proof; host must verify it (section 6) before storing accountRef/commitment/salt/authority/device."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Every step is host/device/ZK work: Bend checks only identifier/statement signatures over caller-parsed records. The BRC itself states the ZK mail/OAuth proofs are not implemented (lines 16-17).",
+  "confidence": "HIGH",
+  "risk": "Critical path: without enroll-proof verification a host could register an attacker address for a victim accountRef if its own checks are the only gate.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R008",
+  "requirement": "The host MUST NOT accept a recovery share at enrollment, and MUST require the reenroll signature to change an already-enrolled account, so a host session alone cannot replace the email.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "4. Enrollment",
+   "lines": [
+    136,
+    136
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def verify_device_login_statement",
+    "lines": [
+     929,
+     932
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend can verify a reenroll statement (brc250-reenroll\\n<binding>) under a caller-supplied current authority.",
+    "limitations": "No enroll endpoint exists to refuse shares or demand reenroll signatures; the MUST NOT is host behaviour with no in-tree implementation to credit or blame."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must reject any recovery share at /enroll and require a valid reenroll signature before changing an enrolled account."
+  ],
+  "counterexample": {
+   "description": "Hypothetical host risk: a session-only email-replacement endpoint conforms to nothing in Bend because no endpoint exists in-tree; cannot be confirmed or refuted for deployments outside the audited trees.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The reenroll signature primitive exists, but the prohibitions (no shares, reenroll-required) are endpoint policies. With no endpoint in-tree the verdict is indeterminate, not satisfied: absence of a share-accepting path in Bend proves nothing about any host.",
+  "confidence": "HIGH",
+  "risk": "Critical: accepting a share or allowing session-only email replacement collapses the no-release design (section 9.2).",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R009",
+  "requirement": "Every signed-in device keeps the enrolled email address, salt and pinned manifest so it can verify login proofs without the host.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "4. Enrollment",
+   "lines": [
+    138,
+    138
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Signed-in devices must persist address, salt and pinned manifest locally and verify against those, never host-fetched copies."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Local retention of address/salt/manifest is device storage behaviour; no such storage or verifier composition exists in Bend or the wallets.",
+  "confidence": "HIGH",
+  "risk": "High: a device that re-fetches salt/manifest from the host at login time lets a malicious host substitute the enrollment it verifies against.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R010",
+  "requirement": "Identifier: host issues only for the signed-in account; fields v,purpose (login|enroll),accountRef,loginKey,commitment,context,refuseHash,iat,exp,nonce (16 random bytes hex),signature; preimage is the 11 specified lines; context has no line breaks and at most 200 bytes; exp-iat at most 900 seconds.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "5. Identifier",
+   "lines": [
+    140,
+    160
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def login_identifiers_match",
+    "lines": [
+     881,
+     892
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify path checks v=1, hex tails, nonce_ok, context line-break-free and <=200 UTF-8 bytes, exp-iat<=900 and now<exp, purpose/account/key/commitment equality, attester signature over the exact 11-line preimage; returns base64url SHA-256 binding.",
+    "limitations": "Verification of a caller-parsed record against caller-supplied expectations (LoginIdentifierTrust): issuance, accountRef derivation, refuseHash derivation and host-session binding are host duties."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_device_login.mjs",
+    "symbol": "device-login-identifier",
+    "lines": [
+     21,
+     30
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Signed lanes: identifier ok returns Node-computed binding; wrong attester/key/purpose/commitment, expiry, long-lifetime, context byte/newline/tamper lanes present (49-66).",
+    "limitations": "Present, not executed this audit; signatures are real Node ECDSA in the generator, which is good oracle hygiene."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Caller parses the identifier JSON faithfully and supplies the new device's own loginKey/commitment in LoginIdentifierTrust."
+  ],
+  "host_responsibilities": [
+   "Host must issue identifiers only for its signed-in account with correct accountRef/refuseHash/context/nonce; caller must pass the device's own L/commitment as expectations."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The identifier preimage, bounds and signature check are exact and independently lane-checked, including the 200-byte context boundary. Partial because Bend verifies expectations supplied by its caller, derives neither accountRef/refuseHash nor the binding's inputs, and is unreachable from library/CLI/C/JS/wallets.",
+  "confidence": "HIGH",
+  "risk": "Medium: trust-input substitution is the residual hole — a caller passing attacker expectations gets a valid binding for the wrong login.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R011",
+  "requirement": "rA is 32 random bytes in hex, generated with L by the new device and kept secret until section 8 reveal.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "5. Identifier",
+   "lines": [
+    176,
+    176
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "New device must generate rA with L, keep it secret until after receiving rB, reveal once."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Random generation and secrecy-until-reveal are device duties; Bend has no entropy source and no rA handling (commitment is caller-supplied hex).",
+  "confidence": "HIGH",
+  "risk": "High: early rA disclosure lets a relay steer the comparison code, defeating the commit-then-challenge design.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R012",
+  "requirement": "For every identifier the host MUST email the enrolled address stating context, carrying a refuse link with the refuse code, Reply-To <localPart>+<binding>@<domain>, and MUST NOT contain a comparison code.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "5. Identifier",
+   "lines": [
+    178,
+    178
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must send the per-identifier notice with context, refuse link, binding-bound Reply-To, and never any comparison code."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Notice-email contents and Reply-To routing are host/mail behaviour; no mail code exists in-tree. Strength notation: the MUST NOT-code clause is subsumed in this MUST record.",
+  "confidence": "HIGH",
+  "risk": "Medium: a notice carrying a code, or a Reply-To not bound to the binding, breaks the out-of-band warning/refusal channel.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R013",
+  "requirement": "Login proof format: \"brc250:\" + base64url JSON {identifier, method email-zk|oauth-zk, proof, publicSignals}; safe to paste/display, useful only with L (which never leaves the new device) and only to request approval.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "6.1 Format",
+   "lines": [
+    182,
+    195
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "# Returns the authenticated unpadded base64url binding",
+    "lines": [
+     894,
+     895
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_login_identifier comment: caller verifies the separate zero-knowledge proof against this binding and its pinned circuit.",
+    "limitations": "Explicit admission that ZK verification is outside the Bend function; no circuit/verifier exists in-tree."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Device/host parsers must accept exactly brc250:+base64url JSON with the four members and dispatch method to the pinned circuit."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Bend consumes a parsed LoginIdentifier record plus trust expectations; there is no brc250: string parser, base64url-JSON decode, method dispatch or proof/publicSignals handling in vaults.bend.",
+  "confidence": "HIGH",
+  "risk": "Medium: a lax host parser accepting trailing data or wrong method could smuggle a proof past the identifier checks Bend does perform.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R014",
+  "requirement": "Before using a login proof the new device MUST check its identifier names the device's own L and commitment, rejecting otherwise, so a proof made for another login cannot be substituted.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "6.1 Format",
+   "lines": [
+    197,
+    197
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def login_identifiers_match",
+    "lines": [
+     888,
+     891
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Equality of record login_key/commitment against expected_key/expected_commitment is enforced (DeviceLoginBindingRejected) before signature verification.",
+    "limitations": "Mechanism exists inside verify_login_identifier, but the paste-time check on the new device is caller behaviour; no production caller performs it."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_device_login.mjs",
+    "symbol": "device-login-wrong-key",
+    "lines": [
+     52,
+     54
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Wrong-key and wrong-commitment lanes expect DeviceLoginBindingRejected.",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "New device must pass its own L and commitment as expectations and reject any mismatch before using a pasted proof."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The equality gate is implemented in the right order. Partial because it compares against caller-supplied expectations on an unreachable module; the spec's actor (new device, at paste time) has no in-tree implementation.",
+  "confidence": "HIGH",
+  "risk": "High if bypassed: a substituted proof binds approval to an attacker's L — mitigated downstream only by the comparison code (R025).",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R015",
+  "requirement": "The proof is a Groth16 proof under the pinned circuit for its method; the host returns the salt from POST /login/salt only for a valid login identifier, so addresses cannot be guessed against the commitment.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "6. Login proof",
+   "lines": [
+    199,
+    199
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "# Returns the authenticated unpadded base64url binding",
+    "lines": [
+     894,
+     895
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_login_identifier comment: caller verifies the separate zero-knowledge proof against this binding and its pinned circuit.",
+    "limitations": "Explicit admission that ZK verification is outside the Bend function; no circuit/verifier exists in-tree."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must release salt only for a valid login identifier; verifiers must check Groth16 proofs under the pinned circuits."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No Groth16 verifier, circuit, salt endpoint or salt handling exists in Bend; vaults.bend explicitly leaves ZK verification to the caller. The BRC states these proofs are not implemented (lines 16-17).",
+  "confidence": "HIGH",
+  "risk": "High: salt disclosure without a valid identifier enables offline email guessing against the commitment.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R016",
+  "requirement": "email-zk circuit proves: DKIM rsa-sha256 verifies over relaxed-canonicalized signed headers under a 2048-bit RSA modulus with Poseidon hash dkimKeyHash; d=/s= match public signals and h= includes from and to; From domain is dkimDomain or subdomain; To contains toAddress; emailCommitment is the commitment of From. Public signals listed.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "6.2 email-zk",
+   "lines": [
+    201,
+    216
+   ]
+  },
+  "nature": [
+   "COMPUTATIONALLY_EXPENSIVE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "# Returns the authenticated unpadded base64url binding",
+    "lines": [
+     894,
+     895
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_login_identifier comment: caller verifies the separate zero-knowledge proof against this binding and its pinned circuit.",
+    "limitations": "Explicit admission that ZK verification is outside the Bend function; no circuit/verifier exists in-tree."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Implementer must provide an audited email-zk circuit proving exactly claims 1-5 with the listed public signals (see R033)."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No DKIM/RSA/Poseidon circuit exists in either audited tree; Bend has no BN254 field/Poseidon login code. The BRC states the ZK mail proof is not implemented (lines 16-17).",
+  "confidence": "HIGH",
+  "risk": "Critical path: this circuit is the only cryptographic link from mailbox possession to the binding; its absence means email-zk login cannot occur in-tree at all.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R017",
+  "requirement": "email-zk verifier MUST check: proof under pinned circuit; DKIM key at <selector>._domainkey.<dkimDomain> hashes to dkimKeyHash via DNSSEC or two agreeing independent DoH resolvers; toAddress is <localPart>+<binding>@<domain> from pinned manifest; emailCommitment is the enrolled commitment.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "6.2 email-zk",
+   "lines": [
+    218,
+    222
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "# Returns the authenticated unpadded base64url binding",
+    "lines": [
+     894,
+     895
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_login_identifier comment: caller verifies the separate zero-knowledge proof against this binding and its pinned circuit.",
+    "limitations": "Explicit admission that ZK verification is outside the Bend function; no circuit/verifier exists in-tree."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Verifier must perform all four checks; DKIM key retrieval needs DNSSEC or two agreeing independent DoH resolvers."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No verifier, DNS/DNSSEC/DoH fetch, or commitment comparison exists in-tree. Bend's identifier check (R010) covers none of these four MUSTs.",
+  "confidence": "HIGH",
+  "risk": "High: accepting the DKIM key hash without authenticated DNS lets an attacker publish a key for a domain they do not control.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R018",
+  "requirement": "oauth-zk circuit proves: RS256 signature verifies under a modulus with Poseidon hash googleKeyHash; iss is https://accounts.google.com, email_verified true, aud/nonce/exp equal public signals; emailCommitment is commitment of the email claim. Public signals listed.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "6.3 oauth-zk",
+   "lines": [
+    224,
+    235
+   ]
+  },
+  "nature": [
+   "COMPUTATIONALLY_EXPENSIVE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "# Returns the authenticated unpadded base64url binding",
+    "lines": [
+     894,
+     895
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_login_identifier comment: caller verifies the separate zero-knowledge proof against this binding and its pinned circuit.",
+    "limitations": "Explicit admission that ZK verification is outside the Bend function; no circuit/verifier exists in-tree."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Implementer must provide an audited oauth-zk circuit proving exactly the listed claims/signals (see R033)."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No OAuth circuit, RS256-in-circuit or Poseidon code exists in-tree; BRC implementation status states the OAuth proofs are not implemented (lines 16-17).",
+  "confidence": "HIGH",
+  "risk": "Critical path analogous to R016 for Google accounts: no in-tree path can produce or verify an oauth-zk login proof.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R019",
+  "requirement": "oauth-zk verifier MUST check: proof under pinned circuit; googleKeyHash matches a Google JWKS key current or retired within 24 hours; aud in pinned googleClientIds; nonce is the binding; emailCommitment is the enrolled commitment.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "6.3 oauth-zk",
+   "lines": [
+    237,
+    242
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "# Returns the authenticated unpadded base64url binding",
+    "lines": [
+     894,
+     895
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_login_identifier comment: caller verifies the separate zero-knowledge proof against this binding and its pinned circuit.",
+    "limitations": "Explicit admission that ZK verification is outside the Bend function; no circuit/verifier exists in-tree."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Verifier must check all five items with JWKS fetched over TLS and the 24-hour retirement bound."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No JWKS fetch, freshness check or verifier composition exists in-tree; manifest_check (R003) checks only that google_clients count >= 1.",
+  "confidence": "HIGH",
+  "risk": "High: accepting retired-beyond-24h or wrong-audience keys widens token forgery/replay windows.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R020",
+  "requirement": "Every verifier (host or signed-in device) MUST also check identifier signature under pinned attester, expected purpose, and that the binding is the one being requested; verifiers MUST NOT accept a proof built from host-sent email (e.g. verification codes/links the host signs and keeps).",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "6.4 Verifying a login proof",
+   "lines": [
+    244,
+    251
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def verify_login_identifier",
+    "lines": [
+     881,
+     897
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Identifier signature (pinned attester supplied by caller), purpose equality and binding computation/return are implemented; binding equality against the requested binding is the caller's comparison.",
+    "limitations": "The MUST NOT (host-sent-mail proofs) and all ZK-side checks are unimplemented: Bend cannot distinguish user-sent from host-sent DKIM mail, and no proof verifier exists."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_device_login.mjs",
+    "symbol": "device-login-wrong-purpose",
+    "lines": [
+     50,
+     56
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Purpose lane expects DeviceLoginBindingRejected; cross-operation/cross-binding statement lanes present (64-65).",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Verifiers must check signature+purpose+binding, verify the ZK proof, and reject proofs whose signed mail originated from the host."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The identifier half of section 6.4 is exact. Partial because the decisive half — ZK proof verification and the host-sent-mail exclusion — is absent, and purpose/binding expectations are caller-supplied.",
+  "confidence": "HIGH",
+  "risk": "Critical: accepting host-sent mail as proof would let the host manufacture login proofs alone, collapsing the no-release rule.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R021",
+  "requirement": "Presence: while unlocked and online each signed-in device sends POST /presence at least daily and at most hourly {deviceId,label,state active|signedOut,at,signature}; at MUST increase per device; host records lastSeen and drops the device on signedOut; recent means now-lastSeen < 7 days.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "7. Presence",
+   "lines": [
+    253,
+    261
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def login_statement_preimage",
+    "lines": [
+     914,
+     932
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Presence/pending/restore statement preimages are exact (brc250-presence\\n<device>\\n<label>\\n<state>\\n<at>) with +/-300 s clock gate and signature verification; signedOut text pinned.",
+    "limitations": "No cadence, monotonic-at, lastSeen, drop-on-signedOut or 7-day recency logic exists: those are host/device state duties."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_device_login.mjs",
+    "symbol": "device-login-",
+    "lines": [
+     35,
+     43
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Presence/pending/restore signed lanes verified; stale (+301) lane rejected.",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Device must send presence in cadence with increasing at; host must record lastSeen, drop on signedOut, and compute recency as <7 days."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Statement cryptography and timing window are exact. Partial because presence semantics (cadence, monotonicity, recency, host recording) are entirely host-side and unimplemented in-tree.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: a host miscomputing recency could show a stale device as approvable, or hide a recent device that could refuse.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R022",
+  "requirement": "Login start (POST /login/start {loginProof}): host verifies (section 6, purpose login, now<exp), opens a request keyed by binding replacing any open request for the account (open at most 7 days, completable only by an enrolled device), messages every enrolled authority box via BRC-33, and answers {binding,deviceAuthorityKey,recentDevices,releaseAt:null always} with the specified new-device texts.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "8. Login — Request",
+   "lines": [
+    265,
+    282
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "# Returns the authenticated unpadded base64url binding",
+    "lines": [
+     894,
+     895
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_login_identifier comment: caller verifies the separate zero-knowledge proof against this binding and its pinned circuit.",
+    "limitations": "Explicit admission that ZK verification is outside the Bend function; no circuit/verifier exists in-tree."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must implement /login/start exactly: verify, key by binding, replace open request, 7-day bound, BRC-33 fan-out, releaseAt always null."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Request lifecycle, replacement, 7-day expiry, box fan-out and response shaping are host endpoint behaviour; no HTTP/host code exists in-tree and releaseAt-null is a host constant Bend never sees.",
+  "confidence": "HIGH",
+  "risk": "High: request replacement/expiry confusion can strand or resurrect login requests; releaseAt non-null anywhere would contradict the no-release rule.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R023",
+  "requirement": "Approve step 1: the signed-in device verifies the login proof itself (section 6) against its own pinned manifest, address and salt; it MUST NOT rely on the host's verification.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "8. Login — Approve",
+   "lines": [
+    284,
+    288
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def verify_login_identifier",
+    "lines": [
+     896,
+     897
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Device-side identifier verification under caller-pinned attester/expectations exists (the self-verification primitive for the identifier half).",
+    "limitations": "Self-verification of the ZK proof half does not exist (nozk); and no approving-device flow calls even the identifier half."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_device_login.mjs",
+    "symbol": "device-login-identifier",
+    "lines": [
+     27,
+     34
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generator drives verify_login_identifier/verify_device_login_statement with independent Node signatures.",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Approving device must verify section 6 itself against locally pinned manifest/address/salt, never the host's verdict."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The identifier half of self-verification is real. Partial because section 6 verification includes the ZK proof, which no device-side code in-tree can perform, and the approve flow itself is unimplemented.",
+  "confidence": "HIGH",
+  "risk": "Critical design point: trusting host verification would let a malicious host push prompts for proofs devices never checked.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R024",
+  "requirement": "Approve steps 2-4: after verification the device generates 32-byte rB and sends one /login/challenge per request; the new device reveals rA via /login/reveal only after receiving rB and only once; the approving device checks rA against the identifier commitment and MUST refuse on mismatch.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "8. Login — Approve",
+   "lines": [
+    289,
+    291
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Devices/host must enforce one challenge after verification, rA reveal only after rB and once, and refuse on commitment mismatch."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Challenge/reveal sequencing, once-only rules and the hash commitment check (SHA-256 of brc250-commit preimage) are host/device protocol state; Bend has no challenge code and commitment is caller-supplied hex.",
+  "confidence": "HIGH",
+  "risk": "High: revealing rA before rB, or twice, lets a relay grind/steer the comparison code the design exists to protect.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R025",
+  "requirement": "Comparison code: uint64(SHA-256(\"brc250-code\\n\"+binding+\"\\n\"+rA+\"\\n\"+rB)[0..8]) mod 100000000 shown as eight digits in two groups of four by the new device; the signed-in device shows context, asks the user to type the code, and MUST NOT display the code itself.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "8. Login — Approve",
+   "lines": [
+    292,
+    292
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Both devices compute the code identically; only the new device displays it; approving device shows context and requires typing."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The code derivation is pure and formalizable, but no SHA-256-code function over rA/rB exists in vaults.bend, and the display/type asymmetry is UI behaviour. Inspected absence by symbol search (no brc250-code string in pkgs).",
+  "confidence": "HIGH",
+  "risk": "High: if the approving device displays the code, the user-typed comparison proves nothing against a relayed request.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R026",
+  "requirement": "Decide: on a wrong code the device sends refuse; on the right code and confirmation it sends the vault master to L as a BRC-78 message from its device authority key via L's BRC-33 box, then closes with a sent signature. (Transfer rule: vault moves only when the proof verifies for the enrolled email AND the user types the matching code.)",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "8. Login — Approve",
+   "lines": [
+    293,
+    295
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Approving device must send the master sealed to L only on correct typed code plus confirmation, then close with sent; wrong code means refuse."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Vault-master sealing/sending, confirmation UI and close semantics are device/host duties; no code path in either wallet implements login approval (grep-verified absence of brc250 terms).",
+  "confidence": "HIGH",
+  "risk": "Critical: this is the sole vault-moving transition; any implementation error here is total key compromise, and none exists in-tree to audit.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R027",
+  "requirement": "Refuse: POST /login/close with a refuse signature from a device, or {binding,refuseCode} from the inbox link, closes the request; after a device refusal the host SHOULD refuse new requests for the account for 24 hours.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "8. Login — Refuse",
+   "lines": [
+    297,
+    299
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def verify_device_login_statement",
+    "lines": [
+     922,
+     925
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Refuse/sent/reenroll/restored bound-statement preimages (brc250-refuse\\n<binding> etc.) and expected-binding equality are implemented.",
+    "limitations": "Close-endpoint effects, inbox refuse-code handling and the 24 h cooldown are host duties with no in-tree implementation."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_device_login.mjs",
+    "symbol": "device-login-",
+    "lines": [
+     44,
+     46
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Bound lanes refuse/sent/reenroll/restored verified against the Node-computed binding; cross-binding lane rejected (65).",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must close on valid refuse (device signature or inbox code) and should enforce a 24 h new-request refusal after device refusal."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Refusal/sent statement cryptography is exact. Partial because request closure and cooldown are host endpoint behaviour absent in-tree.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: without cooldown, an attacker with a proof can spam approval prompts (bounded by device verification, R023).",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R028",
+  "requirement": "Complete: new device polls GET /login/status (states open/challenged/revealed/sent/refused, rB once present), reads L's box and MUST decrypt, check the master derives deviceAuthorityKey (discard otherwise), discard L, enroll presence, and via BRC-208 discovery open only accounts no other user device holds (BRC-249).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "8. Login — Complete",
+   "lines": [
+    301,
+    305
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "New device must poll status, decrypt via L box, verify derivation, discard L, enroll presence, and open only unheld accounts."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Polling, BRC-78 decrypt, master-to-authority derivation check, L discard and account discovery/holding are device/host duties; none exists in-tree (wallets have no BRC-250 at all).",
+  "confidence": "HIGH",
+  "risk": "Critical: accepting a master that does not derive the enrolled authority would enrol the wrong vault; retaining L retains a sealing capability.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R029",
+  "requirement": "Withdrawn designs: a host MUST NOT accept a recovery share and a wallet MUST NOT email one (section 9.1); email-only recovery is withdrawn — an address that makes login proofs cannot also release a share, and a request with no recent device only waits (section 9.2).",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "9. Recovery",
+   "lines": [
+    309,
+    319
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must never accept/hold a recovery share under this draft; wallets must never email one; email-only requests wait for a device."
+  ],
+  "counterexample": {
+   "description": "Hypothetical deployment risk: the withdrawn design is documented as retired (BRC lines 9-17) outside the audited trees; no in-tree path accepts shares, so neither satisfaction nor violation can be confirmed for real deployments.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "These are prohibitions on host/wallet behaviour. Bend login code accepts no shares (nothing to accept with), but absence in a pure library cannot satisfy a deployment prohibition; the retired HandCash prototype (410 responses, lines 9-17) is outside both audited trees.",
+  "confidence": "HIGH",
+  "risk": "Critical if reintroduced: host-share + emailed-share + timed release reconstructs exactly the withdrawn email-only recovery.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R030",
+  "requirement": "Restore match: device restores the master from phrase/slices (BRC-157), derives the authority key, sends POST /restore {at,restore-signature}; host returns the email commitment and salt or 404; user types their address and the device MUST check its commitment under the returned salt equals the returned commitment (ask again otherwise), then keeps address, salt and currently-pinned manifest.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "9.3 From the user's own backup",
+   "lines": [
+    321,
+    326
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "COMPUTATIONALLY_EXPENSIVE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def login_statement_preimage",
+    "lines": [
+     920,
+     921
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Restore timed statement preimage (brc250-restore\\n<at>) with clock gate and signature check is implemented.",
+    "limitations": "Phrase/slice restore, authority derivation, /restore endpoint, Poseidon commitment check and typed-address loop are all unimplemented (no Poseidon in-tree, R001)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_device_login.mjs",
+    "symbol": "device-login-",
+    "lines": [
+     35,
+     43
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Restore statement lane verified with independent Node signature.",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Restoring device must derive authority, collect the typed address, verify its salted commitment against the host-returned pair, and pin manifest/address/salt."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The restore signature primitive is exact. Partial because the commitment-equality check that makes host substitution harmless needs Poseidon/pack_9, which do not exist in Bend, and the restore flow itself is absent.",
+  "confidence": "HIGH",
+  "risk": "High: a host returning a substituted commitment/salt pair is harmless only if the device performs the typed-address commitment check — currently impossible in-tree.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R031",
+  "requirement": "Restore close/rejoin/hold: a restoring device closes any open login with a restored signature (no refusal cooldown); sends presence; if the enrolled address is uncontrolled or host answered 404 it enrolls a new address with the restored key's reenroll signature; other devices adopt a replaced address only once the user types it there and refuse new-address proofs until then; holds accounts as at login end.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "9.3 From the user's own backup",
+   "lines": [
+    327,
+    331
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def verify_device_login_statement",
+    "lines": [
+     924,
+     932
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Restored/reenroll bound statements are verified against caller-supplied expected binding/authority (reenroll authority must be the current enrolled key per comment 927-928).",
+    "limitations": "Close-without-cooldown, presence rejoin, address replacement adoption and rotation refusal are host/device state duties, unimplemented in-tree."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_device_login.mjs",
+    "symbol": "device-login-",
+    "lines": [
+     44,
+     46
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Restored/reenroll lanes verified; cross-operation (restore statement under pending signature) rejected (64).",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must close restored logins without cooldown; devices must adopt replaced addresses only after local typed confirmation."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Statement cryptography for restored/reenroll is exact and cross-operation confusion is lane-pinned. Partial because all lifecycle effects are host/device behaviour with no implementation in-tree.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-high: adopting a replaced address without the user typing it on that device would let one restored device silently rebind every other device's trusted email.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R032",
+  "requirement": "Replay bound: the binding covers nonce, account and L, and the identifier expires in 15 minutes.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "Security considerations",
+   "lines": [
+    368,
+    368
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "def login_identifiers_match",
+    "lines": [
+     889,
+     892
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "exp-iat<=900 s and now<exp enforced; binding is SHA-256 over the full preimage including nonce (16-byte hex checked at 886), accountRef and loginKey.",
+    "limitations": "Replay resistance also needs single-use request state (host) and ZK proof binding checks (absent); Bend expiry alone does not consume a proof."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/vaults/authenticated_device_login.mjs",
+    "symbol": "device-login-expiry",
+    "lines": [
+     55,
+     56
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "Expiry lane (now == exp) rejected DeviceLoginTimeRejected; long-lifetime lane rejected.",
+    "limitations": "Present, not executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host/device must consume each binding once (one open request per binding, replaced/closed per section 8)."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The expiry half of replay protection is exact with boundary lanes. Partial because single-use consumption of bindings/proofs is host request state, unimplemented in-tree.",
+  "confidence": "HIGH",
+  "risk": "Medium: without consumption, a leaked proof+identifier pair remains replayable within its 15-minute window.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R033",
+  "requirement": "Host endpoints table: each endpoint's caller and authorization and effect as specified, including POST /login/release withdrawn answering 410, GET /login/pending with pending signature, one-challenge/one-reveal binding-authorized endpoints, and close by sent/refuse/restored signature or refuse code.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "10. Host endpoints",
+   "lines": [
+    333,
+    347
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "#   No live credentials",
+    "lines": [
+     15,
+     19
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "vaults.bend header: no live credentials, remote storage, device enrollment, HTTP, messagebox routing; parsing never proves authentication.",
+    "limitations": "Scope statement bounding every BRC-250 verdict below."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Host must implement all eleven endpoints with exactly the tabulated caller/authorization/effect, /login/release answering 410."
+  ],
+  "counterexample": {
+   "description": "No counterexample sought beyond the noted absence: no reachable production path in the audited trees exercises this obligation, so a distinguishing failure cannot be confirmed this audit.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "The table is an endpoint contract for a host that does not exist in either audited tree. Bend supplies only the signature-verification primitives for pending/presence/restore/close statements.",
+  "confidence": "HIGH",
+  "risk": "High in deployment: any endpoint accepting weaker authorization than the table (e.g. challenge without binding) breaks the sequencing assumptions of section 8.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ },
+ {
+  "brc": 250,
+  "requirement_id": "BRC-0250-R034",
+  "requirement": "The circuits are part of the trusted base: each MUST be audited and its trusted setup published before devices accept it.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/wallet/0250.md",
+   "sha256": "31267fd8d68cdcbbd43a7591dad6a0e53364b9a5c25b1b5faf5be87b98866c65",
+   "section": "Security considerations",
+   "lines": [
+    371,
+    371
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/vaults.bend",
+    "symbol": "# Returns the authenticated unpadded base64url binding",
+    "lines": [
+     894,
+     895
+    ],
+    "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+    "execution_status": "source_inspection_only",
+    "scope": "verify_login_identifier comment: caller verifies the separate zero-knowledge proof against this binding and its pinned circuit.",
+    "limitations": "Explicit admission that ZK verification is outside the Bend function; no circuit/verifier exists in-tree."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [
+   "Circuit authors must audit each circuit and publish its trusted setup before any device pins its verifying key in a manifest."
+  ],
+  "counterexample": {
+   "description": "Not applicable to code execution: no circuit exists in-tree, so there is no accepting verifier to contradict the MUST; the obligation binds future circuit adoption.",
+   "status": "not_applicable"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Audit/setup publication is process evidence external to code; no circuits exist in-tree to audit (BRC lines 16-17: ZK proofs not implemented), and manifest_check accepts any nonempty circuit id/url strings.",
+  "confidence": "MEDIUM",
+  "risk": "Critical if violated: an unaudited circuit or unpublished setup can accept forged proofs for any binding.",
+  "recommended_verification": [
+   "Wire the Bend decision into a named production surface and add positive/negative conformance lanes for this obligation."
+  ],
+  "related_brcs": [
+   33,
+   42,
+   78,
+   249
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.247"
+  ]
+ }
+]

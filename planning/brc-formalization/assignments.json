@@ -4526,8 +4526,8 @@
       "bead": "bsv-j64p.241",
       "existing_coverage_bead": "bsv-plan-cat-subject-evidence",
       "batch": "B110",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round19",
       "prior_review": false
     },
     {
@@ -4542,8 +4542,8 @@
       "bead": "bsv-j64p.242",
       "existing_coverage_bead": "bsv-plan-cat-relay",
       "batch": "B111",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round19",
       "prior_review": false
     },
     {
@@ -4558,8 +4558,8 @@
       "bead": "bsv-j64p.247",
       "existing_coverage_bead": "bsv-plan-cat-vaults",
       "batch": "B111",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round19",
       "prior_review": false
     },
     {
@@ -4574,8 +4574,8 @@
       "bead": "bsv-j64p.250",
       "existing_coverage_bead": "bsv-plan-cat-native-assets",
       "batch": "B111",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round19",
       "prior_review": false
     },
     {
@@ -4590,8 +4590,8 @@
       "bead": "bsv-j64p.254",
       "existing_coverage_bead": "bsv-plan-cat-token-markets",
       "batch": "B112",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round19",
       "prior_review": false
     },
     {
@@ -4606,8 +4606,8 @@
       "bead": "bsv-j64p.258",
       "existing_coverage_bead": "bsv-plan-cat-offline-swaps",
       "batch": "B113",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round19",
       "prior_review": false
     },
     {
@@ -4622,8 +4622,8 @@
       "bead": "bsv-j64p.259",
       "existing_coverage_bead": "bsv-plan-cat-live-services",
       "batch": "B113",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round19",
       "prior_review": false
     },
     {
@@ -4638,8 +4638,8 @@
       "bead": "bsv-j64p.260",
       "existing_coverage_bead": "bsv-plan-cat-onboarding",
       "batch": "B114",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round19",
       "prior_review": false
     },
     {
@@ -4654,8 +4654,8 @@
       "bead": "bsv-j64p.261",
       "existing_coverage_bead": "bsv-plan-cat-wallet-discovery",
       "batch": "B115",
-      "status": "UNASSESSED",
-      "assignee": null,
+      "status": "COMPLETE",
+      "assignee": "round19",
       "prior_review": false
     },
     {

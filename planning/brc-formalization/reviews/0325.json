@@ -1,0 +1,2469 @@
+[
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R001",
+    "requirement": "Terminology (definitions): loopback request (localhost, 127.0.0.0/8, [::1]); loopback access prompt (browser-drawn dialog); dismissal (closure without choosing, neither grant nor denial, state stays prompt); permission state is granted/prompt/denied plus distinct unsupported and exempt; primer, probe, eliciting request, connect surface, recovery surface and affirmative response (closing/Escape/timer expiry are not affirmative) are used as defined; BRC-185 section 1 terms apply.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "1. Terminology",
+      "lines": [
+        218,
+        232
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "BrowserPermissionState",
+        "lines": [
+          284,
+          291
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "BrowserPermissionState has only Granted/Prompt/Denied/Unknown (284-288); no Dismissed, Unsupported or Exempt constructors.",
+        "limitations": "Five-state vocabulary of section 1/3.2 is collapsed to four; dismissal and unsupported/exempt distinctions unmodelled."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Definitions are assessed as the vocabulary binding later requirements; BRC-185 definitions are scored in the BRC-185 review."
+    ],
+    "host_responsibilities": [
+      "Host must map browser PermissionStatus plus query-rejection and loopback-origin conditions onto the five states incl. unsupported/exempt before calling Bend."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a dismissed prompt leaves state prompt, which Bend can only represent as PermissionPrompt -> PrimerRequired again; indistinguishable from never-asked prompt. No production caller exists, so hypothetical not VIOLATED.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Granted/prompt/denied vocabulary exists and maps correctly in the pure decision, but unsupported, exempt and dismissed are not representable, so the section 1 state vocabulary is only partly carried by the Bend types.",
+    "confidence": "MEDIUM",
+    "risk": "Conflating unsupported/exempt/dismissed with unknown or prompt misroutes probing, primer display and blocked reporting downstream.",
+    "recommended_verification": [
+      "Split BrowserPermissionState into Granted/Prompt/Denied/Unsupported/Exempt (plus a dismissed/declined outcome at the controller layer) and add closed lanes per state."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R002",
+    "requirement": "Scope: document applies to any document issuing a loopback request to discover/connect a wallet (BRC-185 4.1 discovery, legacy BRC-5 substrate, legacy getVersion probe, or application-configured loopback endpoint); it does not apply to the local-network permission, extension/injected-global/BRC-6 XDM/React Native/mobile substrates, or wallet-layer permissions (BRC-116/181/219); it adds no wire format, payload, endpoint, protocol id, BRC-185 error code or cryptographic value, and conformance is defined by the section 13 state table not test vectors.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "2. Scope",
+      "lines": [
+        233,
+        239
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "No network/reachability, no storage, no DOM access",
+        "lines": [
+          27,
+          34
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header (27-34): no URL parser, no network/reachability/storage/DOM, signature verify unavailable - the Bend slice indeed adds no wire format or endpoint.",
+        "limitations": "Applicability to real documents (which substrates/endpoint a controller uses) is host-side; no controller exists in audited trees to scope-check; rationale: scope boundary is a classification of deployments, not a computation Bend can decide, hence PARTIAL/INDETERMINATE rather than a formal proof obligation."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Wallet-side loopback serving (bendbsv-wallet native endpoint) is substrate, not the regulated controller document."
+    ],
+    "host_responsibilities": [
+      "Application/document host must itself determine whether its loopback use is wallet discovery/connect within scope and apply sections 3-13 only there."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host reusing a wallet-discovery grant for a non-wallet loopback purpose would fall under section 12/2.1 scope; no such host code exists in audited trees.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Scope text is coherent and the Bend module respects the no-new-wire boundary by construction, but whether any deployment is correctly in/out of scope cannot be checked without a controller implementation, so applicability is indeterminate.",
+    "confidence": "MEDIUM",
+    "risk": "Mis-scoping either exempts real discovery from the primer sequence or imposes browser-permission ceremony on substrates that cannot raise the prompt.",
+    "recommended_verification": [
+      "Host integration test enumerating each configured substrate/endpoint and asserting in-scope loopback discovery follows sections 3-13 while out-of-scope substrates (extension, XDM, mobile pairing) do not show primer/prompt ceremony."
+    ],
+    "related_brcs": [
+      5,
+      6,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R003",
+    "requirement": "Before its first probe or eliciting request, a conforming controller MUST determine permission state by calling navigator.permissions.query with descriptor name loopback-network; if that call rejects, MUST retry once with legacy local-network-access.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "3.1 The query is mandatory and comes first",
+      "lines": [
+        243,
+        246
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "permission_read_availability",
+        "lines": [
+          329,
+          339
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "All host ports (reachability, permission read, storage, signature verify) return WalletDiscoveryUnavailable (329-339).",
+        "limitations": "No browser read is ever performed by Bend; availability is a typed unavailable result, not a query implementation."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "import ./pkgs/protocols/outpoint_metadata.bend as OutpointMetadata",
+        "lines": [
+          66,
+          78
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Public v2 imports reviewed (66-78 and whole-file grep): wallet_discovery.bend / decide_browser_permission are not imported or re-exported.",
+        "limitations": "Helper is therefore unreachable from the public library entrypoint; only laws and the conformance runner call it (whole-repo grep)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Bend consumes the resulting state record only; query order/fallback cannot be represented in pure Bend."
+    ],
+    "host_responsibilities": [
+      "Browser/application host must call navigator.permissions.query({name:'loopback-network'}) (retrying once with 'local-network-access' on rejection) before any loopback probe or eliciting request, supply the resulting state to Bend, and re-query on change; Bend cannot perform this read (permission_read_availability is Unavailable)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a host that probes first and only then queries would raise the prompt unprimed and spend the irreversible grant; no host controller exists in audited trees to confirm or refute, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No Permissions API call, descriptor fallback or ordering exists in any audited surface (permission port returns Unavailable; no navigator.permissions in bendbsv pkgs/adapters/cli or bendbsv-wallet src/extension). The duty is entirely host-side and unimplemented here, so indeterminate rather than violated.",
+    "confidence": "HIGH",
+    "risk": "Probing before querying raises the browser dialog unprimed at a moment the application chose, potentially spending the single irreversible per-origin grant.",
+    "recommended_verification": [
+      "Headless-browser host integration test per spec Implementation/Verification (lines 836): preset granted/prompt/denied, descriptor removed (unsupported), loopback-origin document (exempt), undelegated frame and plain HTTP (configuration faults), asserting query-before-probe order in devtools/network panel from a non-loopback origin."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R004",
+    "requirement": "A controller MUST NOT issue a loopback request to discover permission state, MUST NOT infer state from a loopback request result, and MUST NOT substitute a stored flag, heuristic, user-agent test or prior session outcome for the live query; granted does not imply a wallet exists and denied does not imply none does.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "3.1 The query is mandatory and comes first",
+      "lines": [
+        247,
+        250
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "Searched both trees for probe-based state inference/stored-flag substitution around loopback discovery: no discovery controller exists; wallet_discovery.bend accepts caller-supplied state without provenance (BrowserPerm{origin,state} 290-291).",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Provenance of the supplied state (live query vs inferred/stored) is invisible to the pure decision function."
+    ],
+    "host_responsibilities": [
+      "Host must obtain state solely from the live Permissions API query (section 3.1) and must not let probe success/failure, UA strings, storage flags or cached sessions stand in for it."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: denied permission and unoccupied port both make fetch fail identically (spec 248), so a host inferring denied from failure misreports blocked scans as absent wallets; no such host is present to run.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Bend cannot enforce provenance of its input record, and no host controller exists to audit; the prohibitions are neither implemented nor statically contradicted in audited code, hence indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Inference from probe failure cannot distinguish blocked-by-permission from no-wallet, corrupting coverage honesty (section 10.1) and potentially spending the grant to learn state.",
+    "recommended_verification": [
+      "Headless-browser host integration test per spec Implementation/Verification (lines 836): preset granted/prompt/denied, descriptor removed (unsupported), loopback-origin document (exempt), undelegated frame and plain HTTP (configuration faults), asserting query-before-probe order in devtools/network panel from a non-loopback origin."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R005",
+    "requirement": "State table core behaviours: granted -> MUST NOT show primer, MUST probe without interruption (ordinary discovery); prompt -> MUST show primer under section 5, eliciting request only after affirmative response under section 6; denied -> MUST NOT show primer, MUST NOT issue any loopback request, recovery surface under section 8.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "3.2 Four states, four behaviours",
+      "lines": [
+        252,
+        260
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_wallet_discovery_browser_prompt_needs_primer",
+        "lines": [
+          7724,
+          7728
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "retained_record",
+        "scope": "Two closed {==} laws: prompt for https://example.com -> primer-required; denied -> blocked-report (7724-7728), paired with reflexivity proofs in PROOF.bend 5769-5773.",
+        "limitations": "Single-input closed equalities only (AGENTS.md 3.5: name does not change scope); no quantified state-table law; not executed in this audit (proofs forbidden)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wallet-discovery/contract_fixtures.jsonl",
+        "symbol": "wd-browser-prompt",
+        "lines": [
+          13,
+          16
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "retained_record",
+        "scope": "Fixtures wd-browser-granted/prompt/denied/unknown (13-16) exercised via conformance/wallet_discovery_contract_runner.bend browser_str (120-133, 192-199); requirements ledger records 23/23 interpreter PASS historically.",
+        "limitations": "Fixtures test only the pure decision strings; unknown lane expects fail-closed unsupported-permission, conflating unrecognized with unsupported/exempt; no browser, timing or UI execution."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "import ./pkgs/protocols/outpoint_metadata.bend as OutpointMetadata",
+        "lines": [
+          66,
+          78
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Public v2 imports reviewed (66-78 and whole-file grep): wallet_discovery.bend / decide_browser_permission are not imported or re-exported.",
+        "limitations": "Helper is therefore unreachable from the public library entrypoint; only laws and the conformance runner call it (whole-repo grep)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Assumes host supplies a truthful BrowserPermissionState and acts on ProbeAllowed/PrimerRequired/BlockedReport; probe and primer execution are host duties."
+    ],
+    "host_responsibilities": [
+      "Host must not probe in prompt before affirmative primer response nor at all in denied, and must probe uninterrupted in granted; Bend only returns the decision."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a host ignoring PrimerRequired and probing in prompt would violate section 3.2; the decision function itself returns exactly the table behaviour for the three states, and no production caller exists, hence hypothetical not VIOLATED.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The pure mapping for granted/prompt/denied matches section 3.2 exactly on inspected and fixture/law-pinned inputs, but it is unreachable from library.bend and executes no probe/primer/recovery, so the state-table behaviour as a whole is only partially satisfied.",
+    "confidence": "HIGH",
+    "risk": "If the decision is bypassed or misread by a host, the irreversible prompt can be spent unprimed or probing continues after denial.",
+    "recommended_verification": [
+      "Quantified law over all BrowserPermissionState x origin-validity inputs once Unsupported/Exempt are split; host integration test that granted probes with no primer, prompt primers first, denied issues zero requests (devtools)."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R006",
+    "requirement": "Unsupported browsers: where both descriptor names reject with TypeError the state is unsupported, the prompt will not appear; controller MUST NOT show a primer; MAY probe immediately (ordinary discovery); MUST still handle a failed probe and surface it as blocked coverage under section 10.1, not as an absent wallet.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "3.3 Unsupported browsers",
+      "lines": [
+        262,
+        266
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "PermissionUnknown",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "PermissionUnknown -> UnsupportedPermission{'unrecognized browser permission state'} (318-319): no primer is suggested, but probing is not returned as allowed either.",
+        "limitations": "Unsupported (both names rejected) is collapsed with unrecognized state; the MAY-probe-immediately row and blocked-on-failed-probe duty are unmodelled; probing is MAY so refusal alone is not a MUST violation."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Host must distinguish both-names-rejected (unsupported) from an unrecognized PermissionStatus value."
+    ],
+    "host_responsibilities": [
+      "Host in unsupported state must skip primer, may probe, and must map probe failure to blocked coverage (10.1) rather than wallet absence."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: host maps both-rejection to PermissionUnknown, Bend returns unsupported-permission and the host never probes (allowed, since probe is MAY) but also never surfaces a blocked failure - a reporting gap, not a static contradiction of a MUST, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Bend fail-closes unknown states (never primer, never probe-allowed), which is safe but loses the spec's unsupported row semantics and blocked-coverage-on-failure duty; no host implements either branch, so indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Treating unsupported as unrecognized can suppress legitimate discovery in browsers without the permission and misreport coverage.",
+    "recommended_verification": [
+      "Add PermissionUnsupported state mapping to ProbeAllowed-with-blocked-failure-reporting; fixture: both descriptors reject -> no primer, probe attempted, failure reported blocked/permission-unsupported cause per 10.1 table as round determines."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R007",
+    "requirement": "Loopback-origin documents: a document whose own origin is loopback is exempt (no prompt will appear) and MUST NOT show a primer; conformance testing MUST exercise prompt and denied states from a non-loopback origin (localhost-only testing is untested).",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "3.4 Documents served from a loopback origin",
+      "lines": [
+        268,
+        272
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.origin",
+        "lines": [
+          386,
+          391
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Origin is only checked nonempty/nonbyte (386-429); no exempt state and no loopback-origin test exists in BrowserPermissionState (284-288).",
+        "limitations": "Host must synthesize exempt; Bend cannot distinguish exempt from granted/unknown, and no non-loopback-origin conformance test exists in audited trees."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Origin serialization/loopback classification is adapter duty (module header 28)."
+    ],
+    "host_responsibilities": [
+      "Host must detect loopback document origin, suppress primer, and test prompt/denied from a non-loopback (e.g. deployed HTTPS) origin."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a localhost-dev-tested host shipped to production never exercised prompt/denied; Bend has no exempt constructor to force the distinction. Unconfirmed in any deployed host.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No exempt modelling and no conformance test harness for prompt/denied exists in audited trees; behaviour depends entirely on an absent host, hence indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Implementations tested only on localhost ship blind to the prompt/denied paths that production users hit.",
+    "recommended_verification": [
+      "Headless-browser host integration test per spec Implementation/Verification (lines 836): preset granted/prompt/denied, descriptor removed (unsupported), loopback-origin document (exempt), undelegated frame and plain HTTP (configuration faults), asserting query-before-probe order in devtools/network panel from a non-loopback origin."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R008",
+    "requirement": "Watching for change: a controller holding a PermissionStatus SHOULD subscribe to its change event and re-evaluate section 3.2; a controller showing a recovery surface MUST re-evaluate when the document becomes visible again (requiring reload after repair is a conformance failure); on transition denied/prompt -> granted the controller MUST run a fresh discovery round and update the BRC-185 section 2 candidate snapshot.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "3.5 Watching for change",
+      "lines": [
+        274,
+        278
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "permission_read_availability",
+        "lines": [
+          329,
+          339
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "All host ports (reachability, permission read, storage, signature verify) return WalletDiscoveryUnavailable (329-339).",
+        "limitations": "No browser read is ever performed by Bend; availability is a typed unavailable result, not a query implementation."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No PermissionStatus/change-event/visibility handling found in either tree (searched change-event and visibility terms around permission code; no permission code exists).",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "First limb is SHOULD; visibility re-evaluation and fresh-round-on-grant are MUST."
+    ],
+    "host_responsibilities": [
+      "Host must subscribe to change where it holds PermissionStatus, re-query on visibility return while recovery is shown, and re-run discovery + snapshot update on transition to granted without reload."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: user repairs permission in settings and returns to a stale recovery surface demanding reload; no recovery surface exists in audited trees.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Event subscription, visibility re-evaluation and transition-triggered re-discovery are browser-host behaviours with no implementation in audited trees; Bend decision is stateless per supplied record, hence indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Stale denied/prompt surfaces strand users who already repaired the permission and miss newly reachable wallets.",
+    "recommended_verification": [
+      "Host test: grant permission in browser settings while page open/returning to visibility; assert state re-read, fresh BRC-185 round and snapshot update with no reload or user assertion control."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R009",
+    "requirement": "Ordering against other substrates: controller MUST attempt every configured non-prompting adapter (extension announcement and legacy window.CWI, BRC-6/XDM, React Native, embedded object, established mobile session) before any eliciting request; where they yield a selectable candidate under BRC-185 section 5, MUST NOT show primer or issue eliciting request, and MUST report loopback coverage blocked with section 10.1 cause; MAY offer primer only on explicit chooser open/refresh/change-wallet action.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "4.1 Adapters that cannot raise the prompt go first",
+      "lines": [
+        282,
+        287
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_selection",
+        "lines": [
+          410,
+          417
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend has decide_selection for automatic/ask/explicit modes (410-429 area selection records 239-278) but no composition ordering it before decide_browser_permission, and reachability port is Unavailable.",
+        "limitations": "No adapter sequencing, candidate-satisfaction gate or permission-not-requested reporting exists; wallet extension/CWI substrate exists wallet-side but no controller attempts it first in audited trees."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Selection policy satisfaction is BRC-185 section 5, scored there; here only the ordering/spend prohibition is scored."
+    ],
+    "host_responsibilities": [
+      "Host must exhaust configured non-prompting adapters first, suppress primer/eliciting when a selectable candidate exists, and report loopback blocked/permission-not-requested."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: extension wallet already selectable yet host shows primer and spends loopback grant to complete an inventory; no controller present to observe.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Ordering and spend-suppression are controller sequencing with no implementation in audited trees; selection decision exists in isolation but is never composed with the browser-permission decision.",
+    "confidence": "HIGH",
+    "risk": "Spending the single irreversible grant when another adapter already answered wastes the user's one prompt and can end in a needless security dialog.",
+    "recommended_verification": [
+      "Host integration test: selectable extension/CWI candidate present + prompt state -> assert no primer, no eliciting request, coverage blocked cause permission-not-requested; explicit refresh action -> primer offered."
+    ],
+    "related_brcs": [
+      6,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R010",
+    "requirement": "Automatic mode without user activation: in prompt state with no transient user activation, controller MUST NOT issue eliciting request or probe loopback; MUST complete section 4.1 adapters, report loopback blocked with cause permission-required, and resolve under BRC-185 section 5 on candidates it has; where a chooser/no candidate results, the connect surface action supplies activation; with no UI adapter SELECTION_REQUIRED applies unchanged (no new error code).",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "4.2 Automatic mode and the missing user activation",
+      "lines": [
+        289,
+        296
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Activation availability is not a field of BrowserPermissionRecord{origin,state}, so Bend cannot distinguish this branch."
+    ],
+    "host_responsibilities": [
+      "Host must gate eliciting/probing on transient user activation, complete other adapters, and report blocked/permission-required when activation is absent."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: automatic-mode first connection with no gesture calls decide_browser_permission, gets PrimerRequired, and a naive host probes raised unprimed; Bend lacks an activation input to block this, but no host does it in audited trees.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The Bend record cannot express activation, and no controller implements the no-activation branch or its permission-required reporting; indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Unprimed eliciting from automatic mode recreates exactly the ambush prompt this document exists to prevent.",
+    "recommended_verification": [
+      "Host test: automatic WalletClient first attempt without gesture in prompt state -> zero loopback requests, blocked/permission-required, resolution on other adapters or SELECTION_REQUIRED with coverage."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R011",
+    "requirement": "Readers unlikely to have a wallet: where controller has positive evidence user is unlikely to have a loopback wallet (no remembered connection, no extension/injected provider, no mobile session) it SHOULD present install and pairing routes before or alongside the primer; MUST NOT treat that evidence as proof of absence (section 7.3 still applies); document names/ranks no wallet (BRC-137/BRC-185 own that).",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "4.3 Readers who may not have a wallet at all",
+      "lines": [
+        298,
+        304
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No chooser/install/pairing-before-primer surface found in either tree; rationale for NON_FORMAL element: judging likelihood evidence and ordering install routes is product/UX presentation, not a decidable predicate Bend can formalize beyond a supplied flag.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Evidence examples are illustrative (includes...), not an exhaustive formal predicate."
+    ],
+    "host_responsibilities": [
+      "Host should surface install/pairing before/alongside primer on positive unlikely-wallet evidence without asserting absence."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: wallet-less user is primed, allows browser dialog, then told to install - relies on absent host UI; SHOULD-strength, so not a MUST violation in any case.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "SHOULD-level presentation ordering with no implementing surface in audited trees; neither satisfied nor contradicted on available evidence.",
+    "confidence": "MEDIUM",
+    "risk": "Wallet-less users pay a trust cost (security dialog) for an discovery round that can only return absence.",
+    "recommended_verification": [
+      "Host UX test: no remembered connection/extension/mobile session in prompt state -> install+pairing routes visible before/alongside primer, coverage never claims absence."
+    ],
+    "related_brcs": [
+      137,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R012",
+    "requirement": "One component owns the interaction: controller and wrapper MUST NOT each show a primer or recovery surface for the same resolution (BRC-185 section 7 single-owner rule), and integration documentation MUST state which component owns them.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "4.4 One component owns the interaction",
+      "lines": [
+        306,
+        308
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No primer/recovery component or integration documentation assigning ownership found in audited trees; rationale for NON_FORMAL: component ownership/documentation assignment is an architectural/documentation fact, not a formalizable transition predicate without a component model that does not exist here.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host/integration must designate a single owner for primer and recovery surfaces per resolution and document it; the other component must suppress its surface."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: controller and wrapper both render primer for one resolution; no components exist to observe double-rendering.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "There are no primer/recovery components or ownership documentation in audited trees to assess; indeterminate rather than violated.",
+    "confidence": "MEDIUM",
+    "risk": "Competing surfaces fragment the permission decision and can double-prompt the user.",
+    "recommended_verification": [
+      "Integration check: controller+wrapper composition renders at most one primer/recovery per resolution; docs name the owner."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R013",
+    "requirement": "Primer timing: primer MUST be shown only in response to a deliberate user action needing a wallet (connect control or value control such as buy/post/unlock/sign; value control SHOULD be preferred where both exist); MUST NOT be shown on page load, first scroll, timer, exit intent, hover, or in unrelated onboarding sequences, nor alongside/before/after any other permission/consent/cookie surface; application SHOULD deliver wallet-free value before offering connect and SHOULD offer a settings way to disable discovery (without presenting that as disabling the app).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "5.1 Timing",
+      "lines": [
+        314,
+        321
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No primer trigger/timing code found; PrimerRequired decision carries no trigger kind, activation or timing information (293-308). Rationale for NON_FORMAL element: judging deliberateness/context of a user action and neighbouring-dialog isolation is interaction semantics, partially observable only in a running browser host.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Deliberate-action shapes are interpreted per connect/value control as in spec; disable-discovery mechanism is SHOULD."
+    ],
+    "host_responsibilities": [
+      "Host must trigger primer only from connect/value-control activation, never load/timer/hover/exit/intent sequences or adjacent permission/consent surfaces."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: primer on page load raising prompt before any action (spec 13.2 item 1); no primer exists in audited trees.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Timing/trigger rules are host interaction behaviour; Bend returns PrimerRequired without trigger/activation context and no host implements the primer, hence indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Untimed primers ambush users and train reflexive refusal/acceptance, spending the irreversible grant without context.",
+    "recommended_verification": [
+      "Browser test per spec 761-762: load/scroll/wait -> nothing happens; connect and value-control activation -> primer in that order relative to browser prompt; value control preferred when both available."
+    ],
+    "related_brcs": [
+      73,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R014",
+    "requirement": "Primer required content: MUST communicate (1) browser is about to ask (not the application's dialog), (2) a wallet on this computer is being reached (MUST name wallet only from verified BRC-185 descriptor name rendered inert, otherwise just say wallet), (3) why locally (keys stay in wallet, site never receives them), (4) what user gets in their own task words, (5) browser question is broader than this site's use; SHOULD communicate (6) where question will appear; SHOULD show serialized origin (MUST where host is unfamiliar/platform/preview); MUST NOT claim formality/required-to-use/vouching/undoability, repeat the connect-surface wallet argument where already carried, omit the two-line connect explanation on the value-control path for never-connected users, or imply grant extends beyond origin / user will not be asked again.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "5.2 Required content",
+      "lines": [
+        323,
+        347
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No primer copy/components found in either tree (searched primer copy terms); Appendix A worked copy (857-985) is illustrative examples in the spec itself, not an implementation. Rationale for NON_FORMAL: comprehension/wording adequacy is a property of a user and copy, explicitly declared uncheckable in spec lines 773-780; only presence of elements is host-observable.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Appendix A examples are not required wording (859) and impose no copy obligation beyond sections 5.2-5.5."
+    ],
+    "host_responsibilities": [
+      "Application host must render all five MUST content elements (origin per rule, two-line connect explanation on value-control path) without forbidden claims."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: primer omitting the breadth-vs-use mismatch (5) or claiming 'asked only once'; no primer copy exists to inspect.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No primer implementation exists in audited trees, so content obligations are unimplemented as host surfaces and indeterminate as conformance; spec itself classes comprehension as taken-on-trust.",
+    "confidence": "HIGH",
+    "risk": "A primer that omits breadth, benefit or origin leaves users deciding on the browser's broad sentence alone, or misleads them about scope/reversibility.",
+    "recommended_verification": [
+      "Host copy audit against 5.2 checklist incl. verified-name inert rendering, serialized origin on unfamiliar hosts, value-control two-line explanation; comprehension testing with non-industry users (5.5 pt5)."
+    ],
+    "related_brcs": [
+      110,
+      185,
+      219
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R015",
+    "requirement": "Translating browser words: primer MUST relate browser phrasing to the wallet without contradicting the dialog; MUST NOT hard-code the browser's exact sentence as stable, collapse breadth of grant into narrowness of use, claim grant itself is narrow/browser overstates, quote browser control labels, instruct which browser control to choose, describe refusal as error, or characterise browser question as unnecessary/routine/already answered; narrowness-of-use claim MUST NOT be made unless implementation keeps it (section 12).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "5.3 Translating the browser's words",
+      "lines": [
+        349,
+        356
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No primer copy found to audit for quoted labels or collapsed breadth/narrowness claims; rationale for NON_FORMAL: paraphrase truthfulness against a changing, localised browser dialog is semantic copy judgment, host-observable only by inspection of a running surface that does not exist here.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Section 12 confinement is scored separately (R032); here only the primer's claims about it."
+    ],
+    "host_responsibilities": [
+      "Host copy must paraphrase the browser category truthfully, distinguish grant breadth from use narrowness, and never quote/instruct browser controls."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: primer copy 'Ignore it, we only need your wallet' (spec 975-977 fails 5.3); no such copy in audited trees.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No primer surface exists to inspect; obligations are copy-level host duties, neither implemented nor contradicted in audited code.",
+    "confidence": "HIGH",
+    "risk": "Collapsing breadth into narrowness obtains a broad local-network grant under a falsehood at the moment trust is established.",
+    "recommended_verification": [
+      "Copy audit: no quoted browser labels across locales, no narrow-grant claims, paraphrase remains true under reworded dialog; verify narrow-use claim only where section 12 confinement is implemented."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R016",
+    "requirement": "Two controls equally weighted: primer MUST offer exactly two real controls (proceed/decline) reachable by pointer, keyboard and assistive technology, with visible labels and accessible names naming the outcome (not Continue/OK/Next/Submit/bare Cancel); decline MUST NOT be weaker in size/contrast/placement/labelling, MUST describe declining the primer (not Block/Deny browser refusal), MUST produce section 7 behaviour (not merely close); neither may carry recommendation badge/default/social-proof/pre-checked state; Escape/backdrop/close MUST be treated as declining, never proceeding.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "5.4 Two controls, equally weighted",
+      "lines": [
+        358,
+        367
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No primer controls/DOM found in either tree. Rationale for NON_FORMAL: visual weight (size/contrast/placement parity) and label comprehensibility are rendered-surface properties requiring a running browser/DOM audit, not a pure Bend predicate.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host must render two equally weighted, outcome-named, AT-reachable controls; Escape/backdrop/close = decline path."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: filled proceed button beside low-contrast decline text link, or Continue/Cancel pair (spec 971-973, 740); no primer exists here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No primer DOM exists in audited trees; equal-weight and labelling duties are unimplemented host surface, indeterminate as conformance.",
+    "confidence": "HIGH",
+    "risk": "Weakened decline controls are a dark pattern that manufactures grants and destroys long-term trust in the prompt ecosystem.",
+    "recommended_verification": [
+      "Rendered-surface audit: exactly two controls, label/accessible-name outcome check, size/contrast/placement parity measurement, Escape/backdrop -> section 7 decline path."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R017",
+    "requirement": "Primer language: MUST NOT use loopback/localhost/port/substrate/origin/CORS/permission policy or any BRC name/number in user-visible text; MUST NOT use self-custody/non-custodial/sovereign/decentralized without explaining alongside (SHOULD avoid entirely); SHOULD state at most two reasons, use active benefit voice, SHOULD NOT claim uncheckable benefits; MUST use one consistent term per application/wallet/browser (no first/third person flip-flop); MUST state what declining costs (body or decline label); sentences SHOULD be <=20 words and body <=50.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "5.5 Language",
+      "lines": [
+        369,
+        377
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No primer copy found to scan for forbidden vocabulary. Rationale for NON_FORMAL: readability/comprehension is a user property (spec 780); word-count and vocabulary bans are mechanically checkable only once copy exists, which it does not in audited trees.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "20/50-word figures are stated proxies with no study support (376); scored as SHOULD guidance within the MUST vocabulary/consistency duties."
+    ],
+    "host_responsibilities": [
+      "Host copy must avoid internal vocabulary, keep one term per referent, be active/checkable, and disclose decline cost."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: 'Allow localhost access to enable BRC-100 substrate discovery on ports...' (spec 959-961); no such copy here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No primer copy exists in audited trees; vocabulary/consistency/disclosure duties cannot be satisfied or violated by absent code, hence indeterminate.",
+    "confidence": "MEDIUM",
+    "risk": "Internal jargon and undisclosed decline costs leave users unable to make the informed choice the primer exists to support.",
+    "recommended_verification": [
+      "Copy lint: forbidden-term scan, term-consistency and decline-cost check, sentence/body word counts, user testing with non-industry users."
+    ],
+    "related_brcs": [
+      110,
+      151,
+      184,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R018",
+    "requirement": "Not simultaneous with wallet prompt, presentation/accessibility: primer MUST NOT be shown while a BRC-219 wallet permission prompt is pending for same interaction; MUST NOT imitate browser/OS/loopback chrome; MUST meet BRC-185 section 5 chooser accessibility (keyboard, visible focus, accessible names, SR updates, reachable cancel/back, appropriate role, focus placed inside and returned on non-handoff close); MUST announce handoff as last thing before browser prompt, MUST release focus trap and retain no modal barrier while browser decision outstanding, MUST NOT auto-dismiss, carry countdown, or re-present unanswered.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "5.6 Not at the same time as the wallet's own prompt; 5.7 Presentation and accessibility",
+      "lines": [
+        379,
+        389
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No primer, focus-trap, ARIA or handoff code found in either tree. Rationale for NON_FORMAL element: accessibility experience and chrome imitation are rendered/browser behaviours observable only in a running host; absence here leaves them unassessable beyond no-evidence.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Loopback resolved before wallet-layer prompt (381) ordering consequence."
+    ],
+    "host_responsibilities": [
+      "Host must sequence browser permission before BRC-219 prompt, keep primer visibly page-owned and accessible, announce then release focus/barrier at handoff, never auto-dismiss/countdown/re-present."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: primer shown over pending BRC-219 prompt, or modal focus trap retained while browser dialog outstanding (spec 741-743); no such surfaces exist here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No primer/presentation code exists in audited trees; separation, imitation, accessibility and handoff duties are host-browser behaviours that are indeterminate on this evidence.",
+    "confidence": "HIGH",
+    "risk": "Simultaneous or chrome-imitating primers train users to trust page-drawn security UI and entangle two different decisions.",
+    "recommended_verification": [
+      "Browser/AT audit: sequential (not simultaneous) prompts, focus trap released at handoff, announcement last, keyboard/SR operability, no countdown/auto-dismiss/re-presentation."
+    ],
+    "related_brcs": [
+      185,
+      219
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R019",
+    "requirement": "Eliciting request: MUST be issued as direct consequence of affirmative primer response within same user activation, no intervening navigation/interstitial; MUST issue exactly one loopback request to raise prompt (ordinary GET /.well-known/brc-wallet or legacy getVersion probe, SHOULD first candidate of one configured base); MUST NOT issue speculatively/idle/prefetch or from non-user code path; 1000ms BRC-185 discovery deadline MUST NOT be applied and no fixed timer may bound it (MAY bound only by user-cancellable waiting state).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "6.1 One request, with no deadline",
+      "lines": [
+        391,
+        404
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "permission_read_availability",
+        "lines": [
+          329,
+          339
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "All host ports (reachability, permission read, storage, signature verify) return WalletDiscoveryUnavailable (329-339).",
+        "limitations": "No browser read is ever performed by Bend; availability is a typed unavailable result, not a query implementation."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No fetch/eliciting-request code, activation handling or timer code for wallet discovery found in either tree (no loopback-network/well-known discovery client).",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Eliciting request introduces no new endpoint (397); BRC-185 4.1 deadlines apply only to post-grant rounds (scored in R005/R020)."
+    ],
+    "host_responsibilities": [
+      "Host must issue exactly one ordinary discovery request immediately on affirmative response in same activation, with no deadline timer and no fan-out/speculation."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: eliciting request under 1000ms deadline abandoned while user still reading, grant then ignored (spec 726); no eliciting code exists here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Single-request/no-deadline/activation coupling is timed browser-host behaviour; no request code exists in audited trees and Bend reachability port is Unavailable, hence indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Applying machine deadlines to a human decision silently discards real grants; fan-out wastes the prompt and leaves unattributable failures.",
+    "recommended_verification": [
+      "Devtools/network test: one request only, issued in same activation after affirmative primer, dialog held >1000ms and >10s still yields full discovery round on grant; no request on load/idle/decline."
+    ],
+    "related_brcs": [
+      185,
+      219
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R020",
+    "requirement": "Three outcomes: after eliciting request settles controller MUST re-read permission state (not infer from request result); granted -> MUST run full BRC-185 4.1 round with ordinary deadlines/concurrency (eliciting result MAY be first probe, MUST NOT be complete round/coverage); denied/blocked -> section 8, MUST NOT retry or present as transport failure; dismissed (state still prompt) -> MUST NOT issue another eliciting request, MUST treat as declined under section 7, MUST NOT describe as wallet refusal, coverage blocked cause permission-declined; MUST NOT depend on or probe browser embargo thresholds (dismissals/ignores risk silent suppression).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "6.2 Three outcomes, not two",
+      "lines": [
+        406,
+        425
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "PrimerRequired",
+        "lines": [
+          293,
+          308
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Decision type has ProbeAllowed/PrimerRequired/BlockedReport/UnsupportedPermission (293-297): granted and denied branches align with two outcomes, but there is no Dismissed/Declined outcome or re-read step.",
+        "limitations": "Dismissed state remains prompt, which Bend maps back to PrimerRequired with no decline treatment, no-retry or permission-declined cause; discovery round execution absent (reachability Unavailable)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Embargo thresholds/counts are field-trial parameters, explicitly not to be depended on (423)."
+    ],
+    "host_responsibilities": [
+      "Host must re-read PermissionStatus after settle, branch granted/blocked/dismissed as specified, never retry eliciting on dismissal/block, and report permission-declined for dismissals."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: after dismissal host re-queries prompt, Bend again returns PrimerRequired, host re-primers and re-elicits toward embargo; decision type cannot represent the declined branch. No host performs this in audited trees.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Granted->probe and denied->blocked align with the outcome table in the pure decision, but the dismissed third outcome, state re-read, no-retry and cause reporting are unmodelled/unimplemented, so only partly satisfied.",
+    "confidence": "HIGH",
+    "risk": "Retrying dismissed prompts walks origins into silent multi-day prompt suppression while state still reads prompt, permanently disabling discovery.",
+    "recommended_verification": [
+      "Host test per outcome: grant -> full round not eliciting-only complete; block -> no retry/transport framing, recovery; dismiss -> no second eliciting, section 7 surface, blocked/permission-declined; hold dialog ignored -> same declined handling."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R021",
+    "requirement": "Return to originating action: on grant controller MUST return user to the action that caused the primer in its prior state (not a connected-wallet confirmation dead end); where automatic resumption impossible, MUST say what user was doing and offer to resume; same preservation applies on refusal - declining user MUST NOT lose the task in progress.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "6.3 Returning the user to what they were doing",
+      "lines": [
+        427,
+        434
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No primer/connect flow or task-resumption state found in either tree. Rationale for NON_FORMAL: preserving user task context across surfaces is application interaction design, not a decidable Bend predicate without an application state model that does not exist here.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Application host must restore originating action/state after grant and preserve task on refusal, offering resume where automatic return is impossible."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: Buy -> primer -> grant -> lands on 'wallet connected' confirmation with no onward path (spec 747); no flow exists here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Task-preservation is application-flow behaviour with no implementation in audited trees; indeterminate.",
+    "confidence": "MEDIUM",
+    "risk": "Losing the originating task after answering permission questions punishes compliance and teaches users the connect flow is a dead end.",
+    "recommended_verification": [
+      "Host flow test: value-control action -> grant/decline -> assert originating action/state restored or explicit resume offer, never connection-confirmation-only landing."
+    ],
+    "related_brcs": [
+      137,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R022",
+    "requirement": "Cancellation: where application aborts connection via BRC-185 AbortSignal while browser prompt displayed, controller MUST NOT report abort as user denial (browser dialog cannot be withdrawn, user may still answer); a later grant MUST be honoured as section 3.5 state change and later denial recorded as denied; aborted resolution rejects waiting calls USER_CANCELLED with delivery not-sent.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "6.4 Cancellation",
+      "lines": [
+        436,
+        440
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No AbortSignal/USER_CANCELLED discovery-resolution code found in either tree around loopback permission; Bend decision has no abort outcome.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "BRC-185 section 6 error semantics scored in BRC-185 review; here the browser-prompt-specific abort mapping."
+    ],
+    "host_responsibilities": [
+      "Host must keep listening for post-abort grant/denial as state changes, report USER_CANCELLED/not-sent for the aborted call, never as denial."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: abort reported as denial then user's later Allow ignored; no abort handling exists in audited trees.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Abort/late-grant interlock is timed host behaviour with no implementation in audited trees; indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Misreporting abort as denial teaches users refusal was permanent and discards a grant they actually gave.",
+    "recommended_verification": [
+      "Host test: abort while prompt open, then Allow -> state honoured + fresh round; then Block variant -> denied recorded; waiting call rejects USER_CANCELLED not-sent."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R023",
+    "requirement": "Declining is not a dead end (declined primer and dismissed prompt alike): MUST return user to originating surface with connect surface present/usable; MUST offer remaining section 4.1 substrates and BRC-185 section 8 encrypted mobile pairing (and install/onboarding where no candidate); MUST NOT describe decline/dismissal/denial/blocked probe as wallet absence in UI, coverage snapshot or typed error; after decline MUST NOT re-present primer same session except on fresh connect-surface action (MAY later session, never escalating/more-often schedule), MUST NOT record decline to disable connect later or in BRC-185 section 5 selection memory; MUST NOT degrade/delay/withhold wallet-independent functionality; dismissal surface MUST NOT say browser will ask, restate question in full, or assert why unanswered, SHOULD state nothing shared/changed, MUST offer section 7.2 alternatives and MUST NOT countdown/self-retry/reappear.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "7. Declining is not a dead end (7.1-7.6)",
+      "lines": [
+        442,
+        478
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No decline/dismissal surface, re-ask gating, selection-memory exclusion or no-penalty logic found in either tree; Bend has no Declined/Dismissed decision (293-297). Rationale for NON_FORMAL element: honest refusal copy and non-penalisation are product behaviour observable only in a running application.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Section 7.6 copy differences declin​e vs dismissal are part of this grouped requirement."
+    ],
+    "host_responsibilities": [
+      "Host must restore originating surface, offer non-permission substrates/pairing/install, name state honestly (never absence), gate re-asking on fresh action, never penalise refusal, and use dismissal-specific copy."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: declined primer re-presented repeatedly same session or denial rendered 'No wallet available' (spec 748, 967-969); no decline path exists here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Decline/dismissal handling is entirely absent host/application behaviour; the Bend decision cannot represent declined vs dismissed vs denied causes, hence indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Penalising or mislabelling refusal converts a reversible choice into a permanent one and drives reflexive granting thereafter.",
+    "recommended_verification": [
+      "Host tests: decline and dismissal each restore task, offer phone-pairing/other substrates, never claim absence, no same-session re-present without fresh action, no selection-memory write, wallet-free functionality intact, dismissal copy per 7.6."
+    ],
+    "related_brcs": [
+      137,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R024",
+    "requirement": "Denied state and recovery: in denied state MUST NOT probe or issue eliciting request (also reached when unsupported-state loopback fails consistent with blocked); recovery surface MUST state what is blocked/consequence in user vocabulary, MUST name browser's current settings path as currently labelled (or describe location, never invent label), MUST in same surface offer section 7.2 alternatives as primary action (settings secondary), MUST detect repair without reload/user assertion (no 'I changed it' control), MAY print chrome:// address as text but MUST NOT render as link, MUST satisfy BRC-185 5.1 blocked/partial state; MUST NOT instruct enabling flags/disabling LNA checks/changing other sites' settings, present unexplained error/impossible retry/indefinite spinner, or imply user mistake; permission lives in browser not OS (no OS second gate on desktop loopback, Android OS-permission question explicitly unsettled - MUST NOT assume either answer); enterprise policy-fixed state MUST NOT be presented as user-changeable.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "8. The denied state and recovery (8.1-8.4)",
+      "lines": [
+        480,
+        521
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No recovery surface, settings-path copy, repair detection or denied-state probing gate found in either tree; BlockedReport is the only denied output. Rationale for NON_FORMAL element: recovery copy quality and settings-path truthfulness are browser-version-dependent host facts, partly uncheckable from the page (spec table 771-780).",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Chrome settings label 'Apps on device' is current-Chrome wording; rule is name-as-labelled or describe location (490,517)."
+    ],
+    "host_responsibilities": [
+      "Host must suppress all loopback requests in denied, render non-modal recovery (R027) with alternatives primary and current browser settings path secondary, detect repair via state re-evaluation, and never direct users to flags/OS settings or chrome:// links."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: denied rendered as complete coverage / PROVIDER_CHANGED, or recovery sends user to OS settings / chrome://flags (spec 737-739,748,750); Bend BlockedReport asserts none of these but implements none of the surface duties, and no host exists.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The no-probe denied decision aligns, but every recovery-surface duty (statement, labelled path, alternatives-primary, reload-free repair detection, text-not-link, prohibitions) is unimplemented host behaviour; indeterminate overall.",
+    "confidence": "HIGH",
+    "risk": "Wrong-place recovery (OS settings, dead chrome:// links, flag advice) strands users and can train them to weaken browser protections for all sites.",
+    "recommended_verification": [
+      "Host test from non-loopback origin in denied: zero requests, recovery names current browser path or location, phone pairing primary, chrome:// as inert text, repair in settings noticed on return/change without reload or assertion control, no flag/OS advice."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R025",
+    "requirement": "Presentation forms choice: application MUST NOT adopt one form for primer, waiting state and recovery without reference to section 9 (three different problems); primer forms ranked SHOULD anchored popover (desktop/pointer default), SHOULD inline panel when chooser open, SHOULD inline disclosure at value control, SHOULD bottom sheet on mobile, MAY modal, SHOULD NOT full-page/dedicated route, MUST NOT toast/snackbar/banner/auto-dismissing; choosing applies ordered rule (chooser open -> inline panel; value control -> inline disclosure; pointer/desktop -> anchored popover; mobile -> bottom sheet; else modal), full-page only on user-navigated connect route, auto-dismissing never; anchored popover MUST read as page content (page typography/surface/colours), MUST NOT imply continuity/contiguity with browser chrome, MUST NOT assert prompt position more precisely than determinable, and MUST fall back to inline/modal if it cannot stay visibly distinct from browser UI.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "9. Presentation forms (9.1-9.4)",
+      "lines": [
+        523,
+        572
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No primer/popover/panel/sheet/modal/toast surfaces found in either tree. Rationale for NON_FORMAL: form ranking is attention/UX guidance over rendered surfaces; only the MUST NOT auto-dismissing/single-form and popover-distinctness prohibitions are host-observable, and no surface exists to observe.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Section 9.3 ordered rule and 9.2 SHOULDs are preference ordering among conforming forms; MUST NOTs are the hard edge."
+    ],
+    "host_responsibilities": [
+      "Host must choose primer form by section 9.3 order for the context, never auto-dismissing surfaces, and keep any anchored popover visibly page-owned and position-honest."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: toast primer auto-dismissing before browser prompt read, or popover styled contiguous with chrome (spec 741,744); no surfaces exist here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Form selection and popover distinctness are rendered-host behaviours with no implementation in audited trees; indeterminate.",
+    "confidence": "MEDIUM",
+    "risk": "Auto-dismissing or chrome-imitating primers either vanish before being read or train trust in page-drawn security dialogs.",
+    "recommended_verification": [
+      "Host visual/DOM audit per context (chooser open, value control, desktop pointer, mobile) asserting 9.3 form, no auto-dismiss, popover page-owned styling and honest position claims."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R026",
+    "requirement": "Waiting state while prompt outstanding: MUST be non-modal and MUST NOT block document interaction; MUST persist until permission resolves or user stops it and MUST NOT auto-dismiss or be a toast; SHOULD be positioned toward prompt anchor subject to 9.4.3; MUST carry a stop-waiting control labelled by outcome (5.4.3) not presented as refusing browser question; MUST remain legible after user looks away (state where question is); MUST NOT display countdown/progress/deadline representation.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "9.5 The waiting state",
+      "lines": [
+        574,
+        583
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No waiting-state surface found in either tree. Rationale for NON_FORMAL: legibility-after-absence and non-blocking rendered behaviour are host/browser interaction properties requiring a running prompt, absent here.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host must render persistent non-modal cancellable waiting state with outcome-labelled stop control, no countdown/progress, and prompt-location orientation."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: blocking modal overlay or percent-done bar while browser holds decision (spec 578-583); no waiting state exists here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Waiting-state duties are timed rendered-host behaviour; no surface exists in audited trees, hence indeterminate.",
+    "confidence": "MEDIUM",
+    "risk": "Blocking/deadline-faking waiting states punish users for browser-held delays and manufacture the ignores that trigger embargo.",
+    "recommended_verification": [
+      "Host test: hold prompt >10s, assert document remains interactive, state persists non-modally, stop-waiting works without answering for user, no countdown/progress shown."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R027",
+    "requirement": "Recovery surface form and form invariance: recovery SHOULD be inline panel in place of/beside connect surface, MUST NOT be modal, MUST remain dismissible without putting section 7.2 alternatives out of reach, MUST NOT re-present automatically same visit after dismissal; whatever form chosen, sections 5.2-5.7 and BRC-185 section 5 accessibility/equal-treatment/cancellation apply unchanged - no container relaxes a content/control/accessibility requirement.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "9.6 The recovery surface; 9.7 What the form does not change",
+      "lines": [
+        585,
+        594
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No recovery surface or primer containers found in either tree. Rationale for NON_FORMAL: modality/dismissibility/re-presentation are rendered interaction behaviours of an absent host surface.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host must render recovery as dismissible non-modal inline panel preserving alternatives, never auto-re-present same visit, and keep all section 5 duties in any form."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: modal recovery forced on a user who just refused, re-opening their decision (588); no surface exists here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Recovery-form duties are host-rendered behaviour with no implementation in audited trees; indeterminate.",
+    "confidence": "MEDIUM",
+    "risk": "Modal recovery after refusal contradicts the promised cheapness of refusal and can coerce reversal.",
+    "recommended_verification": [
+      "Host test: denied -> inline non-modal dismissible recovery, alternatives reachable after dismiss, no same-visit auto-re-present; primer in each 9.2 form retains 5.2-5.7 duties."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R028",
+    "requirement": "Coverage reporting: loopback adapter per-adapter coverage MUST map conditions as - granted complete round complete/none, partial round partial; prompt+no activation blocked/permission-required; prompt+candidate found elsewhere blocked/permission-not-requested; prompt+primer declined blocked/permission-declined; denied blocked/permission-denied; non-secure unsupported/insecure-context; undelegated frame unsupported/permission-policy; unsupported/exempt as round determines/none; every blocked snapshot MUST disclose loopback space not searched and MUST NOT claim all ports/wallets searched.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "10.1 Coverage",
+      "lines": [
+        596,
+        617
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "BlockedReport",
+        "lines": [
+          293,
+          308
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "BrowserPermissionDecision BlockedReport{} carries no cause/coverage fields (293-297) and renders only 'blocked-report' (299-308); ProbeAllowed/PrimerRequired likewise carry no coverage/cause taxonomy.",
+        "limitations": "Cause strings permission-required/-not-requested/-declined/-denied/insecure-context/permission-policy, complete/partial mapping and not-searched disclosure are all unmodelled; denied->blocked-report aligns only on the word blocked."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Cause strings are BRC-185 section 6 ConnectionError.cause extensions (602), scored here only for the 325 mapping."
+    ],
+    "host_responsibilities": [
+      "Host/controller must emit per-adapter coverage+cause per the 10.1 table and disclose unsearched loopback space in every blocked snapshot."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: denied reported coverage complete or without permission-denied cause / searched claim; Bend output neither asserts searched nor supplies cause - a taxonomy gap, not a static false report, hence hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Denied is routed to a blocked outcome and granted/prompt to probe/primer, but the 10.1 cause/coverage taxonomy and disclosure duties are absent from the decision type, so reporting is only partially satisfied.",
+    "confidence": "HIGH",
+    "risk": "Missing/wrong causes let blocked scans masquerade as complete searches, violating BRC-185 honesty rules applications rely on.",
+    "recommended_verification": [
+      "Add coverage+cause to decision type (or controller snapshot) and fixture each 10.1 row incl. permission-not-requested vs permission-declined distinction and not-searched disclosure."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R029",
+    "requirement": "Error reporting: where resolution fails with loopback coverage blocked for any permission cause, controller MUST use existing DISCOVERY_BLOCKED with delivery not-sent and section 10.1 cause; non-secure context and undelegated cross-origin frame MUST use CONFIGURATION_ERROR reported to embedder/operator not rendered as user wallet problem; permission condition MUST NOT be reported as PROVIDER_CHANGED, DISCONNECTED, CONNECTION_CLOSED or PROTOCOL_ERROR.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "10.2 Errors",
+      "lines": [
+        619,
+        623
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "UnsupportedPermission",
+        "lines": [
+          293,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Decision strings are probe-allowed/primer-required/blocked-report/unsupported-permission:* (299-308); no DISCOVERY_BLOCKED/CONFIGURATION_ERROR/delivery fields anywhere in module (whole-module inspection 1-614).",
+        "limitations": "Error-code and delivery mapping unmodelled; unsupported-permission conflates configuration faults (insecure/undelegated) with unrecognized state and carries no not-sent delivery."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "BRC-185 section 6 codes themselves scored in BRC-185 review; here only the 325 mapping to them."
+    ],
+    "host_responsibilities": [
+      "Controller must map permission-blocked failures to DISCOVERY_BLOCKED/not-sent+cause, config faults to CONFIGURATION_ERROR via operator channel, and never to provider/connection/protocol codes."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: denied surfaced as PROVIDER_CHANGED (spec 748); Bend emits no such code, but also emits no DISCOVERY_BLOCKED - gap, not observed misreport.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No error/delivery surface exists in the Bend decision or any host in audited trees; mapping duties are indeterminate (partially aligned blocked routing noted under R028).",
+    "confidence": "HIGH",
+    "risk": "Wrong error codes send embedders debugging provider rotation instead of a closed permission route, and implied delivery misstates that a wallet was reached.",
+    "recommended_verification": [
+      "Controller error fixtures per 10.2: each permission cause -> DISCOVERY_BLOCKED/not-sent; insecure/undelegated -> CONFIGURATION_ERROR operator channel; negative control never PROVIDER_CHANGED/DISCONNECTED/CONNECTION_CLOSED/PROTOCOL_ERROR for permission causes."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R030",
+    "requirement": "Connection state and remembered selections: controller MUST distinguish waiting-for-browser-permission from waiting-for-wallet-approval and MUST NOT present one as other (pending eliciting MUST NOT be surfaced inviting BRC-219 hanging-means-wallet-asking inference, locked/unresponsive wallet or slow network); remembered loopback provider unreachable due denied MUST NOT be treated missing/changed/rotated/unverifiable, preference MUST be preserved and controller MUST NOT fall through to different candidate on permission failure alone.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "10.3 Connection state; 10.4 Remembered selections",
+      "lines": [
+        625,
+        636
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No connection-state machine, pending-eliciting presentation or remembered-selection handling tied to permission state found in either tree; BrowserPermissionDecision has no waiting-state distinction (293-319).",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "BRC-219 binary and BRC-185 section 5 preference/lock rules scored in their own reviews; here the permission-specific mapping."
+    ],
+    "host_responsibilities": [
+      "Controller must surface browser-permission waiting distinctly, preserve remembered preference through denied, and not substitute another candidate on permission failure."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: pending eliciting shown as 'waiting for wallet approval' or denied remembered provider dropped as missing; no controller/presentation exists here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "State-distinction and preference-preservation duties are controller behaviours absent from audited trees and unrepresentable in the stateless decision record; indeterminate.",
+    "confidence": "HIGH",
+    "risk": "Conflating browser waiting with wallet approval misattributes hangs to wallets, and dropping remembered providers on denial silently re-routes users to other wallets.",
+    "recommended_verification": [
+      "Host tests: eliciting outstanding -> waiting-for-browser-permission only; denied remembered provider -> preference preserved, no fall-through, later grant reuses it."
+    ],
+    "related_brcs": [
+      185,
+      219
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R031",
+    "requirement": "Embedding/delegation/workers/secure context/non-browser/mobile: cross-origin connect frame embedder MUST delegate loopback-network (or legacy local-network-access) via Permissions Policy to named origins, MUST NOT wildcard; undelegated frame MUST NOT show primer and MUST report 10.1/10.2.2; worker-based discovery MUST obtain grant from a document first before delegating loopback requests to worker; non-secure non-loopback context MUST NOT show primer and MUST surface CONFIGURATION_ERROR; non-browser/headless hosts are unsupported, MUST NOT show primer or hang awaiting user; mobile browsers - prompt position platform-specific or unstated, browser's own Android OS permission failure MUST NOT be presented as user refusal/absence (SHOULD note browser may need its own permission when site granted but requests fail), pairing SHOULD be ordered ahead of loopback.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "11. Embedding, delegation, workers and secure context (11.1-11.5)",
+      "lines": [
+        638,
+        666
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No Permissions-Policy delegation, worker discovery gating, secure-context check, headless handling or mobile-position logic found in either tree (no loopback-network/permissions code at all).",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Android OS-permission existence/accessibility is explicitly unsettled in spec (519,663-665); only the reporting rule is scored."
+    ],
+    "host_responsibilities": [
+      "Embedder/host must delegate named-origin permission, suppress primer + config-error when undelegated/insecure/headless, obtain grant document-first for workers, and report mobile OS-permission failures honestly."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: wildcard delegation, primer in undelegated frame, or Android browser-OS failure reported as user refusal (spec 717-718,751); no embedding code exists here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "All section 11 duties are deployment/browser/worker behaviours with no implementation in audited trees; indeterminate, with Android OS-permission fact itself unknowable from the page by spec design.",
+    "confidence": "HIGH",
+    "risk": "Undelegated/insecure primers promise dialogs that cannot appear; wildcard delegation over-grants; worker-first discovery silently fails; mobile misreporting blames users for browser faults.",
+    "recommended_verification": [
+      "Host tests: undelegated cross-origin frame and plain-HTTP origin -> no primer, unsupported causes + CONFIGURATION_ERROR; named-origin delegation works, wildcard rejected by policy check; worker discovery only after document grant; headless -> unsupported no hang."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R032",
+    "requirement": "Grant confined to wallet discovery: conforming controller MUST confine loopback requests to wallet discovery/communication (BRC-185 4.1 address space, explicitly configured endpoints, established connection; honour dedup requirement); MUST NOT use grant to enumerate unrelated local services, profile installed software, detect other applications or derive identifiers from such scans (transmitted or not); any other loopback purpose MUST obtain permission through its own surface/explanation, never presented as wallet connection.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "12. The grant is for wallet discovery",
+      "lines": [
+        668,
+        676
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "No network/reachability, no storage, no DOM access",
+        "lines": [
+          27,
+          34
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend module performs no loopback requests at all (header 27-34; reachability port Unavailable 329-330), so it cannot misuse a grant.",
+        "limitations": "Vacuous in Bend: no controller/request code exists in audited trees to audit for out-of-scope scanning; confinement is a host runtime property checkable only via devtools on a running host (spec 765)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Explicitly configured endpoints are user/application configuration, scored as configured scope."
+    ],
+    "host_responsibilities": [
+      "Controller must restrict every loopback request to the BRC-185 4.1 space/configured endpoints/established connection and never enumerate/profile/derive identifiers beyond wallet discovery."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: grant obtained for wallet then reused to scan unrelated ports (spec 752); no request code exists here to observe reuse.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No loopback request path exists in audited trees, so confinement is neither exercised nor contradicted; indeterminate (structural impossibility in Bend alone does not satisfy a host-runtime MUST for deployments).",
+    "confidence": "HIGH",
+    "risk": "Grant is genuinely machine-wide; misuse turns a wallet-explained permission into local-service fingerprinting/profiling.",
+    "recommended_verification": [
+      "Devtools audit on running host: every loopback request addresses BRC-185 4.1 space/configured endpoints only, dedup identical scheme/host/port probes, no unrelated enumeration/identifier derivation."
+    ],
+    "related_brcs": [
+      151,
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R033",
+    "requirement": "Conformance: implementation conforms only if it exhibits section 13.1 state-table behaviour for every condition (query order/fallback, unsupported/exempt/granted/prompt/denied rows, primer content/form/handoff, one eliciting request no deadline no fan-out, re-read outcomes, return-to-action, recovery form/path/repair, dismissal handling, abort, remembered provider, mobile failure, pending-browser state, undelegated/insecure configuration faults, and no loopback request outside wallet discovery space); each section 13.2 surface (page-load prompt, 1000ms eliciting deadline, dismissal retry, outcome inference, primer in granted/unsupported/exempt, unaddressed browser wording, narrow-grant claims, quoted labels, outcome-less controls, false dismissal surfaces, OS-settings recovery, chrome:// links, manual-repair control, weighted decline, chrome imitation, focus-trap retention, toast primer, unexplained value-control primer, newcomer dialog-then-install, connection-confirmation landing, denied-as-absence, pending-as-wallet-approval, flags advice, mobile refusal misreport, grant reuse) is a conformance failure on its own.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "13. Conformance (13.1-13.2)",
+      "lines": [
+        678,
+        752
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/wallet_discovery.bend",
+        "symbol": "decide_browser_permission.state",
+        "lines": [
+          310,
+          319
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure supplied-state mapping: PermissionGranted->ProbeAllowed, PermissionPrompt->PrimerRequired, PermissionDenied->BlockedReport, PermissionUnknown->UnsupportedPermission (310-319), origin-wrapped at 386-429.",
+        "limitations": "Consumes a host-supplied BrowserPermissionRecord{origin,state} (284-291); performs no Permissions API query, probe, primer, eliciting request, recovery surface or reporting; module header states no DOM/network (27-34) and not imported by library.bend."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_wallet_discovery_browser_prompt_needs_primer",
+        "lines": [
+          7724,
+          7728
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "retained_record",
+        "scope": "Two closed {==} laws: prompt for https://example.com -> primer-required; denied -> blocked-report (7724-7728), paired with reflexivity proofs in PROOF.bend 5769-5773.",
+        "limitations": "Single-input closed equalities only (AGENTS.md 3.5: name does not change scope); no quantified state-table law; not executed in this audit (proofs forbidden)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wallet-discovery/contract_fixtures.jsonl",
+        "symbol": "wd-browser-prompt",
+        "lines": [
+          13,
+          16
+        ],
+        "revision": "2bc190914b6676dff12605c3ef01efb5d09c2287",
+        "execution_status": "retained_record",
+        "scope": "Fixtures wd-browser-granted/prompt/denied/unknown (13-16) exercised via conformance/wallet_discovery_contract_runner.bend browser_str (120-133, 192-199); requirements ledger records 23/23 interpreter PASS historically.",
+        "limitations": "Fixtures test only the pure decision strings; unknown lane expects fail-closed unsupported-permission, conflating unrecognized with unsupported/exempt; no browser, timing or UI execution."
+      },
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No host implementation to run the section 13.1 table against exists in audited trees; rationale for NON_FORMAL element: overall conformance is an emergent property of browser+host+copy+timing that spec itself defines by state table (239,682) rather than vectors, so it cannot be discharged by the pure decision slice.",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Section 13.1 is normative and not exhaustive in 13.2 (723); this meta-requirement aggregates R001-R032 without double-counting individual gaps as separate violations."
+    ],
+    "host_responsibilities": [
+      "Conforming deployment must pass every 13.1 row and exhibit none of the 13.2 failure surfaces in a real non-loopback-origin browser."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: any single 13.2 surface in a deployed host; audited trees contain no deployed host surface, and the decision slice exhibits none of the listed failures by construction (it renders nothing), hence hypothetical at deployment level.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Overall conformance requires a running browser host passing the full state table; only the granted/prompt/denied decision fragment exists in audited trees, so conformance is indeterminate and at most partially evidenced.",
+    "confidence": "HIGH",
+    "risk": "Claiming BRC-325 conformance from the decision slice alone would certify browser behaviours (timing, copy, recovery) that were never exercised.",
+    "recommended_verification": [
+      "Headless-browser host integration test per spec Implementation/Verification (lines 836): preset granted/prompt/denied, descriptor removed (unsupported), loopback-origin document (exempt), undelegated frame and plain HTTP (configuration faults), asserting query-before-probe order in devtools/network panel from a non-loopback origin."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  },
+  {
+    "brc": 325,
+    "requirement_id": "BRC-0325-R034",
+    "requirement": "Privacy of permission state: controllers SHOULD NOT transmit or persist permission state beyond session need, MUST NOT combine it with other signals for identification, and MUST NOT place it in BRC-185 section 5 selection memory (restricted to provider identity material); denied state is a stable cross-session signal readable by any site.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0325.md",
+      "sha256": "62e4e2028ceebe303af373e611cdbf3407d07089c1a1f10c3d3af533528dce08",
+      "section": "Privacy Considerations (permission-state signal)",
+      "lines": [
+        814,
+        818
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "HOST_CONTRACT",
+    "evidence": [
+      {
+        "classification": "NO_EVIDENCE",
+        "path": "",
+        "symbol": "",
+        "lines": [],
+        "revision": null,
+        "execution_status": "source_inspection_only",
+        "scope": "No permission-state persistence/transmission/selection-memory code found in either tree; Bend record holds origin bytes only and no storage port is available (storage_availability Unavailable, wallet_discovery.bend 335-336).",
+        "limitations": "Absence in audited trees is not proof no host application elsewhere conforms; verdicts relying on absence are INDETERMINATE, not VIOLATED."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [],
+    "host_responsibilities": [
+      "Host must keep permission state session-local, never join it into identification signals or selection memory."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: denied state persisted and correlated across sites/sessions for fingerprinting; no persistence code exists here.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No state handling beyond the transient supplied record exists in audited trees; privacy duties are host behaviours indeterminate on this evidence.",
+    "confidence": "MEDIUM",
+    "risk": "Denied/granted state is a stable per-origin signal; persisting or joining it enables cross-context identification users never consented to.",
+    "recommended_verification": [
+      "Host storage/network audit: permission state absent from localStorage/selection memory/telemetry payloads; session-only lifetime; not joined with other fingerprint signals."
+    ],
+    "related_brcs": [
+      185
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.261"
+    ]
+  }
+]
