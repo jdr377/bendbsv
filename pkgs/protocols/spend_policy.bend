@@ -36,6 +36,22 @@ import ./private_remittance.bend as Remittance
 #     prefixes (frozen -> expiry -> origin binding -> per-tx cap -> allowlist
 #     -> per-destination cap -> period cap -> rate limit -> total budget ->
 #     circuit breaker). Verdicts ALLOW_AUTO | ESCALATE | REJECT are distinct.
+#     The local zero-window validity guards run after frozen/expiry
+#     (checks 1-2) and before origin binding, so checks 1-2 keep their
+#     documented first-failure reasons on a zero-window PolicyRecord.
+#   * BRC-181 S5.3 post-build fee re-check (`decide_spend_post_build`):
+#     the five ordered checks over an explicit `FeeKnowledge` sum
+#     (UNKNOWN / non-integer -> "fee could not be determined", negative
+#     -> "negative fee rejected", fee > signed max_fee -> "fee cap
+#     exceeded", then period and budget re-runs with checked U64 sums).
+#     A builder reporting no fee (`NoFeeTracking`) is kept distinct
+#     from `UnknownFee`; UNKNOWN is never read as 0. `max_fee` is taken
+#     from the verified envelope payload (`envelope_max_fee`), never
+#     inserted into the signed wire format or defaulted. On refusal the
+#     ledger is returned unchanged (release + no debit); on allowance
+#     `period_spent`/`spent_total` are debited by total+fee exactly
+#     once. Lock, reservation holding, signing and broadcast stay host
+#     obligations.
 #   * BRC-204 allowance records: allowanceId (>= 16 bytes), lifetime cap as
 #     U64 with an exact-limit boundary, expiry after `expiresAt`, swept
 #     rejection, payee permitted check against a supplied list.
@@ -1291,55 +1307,62 @@ def decide_spend.origin.mx24(+request: SpendRequest,  +policy: PolicyRecord,  +p
 def decide_spend.origin(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64) -> SpendVerdict:
   decide_spend.origin.mx24(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, check_origin(request_origin(request), request_expected_origin(request)))
 
-def decide_spend.expiry3.mx25(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, +now: U64.U64, +mval: Bool) -> SpendVerdict:
-  match mval:
-    case True{}:
-      Reject{"policy expired"}
-    case False{}:
-      decide_spend.origin(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count)
-
-def decide_spend.expiry3(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, +now: U64.U64) -> SpendVerdict:
-  decide_spend.expiry3.mx25(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, now, u64_ge(now, policy_expiry(policy)))
-
-def decide_spend.expiry2(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, +no_expiry: Bool) -> SpendVerdict:
-  match no_expiry:
-    case True{}:
-      decide_spend.origin(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count)
-    case False{}:
-      decide_spend.expiry3(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, request_now(request))
-
-def decide_spend.expiry(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64) -> SpendVerdict:
-  decide_spend.expiry2(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, u64_eq(policy_expiry(policy), u64_zero()))
-
-def decide_spend.frozen(+request: SpendRequest,  +policy: PolicyRecord, +frozen: Bool,  +frozen_reason: String,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +distinct_seen_dests: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64) -> SpendVerdict:
-  match frozen:
-    case True{}:
-      Reject{"frozen: " ++ frozen_reason}
-    case False{}:
-      decide_spend.expiry(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count)
-
-# The default-rate-window profile (documented): the caller supplies
-# actions_in_window at its own window; this boundary checks only
-# the period window axis, then evaluates the pipeline unchanged.
-def decide_spend.guard.rate(+request: SpendRequest,  +policy: PolicyRecord, +frozen: Bool,  +frozen_reason: String,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +distinct_seen_dests: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, period_zero: Bool) -> SpendVerdict:
+def decide_spend.window_period(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, period_zero: Bool) -> SpendVerdict:
   match period_zero:
     case True{}:
       Reject{"invalid policy: period window is zero"}
     case False{}:
-      decide_spend.frozen(request, policy, frozen, frozen_reason, period_spent, spent_total, actions_in_window, distinct_seen_dests, period_new_dests, burst_count)
+      decide_spend.origin(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count)
 
-def decide_spend.guard(+request: SpendRequest,  +policy: PolicyRecord, +frozen: Bool,  +frozen_reason: String,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +distinct_seen_dests: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64) -> SpendVerdict:
-  decide_spend.guard.rate(request, policy, frozen, frozen_reason, period_spent, spent_total, actions_in_window, distinct_seen_dests, period_new_dests, burst_count, u64_eq(period_window_of(policy), u64_zero()))
-
-def decide_spend.guard_rate.rate(+request: SpendRequest,  +policy: PolicyRecord, +frozen: Bool,  +frozen_reason: String,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +distinct_seen_dests: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, period_zero: Bool, rate_zero: Bool) -> SpendVerdict:
+def decide_spend.window_rate(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, period_zero: Bool, rate_zero: Bool) -> SpendVerdict:
   match rate_zero:
     case True{}:
       Reject{"invalid policy: rate window is zero"}
     case False{}:
-      decide_spend.guard.rate(request, policy, frozen, frozen_reason, period_spent, spent_total, actions_in_window, distinct_seen_dests, period_new_dests, burst_count, period_zero)
+      decide_spend.window_period(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, period_zero)
+
+def decide_spend.window(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, period_zero: Bool, rate_zero: Bool) -> SpendVerdict:
+  decide_spend.window_rate(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, period_zero, rate_zero)
+
+def decide_spend.expiry3.mx25(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, +now: U64.U64, period_zero: Bool, rate_zero: Bool, +mval: Bool) -> SpendVerdict:
+  match mval:
+    case True{}:
+      Reject{"policy expired"}
+    case False{}:
+      decide_spend.window(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, period_zero, rate_zero)
+
+def decide_spend.expiry3(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, +now: U64.U64, period_zero: Bool, rate_zero: Bool) -> SpendVerdict:
+  decide_spend.expiry3.mx25(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, now, period_zero, rate_zero, u64_ge(now, policy_expiry(policy)))
+
+def decide_spend.expiry2(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, period_zero: Bool, rate_zero: Bool, +no_expiry: Bool) -> SpendVerdict:
+  match no_expiry:
+    case True{}:
+      decide_spend.window(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, period_zero, rate_zero)
+    case False{}:
+      decide_spend.expiry3(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, request_now(request), period_zero, rate_zero)
+
+def decide_spend.expiry(+request: SpendRequest,  +policy: PolicyRecord,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, period_zero: Bool, rate_zero: Bool) -> SpendVerdict:
+  decide_spend.expiry2(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, period_zero, rate_zero, u64_eq(policy_expiry(policy), u64_zero()))
+
+def decide_spend.frozen(+request: SpendRequest,  +policy: PolicyRecord, +frozen: Bool,  +frozen_reason: String,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +distinct_seen_dests: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, period_zero: Bool, rate_zero: Bool) -> SpendVerdict:
+  match frozen:
+    case True{}:
+      Reject{"frozen: " ++ frozen_reason}
+    case False{}:
+      decide_spend.expiry(request, policy, period_spent, spent_total, actions_in_window, period_new_dests, burst_count, period_zero, rate_zero)
+
+# The default-rate-window profile (documented): the caller supplies
+# actions_in_window at its own window; this boundary checks only
+# the period window axis. The zero-window guards are threaded through
+# the frozen/expiry chain (`decide_spend.window*`) so BRC-181 checks
+# 1-2 (frozen, expiry) keep their documented first-failure reasons
+# before any zero-window validity rejection; rate-zero is reported
+# before period-zero, as before, and both precede origin binding.
+def decide_spend.guard(+request: SpendRequest,  +policy: PolicyRecord, +frozen: Bool,  +frozen_reason: String,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +distinct_seen_dests: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64) -> SpendVerdict:
+  decide_spend.frozen(request, policy, frozen, frozen_reason, period_spent, spent_total, actions_in_window, distinct_seen_dests, period_new_dests, burst_count, u64_eq(period_window_of(policy), u64_zero()), False{})
 
 def decide_spend.guard_rate(+request: SpendRequest,  +policy: PolicyRecord, +frozen: Bool,  +frozen_reason: String,  +period_spent: U64.U64,  +spent_total: U64.U64,  +actions_in_window: U64.U64,  +distinct_seen_dests: U64.U64,  +period_new_dests: U64.U64,  +burst_count: U64.U64, +rate_window_s: U64.U64) -> SpendVerdict:
-  decide_spend.guard_rate.rate(request, policy, frozen, frozen_reason, period_spent, spent_total, actions_in_window, distinct_seen_dests, period_new_dests, burst_count, u64_eq(period_window_of(policy), u64_zero()), u64_eq(rate_window_s, u64_zero()))
+  decide_spend.frozen(request, policy, frozen, frozen_reason, period_spent, spent_total, actions_in_window, distinct_seen_dests, period_new_dests, burst_count, u64_eq(period_window_of(policy), u64_zero()), u64_eq(rate_window_s, u64_zero()))
 
 def decide_spend(+request: SpendRequest,  +ledger: LedgerState,  +policy: PolicyRecord) -> SpendVerdict:
   match ledger:
@@ -1347,7 +1370,8 @@ def decide_spend(+request: SpendRequest,  +ledger: LedgerState,  +policy: Policy
       decide_spend.guard(request, policy, frozen, frozen_reason, period_spent, spent_total, actions_in_window, distinct_seen_dests, period_new_dests, burst_count)
 
 # The explicit-rate-window profile: the caller supplies the rate window
-# explicitly; both axes are rejected at zero before evaluation.
+# explicitly; both axes are rejected at zero after frozen/expiry
+# (checks 1-2) and before origin binding (check 3).
 def decide_spend_with_rate_window(+request: SpendRequest,  +ledger: LedgerState,  +policy: PolicyRecord,  +rate_window_s: U64.U64) -> SpendVerdict:
   match ledger:
     case LedgerState{frozen, frozen_reason, period_spent, spent_total, actions_in_window, distinct_seen_dests, period_new_dests, burst_count}:
@@ -1361,6 +1385,197 @@ def decide_spend_str(+d: SpendVerdict) -> String:
       "escalate:" ++ reason
     case Reject{reason}:
       "reject:" ++ reason
+
+# --------------------------------------------------------------------------
+# BRC-181 S5.3 post-build fee re-check (R019, lines 397-435)
+#
+# `PolicyRecord` is unchanged: its shape is part of the v2 surface used
+# by retained Bend/JS callers and laws. The signed `max_fee` (envelope
+# schema field, `policy_envelope_schema`) is instead carried into this
+# decision as an explicit argument, extracted from a verified envelope
+# by `envelope_max_fee`; no fee field is added to the signed wire
+# format and no default substitutes for a missing `max_fee`.
+# `period_cap`/`total_budget` stay authoritative in `PolicyRecord`
+# (the projection of the same signed payload), so a caller cannot
+# widen them through this seam. `FeeKnowledge.NonIntegerFee` /
+# `NegativeFee` model the builder-report boundary: the host builder
+# report parser maps a fractional/boolean report to `NonIntegerFee`
+# and a negative satoshi report to `NegativeFee` without coercion;
+# neither value is representable as a U64 here.
+# --------------------------------------------------------------------------
+
+type FeeKnowledge is Data:
+  NoFeeTracking{}
+  KnownFee{fee: U64.U64}
+  UnknownFee{}
+  NonIntegerFee{}
+  NegativeFee{}
+
+type PostBuildDecision is Data:
+  PostBuildAllow{verdict: SpendVerdict, ledger: LedgerState}
+  PostBuildReject{verdict: SpendVerdict, ledger: LedgerState}
+
+def ledger_period_spent(+l: LedgerState) -> U64.U64:
+  match l:
+    case LedgerState{_, _, period_spent, _, _, _, _, _}:
+      period_spent
+
+def ledger_spent_total(+l: LedgerState) -> U64.U64:
+  match l:
+    case LedgerState{_, _, _, spent_total, _, _, _, _}:
+      spent_total
+
+def ledger_counters_eq.mx(period_ok: Bool, spent_ok: Bool) -> Bool:
+  match period_ok spent_ok:
+    case True{} True{}:
+      True{}
+    case _ _:
+      False{}
+
+def ledger_counters_eq(+l: LedgerState, +period: U64.U64, +spent: U64.U64) -> Bool:
+  ledger_counters_eq.mx(u64_eq(ledger_period_spent(l), period), u64_eq(ledger_spent_total(l), spent))
+
+def envelope_number_field.value(+value: Sessions.PacketJson) -> Maybe<&2, U64.U64>:
+  match value:
+    case Sessions.PacketInteger{Sessions.PacketJsonInteger{amount, False{}}}:
+      Some{amount}
+    case _:
+      None{}
+
+def envelope_number_field.mx(mval: Maybe<&2, Sessions.PacketJson>) -> Maybe<&2, U64.U64>:
+  match mval:
+    case Some{value}:
+      envelope_number_field.value(value)
+    case None{}:
+      None{}
+
+def envelope_number_field.go(+members: +List<Sessions.PacketMember>, +name: String) -> Maybe<&2, U64.U64>:
+  envelope_number_field.mx(Sessions.packet_json_member(members, name))
+
+def envelope_max_fee(+envelope: VerifiedPolicyEnvelope) -> Maybe<&2, U64.U64>:
+  match envelope:
+    case VerifiedPolicyEnvelope{payload, _, _}:
+      envelope_number_field.go(payload, "max_fee")
+
+def decide_spend_post_build.allow_debit(+ledger: LedgerState, +psum: U64.U64, +bsum: U64.U64) -> PostBuildDecision:
+  match ledger:
+    case LedgerState{frozen, frozen_reason, _, _, actions_in_window, distinct_seen_dests, period_new_dests, burst_count}:
+      PostBuildAllow{AllowAuto{"policy satisfied"}, LedgerState{frozen, frozen_reason, psum, bsum, actions_in_window, distinct_seen_dests, period_new_dests, burst_count}}
+
+def decide_spend_post_build.budget_cap.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +psum: U64.U64, +bsum: U64.U64, +mval: Bool) -> PostBuildDecision:
+  match mval:
+    case True{}:
+      PostBuildReject{Reject{"total budget exhausted"}, ledger}
+    case False{}:
+      decide_spend_post_build.allow_debit(ledger, psum, bsum)
+
+def decide_spend_post_build.budget_cap(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +psum: U64.U64, +bsum: U64.U64) -> PostBuildDecision:
+  decide_spend_post_build.budget_cap.mx(request, ledger, policy, max_fee, psum, bsum, u64_gt(bsum, policy_total_budget(policy)))
+
+def decide_spend_post_build.budget_fee.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +psum: U64.U64, mval: Maybe<&2, U64.U64>) -> PostBuildDecision:
+  match mval:
+    case None{}:
+      PostBuildReject{Reject{"total budget exhausted"}, ledger}
+    case Some{bsum}:
+      decide_spend_post_build.budget_cap(request, ledger, policy, max_fee, psum, bsum)
+
+def decide_spend_post_build.budget.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +fee: U64.U64, +psum: U64.U64, mval: Maybe<&2, U64.U64>) -> PostBuildDecision:
+  match mval:
+    case None{}:
+      PostBuildReject{Reject{"total budget exhausted"}, ledger}
+    case Some{st}:
+      decide_spend_post_build.budget_fee.mx(request, ledger, policy, max_fee, psum, u64_add_ok(st, fee))
+
+def decide_spend_post_build.budget(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +fee: U64.U64, +psum: U64.U64) -> PostBuildDecision:
+  decide_spend_post_build.budget.mx(request, ledger, policy, max_fee, fee, psum, u64_add_ok(ledger_spent_total(ledger), request_total(request)))
+
+def decide_spend_post_build.period_cap.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +fee: U64.U64, +psum: U64.U64, +mval: Bool) -> PostBuildDecision:
+  match mval:
+    case True{}:
+      PostBuildReject{Reject{"period cap exceeded"}, ledger}
+    case False{}:
+      decide_spend_post_build.budget(request, ledger, policy, max_fee, fee, psum)
+
+def decide_spend_post_build.period_cap(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +fee: U64.U64, +psum: U64.U64) -> PostBuildDecision:
+  decide_spend_post_build.period_cap.mx(request, ledger, policy, max_fee, fee, psum, u64_gt(psum, policy_period_cap(policy)))
+
+def decide_spend_post_build.period_fee.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +fee: U64.U64, mval: Maybe<&2, U64.U64>) -> PostBuildDecision:
+  match mval:
+    case None{}:
+      PostBuildReject{Reject{"period cap exceeded"}, ledger}
+    case Some{psum}:
+      decide_spend_post_build.period_cap(request, ledger, policy, max_fee, fee, psum)
+
+def decide_spend_post_build.period.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +fee: U64.U64, mval: Maybe<&2, U64.U64>) -> PostBuildDecision:
+  match mval:
+    case None{}:
+      PostBuildReject{Reject{"period cap exceeded"}, ledger}
+    case Some{st}:
+      decide_spend_post_build.period_fee.mx(request, ledger, policy, max_fee, fee, u64_add_ok(st, fee))
+
+def decide_spend_post_build.period(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +fee: U64.U64) -> PostBuildDecision:
+  decide_spend_post_build.period.mx(request, ledger, policy, max_fee, fee, u64_add_ok(ledger_period_spent(ledger), request_total(request)))
+
+def decide_spend_post_build.fee_cap.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +fee: U64.U64, +mval: Bool) -> PostBuildDecision:
+  match mval:
+    case True{}:
+      PostBuildReject{Reject{"fee cap exceeded"}, ledger}
+    case False{}:
+      decide_spend_post_build.period(request, ledger, policy, max_fee, fee)
+
+def decide_spend_post_build.fee_cap(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +fee: U64.U64) -> PostBuildDecision:
+  decide_spend_post_build.fee_cap.mx(request, ledger, policy, max_fee, fee, u64_gt(fee, max_fee))
+
+def decide_spend_post_build.fees(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +knowledge: FeeKnowledge) -> PostBuildDecision:
+  match knowledge:
+    case NoFeeTracking{}:
+      decide_spend_post_build.fee_cap(request, ledger, policy, max_fee, u64_zero())
+    case KnownFee{fee}:
+      decide_spend_post_build.fee_cap(request, ledger, policy, max_fee, fee)
+    case UnknownFee{}:
+      PostBuildReject{Reject{"fee could not be determined"}, ledger}
+    case NonIntegerFee{}:
+      PostBuildReject{Reject{"fee could not be determined"}, ledger}
+    case NegativeFee{}:
+      PostBuildReject{Reject{"negative fee rejected"}, ledger}
+
+def decide_spend_post_build.pre.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +knowledge: FeeKnowledge, mval: SpendVerdict) -> PostBuildDecision:
+  match mval:
+    case AllowAuto{_}:
+      decide_spend_post_build.fees(request, ledger, policy, max_fee, knowledge)
+    case Escalate{reason}:
+      PostBuildReject{Escalate{reason}, ledger}
+    case Reject{reason}:
+      PostBuildReject{Reject{reason}, ledger}
+
+def decide_spend_post_build(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +knowledge: FeeKnowledge) -> PostBuildDecision:
+  decide_spend_post_build.pre.mx(request, ledger, policy, max_fee, knowledge, decide_spend(request, ledger, policy))
+
+def decide_spend_post_build_envelope.missing.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, mval: SpendVerdict) -> PostBuildDecision:
+  match mval:
+    case AllowAuto{_}:
+      PostBuildReject{Reject{"fee could not be determined"}, ledger}
+    case Escalate{reason}:
+      PostBuildReject{Escalate{reason}, ledger}
+    case Reject{reason}:
+      PostBuildReject{Reject{reason}, ledger}
+
+def decide_spend_post_build_envelope.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +knowledge: FeeKnowledge, mval: Maybe<&2, U64.U64>) -> PostBuildDecision:
+  match mval:
+    case Some{max_fee}:
+      decide_spend_post_build(request, ledger, policy, max_fee, knowledge)
+    case None{}:
+      decide_spend_post_build_envelope.missing.mx(request, ledger, policy, decide_spend(request, ledger, policy))
+
+def decide_spend_post_build_envelope(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +envelope: VerifiedPolicyEnvelope, +knowledge: FeeKnowledge) -> PostBuildDecision:
+  decide_spend_post_build_envelope.mx(request, ledger, policy, knowledge, envelope_max_fee(envelope))
+
+def decide_spend_post_build_str(+d: PostBuildDecision) -> String:
+  match d:
+    case PostBuildAllow{verdict, _}:
+      decide_spend_str(verdict)
+    case PostBuildReject{verdict, _}:
+      decide_spend_str(verdict)
 
 # BRC-177 prefunding checks for a dedicated output under a supplied policy.
 type PrefundingTerms is Data:

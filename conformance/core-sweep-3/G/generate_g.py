@@ -7,10 +7,16 @@ Expected strings below are hand-derived from the normative check order and
 verbatim reason strings in 0181.md S5.2/S5.3 and Vector C/D. No Bend output
 was consulted when fixing them. This script emits:
   - conformance/core-sweep-3/G/runner_W3-Gxx.bend (per-card thin adapters:
-    pinned typed literals -> SP.decide_spend / decide_allowance /
-    parse_policy_outputs; returns actual verdict string only, no expected
-    values and no policy logic in the adapter, following the retained
-    conformance/spend_policy_contract_runner.bend pattern)
+    pinned typed literals -> SP.decide_spend for pre-build-only rows
+    (fee_knowledge="n/a-prebuild"), SP.decide_spend_post_build for rows
+    carrying frozen fee_knowledge metadata, SP.decide_allowance /
+    SP.parse_policy_outputs for the other lanes; returns actual verdict
+    string only, no expected values and no policy logic in the adapter,
+    following the retained conformance/spend_policy_contract_runner.bend
+    pattern). The generator parses each row's frozen fee_knowledge
+    string into a max_fee U64 literal and a FeeKnowledge constructor
+    literal (fixture encoding of frozen metadata, not policy logic);
+    the Bend adapter performs no fee comparison itself.
   - conformance/core-sweep-3/G/W3-Gxx.jsonl (id/card/scenario/source +
     runner fields capability/args/expected)
 Deterministic, stdlib only. Regenerate: python -B generate_g.py (in this dir)
@@ -239,10 +245,10 @@ add("W3-G11","g11-max-total-plus-spent-overflow-reject",rej("total budget exhaus
 P2PKH=[118,169,20]+[17]*20+[136,172]
 add("W3-G11","g11-facts-payout-u32carry","0,1",S11+" parse_policy_outputs sum",kind="facts_payout",outputs=[(P2PKH,4294967295),(P2PKH,1)],note="payout 4294967295+1 = U64 lo0 hi1")
 add("W3-G11","g11-facts-payout-overflow","PolicyPayoutOverflow",S11+" parse_policy_outputs sum",kind="facts_payout",outputs=[(P2PKH,MAXU),(P2PKH,1)],note="max+1 overflow rejected, no wrap")
-add("W3-G11","g11-fee-overflow-period-reject",rej("over period cap"),S11,"ELISION: total=max per_tx=period=max pre-build passes; fee1<=max100 check4 period+total+fee overflow must reject no-wrap (period check precedes budget)",pol=POL(per_tx=MAXU,period_cap=MAXU,total_budget=MAXU,rate=100),req=REQ(total=MAXU),fee="tracking_known:1,max_fee_signed=100")
+add("W3-G11","g11-fee-overflow-period-reject",rej("period cap exceeded"),S11,"ELISION: total=max per_tx=period=max pre-build passes; fee1<=max100 check4 period+total+fee overflow must reject no-wrap (period check precedes budget); coordinator correction 2026: BRC-181 S5.3 check4 reason verbatim 'period cap exceeded' (0181.md line 411), not S5.2 check7 wording",pol=POL(per_tx=MAXU,period_cap=MAXU,total_budget=MAXU,rate=100),req=REQ(total=MAXU),fee="tracking_known:1,max_fee_signed=100")
 add("W3-G11","g11-fee-overflow-budget-reject",rej("total budget exhausted"),S11,"ELISION: spent=max-100 total100 pre+fee period passes (0+100+1<=max); spent+total+fee=max+1 overflow must reject budget, no partial debit",pol=POL(per_tx=MAXU,period_cap=MAXU,total_budget=MAXU,rate=100),led=LED(spent_total=MAXU-100),req=REQ(total=100),fee="tracking_known:1,max_fee_signed=100")
 add("W3-G11","g11-fee-u32carry-period-exact-allow",ALLOW,S11,"period4294967295 total1 fee1 period_cap4294967297 incl fee ==cap allow (neighbour control for fee rows)",pol=POL(per_tx=MAXU,period_cap=4294967297,total_budget=MAXU,rate=100),led=LED(period_spent=4294967295),req=REQ(total=1),fee="tracking_known:1,max_fee_signed=100")
-add("W3-G11","g11-fee-u32carry-period-over-reject",rej("over period cap"),S11,"period4294967295 total1 fee2 period_cap4294967297 incl fee4294967298>cap must reject",pol=POL(per_tx=MAXU,period_cap=4294967297,total_budget=MAXU,rate=100),led=LED(period_spent=4294967295),req=REQ(total=1),fee="tracking_known:2,max_fee_signed=100")
+add("W3-G11","g11-fee-u32carry-period-over-reject",rej("period cap exceeded"),S11,"period4294967295 total1 fee2 period_cap4294967297 incl fee4294967298>cap must reject; coordinator correction: S5.3 check4 verbatim reason (0181.md line 411)",pol=POL(per_tx=MAXU,period_cap=4294967297,total_budget=MAXU,rate=100),led=LED(period_spent=4294967295),req=REQ(total=1),fee="tracking_known:2,max_fee_signed=100")
 
 # ---------------- G12 reservation / retry / charge-once ----------------
 S12 = "BRC-0181-R019/R025/R027; ReferenceRepos/BRCs/wallet/0181.md lines 397-422 (post-build reject releases reservation, debits nothing, only then debit+sign), 544-573 (S6 reservation commit/rollback by seq, charge once), 583-586 (S7 full undo/freeze recheck)"
@@ -281,8 +287,50 @@ def allowance_expr(s):
     payee_fn = "payee_allowed_b()" if s["payee"]=="allowed" else "payee_denied_b()"
     return "allow_str(%s, %s, %s, %s, %s, %s, %s, %s)" % (u64(s["amt"]), u64(s["now"]), payee_fn,
         u64(s["funding"]), u64(s["spent"]), u64(s["expires"]), b(s["swept"]), payees)
+def parse_fee(fee):
+    # Frozen fee_knowledge metadata -> (max_fee U64 literal, FeeKnowledge
+    # constructor literal), or None for pre-build-only rows. Match the
+    # exact constructor names/shapes in pkgs/protocols/spend_policy.bend:
+    #   FeeKnowledge = NoFeeTracking{} | KnownFee{fee: U64.U64} |
+    #                  UnknownFee{} | NonIntegerFee{} | NegativeFee{}
+    # Non-integer / boolean / negative report values are deliberately
+    # NOT coerced into a U64: they map to the unit constructors that
+    # model the builder-report boundary in production.
+    if fee == "n/a-prebuild":
+        return None
+    parts = fee.split(",")
+    first = parts[0]
+    max_fee = None
+    for p in parts[1:]:
+        if p.startswith("max_fee_signed="):
+            max_fee = int(p.split("=", 1)[1])
+    assert max_fee is not None and max_fee >= 0, fee
+    if first == "builder_no_fee":
+        knowledge = "SP.NoFeeTracking{}"
+    elif first == "tracking_unknown":
+        knowledge = "SP.UnknownFee{}"
+    elif first.startswith("tracking_known:"):
+        v = int(first.split(":", 1)[1])
+        assert v >= 0, fee
+        knowledge = "SP.KnownFee{%s}" % u64(v)
+    elif first.startswith("tracking_negative:"):
+        v = int(first.split(":", 1)[1])
+        assert v < 0, fee
+        knowledge = "SP.NegativeFee{}"
+    elif first.startswith("tracking_noninteger:"):
+        # e.g. 1.5, 0.5, boolean-true: never truncated/coerced to a U64.
+        knowledge = "SP.NonIntegerFee{}"
+    else:
+        raise ValueError("unrecognised fee_knowledge: %r" % fee)
+    return (u64(max_fee), knowledge)
+
 def bend_expr(s):
-    if s["kind"]=="spend": return "decision_str(%s, %s, %s)" % (req_expr(s["req"]), led_expr(s["led"]), pol_expr(s["pol"]))
+    if s["kind"]=="spend":
+        parsed = parse_fee(s["fee"])
+        if parsed is None:
+            return "decision_str(%s, %s, %s)" % (req_expr(s["req"]), led_expr(s["led"]), pol_expr(s["pol"]))
+        max_fee_expr, knowledge_expr = parsed
+        return "postbuild_str(%s, %s, %s, %s, %s)" % (req_expr(s["req"]), led_expr(s["led"]), pol_expr(s["pol"]), max_fee_expr, knowledge_expr)
     if s["kind"]=="allowance": return allowance_expr(s)
     if s["kind"]=="facts_dest": return "facts_dest(%s)" % outputs_expr(s["outputs"])
     if s["kind"]=="facts_payout": return "facts_payout(%s)" % outputs_expr(s["outputs"])
@@ -295,10 +343,14 @@ import ../../../pkgs/protocols/spend_policy.bend as SP
 # Wave-3 track G thin adapter (generated by generate_g.py in this directory).
 # Pattern follows conformance/spend_policy_contract_runner.bend: each
 # capability pins typed literals and calls the real pure Bend decision
-# (SP.decide_spend / SP.decide_allowance / SP.parse_policy_outputs), returning
-# only the actual verdict/destination string. No expected values, no policy
-# logic, and no fee knowledge are encoded here: fee-knowledge metadata lives
-# only in the JSONL rows (the current Bend types cannot represent it).
+# (SP.decide_spend for pre-build-only rows, SP.decide_spend_post_build for
+# rows with frozen fee_knowledge metadata, SP.decide_allowance /
+# SP.parse_policy_outputs for the other lanes), returning only the actual
+# verdict/destination string. No expected values and no policy logic are
+# encoded here: per-case max_fee / FeeKnowledge literals are emitted by
+# generate_g.py from the frozen fee_knowledge metadata in the JSONL rows,
+# and postbuild_str serializes the production verdict with exactly the
+# same verdict_str mapping as decision_str.
 # Line format (conformance.py, args=[]): <id>|<capability>|value|<expected>
 
 def strip_lf(+s: String) -> String:
@@ -410,6 +462,21 @@ def verdict_go(+id: String, ok: Bool, +reason: String) -> (String & Bool):
 
 def expect_value(+id: String, +got: String, +want: String) -> (String & Bool):
   verdict_go(id, String.eq(got, want), "mismatch")
+'''
+
+# Emitted only into runners for cards with at least one post-build row, so
+# pre-build-only cards (G01-G04) keep their decision surface unchanged.
+POSTBUILD_HELPER = '''
+def postbuild_str_r(+d: SP.PostBuildDecision) -> String:
+  match d:
+    case SP.PostBuildAllow{verdict, _}:
+      verdict_str(verdict)
+    case SP.PostBuildReject{verdict, _}:
+      verdict_str(verdict)
+
+def postbuild_str(+request: SP.SpendRequest, +ledger: SP.LedgerState, +policy: SP.PolicyRecord, +max_fee: U64.U64, +knowledge: SP.FeeKnowledge) -> String:
+  postbuild_str_r(SP.decide_spend_post_build(request, ledger, policy, max_fee, knowledge))
+
 '''
 
 FOOTER = '''def run_fields(r: +List<String>) -> (String & Bool):
@@ -525,6 +592,8 @@ for card, rows in by_card.items():
 for card, rows in sorted(by_card.items()):
     with open(os.path.join(HERE, "runner_%s.bend" % card), "w", encoding="utf-8", newline="\n") as f:
         f.write(HEADER)
+        if any(s["kind"] == "spend" and parse_fee(s["fee"]) is not None for s in rows):
+            f.write(POSTBUILD_HELPER)
         f.write("def pick_verdict(+cap: String) -> String:\n  match cap:\n")
         for s in rows:
             f.write('    case "%s":\n      %s\n' % (s["cap"], bend_expr(s)))
