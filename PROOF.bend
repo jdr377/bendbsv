@@ -12027,3 +12027,70 @@ def Laws.bsv_av1e_brc52_lifecycle_unrequested_issuance_fields(field, tail):
 def Laws.bsv_core_brc213_reserved_refusal(priv, iv, st, view, pol, fund, outs, acts, perm, host, req, h):
   %h : {Interface100.execute_engine_with_host.authorized(Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, host, req) == Interface100.execute_engine_with_host.admit(_, Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, host, req) : Interface100.EngineOutcome}
   {==}
+# ---------------------------------------------------------------------------
+# Wave-4 laws (EMBER-SWEEP-4): E06 exclusivity, F09 supplied-reference
+# predicate, D12 privileged premise, G lifecycle/supersession, K08 depth.
+# ---------------------------------------------------------------------------
+
+def Laws.bsv_av1e_brc100_unlocking_both_present_form(s, l):
+  {==}
+
+def Laws.bsv_av1e_brc100_unlocking_script_only_form(s):
+  {==}
+
+def Laws.bsv_av1e_brc100_unlocking_length_only_form(l):
+  {==}
+
+def Laws.bsv_av1e_brc100_unlocking_neither_form():
+  {==}
+
+def Laws.bsv_av1e_brc100_unlocking_both_present_rejected(s, l):
+  {==}
+
+def Laws.bsv_av1e_hist_brc153_legacy_row_no_reference(id, labels, sats, t, status, ins, outs):
+  {==}
+
+def Laws.bsv_av1e_hist_brc153_meta_none_reference(id, labels, sats, t, status, ins, outs, ms):
+  {==}
+
+def Laws.bsv_av1e_hist_brc153_meta_empty_reference(id, labels, sats, t, status, ins, outs):
+  {==}
+
+def Laws.bsv_av1e_hist_brc153_meta_supplied_reference(id, labels, sats, t, status, ins, outs, b, bs):
+  {==}
+
+def Laws.bsv_av1e_hist_brc153_rows_legacy_not_supplied(id, labels, sats, t, status):
+  {==}
+
+def Laws.bsv_av1e_hist_brc153_rows_meta_supplied(id, labels, sats, t, status, b, bs):
+  {==}
+
+def Laws.bsv_plan_wallet_brc100_privileged_decision_ignores_standing_grants(policy, method, op, reason):
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_supersession_stale_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_supersession_replay_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_lifecycle_double_commit_inert():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_lifecycle_rollback_by_seq_spent():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_lifecycle_rollback_by_seq_period():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_lifecycle_changed_txid_refused():
+  {==}
+
+def Laws.bsv_net_header_chain_confirmations_exact():
+  {==}
+
+def Laws.bsv_net_header_chain_confirmations_insufficient():
+  {==}
+
+def Laws.bsv_net_header_chain_confirmations_future_height():
+  {==}

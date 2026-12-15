@@ -6230,6 +6230,29 @@ law bsv_plan_cat_spend_policy_period_exact:
 # LAW: a frozen ledger rejects first regardless of amounts
 law bsv_plan_cat_spend_policy_frozen_reject:
   {Spd.decide_spend_str(Spd.decide_spend(Spd.SpendRequest{U64.U64{1, 0}, U64.U64{2000, 0}, [97, 103, 101, 110, 116, 45, 97, 49], [97, 103, 101, 110, 116, 45, 97, 49], U64.U64{0, 0}, U64.U64{0, 0}}, Spd.LedgerState{True{}, "manual freeze", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}, Spd.PolicyRecord{U64.U64{0, 0}, U64.U64{200000, 0}, U64.U64{1000000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{3, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}})) == "reject:frozen: manual freeze" : String}
+# LAW: BRC-181 S9 candidate issued_at100 < current200 (same account/origin) is refused stale
+law bsv_plan_cat_spend_policy_supersession_stale_refused:
+  {Spd.supersession_outcome_str(Spd.policy_revision_supersession(Some{Spd.PolicyRevision{[97], [97], U64.U64{200, 0}, [98, 98], [9]}}, Spd.PolicyRevision{[97], [97], U64.U64{100, 0}, [97, 49], [9]}, True{})) == "refuse-stale" : String}
+
+# LAW: BRC-181 S9 equal (issued_at, nonce, fingerprint) is a refused replay
+law bsv_plan_cat_spend_policy_supersession_replay_refused:
+  {Spd.supersession_outcome_str(Spd.policy_revision_supersession(Some{Spd.PolicyRevision{[97], [97], U64.U64{200, 0}, [98, 98], [9]}}, Spd.PolicyRevision{[97], [97], U64.U64{200, 0}, [98, 98], [9]}, True{})) == "refuse-replay" : String}
+
+# LAW: BRC-181 S6 second commit of a settled reservation is inert (already-settled)
+law bsv_plan_cat_spend_policy_lifecycle_double_commit_inert:
+  {Spd.commit_effect_str(Spd.commit_result_effect(Spd.commit_reservation(Spd.commit_result_ledger(Spd.commit_reservation(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 2, 3, 4], [], [[100, 101]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{0, 0}}]}, U64.U64{0, 0})), U64.U64{0, 0}))) == "commit:already-settled" : String}
+
+# LAW: BRC-181 S6 rollback by seq0 leaves seq1 debit in spent_total
+law bsv_plan_cat_spend_policy_lifecycle_rollback_by_seq_spent:
+  {Spd.lifecycle_spent_total(Spd.rollback_result_ledger(Spd.rollback_reservation(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{130, 0}, U64.U64{130, 0}, U64.U64{2, 0}, U64.U64{2, 0}, U64.U64{0, 0}, U64.U64{2, 0}}, U64.U64{2, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1], [], [[100]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{0, 0}}, Spd.Reservation{U64.U64{1, 0}, U64.U64{30, 0}, [2], [], [[101]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{0, 0}}]}, U64.U64{0, 0}))) == U64.U64{30, 0} : U64.U64}
+
+# LAW: BRC-181 S6 rollback by seq0 leaves seq1 debit in period_spent
+law bsv_plan_cat_spend_policy_lifecycle_rollback_by_seq_period:
+  {Spd.lifecycle_period_spent(Spd.rollback_result_ledger(Spd.rollback_reservation(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{130, 0}, U64.U64{130, 0}, U64.U64{2, 0}, U64.U64{2, 0}, U64.U64{0, 0}, U64.U64{2, 0}}, U64.U64{2, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1], [], [[100]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{0, 0}}, Spd.Reservation{U64.U64{1, 0}, U64.U64{30, 0}, [2], [], [[101]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{0, 0}}]}, U64.U64{0, 0}))) == U64.U64{30, 0} : U64.U64}
+
+# LAW: signing a changed transaction under a pending reservation is refused
+law bsv_plan_cat_spend_policy_lifecycle_changed_txid_refused:
+  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 2, 3, 4], [], [[100, 101]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{0, 0}}]}, U64.U64{0, 0}, [9, 9])) == "sign:changed-transaction-refused" : String}
 
 # LAW: an allowance accepts the exact lifetime boundary
 law bsv_plan_cat_spend_policy_allowance_exact_limit:
@@ -15638,6 +15661,19 @@ law bsv_plan_cat_media_component_bytes_rejects_nonbyte:
 law bsv_net_header_chain_u256_cmp_refl:
   for x: HeaderChain.U256
   {HeaderChain.cmp_u256(x, x) == EQ{} : Cmp}
+# Local policy (not a BRC-67 requirement; wave-4 decision): caller-selected
+# inclusive confirmation depth against a supplied tip. Exact depth confirms.
+law bsv_net_header_chain_confirmations_exact:
+  {HeaderChain.confirmations_verdict(HeaderChain.ChainTip{U64.U64{1006, 0}, [], HeaderChain.U256{U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}}, U64.U64{1001, 0}, U64.U64{6, 0}) == HeaderChain.Confirmed{U64.U64{6, 0}} : HeaderChain.ConfirmationVerdict}
+
+# Local policy: one confirmation short of the caller threshold is insufficient.
+law bsv_net_header_chain_confirmations_insufficient:
+  {HeaderChain.confirmations_verdict(HeaderChain.ChainTip{U64.U64{1006, 0}, [], HeaderChain.U256{U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}}, U64.U64{1001, 0}, U64.U64{7, 0}) == HeaderChain.InsufficientConfirmations{U64.U64{6, 0}, U64.U64{7, 0}} : HeaderChain.ConfirmationVerdict}
+
+# Local policy: a subject above the supplied tip is a distinct future-height
+# verdict, never an insufficiency verdict.
+law bsv_net_header_chain_confirmations_future_height:
+  {HeaderChain.confirmations_verdict(HeaderChain.ChainTip{U64.U64{1006, 0}, [], HeaderChain.U256{U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}}, U64.U64{1007, 0}, U64.U64{1, 0}) == HeaderChain.FutureHeight{U64.U64{1007, 0}, U64.U64{1006, 0}} : HeaderChain.ConfirmationVerdict}
 
 # Bitcoin consensus chainwork math (supporting mathematics for BRC-9 step 3):
 # adding zero work on the right preserves every U256 without overflow.
@@ -16044,6 +16080,45 @@ law bsv_av1e_brc100_held_batch:
 # BRC-100 lines 669 and 700. A declared unlockingScriptLength is a PositiveInteger.
 law bsv_av1e_brc100_zero_unlock_length:
   {Interface100.action_input_checked("abababababababababababababababababababababababababababababababab.0", "input", None{}, Some{0}, None{}) == False{} : Bool}
+# Local interoperability policy (not a JSON MUST in the pinned BRC-100 text;
+# wave-4 decision, EMBER-SWEEP-4 SS4): unlockingScript and
+# unlockingScriptLength are alternatives for later provision; both-present is
+# rejected even when the declared length matches the script byte length.
+law bsv_av1e_brc100_unlocking_both_present_form:
+  for s: String
+  for l: U32
+  {Interface100.unlocking_form_exclusive(Some{s}, Some{l}) == False{} : Bool}
+
+law bsv_av1e_brc100_unlocking_script_only_form:
+  for s: String
+  {Interface100.unlocking_form_exclusive(Some{s}, None{}) == True{} : Bool}
+
+law bsv_av1e_brc100_unlocking_length_only_form:
+  for l: U32
+  {Interface100.unlocking_form_exclusive(None{}, Some{l}) == True{} : Bool}
+
+law bsv_av1e_brc100_unlocking_neither_form:
+  {Interface100.unlocking_form_exclusive(None{}, None{}) == False{} : Bool}
+
+law bsv_av1e_brc100_unlocking_both_present_rejected:
+  for s: String
+  for l: U32
+  {Interface100.action_input_checked("abababababababababababababababababababababababababababababababab.0", "input", Some{s}, Some{l}, None{}) == False{} : Bool}
+
+# BRC-0073:57 and BRC-0116:689,782,784 (wave-4 premise restatement): under an
+# outer PermitAuthorized, policy_decision for a Privileged scope decides with
+# standing grants emptied via policy_without_grants (the premise-producing
+# code path), so a standing grant can never authorize a privileged operation.
+# The grants-independence form priv(policy) == priv(stripped(policy)) is NOT
+# reflexivity-provable (policy_without_grants is stuck on an abstract
+# RequestPolicy) and is deliberately not stated here; fixture evidence
+# (w3d12-15..20) covers the compiled behaviour.
+law bsv_plan_wallet_brc100_privileged_decision_ignores_standing_grants:
+  for +policy: WP.RequestPolicy
+  for +method: MethodTypes.Method
+  for +op: WP.OperationScope
+  for +reason: String
+  {Interface100.policy_decision(WP.PermitAuthorized{reason}, policy, method, Interface100.Privileged{op}) == WP.decide_request(Interface100.policy_without_grants(policy), method, op) : WP.WalletDecision}
 
 # BRC-9 step 12 (line 34) payment fulfillment over BRC-67 receipt verification (bsv-av1e.11)
 # Local fail-closed policy: an empty expectation list never vacuously fulfills payment.
@@ -16943,6 +17018,72 @@ law bsv_av1e_hist_brc153_include_labels_false_hides_synthetic:
 # BRC-153 replacement rule: pre-existing forged/stale `reference ` labels are replaced by the single wallet-authored `reference <hex>`.
 law bsv_av1e_hist_brc153_replaces_forged_reference:
   {Interface100.with_brc153_label(["pay", "reference deadbeef", "reference 00"], Some{[1, 171]}) == ["pay", "reference 01ab"] : +List<String>}
+# BRC-153 supplied-reference predicate (wave 4): a legacy ActionHistory row
+# carries no stable reference; a Meta row supplies one only when
+# reference_bytes is present and non-empty. When labels are requested,
+# exec_list_actions signals ERR_MISSING_REFERENCE for the whole result if
+# any returned row lacks a supplied reference (interface-local boundary
+# policy; no row is dropped and no reference is invented).
+law bsv_av1e_hist_brc153_legacy_row_no_reference:
+  for +id: +List<U32>
+  for +labels: +List<+List<U32>>
+  for +sats: U64.U64
+  for +t: U64.U64
+  for +status: MethodTypes.ActionStatus
+  for +ins: +List<WQ.HistoryInput>
+  for +outs: +List<WQ.HistoryOutput>
+  {Interface100.action_row_reference_supplied(WQ.ActionRow{id, labels, sats, t, status, WQ.ActionHistory{False{}, "", 1, 0, ins, outs}}) == False{} : Bool}
+
+law bsv_av1e_hist_brc153_meta_none_reference:
+  for +id: +List<U32>
+  for +labels: +List<+List<U32>>
+  for +sats: U64.U64
+  for +t: U64.U64
+  for +status: MethodTypes.ActionStatus
+  for +ins: +List<WQ.HistoryInput>
+  for +outs: +List<WQ.HistoryOutput>
+  for +ms: Maybe<&2, U64.U64>
+  {Interface100.action_row_reference_supplied(WQ.ActionRow{id, labels, sats, t, status, WQ.ActionHistoryMeta{False{}, "", 1, 0, ins, outs, ms, None{}}}) == False{} : Bool}
+
+law bsv_av1e_hist_brc153_meta_empty_reference:
+  for +id: +List<U32>
+  for +labels: +List<+List<U32>>
+  for +sats: U64.U64
+  for +t: U64.U64
+  for +status: MethodTypes.ActionStatus
+  for +ins: +List<WQ.HistoryInput>
+  for +outs: +List<WQ.HistoryOutput>
+  {Interface100.action_row_reference_supplied(WQ.ActionRow{id, labels, sats, t, status, WQ.ActionHistoryMeta{False{}, "", 1, 0, ins, outs, None{}, Some{Nil{}}}}) == False{} : Bool}
+
+law bsv_av1e_hist_brc153_meta_supplied_reference:
+  for +id: +List<U32>
+  for +labels: +List<+List<U32>>
+  for +sats: U64.U64
+  for +t: U64.U64
+  for +status: MethodTypes.ActionStatus
+  for +ins: +List<WQ.HistoryInput>
+  for +outs: +List<WQ.HistoryOutput>
+  for +b: U32
+  for +bs: +List<U32>
+  {Interface100.action_row_reference_supplied(WQ.ActionRow{id, labels, sats, t, status, WQ.ActionHistoryMeta{False{}, "", 1, 0, ins, outs, None{}, Some{Con{b, bs}}}}) == True{} : Bool}
+
+law bsv_av1e_hist_brc153_rows_legacy_not_supplied:
+  for +id: +List<U32>
+  for +labels: +List<+List<U32>>
+  for +sats: U64.U64
+  for +t: U64.U64
+  for +status: MethodTypes.ActionStatus
+  {Interface100.action_rows_references_supplied([WQ.ActionRow{id, labels, sats, t, status, WQ.ActionHistory{False{}, "", 1, 0, Nil{}, Nil{}}}]) == False{} : Bool}
+
+law bsv_av1e_hist_brc153_rows_meta_supplied:
+  for +id: +List<U32>
+  for +labels: +List<+List<U32>>
+  for +sats: U64.U64
+  for +t: U64.U64
+  for +status: MethodTypes.ActionStatus
+  for +b: U32
+  for +bs: +List<U32>
+  {Interface100.action_rows_references_supplied([WQ.ActionRow{id, labels, sats, t, status, WQ.ActionHistoryMeta{False{}, "", 1, 0, Nil{}, Nil{}, None{}, Some{Con{b, bs}}}}]) == True{} : Bool}
 
 # BRC-164 case-insensitive `id:<key>` equality does not change ordinary tag case sensitivity.
 law bsv_av1e_hist_brc164_id_tag_ci_vs_ordinary_exact:
