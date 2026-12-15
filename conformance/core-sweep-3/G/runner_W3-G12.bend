@@ -127,18 +127,23 @@ def expect_value(+id: String, +got: String, +want: String) -> (String & Bool):
   verdict_go(id, String.eq(got, want), "mismatch")
 
 # Wave-4 lifecycle adapter (W3-G12 only). Every G12 row routes through
-# SP.reserve_autonomous_spend (max_fee derived inside from the envelope);
-# historical ledger strings are formatted from the actual returned
-# lifecycle counters/effects (SP.u64_decimal over spent/period totals and
-# SP.lifecycle_pending_count), never hard-coded per capability.
+# SP.reserve_autonomous_spend with a full synthetic test-support envelope
+# (SP.envelope_with_policy matching each row's pol(...) + max_fee + origin
+# agent-a1 + dest_allowlist [] + dest_caps []; historical G12 rows all carry
+# has_dest=False/dest_min=0) derived inside from the envelope; historical
+# ledger strings are formatted from the actual returned lifecycle
+# counters/effects (SP.u64_decimal over spent/period totals and
+# SP.lifecycle_pending_count), never hard-coded per capability. tx_a/tx_b/
+# tx_c are 32-byte draft commitments (W5-03); their bytes never appear in
+# the historical expected strings.
 def tx_a() -> +List<U32>:
-  [1, 2, 3, 4]
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
 
 def tx_b() -> +List<U32>:
-  [5, 6, 7, 8]
+  [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
 
 def tx_c() -> +List<U32>:
-  [9, 9, 9, 9]
+  [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]
 
 def op_a() -> Prevout.Outpoint:
   Prevout.Outpoint{[11, 11], 0}
@@ -165,10 +170,10 @@ def reserve_spent_str(+o: SP.ReserveOutcome) -> String:
       "reject:sequence exhausted;spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger))
 
 def res_spent_str(+policy: SP.PolicyRecord, +request: SP.SpendRequest, +knowledge: SP.FeeKnowledge, +max_fee: U64.U64, +ledger: SP.LedgerState) -> String:
-  reserve_spent_str(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, knowledge, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))
+  reserve_spent_str(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, knowledge, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))
 
 def res_verdict_str(+policy: SP.PolicyRecord, +request: SP.SpendRequest, +knowledge: SP.FeeKnowledge, +max_fee: U64.U64, +ledger: SP.LedgerState) -> String:
-  SP.reserve_outcome_str(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, knowledge, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))
+  SP.reserve_outcome_str(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, knowledge, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))
 
 def retry_seq_str(+o: SP.ReserveOutcome) -> String:
   match o:
@@ -180,7 +185,7 @@ def retry_seq_str(+o: SP.ReserveOutcome) -> String:
       "reject:sequence exhausted"
 
 def retry_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
-  retry_seq_str(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.KnownFee{U64.U64{0, 0}}, tx_a(), [op_a()], [[100, 101]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.KnownFee{U64.U64{101, 0}}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))))
+  retry_seq_str(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.KnownFee{U64.U64{0, 0}}, tx_a(), [op_a()], [[100, 101]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.KnownFee{U64.U64{101, 0}}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))))
 
 def commit_spent_str(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
   match pair:
@@ -195,7 +200,7 @@ def commit_ledger_of(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> SP.Lifecyc
       ledger
 
 def g12_c07_str(+policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
-  commit_spent_str(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(U64.U64{100, 0}), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}))
+  commit_spent_str(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, U64.U64{100, 0}, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}))
 
 def rollback_spent_str(pair: (SP.LifecycleLedger & SP.RollbackEffect)) -> String:
   match pair:
@@ -205,7 +210,7 @@ def rollback_spent_str(pair: (SP.LifecycleLedger & SP.RollbackEffect)) -> String
       "ledger:rollback-other"
 
 def g12_c10_str(+policy: SP.PolicyRecord, +request_a: SP.SpendRequest, +request_b: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
-  rollback_spent_str(SP.rollback_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(U64.U64{100, 0}), policy, request_b, SP.NoFeeTracking{}, tx_b(), [op_b()], [[102, 103]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(U64.U64{100, 0}), policy, request_a, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))))), U64.U64{0, 0}))
+  rollback_spent_str(SP.rollback_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, U64.U64{100, 0}, agent_a1(), [], []), policy, request_b, SP.NoFeeTracking{}, tx_b(), [op_b()], [[102, 103]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, U64.U64{100, 0}, agent_a1(), [], []), policy, request_a, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))))), U64.U64{0, 0}))
 
 def g12_c12_second(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
   match pair:
@@ -215,7 +220,7 @@ def g12_c12_second(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
       "ledger:commit-other"
 
 def g12_c12_str(+policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
-  g12_c12_second(SP.commit_reservation(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(U64.U64{100, 0}), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}))
+  g12_c12_second(SP.commit_reservation(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, U64.U64{100, 0}, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}))
 
 def two_ts_done(+o: SP.ReserveOutcome) -> String:
   match o:
@@ -227,10 +232,10 @@ def two_ts_done(+o: SP.ReserveOutcome) -> String:
       "reject:sequence exhausted"
 
 def two_ts_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request_a: SP.SpendRequest, +request_b: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
-  two_ts_done(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request_b, SP.NoFeeTracking{}, tx_b(), [op_b()], [[102, 103]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request_a, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))))
+  two_ts_done(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request_b, SP.NoFeeTracking{}, tx_b(), [op_b()], [[102, 103]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request_a, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))))
 
 def seq_pair_ledger(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request_a: SP.SpendRequest, +request_b: SP.SpendRequest, +ledger: SP.LedgerState) -> SP.LifecycleLedger:
-  outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request_b, SP.NoFeeTracking{}, tx_b(), [op_b()], [[102, 103]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request_a, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))))
+  outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request_b, SP.NoFeeTracking{}, tx_b(), [op_b()], [[102, 103]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request_a, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))))
 
 def rev_commit_first_rb2(pair: (SP.LifecycleLedger & SP.RollbackEffect)) -> String:
   match pair:
@@ -281,7 +286,7 @@ def dbl_commit_rb_first(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
       "commit-other"
 
 def dbl_commit_rb_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
-  dbl_commit_rb_first(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}))
+  dbl_commit_rb_first(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}))
 
 def dbl_rb_commit_done(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
   match pair:
@@ -298,7 +303,7 @@ def dbl_rb_commit_first(pair: (SP.LifecycleLedger & SP.RollbackEffect)) -> Strin
       "rollback-other"
 
 def dbl_rb_commit_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
-  dbl_rb_commit_first(SP.rollback_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}))
+  dbl_rb_commit_first(SP.rollback_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}))
 
 def restart_done(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
   match pair:
@@ -308,13 +313,13 @@ def restart_done(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
       "commit-other"
 
 def restart_snapshot_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
-  restart_done(SP.commit_reservation(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}))
+  restart_done(SP.commit_reservation(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}))
 
 def sign_presented_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState, +presented_txid: +List<U32>) -> String:
-  SP.signing_effect_str(SP.signing_authorization(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}, presented_txid))
+  SP.signing_effect_str(SP.signing_authorization(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}, presented_txid))
 
 def sign_after_commit_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
-  SP.signing_effect_str(SP.signing_authorization(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}, tx_a()))
+  SP.signing_effect_str(SP.signing_authorization(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_policy(policy, max_fee, agent_a1(), [], []), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}, tx_a()))
 
 def pick_verdict(+cap: String) -> String:
   match cap:

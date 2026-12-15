@@ -128,7 +128,7 @@ function makeEnvelope({ fields, max_fee = 100, origin = 'agent-a1', allowlist = 
 }
 const outpoint = (byte, vout) => ({ $: 'Outpoint', txid: list(Array(32).fill(byte)), vout })
 const p2pkhScript = h => [118, 169, 20, ...Array(20).fill(h), 136, 172]
-const p2pkhDest = h => 'p2pkh:' + String(h).padStart(2, '0').repeat(20)
+const p2pkhDest = h => 'p2pkh:' + h.toString(16).padStart(2, '0').repeat(20)
 const DEST_X = p2pkhDest(0x11), DEST_Y = p2pkhDest(0x22), DEST_Z = p2pkhDest(0x33)
 const SCRIPT_CAPS_DEST = 'script:76649d1560a19192282962c83a535b543b544dcf4da3d7ef89d428083435479f'
 const AGENT = 'agent-a1'
@@ -315,7 +315,7 @@ function coreReq({ total = 100, now = 2000, origin = AGENT, expected = AGENT, of
   }
   // Positive: derived payout/dests govern; commitment stored.
   const ok = draft()
-  assert.equal(ok.$, 'Reserved')
+  assert.equal(ok.$, 'Reserved', `draft positive verdict: ${JSON.stringify(ok.verdict)}`)
   assert.equal(ok.reservation.txid.$, 'Con')
   assert.deepEqual(unlist(ok.reservation.txid), unlist(sp.draft_commitment(list(draftBytes))))
   assertCounters(ok.ledger, { spent_total: 100n, distinct_seen_dests: 1n }, 'C positive')

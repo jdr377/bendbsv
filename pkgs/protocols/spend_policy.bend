@@ -1087,6 +1087,21 @@ def policy_cb_max_new_dests(+p: PolicyRecord) -> U64.U64:
     case PolicyRecord{_, _, _, _, _, _, _, _, _, _, _, cb_max_new_dests}:
       cb_max_new_dests
 
+def bool_eq(+a: Bool, +b: Bool) -> Bool:
+  match a b:
+    case True{} True{}:
+      True{}
+    case False{} False{}:
+      True{}
+    case _ _:
+      False{}
+
+# Fieldwise equality over all 12 PolicyRecord fields (W5-02 envelope binding).
+def policy_record_eq(+a: PolicyRecord, +b: PolicyRecord) -> Bool:
+  match a b:
+    case PolicyRecord{ae, at, apc, apw, atb, ar, adm, ah, aet, aeo, abb, acd} PolicyRecord{be, bt, bpc, bpw, btb, br, bdm, bh, bet, beo, bbb, bcd}:
+      u64_eq(ae, be) && u64_eq(at, bt) && u64_eq(apc, bpc) && u64_eq(apw, bpw) && u64_eq(atb, btb) && u64_eq(ar, br) && u64_eq(adm, bdm) && bool_eq(ah, bh) && bool_eq(aet, bet) && bool_eq(aeo, beo) && u64_eq(abb, bbb) && u64_eq(acd, bcd)
+
 def request_now(+r: SpendRequest) -> U64.U64:
   match r:
     case SpendRequest{_, now, _, _, _, _}:
@@ -1551,24 +1566,8 @@ def decide_spend_post_build.pre.mx(+request: SpendRequest, +ledger: LedgerState,
 def decide_spend_post_build(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +max_fee: U64.U64, +knowledge: FeeKnowledge) -> PostBuildDecision:
   decide_spend_post_build.pre.mx(request, ledger, policy, max_fee, knowledge, decide_spend(request, ledger, policy))
 
-def decide_spend_post_build_envelope.missing.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, mval: SpendVerdict) -> PostBuildDecision:
-  match mval:
-    case AllowAuto{_}:
-      PostBuildReject{Reject{"fee could not be determined"}, ledger}
-    case Escalate{reason}:
-      PostBuildReject{Escalate{reason}, ledger}
-    case Reject{reason}:
-      PostBuildReject{Reject{reason}, ledger}
-
-def decide_spend_post_build_envelope.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +knowledge: FeeKnowledge, mval: Maybe<&2, U64.U64>) -> PostBuildDecision:
-  match mval:
-    case Some{max_fee}:
-      decide_spend_post_build(request, ledger, policy, max_fee, knowledge)
-    case None{}:
-      decide_spend_post_build_envelope.missing.mx(request, ledger, policy, decide_spend(request, ledger, policy))
-
-def decide_spend_post_build_envelope(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +envelope: VerifiedPolicyEnvelope, +knowledge: FeeKnowledge) -> PostBuildDecision:
-  decide_spend_post_build_envelope.mx(request, ledger, policy, knowledge, envelope_max_fee(envelope))
+# decide_spend_post_build_envelope (W5-02 binding) is defined after
+# envelope_policy_record below, where its projection dependency lives.
 
 def decide_spend_post_build_str(+d: PostBuildDecision) -> String:
   match d:
@@ -2172,16 +2171,20 @@ def nosend_label_str(+r: NosendExpiryResult) -> String:
 #     it must refuse to open/load before reaching here. Locking, atomic
 #     adoption/persistence, durability, monotonic clock, coin holding,
 #     signing and broadcast stay host duties (BRC-181 S6/S7/S9).
-#   * `reserve_autonomous_spend` is the only path here that both debits and
-#     yields a signable (Pending) reservation; `signing_authorization` gates
-#     signing on that reservation's seq + exact txid. A pre-build
-#     `decide_spend` AllowAuto alone never produces a reservation.
+#   * `reserve_draft_spend` is the single production entry that both debits
+#     and yields a signable (Pending) reservation; it calls the retained
+#     bound core `reserve_autonomous_spend`. `signing_authorization` gates
+#     signing on frozen state, then seq + exact 32-byte draft commitment.
+#     A pre-build `decide_spend` AllowAuto alone never produces a reservation.
 #   * `PolicyRecord` stays an explicit argument (its shape is frozen for
-#     retained callers/laws); ONLY `max_fee` is derived internally from the
-#     `VerifiedPolicyEnvelope` via `envelope_max_fee`. The envelope passed by
-#     a real caller must be one returned by `verify_policy_envelope`;
-#     `envelope_with_max_fee` below is a fixture/example construction only
-#     and proves nothing about authenticity.
+#     retained callers/laws) but is now bound inside
+#     `decide_spend_post_build_envelope`: the record derived from the
+#     verified envelope (`envelope_policy_record` + `envelope_max_fee`) must
+#     match it fieldwise, else the reserve refuses with no debit. The
+#     envelope passed by a real caller must be one returned by
+#     `verify_policy_envelope`; `envelope_with_max_fee` /
+#     `envelope_with_policy` below are fixture/example constructions only
+#     and prove nothing about authenticity.
 #   * Window membership is derivable from `Reservation` entries: each entry
 #     carries (seq, now, debit, new_dests, dests, status), so period / rate /
 #     burst / seen-destination windows are keyed by seq and rollback removes
@@ -2330,8 +2333,85 @@ def supersession_outcome_str(+d: SupersessionDecision) -> String:
     case RefuseReplayConflict{_}:
       "refuse-replay-conflict"
 
+# Test-support construction ONLY (never authenticity): builds a synthetic
+# VerifiedPolicyEnvelope value carrying the fields the pure decisions read.
+# Production callers must pass only the output of verify_policy_envelope.
+# envelope_with_max_fee is retained for historical examples; it is incomplete
+# as a policy envelope and the W5-02 binding now refuses it in reserve paths.
 def envelope_with_max_fee(+max_fee: U64.U64) -> VerifiedPolicyEnvelope:
   VerifiedPolicyEnvelope{[Sessions.PacketMember{"max_fee", Sessions.PacketInteger{Sessions.PacketJsonInteger{max_fee, False{}}}}], [], []}
+
+type PolicyDestCap is Data:
+  PolicyDestCap{dest: String, cap: U64.U64}
+
+def codepoints_to_string.go(+bs: +List<U32>, +acc: String) -> String:
+  match bs:
+    case Nil{}:
+      acc
+    case Con{+c, rest}:
+      codepoints_to_string.go(rest, acc ++ SCon{Chr{c}, SNil{}})
+
+def codepoints_to_string(+bs: +List<U32>) -> String:
+  codepoints_to_string.go(bs, "")
+
+def envelope_allowlist_member(+dest: String) -> Sessions.PacketJson:
+  Sessions.PacketString{dest}
+
+def envelope_allowlist_values(+dests: +List<String>) -> +List<Sessions.PacketJson>:
+  match dests:
+    case Nil{}:
+      Nil{}
+    case Con{+dest, rest}:
+      envelope_allowlist_member(dest) <> envelope_allowlist_values(rest)
+
+def envelope_dest_cap_value(+cap: PolicyDestCap) -> Sessions.PacketJson:
+  match cap:
+    case PolicyDestCap{dest, amount}:
+      Sessions.PacketArray{[Sessions.PacketString{dest}, Sessions.PacketInteger{Sessions.PacketJsonInteger{amount, False{}}}]}
+
+def envelope_dest_caps_values(+caps: +List<PolicyDestCap>) -> +List<Sessions.PacketJson>:
+  match caps:
+    case Nil{}:
+      Nil{}
+    case Con{+cap, rest}:
+      envelope_dest_cap_value(cap) <> envelope_dest_caps_values(rest)
+
+def envelope_number_member(+name: String, +value: U64.U64) -> Sessions.PacketMember:
+  Sessions.PacketMember{name, Sessions.PacketInteger{Sessions.PacketJsonInteger{value, False{}}}}
+
+def envelope_bool_member(+name: String, +value: Bool) -> Sessions.PacketMember:
+  Sessions.PacketMember{name, Sessions.PacketBoolean{value}}
+
+def envelope_text_member(+name: String, +value: String) -> Sessions.PacketMember:
+  Sessions.PacketMember{name, Sessions.PacketString{value}}
+
+# Test-support builder (fixture construction only, never authenticity):
+# emits every payload field envelope_policy_record / envelope_max_fee /
+# policy_revision_from_envelope read, from the supplied PolicyRecord plus
+# max_fee, origin_token (text codepoint bytes), dest_allowlist (canonical
+# destination strings) and dest_caps (PolicyDestCap rows). account_id (7),
+# issued_at (1752710400) and nonce ("a1b2c3d4e5f60718") are the BRC-181
+# Vector A test constants, emitted so revision derivation is representable
+# in fixtures; they assert nothing about any real envelope.
+def envelope_with_policy(+policy: PolicyRecord, +max_fee: U64.U64, +origin_token: +List<U32>, +dest_allowlist: +List<String>, +dest_caps: +List<PolicyDestCap>) -> VerifiedPolicyEnvelope:
+  VerifiedPolicyEnvelope{[
+    envelope_number_member("account_id", U64.U64{7, 0}),
+    envelope_number_member("cb_burst_per_s", policy_cb_burst(policy)),
+    envelope_number_member("cb_max_new_dests", policy_cb_max_new_dests(policy)),
+    Sessions.PacketMember{"dest_allowlist", Sessions.PacketArray{envelope_allowlist_values(dest_allowlist)}},
+    Sessions.PacketMember{"dest_caps", Sessions.PacketArray{envelope_dest_caps_values(dest_caps)}},
+    envelope_bool_member("escalate_off_allowlist", policy_escalate_off_allowlist(policy)),
+    envelope_bool_member("escalate_over_per_tx", policy_escalate_over_per_tx(policy)),
+    envelope_number_member("expiry_epoch", policy_expiry(policy)),
+    envelope_number_member("issued_at", U64.U64{1752710400, 0}),
+    envelope_number_member("max_fee", max_fee),
+    envelope_text_member("nonce", "a1b2c3d4e5f60718"),
+    envelope_text_member("origin_token", codepoints_to_string(origin_token)),
+    envelope_number_member("per_tx_cap", policy_per_tx(policy)),
+    envelope_number_member("period_cap", policy_period_cap(policy)),
+    envelope_number_member("period_window_s", period_window_of(policy)),
+    envelope_number_member("rate_limit", policy_rate_limit(policy)),
+    envelope_number_member("total_budget", policy_total_budget(policy))], [], []}
 
 def envelope_text_field.value(+value: Sessions.PacketJson) -> Maybe<&2, +List<U32>>:
   match value:
@@ -2383,50 +2463,142 @@ def envelope_bool_field.mx(mval: Maybe<&2, Sessions.PacketJson>) -> Maybe<&2, Bo
 def envelope_bool_field.go(+members: +List<Sessions.PacketMember>, +name: String) -> Maybe<&2, Bool>:
   envelope_bool_field.mx(Sessions.packet_json_member(members, name))
 
-def envelope_dest_caps_ok.rows(+rows: +List<Sessions.PacketJson>) -> Maybe<&2, Bool>:
-  match rows:
-    case Nil{}:
-      Some{False{}}
-    case _ <> _:
-      None{}
+type DestCapsProjection is Data:
+  DestCapsEmpty{}
+  DestCapsPresent{min_cap: U64.U64}
+  DestCapsMalformed{}
 
-def envelope_dest_caps_ok.value(+value: Sessions.PacketJson) -> Maybe<&2, Bool>:
+def u64_min.mx(+a: U64.U64, +b: U64.U64, lt: Bool) -> U64.U64:
+  match lt:
+    case True{}:
+      a
+    case False{}:
+      b
+
+def u64_min(+a: U64.U64, +b: U64.U64) -> U64.U64:
+  u64_min.mx(a, b, u64_lt(a, b))
+
+def string_member(+xs: +List<String>, +target: String) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{head, tail}:
+      or_bool(String.eq(head, target), string_member(tail, target))
+
+def envelope_dest_cap_row_valid(+dest: String, +amount: U64.U64, +seen: +List<String>) -> Bool:
+  notb(string_member(seen, dest)) && policy_destination_text(dest) && policy_number_ok(amount) && notb(U64.is_zero(amount))
+
+def envelope_dest_caps_min_acc(acc: Maybe<&2, U64.U64>, +amount: U64.U64) -> Maybe<&2, U64.U64>:
+  match acc:
+    case Some{m}:
+      Some{u64_min(m, amount)}
+    case None{}:
+      Some{amount}
+
+def envelope_dest_caps_seen(+dest: String, +seen: +List<String>, valid: Bool) -> +List<String>:
+  match valid:
+    case True{}:
+      dest <> seen
+    case False{}:
+      seen
+
+def envelope_dest_caps_acc(+acc: Maybe<&2, U64.U64>, +amount: U64.U64, valid: Bool) -> Maybe<&2, U64.U64>:
+  match valid:
+    case True{}:
+      envelope_dest_caps_min_acc(acc, amount)
+    case False{}:
+      acc
+
+def envelope_dest_caps_projection.go(+rows: +List<Sessions.PacketJson>, +seen: +List<String>, +acc: Maybe<&2, U64.U64>, bad: Bool) -> DestCapsProjection:
+  match rows acc bad:
+    case Nil{} Some{m} False{}:
+      DestCapsPresent{m}
+    case Nil{} None{} False{}:
+      DestCapsEmpty{}
+    case Nil{} _ True{}:
+      DestCapsMalformed{}
+    case Sessions.PacketArray{[Sessions.PacketString{+dest}, Sessions.PacketInteger{Sessions.PacketJsonInteger{+amount, False{}}}]} <> rest sofar False{}:
+      envelope_dest_caps_projection.go(rest, envelope_dest_caps_seen(dest, seen, envelope_dest_cap_row_valid(dest, amount, seen)), envelope_dest_caps_acc(sofar, amount, envelope_dest_cap_row_valid(dest, amount, seen)), notb(envelope_dest_cap_row_valid(dest, amount, seen)))
+    case _ <> _ _ _:
+      DestCapsMalformed{}
+
+def envelope_dest_caps_projection.value(+value: Sessions.PacketJson) -> DestCapsProjection:
   match value:
     case Sessions.PacketArray{rows}:
-      envelope_dest_caps_ok.rows(rows)
+      envelope_dest_caps_projection.go(rows, [], None{}, False{})
     case _:
-      None{}
+      DestCapsMalformed{}
 
-def envelope_dest_caps_ok.mx(mval: Maybe<&2, Sessions.PacketJson>) -> Maybe<&2, Bool>:
+def envelope_dest_caps_projection.mx(mval: Maybe<&2, Sessions.PacketJson>) -> DestCapsProjection:
   match mval:
     case Some{value}:
-      envelope_dest_caps_ok.value(value)
+      envelope_dest_caps_projection.value(value)
     case None{}:
-      None{}
+      DestCapsMalformed{}
 
-def envelope_dest_caps_ok.go(+members: +List<Sessions.PacketMember>) -> Maybe<&2, Bool>:
-  envelope_dest_caps_ok.mx(Sessions.packet_json_member(members, "dest_caps"))
+def envelope_dest_caps_projection.go_payload(+members: +List<Sessions.PacketMember>) -> DestCapsProjection:
+  envelope_dest_caps_projection.mx(Sessions.packet_json_member(members, "dest_caps"))
 
 # Numeric/boolean projection of a verified envelope into the frozen
-# PolicyRecord shape. Bound: a non-empty dest_caps array cannot be represented
-# (PolicyRecord carries only a minimum cap + presence flag), so projection
-# fails closed with None rather than widening; the host must then supply the
-# record through its own verified binding or refuse. dest_allowlist is not a
-# PolicyRecord field (the host computes off_allowlist against it).
-def envelope_policy_record.parts(exp: Maybe<&2, U64.U64>, per_tx: Maybe<&2, U64.U64>, period_cap: Maybe<&2, U64.U64>, period_window: Maybe<&2, U64.U64>, total_budget: Maybe<&2, U64.U64>, rate: Maybe<&2, U64.U64>, burst: Maybe<&2, U64.U64>, cb_dests: Maybe<&2, U64.U64>, esc_tx: Maybe<&2, Bool>, esc_off: Maybe<&2, Bool>, has_caps: Maybe<&2, Bool>) -> Maybe<&2, PolicyRecord>:
-  match exp per_tx period_cap period_window total_budget rate burst cb_dests esc_tx esc_off has_caps:
-    case Some{e} Some{p} Some{pc} Some{pw} Some{tb} Some{r} Some{cb} Some{cd} Some{et} Some{eo} Some{hc}:
-      Some{PolicyRecord{e, p, pc, pw, tb, r, U64.U64{0, 0}, hc, et, eo, cb, cd}}
+# PolicyRecord shape (W5-02). dest_caps rows project to the presence flag
+# plus the minimum cap over well-formed rows (canonical destination text,
+# positive in-range cap, no duplicate destination); a malformed or missing
+# dest_caps member fails closed with None rather than widening. Empty
+# dest_caps projects to has_dest_caps=False, dest_caps_min=0. Per-destination
+# caps beyond the minimum are not carried by PolicyRecord: decide_spend's
+# dest-caps check therefore applies this minimum as a tighten-only bound
+# whenever dest_caps is present. dest_allowlist is not a PolicyRecord field
+# (reserve_draft_spend derives off_allowlist against it and dest_caps keys).
+def envelope_policy_record.parts(exp: Maybe<&2, U64.U64>, per_tx: Maybe<&2, U64.U64>, period_cap: Maybe<&2, U64.U64>, period_window: Maybe<&2, U64.U64>, total_budget: Maybe<&2, U64.U64>, rate: Maybe<&2, U64.U64>, burst: Maybe<&2, U64.U64>, cb_dests: Maybe<&2, U64.U64>, esc_tx: Maybe<&2, Bool>, esc_off: Maybe<&2, Bool>, caps: DestCapsProjection) -> Maybe<&2, PolicyRecord>:
+  match exp per_tx period_cap period_window total_budget rate burst cb_dests esc_tx esc_off caps:
+    case Some{e} Some{p} Some{pc} Some{pw} Some{tb} Some{r} Some{cb} Some{cd} Some{et} Some{eo} DestCapsEmpty{}:
+      Some{PolicyRecord{e, p, pc, pw, tb, r, U64.U64{0, 0}, False{}, et, eo, cb, cd}}
+    case Some{e} Some{p} Some{pc} Some{pw} Some{tb} Some{r} Some{cb} Some{cd} Some{et} Some{eo} DestCapsPresent{dm}:
+      Some{PolicyRecord{e, p, pc, pw, tb, r, dm, True{}, et, eo, cb, cd}}
     case _ _ _ _ _ _ _ _ _ _ _:
       None{}
 
 def envelope_policy_record.go(+payload: +List<Sessions.PacketMember>) -> Maybe<&2, PolicyRecord>:
-  envelope_policy_record.parts(envelope_number_field.go(payload, "expiry_epoch"), envelope_number_field.go(payload, "per_tx_cap"), envelope_number_field.go(payload, "period_cap"), envelope_number_field.go(payload, "period_window_s"), envelope_number_field.go(payload, "total_budget"), envelope_number_field.go(payload, "rate_limit"), envelope_number_field.go(payload, "cb_burst_per_s"), envelope_number_field.go(payload, "cb_max_new_dests"), envelope_bool_field.go(payload, "escalate_over_per_tx"), envelope_bool_field.go(payload, "escalate_off_allowlist"), envelope_dest_caps_ok.go(payload))
+  envelope_policy_record.parts(envelope_number_field.go(payload, "expiry_epoch"), envelope_number_field.go(payload, "per_tx_cap"), envelope_number_field.go(payload, "period_cap"), envelope_number_field.go(payload, "period_window_s"), envelope_number_field.go(payload, "total_budget"), envelope_number_field.go(payload, "rate_limit"), envelope_number_field.go(payload, "cb_burst_per_s"), envelope_number_field.go(payload, "cb_max_new_dests"), envelope_bool_field.go(payload, "escalate_over_per_tx"), envelope_bool_field.go(payload, "escalate_off_allowlist"), envelope_dest_caps_projection.go_payload(payload))
 
 def envelope_policy_record(+envelope: VerifiedPolicyEnvelope) -> Maybe<&2, PolicyRecord>:
   match envelope:
     case VerifiedPolicyEnvelope{payload, _, _}:
       envelope_policy_record.go(payload)
+
+# W5-02 signed-envelope binding (single enforcement point used by reserve):
+# authority is derived from the verified envelope, never from the separately
+# supplied record. Order: incomplete (policy projection None, or max_fee
+# missing) wins over mismatch, and both win over the S5.2/S5.3 pipeline --
+# a supplied record that is not the signed policy has no meaningful pipeline
+# verdict. On either refusal the ledger is returned unchanged. Only on an
+# exact fieldwise match does the unchanged post-build pipeline run.
+def decide_spend_post_build_envelope.incomplete(+ledger: LedgerState) -> PostBuildDecision:
+  PostBuildReject{Reject{"signed policy envelope incomplete"}, ledger}
+
+def decide_spend_post_build_envelope.match(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +knowledge: FeeKnowledge, +max_fee: U64.U64, same: Bool) -> PostBuildDecision:
+  match same:
+    case True{}:
+      decide_spend_post_build(request, ledger, policy, max_fee, knowledge)
+    case False{}:
+      PostBuildReject{Reject{"signed policy envelope mismatch"}, ledger}
+
+def decide_spend_post_build_envelope.bound(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +knowledge: FeeKnowledge, +derived: PolicyRecord, mval: Maybe<&2, U64.U64>) -> PostBuildDecision:
+  match mval:
+    case None{}:
+      decide_spend_post_build_envelope.incomplete(ledger)
+    case Some{max_fee}:
+      decide_spend_post_build_envelope.match(request, ledger, policy, knowledge, max_fee, policy_record_eq(derived, policy))
+
+def decide_spend_post_build_envelope.mx(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +knowledge: FeeKnowledge, derived: Maybe<&2, PolicyRecord>, +max_fee: Maybe<&2, U64.U64>) -> PostBuildDecision:
+  match derived:
+    case None{}:
+      decide_spend_post_build_envelope.incomplete(ledger)
+    case Some{d}:
+      decide_spend_post_build_envelope.bound(request, ledger, policy, knowledge, d, max_fee)
+
+def decide_spend_post_build_envelope(+request: SpendRequest, +ledger: LedgerState, +policy: PolicyRecord, +envelope: VerifiedPolicyEnvelope, +knowledge: FeeKnowledge) -> PostBuildDecision:
+  decide_spend_post_build_envelope.mx(request, ledger, policy, knowledge, envelope_policy_record(envelope), envelope_max_fee(envelope))
 
 type ReservationStatus is Data:
   Pending{}
@@ -2450,6 +2622,7 @@ type SigningEffect is Data:
   SignNotPending{}
   SignAlreadySettled{}
   SignUnknownReservation{}
+  SignFrozen{}
 
 type CommitEffect is Data:
   CommitSettled{}
@@ -2527,6 +2700,11 @@ def reservation_txid_of(+r: Reservation) -> +List<U32>:
   match r:
     case Reservation{_, _, txid, _, _, _, _, _}:
       txid
+
+def reservation_inputs_of(+r: Reservation) -> +List<Prevout.Outpoint>:
+  match r:
+    case Reservation{_, _, _, inputs, _, _, _, _}:
+      inputs
 
 def reservation_dests_of(+r: Reservation) -> +List<+List<U32>>:
   match r:
@@ -2739,21 +2917,87 @@ def reserve_allocate.next_seq(+verdict: SpendVerdict, +state: LedgerState, +requ
     case None{}:
       ReserveRefusedOverflow{ledger}
 
+def outpoint_eq(+a: Prevout.Outpoint, +b: Prevout.Outpoint) -> Bool:
+  match a b:
+    case Prevout.Outpoint{atx, av} Prevout.Outpoint{btx, bv}:
+      bytes_eq(atx, btx) && U32.is_eq(av, bv)
+
+def input_in_list(+target: Prevout.Outpoint, +xs: +List<Prevout.Outpoint>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{+head, tail}:
+      or_bool(outpoint_eq(target, head), input_in_list(target, tail))
+
+def input_held_by_entry(+entry: Reservation, +target: Prevout.Outpoint) -> Bool:
+  andb(reservation_survives(entry), input_in_list(target, reservation_inputs_of(entry)))
+
+def input_in_entries.go(+entries: +List<Reservation>, +target: Prevout.Outpoint, acc: Bool) -> Bool:
+  match entries acc:
+    case _ True{}:
+      True{}
+    case Nil{} False{}:
+      False{}
+    case Con{+entry, rest} False{}:
+      input_in_entries.go(rest, target, input_held_by_entry(entry, target))
+
+def input_in_entries(+entries: +List<Reservation>, +target: Prevout.Outpoint) -> Bool:
+  input_in_entries.go(entries, target, False{})
+
+def supplied_inputs_duplicate(+inputs: +List<Prevout.Outpoint>) -> Bool:
+  match inputs:
+    case Nil{}:
+      False{}
+    case Con{+head, tail}:
+      or_bool(input_in_list(head, tail), supplied_inputs_duplicate(tail))
+
+def inputs_all_free(+inputs: +List<Prevout.Outpoint>, +entries: +List<Reservation>) -> Bool:
+  match inputs:
+    case Nil{}:
+      True{}
+    case Con{+head, tail}:
+      andb(notb(input_in_entries(entries, head)), inputs_all_free(tail, entries))
+
+# W5-04: a supplied input is free only when it is not duplicated within the
+# request itself and no surviving (Pending or Settled) entry holds it.
+def reserve_inputs_ok(+inputs: +List<Prevout.Outpoint>, +entries: +List<Reservation>) -> Bool:
+  andb(notb(supplied_inputs_duplicate(inputs)), inputs_all_free(inputs, entries))
+
+def reserve_autonomous_spend.input_gate(+verdict: SpendVerdict, +new_state: LedgerState, +request: SpendRequest, +knowledge: FeeKnowledge, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, ok: Bool) -> ReserveOutcome:
+  match ok:
+    case True{}:
+      reserve_allocate.next_seq(verdict, new_state, request, knowledge, txid, inputs, dests, seq, entries, ledger, u64_add_ok(seq, u64_one()))
+    case False{}:
+      ReserveRefused{Reject{"input already reserved"}, ledger}
+
+def reserve_autonomous_spend.length_gate(+verdict: SpendVerdict, +new_state: LedgerState, +request: SpendRequest, +knowledge: FeeKnowledge, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, ok: Bool) -> ReserveOutcome:
+  match ok:
+    case True{}:
+      reserve_autonomous_spend.input_gate(verdict, new_state, request, knowledge, txid, inputs, dests, seq, entries, ledger, reserve_inputs_ok(inputs, entries))
+    case False{}:
+      ReserveRefused{Reject{"draft commitment invalid"}, ledger}
+
+# Shared core for reserve_autonomous_spend and reserve_draft_spend.
+# Order (W5-02/W5-03/W5-04): envelope incomplete/mismatch binding inside
+# decide_spend_post_build_envelope first, then the S5.2/S5.3 pipeline, then
+# the 32-byte draft-commitment length gate, then input-reservation overlap,
+# then checked allocation (seq overflow, counter overflow).
 def reserve_autonomous_spend.decide(+request: SpendRequest, +knowledge: FeeKnowledge, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, decision: PostBuildDecision) -> ReserveOutcome:
   match decision:
     case PostBuildAllow{verdict, new_state}:
-      reserve_allocate.next_seq(verdict, new_state, request, knowledge, txid, inputs, dests, seq, entries, ledger, u64_add_ok(seq, u64_one()))
+      reserve_autonomous_spend.length_gate(verdict, new_state, request, knowledge, txid, inputs, dests, seq, entries, ledger, Common.exactly_32(txid))
     case PostBuildReject{verdict, _}:
       ReserveRefused{verdict, ledger}
 
-# The only debiting path: internally runs the full post-build pipeline
-# (`decide_spend_post_build_envelope`, hence S5.2 then S5.3 in order, with
-# max_fee derived from the envelope, never caller-supplied). On any
-# reject/escalate the lifecycle ledger is returned unchanged (provisional
-# release, no debit). On allowance it allocates seq = next_seq (checked),
-# debits total + effective_fee exactly once via the post-build ledger, and
-# appends the Pending entry. A prior pre-build allowance alone never
-# produces `Reserved`.
+# Bound core retained for regression: internally runs the full post-build
+# pipeline (`decide_spend_post_build_envelope`, hence W5-02 envelope binding,
+# then S5.2 then S5.3 in order, with max_fee derived from the envelope,
+# never caller-supplied), the draft-length and input-overlap gates, and
+# checked allocation. On any refusal the lifecycle ledger is returned
+# unchanged (provisional release, no debit). The single production entry
+# is reserve_draft_spend (draft-derived facts + authority gate); this core
+# keeps its signature for retained callers/regression fixtures and must not
+# be presented as the production path.
 def reserve_autonomous_spend(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +request: SpendRequest, +knowledge: FeeKnowledge, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +ledger: LifecycleLedger) -> ReserveOutcome:
   match ledger:
     case LifecycleLedger{state, seq, entries}:
@@ -2768,6 +3012,13 @@ def reserve_outcome_str(+o: ReserveOutcome) -> String:
     case ReserveRefusedOverflow{_}:
       "reject:sequence exhausted"
 
+# W5-03: Reservation.txid is an unsigned-draft SHA-256 commitment, exactly
+# 32 bytes. It is never the signed transaction id (which differs after
+# signing); commit/rollback are by seq. draft_commitment is that commitment
+# over the exact unsigned draft bytes the host built.
+def draft_commitment(+draft_bytes: +List<U32>) -> +List<U32>:
+  Hash.sha256(draft_bytes)
+
 def signing_authorization.txid_eq(+r: Reservation, +presented: +List<U32>, +same: Bool) -> SigningEffect:
   match same:
     case True{}:
@@ -2778,7 +3029,10 @@ def signing_authorization.txid_eq(+r: Reservation, +presented: +List<U32>, +same
 def signing_authorization.pending2(+r: Reservation, +presented: +List<U32>, status: ReservationStatus) -> SigningEffect:
   match status:
     case Pending{}:
-      signing_authorization.txid_eq(r, presented, bytes_eq(reservation_txid_of(r), presented))
+      # Length gate (W5-03): a non-32-byte presented or stored commitment is
+      # a changed transaction, never a permission -- checked together with
+      # equality so an identical short pair still refuses.
+      signing_authorization.txid_eq(r, presented, Common.exactly_32(presented) && Common.exactly_32(reservation_txid_of(r)) && bytes_eq(reservation_txid_of(r), presented))
     case Settled{}:
       SignAlreadySettled{}
     case RolledBack{}:
@@ -2794,10 +3048,24 @@ def signing_authorization.lookup(found: Maybe<&2, Reservation>, +presented: +Lis
     case Some{r}:
       signing_authorization.pending(r, presented)
 
+def signing_authorization.frozen_gate(+entries: +List<Reservation>, +seq: U64.U64, +presented_txid: +List<U32>, frozen: Bool) -> SigningEffect:
+  match frozen:
+    case True{}:
+      SignFrozen{}
+    case False{}:
+      signing_authorization.lookup(lifecycle_lookup(entries, seq), presented_txid)
+
+# W5-01 (BRC-181 S9/check 1): frozen is checked BEFORE reservation lookup,
+# so a frozen ledger yields SignFrozen for any seq/digest/entries. Settlement
+# (commit/rollback) is unchanged and remains available while frozen; there
+# is deliberately no unfreeze function in this pure layer.
 def signing_authorization(+ledger: LifecycleLedger, +seq: U64.U64, +presented_txid: +List<U32>) -> SigningEffect:
   match ledger:
-    case LifecycleLedger{_, _, entries}:
-      signing_authorization.lookup(lifecycle_lookup(entries, seq), presented_txid)
+    case LifecycleLedger{LedgerState{frozen, _, _, _, _, _, _, _}, _, entries}:
+      signing_authorization.frozen_gate(entries, seq, presented_txid, frozen)
+
+def signing_authorization_draft(+ledger: LifecycleLedger, +seq: U64.U64, +draft_bytes: +List<U32>) -> SigningEffect:
+  signing_authorization(ledger, seq, draft_commitment(draft_bytes))
 
 def signing_effect_str(+e: SigningEffect) -> String:
   match e:
@@ -2811,6 +3079,8 @@ def signing_effect_str(+e: SigningEffect) -> String:
       "sign:already-settled"
     case SignUnknownReservation{}:
       "sign:unknown-reservation"
+    case SignFrozen{}:
+      "sign:frozen"
 
 def commit_reservation.status2(+seq: U64.U64, +state: LedgerState, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, status: ReservationStatus) -> (LifecycleLedger & CommitEffect):
   match status:
@@ -2965,3 +3235,267 @@ def rollback_effect_str(+e: RollbackEffect) -> String:
       "rollback:unknown"
     case RollbackUnderflowRefused{}:
       "rollback:underflow-refused"
+
+# --------------------------------------------------------------------------
+# W5-03 draft-derived production path (supersession gate + derived request)
+#
+# reserve_draft_spend is the single production entry: it derives payout and
+# destinations from the supplied typed outputs, the off-allowlist count and
+# expected origin from the verified envelope, and the stored txid as
+# draft_commitment(draft_bytes) -- never a caller-supplied digest pair.
+# reserve_autonomous_spend above is the retained bound core it calls.
+#
+# Order: (1) parse_policy_outputs failure => "invalid draft outputs" (one
+# stable string for every parse error); (2) authority gate against the
+# durable revision (candidate missing => envelope incomplete, unavailable
+# durable => authority unavailable, stale/superseded => superseded);
+# (3) request derivation (missing origin_token / dest_allowlist / dest_caps
+# keys => envelope incomplete); (4) shared core (envelope incomplete/
+# mismatch binding, S5.2/S5.3 pipeline, draft-length, input overlap,
+# allocation).
+#
+# Host obligations / trust assumptions (not represented in this pure type):
+#   * draft_bytes are the exact unsigned draft bytes; the host attests the
+#     supplied outputs and inputs correspond to that same draft (payout and
+#     destinations are parsed here from the typed outputs, not by re-parsing
+#     draft_bytes, and inputs are the builder-reported outpoint list).
+#   * origin is the bearer-resolved agent_id supplied by the host;
+#     knowledge is the builder's fee report for that draft.
+#   * account bytes are U64.to_le_bytes(account_id); the host's durable
+#     PolicyRevision account_id must use this same encoding.
+#   * DurableRevisionEmpty may be asserted only for a genuine first install;
+#     storage failure must be DurableRevisionUnavailable, never Empty.
+#   * Atomic lock, durability of ledger + durable revision, monotonic
+#     clock, exclusive coin holding and broadcast stay host duties.
+# --------------------------------------------------------------------------
+
+type DurableRevision is Data:
+  DurableRevisionUnavailable{}
+  DurableRevisionEmpty{}
+  DurableRevisionCurrent{revision: PolicyRevision}
+
+type EnvelopeAuthorityRelation is Data:
+  AuthorityCandidateMissing{}
+  AuthorityUnavailable{}
+  AuthorityFirstInstall{}
+  AuthorityCurrentEqual{}
+  AuthoritySupersede{}
+  AuthoritySuperseded{}
+
+def envelope_authority_relation.eq_order(same_fp: Bool) -> EnvelopeAuthorityRelation:
+  match same_fp:
+    case True{}:
+      AuthorityCurrentEqual{}
+    case False{}:
+      AuthoritySuperseded{}
+
+def envelope_authority_relation.order(+cur: PolicyRevision, +cand: PolicyRevision, ord: Cmp) -> EnvelopeAuthorityRelation:
+  match ord:
+    case GT{}:
+      AuthoritySupersede{}
+    case LT{}:
+      AuthoritySuperseded{}
+    case EQ{}:
+      envelope_authority_relation.eq_order(revision_fingerprint_eq(cur, cand))
+
+def envelope_authority_relation.current(+cur: PolicyRevision, +cand: PolicyRevision, same_key: Bool) -> EnvelopeAuthorityRelation:
+  match same_key:
+    case False{}:
+      AuthoritySuperseded{}
+    case True{}:
+      envelope_authority_relation.order(cur, cand, revision_order_of(cur, cand))
+
+def envelope_authority_relation(+candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision) -> EnvelopeAuthorityRelation:
+  match candidate durable:
+    case None{} _:
+      AuthorityCandidateMissing{}
+    case Some{_} DurableRevisionUnavailable{}:
+      AuthorityUnavailable{}
+    case Some{_} DurableRevisionEmpty{}:
+      AuthorityFirstInstall{}
+    case Some{cand} DurableRevisionCurrent{cur}:
+      envelope_authority_relation.current(cur, cand, revision_same_key(cur, cand))
+
+def envelope_authority_relation_str(+r: EnvelopeAuthorityRelation) -> String:
+  match r:
+    case AuthorityCandidateMissing{}:
+      "authority:candidate-missing"
+    case AuthorityUnavailable{}:
+      "authority:unavailable"
+    case AuthorityFirstInstall{}:
+      "authority:first-install"
+    case AuthorityCurrentEqual{}:
+      "authority:current-equal"
+    case AuthoritySupersede{}:
+      "authority:supersede"
+    case AuthoritySuperseded{}:
+      "authority:superseded"
+
+def authority_relation_allows(+r: EnvelopeAuthorityRelation) -> Bool:
+  match r:
+    case AuthorityFirstInstall{}:
+      True{}
+    case AuthorityCurrentEqual{}:
+      True{}
+    case AuthoritySupersede{}:
+      True{}
+    case _:
+      False{}
+
+def envelope_payload_of(+envelope: VerifiedPolicyEnvelope) -> +List<Sessions.PacketMember>:
+  match envelope:
+    case VerifiedPolicyEnvelope{payload, _, _}:
+      payload
+
+def envelope_digest_of(+envelope: VerifiedPolicyEnvelope) -> +List<U32>:
+  match envelope:
+    case VerifiedPolicyEnvelope{_, digest, _}:
+      digest
+
+def envelope_account_bytes.mx(mval: Maybe<&2, U64.U64>) -> Maybe<&2, +List<U32>>:
+  match mval:
+    case Some{n}:
+      Some{U64.to_le_bytes(n)}
+    case None{}:
+      None{}
+
+def envelope_account_bytes(+envelope: VerifiedPolicyEnvelope) -> Maybe<&2, +List<U32>>:
+  envelope_account_bytes.mx(envelope_number_field.go(envelope_payload_of(envelope), "account_id"))
+
+def envelope_revision_candidate.mx(+envelope: VerifiedPolicyEnvelope, mval: Maybe<&2, +List<U32>>) -> Maybe<&2, PolicyRevision>:
+  match mval:
+    case Some{acct}:
+      policy_revision_from_envelope(envelope, acct, envelope_digest_of(envelope))
+    case None{}:
+      None{}
+
+def envelope_revision_candidate(+envelope: VerifiedPolicyEnvelope) -> Maybe<&2, PolicyRevision>:
+  envelope_revision_candidate.mx(envelope, envelope_account_bytes(envelope))
+
+def envelope_origin_bytes(+envelope: VerifiedPolicyEnvelope) -> Maybe<&2, +List<U32>>:
+  envelope_text_field.go(envelope_payload_of(envelope), "origin_token")
+
+def envelope_text_array.go(+rows: +List<Sessions.PacketJson>, +acc: Maybe<&2, +List<String>>) -> Maybe<&2, +List<String>>:
+  match rows acc:
+    case Nil{} Some{xs}:
+      Some{xs}
+    case Con{Sessions.PacketString{+text}, rest} Some{xs}:
+      envelope_text_array.go(rest, Some{text <> xs})
+    case _ _:
+      None{}
+
+def envelope_text_array.value(+value: Sessions.PacketJson) -> Maybe<&2, +List<String>>:
+  match value:
+    case Sessions.PacketArray{rows}:
+      envelope_text_array.go(rows, Some{[]})
+    case _:
+      None{}
+
+def envelope_text_array.mx(mval: Maybe<&2, Sessions.PacketJson>) -> Maybe<&2, +List<String>>:
+  match mval:
+    case Some{value}:
+      envelope_text_array.value(value)
+    case None{}:
+      None{}
+
+def envelope_dest_allowlist_texts(+envelope: VerifiedPolicyEnvelope) -> Maybe<&2, +List<String>>:
+  envelope_text_array.mx(Sessions.packet_json_member(envelope_payload_of(envelope), "dest_allowlist"))
+
+def envelope_dest_cap_keys.go(+rows: +List<Sessions.PacketJson>, +acc: Maybe<&2, +List<String>>) -> Maybe<&2, +List<String>>:
+  match rows acc:
+    case Nil{} Some{xs}:
+      Some{xs}
+    case Con{Sessions.PacketArray{[Sessions.PacketString{+dest}, _]}, rest} Some{xs}:
+      envelope_dest_cap_keys.go(rest, Some{dest <> xs})
+    case _ _:
+      None{}
+
+def envelope_dest_cap_keys.value(+value: Sessions.PacketJson) -> Maybe<&2, +List<String>>:
+  match value:
+    case Sessions.PacketArray{rows}:
+      envelope_dest_cap_keys.go(rows, Some{[]})
+    case _:
+      None{}
+
+def envelope_dest_cap_keys.mx(mval: Maybe<&2, Sessions.PacketJson>) -> Maybe<&2, +List<String>>:
+  match mval:
+    case Some{value}:
+      envelope_dest_cap_keys.value(value)
+    case None{}:
+      None{}
+
+def envelope_dest_cap_keys(+envelope: VerifiedPolicyEnvelope) -> Maybe<&2, +List<String>>:
+  envelope_dest_cap_keys.mx(Sessions.packet_json_member(envelope_payload_of(envelope), "dest_caps"))
+
+def dest_allowed(+dest: String, +allowlist: +List<String>, +cap_keys: +List<String>) -> Bool:
+  or_bool(string_member(allowlist, dest), string_member(cap_keys, dest))
+
+def off_allowlist_count.inc(+dest: String, +allowlist: +List<String>, +cap_keys: +List<String>, +acc: Nat, allowed: Bool) -> Nat:
+  match allowed:
+    case True{}:
+      acc
+    case False{}:
+      (acc + 1n : Nat)
+
+def off_allowlist_count.go(+dests: +List<String>, +allowlist: +List<String>, +cap_keys: +List<String>, +acc: Nat) -> Nat:
+  match dests:
+    case Nil{}:
+      acc
+    case Con{+dest, rest}:
+      off_allowlist_count.go(rest, allowlist, cap_keys, off_allowlist_count.inc(dest, allowlist, cap_keys, acc, dest_allowed(dest, allowlist, cap_keys)))
+
+def off_allowlist_count(+dests: +List<String>, +allowlist: +List<String>, +cap_keys: +List<String>) -> Nat:
+  off_allowlist_count.go(dests, allowlist, cap_keys, 0n)
+
+def dest_codepoints_list(+dests: +List<String>) -> +List<+List<U32>>:
+  match dests:
+    case Nil{}:
+      Nil{}
+    case Con{+dest, rest}:
+      Sessions.json_codepoints(dest) <> dest_codepoints_list(rest)
+
+def reserve_draft_spend.refuse(+reason: String, +ledger: LifecycleLedger) -> ReserveOutcome:
+  ReserveRefused{Reject{reason}, ledger}
+
+def reserve_draft_spend.gate_refuse(+relation: EnvelopeAuthorityRelation, +ledger: LifecycleLedger) -> ReserveOutcome:
+  match relation:
+    case AuthorityCandidateMissing{}:
+      reserve_draft_spend.refuse("signed policy envelope incomplete", ledger)
+    case AuthorityUnavailable{}:
+      reserve_draft_spend.refuse("signed policy authority unavailable", ledger)
+    case _:
+      reserve_draft_spend.refuse("signed policy superseded", ledger)
+
+def reserve_draft_spend.request_stage(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +draft_bytes: +List<U32>, +inputs: +List<Prevout.Outpoint>, +origin: +List<U32>, +now: U64.U64, +knowledge: FeeKnowledge, +ledger: LifecycleLedger, +entries: +List<Reservation>, +next_seq: U64.U64, expected_m: Maybe<&2, +List<U32>>, allow_m: Maybe<&2, +List<String>>, keys_m: Maybe<&2, +List<String>>, +facts: PolicyOutputFacts) -> ReserveOutcome:
+  match expected_m allow_m keys_m:
+    case Some{expected} Some{allowlist} Some{cap_keys}:
+      match facts:
+        case PolicyOutputFacts{payout, destinations}:
+          +dest_bytes : +List<+List<U32>> = dest_codepoints_list(destinations)
+          +request : SpendRequest = SpendRequest{payout, now, origin, expected, nat_to_u64(off_allowlist_count(destinations, allowlist, cap_keys)), nat_to_u64(unique_dest_count(dest_bytes, entries, next_seq))}
+          reserve_autonomous_spend(envelope, policy, request, knowledge, draft_commitment(draft_bytes), inputs, dest_bytes, ledger)
+    case _ _ _:
+      reserve_draft_spend.refuse("signed policy envelope incomplete", ledger)
+
+def reserve_draft_spend.derive(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +facts: PolicyOutputFacts, +draft_bytes: +List<U32>, +inputs: +List<Prevout.Outpoint>, +origin: +List<U32>, +now: U64.U64, +knowledge: FeeKnowledge, +ledger: LifecycleLedger) -> ReserveOutcome:
+  match ledger:
+    case LifecycleLedger{_, next_seq, entries}:
+      reserve_draft_spend.request_stage(envelope, policy, draft_bytes, inputs, origin, now, knowledge, ledger, entries, next_seq, envelope_origin_bytes(envelope), envelope_dest_allowlist_texts(envelope), envelope_dest_cap_keys(envelope), facts)
+
+def reserve_draft_spend.gate(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +facts: PolicyOutputFacts, +draft_bytes: +List<U32>, +inputs: +List<Prevout.Outpoint>, +origin: +List<U32>, +now: U64.U64, +knowledge: FeeKnowledge, +ledger: LifecycleLedger, +relation: EnvelopeAuthorityRelation, allows: Bool) -> ReserveOutcome:
+  match allows:
+    case True{}:
+      reserve_draft_spend.derive(envelope, policy, facts, draft_bytes, inputs, origin, now, knowledge, ledger)
+    case False{}:
+      reserve_draft_spend.gate_refuse(relation, ledger)
+
+def reserve_draft_spend.parsed(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +draft_bytes: +List<U32>, +inputs: +List<Prevout.Outpoint>, +origin: +List<U32>, +now: U64.U64, +knowledge: FeeKnowledge, +durable: DurableRevision, +ledger: LifecycleLedger, parsed: Result<&2, &2, PolicyOutputError, PolicyOutputFacts>) -> ReserveOutcome:
+  match parsed:
+    case Fail{_}:
+      reserve_draft_spend.refuse("invalid draft outputs", ledger)
+    case Done{facts}:
+      +relation : EnvelopeAuthorityRelation = envelope_authority_relation(envelope_revision_candidate(envelope), durable)
+      reserve_draft_spend.gate(envelope, policy, facts, draft_bytes, inputs, origin, now, knowledge, ledger, relation, authority_relation_allows(relation))
+
+def reserve_draft_spend(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +outputs: +List<PolicyOutput>, +draft_bytes: +List<U32>, +inputs: +List<Prevout.Outpoint>, +origin: +List<U32>, +now: U64.U64, +knowledge: FeeKnowledge, +durable: DurableRevision, +ledger: LifecycleLedger) -> ReserveOutcome:
+  reserve_draft_spend.parsed(envelope, policy, draft_bytes, inputs, origin, now, knowledge, durable, ledger, parse_policy_outputs(outputs))

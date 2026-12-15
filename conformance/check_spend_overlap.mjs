@@ -54,7 +54,7 @@ const bytesOf = s => Array.from(s).map(ch => ch.codePointAt(0))
 const strOf = node => String.fromCodePoint(...unlist(node))
 const AGENT = 'agent-a1'
 const p2pkhScript = h => [118, 169, 20, ...Array(20).fill(h), 136, 172]
-const p2pkhDest = h => 'p2pkh:' + String(h).padStart(2, '0').repeat(20)
+const p2pkhDest = h => 'p2pkh:' + h.toString(16).padStart(2, '0').repeat(20)
 const DESTS = [0x11, 0x22, 0x33, 0x44].map(p2pkhDest)
 const outpoint = (byte, vout) => ({ $: 'Outpoint', txid: list(Array(32).fill(byte)), vout })
 const inputKey = (byte, vout) => `${byte}:${vout}`
