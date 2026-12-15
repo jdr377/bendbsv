@@ -51,6 +51,16 @@ def wire2_checked.go(r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>)
 def wire2_checked(+bs: +List<U32>) -> Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>:
   wire2_checked.go(BeefWire.deserialize_v2_checked(bs))
 
+def wire2_reser_go(r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{b}:
+      Done{BeefWire.serialize_v2(b)}
+
+def wire2_reser(+bs: +List<U32>) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
+  wire2_reser_go(BeefWire.deserialize_v2_checked(bs))
+
 type JGraphError is Data:
   JWire{error: BeefWire.BeefWireError}
   JGraph{error: Graph.GraphError}

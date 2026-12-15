@@ -358,7 +358,7 @@
     {
       "id": "W3-K08",
       "title": "Insufficient versus exact confirmation depth for the chosen policy.",
-      "status": "HOST_ONLY",
+      "status": "GREEN",
       "pins": [
         {
           "path": "ReferenceRepos/BRCs/transactions/0067.md",
@@ -377,21 +377,21 @@
           ]
         }
       ],
-      "symbol": "HC.block_work (pkgs/merkle/header_chain.bend:512) / HC.extend_tip_raw (:712) / HC.compare_fork_raw (:779) -> Spv.compact_target/pow_header_id (pkgs/merkle/spv.bend:196-247); HC.extend_tip_raw / HC.compare_fork_raw detached_count (header_chain.bend:741-760)",
+      "symbol": "HC.confirmations_verdict/confirmations_verdict_batch/extend_and_confirm/extend_tip_and_confirm_raw (pkgs/merkle/header_chain.bend, LOCAL POLICY) + HC.extend_tip_raw/compare_fork_raw historical extension lane",
       "route": "node conformance/header_chain_driver.mjs .scratch/conformance_runner-esm-ccbe49eea6fce614.mjs (entry_override conformance/header_chain_runner.bend)",
       "fixture": "conformance/core-sweep-3/K/W3-K08.jsonl",
-      "scenarios": 8,
-      "distinct_inputs": 8,
+      "scenarios": 16,
+      "distinct_inputs": 16,
       "expectation_source": "Frozen before any Bend run by python oracle: extension tip height = ancestor+depth and cumulative work recomputed per depth; caller policy (w3_policy.required_confirmations) recorded per row but not an input to either pre-prepared runner. ELISION WITNESS: depth6/required6-exact (w3-k08-04) and depth6/required7 (w3-k08-05) — and depth1/required6 (w3-k08-01) vs depth1/required1 (w3-k08-07, distinct mined root) — return the extended tip regardless of the caller threshold; no pure symbol in spv_package_runner/header_chain_runner takes a required-confirmations policy, so insufficient-vs-exact cannot collapse to distinct Bend outcomes.",
-      "bounds": "8 scenarios: depths 1,2,5,6,3,1 by extension (required 6/6/6/6/7/3/1 in w3_policy) + fork detached_count=3 reorg row; depth quantities exact at the chosen-policy boundaries 3 and 6, policy enforcement elided",
+      "bounds": "16 scenarios: 8 historical extension/fork rows (depths by extension + reorg row, byte-identical) + 8 wave-4 policy-lane rows w3-k08-09..16: exact depth6/req6, one-short depth5/req6, tip inclusion depth1/req1, required0, future-height, extend-and-confirm exact/one-short over real extension, broken-link no-verdict",
       "assumptions": [
         "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
-        "HOST_ONLY: confirmation-depth sufficiency is a caller/host policy obligation. The pure symbols return tip height/work and detached_count; a host must compare tip_height-proof_height+1 (or detached_count) against its chosen required_confirmations before treating inclusion as sufficiently confirmed."
+        "Wave-4 local policy (EMBER-SWEEP-4 SS6): the caller selects required_confirmations (any threshold; none inferred from BRC-67) and HC.confirmations_verdict compares checked inclusive depth (tip - subject + 1) against it, with FutureHeight distinct from insufficiency. The verdict attests nothing about canonical membership: callers must supply an authenticated canonical tip and ancestry evidence (same-root/anchor checks, linkage extension from an established ancestor, adopted most-work decision) and must never apply it to a detached fork tip as canonical. External chain trust is not claimed."
       ],
-      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-ccbe49eea6fce614.mjs (pre-prepared, entry conformance/header_chain_runner.bend): driver exit 0, PASS 8/8, RESULT ok — all depths return Done extended tips irrespective of w3_policy required_confirmations (elision witness, see bounds)",
+      "observed": "Wave-4 repair: K08 lane 16/16 PASS RESULT ok via K-local k08_runner/k08_driver (historical extension rows unchanged; policy rows w3-k08-09..16 emit distinct Confirmed/InsufficientConfirmations/FutureHeight verdicts). Retained suites: header-chain 22/22, spv-package 67/67, K05-K07 all pass. Base elision witness retained: w3-k08-04 vs -05 identical extension results under different required thresholds (now distinguished on the policy lane).",
       "control": "mutation control (expected.height 1001->1002): scratch row w3-k08-01 -> exit 1, exactly one FAIL line `FAIL w3-k08-01 height mismatch: expected 1002, got 1001` + RESULT fail",
-      "entry_override": "conformance/header_chain_runner.bend",
-      "driver_override": "conformance/header_chain_driver.mjs"
+      "entry_override": "conformance/core-sweep-3/K/k08_runner.bend",
+      "driver_override": "conformance/core-sweep-3/K/k08_driver.mjs"
     },
     {
       "id": "W3-K09",

@@ -12,6 +12,7 @@
  *
  * Canonical outcomes (expected.value):
  *   wire ok:        Ok bumps=N txs=N idx=e1,e2,...   (checked lanes: OkCheck ...)
+ *                     wire2reser: wire summary + reser=<canonical serialize_v2 hex>
  *                     v1 entry: '-' (no bump) or bump index; v2 txid-only: 'T:<hex>'
  *   graph ok:       GraphOk records=N anchored=N agreement=N status=<GraphStatus>
  *   atomic ok:      AtomicOk records=N anchored=N agreement=N status=<AtomicStatus> subject=<hex>
@@ -95,6 +96,12 @@ function outcome(row) {
     case 'wire1c': { const r = lib.wire1_checked(bs); return r.$ === 'Done' ? summarizeV1(r.value, true) : fmtFail(r) }
     case 'wire2': { const r = lib.wire2(bs); return r.$ === 'Done' ? summarizeV2(r.value, false) : fmtFail(r) }
     case 'wire2c': { const r = lib.wire2_checked(bs); return r.$ === 'Done' ? summarizeV2(r.value, true) : fmtFail(r) }
+    case 'wire2reser': {
+      const r = lib.wire2(bs)
+      if (r.$ !== 'Done') return fmtFail(r)
+      const rr = lib.wire2_reser(bs)
+      return rr.$ === 'Done' ? `${summarizeV2(r.value, false)} reser=${bytesHex(listToArray(rr.value))}` : fmtFail(rr)
+    }
     case 'graph1':
     case 'graph2': {
       const r = row.lane === 'graph1' ? lib.graph1(bs, chainView(row.view), knownList(row)) : lib.graph2(bs, chainView(row.view), knownList(row))

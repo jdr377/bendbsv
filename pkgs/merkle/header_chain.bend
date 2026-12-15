@@ -59,6 +59,19 @@ type ForkDecision is Data:
   KeepCurrent{current_tip: ChainTip, candidate_tip: ChainTip}
   ReorgTo{common_ancestor_height: U64.U64, detached_count: U64.U64, new_tip: ChainTip}
 
+# LOCAL POLICY (not a BRC-67 requirement): caller-selected minimum
+# confirmations compared against a SUPPLIED, already-established tip.
+# No universal confirmation count is inferred from BRC-67. The verdict
+# attests nothing about canonical membership or chain trust: callers must
+# establish membership/height ordering first (same-root/anchor checks in
+# the spv/header lanes, linkage extension from an established ancestor,
+# or an adopted most-work fork decision) before trusting it. Never apply
+# it to a detached candidate/fork tip as if that tip were canonical.
+type ConfirmationVerdict is Data:
+  Confirmed{depth: U64.U64}
+  InsufficientConfirmations{depth: U64.U64, required: U64.U64}
+  FutureHeight{subject_height: U64.U64, tip_height: U64.U64}
+
 # ------------------------------------------------------------------------------
 # U256 constructors, comparisons, bitwise, checked add/sub
 # ------------------------------------------------------------------------------
@@ -785,3 +798,66 @@ def to_chain_view(anchor: ChainTip, headers: +List<Spv.BlockHeader>) -> Spv.Chai
   match anchor:
     case ChainTip{+h, id, _}:
       Spv.ChainView{Spv.Anchor{Spv.TrustedAnchor{h, id}}, h, headers}
+
+# ------------------------------------------------------------------------------
+# Caller-selected confirmation depth vs a supplied tip (LOCAL POLICY only)
+# ------------------------------------------------------------------------------
+# Inclusive depth = tip_height - subject_height + 1, computed with checked
+# U64 subtraction/addition (never Nat). Semantics: Confirmed iff the subject
+# height is not above the tip and depth >= required. required = 0 therefore
+# means any established membership (subject_height <= tip_height) suffices;
+# required = 1 is tip inclusion itself. Corner: subject = 0 and tip = 2^64-1
+# gives true depth 2^64, unrepresentable in U64; the reported depth saturates
+# at 2^64-1 while the verdict is still Confirmed (true depth exceeds every
+# representable required threshold). This function does NOT attest canonical
+# membership/trust in `tip` (see ConfirmationVerdict comment above).
+
+def confirmations_verdict.depth_cmp(+depth: U64.U64, +required: U64.U64, +order: Cmp) -> ConfirmationVerdict:
+  match order:
+    case LT{}:
+      InsufficientConfirmations{depth, required}
+    case _:
+      Confirmed{depth}
+
+def confirmations_verdict.sat(+required: U64.U64, p: (U64.U64 & Bool)) -> ConfirmationVerdict:
+  match p:
+    case (+depth, carry):
+      match carry:
+        case True{}:
+          Confirmed{U64.U64{4294967295, 4294967295}}
+        case False{}:
+          confirmations_verdict.depth_cmp(depth, required, U64.cmp_u64(depth, required))
+
+def confirmations_verdict.diff(+tip_h: U64.U64, +subject_height: U64.U64, required: U64.U64, r: Result<&2, &2, U64.AmountError, U64.U64>) -> ConfirmationVerdict:
+  match r:
+    case Fail{_}:
+      FutureHeight{subject_height, tip_h}
+    case Done{diff}:
+      confirmations_verdict.sat(required, U64.add_with_flags(diff, u64_one()))
+
+def confirmations_verdict(tip: ChainTip, +subject_height: U64.U64, required: U64.U64) -> ConfirmationVerdict:
+  match tip:
+    case ChainTip{+tip_h, _, _}:
+      confirmations_verdict.diff(tip_h, subject_height, required, U64.sub(tip_h, subject_height))
+
+def confirmations_verdict_batch(batch: BatchResult, subject_height: U64.U64, required: U64.U64) -> ConfirmationVerdict:
+  match batch:
+    case BatchExtended{tip, _, _}:
+      confirmations_verdict(tip, subject_height, required)
+
+def extend_and_confirm.go(subject_height: U64.U64, required: U64.U64, r: Result<&2, &2, HeaderChainError, BatchResult>) -> Result<&2, &2, HeaderChainError, ConfirmationVerdict>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{batch}:
+      Done{confirmations_verdict_batch(batch, subject_height, required)}
+
+# Extend an established tip by linkage/PoW-checked headers, then compare the
+# resulting tip against the caller's required confirmations. Membership of
+# the subject height in the extended chain remains the caller's obligation
+# (this only compares heights against the extended tip).
+def extend_and_confirm(tip: ChainTip, headers: +List<Spv.BlockHeader>, subject_height: U64.U64, required: U64.U64) -> Result<&2, &2, HeaderChainError, ConfirmationVerdict>:
+  extend_and_confirm.go(subject_height, required, extend_tip(tip, headers))
+
+def extend_tip_and_confirm_raw(tip: ChainTip, raw_headers: +List<+List<U32>>, subject_height: U64.U64, required: U64.U64) -> Result<&2, &2, HeaderChainError, ConfirmationVerdict>:
+  extend_and_confirm.go(subject_height, required, extend_tip_raw(tip, raw_headers))

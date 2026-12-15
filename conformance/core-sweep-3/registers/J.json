@@ -111,15 +111,15 @@
       "symbol": "BeefWire.deserialize_v2_checked",
       "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [wire2] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
       "fixture": "conformance/core-sweep-3/J/W3-J03.jsonl",
-      "scenarios": 12,
-      "distinct_inputs": 12,
+      "scenarios": 17,
+      "distinct_inputs": 17,
       "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
-      "bounds": "12 scenarios: formats 00/01/02, unsupported 03/ff, truncated txid/raw/varint, nonminimal idx, prose-vs-table fmt01 witness",
+      "bounds": "17 scenarios: formats 00/01/02, unsupported 03/ff, truncated txid/raw/varint, nonminimal idx, prose-vs-table fmt01 witness + wave-4 additive exact-consumption two-record stream, idx boundaries 252/253, canonical reserialization, paired prose-order stream under table reading",
       "assumptions": [
         "INTEROP CHOICE recorded, not silently resolved: table row order (BUMP index before raw tx, lines 59-60) is the frozen reading; line-58 cell text 'raw transaction followed by BUMP index' is the conflicting prose reading",
         "BEEF v2 prose/table difference pinned separately here and in row W3-J03-03"
       ],
-      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); All 12 rows PASS under the table-order choice (RESULT ok) BUT pin 0096 itself conflicts: line 58 cell says format 01 is 'raw transaction followed by BUMP index' while rows 59-60 order BUMP index before Raw Transaction; witness W3-J03-03 prose-order bytes (01||raw||idx0) parse under table reading as idx=1 + version-0 tx (Ok idx=1), a different record than the prose reading intends",
+      "observed": "Executable verdict: PASS (table-order profile 01||CompactSize(bumpIndex)||rawTx, 17/17 incl. W3-J03-13..17; parse/serialize symmetric in beef_wire.bend tx_v2.bump/serialize_v2_record; reversed streams parse as different records, not asserted invalid in general). Source conflict: RETAINED (BRC-96 line-58 cell vs rows 59-60) -- card disposition remains SPEC_CONFLICT by design; a changed pin requires re-adjudication. Historical 12 rows byte-identical.",
       "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J03-01 want=CONTROL_WRONG got=Ok bumps=0 txs=1 idx=-', RESULT fail; unmutated row PASS"
     },
     {

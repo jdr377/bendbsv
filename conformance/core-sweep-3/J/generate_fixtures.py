@@ -290,6 +290,23 @@ add(c, "fmt00-truncated-raw", "wire2", bytes.fromhex("0200beef") + b"\x00\x01\x0
 add(c, "second-record-fmt03", "wire2",
     bytes.fromhex("0200beef") + b"\x00\x02\x02" + TXID_A + b"\x03" + TX_MIN, fail("BadFormatFlag"), S96_EXHAUST)
 add(c, "fmt02-txmin-txid", "wire2", beef2([], [T(sha256d(TX_MIN))]), wire2_ok(0, ["T:" + sha256d(TX_MIN).hex()]), S96_TABLE)
+# Wave-4 additions (EMBER-SWEEP-4 section 5): table order 01||CompactSize(idx)||rawTx
+# is the retained executable profile; line-58 prose order stays a source conflict.
+add(c, "fmt01-two-records-exact-consumption", "wire2",
+    beef2([], [R(0, TX_MIN), R(None, TX_MIN)]), wire2_ok(0, ["0", "-"]), S96_TABLE)
+add(c, "fmt01-idx252-max-single-byte", "wire2",
+    beef2([], [R(252, TX_MIN)]), wire2_ok(0, ["252"]), S96_TABLE)
+add(c, "fmt01-idx253-minimal-fd-varint", "wire2",
+    beef2([], [R(253, TX_MIN)]), wire2_ok(0, ["253"]), S96_TABLE)
+_table1 = beef2([], [R(0, TX_MIN)])
+add(c, "fmt01-table-order-canonical-reserialization", "wire2reser", _table1,
+    wire2_ok(0, ["0"]) + f" reser={_table1.hex()}", S96_TABLE)
+# Paired prose stream for idx=2/TX_MIN: under the table reading the first raw
+# byte (0x01) becomes the index and the residue parses as a version-0 tx;
+# canonical reserialization reproduces this stream, not the table encoding.
+_prose2 = bytes.fromhex("0200beef") + b"\x00\x01" + b"\x01" + TX_MIN + b"\x02"
+add(c, "fmt01-prose-paired-reserialization-under-table-reading", "wire2reser", _prose2,
+    wire2_ok(0, ["1"]) + f" reser={_prose2.hex()}", S96_CONFLICT)
 
 # ---------------- J04: tx byte consumption / exact-stream trailing ----------------
 c = "W3-J04"
@@ -525,7 +542,7 @@ add(c, "atomic-extra-known-root-reject", "atomic", atomic(TXID_M, beef2([BUMP_A]
 def main():
     for card, rows in CARDS.items():
         path = HERE / f"{card}.jsonl"
-        path.write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in rows), encoding="utf-8")
+        path.write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in rows), encoding="utf-8", newline="\n")
         canon = {json.dumps({k: v for k, v in r.items() if k not in ("id", "scenario", "source")}, sort_keys=True) for r in rows}
         print(f"{card}: rows={len(rows)} distinct={len(canon)} -> {path.relative_to(ROOT)}")
 
