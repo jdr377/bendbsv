@@ -79,8 +79,8 @@ def shl1(+a: U64.U64) -> U64.U64:
   match a:
     case U64.U64{lo, hi}:
       U64.U64{
-        U32.or(U32.and(U32.mul(lo, 2), 4294967294), U32.and(U32.shrn(hi, 31n), 1)),
-        U32.and(U32.mul(hi, 2), 4294967294)
+        U32.and(U32.mul(lo, 2), 4294967294),
+        U32.or(U32.and(U32.mul(hi, 2), 4294967294), U32.and(U32.shrn(lo, 31n), 1))
       }
 
 def u64_inc.go(+lo: U32, +hi: U32, roll: Bool) -> U64.U64:

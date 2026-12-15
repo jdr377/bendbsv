@@ -76,7 +76,7 @@
     {
       "id": "W3-I03",
       "title": "Leaf offset encoding, representability and out-of-range placement.",
-      "status": "RED",
+      "status": "GREEN",
       "pins": [
         {
           "path": "ReferenceRepos/BRCs/transactions/0074.md",
@@ -107,7 +107,7 @@
         "Offsets are U64 two-limb values; width bound offset < 2^(treeHeight-level) checked at validation, not parse (local stage split)",
         "JSON U32 offset limit not reachable via these lanes (covered in W3-I12 bump-json lane)"
       ],
-      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 1: PASS 11/13 (report .scratch/W3I/report-W3-I03.json). RED rows w3-i03-09 (offset 2^32, th33) and w3-i03-10 (offset 2^63-1, th64): expected valid positional root, Bend got Validate:MissingSibling. Root cause inspected in pkgs/merkle/bump_validate.bend shl1 (lines 78-84): left-shift drops the lo limb bit-31 carry into hi and injects hi bit-31 into lo bit0, so pair_of cannot find children of any parent >= 2^31. Oracle intact. Failing rows: w3-i03-09: reported FAIL, w3-i03-10: reported FAIL.",
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 1: PASS 11/13 (report .scratch/W3I/report-W3-I03.json). RED rows w3-i03-09 (offset 2^32, th33) and w3-i03-10 (offset 2^63-1, th64): expected valid positional root, Bend got Validate:MissingSibling. Root cause inspected in pkgs/merkle/bump_validate.bend shl1 (lines 78-84): left-shift drops the lo limb bit-31 carry into hi and injects hi bit-31 into lo bit0, so pair_of cannot find children of any parent >= 2^31. Oracle intact. Failing rows: w3-i03-09: reported FAIL, w3-i03-10: reported FAIL. Post-repair (integrator): bump_validate shl1 carry fixed; W3-I03 13/13, whole track I green, wire 118/118, legacy-merkle 29/29.",
       "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i03-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i03-01 mismatch got=4629b746d6c710fdd7477cb15ff017aa3c56391dceb126ab1ee015202f4c0e68'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i03-01. RED rows re-run in same batch: FAIL w3-i03-09 mismatch got=Validate:MissingSibling; FAIL w3-i03-10 mismatch got=Validate:MissingSibling",
       "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
       "driver_override": "native:conformance.py --runner"
@@ -384,7 +384,7 @@
       "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations. Generator input-construction bugs corrected after first diagnostic run (mutate-vs-add duplicate offsets, wrong leaf reversed, redundant-form construction) were fixed to the intended inputs with model-derived expectations; Bend deviations below were NOT absorbed into the oracle.",
       "bounds": "blockHeight mismatch; treeHeight mismatch; root mismatch x3 (alt sibling, substituted tree, equal-th different trees); ConflictingFlag dup-vs-explicit both orders (same root); root gate precedes flag conflict; InvalidPath for invalid operand in both positions; Wire:Truncated operand; height-before-root precedence",
       "assumptions": [
-        "ConflictingHash inside combine is defensive: with both operands valid and roots equal, same-slot differing hashes cannot reach merge (root gate fires first) \u2014 probed explicitly (row 11)",
+        "ConflictingHash inside combine is defensive: with both operands valid and roots equal, same-slot differing hashes cannot reach merge (root gate fires first) — probed explicitly (row 11)",
         "Error precedence frozen from BRC-74 merging text lines 358-369: height, then root, then inclusion"
       ],
       "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 12/12 (report .scratch/W3I/report-W3-I10.json). No failures.",
@@ -395,7 +395,7 @@
     {
       "id": "W3-I11",
       "title": "Extract or trim selected targets, preserving their proofs and rejecting unknown targets.",
-      "status": "RED",
+      "status": "GREEN",
       "pins": [
         {
           "path": "ReferenceRepos/BRCs/transactions/0074.md",
@@ -417,7 +417,7 @@
         "Extract targets must be marked level-0 leaves of the source (present-but-unmarked siblings reject TargetNotFound)",
         "Source is validated before extraction; source-validation failure maps to RootMismatch in finish_extract (local policy, row 15)"
       ],
-      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 1: PASS 11/15 (report .scratch/W3I/report-W3-I11.json). RED rows: w3-i11-05 extract {tx2,tx3} and w3-i11-07 trim(all-marked) got Ops:RootMismatch vs expected minimal proofs \u2014 Bend extract appends sibling leaves that are themselves targets, duplicating (level,offset) slots, then revalidation fails; w3-i11-13 empty targets got Ops:RootMismatch vs stated bump_ops contract EmptyTargets; w3-i11-14 singleton sole-target extract got Ops:TargetNotFound vs expected identity (sibling slot 1 does not exist in a singleton source). Oracle intact; 11/15 pass including trim-redundant and invalid-source rows. Failing rows: w3-i11-05: reported FAIL, w3-i11-07: reported FAIL, w3-i11-13: reported FAIL, w3-i11-14: reported FAIL.",
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 1: PASS 11/15 (report .scratch/W3I/report-W3-I11.json). RED rows: w3-i11-05 extract {tx2,tx3} and w3-i11-07 trim(all-marked) got Ops:RootMismatch vs expected minimal proofs — Bend extract appends sibling leaves that are themselves targets, duplicating (level,offset) slots, then revalidation fails; w3-i11-13 empty targets got Ops:RootMismatch vs stated bump_ops contract EmptyTargets; w3-i11-14 singleton sole-target extract got Ops:TargetNotFound vs expected identity (sibling slot 1 does not exist in a singleton source). Oracle intact; 11/15 pass including trim-redundant and invalid-source rows. Failing rows: w3-i11-05: reported FAIL, w3-i11-07: reported FAIL, w3-i11-13: reported FAIL, w3-i11-14: reported FAIL. Post-repair (integrator): bump_ops extract level-0 dedupe + EmptyTargets reachability + singleton tolerance; W3-I11 15/15.",
       "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i11-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i11-01 mismatch got=fd580203020002fb299ccfc2b39f540ce126db1cca17d91484a167e8fb376ca1d1dd2c8c3a74b701028042717000'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i11-01. RED rows re-run in same batch: FAIL w3-i11-05 mismatch got=Ops:RootMismatch; FAIL w3-i11-07 mismatch got=Ops:RootMismatch; FAIL w3-i11-13 mismatch got=Ops:RootMismatch; FAIL w3-i11-14 mismatch got=Ops:TargetNotFound",
       "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
       "driver_override": "native:conformance.py --runner"

@@ -695,18 +695,41 @@ def append_all(+xs: +List<BumpWire.Leaf>, +ys: +List<BumpWire.Leaf>) -> +List<Bu
 type SibStep is Data:
   SibFail{error: BumpOpsError}
   SibLeaf{leaf: BumpWire.Leaf}
+  SibSkip{}
 
-def collect_siblings_begin_step(+level: +List<BumpWire.Leaf>, +offset: U64.U64, m: Maybe<BumpWire.Leaf>) -> SibStep:
+# True when the level's only leaf is the active node itself: its sibling
+# slot lies outside a 1-leaf tree (singleton root), so there is no
+# sibling leaf to collect rather than a missing required partner.
+def sole_self_leaf(+level: +List<BumpWire.Leaf>, +offset: U64.U64) -> Bool:
+  match level:
+    case Nil{}:
+      False{}
+    case Con{h, t}:
+      match t:
+        case Nil{}:
+          Validate.u64_eq(offset_of(h), offset)
+        case Con{_, _}:
+          False{}
+
+def collect_siblings_begin_step(+level: +List<BumpWire.Leaf>, +offset: U64.U64, m: Maybe<BumpWire.Leaf>, skip: Bool, sole: Bool) -> SibStep:
   match m:
     case Some{leaf}:
-      SibLeaf{leaf}
+      match skip:
+        case True{}:
+          SibSkip{}
+        case False{}:
+          SibLeaf{leaf}
     case None{}:
-      SibFail{TargetNotFound{}}
+      match sole:
+        case True{}:
+          SibSkip{}
+        case False{}:
+          SibFail{TargetNotFound{}}
 
-def collect_siblings_begin(+level: +List<BumpWire.Leaf>, +offset: U64.U64) -> SibStep:
-  collect_siblings_begin_step(level, offset, find_by_offset(level, sibling_offset(offset)))
+def collect_siblings_begin(+level: +List<BumpWire.Leaf>, +offset: U64.U64, +exclude: +List<U64.U64>) -> SibStep:
+  collect_siblings_begin_step(level, offset, find_by_offset(level, sibling_offset(offset)), Validate.find_in_list(exclude, sibling_offset(offset)), sole_self_leaf(level, offset))
 
-def collect_siblings_go(+active: +List<U64.U64>, +level: +List<BumpWire.Leaf>, +acc: +List<BumpWire.Leaf>, +step: SibStep) -> Result<&2, &2, BumpOpsError, +List<BumpWire.Leaf>>:
+def collect_siblings_go(+active: +List<U64.U64>, +level: +List<BumpWire.Leaf>, +exclude: +List<U64.U64>, +acc: +List<BumpWire.Leaf>, +step: SibStep) -> Result<&2, &2, BumpOpsError, +List<BumpWire.Leaf>>:
   match active:
     case Nil{}:
       match step:
@@ -714,19 +737,23 @@ def collect_siblings_go(+active: +List<U64.U64>, +level: +List<BumpWire.Leaf>, +
           Fail{e}
         case SibLeaf{leaf}:
           Done{List.reverse(&2, BumpWire.Leaf, leaf <> acc)}
+        case SibSkip{}:
+          Done{List.reverse(&2, BumpWire.Leaf, acc)}
     case Con{o, t}:
       match step:
         case SibFail{e}:
           Fail{e}
         case SibLeaf{leaf}:
-          collect_siblings_go(t, level, leaf <> acc, collect_siblings_begin(level, o))
+          collect_siblings_go(t, level, exclude, leaf <> acc, collect_siblings_begin(level, o, exclude))
+        case SibSkip{}:
+          collect_siblings_go(t, level, exclude, acc, collect_siblings_begin(level, o, exclude))
 
-def collect_siblings(+active: +List<U64.U64>, +level: +List<BumpWire.Leaf>, +acc: +List<BumpWire.Leaf>) -> Result<&2, &2, BumpOpsError, +List<BumpWire.Leaf>>:
+def collect_siblings(+active: +List<U64.U64>, +level: +List<BumpWire.Leaf>, +exclude: +List<U64.U64>, +acc: +List<BumpWire.Leaf>) -> Result<&2, &2, BumpOpsError, +List<BumpWire.Leaf>>:
   match active:
     case Nil{}:
       Done{List.reverse(&2, BumpWire.Leaf, acc)}
     case Con{o, t}:
-      collect_siblings_go(t, level, acc, collect_siblings_begin(level, o))
+      collect_siblings_go(t, level, exclude, acc, collect_siblings_begin(level, o, exclude))
 
 def map_shr1(+xs: +List<U64.U64>) -> +List<U64.U64>:
   match xs:
@@ -780,7 +807,9 @@ def level0_output_then(+kept: +List<BumpWire.Leaf>, r: Result<&2, &2, BumpOpsErr
       Done{BumpWire.sort_level(append_all(kept, siblings))}
 
 def level0_output(+kept: +List<BumpWire.Leaf>, +source: +List<BumpWire.Leaf>) -> Result<&2, &2, BumpOpsError, +List<BumpWire.Leaf>>:
-  level0_output_then(kept, collect_siblings(active_of(kept), source, Nil{}))
+  # Level-0 siblings that are themselves kept targets are already present
+  # as kept leaves; appending them would duplicate the (level, offset) slot.
+  level0_output_then(kept, collect_siblings(active_of(kept), source, active_of(kept), Nil{}))
 
 def siblings_output_then(+level: +List<BumpWire.Leaf>, r: Result<&2, &2, BumpOpsError, +List<BumpWire.Leaf>>) -> Result<&2, &2, BumpOpsError, +List<BumpWire.Leaf>>:
   match r:
@@ -790,7 +819,7 @@ def siblings_output_then(+level: +List<BumpWire.Leaf>, r: Result<&2, &2, BumpOps
       Done{BumpWire.sort_level(out)}
 
 def siblings_output(+active: +List<U64.U64>, +level: +List<BumpWire.Leaf>) -> Result<&2, &2, BumpOpsError, +List<BumpWire.Leaf>>:
-  siblings_output_then(level, collect_siblings(active, level, Nil{}))
+  siblings_output_then(level, collect_siblings(active, level, Nil{}, Nil{}))
 
 def extract_levels_go(+rest: +List<+List<BumpWire.Leaf>>, +active: +List<U64.U64>, +acc: +List<+List<BumpWire.Leaf>>, step: Result<&2, &2, BumpOpsError, +List<BumpWire.Leaf>>) -> Result<&2, &2, BumpOpsError, +List<+List<BumpWire.Leaf>>>:
   match rest:
@@ -877,12 +906,26 @@ def all_targets_in_kept(+kept: +List<BumpWire.Leaf>, +targets: +List<+List<U32>>
       and_same(kept_maybe(kept, h), all_targets_in_kept(kept, t))
 
 
-def extract_step(+lvl0: +List<BumpWire.Leaf>, +rest: +List<+List<BumpWire.Leaf>>, +bh: U64.U64, +th: U32, +root: +List<U32>, +kept: +List<BumpWire.Leaf>, present: Bool) -> Result<&2, &2, BumpOpsError, BumpWire.Bump>:
+def kept_is_nil(+kept: +List<BumpWire.Leaf>) -> Bool:
+  match kept:
+    case Nil{}:
+      True{}
+    case Con{_, _}:
+      False{}
+
+def extract_step.go(+lvl0: +List<BumpWire.Leaf>, +rest: +List<+List<BumpWire.Leaf>>, +bh: U64.U64, +th: U32, +root: +List<U32>, +kept: +List<BumpWire.Leaf>, present: Bool, kept_nil: Bool) -> Result<&2, &2, BumpOpsError, BumpWire.Bump>:
   match present:
     case False{}:
       Fail{TargetNotFound{}}
     case True{}:
-      extract_then(level0_output(kept, lvl0), rest, bh, th, root, kept)
+      match kept_nil:
+        case True{}:
+          Fail{EmptyTargets{}}
+        case False{}:
+          extract_then(level0_output(kept, lvl0), rest, bh, th, root, kept)
+
+def extract_step(+lvl0: +List<BumpWire.Leaf>, +rest: +List<+List<BumpWire.Leaf>>, +bh: U64.U64, +th: U32, +root: +List<U32>, +kept: +List<BumpWire.Leaf>, present: Bool) -> Result<&2, &2, BumpOpsError, BumpWire.Bump>:
+  extract_step.go(lvl0, rest, bh, th, root, kept, present, kept_is_nil(kept))
 
 
 def extract_run2(+lvl0: +List<BumpWire.Leaf>, +rest: +List<+List<BumpWire.Leaf>>, +bh: U64.U64, +th: U32, +root: +List<U32>, +targets: +List<+List<U32>>, +kept: +List<BumpWire.Leaf>) -> Result<&2, &2, BumpOpsError, BumpWire.Bump>:
