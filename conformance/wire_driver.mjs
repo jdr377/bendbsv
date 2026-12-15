@@ -103,6 +103,13 @@ const mergeComponents = opsLib['merge_components']
 const extractRoots = opsLib['extract_roots']
 const extractRootsLinkageFixture = opsLib['extract_roots_linkage_fixture']
 const serializeV2 = opsLib['serialize_v2'] || opsLib['beef_wire:serialize_v2']
+// serialize_v2 is the checked serializer: it returns a Bend Result.
+// Unwrap Done; a Fail here is a hard driver error (surfaced as threw:).
+const serializeV2Checked = (proof) => {
+  const r = serializeV2(proof)
+  if (r && r.$ === 'Done') return r.value
+  throw new Error('serialize_v2 rejected: ' + JSON.stringify(r && r.error))
+}
 const recordTxid = opsLib['record_txid']
 const parseV2 = opsLib['deserialize_v2_checked'] || atomicLib['beef_wire:deserialize_v2_checked'] || opsLib['beef_wire:deserialize_v2_checked']
 
@@ -186,12 +193,12 @@ for (const fx of lanes) {
           }
           proof = extracted.value
         }
-        const innerHex = bytesToHex(listToBytes(serializeV2(proof)))
+        const innerHex = bytesToHex(listToBytes(serializeV2Checked(proof)))
         res = verify(atomicWrap(fx.input.subject, innerHex), view, known)
       } else if (fx.expected.kind === 'txids') {
         res = extract(mergedV2, cons([U32List(P(fx.input.subject))]), known, view)
       } else if (fx.expected.kind === 'error') {
-        const innerHex = bytesToHex(listToBytes(serializeV2(mergedV2)))
+        const innerHex = bytesToHex(listToBytes(serializeV2Checked(mergedV2)))
         res = verify(atomicWrap(fx.input.subject, innerHex), view, known)
       } else {
         threw = 'unsupported merge lane expectation'

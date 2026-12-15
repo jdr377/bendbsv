@@ -1343,10 +1343,17 @@ def beef_reply.checked(fits: Bool, bytes: +List<U32>) -> +List<U32>:
 def beef_reply(+bytes: +List<U32>) -> +List<U32>:
   beef_reply.checked(beef_reply_fits(bytes, 65024, False{}), bytes)
 
+def beef_reply_checked(r: Result<&2, &2, BeefWire.BeefWireError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{+bs}:
+      beef_reply(bs)
+    case Fail{_}:
+      [9]
+
 def op_beef_merge.result(result: Result<&2, &2, BeefOps.MergeError, BeefWire.BeefV2>) -> +List<U32>:
   match result:
     case Done{beef}:
-      beef_reply(BeefWire.serialize_v2(beef))
+      beef_reply_checked(BeefWire.serialize_v2(beef))
     case Fail{_}:
       [9]
 
@@ -1364,10 +1371,17 @@ def op_beef_merge(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
+def atomic_decode_reply(+subject: +List<U32>, r: Result<&2, &2, BeefWire.BeefWireError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{+bs}:
+      beef_reply(List.append(&2, U32, subject, bs))
+    case Fail{_}:
+      [9]
+
 def op_atomic_decode.result(parsed: Result<&2, &2, Atomic.AtomicError, Atomic.AtomicParts>) -> +List<U32>:
   match parsed:
     case Done{Atomic.AtomicParts{subject, beef}}:
-      beef_reply(List.append(&2, U32, subject, BeefWire.serialize_v2(beef)))
+      atomic_decode_reply(subject, BeefWire.serialize_v2(beef))
     case Fail{_}:
       [9]
 
@@ -1378,10 +1392,17 @@ def op_atomic_decode(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
+def atomic_encode_reply(r: Result<&2, &2, Atomic.AtomicError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{+bs}:
+      beef_reply(bs)
+    case Fail{_}:
+      [9]
+
 def op_atomic_encode.result(subject: +List<U32>, parsed: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> +List<U32>:
   match parsed:
     case Done{beef}:
-      beef_reply(Atomic.atomic_serialize(subject, beef))
+      atomic_encode_reply(Atomic.atomic_serialize(subject, beef))
     case Fail{_}:
       [9]
 

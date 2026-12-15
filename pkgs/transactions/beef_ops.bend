@@ -627,7 +627,7 @@ def sources(beef: BeefWire.BeefV2) -> +List<Value.SourceOutput>:
     case BeefWire.BeefV2{_, records}:
       source_records(records)
 
-def serialize_v2(beef: BeefWire.BeefV2) -> +List<U32>:
+def serialize_v2(beef: BeefWire.BeefV2) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
   BeefWire.serialize_v2(beef)
 
 def deserialize_v2_checked(+bs: +List<U32>) -> Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>:

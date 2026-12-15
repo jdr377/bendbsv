@@ -389,10 +389,20 @@ def prefix_ok(+xs: +List<U32>) -> Bool:
     case _:
       False{}
 
+# Inner trailing bytes are the Atomic-level Trailing{} arm (exact
+# diagnostic), not wrapped Inner{}: bytes after the inner BEEF stream are
+# trailing bytes of the Atomic package itself.
+def atomic_error_of_wire(e: BeefWire.BeefWireError) -> AtomicError:
+  match e:
+    case BeefWire.Trailing{}:
+      Trailing{}
+    case _:
+      Inner{e}
+
 def atomic_parse.subject2(+subject: +List<U32>, r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> Result<&2, &2, AtomicError, AtomicParts>:
   match r:
     case Fail{e}:
-      Fail{Inner{e}}
+      Fail{atomic_error_of_wire(e)}
     case Done{beef}:
       Done{AtomicParts{subject, beef}}
 
@@ -436,8 +446,39 @@ def atomic_parse.go(+bs: +List<U32>, len: Nat) -> Result<&2, &2, AtomicError, At
 def atomic_parse(+bs: +List<U32>) -> Result<&2, &2, AtomicError, AtomicParts>:
   atomic_parse.go(bs, List.length(&2, U32, bs))
 
-def atomic_serialize(+subject_txid: +List<U32>, +inner: BeefWire.BeefV2) -> +List<U32>:
-  List.append(&2, U32, [1, 1, 1, 1], List.append(&2, U32, subject_txid, BeefWire.serialize_v2(inner)))
+# Checked Atomic serializer: the subject must be exactly 32 bytes
+# (Truncated{} below, Trailing{} above, BadPrefix{} for a non-byte word)
+# and the inner package must pass the checked V2 serializer; no bytes are
+# returned on any failure. This guards typed callers that bypass the
+# wire parser (and the C/JS host boundary checks) entirely.
+def atomic_serialize.inner(+subject_txid: +List<U32>, +inner: BeefWire.BeefV2, r: Result<&2, &2, BeefWire.BeefWireError, +List<U32>>) -> Result<&2, &2, AtomicError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{Inner{e}}
+    case Done{bs}:
+      Done{List.append(&2, U32, [1, 1, 1, 1], List.append(&2, U32, subject_txid, bs))}
+
+def atomic_serialize.bytes_ok(+subject_txid: +List<U32>, +inner: BeefWire.BeefV2, ok: Bool) -> Result<&2, &2, AtomicError, +List<U32>>:
+  match ok:
+    case False{}:
+      Fail{BadPrefix{}}
+    case True{}:
+      atomic_serialize.inner(subject_txid, inner, BeefWire.serialize_v2(inner))
+
+def atomic_serialize.subject_len(+subject_txid: +List<U32>, +inner: BeefWire.BeefV2, small: Bool, big: Bool) -> Result<&2, &2, AtomicError, +List<U32>>:
+  match small:
+    case True{}:
+      Fail{Truncated{}}
+    case False{}:
+      match big:
+        case True{}:
+          Fail{Trailing{}}
+        case False{}:
+          atomic_serialize.bytes_ok(subject_txid, inner, Validated.bytes_ok(subject_txid))
+
+def atomic_serialize(+subject_txid: +List<U32>, +inner: BeefWire.BeefV2) -> Result<&2, &2, AtomicError, +List<U32>>:
+  atomic_serialize.subject_len(subject_txid, inner,
+    Nat.is_lt(List.length(&2, U32, subject_txid), 32n), Nat.is_lt(32n, List.length(&2, U32, subject_txid)))
 
 # --- input-count cap for the DFS fuel ---
 

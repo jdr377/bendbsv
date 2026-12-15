@@ -36,7 +36,7 @@ def ser_wire2.go(r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> 
     case Fail{e}:
       Fail{e}
     case Done{b}:
-      Done{BeefWire.serialize_v2(b)}
+      BeefWire.serialize_v2(b)
 
 def ser_wire2(+bs: +List<U32>) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
   ser_wire2.go(BeefWire.deserialize_v2_checked(bs))
@@ -50,7 +50,7 @@ def zeros32() -> +List<U32>:
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 def ser_typed_txidonly(+txid: +List<U32>) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
-  Done{BeefWire.serialize_v2(BeefWire.BeefV2{Nil{}, Con{BeefWire.TxidOnlyV2{txid}, Nil{}}})}
+  BeefWire.serialize_v2(BeefWire.BeefV2{Nil{}, Con{BeefWire.TxidOnlyV2{txid}, Nil{}}})
 
 def dummy_bump() -> BumpWire.Bump:
   BumpWire.Bump{U64.U64{100, 0}, 1, Con{Con{BumpWire.Leaf{U64.U64{0, 0}, 2, zeros32()}, Nil{}}, Nil{}}}
@@ -63,11 +63,11 @@ def dummy_bumps.go(n: Nat, +acc: +List<BumpWire.Bump>) -> +List<BumpWire.Bump>:
       dummy_bumps.go(p, Con{dummy_bump(), acc})
 
 def ser_typed_bumpidx(index: Nat, bumps: Nat) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
-  Done{BeefWire.serialize_v2(BeefWire.BeefV2{dummy_bumps.go(bumps, Nil{}), Con{BeefWire.RawBeefV2{minimal_tx(), BeefWire.BumpAt{index}}, Nil{}}})}
+  BeefWire.serialize_v2(BeefWire.BeefV2{dummy_bumps.go(bumps, Nil{}), Con{BeefWire.RawBeefV2{minimal_tx(), BeefWire.BumpAt{index}}, Nil{}}})
 
 def ser_typed_rawscript(+script_byte: U32) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
   +tx : TBytes.TransactionBytes = TBytes.TransactionBytes{1, Nil{}, Con{TBytes.TxOutBytes{[0, 0, 0, 0, 0, 0, 0, 0], Con{script_byte, Nil{}}}, Nil{}}, 0}
-  Done{BeefWire.serialize_v2(BeefWire.BeefV2{Nil{}, Con{BeefWire.RawBeefV2{tx, BeefWire.NoBump{}}, Nil{}}})}
+  BeefWire.serialize_v2(BeefWire.BeefV2{Nil{}, Con{BeefWire.RawBeefV2{tx, BeefWire.NoBump{}}, Nil{}}})
 
 def txidonly_inner(kind: U32) -> BeefWire.BeefV2:
   match kind:
@@ -79,7 +79,7 @@ def txidonly_inner(kind: U32) -> BeefWire.BeefV2:
       BeefWire.BeefV2{Nil{}, Con{BeefWire.RawBeefV2{minimal_tx(), BeefWire.NoBump{}}, Nil{}}}
 
 def ser_typed_atomic(+subject: +List<U32>, inner_kind: U32) -> Result<&2, &2, Atomic.AtomicError, +List<U32>>:
-  Done{Atomic.atomic_serialize(subject, txidonly_inner(inner_kind))}
+  Atomic.atomic_serialize(subject, txidonly_inner(inner_kind))
 
 # --- atomic lanes ---
 

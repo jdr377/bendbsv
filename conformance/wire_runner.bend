@@ -770,7 +770,7 @@ def beef_v2_roundtrip_out2(r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.Be
     case Done{b}:
       match bs2:
         case Some{bs}:
-          bool_done(id, list_eq(BeefWire.serialize_v2(b), bs, True{}), ekind, evalue)
+          bool_done(id, list_eq(BeefWire.encode_v2(b), bs, True{}), ekind, evalue)
         case None{}:
           verdict_go(id, False{}, "bad-input-hex-copy")
     case Fail{_}:
@@ -797,10 +797,17 @@ def beef_v2_error_lane(+id: String, +input_hex: String, +ekind: String, evalue: 
     case None{}:
       verdict_go(id, False{}, "bad-input-hex")
 
+def merge_lane.success.hex(id: String, ekind: String, evalue: String, r: Result<&2, &2, BeefWire.BeefWireError, +List<U32>>) -> (String & Bool):
+  match r:
+    case Done{+bs}:
+      expect_success_hex(id, hex_str_go(bs, ""), ekind, evalue)
+    case Fail{e}:
+      expect_error(id, beef_err_name(e), ekind, evalue)
+
 def merge_lane.success(beef: BeefWire.BeefV2, id: String, ekind: String, evalue: String, wants_hex: Bool) -> (String & Bool):
   match wants_hex:
     case True{}:
-      expect_success_hex(id, hex_str_go(BeefWire.serialize_v2(beef), ""), ekind, evalue)
+      merge_lane.success.hex(id, ekind, evalue, BeefWire.serialize_v2(beef))
     case False{}:
       bool_done(id, True{}, ekind, evalue)
 

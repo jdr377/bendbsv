@@ -1123,9 +1123,24 @@ def deserialize_v2_checked(+bs: +List<U32>) -> Result<&2, &2, BeefWireError, Bee
 
 # ==========================================================================
 # Serialization (V2: Tx Data Format byte leads each record)
+#
+# encode_v2* are the internal syntax callees: they emit whatever typed
+# value they are given. The public serialize_v2 below is the checked
+# serializer used by every production caller (consumer bridge, wallet
+# packaging, Atomic): it rejects, before returning any bytes,
+#   * format-02 records whose txid is not exactly 32 bytes
+#     (Truncated{} below 32, Trailing{} above 32, BadFormatFlag{} when a
+#     carried word is not a byte),
+#   * BumpAt indices outside the BUMPs array (BadBumpIndex{}),
+#   * raw transactions and BUMPs that are not representable on the wire
+#     (their encoding does not reparse to the same encoding), and
+#   * transitively, any record variant that fails these checks, whether
+#     the value came from wire parsing or was built as a typed value
+#     bypassing the parser. Syntax-only conformance lanes (wire
+#     roundtrip / J03 reserialization evidence) call encode_v2 directly.
 # ==========================================================================
 
-def serialize_v2_record(rec: BeefV2Record) -> +List<U32>:
+def encode_v2_record(rec: BeefV2Record) -> +List<U32>:
   match rec:
     case RawBeefV2{tx, bump_index}:
       match bump_index:
@@ -1136,24 +1151,199 @@ def serialize_v2_record(rec: BeefV2Record) -> +List<U32>:
     case TxidOnlyV2{txid}:
       List.append(&2, U32, [2], txid)
 
-def serialize_v2_records.go(+xs: +List<BeefV2Record>) -> +List<U32>:
+def encode_v2_records.go(+xs: +List<BeefV2Record>) -> +List<U32>:
   match xs:
     case Nil{}:
       Nil{}
     case Con{h, t}:
-      List.append(&2, U32, serialize_v2_record(h), serialize_v2_records.go(t))
+      List.append(&2, U32, encode_v2_record(h), encode_v2_records.go(t))
 
-# Serializes a BEEF V2 stream: version | varint nBUMPs | BUMPs |
-# varint nTransactions | per record: format byte [+ varint bumpIndex] [+ rawtx | txid].
-# A txid-only record emits exactly its format byte and the carried 32-byte
-# txid; no source output values exist to invent or emit.
-def serialize_v2(beef: BeefV2) -> +List<U32>:
+def encode_v2(beef: BeefV2) -> +List<U32>:
   match beef:
     case BeefV2{+bumps, +txs}:
       List.append(&2, U32, version_bytes_v2(),
         List.append(&2, U32, CompactSize.encode(u64_from_nat_lo(List.length(&2, BumpWire.Bump, bumps))),
           List.append(&2, U32, encode_bump_bumps(bumps),
-            List.append(&2, U32, CompactSize.encode(u64_from_nat_lo(List.length(&2, BeefV2Record, txs))), serialize_v2_records.go(txs)))))
+            List.append(&2, U32, CompactSize.encode(u64_from_nat_lo(List.length(&2, BeefV2Record, txs))), encode_v2_records.go(txs)))))
+
+# --- checked record serialization ---
+
+def ser_tx_error(e: TBytes.TxWireError) -> BeefWireError:
+  match e:
+    case TBytes.BadByte{}:
+      BadFormatFlag{}
+    case _:
+      beef_error_from_txbytes(e)
+
+def ser_tx_bytes.eq(+bs: +List<U32>, ok: Bool) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match ok:
+    case True{}:
+      Done{bs}
+    case False{}:
+      Fail{BadFormatFlag{}}
+
+def ser_tx_bytes.go(+bs: +List<U32>, r: Result<&2, &2, TBytes.TxWireError, TBytes.TransactionBytes>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{ser_tx_error(e)}
+    case Done{tx2}:
+      ser_tx_bytes.eq(bs, list_eq(TBytes.serialize(tx2), bs, True{}))
+
+# A raw transaction is serializable iff its encoding reparses (syntax
+# decoder) to a transaction with the identical encoding.
+def ser_tx_bytes(+tx: TBytes.TransactionBytes) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  ser_tx_bytes.go(TBytes.serialize(tx), TBytes.deserialize_checked(TBytes.serialize(tx)))
+
+def serialize_v2_record.txid_bytes(+txid: +List<U32>, ok: Bool) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match ok:
+    case True{}:
+      Done{List.append(&2, U32, [2], txid)}
+    case False{}:
+      Fail{BadFormatFlag{}}
+
+def serialize_v2_record.txid_len(+txid: +List<U32>, small: Bool, big: Bool) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match small:
+    case True{}:
+      Fail{Truncated{}}
+    case False{}:
+      match big:
+        case True{}:
+          Fail{Trailing{}}
+        case False{}:
+          serialize_v2_record.txid_bytes(txid, Validated.bytes_ok(txid))
+
+def serialize_v2_record.no_bump.go(r: Result<&2, &2, BeefWireError, +List<U32>>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+bs}:
+      Done{List.append(&2, U32, [0], bs)}
+
+def serialize_v2_record.no_bump(+tx: TBytes.TransactionBytes) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  serialize_v2_record.no_bump.go(ser_tx_bytes(tx))
+
+def serialize_v2_record.bump_bytes(index: Nat, +bs: +List<U32>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  Done{List.append(&2, U32, [1], List.append(&2, U32, CompactSize.encode(u64_from_nat_lo(index)), bs))}
+
+def serialize_v2_record.bump_tx.go(index: Nat, r: Result<&2, &2, BeefWireError, +List<U32>>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+bs}:
+      serialize_v2_record.bump_bytes(index, bs)
+
+def serialize_v2_record.bump_tx(+tx: TBytes.TransactionBytes, index: Nat) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  serialize_v2_record.bump_tx.go(index, ser_tx_bytes(tx))
+
+def serialize_v2_record.bump.go(+tx: TBytes.TransactionBytes, +index: Nat, in_range: Bool) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match in_range:
+    case False{}:
+      Fail{BadBumpIndex{}}
+    case True{}:
+      serialize_v2_record.bump_tx(tx, index)
+
+def serialize_v2_record.bump(+tx: TBytes.TransactionBytes, +index: Nat, +bumps_len: Nat) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  serialize_v2_record.bump.go(tx, index, Nat.is_lt(index, bumps_len))
+
+def serialize_v2_record(rec: BeefV2Record, +bumps_len: Nat) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match rec:
+    case RawBeefV2{tx, bump_index}:
+      match bump_index:
+        case NoBump{}:
+          serialize_v2_record.no_bump(tx)
+        case BumpAt{+index}:
+          serialize_v2_record.bump(tx, index, bumps_len)
+    case TxidOnlyV2{+txid}:
+      serialize_v2_record.txid_len(txid, Nat.is_lt(List.length(&2, U32, txid), 32n), Nat.is_lt(32n, List.length(&2, U32, txid)))
+
+def serialize_v2_records.go(+xs: +List<BeefV2Record>, +bumps_len: Nat, +acc: +List<+List<U32>>, +step: Result<&2, &2, BeefWireError, +List<U32>>) -> Result<&2, &2, BeefWireError, +List<+List<U32>>>:
+  match xs:
+    case Nil{}:
+      match step:
+        case Fail{e}:
+          Fail{e}
+        case Done{bs}:
+          Done{List.reverse(&2, +List<U32>, bs <> acc)}
+    case Con{h, t}:
+      match step:
+        case Fail{e}:
+          Fail{e}
+        case Done{bs}:
+          serialize_v2_records.go(t, bumps_len, bs <> acc, serialize_v2_record(h, bumps_len))
+
+def serialize_v2_records(+xs: +List<BeefV2Record>, +bumps_len: Nat) -> Result<&2, &2, BeefWireError, +List<+List<U32>>>:
+  match xs:
+    case Nil{}:
+      Done{Nil{}}
+    case Con{h, t}:
+      serialize_v2_records.go(t, bumps_len, Nil{}, serialize_v2_record(h, bumps_len))
+
+# --- checked BUMP representability ---
+
+def ser_bump.eq(+bs: +List<U32>, ok: Bool) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match ok:
+    case True{}:
+      Done{bs}
+    case False{}:
+      Fail{BadFormatFlag{}}
+
+def ser_bump.go(+bs: +List<U32>, r: Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{beef_error_from_bump(e)}
+    case Done{b2}:
+      ser_bump.eq(bs, list_eq(BumpWire.encode_bump(b2), bs, True{}))
+
+def ser_bump(+b: BumpWire.Bump) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  ser_bump.go(BumpWire.encode_bump(b), BumpWire.parse_bump(BumpWire.encode_bump(b)))
+
+def ser_bumps.go(+xs: +List<BumpWire.Bump>, +acc: +List<+List<U32>>, +step: Result<&2, &2, BeefWireError, +List<U32>>) -> Result<&2, &2, BeefWireError, +List<+List<U32>>>:
+  match xs:
+    case Nil{}:
+      match step:
+        case Fail{e}:
+          Fail{e}
+        case Done{bs}:
+          Done{List.reverse(&2, +List<U32>, bs <> acc)}
+    case Con{h, t}:
+      match step:
+        case Fail{e}:
+          Fail{e}
+        case Done{bs}:
+          ser_bumps.go(t, bs <> acc, ser_bump(h))
+
+def ser_bumps(+xs: +List<BumpWire.Bump>) -> Result<&2, &2, BeefWireError, +List<+List<U32>>>:
+  match xs:
+    case Nil{}:
+      Done{Nil{}}
+    case Con{h, t}:
+      ser_bumps.go(t, Nil{}, ser_bump(h))
+
+def serialize_v2.records(+beef: BeefV2, +bumps: +List<BumpWire.Bump>, r: Result<&2, &2, BeefWireError, +List<+List<U32>>>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      Done{encode_v2(beef)}
+
+def serialize_v2.bumps(+beef: BeefV2, +bumps: +List<BumpWire.Bump>, +txs: +List<BeefV2Record>, r: Result<&2, &2, BeefWireError, +List<+List<U32>>>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      serialize_v2.records(beef, bumps, serialize_v2_records(txs, List.length(&2, BumpWire.Bump, bumps)))
+
+def serialize_v2.checked(+beef: BeefV2, r: Result<&2, &2, BeefWireError, BeefV2>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{checked}:
+      match checked:
+        case BeefV2{+bumps, +txs}:
+          serialize_v2.bumps(beef, bumps, txs, ser_bumps(bumps))
+
+# serialize_v2 itself is defined after check_bump_indices_v2 below
+# (defs are checked in file order).
 
 # ==========================================================================
 # Bump-index range check for V2 (explicit separate pass; syntax does not guess)
@@ -1217,6 +1407,14 @@ def check_bump_indices_v2(beef: BeefV2) -> Result<&2, &2, BeefWireError, BeefV2>
   match beef:
     case BeefV2{+bumps, +txs}:
       check_bump_indices_v2.go(check_v2_records(txs, List.length(&2, BumpWire.Bump, bumps)), bumps)
+
+# Serializes a BEEF V2 stream: version | varint nBUMPs | BUMPs |
+# varint nTransactions | per record: format byte [+ varint bumpIndex] [+ rawtx | txid].
+# A txid-only record emits exactly its format byte and the carried 32-byte
+# txid; no source output values exist to invent or emit. Every record and
+# BUMP is validated before any bytes are returned (see section header).
+def serialize_v2(+beef: BeefV2) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  serialize_v2.checked(beef, check_bump_indices_v2(beef))
 
 # ==========================================================================
 # Known-transaction trust set (explicit caller-owned; standalone verification)
@@ -1354,7 +1552,7 @@ def v2_known_wrong() -> +List<+List<U32>>:
 def minimal_v2_roundtrip.go(r: Result<&2, &2, BeefWireError, BeefV2>) -> Bool:
   match r:
     case Done{beef}:
-      list_eq(serialize_v2(beef), minimal_v2_envelope(), True{})
+      list_eq(encode_v2(beef), minimal_v2_envelope(), True{})
     case Fail{_}:
       False{}
 
@@ -1364,7 +1562,7 @@ def minimal_v2_roundtrip_ok() -> Bool:
 def minimal_v2_bump_roundtrip.go(r: Result<&2, &2, BeefWireError, BeefV2>) -> Bool:
   match r:
     case Done{beef}:
-      list_eq(serialize_v2(beef), minimal_v2_bump(), True{})
+      list_eq(encode_v2(beef), minimal_v2_bump(), True{})
     case Fail{_}:
       False{}
 
@@ -1374,7 +1572,7 @@ def minimal_v2_bump_ok() -> Bool:
 def minimal_v2_txid_roundtrip.go(r: Result<&2, &2, BeefWireError, BeefV2>) -> Bool:
   match r:
     case Done{beef}:
-      list_eq(serialize_v2(beef), minimal_v2_txid(), True{})
+      list_eq(encode_v2(beef), minimal_v2_txid(), True{})
     case Fail{_}:
       False{}
 
@@ -1456,7 +1654,7 @@ def multi_bump_ok() -> Bool:
 def multi_bump_roundtrip.go(r: Result<&2, &2, BeefWireError, BeefV2>) -> Bool:
   match r:
     case Done{beef}:
-      list_eq(serialize_v2(beef), v2_multi_bump(), True{})
+      list_eq(encode_v2(beef), v2_multi_bump(), True{})
     case Fail{_}:
       False{}
 

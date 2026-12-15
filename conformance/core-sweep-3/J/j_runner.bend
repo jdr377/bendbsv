@@ -56,7 +56,10 @@ def wire2_reser_go(r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -
     case Fail{e}:
       Fail{e}
     case Done{b}:
-      Done{BeefWire.serialize_v2(b)}
+      # Syntax-only canonical reserialization lane (J03 byte-order
+      # evidence): encode_v2 emits the parsed stream verbatim. Validity
+      # gating is serialize_v2's job on production paths.
+      Done{BeefWire.encode_v2(b)}
 
 def wire2_reser(+bs: +List<U32>) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
   wire2_reser_go(BeefWire.deserialize_v2_checked(bs))

@@ -252,10 +252,29 @@ def graph_outcome_on_deserialize(r: Result<&2, &2, BeefWire.BeefWireError, BeefW
     case Fail{_}:
       outcome("invalid", "beef-graph", "beef-parse")
 
+def graph_outcome_on_deserialize_v1(r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV1>, view: Spv.ChainView, +known: +List<+List<U32>>) -> VerifyOutcome:
+  match r:
+    case Done{beef}:
+      graph_outcome_on_verify(BeefValidate.graph_verify_v1(beef, view, known))
+    case Fail{_}:
+      outcome("invalid", "beef-graph", "beef-parse")
+
+# Version dispatch by the first four bytes (BRC-62 V1 0100beef, BRC-96 V2
+# 0200beef); anything else is an explicit BadVersion rejection, never a
+# silent fallthrough into the V2 parser.
+def beef_graph_dispatch(+beef_bytes: +List<U32>, view: Spv.ChainView, +known: +List<+List<U32>>) -> VerifyOutcome:
+  match beef_bytes:
+    case Con{1, Con{0, Con{190, Con{239, _}}}}:
+      graph_outcome_on_deserialize_v1(BeefWire.deserialize_checked(beef_bytes), view, known)
+    case Con{2, Con{0, Con{190, Con{239, _}}}}:
+      graph_outcome_on_deserialize(BeefWire.deserialize_v2_checked(beef_bytes), view, known)
+    case _:
+      outcome("invalid", "beef-graph", "BadVersion")
+
 def beef_graph_of_view(r: Maybe<Spv.ChainView>, +beef_bytes: +List<U32>, known: +List<+List<U32>>) -> VerifyOutcome:
   match r:
     case Some{view}:
-      graph_outcome_on_deserialize(BeefWire.deserialize_v2_checked(beef_bytes), view, known)
+      beef_graph_dispatch(beef_bytes, view, known)
     case None{}:
       outcome("invalid", "beef-graph", "bad-header-hex")
 

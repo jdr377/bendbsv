@@ -58,10 +58,15 @@ def page_proofs(proofs: +List<BumpWire.Bump>, +i: Nat, +rows: +List<BeefWire.Bee
     case Nil{}: Nil{}
     case h <> t: take_proof(proof_used(i, rows), h, page_proofs(t, (i + 1n : Nat), rows))
 
+def listing_serialized(r: Result<&2, &2, BeefWire.BeefWireError, +List<U32>>) -> Maybe<&2, +List<U32>>:
+  match r:
+    case Done{+bs}: Some{bs}
+    case Fail{_}: None{}
+
 def listing_remapped(proofs: +List<BumpWire.Bump>, r: Result<&2, &2, BeefOps.MergeError, +List<BeefWire.BeefV2Record>>) -> Maybe<&2, +List<U32>>:
   match r:
     case Fail{_}: None{}
-    case Done{records}: Some{BeefWire.serialize_v2(BeefWire.BeefV2{proofs, records})}
+    case Done{+records}: listing_serialized(BeefWire.serialize_v2(BeefWire.BeefV2{proofs, records}))
 
 def listing_compact(+proofs: +List<BumpWire.Bump>, packet: BeefWire.BeefV2) -> Maybe<&2, +List<U32>>:
   match packet:
