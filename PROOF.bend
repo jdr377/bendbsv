@@ -954,6 +954,12 @@ def Laws.bsv_bump_wire_bad_height():
 def Laws.bsv_bump_wire_nonminimal_bh():
   {==}
 
+def Laws.bsv_bump_validate_shl1_carry():
+  {==}
+
+def Laws.bsv_bump_validate_shl1_no_carry():
+  {==}
+
 def Laws.bsv_bump_wire_one_leaf_parse():
   {==}
 
@@ -1390,6 +1396,12 @@ def Laws.bsv_plan_beef_v2_unknown_txid_rejected():
   {==}
 
 def Laws.bsv_plan_beef_v2_wrong_known_txid_rejected():
+  {==}
+
+def Laws.bsv_plan_beef_v2_known_txid_preserved():
+  {==}
+
+def Laws.bsv_plan_beef_v2_check_indices_preserves_txid_only():
   {==}
 
 def Laws.bsv_plan_spv_accepted():
@@ -2793,6 +2805,9 @@ def Laws.bsv_plan_script_engine_terminal_kind_unsupported():
   {==}
 
 def Laws.bsv_plan_script_engine_terminal_kind_resource_limit():
+  {==}
+
+def Laws.bsv_plan_wallet_brc100_sendwith_txid_display_reversed(h):
   {==}
 
 def Laws.bsv_plan_wallet_methods_group_actions():

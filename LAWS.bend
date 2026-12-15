@@ -1461,6 +1461,14 @@ law bsv_bump_wire_bad_height:
 law bsv_bump_wire_nonminimal_bh:
   {BumpWire.parse_bump([253, 252, 0]) == Fail{BumpWire.BadVarint{}} : Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>}
 
+# LAW: U64 shift-left-1 carries lo bit31 into hi (supporting math for bump_validate offsets; wave-3 I03 repair)
+law bsv_bump_validate_shl1_carry:
+  {Validate.shl1(U64.U64{2147483648, 0}) == U64.U64{0, 1} : U64.U64}
+
+# LAW: U64 shift-left-1 without carry keeps the shifted lo word (wave-3 I03 repair)
+law bsv_bump_validate_shl1_no_carry:
+  {Validate.shl1(U64.U64{2147483647, 0}) == U64.U64{4294967294, 0} : U64.U64}
+
 # LAW: the one-leaf example parses to the exact expected Bump record
 law bsv_bump_wire_one_leaf_parse:
   {BumpWire.parse_bump([254, 138, 106, 12, 0, 1, 1, 0, 2, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17]) == Done{BumpWire.Bump{U64.U64{813706, 0}, 1, [[BumpWire.Leaf{U64.U64{0, 0}, 2, [17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17]}]]}} : Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>}
@@ -2177,6 +2185,14 @@ law bsv_plan_beef_v2_unknown_txid_rejected:
 # LAW: a trust set holding a different txid does not cover the record (rejects MissingDependency{})
 law bsv_plan_beef_v2_wrong_known_txid_rejected:
   {BeefWireS.check_txid_only_known(BeefWireS.v2_txid_beef(), BeefWireS.v2_known_wrong()) == Fail{BeefWireS.MissingDependency{}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.BeefV2>}
+
+# LAW: a covered txid-only record is returned unchanged by check_txid_only_known (final record preserved; wave-3 J02 repair)
+law bsv_plan_beef_v2_known_txid_preserved:
+  {BeefWireS.check_txid_only_known(BeefWireS.v2_txid_beef(), BeefWireS.v2_known_matching()) == Done{BeefWireS.v2_txid_beef()} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.BeefV2>}
+
+# LAW: check_bump_indices_v2 returns a txid-only singleton unchanged (wave-3 J02 repair)
+law bsv_plan_beef_v2_check_indices_preserves_txid_only:
+  {BeefWireS.check_bump_indices_v2(BeefWireS.v2_txid_beef()) == Done{BeefWireS.v2_txid_beef()} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.BeefV2>}
 # ==============================================================================
 # BRC-9 / BRC-67 pure SPV verification with an explicit chain trust boundary
 # (bsv-plan-spv)
@@ -4390,6 +4406,11 @@ law bsv_plan_script_engine_terminal_kind_unsupported:
 # LAW: ResourceLimit carries the budget-exhaustion tag
 law bsv_plan_script_engine_terminal_kind_resource_limit:
   {Interpreter.terminal_kind(Interpreter.ResourceLimit{}) == 4 : U32}
+
+# LAW: sendWith TXIDHexString entries are reversed from display order to the held wire txid order (wave-3 E12 repair; BRC-100 TXIDHexString is display hex)
+law bsv_plan_wallet_brc100_sendwith_txid_display_reversed:
+  for +h: String
+  {Interface100.decode_txid_list(Con{h, Nil{}}) == Con{List.reverse(&2, U32, Interface100.decode_hex_or_empty(Common.hex_decode(h))), Nil{}} : +List<+List<U32>>}
 
 # LAW: the actions group carries the actions tag
 law bsv_plan_wallet_methods_group_actions:
