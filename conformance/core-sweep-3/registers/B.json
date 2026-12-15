@@ -1,199 +1,522 @@
 {
   "track": "B",
-  "entry": null,
-  "driver": null,
+  "entry": "pkgs/crypto/brc43_contract.bend",
+  "driver": "conformance/core-sweep-3/B/driver.mjs",
   "cards": [
     {
       "id": "W3-B01",
       "title": "Exact three-part invoice bytes and separators.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "19-31",
+          "requirements": [
+            "BRC-0043-R001"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "59-59",
+          "requirements": [
+            "BRC-0043-R019"
+          ]
+        }
+      ],
+      "symbol": "parse_security_level + make_protocol_name + make_key_id -> invoice43_bytes (+ derive_child anchor)",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B01.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; invoice hex is the literal \"<level>-<normalized>-<keyID>\" UTF-8 bytes (incl. pinned examples 0-hello world-1, 1-document signing-1, 2-private document signing-1337); child-public anchors from independent secp256k1/HMAC arithmetic validated 10/10 against the published BRC-42 vectors (0042.md lines 81-151)",
+      "bounds": "10 rows: 3 pinned examples + hyphen-bearing/edge key IDs (single, double, trailing hyphen) and digit names/keys; 2 rows derivation-anchored",
+      "assumptions": [
+        "synthetic priv 0x11 and independent explicit counterparty pub(0x22) only",
+        "valid Unicode scalar strings only"
+      ],
+      "observed": "adapter PASS w3-b01-01..10, RESULT ok, exit 0",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b01-01 (30->cf) -> FAIL w3-b01-01 field=invoice want=cf2d68656c... got=302d68656c..., RESULT fail exit 1, other 9 PASS"
     },
     {
       "id": "W3-B02",
       "title": "Levels 0, 1 and 2 change the encoded invoice and corresponding independently anchored result.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "19-31",
+          "requirements": [
+            "BRC-0043-R001"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "59-59",
+          "requirements": [
+            "BRC-0043-R019"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "65-93",
+          "requirements": [
+            "BRC-0043-R022"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+          "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+          "lines": "81-114",
+          "requirements": [
+            "BRC-0042-R019"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+          "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+          "lines": "116-151",
+          "requirements": [
+            "BRC-0042-R020"
+          ]
+        }
+      ],
+      "symbol": "parse_security_level + invoice43_bytes + derive_child (make_explicit_counterparty)",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B02.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; levels 0/1/2 give three distinct literal invoices per tuple; child-public anchors from independent secp256k1/HMAC arithmetic validated 10/10 against the published BRC-42 vectors (0042.md lines 81-151)",
+      "bounds": "8 rows: 2 tuples x levels 0,1,2 (first tuple all derivation-anchored) + swapped level-digit key IDs (0-...-2, 2-...-0)",
+      "assumptions": [
+        "same synthetic priv/counterparty across the level triple isolates the level digit as the only variable"
+      ],
+      "observed": "adapter PASS w3-b02-01..08, RESULT ok, exit 0",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b02-01 (30->cf) -> FAIL w3-b02-01 field=invoice want=cf2d646f... got=302d646f..., RESULT fail exit 1, other 7 PASS"
     },
     {
       "id": "W3-B03",
       "title": "Reject invalid security levels through the raw application boundary before conversion.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "982-1009",
+          "requirements": [
+            "BRC-0100-R028"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "19-31",
+          "requirements": [
+            "BRC-0043-R001"
+          ]
+        }
+      ],
+      "symbol": "validate_request -> validate_get_public_key_args -> wp_ok/level_num_ok (+ brc43_protocol_bytes_ok/make_protocol_name)",
+      "route": "conformance/interface100_driver.mjs capability=validate_request on the pkgs/wallet/interface100.bend artifact (raw WalletProtocol U32 security boundary, before any to_brc43_level conversion); NOT the B adapter - coordinator runner must use the interface artifact/driver for this card only",
+      "fixture": "conformance/core-sweep-3/B/W3-B03.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Pinned BRC-100 R028 tuple [0|1|2, protocol] requirement: U32 security values outside {0,1,2} must fail validate_request; hand-authored per row (0/1/2 ok; 3/4/255/U32-max fail; identityKey=true does not waive a present invalid protocol)",
+      "bounds": "10 rows: levels {0,1,2,3,4,255,4294967295} with valid name/key, level 3 and 2 under identityKey=true, level 2 with too-short name as non-level control",
+      "assumptions": [
+        "coordinator retained runner must dispatch this card to interface100_driver.mjs with the interface100.bend artifact while all other B cards use the B adapter",
+        "negative U32 wire values are not representable and are out of scope"
+      ],
+      "observed": "interface driver PASS w3-b03-01..10, RESULT ok, exit 0",
+      "control": "scratch mutation: w3-b03-01 expected.value ok->fail:Invalid -> FAIL w3-b03-01 want=fail:Invalid got=ok, RESULT fail exit 1, other 9 PASS"
     },
     {
       "id": "W3-B04",
       "title": "Name case aliases produce identical normalized bytes, grant identity and child key.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "45-45",
+          "requirements": [
+            "BRC-0043-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "52-52",
+          "requirements": [
+            "BRC-0043-R015"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "57-57",
+          "requirements": [
+            "BRC-0043-R018"
+          ]
+        }
+      ],
+      "symbol": "make_protocol_name/normalize_protocol_name -> protocol_name_bytes + invoice43_bytes + derive_child",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B04.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; case aliases (incl. U+212A KELVIN -> k per Unicode lowercase) share one literal invoice/normalized bytes; child-public anchors from independent secp256k1/HMAC arithmetic validated 10/10 against the published BRC-42 vectors (0042.md lines 81-151)",
+      "bounds": "8 rows: lower/UPPER/mixed/Kelvin spellings of the anchored tuples, digit-name alias, different-protocol control, key-ID case non-alias control",
+      "assumptions": [
+        "grant identity is the canonical protocol_name_bytes consumed by interface wallet_protocol_in/policy_crypto (same normalized bytes); host grant persistence of canonical bytes remains a host duty per R015 audit",
+        "synthetic priv/counterparty only"
+      ],
+      "observed": "adapter PASS w3-b04-01..08, RESULT ok, exit 0 (alias rows share anchored invoice+sec)",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b04-01 (31->ce) -> FAIL w3-b04-01 field=invoice want=ce2d6865... got=312d6865..., RESULT fail exit 1, other 7 PASS"
     },
     {
       "id": "W3-B05",
       "title": "Leading and trailing whitespace aliases, distinguishing specified whitespace from local policy.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "45-45",
+          "requirements": [
+            "BRC-0043-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "52-52",
+          "requirements": [
+            "BRC-0043-R015"
+          ]
+        }
+      ],
+      "symbol": "make_protocol_name/normalize_protocol_name (protocol_space trim) -> invoice43_bytes (+ derive_child anchor)",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B05.jsonl",
+      "scenarios": 9,
+      "distinct_inputs": 9,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; ASCII space/tab/newline trims are pinned whitespace; NBSP/U+2003/U+FEFF rows follow the recorded ECMAScript trim set in brc43_contract.bend lines 233-240 (local interoperability policy, not enumerated in the pin)",
+      "bounds": "9 rows: bare anchor, ASCII-space/tab-newline/NBSP/em-space/FEFF aliases, interior-tab reject, spaces-only reject, padded trailing-\" protocol\" reject",
+      "assumptions": [
+        "whitespace repertoire beyond ASCII space is local ECMAScript policy; a peer trimming only U+0020 could disagree on NBSP/em-space/FEFF rows",
+        "interior whitespace is never collapsed"
+      ],
+      "observed": "adapter PASS w3-b05-01..09, RESULT ok, exit 0",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b05-01 (31->ce) -> FAIL w3-b05-01 field=invoice want=ce2d646f... got=312d646f..., RESULT fail exit 1, other 8 PASS"
     },
     {
       "id": "W3-B06",
       "title": "Internal spaces, disallowed symbols and double spaces after normalization.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "46-46",
+          "requirements": [
+            "BRC-0043-R010"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "47-47",
+          "requirements": [
+            "BRC-0043-R011"
+          ]
+        }
+      ],
+      "symbol": "make_protocol_name (name_charset_go + name_no_double_spaces)",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B06.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; post-normalization alphabet {a-z,0-9,space} and no-consecutive-spaces rules applied by hand per row",
+      "bounds": "10 rows: single-space anchor + digits ok; double/triple space, interior tab/NBSP, !, hyphen, underscore, comma rejects",
+      "assumptions": [
+        "rejection value is fail:Invalid for every forbidden class (diagnostic wording is not asserted)"
+      ],
+      "observed": "adapter PASS w3-b06-01..10, RESULT ok, exit 0",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b06-01 (31->ce) -> FAIL w3-b06-01 field=invoice want=ce2d6865... got=312d6865..., RESULT fail exit 1, other 9 PASS"
     },
     {
       "id": "W3-B07",
       "title": "Minimum and maximum normalized name length with a raw overlong padded alias.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "48-48",
+          "requirements": [
+            "BRC-0043-R012"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "49-49",
+          "requirements": [
+            "BRC-0043-R013"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "52-52",
+          "requirements": [
+            "BRC-0043-R015"
+          ]
+        }
+      ],
+      "symbol": "make_protocol_name (protocol_name_bytes_done length gate 5..bound)",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B07.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; length measured on the normalized name (ASCII after alphabet gate, so bytes == characters)",
+      "bounds": "10 rows: normalized lengths 0/1/2/4 fail, 5 ok (anchored), 400 ok, 401 fail, raw-404 padded alias to 400 ok, raw-403 padded alias to 401 fail",
+      "assumptions": [
+        "padded aliases prove measurement happens after trimming, not on raw input length"
+      ],
+      "observed": "adapter PASS w3-b07-01..10, RESULT ok, exit 0",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b07-01 (32->cd) -> FAIL w3-b07-01 field=invoice want=cd2d6162... got=322d6162..., RESULT fail exit 1, other 9 PASS"
     },
     {
       "id": "W3-B08",
       "title": "Exact special linkage prefix versus near-prefix at 400, 401, 430 and 431 characters.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "49-49",
+          "requirements": [
+            "BRC-0043-R013"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "45-45",
+          "requirements": [
+            "BRC-0043-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "47-47",
+          "requirements": [
+            "BRC-0043-R011"
+          ]
+        }
+      ],
+      "symbol": "make_protocol_name (protocol_name_bytes_specific: 430 bound only with exact \"specific linkage revelation \" prefix)",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B08.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; prefix is 28 chars incl. trailing space; bound 430 iff normalized name starts with it, else 400",
+      "bounds": "11 rows: exact prefix at 400/401/430 ok and 431 fail; near-prefixes (missing trailing space, plural word, not-at-start) at 401/430 fail; uppercase prefix 430 ok; double-space prefix fail; ordinary 400 ok / 401 fail",
+      "assumptions": [
+        "prefix test applies after normalization (case/trim variants earn the exception)"
+      ],
+      "observed": "adapter PASS w3-b08-01..11, RESULT ok, exit 0",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b08-01 (32->cd) -> FAIL w3-b08-01 field=invoice want=cd2d7370... got=322d7370..., RESULT fail exit 1, other 10 PASS"
     },
     {
       "id": "W3-B09",
       "title": "Forbidden trailing word versus embedded word and ordinary suffix.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "50-50",
+          "requirements": [
+            "BRC-0043-R014"
+          ]
+        }
+      ],
+      "symbol": "make_protocol_name (String.ends_with \" protocol\" tail check)",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B09.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; only a normalized trailing \" protocol\" (with leading space) is forbidden",
+      "bounds": "11 rows: trailing word (lower/upper/padded/minimal) fails; bare \"protocol\", protocolx/protocols suffixes, embedded start/middle occurrences and no-space \"aprotocol\" pass",
+      "assumptions": [
+        "bare \"protocol\" passes because it does not end with \" protocol\""
+      ],
+      "observed": "adapter PASS w3-b09-01..11, RESULT ok, exit 0",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b09-04 (31->ce) -> FAIL w3-b09-04 field=invoice want=ce2d7072... got=312d7072..., RESULT fail exit 1, other 10 PASS"
     },
     {
       "id": "W3-B10",
       "title": "Key ID case, leading or trailing spaces and hyphens remain byte-exact.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "54-57",
+          "requirements": [
+            "BRC-0043-R016"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "55-56",
+          "requirements": [
+            "BRC-0043-R017"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "57-57",
+          "requirements": [
+            "BRC-0043-R018"
+          ]
+        }
+      ],
+      "symbol": "make_key_id (Common.key_id_or_invalid 1..800 UTF-8 bytes) -> invoice43_bytes (+ derive_child anchors)",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B10.jsonl",
+      "scenarios": 13,
+      "distinct_inputs": 13,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; key ID bytes are the exact UTF-8 of the raw string (no trim/case-fold); child-public anchors from independent secp256k1/HMAC arithmetic validated 10/10 against the published BRC-42 vectors (0042.md lines 81-151)",
+      "bounds": "13 rows: case/leading-space/trailing-space/hyphen variants each byte-distinct (3 derivation-anchored), symbols/spaces/single-space keys ok, empty and 801-byte keys fail, 800-byte key ok",
+      "assumptions": [
+        "single-space key ID is a valid 1-byte key ID used exactly as given"
+      ],
+      "observed": "adapter PASS w3-b10-01..13, RESULT ok, exit 0",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b10-01 (31->ce) -> FAIL w3-b10-01 field=invoice want=ce2d646f... got=312d646f..., RESULT fail exit 1, other 12 PASS"
     },
     {
       "id": "W3-B11",
       "title": "Composed and decomposed Unicode and multi-byte boundary values through invoice construction.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "46-46",
+          "requirements": [
+            "BRC-0043-R010"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "55-56",
+          "requirements": [
+            "BRC-0043-R017"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "57-57",
+          "requirements": [
+            "BRC-0043-R018"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "59-59",
+          "requirements": [
+            "BRC-0043-R019"
+          ]
+        }
+      ],
+      "symbol": "make_protocol_name + make_key_id -> invoice43_bytes (+ derive_child anchors)",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B11.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; composed U+00E9 (c3a9) vs decomposed e+U+0301 (65cc81) and 2/3/4-byte sequences measured in UTF-8 bytes; child-public anchors from independent secp256k1/HMAC arithmetic validated 10/10 against the published BRC-42 vectors (0042.md lines 81-151)",
+      "bounds": "12 rows: composed/decomposed protocol names fail charset, Kelvin protocol ok; composed vs decomposed keys ok+anchored-distinct, emoji key, 800-byte boundaries via e-acute x400 / emoji x200 / mixed 800 / CJK 798, 801-byte rejects",
+      "assumptions": [
+        "valid Unicode scalar strings only; invalid UTF-8 transport bytes and lone surrogates are outside the string constructors and out of scope",
+        "host must not Unicode-normalize key IDs before submission (R018)"
+      ],
+      "observed": "adapter PASS w3-b11-01..12, RESULT ok, exit 0",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b11-03 (31->ce) -> FAIL w3-b11-03 field=invoice want=ce2d6b65... got=312d6b65..., RESULT fail exit 1, other 11 PASS"
     },
     {
       "id": "W3-B12",
       "title": "Distinct tuples with deceptively similar rendered text, preserving key delimiters and peer selection. No universal collision claim.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "19-31",
+          "requirements": [
+            "BRC-0043-R001"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "35-35",
+          "requirements": [
+            "BRC-0043-R007",
+            "BRC-0043-R008"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "52-52",
+          "requirements": [
+            "BRC-0043-R015"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "57-57",
+          "requirements": [
+            "BRC-0043-R018"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "59-59",
+          "requirements": [
+            "BRC-0043-R019"
+          ]
+        }
+      ],
+      "symbol": "invoice43_bytes + make_explicit_counterparty + derive_child (Self/Anyone/Explicit selection)",
+      "route": "conformance/core-sweep-3/B/driver.mjs capability=invoice on the pkgs/crypto/brc43_contract.bend artifact (parse_security_level + make_protocol_name + make_key_id real constructors; derive_child via make_explicit_counterparty where anchored)",
+      "fixture": "conformance/core-sweep-3/B/W3-B12.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python model of the pinned BRC-43 rules (normalization, charset, spacing, length, trailing-word, key byte bounds, literal level-name-key UTF-8 invoice) computed before any Bend fixture run; similar-looking renderings resolve to distinct literal invoices (space vs hyphen split points, level digit, key case, trailing hyphen); child-public anchors from independent secp256k1/HMAC arithmetic validated 10/10 against the published BRC-42 vectors (0042.md lines 81-151)",
+      "bounds": "12 rows: rendered-similar tuple pairs, level/peer variants (Explicit22/33, Self, Anyone) with anchored secs, case alias identity control, hyphen-in-name reject; finite set only - no universal collision claim",
+      "assumptions": [
+        "no universal injectivity/collision claim: only the enumerated tuples are certified distinct (or identical for the alias control)",
+        "peer selection is an explicit input, never inferred from rendered text"
+      ],
+      "observed": "adapter PASS w3-b12-01..12, RESULT ok, exit 0",
+      "control": "scratch mutation: flip first expected invoice byte of w3-b12-01 (31->ce) -> FAIL w3-b12-01 field=invoice want=ce2d6865... got=312d6865..., RESULT fail exit 1, other 11 PASS"
     }
   ]
 }
