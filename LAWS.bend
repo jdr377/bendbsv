@@ -6274,6 +6274,59 @@ law bsv_plan_cat_spend_policy_label_bad_mode:
 law bsv_plan_cat_spend_policy_port_payment_broadcast:
   {Spd.payment_broadcast_availability() == Spd.SpendPolicyUnavailable{} : Spd.SpendPolicyPortAvailability}
 
+# LAW: BRC-181 S9/check 1 — a frozen ledger can never yield signing permission,
+# for arbitrary entries, seq, digest and LedgerState counter fields.
+law bsv_plan_cat_spend_policy_frozen_signing_refused:
+  for entries: +List<Spd.Reservation>
+  for seq: U64.U64
+  for presented: +List<U32>
+  for reason: String
+  for ps: U64.U64
+  for st: U64.U64
+  for aw: U64.U64
+  for dsd: U64.U64
+  for pnd: U64.U64
+  for bc: U64.U64
+  for ns: U64.U64
+  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{True{}, reason, ps, st, aw, dsd, pnd, bc}, ns, entries}, seq, presented)) == "sign:frozen" : String}
+
+# LAW: BRC-181 S3/S5 — supplied record loosening only per_tx_cap (100 -> 1000)
+# against the signed envelope is refused as a mismatch, request total 500.
+law bsv_plan_cat_spend_policy_envelope_mismatch_refused:
+  {Spd.decide_spend_post_build_str(Spd.decide_spend_post_build_envelope(Spd.SpendRequest{U64.U64{500, 0}, U64.U64{2000, 0}, [97], [97], U64.U64{0, 0}, U64.U64{0, 0}}, Spd.LedgerState{False{}, "m", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}, Spd.PolicyRecord{U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}}, Spd.envelope_with_policy(Spd.PolicyRecord{U64.U64{0, 0}, U64.U64{100, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}}, U64.U64{100, 0}, [97], [], []), Spd.NoFeeTracking{})) == "reject:signed policy envelope mismatch" : String}
+
+# LAW: BRC-181 S3 — a max-fee-only envelope is incomplete as a policy envelope.
+law bsv_plan_cat_spend_policy_envelope_incomplete_refused:
+  {Spd.decide_spend_post_build_str(Spd.decide_spend_post_build_envelope(Spd.SpendRequest{U64.U64{100, 0}, U64.U64{2000, 0}, [97], [97], U64.U64{0, 0}, U64.U64{0, 0}}, Spd.LedgerState{False{}, "m", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}, Spd.PolicyRecord{U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}}, Spd.envelope_with_max_fee(U64.U64{100, 0}), Spd.NoFeeTracking{})) == "reject:signed policy envelope incomplete" : String}
+
+# LAW: a non-32-byte presented commitment is a changed transaction, never a permission.
+law bsv_plan_cat_spend_policy_signing_short_presented_refused:
+  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [], [[100]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{1, 0}}]}, U64.U64{0, 0}, [1, 2, 3])) == "sign:changed-transaction-refused" : String}
+
+# LAW: reserve with a non-32-byte stored commitment refuses before allocation.
+law bsv_plan_cat_spend_policy_reserve_short_commitment_refused:
+  {Spd.reserve_outcome_str(Spd.reserve_autonomous_spend(Spd.envelope_with_policy(Spd.PolicyRecord{U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}}, U64.U64{100, 0}, [97], [], []), Spd.PolicyRecord{U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}}, Spd.SpendRequest{U64.U64{100, 0}, U64.U64{2000, 0}, [97], [97], U64.U64{0, 0}, U64.U64{0, 0}}, Spd.NoFeeTracking{}, [1, 2, 3], [Prevout.Outpoint{[7, 7], 0}], [[100]], Spd.lifecycle_ledger_of(Spd.LedgerState{False{}, "m", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}))) == "reject:draft commitment invalid" : String}
+
+# LAW: BRC-181 S6 — an input already held by a surviving reservation refuses.
+law bsv_plan_cat_spend_policy_input_already_reserved_refused:
+  {Spd.reserve_outcome_str(Spd.reserve_autonomous_spend(Spd.envelope_with_policy(Spd.PolicyRecord{U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}}, U64.U64{100, 0}, [97], [], []), Spd.PolicyRecord{U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}}, Spd.SpendRequest{U64.U64{100, 0}, U64.U64{2000, 0}, [97], [97], U64.U64{0, 0}, U64.U64{0, 0}}, Spd.NoFeeTracking{}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [Prevout.Outpoint{[7, 7], 0}], [[101]], Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [Prevout.Outpoint{[7, 7], 0}], [[100]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{1, 0}}]})) == "reject:input already reserved" : String}
+
+# LAW: BRC-181 S9 draft authority — stale candidate vs durable current refuses.
+law bsv_plan_cat_spend_policy_authority_superseded_refused:
+  {Spd.envelope_authority_relation_str(Spd.envelope_authority_relation(Some{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0, 0], [97], U64.U64{200, 0}, [97, 49], [9]}}, Spd.DurableRevisionCurrent{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0, 0], [97], U64.U64{300, 0}, [98, 98], [9]}})) == "authority:superseded" : String}
+
+# LAW: equal candidate and durable current (key+issued+nonce+fingerprint) allows.
+law bsv_plan_cat_spend_policy_authority_current_equal_allowed:
+  {Spd.envelope_authority_relation_str(Spd.envelope_authority_relation(Some{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0, 0], [97], U64.U64{200, 0}, [97, 49], [9]}}, Spd.DurableRevisionCurrent{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0, 0], [97], U64.U64{200, 0}, [97, 49], [9]}})) == "authority:current-equal" : String}
+
+# LAW: unavailable durable authority refuses (never first-install).
+law bsv_plan_cat_spend_policy_authority_unavailable_refused:
+  {Spd.envelope_authority_relation_str(Spd.envelope_authority_relation(Some{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0, 0], [97], U64.U64{200, 0}, [97, 49], [9]}}, Spd.DurableRevisionUnavailable{})) == "authority:unavailable" : String}
+
+# LAW: missing candidate revision is incomplete, even against empty durable state.
+law bsv_plan_cat_spend_policy_authority_candidate_missing:
+  {Spd.envelope_authority_relation_str(Spd.envelope_authority_relation(None{}, Spd.DurableRevisionEmpty{})) == "authority:candidate-missing" : String}
+
 # ==============================================================================
 # BRC-155 pull-based receive discovery cursor boundary (bsv-plan-cat-receive-discovery):
 # closed vectors for resume/duplicate/stale handling.

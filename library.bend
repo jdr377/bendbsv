@@ -250,17 +250,31 @@ def example_asm_decode() -> Result<&2, &2, Asm.AsmError, +List<U32>>:
 def example_header_chain_genesis() -> HeaderChain.ChainTip:
   HeaderChain.genesis_tip()
 
-# BRC-181 autonomous spend policy (wave 4): the pure supersession compare and
-# the reserve/commit/rollback lifecycle are reachable from the v2 surface.
-# These examples only pin signatures; enforcement is reserve_autonomous_spend
-# (the only debiting, signable-reservation path) gated by
-# signing_authorization. Lock, durability, clock, storage and broadcast
-# remain host obligations.
+# BRC-181 autonomous spend policy (waves 4-5): the pure supersession compare
+# and the reserve/commit/rollback lifecycle are reachable from the v2 surface.
+# These examples only pin signatures. The single production entry is
+# reserve_draft_spend: it derives payout/destinations/origin from the typed
+# outputs and the verified envelope, gates on the durable revision, and
+# yields the only debiting, signable reservation; signing is gated by
+# signing_authorization(_draft) on the unsigned-draft SHA-256 commitment
+# (never the signed txid). reserve_autonomous_spend is the bound core it
+# shares (envelope-record binding + 32-byte commitment + input-overlap
+# refusals all apply there too). A frozen ledger yields SignFrozen before
+# any lookup. Lock, durability, clock, storage and broadcast remain host
+# obligations; no production caller exists in-tree and library reachability
+# is not deployment. envelope_with_policy is fixture construction only —
+# production envelopes must come from verify_policy_envelope.
 def example_spend_policy_supersession() -> SpendPolicy.SupersessionDecision:
   SpendPolicy.policy_revision_supersession(None{}, SpendPolicy.PolicyRevision{[1], [2], U64.U64{100, 0}, [97, 49], [9]}, True{})
 
+def example_spend_policy_policy() -> SpendPolicy.PolicyRecord:
+  SpendPolicy.PolicyRecord{U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}}
+
 def example_spend_policy_reserve() -> SpendPolicy.ReserveOutcome:
-  SpendPolicy.reserve_autonomous_spend(SpendPolicy.envelope_with_max_fee(U64.U64{100, 0}), SpendPolicy.PolicyRecord{U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}}, SpendPolicy.SpendRequest{U64.U64{100, 0}, U64.U64{2000, 0}, [97], [97], U64.U64{0, 0}, U64.U64{0, 0}}, SpendPolicy.NoFeeTracking{}, [1, 2, 3, 4], [], [[100]], SpendPolicy.lifecycle_ledger_of(SpendPolicy.LedgerState{False{}, "manual freeze", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}))
+  SpendPolicy.reserve_autonomous_spend(SpendPolicy.envelope_with_policy(example_spend_policy_policy(), U64.U64{100, 0}, [97], [], []), example_spend_policy_policy(), SpendPolicy.SpendRequest{U64.U64{100, 0}, U64.U64{2000, 0}, [97], [97], U64.U64{0, 0}, U64.U64{0, 0}}, SpendPolicy.NoFeeTracking{}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [], [[100]], SpendPolicy.lifecycle_ledger_of(SpendPolicy.LedgerState{False{}, "manual freeze", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}))
+
+def example_spend_policy_reserve_draft() -> SpendPolicy.ReserveOutcome:
+  SpendPolicy.reserve_draft_spend(SpendPolicy.envelope_with_policy(example_spend_policy_policy(), U64.U64{100, 0}, [97], [], []), example_spend_policy_policy(), [SpendPolicy.PolicyOutput{SpendPolicy.PolicyRawScript{[1, 2, 3]}, U64.U64{100, 0}}], [1, 2, 3], [], [97], U64.U64{2000, 0}, SpendPolicy.NoFeeTracking{}, SpendPolicy.DurableRevisionEmpty{}, SpendPolicy.lifecycle_ledger_of(SpendPolicy.LedgerState{False{}, "manual freeze", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}))
 
 def example_spend_policy_signing_gate() -> SpendPolicy.SigningEffect:
   SpendPolicy.signing_authorization(SpendPolicy.lifecycle_ledger_of(SpendPolicy.LedgerState{False{}, "manual freeze", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}), U64.U64{0, 0}, [1, 2, 3, 4])

@@ -12086,6 +12086,36 @@ def Laws.bsv_plan_cat_spend_policy_lifecycle_rollback_by_seq_period():
 def Laws.bsv_plan_cat_spend_policy_lifecycle_changed_txid_refused():
   {==}
 
+def Laws.bsv_plan_cat_spend_policy_frozen_signing_refused(entries, seq, presented, reason, ps, st, aw, dsd, pnd, bc, ns):
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_envelope_mismatch_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_envelope_incomplete_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_signing_short_presented_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_reserve_short_commitment_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_input_already_reserved_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_authority_superseded_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_authority_current_equal_allowed():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_authority_unavailable_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_authority_candidate_missing():
+  {==}
+
 def Laws.bsv_net_header_chain_confirmations_exact():
   {==}
 
