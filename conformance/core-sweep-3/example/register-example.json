@@ -1,0 +1,34 @@
+{
+  "track": "A",
+  "entry": "pkgs/crypto/brc43_contract.bend",
+  "driver": "conformance/brc43_derive_driver.mjs",
+  "cards": [
+    {
+      "id": "W3-A01",
+      "title": "Sender-side child public SEC from independent expected points.",
+      "status": "EXAMPLE",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0042.md",
+          "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9",
+          "lines": "116-151",
+          "requirements": [
+            "BRC-0042-R020"
+          ]
+        }
+      ],
+      "symbol": "derive_child (via derive_child_bytes lane)",
+      "route": "conformance/brc43_derive_driver.mjs derive_child capability",
+      "fixture": "conformance/core-sweep-3/example/W3-A01-example.jsonl",
+      "scenarios": 5,
+      "distinct_inputs": 5,
+      "expectation_source": "published BRC-42 public vectors (example only)",
+      "bounds": "5 published rows; example counts once, not toward totals",
+      "assumptions": [
+        "synthetic/published material only"
+      ],
+      "observed": "driver PASS example-a01-01..05 (set by --example run)",
+      "control": "see --self-test in final runner"
+    }
+  ]
+}

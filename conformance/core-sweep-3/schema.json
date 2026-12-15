@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "register_fields": {
+    "track": "string, one of A-L",
+    "entry": "string|null, Bend entry path prepared by the runner",
+    "driver": "string|null, driver path invoked as: node <driver> <artifact> <fixture>",
+    "cards": "array of card objects, exactly the track's 12 cards in order"
+  },
+  "card_fields": {
+    "id": "string, stable ID W3-<track><NN>, from cards.json (workers must not edit cards.json)",
+    "title": "string, catalogue title from cards.json",
+    "status": "GREEN|RED|BLOCKED|HOST_ONLY|SPEC_CONFLICT|PENDING|EXAMPLE",
+    "pins": "array of {path (relative), sha256 (verified vs brc-coverage.json), lines, requirements [full audit IDs]}",
+    "symbol": "string|null, production Bend symbol exercised",
+    "route": "string|null, invocation route actually reached (driver/lane)",
+    "fixture": "string|null, scenario JSONL path for this card",
+    "scenarios": "integer, number of scenario rows in fixture",
+    "distinct_inputs": "integer, distinct canonical test cases in fixture (whole case incl. policy/state)",
+    "expectation_source": "string|null, how expectations were fixed independently of Bend output",
+    "bounds": "string|null, tested bound / finite-domain size / reduced bound",
+    "assumptions": "array of strings, preconditions and out-of-scope items",
+    "observed": "string|null, actual driver/runner outcome summary, kept separate from expected",
+    "control": "string|null, negative/mutation control result"
+  },
+  "fixture_row_required": ["id", "card", "scenario", "source"],
+  "fixture_row_notes": [
+    "id is the scenario ID used by the driver (unique within the fixture)",
+    "card is the stable W3 card ID; scenario is the named scenario ID",
+    "source cites full requirement IDs, relative pin paths and line ranges",
+    "expected outcomes are frozen before any Bend run and live in the row (expected field per driver format)"
+  ],
+  "status_meanings": {
+    "GREEN": "reviewed inputs, complete driver output and mutation control match",
+    "RED": "approved expectation reproducibly disagrees with Bend output (oracle intact)",
+    "BLOCKED": "missing evidence, ambiguous text, toolchain/resource failure (exact cause in observed)",
+    "HOST_ONLY": "genuinely host-obligation with no representable pure decision (witness of elision required)",
+    "SPEC_CONFLICT": "pinned sources conflict (exact lines in observed)",
+    "PENDING": "not yet integrated",
+    "EXAMPLE": "I1 worked example only; never counts toward totals"
+  }
+}

@@ -1,0 +1,870 @@
+{
+  "sweep_base": "891a3cda1f822f82e4641bd650d0d51410af7875",
+  "expected_cards": 144,
+  "cards": [
+    {
+      "id": "W3-A01",
+      "track": "A",
+      "number": 1,
+      "title": "Sender-side child public SEC from independent expected points."
+    },
+    {
+      "id": "W3-A02",
+      "track": "A",
+      "number": 2,
+      "title": "Recipient-side child private scalar from independent expected bytes."
+    },
+    {
+      "id": "W3-A03",
+      "track": "A",
+      "number": 3,
+      "title": "Bilateral equality with sender and recipient in distinct roles, checking each side against the anchor."
+    },
+    {
+      "id": "W3-A04",
+      "track": "A",
+      "number": 4,
+      "title": "Swapped roles with independently recomputed target, including asymmetric pairs."
+    },
+    {
+      "id": "W3-A05",
+      "track": "A",
+      "number": 5,
+      "title": "Self derivation and target selection against explicit self peer."
+    },
+    {
+      "id": "W3-A06",
+      "track": "A",
+      "number": 6,
+      "title": "Anyone defined by the public counterparty convention in BRC-43, including target selection."
+    },
+    {
+      "id": "W3-A07",
+      "track": "A",
+      "number": 7,
+      "title": "Literal invoice UTF-8 versus treating Base64-looking text as decoded bytes."
+    },
+    {
+      "id": "W3-A08",
+      "track": "A",
+      "number": 8,
+      "title": "Leading, embedded and trailing invoice byte changes with exact derived bytes."
+    },
+    {
+      "id": "W3-A09",
+      "track": "A",
+      "number": 9,
+      "title": "Scalar input length, zero, one, order minus one, order and greater than order."
+    },
+    {
+      "id": "W3-A10",
+      "track": "A",
+      "number": 10,
+      "title": "Compressed point length, prefix, invalid x and non-curve point rejection."
+    },
+    {
+      "id": "W3-A11",
+      "track": "A",
+      "number": 11,
+      "title": "Big-endian tweak interpretation and leading-zero preservation using small fixed witnesses."
+    },
+    {
+      "id": "W3-A12",
+      "track": "A",
+      "number": 12,
+      "title": "Additive wrap and zero-result handling at the arithmetic helper. Never search for an improbable HMAC preimage. Label mathematical and local invalid-result policy separately."
+    },
+    {
+      "id": "W3-B01",
+      "track": "B",
+      "number": 1,
+      "title": "Exact three-part invoice bytes and separators."
+    },
+    {
+      "id": "W3-B02",
+      "track": "B",
+      "number": 2,
+      "title": "Levels 0, 1 and 2 change the encoded invoice and corresponding independently anchored result."
+    },
+    {
+      "id": "W3-B03",
+      "track": "B",
+      "number": 3,
+      "title": "Reject invalid security levels through the raw application boundary before conversion."
+    },
+    {
+      "id": "W3-B04",
+      "track": "B",
+      "number": 4,
+      "title": "Name case aliases produce identical normalized bytes, grant identity and child key."
+    },
+    {
+      "id": "W3-B05",
+      "track": "B",
+      "number": 5,
+      "title": "Leading and trailing whitespace aliases, distinguishing specified whitespace from local policy."
+    },
+    {
+      "id": "W3-B06",
+      "track": "B",
+      "number": 6,
+      "title": "Internal spaces, disallowed symbols and double spaces after normalization."
+    },
+    {
+      "id": "W3-B07",
+      "track": "B",
+      "number": 7,
+      "title": "Minimum and maximum normalized name length with a raw overlong padded alias."
+    },
+    {
+      "id": "W3-B08",
+      "track": "B",
+      "number": 8,
+      "title": "Exact special linkage prefix versus near-prefix at 400, 401, 430 and 431 characters."
+    },
+    {
+      "id": "W3-B09",
+      "track": "B",
+      "number": 9,
+      "title": "Forbidden trailing word versus embedded word and ordinary suffix."
+    },
+    {
+      "id": "W3-B10",
+      "track": "B",
+      "number": 10,
+      "title": "Key ID case, leading or trailing spaces and hyphens remain byte-exact."
+    },
+    {
+      "id": "W3-B11",
+      "track": "B",
+      "number": 11,
+      "title": "Composed and decomposed Unicode and multi-byte boundary values through invoice construction."
+    },
+    {
+      "id": "W3-B12",
+      "track": "B",
+      "number": 12,
+      "title": "Distinct tuples with deceptively similar rendered text, preserving key delimiters and peer selection. No universal collision claim."
+    },
+    {
+      "id": "W3-C01",
+      "track": "C",
+      "number": 1,
+      "title": "Reserved admin prefix after normalization versus embedded string."
+    },
+    {
+      "id": "W3-C02",
+      "track": "C",
+      "number": 2,
+      "title": "Exact payment protocol private signing at all levels."
+    },
+    {
+      "id": "W3-C03",
+      "track": "C",
+      "number": 3,
+      "title": "Payment protocol encrypt and decrypt with valid payloads and aliases."
+    },
+    {
+      "id": "W3-C04",
+      "track": "C",
+      "number": 4,
+      "title": "Payment protocol HMAC creation and verification across peer kinds."
+    },
+    {
+      "id": "W3-C05",
+      "track": "C",
+      "number": 5,
+      "title": "Permitted payment public derivation with correct public output."
+    },
+    {
+      "id": "W3-C06",
+      "track": "C",
+      "number": 6,
+      "title": "Permitted public signature verification with valid and altered signatures."
+    },
+    {
+      "id": "W3-C07",
+      "track": "C",
+      "number": 7,
+      "title": "Counterparty root linkage remains refused with an otherwise matching host reply. Record the BRC-100/44 tension explicitly."
+    },
+    {
+      "id": "W3-C08",
+      "track": "C",
+      "number": 8,
+      "title": "Specific linkage exact payment name versus ordinary suffix, checking the host branch reached."
+    },
+    {
+      "id": "W3-C09",
+      "track": "C",
+      "number": 9,
+      "title": "Privilege and secondary keys cannot override reserved application restrictions."
+    },
+    {
+      "id": "W3-C10",
+      "track": "C",
+      "number": 10,
+      "title": "Coin key and payment namespaces across matching grants and absent, wrong and valid-shaped host replies."
+    },
+    {
+      "id": "W3-C11",
+      "track": "C",
+      "number": 11,
+      "title": "Unreserved near neighbours reach the correct normal operation with working inputs. Include the Litecoin naming exception."
+    },
+    {
+      "id": "W3-C12",
+      "track": "C",
+      "number": 12,
+      "title": "Compare direct engine, policy and host entry points on the same authorized request. Check no effects on refusal and separate legitimate internal payment use from application requests."
+    },
+    {
+      "id": "W3-D01",
+      "track": "D",
+      "number": 1,
+      "title": "Level 0 normal access versus independent reserved rules."
+    },
+    {
+      "id": "W3-D02",
+      "track": "D",
+      "number": 2,
+      "title": "Level 1 grant reusable across peers for the same origin and protocol."
+    },
+    {
+      "id": "W3-D03",
+      "track": "D",
+      "number": 3,
+      "title": "Level 2 peer specificity including self, anyone and explicit keys."
+    },
+    {
+      "id": "W3-D04",
+      "track": "D",
+      "number": 4,
+      "title": "Origin isolation with coexisting grants and changing caller."
+    },
+    {
+      "id": "W3-D05",
+      "track": "D",
+      "number": 5,
+      "title": "Expiry just before, at and after the documented boundary, including the specified sentinel if any."
+    },
+    {
+      "id": "W3-D06",
+      "track": "D",
+      "number": 6,
+      "title": "Revocation after a prior successful operation and a later new grant."
+    },
+    {
+      "id": "W3-D07",
+      "track": "D",
+      "number": 7,
+      "title": "Missing permission with seek absent, true and false, including method-specific defaults."
+    },
+    {
+      "id": "W3-D08",
+      "track": "D",
+      "number": 8,
+      "title": "Explicit refusal versus absent decision and recorded approval events."
+    },
+    {
+      "id": "W3-D09",
+      "track": "D",
+      "number": 9,
+      "title": "PACT complete, partial and revoked membership with a fixed required set."
+    },
+    {
+      "id": "W3-D10",
+      "track": "D",
+      "number": 10,
+      "title": "PACT peer and origin isolation when unrelated grants coexist."
+    },
+    {
+      "id": "W3-D11",
+      "track": "D",
+      "number": 11,
+      "title": "Bucket separation between protocol, basket, labels and certificate fields."
+    },
+    {
+      "id": "W3-D12",
+      "track": "D",
+      "number": 12,
+      "title": "Duplicate and reordered grants, mismatched scopes and evidence of unintended privilege escalation. Label any unspecified precedence."
+    },
+    {
+      "id": "W3-E01",
+      "track": "E",
+      "number": 1,
+      "title": "Requested payment script versus altered draft script."
+    },
+    {
+      "id": "W3-E02",
+      "track": "E",
+      "number": 2,
+      "title": "Requested satoshis versus altered draft value."
+    },
+    {
+      "id": "W3-E03",
+      "track": "E",
+      "number": 3,
+      "title": "Missing, duplicated and reordered requested outputs, accounting for permitted change and ordering options."
+    },
+    {
+      "id": "W3-E04",
+      "track": "E",
+      "number": 4,
+      "title": "Explicit input outpoint versus substituted draft input."
+    },
+    {
+      "id": "W3-E05",
+      "track": "E",
+      "number": 5,
+      "title": "Supplied previous transaction versus actual parent and output index."
+    },
+    {
+      "id": "W3-E06",
+      "track": "E",
+      "number": 6,
+      "title": "Unlocking script provided versus declared length and mutually exclusive fields."
+    },
+    {
+      "id": "W3-E07",
+      "track": "E",
+      "number": 7,
+      "title": "One-step creation with returned transaction and matching txid."
+    },
+    {
+      "id": "W3-E08",
+      "track": "E",
+      "number": 8,
+      "title": "Two-step creation with signAndProcess disabled. Feed only the returned reference and documented signer inputs to signing."
+    },
+    {
+      "id": "W3-E09",
+      "track": "E",
+      "number": 9,
+      "title": "Altered, unknown, aborted and consumed references."
+    },
+    {
+      "id": "W3-E10",
+      "track": "E",
+      "number": 10,
+      "title": "Partial or invalid unlocking updates, failure followed by valid retry."
+    },
+    {
+      "id": "W3-E11",
+      "track": "E",
+      "number": 11,
+      "title": "Abort releases only its own reservation, including repeated abort and sign-after-abort."
+    },
+    {
+      "id": "W3-E12",
+      "track": "E",
+      "number": 12,
+      "title": "noSend, delayed broadcast and returnTXIDOnly option combinations. Assert outgoing effects, required fields and state."
+    },
+    {
+      "id": "W3-F01",
+      "track": "F",
+      "number": 1,
+      "title": "listActions omitted limit returns the actual default page, with a longer history."
+    },
+    {
+      "id": "W3-F02",
+      "track": "F",
+      "number": 2,
+      "title": "listOutputs default limit and continuation with offset."
+    },
+    {
+      "id": "W3-F03",
+      "track": "F",
+      "number": 3,
+      "title": "Positive and negative output offsets with stable order and tied data where defined."
+    },
+    {
+      "id": "W3-F04",
+      "track": "F",
+      "number": 4,
+      "title": "Any versus all label filters and total before pagination."
+    },
+    {
+      "id": "W3-F05",
+      "track": "F",
+      "number": 5,
+      "title": "Tag filters with no, partial and complete matches."
+    },
+    {
+      "id": "W3-F06",
+      "track": "F",
+      "number": 6,
+      "title": "Identity tag case matching versus ordinary tag exactness."
+    },
+    {
+      "id": "W3-F07",
+      "track": "F",
+      "number": 7,
+      "title": "Time-range lower inclusion, upper exclusion and unknown timestamp."
+    },
+    {
+      "id": "W3-F08",
+      "track": "F",
+      "number": 8,
+      "title": "Time filters composed with ordinary labels before pagination."
+    },
+    {
+      "id": "W3-F09",
+      "track": "F",
+      "number": 9,
+      "title": "Synthetic reference labels, replacement of forged data and includeLabels false."
+    },
+    {
+      "id": "W3-F10",
+      "track": "F",
+      "number": 10,
+      "title": "Balance basket underlying permission, reserved targets and spent outputs."
+    },
+    {
+      "id": "W3-F11",
+      "track": "F",
+      "number": 11,
+      "title": "Relinquish an existing output without spending it, followed by repeated relinquishment."
+    },
+    {
+      "id": "W3-F12",
+      "track": "F",
+      "number": 12,
+      "title": "Wrong basket, wrong outpoint or denied caller leaves association and ledger intact."
+    },
+    {
+      "id": "W3-G01",
+      "track": "G",
+      "number": 1,
+      "title": "Authorized origin and payee versus a differing origin or substituted payee."
+    },
+    {
+      "id": "W3-G02",
+      "track": "G",
+      "number": 2,
+      "title": "Per-payment equality, one below and one above the permitted amount."
+    },
+    {
+      "id": "W3-G03",
+      "track": "G",
+      "number": 3,
+      "title": "Cumulative allowance across multiple actions and independent origins."
+    },
+    {
+      "id": "W3-G04",
+      "track": "G",
+      "number": 4,
+      "title": "Expiry, frozen ledger and superseded grant before spending."
+    },
+    {
+      "id": "W3-G05",
+      "track": "G",
+      "number": 5,
+      "title": "A builder explicitly incapable of reporting fees versus one tracking fees but returning unknown."
+    },
+    {
+      "id": "W3-G06",
+      "track": "G",
+      "number": 6,
+      "title": "Non-integer and negative fee rejection, including precedence over cap checks."
+    },
+    {
+      "id": "W3-G07",
+      "track": "G",
+      "number": 7,
+      "title": "Fee equals, exceeds or falls below max_fee with an otherwise allowed payout."
+    },
+    {
+      "id": "W3-G08",
+      "track": "G",
+      "number": 8,
+      "title": "Period cap passes without the fee but fails when it is added."
+    },
+    {
+      "id": "W3-G09",
+      "track": "G",
+      "number": 9,
+      "title": "Lifetime budget passes without the fee but fails when it is added."
+    },
+    {
+      "id": "W3-G10",
+      "track": "G",
+      "number": 10,
+      "title": "Simultaneous violations select the documented first error."
+    },
+    {
+      "id": "W3-G11",
+      "track": "G",
+      "number": 11,
+      "title": "Amount plus fee and ledger addition across U32 carry and U64 overflow, with no wrap or partial debit."
+    },
+    {
+      "id": "W3-G12",
+      "track": "G",
+      "number": 12,
+      "title": "Rejected post-build request releases its reservation, does not debit or sign and can retry. Successful completion charges once. Express locks and durability only as host obligations."
+    },
+    {
+      "id": "W3-H01",
+      "track": "H",
+      "number": 1,
+      "title": "Prefix and suffix preservation through the exact BRC-29 invoice."
+    },
+    {
+      "id": "W3-H02",
+      "track": "H",
+      "number": 2,
+      "title": "Sender public derivation versus recipient private derivation and expected locking script."
+    },
+    {
+      "id": "W3-H03",
+      "track": "H",
+      "number": 3,
+      "title": "Wrong sender, wrong recipient, altered suffix or unrelated lock."
+    },
+    {
+      "id": "W3-H04",
+      "track": "H",
+      "number": 4,
+      "title": "Matching output index versus missing output, adjacent output or duplicated requested index."
+    },
+    {
+      "id": "W3-H05",
+      "track": "H",
+      "number": 5,
+      "title": "Valid payment internalization records the intended outpoint and amount once."
+    },
+    {
+      "id": "W3-H06",
+      "track": "H",
+      "number": 6,
+      "title": "Replay of the identical payment and a different output of the same transaction."
+    },
+    {
+      "id": "W3-H07",
+      "track": "H",
+      "number": 7,
+      "title": "Internalization failure followed by retry and success, checking seen-state at every step."
+    },
+    {
+      "id": "W3-H08",
+      "track": "H",
+      "number": 8,
+      "title": "Duplicate delivery before and after completion, distinguishing idempotency assumptions."
+    },
+    {
+      "id": "W3-H09",
+      "track": "H",
+      "number": 9,
+      "title": "Reorg unsee followed by rediscovery, isolating the affected index and outpoint."
+    },
+    {
+      "id": "W3-H10",
+      "track": "H",
+      "number": 10,
+      "title": "Malformed hint or hint without supporting transaction proof creates no verified credit."
+    },
+    {
+      "id": "W3-H11",
+      "track": "H",
+      "number": 11,
+      "title": "Failure to save versus successful adoption of a candidate state. Identify the exact host boundary."
+    },
+    {
+      "id": "W3-H12",
+      "track": "H",
+      "number": 12,
+      "title": "Restart from committed state, partial scan failure and independent subsequent delivery. Exclude any unsupported persistence claims."
+    },
+    {
+      "id": "W3-I01",
+      "track": "I",
+      "number": 1,
+      "title": "Encoded block height across CompactSize transitions, including truncation."
+    },
+    {
+      "id": "W3-I02",
+      "track": "I",
+      "number": 2,
+      "title": "Tree height, level counts, incomplete levels and trailing data under the exact-stream API."
+    },
+    {
+      "id": "W3-I03",
+      "track": "I",
+      "number": 3,
+      "title": "Leaf offset encoding, representability and out-of-range placement."
+    },
+    {
+      "id": "W3-I04",
+      "track": "I",
+      "number": 4,
+      "title": "Flags 00, 01, 02 and unsupported or combined bits with exact payload consumption."
+    },
+    {
+      "id": "W3-I05",
+      "track": "I",
+      "number": 5,
+      "title": "Hash lengths, wire byte order and expected target identity."
+    },
+    {
+      "id": "W3-I06",
+      "track": "I",
+      "number": 6,
+      "title": "Even and odd width, left and right sibling ordering and duplication semantics."
+    },
+    {
+      "id": "W3-I07",
+      "track": "I",
+      "number": 7,
+      "title": "Missing required sibling, duplicate offset and conflicting hash at an offset."
+    },
+    {
+      "id": "W3-I08",
+      "track": "I",
+      "number": 8,
+      "title": "Root calculation for each marked target in a shared proof."
+    },
+    {
+      "id": "W3-I09",
+      "track": "I",
+      "number": 9,
+      "title": "Merge compatible witnesses in both orders, verifying roots and complete target sets."
+    },
+    {
+      "id": "W3-I10",
+      "track": "I",
+      "number": 10,
+      "title": "Reject incompatible heights, roots or conflicting path content under the applicable rules."
+    },
+    {
+      "id": "W3-I11",
+      "track": "I",
+      "number": 11,
+      "title": "Extract or trim selected targets, preserving their proofs and rejecting unknown targets."
+    },
+    {
+      "id": "W3-I12",
+      "track": "I",
+      "number": 12,
+      "title": "Canonical binary round-trip and equivalent witness forms. Record any local canonicalization choices."
+    },
+    {
+      "id": "W3-J01",
+      "track": "J",
+      "number": 1,
+      "title": "Version, framing and count boundaries in v1 and v2."
+    },
+    {
+      "id": "W3-J02",
+      "track": "J",
+      "number": 2,
+      "title": "v1 proof presence field and valid versus invalid BUMP index."
+    },
+    {
+      "id": "W3-J03",
+      "track": "J",
+      "number": 3,
+      "title": "v2 record formats, unsupported flags and truncated records."
+    },
+    {
+      "id": "W3-J04",
+      "track": "J",
+      "number": 4,
+      "title": "Transaction byte consumption and exact-stream trailing data."
+    },
+    {
+      "id": "W3-J05",
+      "track": "J",
+      "number": 5,
+      "title": "Dependency order, missing parent and a valid shared ancestor."
+    },
+    {
+      "id": "W3-J06",
+      "track": "J",
+      "number": 6,
+      "title": "Duplicate records and conflicting spends of the same outpoint."
+    },
+    {
+      "id": "W3-J07",
+      "track": "J",
+      "number": 7,
+      "title": "Parent exists but vout is out of range or refers to a different output."
+    },
+    {
+      "id": "W3-J08",
+      "track": "J",
+      "number": 8,
+      "title": "TXID-only records with matching, absent and mismatched external knowledge."
+    },
+    {
+      "id": "W3-J09",
+      "track": "J",
+      "number": 9,
+      "title": "Atomic prefix, 32-byte subject, embedded version and malformed boundaries."
+    },
+    {
+      "id": "W3-J10",
+      "track": "J",
+      "number": 10,
+      "title": "Missing, altered or unrelated subject versus a valid ancestor closure."
+    },
+    {
+      "id": "W3-J11",
+      "track": "J",
+      "number": 11,
+      "title": "Valid proof for the wrong transaction or a mismatched proof index."
+    },
+    {
+      "id": "W3-J12",
+      "track": "J",
+      "number": 12,
+      "title": "An extra unrelated record accepted by a general package versus Atomic restrictions. Compare the same graph under both APIs."
+    },
+    {
+      "id": "W3-K01",
+      "track": "K",
+      "number": 1,
+      "title": "Proof txid versus expected txid and raw-transaction identity."
+    },
+    {
+      "id": "W3-K02",
+      "track": "K",
+      "number": 2,
+      "title": "Proof-carried height versus conflicting caller height during conversion."
+    },
+    {
+      "id": "W3-K03",
+      "track": "K",
+      "number": 3,
+      "title": "Right root at the wrong height and wrong root at the right height."
+    },
+    {
+      "id": "W3-K04",
+      "track": "K",
+      "number": 4,
+      "title": "Correct root and height but absent or untrusted anchor."
+    },
+    {
+      "id": "W3-K05",
+      "track": "K",
+      "number": 5,
+      "title": "Hash target versus header or root target, respecting which formats supply a height."
+    },
+    {
+      "id": "W3-K06",
+      "track": "K",
+      "number": 6,
+      "title": "Broken parent linkage in an otherwise matching view."
+    },
+    {
+      "id": "W3-K07",
+      "track": "K",
+      "number": 7,
+      "title": "Same-height competing headers with explicit canonical selection."
+    },
+    {
+      "id": "W3-K08",
+      "track": "K",
+      "number": 8,
+      "title": "Insufficient versus exact confirmation depth for the chosen policy."
+    },
+    {
+      "id": "W3-K09",
+      "track": "K",
+      "number": 9,
+      "title": "Multiple proved transactions sharing an anchor and one differing anchor."
+    },
+    {
+      "id": "W3-K10",
+      "track": "K",
+      "number": 10,
+      "title": "Required header height collection with repeated and unsorted proofs."
+    },
+    {
+      "id": "W3-K11",
+      "track": "K",
+      "number": 11,
+      "title": "Reorg replaces a formerly sufficient anchor, then a replacement proof is supplied."
+    },
+    {
+      "id": "W3-K12",
+      "track": "K",
+      "number": 12,
+      "title": "End-to-end package with intact transaction bytes but one altered proof, header or chain context."
+    },
+    {
+      "id": "W3-L01",
+      "track": "L",
+      "number": 1,
+      "title": "Valid offline signed payment with exact expected destination and amount."
+    },
+    {
+      "id": "W3-L02",
+      "track": "L",
+      "number": 2,
+      "title": "Matching value to a different script and matching script with insufficient value."
+    },
+    {
+      "id": "W3-L03",
+      "track": "L",
+      "number": 3,
+      "title": "Exact output index versus the correct payment at another index."
+    },
+    {
+      "id": "W3-L04",
+      "track": "L",
+      "number": 4,
+      "title": "Multiple outputs and change must not satisfy the wrong receipt terms."
+    },
+    {
+      "id": "W3-L05",
+      "track": "L",
+      "number": 5,
+      "title": "Positive, zero and negative input-minus-output difference against the specific BRC-67 rule."
+    },
+    {
+      "id": "W3-L06",
+      "track": "L",
+      "number": 6,
+      "title": "Parent amount or script altered after signing, keeping the requested payment fixed."
+    },
+    {
+      "id": "W3-L07",
+      "track": "L",
+      "number": 7,
+      "title": "Valid signature, changed signed preimage and corrupted signature under the same policy."
+    },
+    {
+      "id": "W3-L08",
+      "track": "L",
+      "number": 8,
+      "title": "Final versus non-final sequence and height-based locktime boundaries."
+    },
+    {
+      "id": "W3-L09",
+      "track": "L",
+      "number": 9,
+      "title": "Time-based locktime around the defined threshold with a supplied clock."
+    },
+    {
+      "id": "W3-L10",
+      "track": "L",
+      "number": 10,
+      "title": "All parents mined versus one unmined parent requiring recursive verification."
+    },
+    {
+      "id": "W3-L11",
+      "track": "L",
+      "number": 11,
+      "title": "Failure in one branch of a multi-input payment, with the other branch valid."
+    },
+    {
+      "id": "W3-L12",
+      "track": "L",
+      "number": 12,
+      "title": "A valid package that fails merchant receipt terms versus a valid receipt. Ensure the two decisions are observable separately."
+    }
+  ]
+}
