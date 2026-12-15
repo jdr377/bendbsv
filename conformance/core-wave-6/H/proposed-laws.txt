@@ -1,0 +1,69 @@
+Track H (bsv-h1wa.10) — PROPOSED law/proof text for the integrator.
+Do not paste blindly: integrator owns LAWS.bend/PROOF.bend, the ledger and
+capability evidence (AGENTS.md §3.4). Namespace: bsv_h1wa10_.
+Aliases already established in LAWS.bend: Http402 for pkgs/protocols/http402.bend,
+Common for pkgs/protocols/common.bend, U64 where imported by LAWS (check the
+existing http402 section imports before applying).
+
+== ADDED laws (small boundary / quantified gate cases, AGENTS §3.2) ==
+
+# BRC-121 §3/§5: suffix is canonical base64(ascii time).
+law bsv_h1wa10_http402_suffix_padded_13:
+  {Http402.simple402_time_suffix("1719500000000") == Done{"MTcxOTUwMDAwMDAwMA=="} : Result<&2, &2, Common.Diagnostic, String>}
+# 12-char time has no padding: distinguishes padded encoding from raw/unpadded.
+law bsv_h1wa10_http402_suffix_unpadded_12:
+  {Http402.simple402_time_suffix("171950000000") == Done{"MTcxOTUwMDAwMDAw"} : Result<&2, &2, Common.Diagnostic, String>}
+
+# BRC-121 §5 step 2 boundary: exactly 30000 ms is not "more than 30 seconds".
+law bsv_h1wa10_http402_fresh_boundary_30000:
+  {Http402.simple402_time_fresh(U64.U64{1719530000000, 0}, "1719500000000") == True{} : Bool}
+# (1719530000000-1719500000000 = 30000; note the U64 lo word above must be the
+# integrator-checked literal for 1719530000000 mod 2^32 — verify in Bend.)
+law bsv_h1wa10_http402_fresh_stale_30001:
+  {Http402.simple402_time_fresh(U64.U64{1719530000001, 0}, "1719500000000") == False{} : Bool}
+
+# BRC-166 base gate: invalid requirements/byte domain always rejects
+# (quantified, mirrors the pre-existing signed-gate law).
+law bsv_h1wa10_http402_p2pkh_base_bad_gate_rejected:
+  for +amt: String
+  for +scr: String
+  for +raw: +List<U32>
+  {Http402.verify_p2pkh402_payment.gate(False{}, amt, scr, raw) ==
+    Fail{Common.Invalid{"invalid BRC-166 requirements or byte domain"}}
+      : Result<&2, &2, Common.Diagnostic, U64.U64>}
+
+PROOF.bend counterparts: one reflexive def per law, e.g.
+  def Laws.bsv_h1wa10_http402_suffix_padded_13():
+    {Http402.simple402_time_suffix("1719500000000") == Done{"MTcxOTUwMDAwMDAwMA=="} : Result<&2, &2, Common.Diagnostic, String>}
+(follow the existing http402 proof defs' exact form).
+
+NOTE on the freshness literals: 1719530000000 exceeds U32, so the integrator
+must write the U64{lo,hi} pair (lo = value mod 2^32, hi = value / 2^32) rather
+than the single-word sketch above. Alternatively phrase the boundary with a
+small time value that fits one word (e.g. time "1700000000", now lo 1700030000 /
+1700030001) — preferable. Expected outcomes are unchanged.
+
+No binding/EC law is proposed: server/sender pubkey derivation is full-width
+EC arithmetic; per AGENTS §3.3 those vectors belong in the compiled
+conformance/core-wave-6/H fixtures (H02), not in LAWS.bend.
+
+== CORRECTED classifications (statements unchanged; comments/evidence tier) ==
+
+1. bsv_plan_cat_http402_x402_settlement_grant (LAWS.bend ~8796):
+   comment must read: LOCAL SHAPE ONLY — caller-supplied EvidenceVerified tag
+   echo over nonempty opaque strings; NOT payment acceptance and NOT BRC-120
+   (x402 v1.0) conformance (BRC-120 §3/§5). Evidence tier: contract/shape only.
+2. bsv_plan_proto_pay_swaps_http402_bad_gate_rejected (LAWS.bend ~15579):
+   statement still true (verify_p2pkh402_signed_payment.gate(False,...) kept
+   verbatim), but comment must be corrected: this gate now guards only the
+   OPTIONAL LOCAL signed profile; the BRC-166 base gate law above is the
+   base-profile counterpart.
+
+== Proposed LEGACY-LAW-SCOPE ledger rows (integrator applies) ==
+
+| 2026-12-16 | bsv-h1wa.10 | `bsv_h1wa10_http402_suffix_{padded_13,unpadded_12}`, `bsv_h1wa10_http402_fresh_{boundary_30000,stale_30001}`, `bsv_h1wa10_http402_p2pkh_base_bad_gate_rejected` | ADDED | Pins BRC-121 base64(time) suffix (canonical padding), the §5 ±30 s freshness boundary, and the BRC-166 base fail-closed gate after replacing the mismatched raw-time suffix / detached-signature requirements. | `conformance/core-wave-6/H/W6-H01.jsonl`, `W6-H04.jsonl`, `W6-H02.jsonl` |
+| 2026-12-16 | bsv-h1wa.10 | `bsv_plan_cat_http402_x402_settlement_grant`, `bsv_plan_proto_pay_swaps_http402_bad_gate_rejected` comments | CORRECTED (classification only) | Statements unchanged; x402 law downgraded in comment/evidence to local shape echo (no x402 v1.0 conformance), signed-gate law relabelled optional local profile. No proof obligation weakened. | `conformance/core-wave-6/H/W6-H05.jsonl`, `proposed-docs.md` |
+
+Retired: none. Moved to fixtures: none (no pre-existing law pinned the
+raw-time suffix or the invented detached signature as a closed vector;
+the wire-shape laws are unchanged).

@@ -6,6 +6,9 @@ import ./pay_identifiers.bend as PayIdent
 import ./private_remittance.bend as PrivRem
 import ./http_payments.bend as HttpPay
 import ../transactions/tx_bytes.bend as TxBytes
+import ../transactions/atomic_beef.bend as AtomicBeef
+import ../crypto/brc43_contract.bend as Brc43Contract
+import ../crypto/scalar256.bend as Scalar
 import ../merkle/spv.bend as Spv
 import ../merkle/spv_package.bend as SpvPackage
 
@@ -20,20 +23,29 @@ import ../merkle/spv_package.bend as SpvPackage
 # Each named header scheme and evidence profile is kept DISTINCT:
 #   BRC-120 (x402, settlement-gated): `X402-Challenge` / `X402-Proof` headers
 #     (per BRC-166 §2; the frozen merkleworks-x402-spec is NOT in this repo).
-#     The frozen spec stays authoritative — this boundary only checks
-#     presence/shape and the profile-tagged evidence decision.
+#     LOCAL SHAPE EVIDENCE ONLY (bsv-h1wa.10): presence/shape plus a
+#     profile-tagged decision over CALLER-SUPPLIED evidence. This is not
+#     x402 v1.0 role conformance and the shape decisions are never payment
+#     acceptance; parsing a header proves nothing about settlement.
 #   BRC-121 (simple 402): `x-bsv-sats` / `x-bsv-server` (server → client),
 #     `x-bsv-beef` / `x-bsv-sender` / `x-bsv-nonce` / `x-bsv-time` /
-#     `x-bsv-vout` (client → server). BEEF payload checked as canonical
-#     base64 only; BRC-95/BRC-29 verification is an adapter.
+#     `x-bsv-vout` (client → server). The real verifier derives the BRC-29
+#     key with suffix base64(ascii(x-bsv-time)) (BRC-121 §3/§5), binds
+#     server_priv to x-bsv-server and sender_pub to x-bsv-sender, enforces
+#     the ±30 s freshness window against a host-supplied now_ms, refuses a
+#     host-supplied wallet isMerge replay flag, and checks the Atomic BEEF
+#     via the reviewed SPV package validator (reused, not reimplemented).
 #   BRC-166 (P2PKH): `PAYMENT-REQUIRED` = base64(JSON(PaymentRequired)) with
 #     x402Version 2, scheme "exact", network bsv:mainnet|bsv:testnet, asset
 #     BSV, extra.chain bsv, extra.unit satoshi, extra.invoiceId required,
 #     extra.lockingScriptHex required (hex), extra.expiresAt RFC 3339,
 #     extra.payloadFormat.kind "p2pkh-rawtx"; `PAYMENT-SIGNATURE` =
-#     base64(JSON(PaymentPayload)); `PAYMENT-RESPONSE` = base64(JSON{...}).
-#     The output-sum vs challenge amount check runs for real on the supplied
-#     rawtx. The satoshi sum and comparison use checked U64 amounts.
+#     base64(JSON(PaymentPayload)). The BASE verifier
+#     (`verify_p2pkh402_payment`) checks the exact-parsed rawtx output sum
+#     with checked U64 amounts and needs no detached signature or payer
+#     identity (BRC-166 §3/§5.5/§9.4). `verify_p2pkh402_signed_payment` is a
+#     separate LOCAL OPTIONAL profile (DER over sha256d(rawtx)); it is not
+#     the base scheme and not the §9.1 optional origin signed receipt.
 #
 # WHAT THIS MODULE IS
 #   * Pure decisions over SUPPLIED, typed records for the three profiles; a
@@ -49,11 +61,15 @@ import ../merkle/spv_package.bend as SpvPackage
 #   * No frozen-spec execution: BRC-120 verification itself (proof/nonce-UTXO
 #     checks, RFC 8785 canonical JSON hashing) lives ONLY in the frozen
 #     merkleworks-x402-spec repository; recorded as DEPENDENCY, never
-#     re-derived here.
-#   * No network, no wallet, no SPV, no mempool: BEEF/AtomicBEEF content is
-#     not validated; broadcast is an adapter (`payment_execute_availability`).
-#   * No claim that a supplied rawtx is validly signed or mineable; the
-#     amount/output-sum check is arithmetic over the parsed outputs only.
+#     re-derived here. The x402 decisions below are local shape evidence.
+#   * No network, no wallet, no mempool: broadcast/internalizeAction is an
+#     adapter (`payment_execute_availability`). Chain data reaches the pure
+#     121 verifier only as a supplied Spv.ChainView judged by the reviewed
+#     SPV package validator; now_ms/isMerge are supplied by the host that
+#     owns the clock and the wallet, and Bend enforces their consequences.
+#   * No claim that a supplied BRC-166 rawtx is validly signed or mineable;
+#     the amount/output-sum check is arithmetic over the parsed outputs only,
+#     and input-signature/broadcast validity is network arbitration (§9.3).
 # ==============================================================================
 
 type Http402PortAvailability is Data:
@@ -790,20 +806,94 @@ def p2pkh_settlement_decision(+c: P2pkhPaymentPayload, +evidence: SettlementEvid
 # ==============================================================================
 # Real BRC-121 / BRC-166 HTTP 402 Payment Verification
 # (BRC-29 derived P2PKH + Atomic BEEF SPV + Checked U64 + ECDSA)
-# (bsv-plan-proto-payments-swaps-real)
+# (bsv-plan-proto-payments-swaps-real; wire-contract repair bsv-h1wa.10)
 # ==============================================================================
+
+# BRC-121 §3 steps 4-5 / §5 step 4: the derivation suffix is
+# base64(ascii(x-bsv-time)) with canonical RFC 4648 padding — never the raw
+# decimal string, never double-encoded, never unpadded.
+def simple402_time_suffix.go(rb: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> Result<&2, &2, Common.Diagnostic, String>:
+  match rb:
+    case Done{bs}: Done{Common.b64_encode(bs)}
+    case Fail{e}: Fail{e}
+
+def simple402_time_suffix(+time: String) -> Result<&2, &2, Common.Diagnostic, String>:
+  simple402_time_suffix.go(Common.utf8_encode(PayIdent.string_cps(time)))
+
+# BRC-121 §5 step 2: reject when |now_ms - time_ms| is more than 30 seconds.
+def simple402_time_fresh.le_diff(r: Result<&2, &2, U64.AmountError, U64.U64>) -> Bool:
+  match r:
+    case Done{d}: Common.u64_le(d, U64.U64{30000, 0})
+    case Fail{_}: False{}
+
+def simple402_time_fresh.diff_cmp(c: Cmp, +a: U64.U64, +b: U64.U64) -> Bool:
+  match c:
+    case GT{}: simple402_time_fresh.le_diff(U64.sub(a, b))
+    case LT{}: simple402_time_fresh.le_diff(U64.sub(b, a))
+    case EQ{}: True{}
+
+def simple402_time_fresh.diff(+a: U64.U64, +b: U64.U64) -> Bool:
+  simple402_time_fresh.diff_cmp(U64.cmp_u64(a, b), a, b)
+
+def simple402_time_fresh.go(m: Maybe<&2, U64.U64>, +now_ms: U64.U64) -> Bool:
+  match m:
+    case Some{tv}: simple402_time_fresh.diff(now_ms, tv)
+    case None{}: False{}
+
+def simple402_time_fresh(+now_ms: U64.U64, +time: String) -> Bool:
+  simple402_time_fresh.go(HttpPay.decimal_header(time), now_ms)
+
+def verify_simple402_payment.hex_pub_eq.go(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, +pub: +List<U32>) -> Bool:
+  match r:
+    case Done{bs}: Common.bytes_eq(bs, pub)
+    case Fail{_}: False{}
+
+def verify_simple402_payment.hex_pub_eq(+s: String, +pub: +List<U32>) -> Bool:
+  verify_simple402_payment.hex_pub_eq.go(Common.hex_decode(s), pub)
+
+def verify_simple402_payment.server_pub_eq(rp: Result<&2, &2, Common.Diagnostic, +List<U32>>, +server_hex: String) -> Bool:
+  match rp:
+    case Done{pub}: verify_simple402_payment.hex_pub_eq(server_hex, pub)
+    case Fail{_}: False{}
+
+# BRC-121 §1/§2/§5: the verification keys must be the advertised identities:
+# server_priv must derive x-bsv-server and sender_pub must equal x-bsv-sender.
+def verify_simple402_payment.server_bound(+server_priv: +List<U32>, +server_hex: String) -> Bool:
+  verify_simple402_payment.server_pub_eq(
+    Brc43Contract.pub_from_scalars(Scalar.secret_from_bytes(server_priv)), server_hex)
+
+def verify_simple402_payment.sender_bound(+sender_pub: +List<U32>, +sender_hex: String) -> Bool:
+  verify_simple402_payment.hex_pub_eq(sender_hex, sender_pub)
+
+def verify_simple402_payment.spv_class(r: Result<&2, &2, SpvPackage.PackageError, SpvPackage.PackageResult>, +atomic_beef: +List<U32>, +vout: U32, +expected_script: +List<U32>, +min_sats: U64.U64) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match r:
+    case Fail{SpvPackage.UntrustedAnchor{}}: Fail{Common.UntrustedAnchor{"simple402 Atomic BEEF chain anchor untrusted"}}
+    case Fail{SpvPackage.AtomicFailure{_}}: Fail{Common.Invalid{"simple402 malformed Atomic BEEF package"}}
+    case Fail{SpvPackage.WireFailure{_}}: Fail{Common.Invalid{"simple402 malformed Atomic BEEF package"}}
+    case Fail{SpvPackage.GraphFailure{_}}: Fail{Common.Invalid{"simple402 malformed Atomic BEEF package"}}
+    case Fail{SpvPackage.MissingRecords{}}: Fail{Common.Invalid{"simple402 malformed Atomic BEEF package"}}
+    case Fail{SpvPackage.MissingParentOutput{}}: Fail{Common.Invalid{"simple402 malformed Atomic BEEF package"}}
+    case Fail{_}: Fail{Common.Invalid{"simple402 Atomic BEEF SPV package verification failed"}}
+    case Done{_}: PrivRem.verify_atomic_p2pkh_output.parsed(AtomicBeef.atomic_parse(atomic_beef), vout, expected_script, min_sats)
 
 def verify_simple402_payment.derived(rd: Result<&2, &2, Common.Diagnostic, +List<U32>>, +atomic_beef: +List<U32>, +vout: U32, +min_sats: U64.U64, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
   match rd:
     case Fail{e}: Fail{e}
-    case Done{pub}: PrivRem.verify_atomic_p2pkh_output(atomic_beef, vout, PrivRem.brc29_p2pkh_script(pub), min_sats, view, policy)
+    case Done{pub}: verify_simple402_payment.spv_class(SpvPackage.verify_atomic_spv(atomic_beef, view, policy), atomic_beef, vout, PrivRem.brc29_p2pkh_script(pub), min_sats)
+
+def verify_simple402_payment.suffix(rs: Result<&2, &2, Common.Diagnostic, String>, +server_priv: +List<U32>, +sender_pub: +List<U32>, +nonce: String, +beef_bytes: +List<U32>, +vout_lo: U32, +min_sats: U64.U64, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match rs:
+    case Fail{e}: Fail{e}
+    case Done{suf}: verify_simple402_payment.derived(
+      PrivRem.derive_brc29_payment_pubkey(server_priv, sender_pub, nonce, suf, True{}),
+      beef_bytes, vout_lo, min_sats, view, policy)
 
 def verify_simple402_payment.vout_hi(hi_zero: Bool, +server_priv: +List<U32>, +sender_pub: +List<U32>, +nonce: String, +time: String, +beef_bytes: +List<U32>, +vout_lo: U32, +min_sats: U64.U64, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
   match hi_zero:
     case True{}:
-      verify_simple402_payment.derived(
-        PrivRem.derive_brc29_payment_pubkey(server_priv, sender_pub, nonce, time, True{}),
-        beef_bytes, vout_lo, min_sats, view, policy)
+      verify_simple402_payment.suffix(
+        simple402_time_suffix(time),
+        server_priv, sender_pub, nonce, beef_bytes, vout_lo, min_sats, view, policy)
     case False{}:
       Fail{Common.Invalid{"simple402 vout exceeds U32"}}
 
@@ -816,18 +906,40 @@ def verify_simple402_payment.parsed(rb: Result<&2, &2, Common.Diagnostic, +List<
     case _ None{} _: Fail{Common.Invalid{"invalid simple402 sats"}}
     case _ _ None{}: Fail{Common.Invalid{"invalid simple402 vout"}}
 
-def verify_simple402_payment.gate(ok: Bool, +server_priv: +List<U32>, +sender_pub: +List<U32>, +sats_s: String, +beef_b64: String, +nonce: String, +time: String, +vout_s: String, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+def verify_simple402_payment.replay(is_merge: Bool, +server_priv: +List<U32>, +sender_pub: +List<U32>, +sats_s: String, +beef_b64: String, +nonce: String, +time: String, +vout_s: String, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match is_merge:
+    case True{}: Fail{Common.Invalid{"simple402 replay: wallet isMerge"}}
+    case False{}: verify_simple402_payment.parsed(Common.b64_decode(beef_b64), HttpPay.decimal_header(sats_s), HttpPay.decimal_header(vout_s), server_priv, sender_pub, nonce, time, view, policy)
+
+def verify_simple402_payment.fresh(fresh_ok: Bool, is_merge: Bool, +server_priv: +List<U32>, +sender_pub: +List<U32>, +sats_s: String, +beef_b64: String, +nonce: String, +time: String, +vout_s: String, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match fresh_ok:
+    case False{}: Fail{Common.Invalid{"simple402 time outside 30s freshness window"}}
+    case True{}: verify_simple402_payment.replay(is_merge, server_priv, sender_pub, sats_s, beef_b64, nonce, time, vout_s, view, policy)
+
+def verify_simple402_payment.bound(server_ok: Bool, sender_ok: Bool, +now_ms: U64.U64, is_merge: Bool, +server_priv: +List<U32>, +sender_pub: +List<U32>, +sats_s: String, +beef_b64: String, +nonce: String, +time: String, +vout_s: String, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match server_ok sender_ok:
+    case True{} True{}: verify_simple402_payment.fresh(simple402_time_fresh(now_ms, time), is_merge, server_priv, sender_pub, sats_s, beef_b64, nonce, time, vout_s, view, policy)
+    case False{} _: Fail{Common.Invalid{"simple402 server key does not match x-bsv-server"}}
+    case _ False{}: Fail{Common.Invalid{"simple402 sender key does not match x-bsv-sender"}}
+
+def verify_simple402_payment.gate(ok: Bool, +server_priv: +List<U32>, +sender_pub: +List<U32>, +sats_s: String, +beef_b64: String, +nonce: String, +time: String, +vout_s: String, +server_hex: String, +sender_hex: String, +now_ms: U64.U64, is_merge: Bool, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
   match ok:
     case False{}:
       Fail{Common.Invalid{"invalid BRC-121 simple402 challenge/payment or keys"}}
     case True{}:
-      verify_simple402_payment.parsed(Common.b64_decode(beef_b64), HttpPay.decimal_header(sats_s), HttpPay.decimal_header(vout_s), server_priv, sender_pub, nonce, time, view, policy)
+      verify_simple402_payment.bound(
+        verify_simple402_payment.server_bound(server_priv, server_hex),
+        verify_simple402_payment.sender_bound(sender_pub, sender_hex),
+        now_ms, is_merge, server_priv, sender_pub, sats_s, beef_b64, nonce, time, vout_s, view, policy)
 
-def verify_simple402_payment(+server_priv: +List<U32>, +sender_pub: +List<U32>, +challenge: Simple402Challenge, +paid: Simple402Paid, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+# now_ms is the host server clock in Unix milliseconds and is_merge is the
+# host wallet's internalizeAction isMerge result for this transaction
+# (BRC-121 §5 steps 2 and 5); Bend enforces both, the host authenticates them.
+def verify_simple402_payment(+server_priv: +List<U32>, +sender_pub: +List<U32>, +challenge: Simple402Challenge, +paid: Simple402Paid, +now_ms: U64.U64, is_merge: Bool, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
   match challenge paid:
     case Simple402Challenge{+sats_s, +srv} Simple402Paid{+beef_b64, +snd, +nonce, +time, +vout_s}:
       +ok = String.eq(simple402_challenge_decision(Simple402Challenge{sats_s, srv}), "accepted") && String.eq(simple402_paid_decision(Simple402Paid{beef_b64, snd, nonce, time, vout_s}), "accepted") && Common.hash32_ok(server_priv) && Common.sec_compressed_ok(sender_pub)
-      verify_simple402_payment.gate(ok, server_priv, sender_pub, sats_s, beef_b64, nonce, time, vout_s, view, policy)
+      verify_simple402_payment.gate(ok, server_priv, sender_pub, sats_s, beef_b64, nonce, time, vout_s, srv, snd, now_ms, is_merge, view, policy)
 
 def sum_matching_outputs.add(matched: Bool, ms: Maybe<&2, U64.U64>, acc: Result<&2, &2, Common.Diagnostic, U64.U64>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
   match matched ms acc:
@@ -842,39 +954,69 @@ def sum_matching_outputs(+outs: +List<TxBytes.TxOutBytes>, +target_script: +List
     case Con{TxBytes.TxOutBytes{sats_le, script}, rest}:
       sum_matching_outputs(rest, target_script, sum_matching_outputs.add(Common.bytes_eq(script, target_script), PrivRem.le8_to_u64(sats_le), acc))
 
+# BRC-166 base verification (§5.5/§5.6 step 6): exact rawtx parse, checked
+# output sum to the required locking script, overpayment accepted. The base
+# payload carries no detached signature and no payer identity (§3, §9.4).
+def verify_p2pkh402_payment.cmp_zero(is_zero: Bool, ge: Bool, +paid_sats: U64.U64) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match is_zero ge:
+    case _ True{}: Done{paid_sats}
+    case True{} False{}: Fail{Common.Invalid{"BRC-166 no output pays the required locking script"}}
+    case False{} False{}: Fail{Common.Invalid{"BRC-166 matching output satoshis below required amount"}}
+
+def verify_p2pkh402_payment.cmp(ge: Bool, +paid_sats: U64.U64) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  verify_p2pkh402_payment.cmp_zero(U64.is_zero(paid_sats), ge, paid_sats)
+
+def verify_p2pkh402_payment.sum(rsum: Result<&2, &2, Common.Diagnostic, U64.U64>, +min_sats: U64.U64) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match rsum:
+    case Fail{e}: Fail{e}
+    case Done{+paid_sats}: verify_p2pkh402_payment.cmp(Common.u64_le(min_sats, paid_sats), paid_sats)
+
+def verify_p2pkh402_payment.parsed(rtx: Result<&2, &2, TxBytes.TxWireError, TxBytes.TransactionBytes>, rscr: Result<&2, &2, Common.Diagnostic, +List<U32>>, ms: Maybe<&2, U64.U64>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match rtx rscr ms:
+    case Done{TxBytes.TransactionBytes{_, _, outs, _}} Done{target_script} Some{min_sats}:
+      verify_p2pkh402_payment.sum(sum_matching_outputs(outs, target_script, Done{U64.U64{0, 0}}), min_sats)
+    case Fail{_} _ _: Fail{Common.Invalid{"BRC-166 rawtx decode failed"}}
+    case _ Fail{e} _: Fail{e}
+    case _ _ None{}: Fail{Common.Invalid{"BRC-166 invalid required satoshi amount"}}
+
+def verify_p2pkh402_payment.core(+amount_s: String, +script_hex: String, +rawtx: +List<U32>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  verify_p2pkh402_payment.parsed(
+    TxBytes.deserialize_checked(rawtx),
+    Common.hex_decode(script_hex),
+    HttpPay.decimal_header(amount_s))
+
+def verify_p2pkh402_payment.gate(ok: Bool, +amount_s: String, +script_hex: String, +rawtx: +List<U32>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match ok:
+    case False{}: Fail{Common.Invalid{"invalid BRC-166 requirements or byte domain"}}
+    case True{}: verify_p2pkh402_payment.core(amount_s, script_hex, rawtx)
+
+def verify_p2pkh402_payment(+req: P2pkhRequirements, +rawtx: +List<U32>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match req:
+    case P2pkhRequirements{sch, net, +amt, ast, pay_to, mto, P2pkhExtra{ch, un, iid, +scr_hex, exp, pfk, surl}}:
+      +ok = String.eq(p2pkh_requirements_decision(P2pkhRequirements{sch, net, amt, ast, pay_to, mto, P2pkhExtra{ch, un, iid, scr_hex, exp, pfk, surl}}), "accepted") && Common.bytes_ok(rawtx)
+      verify_p2pkh402_payment.gate(ok, amt, scr_hex, rawtx)
+
+# Optional LOCAL signed profile only (not BRC-166 base, not the §9.1 origin
+# signed receipt): base verification plus a DER ECDSA signature over
+# sha256d(rawtx) by a supplied payer key. Altered signatures refuse here
+# and nowhere else.
 def verify_p2pkh402_signed_payment.sig(rs: Result<&2, &2, Common.Diagnostic, Bool>, +paid_sats: U64.U64) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
   match rs:
     case Fail{e}: Fail{e}
     case Done{True{}}: Done{paid_sats}
     case Done{False{}}: Fail{Common.Invalid{"BRC-166 payment ECDSA signature invalid"}}
 
-def verify_p2pkh402_signed_payment.cmp(ge: Bool, +paid_sats: U64.U64, +rawtx: +List<U32>, +sig_der: +List<U32>, +payer_pub: +List<U32>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
-  match ge:
-    case False{}: Fail{Common.Invalid{"BRC-166 matching output satoshis below required amount"}}
-    case True{}: verify_p2pkh402_signed_payment.sig(Common.verify_der_ecdsa(Hash.sha256(Hash.sha256(rawtx)), sig_der, payer_pub, False{}), paid_sats)
-
-def verify_p2pkh402_signed_payment.sum(rsum: Result<&2, &2, Common.Diagnostic, U64.U64>, +min_sats: U64.U64, +rawtx: +List<U32>, +sig_der: +List<U32>, +payer_pub: +List<U32>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
-  match rsum:
+def verify_p2pkh402_signed_payment.after_base(rb: Result<&2, &2, Common.Diagnostic, U64.U64>, +rawtx: +List<U32>, +sig_der: +List<U32>, +payer_pub: +List<U32>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
+  match rb:
     case Fail{e}: Fail{e}
-    case Done{+paid_sats}: verify_p2pkh402_signed_payment.cmp(Common.u64_le(min_sats, paid_sats), paid_sats, rawtx, sig_der, payer_pub)
-
-def verify_p2pkh402_signed_payment.parsed(rtx: Result<&2, &2, TxBytes.TxWireError, TxBytes.TransactionBytes>, rscr: Result<&2, &2, Common.Diagnostic, +List<U32>>, ms: Maybe<&2, U64.U64>,
-    +rawtx: +List<U32>, +sig_der: +List<U32>, +payer_pub: +List<U32>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
-  match rtx rscr ms:
-    case Done{TxBytes.TransactionBytes{_, _, outs, _}} Done{target_script} Some{min_sats}:
-      verify_p2pkh402_signed_payment.sum(sum_matching_outputs(outs, target_script, Done{U64.U64{0, 0}}), min_sats, rawtx, sig_der, payer_pub)
-    case Fail{_} _ _: Fail{Common.Invalid{"BRC-166 rawtx decode failed"}}
-    case _ Fail{e} _: Fail{e}
-    case _ _ None{}: Fail{Common.Invalid{"BRC-166 invalid required satoshi amount"}}
+    case Done{paid_sats}: verify_p2pkh402_signed_payment.sig(Common.verify_der_ecdsa(Hash.sha256(Hash.sha256(rawtx)), sig_der, payer_pub, False{}), paid_sats)
 
 def verify_p2pkh402_signed_payment.gate(ok: Bool, +amount_s: String, +script_hex: String, +rawtx: +List<U32>, +sig_der: +List<U32>, +payer_pub: +List<U32>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:
   match ok:
     case False{}: Fail{Common.Invalid{"invalid BRC-166 requirements, byte domain, or payer key"}}
     case True{}:
-      verify_p2pkh402_signed_payment.parsed(
-        TxBytes.deserialize_checked(rawtx),
-        Common.hex_decode(script_hex),
-        HttpPay.decimal_header(amount_s),
+      verify_p2pkh402_signed_payment.after_base(
+        verify_p2pkh402_payment.core(amount_s, script_hex, rawtx),
         rawtx, sig_der, payer_pub)
 
 def verify_p2pkh402_signed_payment(+req: P2pkhRequirements, +rawtx: +List<U32>, +payer_pub: +List<U32>, +receipt_sig_der: +List<U32>) -> Result<&2, &2, Common.Diagnostic, U64.U64>:

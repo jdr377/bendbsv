@@ -114,16 +114,16 @@ def w6h_p2pkh_shape(+amount_b: +List<U32>, +accepted_script_b: +List<U32>, +payl
     U64.U64{2, 0}, fixed_req(amount_b, accepted_script_b, invoice_b),
     Http402.P2pkhPayload{ascii_str(payload_script_b), ascii_str(rawtx_hex_b)}})
 
+def x402_evidence.status(verified: Bool) -> Http402.EvidenceStatus:
+  match verified:
+    case True{}: Http402.EvidenceVerified{}
+    case False{}: Http402.EvidenceUnverified{}
+
 def x402_evidence.profile(p: U32, verified: Bool) -> Http402.SettlementEvidence:
   match p:
     case 2: Http402.SettlementEvidence{Http402.EvidenceSimple402{}, x402_evidence.status(verified)}
     case 3: Http402.SettlementEvidence{Http402.EvidenceP2pkh402{}, x402_evidence.status(verified)}
     case _: Http402.SettlementEvidence{Http402.EvidenceX402{}, x402_evidence.status(verified)}
-
-def x402_evidence.status(verified: Bool) -> Http402.EvidenceStatus:
-  match verified:
-    case True{}: Http402.EvidenceVerified{}
-    case False{}: Http402.EvidenceUnverified{}
 
 def w6h_x402(+challenge_b: +List<U32>, +proof_b: +List<U32>, verified_u32: U32, profile_u32: U32) -> String:
   String.concat([

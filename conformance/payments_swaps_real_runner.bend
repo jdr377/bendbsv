@@ -128,6 +128,11 @@ def fixture_http_pay_sig(+payload: +List<U32>, +sig_der: +List<U32>, +payer_pub:
   fmt_unit(HttpPay.verify_brc105_payment_signature(payload, sig_der, payer_pub))
 
 # 3. http402.bend (BRC-121 / BRC-166)
+def fixture_http402_simple.now_of(m: Maybe<&2, U64.U64>) -> U64.U64:
+  match m:
+    case Some{v}: v
+    case None{}: U64.U64{0, 0}
+
 def fixture_http402_simple.run(rh: Result<&2, &2, Spv.SpvError, Spv.BlockHeader>, has_anchor: U32, +base_lo: U32, +anchor_id: +List<U32>,
     +srv_priv: +List<U32>, +sender_pub: +List<U32>, +sats_b: +List<U32>, +srv_hex_b: +List<U32>,
     +beef_b64_b: +List<U32>, +snd_hex_b: +List<U32>, +nonce_b: +List<U32>, +time_b: +List<U32>, +vout_b: +List<U32>) -> String:
@@ -138,6 +143,7 @@ def fixture_http402_simple.run(rh: Result<&2, &2, Spv.SpvError, Spv.BlockHeader>
         srv_priv, sender_pub,
         Http402.Simple402Challenge{ascii_str(sats_b), ascii_str(srv_hex_b)},
         Http402.Simple402Paid{ascii_str(beef_b64_b), ascii_str(snd_hex_b), ascii_str(nonce_b), ascii_str(time_b), ascii_str(vout_b)},
+        fixture_http402_simple.now_of(HttpPay.decimal_header(ascii_str(time_b))), False{},
         Spv.ChainView{mk_anchor(has_anchor, base_lo, anchor_id), U64.U64{base_lo, 0}, [hdr]}, std_policy()))
 
 def fixture_http402_simple(has_anchor: U32, base_lo: U32, +anchor_id: +List<U32>, +hdr_bytes: +List<U32>,

@@ -241,8 +241,10 @@ add('http-pay-brc105-sig-valid', 'http_pay_sig', [hpPayload, hpSig, SENDER_PUB],
 add('http-pay-brc105-sig-forged', 'http_pay_sig', [hpPayload, flipLast(hpSig), SENDER_PUB], 'err:Invalid', 'BRC-105 forged ECDSA rejected')
 
 // 3. http402 (BRC-121 / BRC-166)
+// BRC-121 §3/§5: derivation suffix is base64(ascii time), not raw time.
 const s402Nonce = 'nonce402', s402Time = '1700000000'
-const s402Pub = deriveBrc29Pub(SENDER_PRIV, RECIP_PRIV, s402Nonce, s402Time)
+const s402Suffix = Buffer.from(s402Time, 'ascii').toString('base64')
+const s402Pub = deriveBrc29Pub(SENDER_PRIV, RECIP_PRIV, s402Nonce, s402Suffix)
 const s402Pkg = buildPaymentPackage(brc29P2pkh(s402Pub), 1200)
 const s402B64 = Buffer.from(s402Pkg.atomicBeef.toString('base64'), 'ascii')
 
@@ -251,7 +253,7 @@ add('http402-simple-valid', 'http402_simple',
    bigToBuf32(RECIP_PRIV), SENDER_PUB, Buffer.from('1200'), Buffer.from(RECIP_PUB.toString('hex')),
    s402B64, Buffer.from(SENDER_PUB.toString('hex')), Buffer.from(s402Nonce), Buffer.from(s402Time), Buffer.from('0')],
   'ok:000004b0',
-  'BRC-121 simple402 verified via BRC-29 P2PKH + Atomic BEEF SPV')
+  'BRC-121 simple402 verified via BRC-29 P2PKH (suffix base64(time)) + Atomic BEEF SPV')
 
 add('http402-simple-wrong-vout', 'http402_simple',
   [u32le(1), u32le(100), s402Pkg.headerHash, s402Pkg.hdr,
@@ -266,12 +268,12 @@ const p2pkhSig = signEcdsaDer(sha256d(p2pkhRaw), SENDER_PRIV)
 add('http402-p2pkh-valid', 'http402_p2pkh',
   [Buffer.from('2000'), Buffer.from(p2pkhScr.toString('hex')), p2pkhRaw, SENDER_PUB, p2pkhSig],
   'ok:000009c4',
-  'BRC-166 P2PKH matching output sum (2500 >= 2000) + DER ECDSA valid')
+  'BRC-166 OPTIONAL local signed profile (not base): output sum (2500 >= 2000) + DER ECDSA over sha256d(rawtx) valid')
 
 add('http402-p2pkh-forged-sig', 'http402_p2pkh',
   [Buffer.from('2000'), Buffer.from(p2pkhScr.toString('hex')), p2pkhRaw, SENDER_PUB, flipLast(p2pkhSig)],
   'err:Invalid',
-  'BRC-166 forged receipt signature rejected')
+  'BRC-166 optional signed profile: forged signature rejected')
 
 // 4. pcw (Peer Cash Channels)
 const pcwExp = Buffer.from('2026-12-31')

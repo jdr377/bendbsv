@@ -70,4 +70,49 @@ python -B conformance/core-wave-6/H/generate_fixtures.py
 
 ## After-fix record
 
-(added by the fix commit)
+Fix in `pkgs/protocols/http402.bend` (in place, no parallel wrappers):
+`simple402_time_suffix` (canonical base64 of ascii time), server/sender key
+binding via `Brc43Contract.pub_from_scalars`, `simple402_time_fresh` ±30 s
+against host `now_ms`, host `isMerge` refusal, SPV error classification
+(`UntrustedAnchor` vs malformed package vs wrong payment, single reviewed
+`SpvPackage.verify_atomic_spv` call + `PrivRem` output matching), new base
+`verify_p2pkh402_payment` (exact parse + checked sum, incl. zero-to-script
+vs partial-underpay messages); `verify_p2pkh402_signed_payment` refactored
+to compose base + optional local DER profile (`.gate` False behaviour kept
+for the existing quantified law). Retained caller
+`conformance/payments_swaps_real_runner.bend` updated (now_ms = header time,
+is_merge=false) and its generator now derives with base64(time).
+
+Commands and outcomes (bounded harness defaults, serialized):
+
+```sh
+python scripts/run_bounded.py -- bend pkgs/protocols/http402.bend --check-only            # ALL PROOFS CHECK
+python scripts/run_bounded.py -- bend conformance/payments_swaps_real_runner.bend --check-only  # ALL PROOFS CHECK
+python scripts/run_bounded.py -- bend conformance/core-wave-6/H/http402_wave6_runner.bend --check-only  # ALL PROOFS CHECK
+python scripts/conformance.py --prepare-artifact conformance/core-wave-6/H/http402_wave6_runner.bend
+node conformance/core-wave-6/H/driver.mjs <artifact> conformance/core-wave-6/H/W6-H01.jsonl  # 12 PASS RESULT ok
+node conformance/core-wave-6/H/driver.mjs <artifact> conformance/core-wave-6/H/W6-H02.jsonl  # 14 PASS RESULT ok
+node conformance/core-wave-6/H/driver.mjs <artifact> conformance/core-wave-6/H/W6-H03.jsonl  # 7 PASS RESULT ok
+node conformance/core-wave-6/H/driver.mjs <artifact> conformance/core-wave-6/H/W6-H04.jsonl  # 10 PASS RESULT ok
+node conformance/core-wave-6/H/driver.mjs <artifact> conformance/core-wave-6/H/W6-H05.jsonl  # 5 PASS RESULT ok
+node conformance/core-wave-6/H/driver.mjs <artifact> conformance/core-wave-6/H/W6-H06.jsonl  # 5 PASS RESULT ok
+node conformance/payments_swaps_real_driver.mjs <artifact2> conformance/fixtures/payments-swaps-real/fixtures.jsonl  # 40 PASS
+```
+
+Altered-expectation control: tampering `h01-simple-valid-b64time` to
+`ok:deadbeef` in a scratch copy yields `FAIL … got ok:000004b0`, exit 1.
+
+`python3 scripts/proof_groups.py --check-prefix bsv_plan_cat_http402_
+--check-prefix bsv_plan_proto_pay_swaps_http402_` was attempted twice after
+the fix; both times it stopped before running with
+`FAILED: no VM proof slots free (cap 4; another proof worker holds them)`
+(exit 3) because parallel track workers held the machine-wide slots — no
+law in these namespaces changed statement, and `.gate` False behaviour was
+preserved. Integrator must rerun on the merge revision.
+
+Remaining gaps: HTTP transport/JSON, wallet internalize+broadcast and the
+authenticity of host `now_ms`/`isMerge`/ChainView remain adapter duties;
+BRC-166 invoice lifecycle/idempotency/expiry/broadcast taxonomy and the
+§9.1 origin signed receipt remain host-side; BRC-120 frozen verification
+remains absent (shape only). Proposed law/doc updates for the integrator:
+`proposed-laws.txt`, `proposed-docs.md` in this directory.
