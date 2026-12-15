@@ -51,13 +51,11 @@ import ./certificates_real.bend as CertsReal
 #         identityKey; fields.handle and fields.domain equal the resolved
 #         (normalized) handle and domain. Rules 1 (signature valid) and 5
 #         (revocation unspent) are ports.
-#       - BRC-202 identity-key did:key (structural subset only): the exact
-#         `did:key:z` prefix, base58btc alphabet without 0, I, O and l, and
-#         exactly 48 body characters (35 decoded bytes starting `e7 01`
-#         per the worked example in the BRC's conformance section). Full
-#         base58 decode, the multicodec prefix check, secp256k1 point
-#         validation, re-encode round-trip and DID document construction
-#         are ports.
+#       - BRC-202 identity-key did:key decoder: exact `did:key:z` prefix,
+#         canonical base58btc decode (alphabet without 0, I, O and l),
+#         exactly 35 decoded bytes starting `e7 01`, secp256k1 point
+#         validation of the remaining 33 bytes, and re-encode equality.
+#         DID document construction/resolution remain ports.
 #       - BRC-247 identity-key issuer attestation (structural): the MAP
 #         protocol constant `1PuQa7K62MiKCtssSLKy1kh56WWU7MtUR5`, the MAP
 #         SET tape keys unique (work bound 64), `SET issuer <key>` carrying
@@ -83,8 +81,8 @@ import ./certificates_real.bend as CertsReal
 #         brc248_label_ok for the adapter's per-certificate label selection.
 #
 # WHAT THIS MODULE IS NOT
-#   * No JSON parser, no CBOR/base58/bech decoding, no signature creation or
-#     verification, no key derivation, no point validation, no network, no
+#   * No JSON parser, no CBOR/bech decoding, no signature creation or
+#     verification, no key derivation, no network, no
 #     storage, no clock, no UI, no image rendering, no SHA-256. Domain/DID
 #     retrieval, issuer trust, certificate verification, revocation and the
 #     BAP identity-link chain (BRC-248 sections 5-7) are explicit ports with
@@ -1227,30 +1225,153 @@ def signature_hex_state(+s: String) -> U32:
       sig_state.check(lower_hex_ok(s), s)
 
 # ==============================================================================
-# BRC-202: identity-key did:key (structural subset only)
+# BRC-202: identity-key did:key decoder (BRC-202 section 2, R007)
 #
-# Exact `did:key:z` prefix; base58btc alphabet (no 0, I, O, l); exactly 48
-# body characters (35 decoded bytes starting `e7 01`; the generator worked
-# example in the BRC's conformance section is exactly that width). Full
-# base58 decode, multicodec verification, secp256k1 point validation,
-# re-encode round-trip and DID document construction are ports.
+# The decoder MUST require the exact `did:key:z` prefix, decode base58btc
+# canonically, require exactly 35 decoded bytes starting `e7 01`, validate
+# the remaining 33 bytes as a compressed secp256k1 point P, and require
+# re-encoding to reproduce the input exactly. Whitespace, percent-encoded
+# substitutes, padding, appended paths, queries and fragments are not
+# valid inputs: they fail the prefix, alphabet, size, prefix-byte or
+# re-encode checks. DID document construction remains a separate port.
+# Radix conversion follows the in-repo pattern (hd.bend, inscriptions).
 # ==============================================================================
 
-def b58_char_ok(+c: U32) -> Bool:
-  or_bool(or_bool(code_in(c, 49, 57),
-     andb(code_in(c, 65, 90), andb(notb(U32.is_eq(c, 73)), notb(U32.is_eq(c, 79))))),
-     andb(code_in(c, 97, 122), notb(U32.is_eq(c, 108))))
+def didb58.val6b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 65)}
+    case False{}:
+      None{}
+def didb58.val6(+code: U32) -> Maybe<U32>:
+  didb58.val6b(code, U32.is_lt(U32.sub(code, 109), 14))
+def didb58.val5b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 64)}
+    case False{}:
+      didb58.val6(code)
+def didb58.val5(+code: U32) -> Maybe<U32>:
+  didb58.val5b(code, U32.is_lt(U32.sub(code, 97), 11))
+def didb58.val4b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 58)}
+    case False{}:
+      didb58.val5(code)
+def didb58.val4(+code: U32) -> Maybe<U32>:
+  didb58.val4b(code, U32.is_lt(U32.sub(code, 80), 11))
+def didb58.val3b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 57)}
+    case False{}:
+      didb58.val4(code)
+def didb58.val3(+code: U32) -> Maybe<U32>:
+  didb58.val3b(code, U32.is_lt(U32.sub(code, 74), 5))
+def didb58.val2b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 56)}
+    case False{}:
+      didb58.val3(code)
+def didb58.val2(+code: U32) -> Maybe<U32>:
+  didb58.val2b(code, U32.is_lt(U32.sub(code, 65), 8))
+def didb58.val1b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 49)}
+    case False{}:
+      didb58.val2(code)
+def didb58.val(+code: U32) -> Maybe<U32>:
+  didb58.val1b(code, U32.is_lt(U32.sub(code, 49), 9))
 
-def b58_ok.go(+s: String, ok: Bool) -> Bool:
-  match s:
+def didb58.digit_char(+c: Char) -> Maybe<U32>:
+  match c:
+    case Chr{x}:
+      didb58.val(x)
+
+def didb58.radix_carry.high(more: Bool, low: U32, high: U32) -> +List<U32>:
+  match more:
+    case True{}:
+      [low, high]
+    case False{}:
+      [low]
+
+def didb58.radix_carry(done: Bool, +radix: U32, +carry: U32) -> +List<U32>:
+  match done:
+    case True{}:
+      Nil{}
+    case False{}:
+      +high = U32.div(carry, radix)
+      didb58.radix_carry.high(U32.is_lt(0, high), U32.mod(carry, radix), high)
+
+def didb58.radix_step(digits: +List<U32>, +from: U32, +to: U32, +carry: U32) -> +List<U32>:
+  match digits:
+    case Nil{}:
+      didb58.radix_carry(U32.is_eq(carry, 0), to, carry)
+    case digit <> tail:
+      +sum = U32.add(U32.mul(digit, from), carry)
+      Con{U32.mod(sum, to), didb58.radix_step(tail, from, to, U32.div(sum, to))}
+
+def didb58.decode.go(+s: String, val: Maybe<U32>, +digits: +List<U32>) -> Maybe<&2, +List<U32>>:
+  match s val:
+    case SNil{} None{}:
+      None{}
+    case SNil{} Some{digit}:
+      Some{Bytes.reverse(didb58.radix_step(digits, 58, 256, digit))}
+    case SCon{head, tail} None{}:
+      None{}
+    case SCon{head, tail} Some{digit}:
+      didb58.decode.go(tail, didb58.digit_char(head), didb58.radix_step(digits, 58, 256, digit))
+
+def didb58.decode(+s: String) -> Maybe<&2, +List<U32>>:
+  didb58.decode.go(s, Some{0}, Nil{})
+
+def didb58.alphabet() -> String:
+  "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+def didb58.char_at(chars: String, index: Nat) -> Char:
+  match chars:
     case SNil{}:
-      ok
-    case SCon{Chr{c}, rest}:
-      +pok = b58_char_ok(c)
-      b58_ok.go(rest, andb(ok, pok))
+      Chr{49}
+    case SCon{h, t}:
+      match index:
+        case 0n:
+          h
+        case 1n+n:
+          didb58.char_at(t, n)
 
-def b58_ok(+s: String) -> Bool:
-  b58_ok.go(s, True{})
+def didb58.encode_text(digits: +List<U32>, acc: String) -> String:
+  match digits:
+    case Nil{}:
+      acc
+    case digit <> tail:
+      didb58.encode_text(tail, SCon{didb58.char_at(didb58.alphabet(), U32.to_nat(digit)), acc})
+
+def didb58.encode_digits(bytes: +List<U32>, digits: +List<U32>) -> String:
+  match bytes:
+    case Nil{}:
+      didb58.encode_text(digits, SNil{})
+    case byte <> tail:
+      didb58.encode_digits(tail, didb58.radix_step(digits, 256, 58, byte))
+
+def didb58.leading_zero(+bytes: +List<U32>) -> Bool:
+  match bytes:
+    case h <> _:
+      U32.is_eq(h, 0)
+    case Nil{}:
+      False{}
+
+def didb58.encode_leading(+bytes: +List<U32>, +head_zero: Bool) -> String:
+  match bytes head_zero:
+    case h <> t True{}:
+      "1" ++ didb58.encode_leading(t, didb58.leading_zero(t))
+    case _ _:
+      didb58.encode_digits(bytes, Nil{})
+
+def didb58.encode(+bytes: +List<U32>) -> String:
+  didb58.encode_leading(bytes, didb58.leading_zero(bytes))
 
 def brc202.did_body_pick(ok: Bool) -> String:
   match ok:
@@ -1259,18 +1380,37 @@ def brc202.did_body_pick(ok: Bool) -> String:
     case False{}:
       reject(BadDidKey{})
 
+def brc202.did_rest_pick(ok: Bool, +bs: +List<U32>, +body: String) -> String:
+  match ok:
+    case True{}:
+      brc202.did_body_pick(String.eq(didb58.encode(bs), body))
+    case False{}:
+      reject(BadDidKey{})
+
+def brc202.did_bytes_pick(+bs: +List<U32>, +body: String) -> String:
+  match bs:
+    case Con{231, Con{1, +rest}}:
+      brc202.did_rest_pick(andb(Nat.is_eq(List.length(&2, U32, rest), 33n), Common.sec_compressed_ok(rest)), bs, body)
+    case _:
+      reject(BadDidKey{})
+
+def brc202.did_decode_pick(dec: Maybe<&2, +List<U32>>, +body: String) -> String:
+  match dec:
+    case None{}:
+      reject(BadDidKey{})
+    case Some{+bs}:
+      brc202.did_bytes_pick(bs, body)
+
 def brc202.did_prefix_pick(ok: Bool, +rest: String) -> String:
   match ok:
     case True{}:
-      brc202.did_body_pick(andb(str_at_least(48n, rest), andb(str_len_check_le(48, rest), b58_ok(rest))))
+      brc202.did_decode_pick(didb58.decode(rest), rest)
     case False{}:
       reject(BadDidKey{})
 
 def brc202_did_key_decision(+did: String) -> String:
-  # BRC-202 section 2: `did:key:` + `z` + base58btc(e7 01 || P). The decoder
-  # also MUST reject whitespace, percent-encoded substitutes, padding,
-  # appended paths, queries and fragments; all of those fail the prefix or
-  # alphabet checks here.
+  # BRC-202 section 2: `did:key:` + `z` + base58btc(e7 01 || P), decoded
+  # canonically with P validated on secp256k1 (see section header above).
   brc202.did_prefix_pick(String.eq(str_take(9n, did), "did:key:z"), str_drop(9n, did))
 
 # ==============================================================================

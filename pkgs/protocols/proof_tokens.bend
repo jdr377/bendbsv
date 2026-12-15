@@ -119,6 +119,8 @@ def identity_det_claim_valid(+c: IdentityDetTokenClaim) -> Bool:
 
 # ------------------------------------------------------------------
 # BRC-117 Proof-of-indexing: work commitment / mint claim
+# mint(dest, nonce, workCommitment): dest is exactly 20 bytes (the
+# miner's P2PKH hash), workCommitment is exactly 32 bytes.
 # ------------------------------------------------------------------
 
 type IndexingMintClaim is Data:
@@ -133,7 +135,7 @@ def indexing_mint_claim_valid(+c: IndexingMintClaim) -> Bool:
   match c:
     case IndexingMintClaim{work_commitment, dest_address, nonce, claimed_pow_ok}:
       +w = hash32(work_commitment)
-      +d = list_nonempty(dest_address)
+      +d = list_len_eq(dest_address, 20n) && Validated.bytes_ok(dest_address)
       +n = list_nonempty(nonce)
       (w && d && n && claimed_pow_ok)
 
@@ -231,7 +233,7 @@ def verify_indexing_attestation.gate(ok: Bool, +work: +List<U32>, +dest: +List<U
 def verify_indexing_attestation(+claim: IndexingMintClaim, +attestor_pub: +List<U32>, +sig_der: +List<U32>) -> IndexingAttestOutcome:
   match claim:
     case IndexingMintClaim{+work, +dest, +nonce, _}:
-      +ok = Common.hash32_ok(work) && list_nonempty(dest) && Common.bytes_ok(dest) && list_nonempty(nonce) && Common.bytes_ok(nonce) && Common.bytes_ok(sig_der) && Common.sec_pubkey_ok(attestor_pub)
+      +ok = Common.hash32_ok(work) && list_len_eq(dest, 20n) && Common.bytes_ok(dest) && list_nonempty(nonce) && Common.bytes_ok(nonce) && Common.bytes_ok(sig_der) && Common.sec_pubkey_ok(attestor_pub)
       verify_indexing_attestation.gate(ok, work, dest, nonce, attestor_pub, sig_der)
 
 # ------------------------------------------------------------------
@@ -251,10 +253,10 @@ def sample_identity_det_mismatch() -> IdentityDetTokenClaim:
   IdentityDetTokenClaim{sample32(2), sample32(3), sample32(4), sample32(5), sample32(9)}
 
 def sample_indexing_valid() -> IndexingMintClaim:
-  IndexingMintClaim{sample32(6), [1, 2, 3], [9, 9], True{}}
+  IndexingMintClaim{sample32(6), repeat_byte(20n, 1), [9, 9], True{}}
 
 def sample_indexing_invalid() -> IndexingMintClaim:
-  IndexingMintClaim{sample32(6), [1, 2, 3], [9, 9], False{}}
+  IndexingMintClaim{sample32(6), repeat_byte(20n, 1), [9, 9], False{}}
 
 def proof_verify_name(o: ProofVerifyOutcome) -> String:
   match o:

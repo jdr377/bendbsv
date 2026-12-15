@@ -189,6 +189,30 @@ mutated id. Per-package RED ids are listed under each heading.
   MIME -> `rejected:mime`, indexing -> `False`/`IndexingAttestInvalid`,
   HMAC verify -> `ERR_INVALID_HMAC` (never `valid:true`).
 
+## Post-fix results (same checker, after in-place repairs)
+
+`python -B conformance/core-wave-6/B/check_wave6_b.py`:
+**77/77 pass** (72 ESM + 5 large-MIME interpreter), altered-expectation
+control still fails for exactly the mutated id. Per-module
+`bend <module> --check-only` (via `scripts/run_bounded.py`, default
+limits): ALL PROOFS CHECK for pay_identifiers, inscriptions,
+proof_tokens, relay, interface100, identity_discovery, resolution.
+
+Retained-suite regressions (serial, no verify.ps1, no --verdict):
+- pay-identifiers contract (interpreter): exit 0
+- inscriptions contract (interpreter): exit 0
+- resolution contract (interpreter): exit 0
+- identity-discovery contract (interpreter): exit 0
+- relay contract (esm + line driver): exit 0
+- proof_tokens runner batch (bend interpreter): 6/6 PASS
+- interface100 full fixture suite via freshly compiled post-fix ESM
+  artifact + `interface100_driver.mjs`: 392/392 RESULT ok (includes
+  BRC-2 official decrypt/HMAC vectors and all retained HMAC rows)
+- Retained W3-C04/C11 HMAC expectations spot-checked with the python
+  oracle: all productive rows have 0 leading-zero X bytes, so their
+  expected HMACs are identical under minimal and fixed-width encoding
+  (no retained expectation changes).
+
 ## Proposed law texts for the integrator
 See `PROPOSED-LAWS.md` in this directory (not applied to LAWS.bend /
 PROOF.bend by this track).

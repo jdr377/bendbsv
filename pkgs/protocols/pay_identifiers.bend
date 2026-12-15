@@ -18,7 +18,10 @@ import ./certificates_real.bend as CertsReal
 #     a whole-query scan for malformed `%` sequences.
 #   * The specified identity bytes are carried verbatim in `PeerPayUri`; the
 #     parser never normalises a key. URI identity keys are exactly 66 lowercase
-#     hex chars for a 33-byte compressed secp256k1 key (prefix byte 02/03).
+#     hex chars for a 33-byte compressed secp256k1 key (prefix byte 02/03),
+#     and the point must be on secp256k1 (Common.sec_compressed_ok) —
+#     BRC-125 Wallet Handling / Security Considerations: wallets MUST
+#     reject identity keys that are not valid compressed public keys.
 #     BRC-235 certificate subject/certifier equality and reverse-lookup
 #     queries compare case-insensitively (§5 rule 2, §8 rule 7).
 #   * BRC-235 profile certificate (BRC-52 JSON form, parsed host-side) field
@@ -1330,12 +1333,19 @@ def profile_limits_gate(ok: Bool, +cert: ProfileCert, +domain: String, +paymail:
     case True{}:
       profile_tombstone_gate(cert_tombstone(cert), cert, domain, paymail, identity_key)
 
+def parse_peerpay_curve(ok: Bool, +bs: +List<U32>, +after: +List<U32>) -> Result<&2, &2, Common.Diagnostic, PeerPayUri>:
+  match ok:
+    case False{}:
+      Fail{Common.Invalid{"identity-key-not-on-curve"}}
+    case True{}:
+      parse_peerpay_after(after, bs)
+
 def parse_peerpay_prefix(ok: Bool, +bs: +List<U32>, +after: +List<U32>) -> Result<&2, &2, Common.Diagnostic, PeerPayUri>:
   match ok:
     case False{}:
       Fail{Common.Invalid{"identity-key-prefix"}}
     case True{}:
-      parse_peerpay_after(after, bs)
+      parse_peerpay_curve(Common.sec_compressed_ok(bs), bs, after)
 
 def profile_serial_gate(ok: Bool, +cert: ProfileCert, +domain: String, +paymail: Maybe<&2, String>, +identity_key: Maybe<&2, String>) -> String:
   match ok:

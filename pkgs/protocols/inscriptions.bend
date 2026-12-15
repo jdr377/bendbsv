@@ -52,7 +52,8 @@ import ../script/binary.bend as ScriptBin
 #      the public-reveal output (TKORV1, exactly four minimal pushes, no
 #      trailing data - 3.4); the targeted-reveal grant record (4.1/4.2:
 #      magic TKRG1, v 1, typed JSON-string fields carried as typed records,
-#      owner/recipient are 33-byte compressed SEC shapes, key_commitment
+#      owner/recipient are valid 33-byte compressed secp256k1 points on
+#      the curve (Common.sec_compressed_ok), key_commitment
 #      32 bytes, outpoint regex ^[0-9a-f]{64}:(0|[1-9][0-9]{0,9})$); the BIE1
 #      wrap BLOB SHAPE only (4.4: "BIE1" || ephemeral 33 || ciphertext
 #      (>= 16, multiple of 16) || MAC 32). The canonical-JSON signed range
@@ -112,8 +113,8 @@ type InscriptionError is Data:
   BadGrantMagic{}          # magic is not the string "TKRG1"
   BadGrantVersion{}        # v is not the integer 1
   BadGrantHex{}            # script_id/key_commitment/owner/recipient hex malformed or wrong lengths
-  BadOwnerKey{}            # owner not a 33-byte compressed SEC shape (02/03 prefix)
-  BadRecipientKey{}        # recipient not a 33-byte compressed SEC shape (02/03 prefix)
+  BadOwnerKey{}            # owner not a valid 33-byte compressed secp256k1 point (on curve)
+  BadRecipientKey{}        # recipient not a valid 33-byte compressed secp256k1 point (on curve)
   BadGrantTimestamp{}      # ts not a plain integer string (0|[1-9][0-9]*)
   BadGrantSignature{}      # sig not a DER-framed ECDSA signature
   BadGrantLength{}         # a grant string field exceeds the sane bound (1024 bytes)
@@ -549,14 +550,6 @@ def reveal_public_check.tail(+tail: +List<U32>, +sid: +List<U32>, +key: +List<U3
 # ==============================================================================
 # 6. Targeted reveal grant (BRC-370) and the canonical signed range
 # ==============================================================================
-def sec_prefix_ok(+bs: +List<U32>) -> Bool:
-  match bs:
-    case Nil{}:
-      False{}
-    case +h <> t:
-      U32.is_eq(h, 2) || U32.is_eq(h, 3)
-
-
 # BIE1 wrap blob: "BIE1" || ephemeral(33) || ciphertext (>= 16, multiple of
 # 16) || mac(32). Shape only; opening is the crypto port.
 def ge48_and_mod16(+ln: U32) -> Bool:
@@ -769,12 +762,6 @@ def bsm_len_bytes(+n: Nat) -> +List<U32>:
   bsm_len_bytes.select(Nat.is_le(n, 252n), n)
 def out_hex(+bs: +List<U32>) -> HexScan:
   out_hex.go(bs, 64n, True{}, Nil{})
-def is_compressed_sec_gate(n: Nat, +bs: +List<U32>) -> Bool:
-  match n:
-    case 33n:
-      sec_prefix_ok(bs)
-    case _:
-      False{}
 # hex_decode validates the alphabet and even length; only the decoded
 # byte count is asserted here.
 def is_hex_ok2(+r: Result<&2, &2, Common.Diagnostic, +List<U32>>, n: Nat) -> Bool:
@@ -877,8 +864,6 @@ def wrap_shape.split2(+ln: Nat, +rest: +List<U32>, +eph: +List<U32>) -> Result<&
   wrap_shape.split3(ge48_and_mod16(U32.from_nat(ln)), U32.from_nat(ln), rest, eph)
 def bsm_preimage(+m: +List<U32>) -> +List<U32>:
   List.append(&2, U32, List.append(&2, U32, Con{24, bsm_magic()}, bsm_len_bytes(List.length(&2, U32, m))), m)
-def is_compressed_sec(+bs: +List<U32>) -> Bool:
-  is_compressed_sec_gate(List.length(&2, U32, bs), bs)
 def is_hex_ok(+s: String, n: Nat) -> Bool:
   is_hex_ok2(Common.hex_decode(s), n)
 def is_canonical_integer(+bs: +List<U32>) -> Bool:
@@ -918,7 +903,7 @@ def signed_message_hash(+m: +List<U32>) -> +List<U32>:
 def grant_recipient_ok.go(+r: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> Bool:
   match r:
     case Done{bs}:
-      is_compressed_sec(bs)
+      Common.sec_compressed_ok(bs)
     case Fail{_}:
       False{}
 def grant_script_id_ok(+s: String) -> Bool:

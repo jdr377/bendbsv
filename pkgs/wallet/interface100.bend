@@ -3700,6 +3700,21 @@ def brc2_shared_norm(r: Result<&2, &2, Inverse.InverseError, SecpLimb.Point>) ->
         case SecpLimb.Jacobian{x, _, _}:
           Done{SecKey.fe256_to_be_bytes_reversed(x)}
 
+# BRC-56 R009 established HMAC encoding: the HMAC key is the shared
+# point's X coordinate as a minimal-length unsigned big-endian byte
+# array (leading zero octets omitted; zero is one zero octet). This is
+# applied only on the HMAC paths below; the BRC-2 AES-GCM key above
+# stays fixed 32-byte big-endian. The HMAC result remains 32 bytes.
+def brc56_minimal_pick(+ys: +List<U32>) -> +List<U32>:
+  match ys:
+    case Nil{}:
+      [0]
+    case _:
+      ys
+
+def brc56_minimal(+xs: +List<U32>) -> +List<U32>:
+  brc56_minimal_pick(Der.strip_leading_zeros(xs))
+
 def brc2_shared_ecdh(pub_res: Result<&2, &2, SecKey.SecError, SecKey.SecPubKey>, +child_priv: +List<U32>) -> Result<&2, &2, Common.Diagnostic, +List<U32>>:
   match pub_res:
     case Fail{_}:
@@ -3893,7 +3908,7 @@ def exec_create_hmac.key(r: SymKeyOutcome, +msg: +List<U32>, +st: Actions100.Wal
     case SymKeyFailed{}:
       engine_err(st, "ERR_KEY_DERIVATION", "failed to derive BRC-2 symmetric HMAC key")
     case SymKeyOk{sym_key}:
-      engine_ok(st, RespCreateHmac{CreateHmacResult{Hmac.hmac_sha256(sym_key, msg)}}, Nil{})
+      engine_ok(st, RespCreateHmac{CreateHmacResult{Hmac.hmac_sha256(brc56_minimal(sym_key), msg)}}, Nil{})
 
 def exec_create_hmac(+args: CreateHmacArgs, +priv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
   match args:
@@ -3914,7 +3929,7 @@ def exec_verify_hmac.key(r: SymKeyOutcome, +msg: +List<U32>, +mac: +List<U32>, +
     case SymKeyFailed{}:
       engine_err(st, "ERR_KEY_DERIVATION", "failed to derive BRC-2 symmetric HMAC key")
     case SymKeyOk{sym_key}:
-      exec_verify_hmac.eq(Actions100.bytes_eq(Hmac.hmac_sha256(sym_key, msg), mac), st)
+      exec_verify_hmac.eq(Actions100.bytes_eq(Hmac.hmac_sha256(brc56_minimal(sym_key), msg), mac), st)
 
 def exec_verify_hmac(+args: VerifyHmacArgs, +priv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
   match args:

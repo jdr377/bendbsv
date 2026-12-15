@@ -11,6 +11,7 @@ import ../transactions/tx_bytes.bend as Tx
 import ../primitives/compactsize.bend as CompactSize
 import ../primitives/cursor.bend as Cursor
 import ../primitives/hash.bend as Hash
+import ../primitives/bytes.bend as Bytes
 import ../primitives/u64.bend as U64
 import ./overlay_core.bend as Core
 import ../merkle/spv.bend as Spv
@@ -58,11 +59,11 @@ import ../merkle/spv_package.bend as Package
 #     advertisement against the exact CHIRP root bytes it names
 #     (contentHash == SHA-256(root bytes) and contentLength == byte length).
 #   * `chirp://<rootIdentifier>` URI boundary: lower-case scheme, double- or
-#     compact-slash forms, Base58 alphabet check on the identifier, no
+#     compact-slash forms, Base58Check validation of the identifier
+#     (canonical Base58 decode, exactly ce00+32 payload bytes plus the
+#     4-byte double-SHA256 checksum, re-encode equality), no
 #     userinfo/port/path/query/fragment possible by alphabet, canonical
-#     `uhrp://<rootIdentifier>` derivation. Base58Check decoding itself is
-#     NOT implemented (no Base58 codec exists at this boundary) — the
-#     checksum can never be verified here; see ledger.
+#     `uhrp://<rootIdentifier>` derivation.
 #   * `ls_kvstore` / `tm_kvstore` canonical name recognition (BRC-35
 #     Conformance Appendix C).
 #
@@ -1549,6 +1550,163 @@ def base58_code_ok(+x: U32) -> Bool:
           or_bool(code_in(x, 97, 107),
             code_in(x, 109, 122))))))
 
+def c58.val6b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 65)}
+    case False{}:
+      None{}
+def c58.val6(+code: U32) -> Maybe<U32>:
+  c58.val6b(code, U32.is_lt(U32.sub(code, 109), 14))
+def c58.val5b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 64)}
+    case False{}:
+      c58.val6(code)
+def c58.val5(+code: U32) -> Maybe<U32>:
+  c58.val5b(code, U32.is_lt(U32.sub(code, 97), 11))
+def c58.val4b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 58)}
+    case False{}:
+      c58.val5(code)
+def c58.val4(+code: U32) -> Maybe<U32>:
+  c58.val4b(code, U32.is_lt(U32.sub(code, 80), 11))
+def c58.val3b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 57)}
+    case False{}:
+      c58.val4(code)
+def c58.val3(+code: U32) -> Maybe<U32>:
+  c58.val3b(code, U32.is_lt(U32.sub(code, 74), 5))
+def c58.val2b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 56)}
+    case False{}:
+      c58.val3(code)
+def c58.val2(+code: U32) -> Maybe<U32>:
+  c58.val2b(code, U32.is_lt(U32.sub(code, 65), 8))
+def c58.val1b(+code: U32, gate: Bool) -> Maybe<U32>:
+  match gate:
+    case True{}:
+      Some{U32.sub(code, 49)}
+    case False{}:
+      c58.val2(code)
+def c58.val(+code: U32) -> Maybe<U32>:
+  c58.val1b(code, U32.is_lt(U32.sub(code, 49), 9))
+
+def c58.digit_char(+c: Char) -> Maybe<U32>:
+  match c:
+    case Chr{x}:
+      c58.val(x)
+
+def c58.radix_carry.high(more: Bool, low: U32, high: U32) -> +List<U32>:
+  match more:
+    case True{}:
+      [low, high]
+    case False{}:
+      [low]
+
+def c58.radix_carry(done: Bool, +radix: U32, +carry: U32) -> +List<U32>:
+  match done:
+    case True{}:
+      Nil{}
+    case False{}:
+      +high = U32.div(carry, radix)
+      c58.radix_carry.high(U32.is_lt(0, high), U32.mod(carry, radix), high)
+
+def c58.radix_step(digits: +List<U32>, +from: U32, +to: U32, +carry: U32) -> +List<U32>:
+  match digits:
+    case Nil{}:
+      c58.radix_carry(U32.is_eq(carry, 0), to, carry)
+    case digit <> tail:
+      +sum = U32.add(U32.mul(digit, from), carry)
+      Con{U32.mod(sum, to), c58.radix_step(tail, from, to, U32.div(sum, to))}
+
+def c58.decode.go(+s: String, val: Maybe<U32>, +digits: +List<U32>) -> Maybe<&2, +List<U32>>:
+  match s val:
+    case SNil{} None{}:
+      None{}
+    case SNil{} Some{digit}:
+      Some{Bytes.reverse(c58.radix_step(digits, 58, 256, digit))}
+    case SCon{head, tail} None{}:
+      None{}
+    case SCon{head, tail} Some{digit}:
+      c58.decode.go(tail, c58.digit_char(head), c58.radix_step(digits, 58, 256, digit))
+
+def c58.decode(+s: String) -> Maybe<&2, +List<U32>>:
+  c58.decode.go(s, Some{0}, Nil{})
+
+def c58.alphabet() -> String:
+  "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+def c58.char_at(chars: String, index: Nat) -> Char:
+  match chars:
+    case SNil{}:
+      Chr{49}
+    case SCon{h, t}:
+      match index:
+        case 0n:
+          h
+        case 1n+n:
+          c58.char_at(t, n)
+
+def c58.encode_text(digits: +List<U32>, acc: String) -> String:
+  match digits:
+    case Nil{}:
+      acc
+    case digit <> tail:
+      c58.encode_text(tail, SCon{c58.char_at(c58.alphabet(), U32.to_nat(digit)), acc})
+
+def c58.encode_digits(bytes: +List<U32>, digits: +List<U32>) -> String:
+  match bytes:
+    case Nil{}:
+      c58.encode_text(digits, SNil{})
+    case byte <> tail:
+      c58.encode_digits(tail, c58.radix_step(digits, 256, 58, byte))
+
+def c58.leading_zero(+bytes: +List<U32>) -> Bool:
+  match bytes:
+    case h <> _:
+      U32.is_eq(h, 0)
+    case Nil{}:
+      False{}
+
+def c58.encode_leading(+bytes: +List<U32>, +head_zero: Bool) -> String:
+  match bytes head_zero:
+    case h <> t True{}:
+      "1" ++ c58.encode_leading(t, c58.leading_zero(t))
+    case _ _:
+      c58.encode_digits(bytes, Nil{})
+
+def c58.encode(+bytes: +List<U32>) -> String:
+  c58.encode_leading(bytes, c58.leading_zero(bytes))
+
+def bytes_take_n.go(+bs: +List<U32>, n: Nat, +acc: +List<U32>) -> +List<U32>:
+  match bs n:
+    case _ 0n:
+      acc
+    case Nil{} _:
+      acc
+    case +h <> +t 1n+p:
+      bytes_take_n.go(t, p, List.append(&2, U32, acc, [h]))
+
+def bytes_take_n(+bs: +List<U32>, n: Nat) -> +List<U32>:
+  bytes_take_n.go(bs, n, Nil{})
+
+def bytes_drop_n(n: Nat, +bs: +List<U32>) -> +List<U32>:
+  match n bs:
+    case 0n _:
+      bs
+    case _ Nil{}:
+      Nil{}
+    case 1n+p _ <> +t:
+      bytes_drop_n(p, t)
+
 def base58_walk(+s: String, ok: Bool, +n: Nat) -> Bool:
   match s:
     case SNil{}:
@@ -1559,6 +1717,13 @@ def base58_walk(+s: String, ok: Bool, +n: Nat) -> Bool:
           +c_ok = base58_code_ok(x)
           base58_walk(rest, andb(ok, c_ok), (n + 1n : Nat))
 
+def chirp58.prefix_ok(+bs: +List<U32>) -> Bool:
+  match bs:
+    case Con{206, Con{0, _}}:
+      True{}
+    case _:
+      False{}
+
 def chirp_uri_ident_pick(ok: Bool, +id: String) -> Maybe<&2, String>:
   match ok:
     case True{}:
@@ -1566,9 +1731,29 @@ def chirp_uri_ident_pick(ok: Bool, +id: String) -> Maybe<&2, String>:
     case False{}:
       None{}
 
-def chirp_uri_ident(+id: String) -> Maybe<&2, String>:
-  +ok = base58_walk(id, True{}, 0n)
+def chirp_uri_ident_checks(+bs: +List<U32>, +id: String) -> Maybe<&2, String>:
+  # BRC-167/BRC-26: Base58Check(ce00 || 32-byte hash) — exactly 38 decoded
+  # bytes, ce00 prefix, double-SHA256 checksum, canonical re-encoding.
+  +payload = bytes_take_n(bs, 34n)
+  +ok = andb(exactly_n(38n, bs), andb(chirp58.prefix_ok(bs), andb(bytes_eq(bytes_drop_n(34n, bs), bytes_take_n(Hash.hash256(payload), 4n)), String.eq(c58.encode(bs), id))))
   chirp_uri_ident_pick(ok, id)
+
+def chirp_uri_ident_decode(dec: Maybe<&2, +List<U32>>, +id: String) -> Maybe<&2, String>:
+  match dec:
+    case None{}:
+      None{}
+    case Some{+bs}:
+      chirp_uri_ident_checks(bs, id)
+
+def chirp_uri_ident_gate(ok: Bool, +id: String) -> Maybe<&2, String>:
+  match ok:
+    case False{}:
+      None{}
+    case True{}:
+      chirp_uri_ident_decode(c58.decode(id), id)
+
+def chirp_uri_ident(+id: String) -> Maybe<&2, String>:
+  chirp_uri_ident_gate(base58_walk(id, True{}, 0n), id)
 
 def chirp_uri_parts_go(d: Bool, c: Bool, +s: String) -> Maybe<&2, String>:
   match d:

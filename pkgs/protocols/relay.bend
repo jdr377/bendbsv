@@ -917,15 +917,15 @@ def fold_char(+c: U32) -> U32:
 def mime_probe.value_ct(+bad: Bool, ct2: Nat, cte: Nat, seen_ct: Bool, seen_cte: Bool, hlen: Nat, total: U32, total_over: Bool, +value: +List<U32>, semi_seen: Bool, name_bad: Bool) -> MimeProbe:
   +val_ok = bytes_eq(value, ct_value_rev())
   +bad2 = or_bool(bad, or_bool(name_bad, or_bool(or_bool(seen_ct, semi_seen), notb(val_ok))))
-  MimeProbe{bad2, ct2, cte, True{}, seen_cte, hlen, total, False{}, MimeAfterCR{}, False{}, total_over}
+  MimeProbe{bad2, ct2, cte, True{}, seen_cte, (hlen + 1n : Nat), total, False{}, MimeAfterCR{}, False{}, total_over}
 
 def mime_probe.value_cte(+bad: Bool, ct: Nat, cte2: Nat, seen_ct: Bool, seen_cte: Bool, hlen: Nat, total: U32, total_over: Bool, +value: +List<U32>, name_bad: Bool) -> MimeProbe:
   +val_ok = bytes_eq(value, bin_rev())
   +bad2 = or_bool(bad, or_bool(name_bad, or_bool(seen_cte, notb(val_ok))))
-  MimeProbe{bad2, ct, cte2, seen_ct, True{}, hlen, total, False{}, MimeAfterCR{}, False{}, total_over}
+  MimeProbe{bad2, ct, cte2, seen_ct, True{}, (hlen + 1n : Nat), total, False{}, MimeAfterCR{}, False{}, total_over}
 
 def mime_probe.value_advisory(+bad: Bool, ct: Nat, cte: Nat, seen_ct: Bool, seen_cte: Bool, hlen: Nat, total: U32, total_over: Bool, +value: +List<U32>, name_bad: Bool) -> MimeProbe:
-  MimeProbe{or_bool(bad, name_bad), ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeAfterCR{}, False{}, total_over}
+  MimeProbe{or_bool(bad, name_bad), ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeAfterCR{}, False{}, total_over}
 
 def mime_probe.value_branch(+bad: Bool, ct: Nat, cte: Nat, seen_ct: Bool, seen_cte: Bool, hlen: Nat, total: U32, total_over: Bool, +value: +List<U32>, semi_seen: Bool, name_bad: Bool, is_ct: Bool, is_cte: Bool) -> MimeProbe:
   match is_ct:
@@ -938,6 +938,9 @@ def mime_probe.value_branch(+bad: Bool, ct: Nat, cte: Nat, seen_ct: Bool, seen_c
         case False{}:
           mime_probe.value_advisory(bad, ct, cte, seen_ct, seen_cte, hlen, total, total_over, value, name_bad)
 
+# hlen counts every byte consumed before the entity phase (header block
+# as transmitted, including the terminating CRLFCRLF); BRC-232 bounds
+# headers to 8 KiB before large allocation.
 def finish_bad2(hlen: Nat, ct: Nat, cte: Nat) -> Bool:
   or_bool(notb(nat_le(hlen, 8192n)), or_bool(notb(nat_eq(ct, 1n)), notb(nat_eq(cte, 1n))))
 
@@ -983,9 +986,9 @@ def mime_probe.go(+bs: +List<U32>, +p: MimeProbe, +l: MimeLine) -> MimeProbe:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
                           match name:
                             case Nil{}:
-                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeAfterCR{}, True{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeAfterCR{}, True{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
                             case _:
-                              mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeAfterCR{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                              mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeAfterCR{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
                     case MimeValue{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
@@ -993,7 +996,7 @@ def mime_probe.go(+bs: +List<U32>, +p: MimeProbe, +l: MimeLine) -> MimeProbe:
                     case MimeAfterCR{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
         case 58:
           match p:
             case MimeProbe{+bad, ct, cte, seen_ct, seen_cte, hlen, total, entity, phase, pending_entity, total_over}:
@@ -1007,17 +1010,17 @@ def mime_probe.go(+bs: +List<U32>, +p: MimeProbe, +l: MimeLine) -> MimeProbe:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
                           match name:
                             case Nil{}:
-                              mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeValue{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                              mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeValue{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
                             case _:
-                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Nil{}, False{}, False{}, name_bad})
+                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Nil{}, False{}, False{}, name_bad})
                     case MimeValue{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Con{fold_char(h), value}, True{}, semi_seen, name_bad})
+                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Con{fold_char(h), value}, True{}, semi_seen, name_bad})
                     case MimeAfterCR{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
         case 10:
           match p:
             case MimeProbe{+bad, ct, cte, seen_ct, seen_cte, hlen, total, entity, phase, pending_entity, total_over}:
@@ -1029,17 +1032,17 @@ def mime_probe.go(+bs: +List<U32>, +p: MimeProbe, +l: MimeLine) -> MimeProbe:
                     case MimeName{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeName{}, False{}, total_over}, MimeLine{Con{fold_char(h), name}, value, value_started, semi_seen, or_bool(name_bad, True{})})
+                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeName{}, False{}, total_over}, MimeLine{Con{fold_char(h), name}, value, value_started, semi_seen, or_bool(name_bad, True{})})
                     case MimeValue{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Con{fold_char(h), value}, True{}, semi_seen, name_bad})
+                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Con{fold_char(h), value}, True{}, semi_seen, name_bad})
                     case MimeAfterCR{}:
                       match pending_entity:
                         case True{}:
-                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, True{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, True{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
                         case False{}:
-                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
         case 32:
           match p:
             case MimeProbe{+bad, ct, cte, seen_ct, seen_cte, hlen, total, entity, phase, pending_entity, total_over}:
@@ -1051,19 +1054,19 @@ def mime_probe.go(+bs: +List<U32>, +p: MimeProbe, +l: MimeLine) -> MimeProbe:
                     case MimeName{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
                     case MimeValue{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
                           match value_started:
                             case True{}:
-                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Con{fold_char(h), value}, True{}, semi_seen, name_bad})
+                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Con{fold_char(h), value}, True{}, semi_seen, name_bad})
                             case False{}:
-                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, value, False{}, semi_seen, name_bad})
+                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, value, False{}, semi_seen, name_bad})
                     case MimeAfterCR{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
         case 9:
           match p:
             case MimeProbe{+bad, ct, cte, seen_ct, seen_cte, hlen, total, entity, phase, pending_entity, total_over}:
@@ -1075,19 +1078,19 @@ def mime_probe.go(+bs: +List<U32>, +p: MimeProbe, +l: MimeLine) -> MimeProbe:
                     case MimeName{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
                     case MimeValue{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
                           match value_started:
                             case True{}:
-                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Con{fold_char(h), value}, True{}, semi_seen, name_bad})
+                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Con{fold_char(h), value}, True{}, semi_seen, name_bad})
                             case False{}:
-                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, value, False{}, semi_seen, name_bad})
+                              mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, value, False{}, semi_seen, name_bad})
                     case MimeAfterCR{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
         case +hc:
           match p:
             case MimeProbe{+bad, ct, cte, seen_ct, seen_cte, hlen, total, entity, phase, pending_entity, total_over}:
@@ -1099,15 +1102,15 @@ def mime_probe.go(+bs: +List<U32>, +p: MimeProbe, +l: MimeLine) -> MimeProbe:
                     case MimeName{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeName{}, False{}, total_over}, MimeLine{Con{fold_char(hc), name}, value, value_started, semi_seen, or_bool(name_bad, notb(mime_name_char_ok(hc)))})
+                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeName{}, False{}, total_over}, MimeLine{Con{fold_char(hc), name}, value, value_started, semi_seen, or_bool(name_bad, notb(mime_name_char_ok(hc)))})
                     case MimeValue{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Con{fold_char(hc), value}, True{}, or_bool(semi_seen, U32.is_eq(hc, 59)), name_bad})
+                          mime_probe.go(t, MimeProbe{bad, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeValue{}, False{}, total_over}, MimeLine{name, Con{fold_char(hc), value}, True{}, or_bool(semi_seen, U32.is_eq(hc, 59)), name_bad})
                     case MimeAfterCR{}:
                       match l:
                         case MimeLine{+name, +value, +value_started, +semi_seen, +name_bad}:
-                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, hlen, total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
+                          mime_probe.go(t, MimeProbe{True{}, ct, cte, seen_ct, seen_cte, (hlen + 1n : Nat), total, False{}, MimeName{}, False{}, total_over}, MimeLine{Nil{}, Nil{}, False{}, False{}, False{}})
 
 def mime_probe.result2(total_over: Bool, bad: Bool) -> String:
   match total_over:
