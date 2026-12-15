@@ -1,199 +1,509 @@
 {
   "track": "C",
-  "entry": null,
-  "driver": null,
+  "entry": "pkgs/wallet/interface100.bend",
+  "driver": "conformance/interface100_driver.mjs",
   "cards": [
     {
       "id": "W3-C01",
       "title": "Reserved admin prefix after normalization versus embedded string.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "22-24",
+          "requirements": [
+            "BRC-0044-R001"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "45-52",
+          "requirements": [
+            "BRC-0043-R009",
+            "BRC-0043-R015"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "63",
+          "requirements": [
+            "BRC-0043-R021"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> validate_request/protocol_utf8 + protocol_name_tail (admin rejection); exec_crypto_route for permitted neighbours",
+      "route": "interface100_driver.mjs engine_policy lane",
+      "fixture": "conformance/core-sweep-3/C/W3-C01.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Frozen before Bend run from BRC-44 admin-prefix MUST_NOT + BRC-43 normalization (trim/lower, lines 45-52); permitted-neighbour sig/pubkey recomputed by independent Python BRC-42/43 oracle validated on baseline seeds. Admin rows expect validation layer PermitDenied/ERR_INVALID_ARGS, embedded neighbours PermitAuthorized with computed output.",
+      "bounds": "10 scenarios: padded/upper/tab/newline/NBSP admin aliases at levels 0-2 vs embedded/suffix/split neighbours; distinct keyIDs/data per row",
+      "assumptions": [
+        "synthetic keys only (identity 0x11)",
+        "matching normalized grants supplied so admin denial is attributable to validation/reserved layer, not missing grant",
+        "originator wallet.example taken as host-authenticated assumption"
+      ],
+      "observed": "driver PASS 10/10 RESULT ok. Admin-prefix aliases (02-05,09) PermitDenied/ERR_INVALID_ARGS; embedded neighbours (01,06-08,10) reach signing/getpub with oracle outputs.",
+      "control": "valid control w3c01-01 embedded 'my admin tools' signs; nearest forbidden neighbour w3c01-02 padded 'ADMIN tools' rejected; scratch mutation w3c01-02-padded-upper-admin-sign expected.value 'PermitDenied/error:ERR_INVALID_ARGS' -> 'PermitDenied/error:ERR_NOT_PERMITTED': driver sole failure 'FAIL w3c01-02-padded-upper-admin-sign want=PermitDenied/error:ERR_NOT_PERMITTED got=PermitDenied/error:ERR_INVALID_ARGS' RESULT fail exit 1"
     },
     {
       "id": "W3-C02",
       "title": "Exact payment protocol private signing at all levels.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "28-33",
+          "requirements": [
+            "BRC-0044-R002",
+            "BRC-0044-R008"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> exec_crypto_route(request_brc44_private_forbidden) / exec_create_signature",
+      "route": "interface100_driver.mjs engine_policy lane",
+      "fixture": "conformance/core-sweep-3/C/W3-C02.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Frozen from BRC-44 exact-name signing MUST_NOT at every level: matching-grant rows expect PermitAuthorized/error:ERR_NOT_PERMITTED (policy authorizes, operation refuses); suffix/digit neighbours expect PermitAuthorized/sig:<independent BRC-42/3 RFC6979 oracle DER>.",
+      "bounds": "10 scenarios: exact payment at levels 0,1,2 x Explicit/Self/None peers + direct-hash signing; 4 near neighbours (suffix, digit-off, truncated, prefix-digit)",
+      "assumptions": [
+        "synthetic keys only",
+        "grants match level/name/peer per BRC-43 scope (level 0 needs none) so refusal isolates operation layer"
+      ],
+      "observed": "driver PASS 10/10 RESULT ok. Exact payment denied at all levels/peers incl direct-hash; all 4 neighbours sign with oracle DER.",
+      "control": "valid controls w3c02-07..10 neighbours sign; nearest forbidden neighbours w3c02-01..06 exact payment denied; scratch mutation w3c02-01-exact-l0-explicit expected.value 'PermitAuthorized/error:ERR_NOT_PERMITTED' -> 'PermitAuthorized/unsupported': driver sole failure 'FAIL w3c02-01-exact-l0-explicit want=PermitAuthorized/unsupported got=PermitAuthorized/error:ERR_NOT_PERMITTED' RESULT fail exit 1"
     },
     {
       "id": "W3-C03",
       "title": "Payment protocol encrypt and decrypt with valid payloads and aliases.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "28-33",
+          "requirements": [
+            "BRC-0044-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "1073-1125",
+          "requirements": [
+            "BRC-0100-R031",
+            "BRC-0100-R032"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy/execute_engine -> exec_encrypt/exec_decrypt + brc2_sym_key; engine_brc2_roundtrip lane for roundtrip controls",
+      "route": "interface100_driver.mjs engine_policy + engine_brc2_roundtrip lanes",
+      "fixture": "conformance/core-sweep-3/C/W3-C03.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Frozen from BRC-44 encrypt/decrypt MUST_NOT: exact-payment rows expect PermitAuthorized/ERR_NOT_PERMITTED even with genuinely valid AES-256-GCM ciphertexts (independent node-crypto encryption under Python-oracle BRC-2 symkeys, validated byte-for-byte against official BRC-2 decrypt seed). Neighbours expect known plaintext/ciphertext roundtrip.",
+      "bounds": "10 scenarios: encrypt levels 0/2 alias+None peer, decrypt levels 1/2 with valid ciphertexts, 2 roundtrip neighbours, exact roundtrip denial, tamper rejection, direct suffix decrypt",
+      "assumptions": [
+        "symkeys asserted 32 bytes for node AES-GCM cases",
+        "IVs are the driver ctx encrypt_iv_hex (32B)",
+        "synthetic keys only"
+      ],
+      "observed": "driver PASS 10/10 RESULT ok. Exact payment encrypt/decrypt refused despite valid payloads; suffix/digit neighbours roundtrip to known plaintext; tamper gives ERR_DECRYPTION_FAILED.",
+      "control": "valid controls w3c03-06/07/10 neighbours decrypt to known plaintext; nearest forbidden w3c03-01/02 exact encrypt/decrypt denied; scratch mutation w3c03-06-suffix-roundtrip-ok expected.value 'plaintext:w3c03 suffix roundtrip!' -> 'plaintext:w3c03 suffix roundtrip?': driver sole failure 'FAIL w3c03-06-suffix-roundtrip-ok want=plaintext:w3c03 suffix roundtrip? got=plaintext:w3c03 suffix roundtrip!' RESULT fail exit 1"
     },
     {
       "id": "W3-C04",
       "title": "Payment protocol HMAC creation and verification across peer kinds.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "28-33",
+          "requirements": [
+            "BRC-0044-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "1127-1181",
+          "requirements": [
+            "BRC-0100-R033",
+            "BRC-0100-R034"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> exec_create_hmac/exec_verify_hmac (brc2_sym_key)",
+      "route": "interface100_driver.mjs engine_policy lane",
+      "fixture": "conformance/core-sweep-3/C/W3-C04.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Frozen from BRC-44 HMAC MUST_NOT (create+verify read as HMAC operations, audit R003): exact rows expect PermitAuthorized/ERR_NOT_PERMITTED even with oracle-valid MACs; neighbours expect oracle HMAC-SHA256 hex (BRC-2 minimal-X symkey, validated on official seed) or valid:true / ERR_INVALID_HMAC for altered MAC.",
+      "bounds": "10 scenarios: create/verify x levels 0,1,2 x Self/Anyone/Explicit peers on exact payment; suffix/digit neighbours incl altered-MAC rejection",
+      "assumptions": [
+        "synthetic keys only",
+        "exact-payment verify rows carry oracle-valid MACs so denial cannot be attributed to MAC mismatch"
+      ],
+      "observed": "driver PASS 10/10 RESULT ok. Exact create/verify denied across peer kinds despite valid MACs; neighbours produce oracle MACs, verify valid:true, altered MAC ERR_INVALID_HMAC.",
+      "control": "valid controls w3c04-06/07/09/10 neighbours; nearest forbidden w3c04-01..05 exact HMAC ops denied; scratch mutation w3c04-06-suffix-create-ok expected.value 'PermitAuthorized/hmac:33ca759d2f1f22283d055312c81b5a080f0432b8bae2dc2472d9d308f1378da5' -> 'PermitAuthorized/hmac:33ca759d2f1f22283d055312c81b5a080f0432b8bae2dc2472d9d308f1378da0': driver sole failure 'FAIL w3c04-06-suffix-create-ok want=PermitAuthorized/hmac:33ca759d2f1f22283d055312c81b5a080f0432b8bae2dc2472d9d308f1378da0 got=PermitAuthorized/hmac:33ca759d2f1f22283d055312c81b5a080f0432b8bae2dc2472d9d308f1378da5' RESULT fail exit 1"
     },
     {
       "id": "W3-C05",
       "title": "Permitted payment public derivation with correct public output.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "28-33",
+          "requirements": [
+            "BRC-0044-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "982-1009",
+          "requirements": [
+            "BRC-0100-R028"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "37-39",
+          "requirements": [
+            "BRC-0043-R002",
+            "BRC-0043-R003",
+            "BRC-0043-R004"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> exec_get_public_key / derive_public_key_with_target",
+      "route": "interface100_driver.mjs engine_policy lane",
+      "fixture": "conformance/core-sweep-3/C/W3-C05.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Frozen from BRC-44 MAY public derivation remains available + BRC-100 getPublicKey definition: exact-payment getpub rows expect PermitAuthorized/pubkey:<independent BRC-42 oracle SEC> at levels 0,1,2, Explicit/Self/Anyone, forSelf false/true; alias row reuses row-03 derivation params with padded raw name; identityKey row expects identity pubkey (scalar 0x11).",
+      "bounds": "11 scenarios: levels 0/1/2 x peer kinds x forSelf both targets + alias-equivalence + identityKey override + wrong-peer-grant policy denial",
+      "assumptions": [
+        "synthetic keys only",
+        "ordinary grants supplied; row 11 wrong-peer grant isolates policy layer (PermitDenied) from permitted operation"
+      ],
+      "observed": "driver PASS 11/11 RESULT ok. All exact-payment public derivations return oracle pubkeys incl forSelf/local target and identity override; wrong-peer grant PermitDenied/ERR_PERMISSION_DENIED.",
+      "control": "valid controls w3c05-01..10 permitted payment getpub; nearest forbidden neighbour w3c05-11 wrong-peer grant denied at policy layer; scratch mutation w3c05-03-pay-l2-explicit expected.value 'PermitAuthorized/pubkey:0283c8cbca155492d8c1ba8d5db56ca213f08bccceea459edc61144cba084a9fd1' -> 'PermitAuthorized/pubkey:0283c8cbca155492d8c1ba8d5db56ca213f08bccceea459edc61144cba084a9fd0': driver sole failure 'FAIL w3c05-03-pay-l2-explicit want=PermitAuthorized/pubkey:0283c8cbca155492d8c1ba8d5db56ca213f08bccceea459edc61144cba084a9fd0 got=PermitAuthorized/pubkey:0283c8cbca155492d8c1ba8d5db56ca213f08bccceea459edc61144cba084a9fd1' RESULT fail exit 1"
     },
     {
       "id": "W3-C06",
       "title": "Permitted public signature verification with valid and altered signatures.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "28-33",
+          "requirements": [
+            "BRC-0044-R006"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "1212-1243",
+          "requirements": [
+            "BRC-0100-R036"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> exec_verify_signature (derive_public_key_with_target, public only)",
+      "route": "interface100_driver.mjs engine_policy lane",
+      "fixture": "conformance/core-sweep-3/C/W3-C06.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Frozen from BRC-44 MAY signature verification remains available + BRC-100 verifySignature (valid:true only on successful ECDSA): valid rows use independent oracle DER signatures constructed for the exact agreement case (counterparty-signed/forSelf=false, self-signed/forSelf=true, anyone-signer, direct-hash); altered sig/data/keyID/forSelf expect PermitAuthorized/ERR_INVALID_SIGNATURE; truncated non-DER sig expects validation-layer PermitDenied/ERR_INVALID_ARGS (validate_verify_signature_args der_sig_bytes_in).",
+      "bounds": "11 scenarios: 5 valid agreement shapes across levels/peers/forSelf/direct-hash + altered sig, altered data, wrong forSelf, wrong keyID, malformed DER, wrong-peer grant",
+      "assumptions": [
+        "synthetic keys only (signer Bob 0x1d / anyone 1 / self 0x11)",
+        "DER signatures computed by oracle validated on baseline suffix/privileged sign seeds"
+      ],
+      "observed": "driver PASS 11/11 RESULT ok. Valid shapes verify:true; altered inputs ERR_INVALID_SIGNATURE at operation layer; truncated DER rejected at validation layer; wrong-peer grant PermitDenied.",
+      "control": "valid controls w3c06-01..05; nearest forbidden neighbours w3c06-06 altered signature and w3c06-10 malformed DER; scratch mutation w3c06-01-valid-counterparty-l2 expected.value 'PermitAuthorized/valid:true' -> 'PermitAuthorized/valid:false': driver sole failure 'FAIL w3c06-01-valid-counterparty-l2 want=PermitAuthorized/valid:false got=PermitAuthorized/valid:true' RESULT fail exit 1"
     },
     {
       "id": "W3-C07",
       "title": "Counterparty root linkage remains refused with an otherwise matching host reply. Record the BRC-100/44 tension explicitly.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "31-33",
+          "requirements": [
+            "BRC-0044-R007",
+            "BRC-0044-R008"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "1011-1037",
+          "requirements": [
+            "BRC-0100-R029"
+          ]
+        }
+      ],
+      "symbol": "execute_with_host -> execute_engine_with_host.gate/admit ReqRevealCounterpartyKeyLinkage branch (unconditional ERR_NOT_PERMITTED before host dispatch)",
+      "route": "interface100_driver.mjs engine_host lane (synthetic host_reply only)",
+      "fixture": "conformance/core-sweep-3/C/W3-C07.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Frozen from BRC-44 MUST reject root-linkage disclosures: all root rows expect PermitAuthorized/error:ERR_NOT_PERMITTED regardless of synthetic host reply (valid-shaped, absent, unsupported, wrong-type, invalid-timestamp). See observed for BRC-100/44 tension and interpretation.",
+      "bounds": "8 scenarios: valid/absent/unsupported/wrong/invalid host replies x privileged variants + specific-linkage host-ok control + ctx-perm-denied policy neighbour",
+      "assumptions": [
+        "host replies are synthetic shapes only (no real BRC-69/72 linkage crypto); shape follows interface100 RevealCounterpartyKeyLinkageResult + baseline valid response seed (ISO timestamp)",
+        "policy scope for root linkage is HostDecision so outer PermitAuthorized reaches operation layer"
+      ],
+      "observed": "driver PASS 8/8 RESULT ok. Root linkage refused for every host-reply shape incl valid-shaped matching reply (w3c07-01). TENSION RECORDED: BRC-100 R029 (0100.md lines 1011-1037) defines revealCounterpartyKeyLinkage returning prover/verifier/counterparty/revelationTime/encryptedLinkage(Proof), while BRC-44 (0044.md lines 31-33) only MUST-rejects disclosures 'that expose protected payment keys' and root args carry no protocol field to scope the refusal; Bend (admit branch) and CORE-GATES.md line 47 adopt the unconditional reading, so a root disclosure for a counterparty with no payment-namespace use is also refused. Expectation follows BRC-44 MUST_NOT + that recorded unconditional interpretation; integrator may reclassify as SPEC_CONFLICT.",
+      "control": "valid control w3c07-07 specific-linkage suffix reaches host branch (resp:RespRevealSpecificKeyLinkage); nearest forbidden w3c07-01 root linkage with valid host reply refused; scratch mutation w3c07-01-root-valid-host-reply expected.value 'PermitAuthorized/error:ERR_NOT_PERMITTED' -> 'PermitAuthorized/unsupported': driver sole failure 'FAIL w3c07-01-root-valid-host-reply want=PermitAuthorized/unsupported got=PermitAuthorized/error:ERR_NOT_PERMITTED' RESULT fail exit 1"
     },
     {
       "id": "W3-C08",
       "title": "Specific linkage exact payment name versus ordinary suffix, checking the host branch reached.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "28-33",
+          "requirements": [
+            "BRC-0044-R004"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "1039-1071",
+          "requirements": [
+            "BRC-0100-R030"
+          ]
+        }
+      ],
+      "symbol": "execute_with_host -> exec_reveal_specific_key_linkage_with_host.check (is_brc29) / dispatch_host_reply",
+      "route": "interface100_driver.mjs engine_host lane (synthetic host_reply only)",
+      "fixture": "conformance/core-sweep-3/C/W3-C08.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Frozen from BRC-44 protocol-specific linkage MUST_NOT for exact payment + BRC-100 revealSpecificKeyLinkage shape: exact rows expect PermitAuthorized/ERR_NOT_PERMITTED before host dispatch even with valid-shaped replies; suffix rows expect host-branch outcomes unsupported (absent/unsupported host), resp:RespRevealSpecificKeyLinkage (valid reply), ERR_HOST_RESPONSE (wrong-type/invalid reply) at PermitAuthorized.",
+      "bounds": "10 scenarios: exact (levels 0,1,2, alias, Self/Anyone/Explicit, valid/invalid host) vs suffix/digit-off neighbours (absent/valid/unsupported/wrong/invalid host)",
+      "assumptions": [
+        "host replies synthetic shapes per interface100 RevealSpecificKeyLinkageResult validator; no real linkage crypto",
+        "driver formatEngineResp renders valid specific reply as resp:RespRevealSpecificKeyLinkage"
+      ],
+      "observed": "driver PASS 10/10 RESULT ok. Exact payment never reaches host (ERR_NOT_PERMITTED incl valid reply); suffix/digit-off reach host: unsupported/resp/ERR_HOST_RESPONSE exactly as frozen.",
+      "control": "valid control w3c08-05 suffix specific linkage with valid host reply; nearest forbidden w3c08-01 exact payment with valid host reply refused pre-host; scratch mutation w3c08-05-suffix-valid-host expected.value 'PermitAuthorized/resp:RespRevealSpecificKeyLinkage' -> 'PermitAuthorized/resp:RespGetHeight': driver sole failure 'FAIL w3c08-05-suffix-valid-host want=PermitAuthorized/resp:RespGetHeight got=PermitAuthorized/resp:RespRevealSpecificKeyLinkage' RESULT fail exit 1"
     },
     {
       "id": "W3-C09",
       "title": "Privilege and secondary keys cannot override reserved application restrictions.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "22-24",
+          "requirements": [
+            "BRC-0044-R001"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "28-33",
+          "requirements": [
+            "BRC-0044-R008"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0213.md",
+          "sha256": "04d57f9fd28574dd37706400c4bb67caf18013a6b9170ca367c285776d03bdec",
+          "lines": "92-93",
+          "requirements": [
+            "BRC-0213-R018"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0213.md",
+          "sha256": "04d57f9fd28574dd37706400c4bb67caf18013a6b9170ca367c285776d03bdec",
+          "lines": "213-215",
+          "requirements": [
+            "BRC-0213-R055"
+          ]
+        }
+      ],
+      "symbol": "execute_with_host -> exec_crypto_route(brc44_denied first, privileged secondary only on False branch) / admit reserved_coin_request / validate_request for admin",
+      "route": "interface100_driver.mjs engine_host lane with host.privileged_priv_hex secondary key (0x33)",
+      "fixture": "conformance/core-sweep-3/C/W3-C09.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen from BRC-44 'generic grants, privileged access and auxiliary methods MUST NOT bypass' + BRC-213 reservations: privileged+secondary rows on exact payment/coin/admin/specific/root expect operation/validation refusals; permitted-neighbour privileged rows expect oracle outputs under secondary key 0x33 (proves secondary would work absent reservation).",
+      "bounds": "12 scenarios: privileged+secondary on sign/encrypt/getpub/specific/root/admin/coin names; permitted suffix/payment-getpub controls under secondary; privileged-without-key precedence pair (denied vs unsupported)",
+      "assumptions": [
+        "secondary privileged key supplied only via synthetic driver host.privileged_priv_hex",
+        "privilegedReason 'audit brc44 privileged test' meets 5..50 validation",
+        "synthetic keys only"
+      ],
+      "observed": "driver PASS 12/12 RESULT ok. No privileged/secondary row bypasses a reservation; suffix sign/getpub and payment getpub succeed under secondary key with oracle outputs; privileged-no-key suffix is unsupported while payment sign stays ERR_NOT_PERMITTED.",
+      "control": "valid controls w3c09-08/09/10 secondary-key neighbours; nearest forbidden w3c09-01 payment sign privileged+secondary refused; scratch mutation w3c09-08-suffix-sign-priv-secondary-ok expected.value 'PermitAuthorized/sig:3044022059322df516457c44e2486a462e368a1711a01551f3fa96f16b33ee85c803740602204cdb6cce39f16079fa791f88b3b4ab40c67b4aa01fe058e7ebc17f5ca682e56a' -> 'PermitAuthorized/sig:3044022059322df516457c44e2486a462e368a1711a01551f3fa96f16b33ee85c803740602204cdb6cce39f16079fa791f88b3b4ab40c67b4aa01fe058e7ebc17f5ca682e560': driver sole failure 'FAIL w3c09-08-suffix-sign-priv-secondary-ok want=PermitAuthorized/sig:3044022059322df516457c44e2486a462e368a1711a01551f3fa96f16b33ee85c803740602204cdb6cce39f16079fa791f88b3b4ab40c67b4aa01fe058e7ebc17f5ca682e560 got=PermitAuthorized/sig:3044022059322df516457c44e2486a462e368a1711a01551f3fa96f16b33ee85c803740602204cdb6cce39f16079fa791f88b3b4ab40c67b4aa01fe058e7ebc17f5ca682e56a' RESULT fail exit 1"
     },
     {
       "id": "W3-C10",
       "title": "Coin key and payment namespaces across matching grants and absent, wrong and valid-shaped host replies.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0213.md",
+          "sha256": "04d57f9fd28574dd37706400c4bb67caf18013a6b9170ca367c285776d03bdec",
+          "lines": "71",
+          "requirements": [
+            "BRC-0213-R018",
+            "BRC-0213-R055"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0213.md",
+          "sha256": "04d57f9fd28574dd37706400c4bb67caf18013a6b9170ca367c285776d03bdec",
+          "lines": "92-93",
+          "requirements": [
+            "BRC-0213-R018"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0213.md",
+          "sha256": "04d57f9fd28574dd37706400c4bb67caf18013a6b9170ca367c285776d03bdec",
+          "lines": "213-215",
+          "requirements": [
+            "BRC-0213-R055"
+          ]
+        }
+      ],
+      "symbol": "execute_with_host/policy -> reserved_coin_request/admit (level-2 coin + coin-payment names) before crypto/host dispatch",
+      "route": "interface100_driver.mjs engine_host lane (+engine_policy lane for grant-layer rows)",
+      "fixture": "conformance/core-sweep-3/C/W3-C10.jsonl",
+      "scenarios": 14,
+      "distinct_inputs": 14,
+      "expectation_source": "Frozen from BRC-213 table line 71 + section 2 rule 2 + section 7.1 reservation: level-2 coin/coin-payment rows with matching grants expect PermitAuthorized/ERR_NOT_PERMITTED for derive/sign/decrypt/HMAC/verify/linkage incl valid-shaped host replies (host ignored); absent/wrong grants expect PermitDenied/ERR_PERMISSION_DENIED (policy layer separate); level-1 'btc coin' and 'btc coin extra' neighbours expect normal pubkey/unsupported.",
+      "bounds": "14 scenarios: all 8 reserved names across getpub/encrypt/decrypt/createHmac/verifyHmac/sign/verifySig/specific; valid/wrong/absent host replies; no-grant and wrong-peer grant layers; level-1 and suffix neighbours",
+      "assumptions": [
+        "synthetic keys only; verifySig row carries oracle-valid DER so denial is reservation, not signature failure",
+        "coin-checker canonical cases (91) used only as dedupe controls; all rows here use distinct keyIDs/host/policy combinations"
+      ],
+      "observed": "driver PASS 14/14 RESULT ok. Every level-2 reserved name refused at operation layer with matching grant; valid-shaped host replies do not change coin/specific outcomes; grant failures denied at policy layer; neighbours reach normal operation.",
+      "control": "valid controls w3c10-11 (level-1 btc coin pubkey) and w3c10-14 (suffix specific unsupported); nearest forbidden w3c10-01..09 reserved names refused; scratch mutation w3c10-13-doge-coin-payment-wrongpeer expected.value 'PermitDenied/error:ERR_PERMISSION_DENIED' -> 'PermitDenied/error:ERR_NOT_PERMITTED': driver sole failure 'FAIL w3c10-13-doge-coin-payment-wrongpeer want=PermitDenied/error:ERR_NOT_PERMITTED got=PermitDenied/error:ERR_PERMISSION_DENIED' RESULT fail exit 1"
     },
     {
       "id": "W3-C11",
       "title": "Unreserved near neighbours reach the correct normal operation with working inputs. Include the Litecoin naming exception.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0213.md",
+          "sha256": "04d57f9fd28574dd37706400c4bb67caf18013a6b9170ca367c285776d03bdec",
+          "lines": "71",
+          "requirements": [
+            "BRC-0213-R018",
+            "BRC-0213-R055"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0213.md",
+          "sha256": "04d57f9fd28574dd37706400c4bb67caf18013a6b9170ca367c285776d03bdec",
+          "lines": "92-93",
+          "requirements": [
+            "BRC-0213-R018"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0213.md",
+          "sha256": "04d57f9fd28574dd37706400c4bb67caf18013a6b9170ca367c285776d03bdec",
+          "lines": "213-215",
+          "requirements": [
+            "BRC-0213-R055"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "45-52",
+          "requirements": [
+            "BRC-0043-R009",
+            "BRC-0043-R015"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> exec_get_public_key/exec_create_signature/exec_create_hmac/exec_reveal_specific_key_linkage_with_host (normal dispatch)",
+      "route": "interface100_driver.mjs engine_policy lane",
+      "fixture": "conformance/core-sweep-3/C/W3-C11.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen from BRC-213 binding table (Litecoin coin key is 'wltc reserve' line 71/93 exception, payment is 'ltc coin payment' line 213) + level-2 protocol identity: near neighbours expect PermitAuthorized with oracle pubkey/sig/HMAC or unsupported (specific); exact 'wltc reserve' at level 2 is the forbidden neighbour (ERR_NOT_PERMITTED); double-space name expects validation ERR_INVALID_ARGS.",
+      "bounds": "12 scenarios: ltc coin (getpub/sign), wltc reserve at level 1, btc coin extra, btc coin level 0, ltc coin payment level 1 HMAC, truncated payment, wltc reserves plural, doge coin payments specific, upper-case alias, forbidden wltc reserve level 2, double-space invalid",
+      "assumptions": [
+        "synthetic keys only",
+        "oracle outputs recomputed per neighbour name/level/keyID"
+      ],
+      "observed": "driver PASS 12/12 RESULT ok. All unreserved neighbours reach correct normal operation with working oracle outputs; Litecoin exception names behave as bound ('ltc coin' free, 'wltc reserve' level-2 reserved).",
+      "control": "valid controls w3c11-01..09,12 neighbours operate; nearest forbidden w3c11-10 'wltc reserve' level-2 refused; scratch mutation w3c11-01-ltc-coin-getpub-ok expected.value 'PermitAuthorized/pubkey:03653a8d0e1fc4d2c53d8341eb2e7f293b4c7e4707133b9befa1967059bf3a5ab4' -> 'PermitAuthorized/pubkey:03653a8d0e1fc4d2c53d8341eb2e7f293b4c7e4707133b9befa1967059bf3a5ab0': driver sole failure 'FAIL w3c11-01-ltc-coin-getpub-ok want=PermitAuthorized/pubkey:03653a8d0e1fc4d2c53d8341eb2e7f293b4c7e4707133b9befa1967059bf3a5ab0 got=PermitAuthorized/pubkey:03653a8d0e1fc4d2c53d8341eb2e7f293b4c7e4707133b9befa1967059bf3a5ab4' RESULT fail exit 1"
     },
     {
       "id": "W3-C12",
       "title": "Compare direct engine, policy and host entry points on the same authorized request. Check no effects on refusal and separate legitimate internal payment use from application requests.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0044.md",
+          "sha256": "eb3fca69f910d4cdb8bb819a05a40c99a71a2eccd1ce04a7b8c8b49ba013d99e",
+          "lines": "32-39",
+          "requirements": [
+            "BRC-0044-R008",
+            "BRC-0044-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "982-1009",
+          "requirements": [
+            "BRC-0100-R028"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "1183-1210",
+          "requirements": [
+            "BRC-0100-R035"
+          ]
+        }
+      ],
+      "symbol": "execute_engine (direct) vs execute_with_policy vs execute_with_host -> gate/admit; exec_internalize_action (BRC-29 internal receipt) for legitimate internal payment",
+      "route": "interface100_driver.mjs engine_call + engine_policy + engine_host lanes (same logical requests)",
+      "fixture": "conformance/core-sweep-3/C/W3-C12.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen layer classification: same exact-payment sign denied in all three entry points (direct error:ERR_NOT_PERMITTED; policy/host PermitAuthorized/error:...), same suffix sign returns identical oracle DER in all three; grant/ctx refusals expect PermitDenied/ERR_PERMISSION_DENIED. Internalize BRC-29 receipt rows (seed tx, distinct descriptions) expect accepted:true proving internal payment path separate from application signing; bad-suffix internalize still ERR_INTERNALIZE. Driver policy/host lanes throw if a refused op mutates state/ledger/events, so PASS evidences no-effects.",
+      "bounds": "12 scenarios: denied trio + permitted trio (identical params across lanes), no-grant policy refusal, ctx-denied direct refusal, internalize direct/policy ok, bad-suffix reject, privileged host denial",
+      "assumptions": [
+        "internalize tx bytes deep-copied from baseline BRC-29 seeds with only description text changed (distinct canonical rows); chain_view/anchor from seed",
+        "driver enforces unchanged state/ledger/events on refused policy/host ops"
+      ],
+      "observed": "driver PASS 12/12 RESULT ok. Three entry points agree per layer; identical oracle DER across lanes for permitted sign; internal BRC-29 receipt accepted while application payment signing refused; bad-suffix receipt rejected.",
+      "control": "valid controls w3c12-04/05/06 permitted trio + w3c12-09/10 internalize; nearest forbidden w3c12-01/02/03 exact-payment sign denied in all entry points; scratch mutation w3c12-02-pay-sign-policy expected.value 'PermitAuthorized/error:ERR_NOT_PERMITTED' -> 'PermitAuthorized/unsupported': driver sole failure 'FAIL w3c12-02-pay-sign-policy want=PermitAuthorized/unsupported got=PermitAuthorized/error:ERR_NOT_PERMITTED' RESULT fail exit 1"
     }
   ]
 }
