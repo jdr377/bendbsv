@@ -1,199 +1,281 @@
 {
   "track": "H",
-  "entry": null,
-  "driver": null,
+  "entry": "pkgs/wallet/interface100.bend",
+  "driver": "conformance/core-sweep-3/H/driver.mjs",
   "cards": [
     {
       "id": "W3-H01",
       "title": "Prefix and suffix preservation through the exact BRC-29 invoice.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/payments/0029.md", "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b", "lines": "34-45", "requirements": ["BRC-0029-R004"]},
+        {"path": "ReferenceRepos/BRCs/payments/0029.md", "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b", "lines": "119-121", "requirements": ["BRC-0029-R014"]},
+        {"path": "ReferenceRepos/BRCs/key-derivation/0042.md", "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9", "lines": "116-151", "requirements": ["BRC-0042-R020"]}
+      ],
+      "symbol": "Actions100.internalize_action -> brc29_check_output (make_key_id(prefix+' '+suffix), Level2 + protocol 3241645161d8, forSelf derive_public_key_with_target) via execute_engine ReqInternalizeAction",
+      "route": "conformance/core-sweep-3/H/driver.mjs iface mode (engine_call) on the pkgs/wallet/interface100.bend artifact (locally the pre-prepared .scratch/conformance_runner-esm-6243a7337502ccb8.mjs); rows also pass unchanged under conformance/interface100_driver.mjs",
+      "fixture": "conformance/core-sweep-3/H/W3-H01.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Independent Python oracle (planning/brc-reviews/payment-receipt-spend/check.py arithmetic) validated 10/10 against the published BRC-42 vectors in 0042.md:81-151 BEFORE any Bend run; exact invoice 2-3241645161d8-<prefix> <suffix> and P2PKH locking script recomputed from sender-public derivation and asserted equal to the recipient-private side in generate_fixtures.py before building each transaction; expected accepted:true + post_outputs frozen in rows before execution",
+      "bounds": "10 rows: plain anchor, same-prefix/other-suffix, unpadded b64 literals, plain-word literals also valid b64, ~64-char long prefix, single-byte-decoded QQ==/Qg==, plus/slash literals, double-pad suffix, mixed-case literals, prefix==suffix; amounts 5000-5900 sats",
+      "assumptions": [
+        "discovery/remittance text is preserved literally in the invoice, never base64-decoded first (0029.md:121); cases 3,4,6,7,9 fail if either side decoded or case-folded",
+        "interface100 wallet_payment_ok additionally requires base64-shaped prefix/suffix literals (BRC-100 Base64String; a local narrowing recorded in audit BRC-0029-R014) - all literals here are base64-shaped, decoded length 1..512 bytes",
+        "synthetic keys only (sender 0x11*32, recipient 0x22*32); trusted anchor/header 1000 and SPV policy supplied as ctx inputs; no network or persistence"
+      ],
+      "observed": "H adapter PASS w3-h01-01..10, RESULT ok, exit 0 (value+post_outputs); shared interface100_driver PASS w3-h01-01..10, RESULT ok, exit 0",
+      "control": "scratch mutation: prepend X to expected.value of w3-h01-01-anchor-plain -> FAIL w3-h01-01-anchor-plain field=value want=Xaccepted:true got=accepted:true, other 9 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H02",
       "title": "Sender public derivation versus recipient private derivation and expected locking script.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/payments/0029.md", "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b", "lines": "62-74", "requirements": ["BRC-0029-R008"]},
+        {"path": "ReferenceRepos/BRCs/payments/0029.md", "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b", "lines": "56-58", "requirements": ["BRC-0029-R007"]},
+        {"path": "ReferenceRepos/BRCs/key-derivation/0042.md", "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9", "lines": "81-114", "requirements": ["BRC-0042-R019"]},
+        {"path": "ReferenceRepos/BRCs/key-derivation/0042.md", "sha256": "f243f3f66775cfa48258f4061d588e5f8f79a0e2b3b7867847e26aba89602ed9", "lines": "116-151", "requirements": ["BRC-0042-R020"]}
+      ],
+      "symbol": "Actions100.internalize_action -> brc29_check_output (forSelf public derivation from recipient priv + sender pub) cross-checked against sender-side derive_public; anyone via senderIdentityKey = compressed 1*G SEC",
+      "route": "conformance/core-sweep-3/H/driver.mjs iface mode (engine_call) on the pkgs/wallet/interface100.bend artifact (locally the pre-prepared .scratch/conformance_runner-esm-6243a7337502ccb8.mjs); rows also pass unchanged under conformance/interface100_driver.mjs",
+      "fixture": "conformance/core-sweep-3/H/W3-H02.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent oracle validated 10/10 vs published 0042 vectors before any Bend run; for every anchor the generator asserts compress(recipient_private_child) == sender_public_child and pays the recomputed P2PKH script, so acceptance requires both derivation sides and the locking script to agree with the independent computation",
+      "bounds": "8 rows: A->B bilateral, anyone(1)->B x2 suffixes, swapped B->A, self A->A, two-outputs-one-call (3000+4000), second-prefix separation, 14999-sat large amount",
+      "assumptions": [
+        "anyone counterparty is the compressed SEC of private key 1, not the literal string anyone (0029.md:56-58)",
+        "base64-shaped remittance literals at the interface boundary (see W3-H01); synthetic keys and supplied trusted anchor only"
+      ],
+      "observed": "H adapter PASS w3-h02-01..08, RESULT ok, exit 0 (value+post_outputs); shared interface100_driver PASS w3-h02-01..08, RESULT ok, exit 0",
+      "control": "scratch mutation: prepend X to expected.value of w3-h02-01-bilateral-a-to-b -> FAIL w3-h02-01-bilateral-a-to-b field=value want=Xaccepted:true got=accepted:true, other 7 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H03",
       "title": "Wrong sender, wrong recipient, altered suffix or unrelated lock.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/payments/0029.md", "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b", "lines": "145-147", "requirements": ["BRC-0029-R019"]},
+        {"path": "ReferenceRepos/BRCs/payments/0029.md", "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b", "lines": "47-54", "requirements": ["BRC-0029-R005"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0100.md", "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6", "lines": "873-917", "requirements": ["BRC-0100-R025"]}
+      ],
+      "symbol": "Actions100.internalize_action -> brc29_check_output (script equality gate) and interface100 validate_request pubkey_in gate for the truncated sender key",
+      "route": "conformance/core-sweep-3/H/driver.mjs iface mode (engine_call) on the pkgs/wallet/interface100.bend artifact (locally the pre-prepared .scratch/conformance_runner-esm-6243a7337502ccb8.mjs); rows also pass unchanged under conformance/interface100_driver.mjs",
+      "fixture": "conformance/core-sweep-3/H/W3-H03.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Oracle-recomputed derived locking script for the correct tuple (see W3-H02); each row alters exactly one input (sender key, recipient priv, suffix, prefix, swapped roles, anyone claim, unrelated lock, truncated sender hex, uppercased suffix literal) and freezes ERR_INTERNALIZE (or ERR_INVALID_ARGS at the request-validation gate for the truncated key) with unchanged post-state before any Bend run; row 9 is the valid control on the same transaction",
+      "bounds": "10 rows on one correctly-derived 5000-sat payment plus one unrelated-lock payment; 8 script-mismatch rejections, 1 validation-gate rejection, 1 valid control",
+      "assumptions": [
+        "error code granularity is the interface engine mapping (ERR_INTERNALIZE for all internalize_action failures, ERR_INVALID_ARGS for request validation); the specific ActionError variant is not asserted",
+        "synthetic keys and supplied trusted anchor only"
+      ],
+      "observed": "H adapter PASS w3-h03-01..10, RESULT ok, exit 0 (value+post_outputs, post-state empty/unchanged on every rejection); shared interface100_driver PASS w3-h03-01..10, RESULT ok, exit 0",
+      "control": "scratch mutation: prepend X to expected.value of w3-h03-09-valid-control -> FAIL w3-h03-09-valid-control field=value want=Xaccepted:true got=accepted:true, other 9 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H04",
       "title": "Matching output index versus missing output, adjacent output or duplicated requested index.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/payments/0029.md", "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b", "lines": "119-119", "requirements": ["BRC-0029-R015"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0100.md", "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6", "lines": "873-917", "requirements": ["BRC-0100-R025"]}
+      ],
+      "symbol": "Actions100.internalize_action (internalize_specs_dup_free + nth_tx_output + brc29_check_output per requested index)",
+      "route": "conformance/core-sweep-3/H/driver.mjs iface mode (engine_call) on the pkgs/wallet/interface100.bend artifact (locally the pre-prepared .scratch/conformance_runner-esm-6243a7337502ccb8.mjs); rows also pass unchanged under conformance/interface100_driver.mjs",
+      "fixture": "conformance/core-sweep-3/H/W3-H04.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "One oracle-built 3-output transaction (3000 derived suffix out-0, 4000 derived suffix out-1, 12000 sender change); frozen expectations per requested index/remittance pairing computed from the known output scripts before any Bend run",
+      "bounds": "10 rows: match idx0, match idx1, idx1+suffix0, idx0+suffix1, change idx2 as payment, idx==len missing, idx99 missing, duplicated idx0 twice, both indices one call, duplicated idx0 with different suffixes",
+      "assumptions": [
+        "the sender-side index was fixed by construction (randomizeOutputs concern is sender-side only, 0029.md:86); receiver must use the identifying index (R015)",
+        "synthetic keys and supplied trusted anchor only"
+      ],
+      "observed": "H adapter PASS w3-h04-01..10, RESULT ok, exit 0 (value+post_outputs); shared interface100_driver PASS w3-h04-01..10, RESULT ok, exit 0",
+      "control": "scratch mutation: prepend X to expected.value of w3-h04-01-match-index0 -> FAIL w3-h04-01-match-index0 field=value want=Xaccepted:true got=accepted:true, other 9 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H05",
       "title": "Valid payment internalization records the intended outpoint and amount once.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/wallet/0100.md", "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6", "lines": "873-917", "requirements": ["BRC-0100-R025"]},
+        {"path": "ReferenceRepos/BRCs/payments/0029.md", "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b", "lines": "145-147", "requirements": ["BRC-0029-R019"]}
+      ],
+      "symbol": "Actions100.internalize_action.commit (appends TrackedOutput{outpoint,satoshis,script} per accepted output) via execute_engine",
+      "route": "conformance/core-sweep-3/H/driver.mjs iface mode (engine_call, value + post-state tracked outputs) on the pkgs/wallet/interface100.bend artifact (locally the pre-prepared .scratch/conformance_runner-esm-6243a7337502ccb8.mjs); rows also pass under conformance/interface100_driver.mjs (value only - the shared driver does not serialize post-state, the H adapter does)",
+      "fixture": "conformance/core-sweep-3/H/W3-H05.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Expected post_outputs strings (<txid-bytes-hex>.<vout>:<satoshis>) computed in the generator from the oracle-built transactions (txid = double-SHA256 of the constructed payment bytes, amounts as constructed) before any Bend run; pre-state supplied via ctx.tracked_outputs",
+      "bounds": "8 rows: single record once, unrelated tracked preserved+append, two outputs once each, second-only, rejection records nothing, already-tracked not twice, sibling-tracked then second, 1-sat amount exact",
+      "assumptions": [
+        "post-state is the pure WalletState returned by execute_engine; durable storage of that state is a host duty (StoreInternalized event) and is not claimed",
+        "synthetic keys and supplied trusted anchor only"
+      ],
+      "observed": "H adapter PASS w3-h05-01..08, RESULT ok, exit 0 (value+post_outputs); shared interface100_driver PASS w3-h05-01..08, RESULT ok, exit 0 (value only)",
+      "control": "scratch mutation: prepend X to expected.post_outputs of w3-h05-01-records-single-once -> FAIL w3-h05-01-records-single-once field=post_outputs want=X<txid>.0:5000 got=<txid>.0:5000, other 7 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H06",
       "title": "Replay of the identical payment and a different output of the same transaction.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "58-58", "requirements": ["BRC-0155-R005"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "66-66", "requirements": ["BRC-0155-R008"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0100.md", "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6", "lines": "873-917", "requirements": ["BRC-0100-R025"]}
+      ],
+      "symbol": "Actions100.internalize_action (has_tracked_outpoint over WalletState.outputs; commit appends only on full success)",
+      "route": "conformance/core-sweep-3/H/driver.mjs iface mode (engine_call, value + post-state) on the pkgs/wallet/interface100.bend artifact (locally the pre-prepared .scratch/conformance_runner-esm-6243a7337502ccb8.mjs); successsive trace rows supply the evolving tracked seen-state in ctx",
+      "fixture": "conformance/core-sweep-3/H/W3-H06.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Oracle-built 2-payment-output transaction (3000/4000); frozen per-row expectations: identical outpoint (txid.vout) already tracked -> ERR_INTERNALIZE with post-state unchanged regardless of the tracked amount, different vout of the same tx -> distinct credit appended, different tx with same derivation -> distinct credit; trace rows 1-4 are one delivery->replay->sibling->replay sequence with evolving supplied seen-state (counts as one trace)",
+      "bounds": "10 rows: 4-step trace, replay despite wrong tracked amount (9999), atomic mixed valid+tracked rejects whole call, other-tx same derivation accepted, its replay rejected, second-output-first delivery, restart replay with both outputs tracked",
+      "assumptions": [
+        "dedup identity is the outpoint (txid+vout) in the supplied WalletState; durability of that state across restarts is a host duty, here supplied as the committed snapshot",
+        "synthetic keys and supplied trusted anchor only"
+      ],
+      "observed": "H adapter PASS w3-h06-01..10, RESULT ok, exit 0 (value+post_outputs); shared interface100_driver PASS w3-h06-01..10, RESULT ok, exit 0 (value only)",
+      "control": "scratch mutation: prepend X to expected.post_outputs of w3-h06-03-trace3-accept-other-output -> FAIL w3-h06-03-trace3-accept-other-output field=post_outputs want=X<txid>.0:3000;<txid>.1:4000 got=<txid>.0:3000;<txid>.1:4000, other 9 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H07",
       "title": "Internalization failure followed by retry and success, checking seen-state at every step.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "66-66", "requirements": ["BRC-0155-R008"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "58-58", "requirements": ["BRC-0155-R005"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "91-93", "requirements": ["BRC-0155-R017"]}
+      ],
+      "symbol": "pkgs/protocols/receive_discovery.bend finish_delivery + discover (Ingestion-gated commit) with decide_delivery",
+      "route": "conformance/core-sweep-3/H/driver.mjs rcv mode on the pkgs/protocols/receive_discovery.bend artifact - COORDINATOR: prepare that entry for W3-H07..H12 (locally .scratch/conformance_runner-esm-0f5ed96c10e8f1e9.mjs via conformance.py --prepare-artifact, cache hit); the interface artifact exports no receive_discovery symbols (verified). The native receive_discovery_contract_runner lane was inspected and run (retained 15/15 pass) but exposes only decide_delivery/ports over hardcoded literals, so it cannot reach finish/discover transitions",
+      "fixture": "conformance/core-sweep-3/H/W3-H07.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python model in generate_fixtures.py of BRC-155 discover semantics (seen recorded only after InternalizedDurably; failure leaves the exact prior state) - expected post-state strings for both the DiscoverySourceState (finish_delivery) and ReceiptState (discover) traces computed before any Bend run",
+      "bounds": "12 rows: finish trace decide->VerificationFailed->PersistenceFailed->InternalizedDurably (cursor 100->101, seen prepend)->frontier decide->duplicate finish noop; discover trace VerificationFailed->PersistenceFailed->success->duplicate noop->other index progresses->pruned index unchanged",
+      "assumptions": [
+        "Ingestion outcome is an explicit supplied host/engine input: the BEEF/SPV verification and the durable save themselves are engine/host steps (pure ports are Unavailable); no proof bytes are represented in DeliveredEvent",
+        "one entry per issued index (module precondition); successive trace rows supply the model-computed post-state as the next pre-state"
+      ],
+      "observed": "H adapter (rcv artifact) PASS w3-h07-01..12, RESULT ok, exit 0",
+      "control": "scratch mutation: prepend X to expected.value of w3-h07-04-finish-retry-succeeds -> FAIL w3-h07-04-finish-retry-succeeds field=value want=Xsrc=...;cursor=101;seen=... got=src=...;cursor=101;seen=..., other 11 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H08",
       "title": "Duplicate delivery before and after completion, distinguishing idempotency assumptions.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "66-66", "requirements": ["BRC-0155-R008"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "58-58", "requirements": ["BRC-0155-R005"]}
+      ],
+      "symbol": "pkgs/protocols/receive_discovery.bend decide_delivery (cursor-before-seen precedence) + finish_delivery + discover",
+      "route": "conformance/core-sweep-3/H/driver.mjs rcv mode on the pkgs/protocols/receive_discovery.bend artifact - COORDINATOR: prepare that entry for W3-H07..H12 (see W3-H07 route); native runner lane cannot represent these parameterized states",
+      "fixture": "conformance/core-sweep-3/H/W3-H08.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python model (generate_fixtures.py) of BRC-155 seen-after-success semantics plus the labelled local delivery policy precedence (malformed>source>generation>behind-cursor>duplicate, receive_discovery.bend:16-20); expected decisions and post-states frozen before any Bend run",
+      "bounds": "12 rows: before-completion accept -> failed finish -> redelivery still accept; completion -> frontier skip-duplicate vs stale behind-cursor; duplicate completion noop; pre-seen frontier skip and its finish noop (cursor held); discover duplicate noop; discover fail-then-retry records once",
+      "assumptions": [
+        "idempotency rests entirely on the supplied seen_outpoints/cursor state; two concurrent deliveries against the same snapshot collapse to the same pure input (serialization/single-writer atomicity is a host duty, BRC-0155-R016/R017)",
+        "Ingestion outcomes supplied explicitly (see W3-H07)"
+      ],
+      "observed": "H adapter (rcv artifact) PASS w3-h08-01..12, RESULT ok, exit 0",
+      "control": "scratch mutation: prepend X to expected.value of w3-h08-05-after-completion-frontier-skip -> FAIL w3-h08-05-after-completion-frontier-skip field=value want=Xskip-duplicate got=skip-duplicate, other 11 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H09",
       "title": "Reorg unsee followed by rediscovery, isolating the affected index and outpoint.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "70-70", "requirements": ["BRC-0155-R012"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "66-66", "requirements": ["BRC-0155-R008"]}
+      ],
+      "symbol": "pkgs/protocols/receive_discovery.bend unsee (unsee_entry/remove_seen/change_entries) + discover",
+      "route": "conformance/core-sweep-3/H/driver.mjs rcv mode on the pkgs/protocols/receive_discovery.bend artifact - COORDINATOR: prepare that entry for W3-H07..H12 (see W3-H07 route); native runner has no unsee capability",
+      "fixture": "conformance/core-sweep-3/H/W3-H09.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python model of BRC-155 unsee (reverse only the named outpoint mark at the named index) and discover eligibility computed before any Bend run; post-state strings assert the other two entries byte-identical in every row",
+      "bounds": "12 rows: unsee isolates idx0/opA, rediscover re-adds, wrong-index noop, absent-outpoint noop, pruned-present resurrects to active, pruned-absent stays pruned, pruned discover ineligible, 3-step unsee->failed-rediscovery->successful-rediscovery trace, duplicate seen occurrences all removed, out-of-range index noop",
+      "assumptions": [
+        "the reorg signal itself is engine-side (proof monitoring decides when to call unsee); only the pure state transition is exercised",
+        "one entry per issued index; outpoints are the supplied ASCII txid.vout byte strings"
+      ],
+      "observed": "H adapter (rcv artifact) PASS w3-h09-01..12, RESULT ok, exit 0",
+      "control": "scratch mutation: prepend X to expected.value of w3-h09-01-unsee-isolates-index-and-outpoint -> FAIL w3-h09-01-unsee-isolates-index-and-outpoint field=value want=Xnext=3;entries=0:1:... got=next=3;entries=0:1:..., other 11 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H10",
       "title": "Malformed hint or hint without supporting transaction proof creates no verified credit.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "83-83", "requirements": ["BRC-0155-R020"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "25-57", "requirements": ["BRC-0155-R004"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "66-66", "requirements": ["BRC-0155-R008"]}
+      ],
+      "symbol": "pkgs/protocols/receive_discovery.bend decide_delivery (Common.bytes_ok malformed gate) + discover/finish_delivery/can_discover Ingestion gating",
+      "route": "conformance/core-sweep-3/H/driver.mjs rcv mode on the pkgs/protocols/receive_discovery.bend artifact - COORDINATOR: prepare that entry for W3-H07..H12 (see W3-H07 route)",
+      "fixture": "conformance/core-sweep-3/H/W3-H10.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python model: bytes_ok = every byte <256 (validated.bend), can_discover additionally requires a non-empty outpoint; credit requires the supplied InternalizedDurably outcome (BRC-0155-R020 trust model) - all expectations frozen before any Bend run, with well-formed controls (rows 9,10,12) proving the unchanged rows are not blanket rejection",
+      "bounds": "12 rows: outpoint byte 256 malformed, source byte 999 malformed, empty source is well-formed but source-mismatch, malformed/empty outpoint discover no-credit, VerificationFailed/PersistenceFailed no-credit (discover+finish), accept and durable-credit controls, can_discover false/true pair",
+      "assumptions": [
+        "ELISION WITNESS: DeliveredEvent carries no proof/BEEF field at all, so 'hint with valid proof' vs 'hint without proof' is representable only through the supplied Ingestion outcome; two different proofs collapse to the same pure input - SPV proof verification is the engine/host boundary",
+        "scan/hint contents themselves (address activity claims, satoshis) never enter the credit decision in this lane"
+      ],
+      "observed": "H adapter (rcv artifact) PASS w3-h10-01..12, RESULT ok, exit 0",
+      "control": "scratch mutation: prepend X to expected.value of w3-h10-09-wellformed-hint-decision-accept-control -> FAIL w3-h10-09-wellformed-hint-decision-accept-control field=value want=Xaccept got=accept, other 11 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H11",
       "title": "Failure to save versus successful adoption of a candidate state. Identify the exact host boundary.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "91-95", "requirements": ["BRC-0155-R017", "BRC-0155-R018"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "59-61", "requirements": ["BRC-0155-R006"]}
+      ],
+      "symbol": "pkgs/protocols/receive_discovery.bend discover/finish_delivery/commit_delivery (candidate adoption gated on Ingestion) + persistence_availability/internalize_availability ports",
+      "route": "conformance/core-sweep-3/H/driver.mjs rcv mode on the pkgs/protocols/receive_discovery.bend artifact - COORDINATOR: prepare that entry for W3-H07..H12 (see W3-H07 route)",
+      "fixture": "conformance/core-sweep-3/H/W3-H11.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python model of the BRC-0155-R017 atomicity rule (private copy -> persist -> adopt only after save succeeds; any failure leaves live state unchanged) computed before any Bend run; rows 11-12 are the elision pair (below)",
+      "bounds": "12 rows: discover PersistenceFailed discards vs InternalizedDurably adopts, finish cursor held vs adopted cursor+1, commit Accept/SkipDuplicate/Reject direct, VerificationFailed also holds, persistence+internalize port-unavailable witnesses, amount-elision pair (satoshis 5000 vs 9999 -> identical post-state)",
+      "assumptions": [
+        "EXACT HOST BOUNDARY: the save(state) adapter call (and the engine internalize that precedes it) - in the pure lane both collapse to the single supplied Ingestion value; persistence_availability() is Unavailable, so no durability, CAS, or copy-isolation claim is made or tested here (rows 9-10 witness the boundary)",
+        "ELISION WITNESS: rows 11-12 differ only in DeliveredEvent.satoshis yet produce the identical representable post-state - amounts are not tracked by the BRC-155 pure state (they live in the wallet engine TrackedOutput, exercised in W3-H05); a save that succeeded but was not adopted, or adopted then lost in a crash, likewise collapses to the same Ingestion input",
+        "load()/save() persistence is MAY in BRC-155 (R006); in-memory deployments supply the same transitions"
+      ],
+      "observed": "H adapter (rcv artifact) PASS w3-h11-01..12, RESULT ok, exit 0",
+      "control": "scratch mutation: prepend X to expected.value of w3-h11-02-save-ok-discover-adopts-candidate -> FAIL w3-h11-02-save-ok-discover-adopts-candidate field=value want=Xnext=3;entries=0:1:... got=next=3;entries=0:1:..., other 11 PASS, RESULT fail exit 1"
     },
     {
       "id": "W3-H12",
       "title": "Restart from committed state, partial scan failure and independent subsequent delivery. Exclude any unsupported persistence claims.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "66-66", "requirements": ["BRC-0155-R008"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "91-93", "requirements": ["BRC-0155-R017"]},
+        {"path": "ReferenceRepos/BRCs/wallet/0155.md", "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc", "lines": "59-61", "requirements": ["BRC-0155-R006"]}
+      ],
+      "symbol": "pkgs/protocols/receive_discovery.bend decide_delivery/finish_delivery/discover/can_discover over a supplied committed snapshot + persistence_availability port",
+      "route": "conformance/core-sweep-3/H/driver.mjs rcv mode on the pkgs/protocols/receive_discovery.bend artifact - COORDINATOR: prepare that entry for W3-H07..H12 (see W3-H07 route)",
+      "fixture": "conformance/core-sweep-3/H/W3-H12.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python model computed before any Bend run from the supplied committed snapshot (cursor 101, seen=[opA,opSeen]; receipts idx0 seen opA, idx1 empty, idx2 seen opC): restart replay decisions, per-index failure isolation, and exactly-once subsequent adoption",
+      "bounds": "12 rows: frontier replay skip, stale behind-cursor, independent delivery accept+adopt (cursor 102), partial scan failure leaves idx0 untouched while idx1 progresses, idx0 retry succeeds after, committed seen respected, out-of-range noop, can_discover independent true, persistence-port witness, failed subsequent delivery holds state",
+      "assumptions": [
+        "RESTART IS A SUPPLIED ASSUMPTION: each row's input state IS the committed snapshot a host load() returned; the pure lane cannot distinguish a durably persisted snapshot from an in-memory copy (same representable input), so no persistence/restart durability is claimed - row 11 witnesses the Unavailable persistence port",
+        "per-address failure isolation is realized by successive single-index pure calls; a multi-entry scan loop with onError reporting is host orchestration (BRC-0155-R008)"
+      ],
+      "observed": "H adapter (rcv artifact) PASS w3-h12-01..12, RESULT ok, exit 0",
+      "control": "scratch mutation: prepend X to expected.value of w3-h12-03-restart-independent-delivery-accepts -> FAIL w3-h12-03-restart-independent-delivery-accepts field=value want=Xaccept got=accept, other 11 PASS, RESULT fail exit 1"
     }
   ]
 }
