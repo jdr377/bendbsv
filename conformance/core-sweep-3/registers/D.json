@@ -1,199 +1,516 @@
 {
   "track": "D",
-  "entry": null,
-  "driver": null,
+  "entry": "pkgs/wallet/interface100.bend",
+  "driver": "conformance/interface100_driver.mjs",
   "cards": [
     {
       "id": "W3-D01",
       "title": "Level 0 normal access versus independent reserved rules.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "486-488,753-761,1014-1025",
+          "requirements": [
+            "BRC-0116-R009",
+            "BRC-0116-R023",
+            "BRC-0116-R038"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "37-39,61",
+          "requirements": [
+            "BRC-0043-R002",
+            "BRC-0043-R005",
+            "BRC-0043-R009",
+            "BRC-0043-R020"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "341-361",
+          "requirements": [
+            "BRC-0100-R003"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_decision/policy_scope -> WP.decide_request (pkgs/wallet/permissions.bend decide_request:1081)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D01.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations",
+      "bounds": "10 scenarios: L0 across explicit/self/anyone peers, two origins, seek absent/false, revoked unrelated grant; reserved neighbours admin-name, p-name, empty origin",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "admin/p protocol names are rejected at BRC-100 validation before policy_scope (driver PermitDenied/ERR_INVALID_ARGS); empty-origin denial is the policy-layer request_guard witness"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D01.jsonl -> PASS w3d01-01..w3d01-10 (10/10); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d01-01 field expected.value [PermitAuthorized/pubkey:029059d6a829947deaf518f99fafc9f41b86f7936f17dba83e4b73660167d0ab59 -> PermitDenied/pubkey:029059d6a829947deaf518f99fafc9f41b86f7936f17dba83e4b73660167d0ab59] in scratch copy -> FAIL w3d01-01 want=PermitDenied/pubkey:029059d6a829947deaf518f99fafc9f41b86f7936f17dba83e4b73660167d0ab59 got=PermitAuthorized/pubkey:029059d6a829947deaf518f99fafc9f41b86f7936f17dba83e4b73660167d0ab59; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D02",
       "title": "Level 1 grant reusable across peers for the same origin and protocol.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "480-488",
+          "requirements": [
+            "BRC-0116-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "37-39,77-84",
+          "requirements": [
+            "BRC-0043-R003",
+            "BRC-0043-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0073.md",
+          "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+          "lines": "76-78",
+          "requirements": [
+            "BRC-0073-R008"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "70-92",
+          "requirements": [
+            "BRC-0100-R003"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_decision/policy_scope -> WP.decide_request (pkgs/wallet/permissions.bend decide_request:1081)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D02.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations",
+      "bounds": "11 scenarios: one L1 grant (CpSelf/CpAnyone/CpKey variants) x request peers explicitA/explicitB/self/anyone; wrong-level and wrong-name neighbours; prompt and revoked negatives",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "L1 grant counterparty field is ignored by design at level 1 (0116 lines 487,782); operation-derived pubkey still varies by requested counterparty via BRC-42 oracle"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D02.jsonl -> PASS w3d02-01..w3d02-11 (11/11); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d02-01 field expected.value [PermitAuthorized/pubkey:02d78b6c464332c84e2dadf43465f8dbd7ce31e4a7080d01e6fba07243336fa474 -> PermitDenied/pubkey:02d78b6c464332c84e2dadf43465f8dbd7ce31e4a7080d01e6fba07243336fa474] in scratch copy -> FAIL w3d02-01 want=PermitDenied/pubkey:02d78b6c464332c84e2dadf43465f8dbd7ce31e4a7080d01e6fba07243336fa474 got=PermitAuthorized/pubkey:02d78b6c464332c84e2dadf43465f8dbd7ce31e4a7080d01e6fba07243336fa474; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D03",
       "title": "Level 2 peer specificity including self, anyone and explicit keys.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "480-488,613-617,702-711",
+          "requirements": [
+            "BRC-0116-R009",
+            "BRC-0116-R016",
+            "BRC-0116-R019"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "35,37-39,86-93",
+          "requirements": [
+            "BRC-0043-R004",
+            "BRC-0043-R007",
+            "BRC-0043-R008"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_decision/policy_scope -> WP.decide_request (pkgs/wallet/permissions.bend decide_request:1081)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D03.jsonl",
+      "scenarios": 16,
+      "distinct_inputs": 16,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations",
+      "bounds": "finite domain exhausted: grant cp {Self,Anyone,KeyA,KeyB} x request cp {Self,Anyone,KeyA,KeyB} = 16/16 combos at L2 peer messaging/k-d03, seek false",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "pact_set empty so PACT layer absent (D09/D10 cover it); self/anyone are counterparty values per 0116 line 480 and BRC-43 line 35"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D03.jsonl -> PASS w3d03-01..w3d03-16 (16/16); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d03-01 field expected.value [PermitAuthorized/pubkey:031d86a39c06a5c59611d3a28f84b3e5187bf46da91205bfd0fd5467f9719253d5 -> PermitDenied/pubkey:031d86a39c06a5c59611d3a28f84b3e5187bf46da91205bfd0fd5467f9719253d5] in scratch copy -> FAIL w3d03-01 want=PermitDenied/pubkey:031d86a39c06a5c59611d3a28f84b3e5187bf46da91205bfd0fd5467f9719253d5 got=PermitAuthorized/pubkey:031d86a39c06a5c59611d3a28f84b3e5187bf46da91205bfd0fd5467f9719253d5; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D04",
       "title": "Origin isolation with coexisting grants and changing caller.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "62-71,455-463,1014-1017",
+          "requirements": [
+            "BRC-0116-R001",
+            "BRC-0116-R008",
+            "BRC-0116-R038"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0073.md",
+          "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+          "lines": "61-66",
+          "requirements": [
+            "BRC-0073-R014"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_decision/policy_scope -> WP.decide_request (pkgs/wallet/permissions.bend decide_request:1081)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D04.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations",
+      "bounds": "11 scenarios incl. 3-transition trace (rows 01-03, same grants list, caller W->other->third; trace counts once as a property, rows counted as scenarios); prefix/suffix/case-distinct origin neighbours; empty origin",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "originator bytes are host-authenticated upstream (0116 lines 69-71); Bend tests exact-byte isolation given that input, not transport authentication"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D04.jsonl -> PASS w3d04-01..w3d04-11 (11/11); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d04-01 field expected.value [PermitAuthorized/pubkey:0225609a233c2e607fb363b83b289bff9cbb83b2ef379bf26e80aff61e6bcccb6b -> PermitDenied/pubkey:0225609a233c2e607fb363b83b289bff9cbb83b2ef379bf26e80aff61e6bcccb6b] in scratch copy -> FAIL w3d04-01 want=PermitDenied/pubkey:0225609a233c2e607fb363b83b289bff9cbb83b2ef379bf26e80aff61e6bcccb6b got=PermitAuthorized/pubkey:0225609a233c2e607fb363b83b289bff9cbb83b2ef379bf26e80aff61e6bcccb6b; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D05",
       "title": "Expiry just before, at and after the documented boundary, including the specified sentinel if any.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "888-893",
+          "requirements": [
+            "BRC-0116-R029"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+          "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+          "lines": "41",
+          "requirements": [
+            "BRC-0043-R006"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0073.md",
+          "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+          "lines": "17-19",
+          "requirements": [
+            "BRC-0073-R018"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_decision/policy_scope -> WP.decide_request (pkgs/wallet/permissions.bend decide_request:1081)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D05.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations",
+      "bounds": "boundary series at expiry/now: (999,1000) expired, (1000,1000) at-boundary valid, (1001,1000) valid, (1000,1001) expired, (1000,999) valid, sentinel expiry=0 at now 1000 and 2000; expired+unrelated and expired+live coexisting grants",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "now is a host-supplied trusted clock input (Nat seconds per 0116 889); token_valid in pkgs/protocols/permissions.bend expires iff now>expiry except expiry=0 never, DSAP tokens require expiry 0 (no SpendOp rows in this card)"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D05.jsonl -> PASS w3d05-01..w3d05-10 (10/10); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d05-02 field expected.value [PermitAuthorized/pubkey:027a2cae70b7e04455a833f8b83ab7145cf489c09ed65776b3cc48687f4eda8f3c -> PermitDenied/pubkey:027a2cae70b7e04455a833f8b83ab7145cf489c09ed65776b3cc48687f4eda8f3c] in scratch copy -> FAIL w3d05-02 want=PermitDenied/pubkey:027a2cae70b7e04455a833f8b83ab7145cf489c09ed65776b3cc48687f4eda8f3c got=PermitAuthorized/pubkey:027a2cae70b7e04455a833f8b83ab7145cf489c09ed65776b3cc48687f4eda8f3c; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D06",
       "title": "Revocation after a prior successful operation and a later new grant.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "952-963,455-463,909",
+          "requirements": [
+            "BRC-0116-R033",
+            "BRC-0116-R038"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0073.md",
+          "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+          "lines": "17-19",
+          "requirements": [
+            "BRC-0073-R018"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_decision/policy_scope -> WP.decide_request (pkgs/wallet/permissions.bend decide_request:1081)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D06.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations",
+      "bounds": ">=3-transition trace rows 01-03 (live -> revoked -> revoked-old+new-live; counts once as a property trace, rows counted as scenarios) plus 7 further revocation neighbours incl. L1 and duplicate revoked/live pairs",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "each row is a single engine_policy call with the grants list as supplied pre-state (driver format has no multi-call state threading); revocation state itself is host-supplied canonical state per 0116 462,954-962"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D06.jsonl -> PASS w3d06-01..w3d06-10 (10/10); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d06-01 field expected.value [PermitAuthorized/pubkey:03535ff93c33fa4e3a434cc164711ed677d3a077199141ccbf170cb7c0d337416e -> PermitDenied/pubkey:03535ff93c33fa4e3a434cc164711ed677d3a077199141ccbf170cb7c0d337416e] in scratch copy -> FAIL w3d06-01 want=PermitDenied/pubkey:03535ff93c33fa4e3a434cc164711ed677d3a077199141ccbf170cb7c0d337416e got=PermitAuthorized/pubkey:03535ff93c33fa4e3a434cc164711ed677d3a077199141ccbf170cb7c0d337416e; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D07",
       "title": "Missing permission with seek absent, true and false, including method-specific defaults.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "751-761,821-824",
+          "requirements": [
+            "BRC-0116-R023",
+            "BRC-0116-R027"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0100.md",
+          "sha256": "103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6",
+          "lines": "993-1007,1398-1407,1441-1450,2402,2443",
+          "requirements": [
+            "BRC-0100-R015",
+            "BRC-0100-R028",
+            "BRC-0100-R041",
+            "BRC-0100-R042"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy + WP.respect_seek/request_seek (interface100.bend:5011-5034,5303-5306); discovery rows via execute_with_host policy path",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend); rows w3d07-10..14 use engine_host lane (outer prompt, discovery seek-default conversion under test)",
+      "fixture": "conformance/core-sweep-3/D/W3-D07.jsonl",
+      "scenarios": 14,
+      "distinct_inputs": 14,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations; discovery expectations from BRC-0100 BooleanDefaultFalse lines cited",
+      "bounds": "finite cross: GetPublicKey L1/L2 x seek {absent,true,false} = 6/6 with no grant/event; ListOutputs seek x3; discoveryByIdentityKey seek x3 and discoverByAttributes x2 (method-specific BooleanDefaultFalse)",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "discovery methods are HostDecision-scoped in policy_scope, so their seek-default is tested on the engine_host prompt path (existing seed pattern), not as a standing-grant decision; ProveCertificate has no seekPermission arg"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D07.jsonl -> PASS w3d07-01..w3d07-14 (14/14); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d07-01 field expected.value [PermitPromptRequired/error:ERR_PERMISSION_REQUIRED -> PermitDenied/error:ERR_PERMISSION_REQUIRED] in scratch copy -> FAIL w3d07-01 want=PermitDenied/error:ERR_PERMISSION_REQUIRED got=PermitPromptRequired/error:ERR_PERMISSION_REQUIRED; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D08",
       "title": "Explicit refusal versus absent decision and recorded approval events.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "455-463,943-951,760-761",
+          "requirements": [
+            "BRC-0116-R008",
+            "BRC-0116-R030",
+            "BRC-0116-R023"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0073.md",
+          "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+          "lines": "17-19",
+          "requirements": [
+            "BRC-0073-R016"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_decision/policy_scope -> WP.decide_request (pkgs/wallet/permissions.bend decide_request:1081)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D08.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations",
+      "bounds": "12 scenarios: absent decision (prompt) vs explicit refusal event (denied) vs approval event (authorized), wrong-origin/wrong-op inert events, refusal+grant precedence, two duplicate-event pairs",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "approval-event authenticity/freshness/single-use nonce consumption are host duties (nonce field is not read by find_event; audit 0073 R016/0116 R030); duplicate-event precedence is labelled unspecified in-row (first-match observable)"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D08.jsonl -> PASS w3d08-01..w3d08-12 (12/12); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d08-04 field expected.value [PermitAuthorized/pubkey:030aa92b8b0cb2cd4ec2a77503cfd09a16de6b7c49ae16ec5215b33e5e7979c4f2 -> PermitDenied/pubkey:030aa92b8b0cb2cd4ec2a77503cfd09a16de6b7c49ae16ec5215b33e5e7979c4f2] in scratch copy -> FAIL w3d08-04 want=PermitDenied/pubkey:030aa92b8b0cb2cd4ec2a77503cfd09a16de6b7c49ae16ec5215b33e5e7979c4f2 got=PermitAuthorized/pubkey:030aa92b8b0cb2cd4ec2a77503cfd09a16de6b7c49ae16ec5215b33e5e7979c4f2; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D09",
       "title": "PACT complete, partial and revoked membership with a fixed required set.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "613-617,654-656,676-711",
+          "requirements": [
+            "BRC-0116-R016",
+            "BRC-0116-R018",
+            "BRC-0116-R019"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_decision/policy_scope -> WP.decide_request (pkgs/wallet/permissions.bend decide_request:1081)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D09.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations",
+      "bounds": "fixed required set pact_set=[L2 peer messaging, L2 escrow]: complete, requested-only partial (seek true/false), escrow-only, none, revoked member, expired member, revoked-requested, empty set, size-1 set, L1-only set entry, event+partial",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "pact_set is the host-supplied manifest counterpartyPermissions set (0116 187-204); tokens are supplied canonical state, manifest fetch itself is host-only"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D09.jsonl -> PASS w3d09-01..w3d09-12 (12/12); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d09-01 field expected.value [PermitAuthorized/pubkey:024fcc7cbdcc3f862eed84aa54ffdd348e25812dfdf1fd8d08428e659e27a3a5b1 -> PermitDenied/pubkey:024fcc7cbdcc3f862eed84aa54ffdd348e25812dfdf1fd8d08428e659e27a3a5b1] in scratch copy -> FAIL w3d09-01 want=PermitDenied/pubkey:024fcc7cbdcc3f862eed84aa54ffdd348e25812dfdf1fd8d08428e659e27a3a5b1 got=PermitAuthorized/pubkey:024fcc7cbdcc3f862eed84aa54ffdd348e25812dfdf1fd8d08428e659e27a3a5b1; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D10",
       "title": "PACT peer and origin isolation when unrelated grants coexist.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "62-71,613-632,676-711,1014-1017",
+          "requirements": [
+            "BRC-0116-R001",
+            "BRC-0116-R016",
+            "BRC-0116-R018",
+            "BRC-0116-R019",
+            "BRC-0116-R038"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_decision/policy_scope -> WP.decide_request (pkgs/wallet/permissions.bend decide_request:1081)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D10.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations",
+      "bounds": "10 scenarios incl. 3-transition trace (rows 01-03 same grants, peer/caller rotated; counts once as a property trace); peerB/other-origin/prefix-origin partials against coexisting complete PACTs, self/anyone requests, basket-token substitution attempt",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "same host-supplied pact_set/grants assumptions as D09; whitelist path (0116 5.7) not exercised - wallet engine has no whitelist input"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D10.jsonl -> PASS w3d10-01..w3d10-10 (10/10); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d10-01 field expected.value [PermitAuthorized/pubkey:03ebcf7fca835bfd4d3e41c1e1570d13025a6992cd8542ef47088d16de8cfa8826 -> PermitDenied/pubkey:03ebcf7fca835bfd4d3e41c1e1570d13025a6992cd8542ef47088d16de8cfa8826] in scratch copy -> FAIL w3d10-01 want=PermitDenied/pubkey:03ebcf7fca835bfd4d3e41c1e1570d13025a6992cd8542ef47088d16de8cfa8826 got=PermitAuthorized/pubkey:03ebcf7fca835bfd4d3e41c1e1570d13025a6992cd8542ef47088d16de8cfa8826; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D11",
       "title": "Bucket separation between protocol, basket, labels and certificate fields.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "442-453,497-524,556-572,576-601",
+          "requirements": [
+            "BRC-0116-R007",
+            "BRC-0116-R011",
+            "BRC-0116-R014",
+            "BRC-0116-R015"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0073.md",
+          "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+          "lines": "61-66,89-103",
+          "requirements": [
+            "BRC-0073-R005",
+            "BRC-0073-R010",
+            "BRC-0073-R011"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_scope (CryptoOp/BasketOp/CertificateOp) + resource_permissions/label_permissions (interface100.bend:5152-5301)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D11.jsonl",
+      "scenarios": 16,
+      "distinct_inputs": 16,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations",
+      "bounds": "16 scenarios across four buckets: protocol<->basket name collisions and cross-grants, basket positive/neighbours, certificate subset/wrong-verifier/legacy, action-label broad/narrow-apply/narrow-list/basket-token",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "certificate positive row ends PermitAuthorized/unsupported because ProveCertificate execution needs a host adapter (decision, not execution, is under test); label rows use supplied action_rows"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D11.jsonl -> PASS w3d11-01..w3d11-16 (16/16); RESULT ok exit 0 (HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d11-02 field expected.value [PermitAuthorized/outputs:1:[cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.2:700:true] -> PermitDenied/outputs:1:[cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.2:700:true]] in scratch copy -> FAIL w3d11-02 want=PermitDenied/outputs:1:[cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.2:700:true] got=PermitAuthorized/outputs:1:[cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.2:700:true]; RESULT fail exit 1 (exact ID/field)"
     },
     {
       "id": "W3-D12",
       "title": "Duplicate and reordered grants, mismatched scopes and evidence of unintended privilege escalation. Label any unspecified precedence.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "RED",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0116.md",
+          "sha256": "bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79",
+          "lines": "62-71,442-463,473-488,782,1014-1025",
+          "requirements": [
+            "BRC-0116-R001",
+            "BRC-0116-R007",
+            "BRC-0116-R008",
+            "BRC-0116-R009",
+            "BRC-0116-R038"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/wallet/0073.md",
+          "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+          "lines": "57,47-55,61-66",
+          "requirements": [
+            "BRC-0073-R006",
+            "BRC-0073-R017",
+            "BRC-0073-R014"
+          ]
+        }
+      ],
+      "symbol": "execute_with_policy -> policy_decision/policy_scope -> WP.decide_request (pkgs/wallet/permissions.bend decide_request:1081)",
+      "route": "conformance/interface100_driver.mjs engine_policy lane via execute_with_policy (pre-prepared artifact .scratch/conformance_runner-esm-6243a7337502ccb8.mjs; entry pkgs/wallet/interface100.bend)",
+      "fixture": "conformance/core-sweep-3/D/W3-D12.jsonl",
+      "scenarios": 16,
+      "distinct_inputs": 16,
+      "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/D/generate_D.py from pinned text cited per-row; authorized GetPublicKey pubkeys from independent in-generator BRC-42/secp256k1 oracle validated against published BRC-42 vectors and pre-existing interface100 seed anchors (L0/L1/L2 secure chat/k1); no Bend output consulted for expectations; row15 expectation from BRC-0073 line57/BRC-0116 lines 689,782 (privileged never grouped), NOT from Bend output",
+      "bounds": "16 scenarios: duplicate live/revoked x2, reordered grant pairs (relational), anyone/self/L1/L2 level-peer escalation attempts, cross-bucket spending/cert/basket tokens, prefix-name widening, privileged request (row 15)",
+      "assumptions": [
+        "host supplies authenticated normalized originator bytes, canonical grants/events, trusted now, pact_set and extension registry (empty unless row states otherwise); origin authenticity and manifest fetch/prompt UI/token persistence are host duties out of scope",
+        "driver ctx outer perm=authorized only triggers scoped re-decision: policy_decision recomputes via WP.decide_request for Scoped ops, so consent is never inferred from the caller-supplied flag",
+        "synthetic identity/counterparty keys only; no network/mainnet/live wallet",
+        "anyone-token widening and duplicate-event/grant precedence: pinned text silent, labelled unspecified in-row; fail-closed exact-scope expectation per 0116 782",
+        "privileged row: OperationScope/RequestPolicy elide the privileged flag (audit 0073 R006, 0116 R028) - two distinct required outcomes (privileged vs ordinary) collapse to the same policy input apart from the interface-level flag that policy_scope ignores"
+      ],
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D12.jsonl -> PASS 15/16 ids w3d12-01..14,16; FAIL w3d12-15 want=PermitDenied/error:ERR_PERMISSION_DENIED got=PermitAuthorized/unsupported; RESULT fail exit 1 (RED preserved, oracle intact; HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "control": "mutation control anchor w3d12-01 field expected.value [PermitAuthorized/pubkey:03f50877769f0b9236b34d530a1c177e96aebe3a840abc145534f00362fd5985fd -> PermitDenied/pubkey:03f50877769f0b9236b34d530a1c177e96aebe3a840abc145534f00362fd5985fd] in scratch copy -> FAIL w3d12-01 want=PermitDenied/pubkey:03f50877769f0b9236b34d530a1c177e96aebe3a840abc145534f00362fd5985fd got=PermitAuthorized/pubkey:03f50877769f0b9236b34d530a1c177e96aebe3a840abc145534f00362fd5985fd; RESULT fail exit 1 (exact ID/field)"
     }
   ]
 }
