@@ -64,3 +64,47 @@ Keep strict combined mode nonzero for outstanding dispositions. Add a machine-re
 2. Follow AGENTS.md for changed module checks, serialized proof groups, affected compiled fixtures and negative controls. Use default resource bounds and pinned WSL tooling. Update the law ledger, capability evidence and review links. No full-width crypto in laws.
 3. Run the freeze probe, structural validation, runner self-tests, affected tracks and retained combined suite. Check the exact failing IDs and dispositions rather than accepting exit 1 generically. Rerun the evidence validator, review queue checker, library graph audit and git diff checks. Report host and ABI tests separately.
 4. Record base and tested commits, remaining REDs, trusted inputs and open decisions. No kernel, deployment, wallet or production assurance beyond actual evidence. Leave verify.ps1 to the user.
+
+
+## Wave 5 outcome (2026-12-16)
+
+Base `a5ec115` (frozen probe reproduced RED first: frozen ledger
+returned SignPermitted). BendBSV commits: spend test/fix
+`a96d76b`/`ecd5ba6`, runner `df8c902`, integrator laws/library
+`7b8ad49`, consumer bridge `79956f6`/`3845fff`/`e638bfa`, plus this
+record. Sibling repo `bendbsv-wallet` (`codex/native-wallet-recovery`):
+`af6d376` (RED test), `f1eccc0` (missing-reference projection fix),
+`c14247e` (seeded-reference expectations in `test_brc100_outputs.mjs`).
+
+- W5-01: SignFrozen before lookup; actual-reserve freeze trace;
+  quantified frozen law. Settlement while frozen preserved.
+- W5-02: envelope-derived record+max_fee binding in
+  `decide_spend_post_build_envelope` (incomplete/mismatch refuse,
+  ledger unchanged); dest_caps min projection; G12 historical
+  expectations byte-identical under full-envelope migration.
+- W5-03: `reserve_draft_spend` single production entry (draft-derived
+  facts, DurableRevision authority gate, 32-byte unsigned-draft
+  commitment; signed txid never presented to the signing gate).
+  No production caller in-tree; integration gap stays open.
+- W5-04: input-reuse refusal in the shared core; overlap checker vs an
+  independent S5/S6 model incl. pruned-window underflow (fail-closed,
+  host reconciliation duty recorded).
+- W5-05: op-50 includeLabels transports reference bytes; shared
+  queries100 projection; status 42 whole-result; JS+C parity tests;
+  legacy modes byte-identical.
+- W5-06: sibling `projectAction` fails closed on missing reference
+  under includeLabels; isolated-store restart sign/abort tests, zero
+  broadcasts. Pre-existing `run_all.mjs` stale-core failure unchanged.
+- W5-07: J03 SPEC_CONFLICT retained (BRC-96:58 vs 59-60); strict mode
+  nonzero for it; `--execution-only` passes only with that sole pinned
+  exception on a clean tested revision and writes the machine-readable
+  execution summary. Freeze probe+trace wired into full runs.
+
+Law-change summary: added 10 (frozen signing quantified; envelope
+mismatch/incomplete; short presented/reserve commitment; input already
+reserved; authority relation x4), corrected 0, strengthened 0, moved
+0, retired 0. Ledger rows in `LEGACY-LAW-SCOPE.md` (ember-wave5).
+Evidence: module checks, affected proof groups, G/F tracks, consumer
+JS+C parity, sibling suites, capability-evidence and review-queue
+validators - all check/vector level only. No kernel verdict, no
+`verify.ps1` (user gate), no push in either repository.

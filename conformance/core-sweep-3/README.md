@@ -161,3 +161,77 @@ groups pass. No existing law was corrected, weakened, moved or
 retired. Proof evidence is check-level only, never kernel
 `--verdict`. `verify.ps1` was deliberately not run (user gate);
 nothing was pushed.
+
+
+## Wave 5 (EMBER-SWEEP-5, base a5ec115)
+
+All seven workstreams implemented; historical G12 and F09 sweep
+fixtures remain regression controls and pass unchanged.
+
+- **W5-01 frozen signing.** `signing_authorization` now yields the
+  distinct `SignFrozen` ("sign:frozen") before reservation lookup on a
+  frozen ledger; settlement while frozen is preserved (rollback
+  re-credits exactly). Frozen probe `conformance/check_spend_freeze.mjs`
+  reproduced RED on a5ec115 and is GREEN after the fix; the new trace
+  (`check_spend_freeze_trace.mjs`) drives an actual reserve -> freeze ->
+  refuse -> exact rollback with changed/missing/settled neighbours.
+  A quantified law covers arbitrary entries/seq/digest/ledger fields.
+- **W5-02 envelope binding.** `decide_spend_post_build_envelope` derives
+  the full record (including dest_caps min projection) and max_fee from
+  the verified envelope: incomplete envelope or any fieldwise mismatch
+  vs the supplied PolicyRecord refuses before the pipeline, ledger
+  unchanged. Vector A/B axes (expiry, per-tx, period, total,
+  destination) are witnessed in the trace checker; G12 runners migrated
+  to full matching synthetic envelopes (`envelope_with_policy`, test
+  support only) with expectations byte-identical.
+- **W5-03 draft binding.** `reserve_draft_spend` is the single
+  production entry: it derives payout/destinations/off-allowlist/
+  expected-origin/new-dests from typed outputs and the envelope, gates
+  on the durable revision (unavailable/superseded/candidate-missing
+  refuse; empty is genuine first install only), and commits to the
+  unsigned-draft SHA-256 (exactly 32 bytes; signed txid is never
+  presented to the signing gate). Trust assumptions (bearer-resolved
+  origin, builder fee report, draft/outputs correspondence) are stated
+  in `spend_policy.bend`. No production caller exists in-tree; library
+  reachability is not deployment.
+- **W5-04 overlap settlement.** The core refuses inputs already held by
+  surviving reservations (or duplicated in one request);
+  `check_spend_overlap.mjs` compares every counter against an
+  independent S5/S6 model (shared/distinct dests, out-of-order and
+  replay settlement, restart snapshot, seq overflow, pruned-window
+  underflow fail-closed, 200 seeded ops). Snapshot/durability bounds
+  are recorded in the module and checker.
+- **W5-05 consumer bridge.** Op 50 gained includeLabels (mode bit 2):
+  JS/C rows transport exact reference bytes into
+  `ActionHistoryMeta.reference_bytes`; the shared queries100 projection
+  strips forged reference labels and appends exactly one supplied
+  `reference <lowercase hex>`; a selected row missing a reference fails
+  the whole reply with status 42. Legacy modes 0-3 replies are
+  byte-identical. JS+C parity tested
+  (`adapters/consumer/test_list_actions_labels.py`).
+- **W5-06 sibling wallet** (separate repo `bendbsv-wallet`, branch
+  `codex/native-wallet-recovery`): `projectAction` now fails closed
+  (`missing-reference`) for includeLabels listings whose selected action
+  lacks a supplied reference instead of silently omitting the label.
+  Restart test (`test/test_brc153_reference_history.mjs`): deferred
+  create -> persist -> reopen -> recovered reference signs/aborts that
+  exact action in separate wallets, zero broadcasts. Pre-existing
+  `run_all.mjs` failure from the stale installed `@bendbsv/core` is
+  unchanged and unrelated (verified identical at base).
+- **W5-07 runner/J03.** BRC-96 contradiction retained; J03 stays
+  SPEC_CONFLICT with its table-order profile passing. Strict combined
+  mode stays nonzero for it. New `--execution-only` mode exits 0 only
+  when every executed contract passes, the revision is clean, and the
+  sole non-GREEN disposition is pinned W3-J03; it writes a
+  machine-readable summary (fresh fixture hashes, expected/executed
+  ids, controls) to `.scratch/check_core_wave3/execution-summary.json`.
+  Freeze probe+trace are wired into full runs (missing = fail-closed).
+
+Laws added (ledger rows 2026-12-16, ember-wave5): frozen signing
+(quantified), envelope mismatch/incomplete, short presented/reserve
+commitment, input already reserved, authority relation x4 - all with
+`{==}` proofs; affected proof groups pass (`bsv_plan_cat_spend_policy_`,
+`bsv_av1e_hist_`). No existing law was corrected, weakened, moved or
+retired. Proof evidence is check-level only, never kernel
+`--verdict`. `verify.ps1` was deliberately not run (user gate);
+nothing was pushed in either repository.
