@@ -20742,6 +20742,318 @@
 - Assumptions: (none)
 - Verdict: INDETERMINATE
 
+## BRC-0214-R001
+- Requirement: Terms: a Profile is a named kind of held value with the fields of section 1; a Coin profile is a profile whose value is a plain payment unit (bsv, coin:<chain>); an Asset profile is any other profile, whose value has identity, is issued by someone, and is proven back to an origin or deploy; a Grant is anything a user gives an application that outlives one call (view permission, spend label scope, automatic-payment budget, BRC-73 spendingAuthorization).
+- Host responsibilities: Wallet host must bind each issued grant to exactly one registered profile id; Bend permissions tokens alone do not carry a profile.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R002
+- Requirement: Relationship table: bsv is specified by BRC-100 with budgets from BRC-73; coin:<chain> by draft BRC-213; 1sat by BRC-147 storage, BRC-150 authenticity, BRC-165 permissions; bntft/bntnft by draft BRC-255 (bntft also with BRC-251 BNT tests); iptft/iptnft by draft BRC-253.
+- Host responsibilities: Wallet that lists a profile must be able to name the documents whose full rule set it enforces for that profile (see R021 spec field); Bend currently cannot carry that claim.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R003
+- Requirement: A peer paying an identity (not an application) learns which coin profiles that identity receives from its signed receiving record (BRC-213 section 7.2), whose coin:<chain> entries are the profile ids of BRC-214.
+- Host responsibilities: Identity-record host must serve the signed record; the paying wallet must verify its signature and monotonicity before trusting coin:<chain> entries (BRC-213 sections 7.2/7.3 own that obligation).
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R004
+- Requirement: Market listings and direct offers are draft BRC-254; BRC-255 compact tokens file in bntft and items in bntnft; a compact countersigned asset (BRC-253 section 15, marker ipt) files in iptft or iptnft; readers tell formats apart by their tags, never by profile.
+- Host responsibilities: Wallet must read the format tag/marker of each validated output and file it under the profile for its format+kind, never inferring format from the destination profile.
+- Assumptions: Codec marker reading in native_assets is the 'tag' half of the clause; filing is the wallet half.
+- Verdict: INDETERMINATE
+
+## BRC-0214-R005
+- Requirement: A Bitcoin Native Token passes the six BRC-251 tests; bntft and bntnft hold only BNT; iptft and iptnft hold Issuer-Permissioned Tokens (BRC-253), never BNT.
+- Host responsibilities: Wallet must admit an asset to bntft/bntnft only after the BRC-255/BRC-251 authenticity walk, and to iptft/iptnft only after countersignature validation; the profile flag alone admits nothing.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R006
+- Requirement: Section 1 fixes the profile fields: id (lowercase identifier; coin profiles of other chains are coin:<chain id>), Holds, Custody, Authenticity, View (and which grant it needs), Move (and which consent it needs), Actions (each its own consent), Spending scope (payment shares the per-application payment budget; per-action always its own prompt, never in a budget), and BNT (token profiles only).
+- Host responsibilities: Wallet host owns Holds/Custody/Authenticity/View/Move/Actions semantics per profile (storage, keys, proofs, prompts); Bend can at most validate the typed subset it models.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R007
+- Requirement: Registered profile bsv: holds satoshis; custody is wallet keys on BSV; authenticity is BRC-67 SPV; view is getBalance/listOutputs on the application's own baskets; move is createAction; spending scope is payment.
+- Host responsibilities: Wallet host holds BSV keys, supplies SPV chain evidence and basket storage; Bend validates supplied packets but cannot prove custody.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R008
+- Requirement: Registered coin profiles coin:ltc, coin:bch, coin:btc, coin:doge: each holds its chain unit (litoshi/satoshi/satoshi/koinu), custody is the wallet's coin key on that chain (BRC-213 section 2), authenticity is burial 6/6/3/20 deep on the wallet's own header chain for that chain, view is listCoins({chain}), move is sendCoins({chain}), spending scope is payment.
+- Host responsibilities: Wallet host must implement the full BRC-213 binding per chain (custody key, own header chain, burial) before any coin profile can be listed (see R021); Bend supplies only the id/scope registration.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R009
+- Requirement: Registered profile 1sat: holds one-sat ordinal items; custody is the owner key on BSV; authenticity is the BRC-150 proof to the origin; view is basket p 1sat <scope> (BRC-165); move is createAction labelled p 1sat input id <key>; spending scope is per-action.
+- Host responsibilities: Wallet must file 1sat outputs, require BRC-165-scoped view grants and the p 1sat input id spend label per action; Bend asset_permissions models the scope grammar but is not wired to a wallet caller.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R010
+- Requirement: Registered profiles bntft and bntnft: hold BNT fungible tokens / BNT items (supply 1); custody is the owner key on BSV; authenticity is BRC-255 section 7 proof to the deploy; view is basket p bntft <scope> / p bntnft <scope> with BRC-165 scopes; move is wallet methods only (BRC-255); spending scope is per-action; both are BNT profiles.
+- Host responsibilities: Wallet must file validated BNT outputs under p bntft/p bntnft baskets, scope views per BRC-165, and refuse application-authored BNT spends outside wallet methods.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R011
+- Requirement: Registered profiles iptft and iptnft: hold countersigned fungible tokens / items (supply 1), IPT not BNT; custody is the owner key plus the issuer's key set for each transfer; authenticity is the issuer's countersignature in each transfer; view is basket p iptft <scope> / p iptnft <scope>; move is wallet methods only (BRC-253); spending scope is per-action.
+- Host responsibilities: Wallet must collect/record issuer countersignatures, file under p iptft/p iptnft, prompt per transfer, and refuse application-authored IPT spends outside wallet methods.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R012
+- Requirement: coin:<chain> registers one profile per BRC-213 binding. A wallet lists only the chains it supports.
+- Host responsibilities: Wallet must gate each coin:<chain> listing on a complete BRC-213 binding for that chain (BRC-213 R001) and omit unsupported chains.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R013
+- Requirement: Rule 1 (One profile, for life): a held asset belongs to exactly one profile from the moment the wallet records it; nothing moves an asset between profiles; even a countersigned asset whose issuer released it stays iptft or iptnft.
+- Host responsibilities: Wallet storage must stamp each recorded asset with exactly one profile at recording time and provide no re-filing/migration operation, including on issuer release.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R014
+- Requirement: Rule 2 (Grants never cross): a grant in one profile gives nothing in another; permission to view 1sat items shows no tokens; a bntft view never shows an item; a payment budget never covers an asset profile.
+- Host responsibilities: Wallet must reserve coin custody/payment derivation protocols from application crypto grants and scope every grant to one profile; Bend engine currently does neither.
+- Assumptions: Bend wallet primary key is the BRC-213 section 2 account root (see limitations); recorded identically in BRC-0213-R018.
+- Verdict: VIOLATED
+
+## BRC-0214-R015
+- Requirement: Rule 3 (One payment budget): all coin profiles share one budget per application - any automatic-payment budget the wallet keeps and any BRC-73 spendingAuthorization grant; a payment in coin:<chain> counts at its BSV-equivalent fiat value (BRC-213 section 10); an application cannot route around its budget by paying on another chain.
+- Host responsibilities: Host wallet supplies both fiat prices and maintains the single per-application budget ledger across bsv and every coin chain; Bend can validate converted amounts but cannot source prices.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R016
+- Requirement: Rule 4 (Asset actions stay per-action): a transfer, mint, issue, listing, purchase or offer that moves an asset profile is never approved automatically, even when it also pays satoshis; the satoshis it pays do not open a payment-budget path for the asset.
+- Host responsibilities: Wallet must classify every outgoing action by the profiles of its inputs/outputs before authorization and force a per-action prompt (never a budget check) for asset moves.
+- Assumptions: Host supplies draft transactions/sources to policy_scope; whether a host would ever place asset outputs there is outside audited code.
+- Verdict: INDETERMINATE
+
+## BRC-0214-R017
+- Requirement: Rule 5 (Separate views): a wallet shows each profile in its own place and never counts an IPT in a BNT balance; coins are balances, never collectables or tokens; items are never mixed into token lists; a retired or migrated record of an earlier format is not shown as value in any profile.
+- Host responsibilities: Wallet UI/host must key every balance and list by profile, file by format tag (R004), and suppress retired/migrated records from all value views.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R018
+- Requirement: Rule 6 (Refuse by profile): a request that names one profile but would move value of another is refused, not partly executed.
+- Host responsibilities: Wallet must resolve each request's named profile and the profiles of all value it would move, and refuse (atomically, no partial execution) on mismatch before any signing.
+- Assumptions: Bend primary key is the BRC-213 account root (R014 assumption), needed for the crypto-path counterexample.
+- Verdict: VIOLATED
+
+## BRC-0214-R019
+- Requirement: Rule 7 (No profile, no value): a wallet MUST NOT count, price or offer value it cannot place in a profile it supports.
+- Host responsibilities: Wallet must refuse to count/price/offer any record whose profile placement fails or whose profile it does not support; price feeds and marketplaces are host inputs that must be gated on placement.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R020
+- Requirement: listAssetProfiles() requires a connected application, shows no further prompt, tells the application which profiles the wallet supports and how to reach each, and reveals no balances.
+- Host responsibilities: Wallet host must authenticate the connected application, answer without a further prompt and without balance data; Bend would need a new Request variant + permission scope (connection-only) to model this.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R021
+- Requirement: listAssetProfiles response shape: profiles[] entries carry id and scope for every profile; coin profiles additionally carry chain, decimals, minConfirmations and methods (getCoinAddress/listCoins/sendCoins); asset profiles carry basket prefix and (1sat) spendLabel prefix where they exist; token profiles carry bnt; spec lists the documents implemented per profile; coin profiles carry the BRC-213 binding facts needed to show amounts and waiting times.
+- Host responsibilities: Wallet host must supply per-profile spec lists, basket/label prefixes and coin binding facts (decimals, minConfirmations) truthfully; Bend emitter must not invent them from the three-field record.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R022
+- Requirement: bnt is present on token profiles only; an application MUST NOT call an asset a Bitcoin Native Token unless its profile has bnt: true.
+- Host responsibilities: Application integrators must key any 'native/BNT' label off profile bnt:true (and their own BRC-251 check), never off asset format or issuer claims.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R023
+- Requirement: A wallet MUST list only profiles whose full rule set it enforces.
+- Host responsibilities: Wallet must gate every listed profile on its complete section 2/3 rule set (custody, authenticity, view/move consent, budget/per-action behaviour) and omit profiles it cannot fully enforce.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R024
+- Requirement: An application MUST treat a missing profile as unsupported, and MUST NOT probe for it with spending calls.
+- Host responsibilities: Application developers must branch on listAssetProfiles output and use only read-only/no-spend discovery for missing profiles; wallet-side, spending-call probing should fail safely before consent side-effects.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R025
+- Requirement: Registering a profile: a new profile is registered by a document that fixes every field of section 1 and states how it satisfies section 3.
+- Host responsibilities: Profile authors must publish the section 1 field table + section 3 compliance statement; wallet maintainers must not add ids ad hoc.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R026
+- Requirement: A profile whose units can pay for anything SHOULD be a coin profile and join the payment budget.
+- Host responsibilities: Profile authors should justify classification; reviewers should challenge pay-anything profiles registered as per-action (budget evasion) or identity profiles registered as payment (R027).
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R027
+- Requirement: A profile whose units have identity MUST be per-action.
+- Host responsibilities: Registration reviewers/wallet maintainers must classify identity units per-action; engines must not let a payment grant authorize them (R016 gap is the behavioural half).
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0214-R028
+- Requirement: Fingerprinting: listAssetProfiles reveals which profiles a wallet supports, not what it holds; a wallet MAY answer it only after connection, as specified, to avoid exposing even that to unconnected sites.
+- Host responsibilities: Wallet host must authenticate connection before answering profile support; profile data itself must never include balances/holdings.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0214-R029
+- Requirement: Implementations (informative claim): HandCash Desktop and Mobile (@handcash/wallet-ui) implement every profile in section 2 with coin bindings coin:ltc, coin:bch, coin:btc, coin:doge; code in src/wallet/assetProfiles.ts (listAssetProfiles), profile table in docs/asset-actions-and-permissions.md section 0.
+- Host responsibilities: HandCash (or any claiming wallet) must evidence conformance from its own codebase at a pinned revision; downstream BendBSV audits cannot import the claim as evidence.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0215-R001
+- Requirement: Preimage definition: the pushed bytes are the SIGHASH_ALL|SIGHASH_FORKID (0x41) preimage (version, hashPrevouts, hashSequence, the input outpoint, scriptCode with its length, value, sequence number, hashOutputs, nLockTime and hash type, little-endian), with the whole locking script as scriptCode when there is no OP_CODESEPARATOR
+- Host responsibilities: Authenticate every SigContext field from the real transaction and spent output before calling push_tx_preimage/check_push_tx_preimage; supply the whole locking script as scriptCode with no code separator.
+- Assumptions: SigContext is built by the host from the deserialized spending transaction and the spent output (scriptCode and amount), never from submitter-asserted fields.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0215-R002
+- Requirement: Gate definition: GATE(D) = OP_DUP || PART_A || ONE_INPUT || X || OP_BIN2NUM || NUM(D) || NUM(500000000) || OP_WITHIN || OP_VERIFY || Y expects the preimage, leaves one boolean true iff nLockTime is in [D, 500000000) and the sequence number is 0xFFFFFFFE, fails at once for a non-genuine preimage or a second input, and a conforming gate contains exactly these bytes
+- Host responsibilities: Use build_gate/build_locking_script output unchanged as the locking script; do not hand-rewrite the gate (spec Security: rewriting MUST keep all three guards).
+- Assumptions: Deployments evaluate the gate with the generic Bend interpreter under a policy admitting the gate's opcodes and script-number sizes (see R019/R022).
+- Verdict: SATISFIED
+
+## BRC-0215-R003
+- Requirement: Part A authenticates the preimage: it computes in script the ECDSA signature over HASH256(preimage) with private key d=2 and nonce k=3 (constants N, r, A=k^-1 mod N, B=k^-1*r*d mod N, P=2G), low-S folds s, DER-encodes (r,s) with hash type 0x41, and OP_CHECKSIGVERIFYs against P; PART_A is the published 942 bytes with SHA-256 a7689b1f7f38b3a10b1581998d4ffa957a72ebdd371d0a723a3caab29fbbd42b
+- Host responsibilities: Supply interpreter budget/policy sufficient for the in-script ECDSA; never substitute different d/k/P constants.
+- Assumptions: SHA-256 second-preimage resistance as stated in the spec's Mathematical basis; interpreter admits 65-byte script numbers and the gate's opcode set.
+- Verdict: SATISFIED
+
+## BRC-0215-R004
+- Requirement: One-input rule: ONE_INPUT leaves the preimage on the stack or fails, requiring hashPrevouts (preimage bytes 4-35) to equal HASH256 of the input's own outpoint (bytes 68-103), holding exactly when the transaction has this one input; the segment is 76547f7701207f01207f7701247f75aa88 (17 bytes)
+- Host responsibilities: Do not drop ONE_INPUT when rewriting the gate for size (spec: a two-guard gate is non-conforming); the Bend builder always includes it.
+- Assumptions: Preimage layout as in R001 (fixed offsets 4-35 and 68-103).
+- Verdict: SATISFIED
+
+## BRC-0215-R005
+- Requirement: Part B deadline and finality guard: from fixed preimage offsets OP_BIN2NUM-ed nLockTime must satisfy D <= nLockTime < 500000000 (OP_WITHIN with the type-match upper bound; top-bit values read negative and fail) and the sequence number must equal exactly 0xFFFFFFFE; the split form X=8254947f758254947f, Y=820120947f758254947f7704feffffff87 and the chronicle form X=7658b554b4, Y=012cb554b404feffffff87, with middle 81 || NUM(D) || 040065cd1d || a569
+- Host responsibilities: Keep the exact sequence value 0xFFFFFFFE and the 500000000 upper bound in any gate rewrite; both are the guards against finality/type-confusion bypasses.
+- Assumptions: Interpreter implements OP_BIN2NUM sign-magnitude reading, OP_WITHIN bounds and (chronicle form) OP_LEFT/OP_RIGHT under an enabled Chronicle profile.
+- Verdict: SATISFIED
+
+## BRC-0215-R006
+- Requirement: Builder MUST refuse a deadline outside 1 <= D < 500000000 (R1)
+- Host responsibilities: Call only the validating builders; treat InvalidDeadline as a hard refusal and never fall back to unvalidated byte assembly.
+- Assumptions: Callers use build_gate/build_locking_script (the entry points exercised by the runner and laws), not the internal gate.bytes helper.
+- Verdict: SATISFIED
+
+## BRC-0215-R007
+- Requirement: Builder MUST build the gate and templates exactly as sections 2 and 3, with NUM(D) minimal and keys compressed (33-byte keys pushed as 21 || key) (R2)
+- Host responsibilities: Supply valid compressed keys and a valid deadline; surface InvalidKeys/InvalidDeadline as builder refusals.
+- Assumptions: Keys supplied by the caller are intended compressed SEC keys; Bend validates shape and on-curve decode but not key custody or distinctness (spec states no distinctness rule).
+- Verdict: SATISFIED
+
+## BRC-0215-R008
+- Requirement: Two-key template (3.1): OP_IF <K_now> OP_CHECKSIG OP_ELSE GATE(D) OP_VERIFY <K_after> OP_CHECKSIG OP_ENDIF, with K_now spending at any time and K_after from D
+- Host responsibilities: Assign anytime/after keys to the intended parties and fund only outputs whose script is this template if claiming 3.1 semantics.
+- Assumptions: K_now and K_after are caller-supplied compressed keys for the intended roles.
+- Verdict: SATISFIED
+
+## BRC-0215-R009
+- Requirement: Threshold template (3.2): OP_IF <m> <K_1>...<K_n> <n> OP_CHECKMULTISIG OP_ELSE GATE(D) OP_VERIFY <K_after> OP_CHECKSIG OP_ENDIF with 1 <= m <= n <= 16 and m,n pushed as OP_1 to OP_16
+- Host responsibilities: Choose m/n and key order for the pooled-fund semantics; Bend enforces only the numeric bounds and key validity.
+- Assumptions: Approver keys are caller-supplied compressed keys in script order.
+- Verdict: SATISFIED
+
+## BRC-0215-R010
+- Requirement: Gate-alone template (3.3): GATE(D) OP_VERIFY <K> OP_CHECKSIG, spendable only by K and only from D (the bare GATE(D) of section 2 is likewise buildable for vector purposes)
+- Host responsibilities: Use this shape (not two-key) where a genuine no-early-exit timelock is claimed, e.g. for BRC-190 readers (spec lines 45, 168).
+- Assumptions: K is a caller-supplied compressed key (the BRC-190-style reader key in the motivating use).
+- Verdict: SATISFIED
+
+## BRC-0215-R011
+- Requirement: Reader MUST recognise a template by comparing bytes: read keys, m, n and NUM(D) at their positions, decode D, rebuild the template in each of the two forms, and accept only if one rebuild equals the locking script byte for byte; MUST NOT accept an output differing in any byte (R8)
+- Host responsibilities: Supply candidate descriptors (e.g. from a wallet's own records); Bend cannot discover templates in unlabelled chain data.
+- Assumptions: A reader built for a single kind need recognise only that kind, in both forms (spec line 174); Bend's rebuild works for any supplied kind.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0215-R012
+- Requirement: Reader MUST report the template kind, the form, D as a block height and the keys, MUST NOT accept a near match, and MUST NOT convert D into a date; a general indexer SHOULD recognise all three kinds (R9)
+- Host responsibilities: Indexer/client developers must implement extraction and reporting themselves; Bend currently offers only supplied-descriptor equality (R011).
+- Assumptions: A future reader would store D as a block height (U32), never a converted date.
+- Verdict: INDETERMINATE
+
+## BRC-0215-R013
+- Requirement: Builder MUST refuse to create or fund a template output whose value cannot cover an after-deadline spend's fee at the prevailing rate plus one output at or above the network dust limit (R13)
+- Host responsibilities: Before funding, check value >= fee(spend size at prevailing rate) + dust limit, and refuse to create/fund below that (spec: below it the coin is consensus-spendable but relay-dead/stranded).
+- Assumptions: Prevailing fee rate and network dust limit are host/node policy inputs; the after-deadline spend size (~1300-1500 bytes) is template-dependent.
+- Verdict: INDETERMINATE
+
+## BRC-0215-R014
+- Requirement: The sole output of an after-deadline or reclaim spend MUST itself be at least the network dust limit (R14)
+- Host responsibilities: Ensure the after-deadline spend has exactly one output >= dust limit; Bend validation (verify_after_deadline Done) must not be treated as establishing this.
+- Assumptions: Network dust limit is supplied by host/node policy at spend time.
+- Verdict: INDETERMINATE
+
+## BRC-0215-R015
+- Requirement: Anytime branch: unlocking is <sig_now> OP_1 (two-key) or OP_0 <sig_1>...<sig_m> OP_1 (threshold, signatures in key order), constraining nothing beyond the signatures; spender SHOULD spend the template output alone with sequence 0xFFFFFFFF paying the fee from it (R11)
+- Host responsibilities: Build anytime unlocking with correct signature order/dummy element; follow R11 (sole input, sequence 0xFFFFFFFF, fee from the output) so the spend replaces a held gated spend at nodes.
+- Assumptions: Generic interpreter (in library.bend graph) evaluates the anytime branch; signing is host wallet duty.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0215-R016
+- Requirement: After-deadline spender MUST build the spend with: one input (the template output) paying its fee from it (R12), nLockTime in [D, 500000000) (R3), and that input's sequence number 0xFFFFFFFE (R4)
+- Host responsibilities: Construct the spend with the template output as sole input, set nLockTime/sequence as required, and pay the fee from that input; use verify_after_deadline (not check_deadline_transaction alone) as the validation entry point.
+- Assumptions: Host builds SigContext from the real spend (R001) and supplies an authenticated height for the composed path (R020).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0215-R017
+- Requirement: After-deadline spender MUST push the input's SIGHASH_ALL|SIGHASH_FORKID preimage built with the whole locking script as scriptCode, in the branch unlocking shape (<sig_after> <preimage> OP_0, or <sig> <preimage> for the gate alone) (R5)
+- Host responsibilities: Push the genuine preimage in the exact branch shape (minimal pushes for the Bend delayed path), sign with the after key, and broadcast only after verify_after_deadline succeeds.
+- Assumptions: Host spender obtains the preimage via push_tx_preimage over an authenticated context (R001) and signs sig_after with custody held outside src pure module.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0215-R018
+- Requirement: Spender SHOULD sign sig_after with SIGHASH_ALL|SIGHASH_FORKID so signature and gate commit to the same transaction, and SHOULD check before broadcasting that the double SHA-256 of the preimage equals its signing library's signature hash (R6)
+- Host responsibilities: Sign sig_after with 0x41 and verify HASH256(preimage) equals the library signature hash before broadcast; Bend provides no check today.
+- Assumptions: Spender signing library can be instructed to use SIGHASH_ALL|FORKID (0x41).
+- Verdict: INDETERMINATE
+
+## BRC-0215-R019
+- Requirement: An interpreter used to evaluate a gate MUST accept script numbers of at least 65 bytes (Part A's step-3 product can need 65 bytes; a 64-byte cap refuses about one honest spend in four) (R7)
+- Host responsibilities: Do not wrap the interpreter with a 64-byte script-number cap; supply budget sufficient for the gate (runner uses 2048).
+- Assumptions: Interpreter policy passed by the host does not impose a smaller cap than era_max_bytes (no such parameter exists in the interpreter path).
+- Verdict: SATISFIED
+
+## BRC-0215-R020
+- Requirement: Mining finality: a spend with nLockTime = L < 500000000 and a non-final sequence is final only in a block of height strictly greater than L (strict <), so nLockTime = D can first be mined in block D+1 and enters a node's main pool at tip D; earlier spends are held non-final (never mined early), and the anytime/after-deadline branches can both be valid from D+1
+- Host responsibilities: Supply authenticated heights only from verified chain state; treat NotFinal from verify_after_deadline as 'not yet minable', not 'script invalid'; node pool/replacement behaviour remains the node's.
+- Assumptions: The chain adapter supplies the canonical tip/candidate height as AuthenticatedHeight; local wall clock is never a substitute.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0215-R021
+- Requirement: Moving the deadline (section 5, informative): the anytime-key holder spends through the anytime branch into a new template output with the same keys and a later D; a wallet SHOULD create exactly one such continuation output, a follower treats zero candidates as spent-away and SHOULD keep watching multiple candidates, and re-import MUST be able to revive the record while the coin is not genuinely spent away
+- Host responsibilities: Any vault/inheritance wallet must implement move creation (exactly-one continuation), follower candidate tracking, and revive-on-reimport itself; do not treat the coin as terminal on multiple candidates.
+- Assumptions: Watching/following and wallet record persistence are host/JS-wallet duties; Bend could at most supply recognition (absent, R011/R012) and anytime-spend construction (absent, R015).
+- Verdict: INDETERMINATE
+
+## BRC-0215-R022
+- Requirement: Choosing a form: the split form runs on every post-Genesis interpreter; the chronicle form assumes OP_LEFT/OP_RIGHT enforced only for outputs created at/after Chronicle activation and fails closed (never passing wrongly) where they are NOPs; builder SHOULD use split by default and chronicle only where it controls the validator (R10)
+- Host responsibilities: Default builders/consumers to Split; enable Chronicle evaluation only for outputs created at/after activation on a validator known to enforce LEFT/RIGHT; defer chronicle-form pre-checks to the node otherwise.
+- Assumptions: Host policy_chron faithfully reflects validator enforcement for the spent output's creation height (mainnet Chronicle activation 943816 per spec).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0215-R023
+- Requirement: Security wallet duties: wallets holding the anytime key SHOULD warn before a deadline passes, and a spender tracking its spend SHOULD look for the spend of the outpoint rather than one txid (malleability)
+- Host responsibilities: Warn anytime-key holders as D approaches (after D both branches race, spec line 204); track spends by outpoint, not txid.
+- Assumptions: A future wallet holding anytime keys can enumerate its template outputs (requires R011/R012 recognition, absent today).
+- Verdict: INDETERMINATE
+
 ## BRC-0216-R002
 - Requirement: Trust-model presentation: an owner MUST choose m and the holders accordingly because any coalition of m holders can reconstruct the data key at any moment before any cutoff (the chain/schedule does not enforce timing), and an implementation MUST present this plainly rather than implying the chain enforces the timing.
 - Host responsibilities: Owner host must present, before arming, that m holders (or anyone who obtains m shares) can open the secret at any time and that the chain does not gate timing.
@@ -21624,6 +21936,372 @@
 - Assumptions: (none)
 - Verdict: PARTIALLY_SATISFIED
 
+## BRC-0221-R001
+- Requirement: Definitions: a candidate is a spendable output identified by its outpoint (32-byte txid plus output index) carrying a satoshi value and a group key; outpoints are globally unique so no two distinct candidates share one; a candidate set is a set (membership only) and an enumeration is one ordering of it supplied by an enumerator.
+- Host responsibilities: Supply each candidate once per presented set with a true 32-byte internal-order txid, its vout, value and group key; validate spendability/ownership before offering the set (BRC-221 leaves candidate acquisition out of scope).
+- Assumptions: Hosts supply candidates whose txids are in internal (hashed) byte order and whose satoshi values are genuine spendable amounts; Bend cannot validate chain ownership or spendability from the record alone.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R002
+- Requirement: A group is a maximal subset sharing a group key and is spent all or nothing; a privacy chooser groups by the key controlling the outputs so a group is every candidate of one key, the group key is opaque to the BRC, and grouping must depend on the candidates and not their enumeration.
+- Host responsibilities: Derive the group key from the controlling key (or its P2PKH script) so that all outputs of one key share it and no two keys collide in it; Bend cannot audit that assignment.
+- Assumptions: Hosts assign equal group keys exactly to outputs that must be spent together; for the audited wallets that means equal locking scripts.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R003
+- Requirement: Definitions: R is the least total value a sufficient subset must reach (inclusive of fee, computation out of scope); sufficient means group-member values sum to at least R; the selection is the returned subset as a set of outpoints; the wallet secret is a high-entropy byte string stable for the wallet's life, specific to coin selection and not derivable from the candidate set by an observer; the PRNG is the deterministic HMAC stream seeded once per selection.
+- Host responsibilities: Hold one stable, high-entropy, coin-selection-specific secret for the wallet's life and derive each selection's target inclusively of fees; neither is enforceable inside the pure chooser.
+- Assumptions: The builder that computes R includes the transaction fee in the target, as the definition requires; Bend's TxBuilder does this by retrying with fee-inclusive targets.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R004
+- Requirement: R1: a conforming chooser's selection MUST be a pure function of the candidate set C, wallet secret w and target R; for any two enumerations E and E' of the same set with the same w and R it MUST return the same selection as a set of outpoints, invariant under every permutation of the enumeration. Determinism is required within one wallet (fixed w); two implementations need not agree with each other.
+- Host responsibilities: Pass the same stable secret and the same candidate set (as a set) on rebuild/resync attempts; the pure chooser cannot detect that a host substituted a fresh secret between attempts.
+- Assumptions: The quantified law's uniqueness premise (no duplicate serialisations in xs) holds; duplicate enumerations are rejected instead (R008), so no selection is defined for them.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R005
+- Requirement: R2: a chooser MUST NOT read, as input to any decision affecting the selection, a candidate's enumeration position or position-derived index, the enumerator's identity/address, wall-clock time, a process-local random seed, or any other value outside C, w and R; in particular it MUST NOT iterate a hash-keyed collection of candidates, groups or subsets in native iteration order.
+- Host responsibilities: Do not derive any selection input from enumeration position, source identity, clock or a per-call random seed; supply unlocking sizes as a function of each candidate's own script.
+- Assumptions: Fee-rate, dust and change-script policy are treated as part of computing R (out of scope to specify), provided they are functions of the candidate set contents and recipient outputs rather than presentation order.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R006
+- Requirement: R3: the grouping of candidates MUST itself be a pure function of C: two candidates are grouped together on the basis of their group keys, and the group a candidate falls in MUST NOT depend on the enumeration.
+- Host responsibilities: Set group_key as a pure function of the candidate (controlling key/script), never from enumeration position or source identity.
+- Assumptions: Each candidate record's group_key is part of C as presented to Bend; purity is judged given those records.
+- Verdict: SATISFIED
+
+## BRC-0221-R007
+- Requirement: R4: the wallet secret w MUST key the pseudo-random source, MUST carry at least 256 bits of entropy, MUST be specific to coin selection and derived so it is not equal to or efficiently related to any signing/encryption/authentication key, and MUST be stable over the wallet's life. An unkeyed mode keeps order-independence but forfeits unpredictability, and a profile permitting it MUST say so.
+- Host responsibilities: Generate or derive one coin-selection secret with at least 256 bits of entropy, domain-separated from signing/encryption/authentication keys (e.g. the spec's HKDF info label), persist it for the wallet's life, and pass that same value to every selection. Neither audited wallet does this today.
+- Assumptions: Bend's >=32-byte and bytes_ok checks are accepted as the in-library enforcement of the length floor; entropy quality and key separation are modelled as host-provided facts (see HOST obligations in the .md).
+- Verdict: VIOLATED
+
+## BRC-0221-R008
+- Requirement: R12: a chooser MUST treat an enumeration presenting one outpoint more than once as malformed — reject it or reduce it to the set by a rule reading only the members — and MUST NOT carry both copies, which would leave the canonical order undefined.
+- Host responsibilities: Hosts may deduplicate upstream, but must not rely on Bend carrying both copies; a duplicated presentation reaching buildTx fails closed as insufficient-funds at the C/JS layer (bridge maps SelectionFailed to status 28).
+- Assumptions: Rejection (rather than set-reduction) is the chosen R12 rule; both are permitted by the spec.
+- Verdict: SATISFIED
+
+## BRC-0221-R009
+- Requirement: R13: when a builder serialises selected candidates into a transaction it MUST order the inputs by a fixed function of the outpoints (the canonical order of 4.1 serves), so the serialised input order does not re-admit the enumeration the selection removed.
+- Host responsibilities: Builders must not reintroduce presentation order at serialisation; callers pinning required inputs should be aware their supplied order is preserved verbatim ahead of supplemental inputs.
+- Assumptions: Caller-pinned (required) inputs are inputs the caller, not the chooser, selected; R13 is assessed strictly ('order the inputs') with the pinned lane flagged as the gap.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R010
+- Requirement: Section 4.1: the canonical serialisation ser(o) is the 32-byte txid in internal byte order followed by the output index as unsigned 32-bit little-endian (36 bytes; display-form ids MUST be reversed before serialising), and the canonical order of outpoints is ascending lexicographic order of ser compared as unsigned bytes — a strict total order on any candidate set (R5: or any other fixed strict total order that is a function of the outpoints alone).
+- Host responsibilities: Reverse display-order txids to internal order before constructing Candidates or funding sources.
+- Assumptions: Candidate txids presented to Bend are 32 internal-order bytes; canonical_candidates enforces length/byte-range before sorting, so comparison is over unsigned bytes as specified.
+- Verdict: SATISFIED
+
+## BRC-0221-R011
+- Requirement: Section 4.2 / R6: each group's sort key is the least canonical serialisation among its members, groups are placed in ascending order of those keys (a strict total order, a function of the set alone), group indices 0..m-1 derive only from that order, and members within a group are in ascending canonical outpoint order.
+- Host responsibilities: None beyond supplying candidate records; group ordering is entirely Bend-internal.
+- Assumptions: Duplicate serialisations have been rejected (R008), so distinct groups cannot share a least-member serialisation and the group order is strict.
+- Verdict: SATISFIED
+
+## BRC-0221-R012
+- Requirement: Section 4.3 stream: block[i] = HMAC-SHA256(K, DST_stream || LE64(i)) with DST_stream = "bsv/coin-selection/v1/stream"; the stream block[0]||block[1]||... is consumed strictly forward, a request for n bytes returns the next n bytes and advances position by n, no byte is returned twice, reads join seamlessly across block boundaries (HMAC_DRBG from K is a permitted alternative).
+- Host responsibilities: None inside Bend; hosts using the stream helpers directly must use stream_read_bounded with an explicit cap for reads over 32 bytes.
+- Assumptions: K is the section 4.4 seed key (R016); HMAC-SHA256 from the crypto substrate is correct.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R013
+- Requirement: Section 4.3 randint(a,b): with span = b-a and width the least non-negative integer with 256^width >= span, read width bytes as a big-endian unsigned integer d and return a + (d mod span) [a,b); the bytes consumed per draw are fixed by span, not by the drawn value, deliberately accepting modular bias over a variable-consumption rejection loop.
+- Host responsibilities: None; draw mechanics are Bend-internal.
+- Assumptions: Draw intervals arise only from the Fisher-Yates walk (a=0, b=i+1), well within the U32 domain.
+- Verdict: SATISFIED
+
+## BRC-0221-R014
+- Requirement: Section 4.3 shuffle(x): downward Fisher-Yates — for i from len(x)-1 down to 1, j = randint(0, i+1), exchange x[i] and x[j]; the walk direction and draw order are part of the result and MUST be as stated because they decide which permutation a given stream yields.
+- Host responsibilities: None; shuffle is Bend-internal.
+- Assumptions: Group counts in production are small; the published vectors use m=4.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R015
+- Requirement: R7: a conforming construction MUST consume the pseudo-random stream in a fixed sequence of draws that depends only on the canonical arrangement of 4.2 and on the group values, never on the enumeration.
+- Host responsibilities: None inside Bend.
+- Assumptions: m is the canonical group count; attempts follow section 4.5's formula or the permitted variable-count rule (R017).
+- Verdict: SATISFIED
+
+## BRC-0221-R016
+- Requirement: Section 4.4 / R8: the seed-derived key MUST be keyed from a function of C and w alone — in the pinned construction K = HMAC-SHA256(key=w, msg=DST_seed || B) where B is the concatenation of canonical candidate serialisations in canonical order and DST_seed = "bsv/coin-selection/v1/seed"; the PRNG is seeded once from K before the search and not reseeded during a selection.
+- Host responsibilities: Supply the stable secret w; K derivation itself is Bend-internal.
+- Assumptions: w satisfies R4's properties as supplied by the host; Bend checks only length/bytes (R007).
+- Verdict: SATISFIED
+
+## BRC-0221-R017
+- Requirement: Section 4.5 search: (1) record each sufficient single group; (2) with attempts = max(0, min(100, (m-1)*10+1)), repeat: shuffle the carried list P in place, walk from the front accumulating groups, record the first sufficient prefix; if an attempt walks all of P without sufficiency the chooser MUST report insufficient funds and select nothing; (3) strip_unneeded each recorded subset (assessed separately in R018). Attempt count is the construction's own and need only be a function of m, not of enumeration (R1 governs).
+- Host responsibilities: Library-level callers using choose_with_budget must not treat a SearchLimit result as a funds statement; production builders do not use that entry point.
+- Assumptions: Production selection uses choose (cap fixed at 100, i.e. the full policy count); TxBuilder and both wallets call buildTx/choose, never choose_with_budget with a reduced cap.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R018
+- Requirement: Section 4.5 step 3 strip_unneeded: for each recorded subset, sort its groups ascending by value with a stable sort, then scanning from the cheapest drop a group whenever the groups after it are still sufficient, stopping at the first group that cannot be dropped; the kept groups are that group and all after it in value order (stable sort keeps the result a function of canonical order where values tie).
+- Host responsibilities: None; trimming is Bend-internal.
+- Assumptions: Recorded subsets fed to strip_unneeded are sufficient (walk prefixes and singles are, per R017 invariants), so the expensive-end accumulation always reaches the target.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R019
+- Requirement: R9: a chooser MUST iterate candidate subsets in a canonical order that is a function of their contents (e.g. ascending lexicographic sorted tuple of group indices) and MUST NOT iterate them in the native order of a hash-keyed set or map, which is not a fixed function of C.
+- Host responsibilities: None inside Bend.
+- Assumptions: Subset identity is its group contents; group sort keys are injective per group (R011).
+- Verdict: SATISFIED
+
+## BRC-0221-R020
+- Requirement: R10: where subsets tie for best under the objective, the chooser MUST break the tie with the seed key, not a public order: serialise each tied subset as the ascending concatenation of its groups' sort keys, compute HMAC-SHA256(K, DST_tiebreak || serialisation) with DST_tiebreak = "bsv/coin-selection/v1/tiebreak", and return the subset with the smallest HMAC read as an unsigned big-endian integer. With a single best subset no HMAC is taken and the selection is a public function of C and R.
+- Host responsibilities: Supply the stable secret from which K is derived; the tie-break mechanics are Bend-internal.
+- Assumptions: K derives from a secret satisfying R4 as supplied by the host (see R007 violation in the wallets); HMAC-SHA256 is a PRF (assessed in R026).
+- Verdict: SATISFIED
+
+## BRC-0221-R021
+- Requirement: R11 (verifier): conformance MUST be established by testing order-invariance over more than one permutation of the candidate order; a test that re-runs a single order MUST NOT be relied on, because it cannot detect order dependence.
+- Host responsibilities: Wallet test suites must exercise their buildTx path over multiple enumerations of the same candidate set, not merely re-run one order.
+- Assumptions: The verifier role is discharged by whichever test harness exercises the chooser; in BendBSV that is the compiled conformance runners, not a production CLI command.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R022
+- Requirement: Section 5: a verifier SHOULD include at least a candidate set with more than one group, at least one target that no single group satisfies (selection has more than one group), and at least one target that exactly one single group satisfies.
+- Host responsibilities: Wallet verifiers should reuse these three shapes when adding the missing wallet-side permutation tests (R021).
+- Assumptions: (none)
+- Verdict: SATISFIED
+
+## BRC-0221-R023
+- Requirement: Section 6 bound: the objective function and change construction are out of scope, but anything about the selection they influence MUST also be a function of C, w and R alone; a change amount or objective score MUST NOT be computed from a candidate's enumeration position.
+- Host responsibilities: Unlocking-size estimates and fee/dust policy must be functions of each output's own script and global policy, never of presentation order or source identity.
+- Assumptions: Fee rate, dust floor and change script are policy inputs to computing R/change, permitted provided they are not derived from enumeration position.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0221-R024
+- Requirement: Published test vectors: for the fixed six-candidate set (groups K1-K4, total 21200) and published wallet secret, the section 4 construction returns K4 at R=6000, K1+K3 at R=9000, {K2,K3} at R=9700 under the first secret and {K1,K2} under the second, K2+K4 at R=12000, all six at R=20000, insufficient funds at R=999999, with the published canonical order, seed input B, K and stream block[0]; each selection was identical across 200 input permutations in the reference.
+- Host responsibilities: None for the vectors themselves; wallets must not reuse the published test secrets for real funds.
+- Assumptions: The vector objective (group count, total value, keyed tie-break) is Bend's implemented objective, matching the fixed scoring the vectors state.
+- Verdict: SATISFIED
+
+## BRC-0221-R025
+- Requirement: No-channel theorem: for fixed C, w, R, a conforming chooser's output Y = F(pi.e0, w, R) is constant in the permutation pi, so I(pi; Y | C, w, R) = 0 — the enumerator's only influence on the selection is membership of the candidate set, never order (threat model section 2: no steering of co-spent keys, no forcing two selections of one set to differ).
+- Host responsibilities: None for the order channel itself; hosts remain responsible for candidate-set membership integrity (validation is out of scope).
+- Assumptions: Conditioning on the candidate set as actually offered to choose (after wallet-side eligibility filtering, which changes membership, an allowed influence).
+- Verdict: SATISFIED
+
+## BRC-0221-R026
+- Requirement: Keyed-source unpredictability: the source MUST be a keyed deterministic PRF (pinned: HMAC-SHA256 with DST_seed/DST_stream/DST_tiebreak, counter stream and separate tie-break HMAC) so that, where the objective leaves multiple equally good subsets, which is published is unpredictable to any observer without w; a bare hash of the set / unkeyed stream forfeits this (prediction and grinding). Where the objective determines a unique best subset, the selection is a public function of (C,R) and no keying hides it — this limit is part of the requirement.
+- Host responsibilities: Keep w secret, high-entropy and stable; never derive it from a reference, nonce ticket or other observer-known value (the native wallet's current construction).
+- Assumptions: HMAC-SHA256 is a secure PRF under a uniform 256-bit key; w actually has that entropy and secrecy (host duty, R007).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R001
+- Requirement: Versioning and notation: reject an object whose version major is unimplemented (treat sender as non-conforming, never guess); ignore unrecognised fields and MUST NOT fail on an unimplemented minor version; on-chain records carry one-byte version 1 and a verifier MUST reject any other value. Notation: lp(x)=u32be(len)||x, u8/u16be/u32be/u64be, lowercase hex, txid display order, outpoint txid||u32be(vout) 36 bytes, every digest domain-separated by a length-prefixed ASCII tag beginning 'consent envelope v1' with no tag a prefix of another.
+- Host responsibilities: Host/adapter must implement major-reject, ignore-unknown/minor tolerance, on-chain u8(1) gate before typed records reach Bend.
+- Assumptions: Typed Bend records only; JSON arrives pre-decoded by a host adapter that does not exist in-tree.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R002
+- Requirement: Commitments (section 2): per-envelope 32-byte salt from CSPRNG, carried in definition, MUST NOT appear on chain; docCommit_i=H(lp('consent envelope v1 doc')||salt||u16be(i)||H(D_i)), docsRoot over u16be(n)+all docCommits; raw H(D_i) MUST NOT appear in any on-chain record; definitionCommit=H(lp('consent envelope v1 def')||JCS(definition)); finalCommit_i/finalRoot analogously over final bytes F_i before bundle attachment.
+- Host responsibilities: Sender client must generate salt+envelopeId from CSPRNG, keep salt off chain inside encrypted definition, supply bytes for recomputation.
+- Assumptions: Salt/envelopeId generation is host entropy; Bend would need deterministic recomputation only.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R003
+- Requirement: Definition shape (3.1): protocol='consent-envelope', version='1.0' MUST; envelopeId 32 random bytes MUST; createdAt/expiresAt ISO-8601 UTC second precision MUST; salt MUST; documents 1-30 entries, index ascending from 0 MUST; parties max 64, partyId ascending from 0, party 0 sender MUST; address routing/display only, identity from step evidence MUST; requirements MAY; policy.stages/allowDelegation/publicDisclosure/fields/payment/supersedes all MUST as specified.
+- Host responsibilities: Adapter must parse JCS/JSON definition, enforce full field table incl. 1..30 documents/index order, hand Bend typed records only.
+- Assumptions: JSON/JCS + ISO parsing are adapter duties; Bend consumes typed records only.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R005
+- Requirement: Order (3.2): stages ascending; stage completes at threshold acted SIGN/AUTHORISE/DELEGATED_SIGN; intra-stage any order MAY; MUST NOT act in unopened stage, MUST NOT act twice; gate presentational only; copy/witness not in stages (witness after witnessed step, copy MAY acknowledge only after FINALISE).
+- Host responsibilities: Host/verifier must bind each action to verified step (partyId,type,predecessor) before replay; sequence alone is assertion.
+- Assumptions: Caller supplies acting party-id sequence derived from verified steps; Bend does not derive from ConsentStep/signatures (R034).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R006
+- Requirement: Step/controller keys (4.1-4.2): BRC-42/43 protocolID [1,'consent envelope step'], keyID '<envelopeId hex>-<partyId decimal>', counterparty 'self'; BRC-100 getPublicKey({protocolID,keyID,counterparty:'self',forSelf:true}), createSignature({...,hashToDirectlySign:stepDigest}) DER low-S. Controller: [1,'consent envelope control'], keyID envelopeId hex, self.
+- Host responsibilities: Wallet/client must implement getPublicKey/createSignature with specified protocolID/keyID/self/forSelf/hashToDirectlySign, DER low-S.
+- Assumptions: Wallet must derive+sign with exactly these parameters; Bend verifier obtains expected key from authenticated evidence R019, never step itself.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R007
+- Requirement: Device/passkey keys (4.3-4.4): signer without wallet MAY hold device identity key encrypted under WebAuthn-PRF secret, deriving step keys as 4.1; client SHOULD offer later BRC-100 migration (past steps unaffected); losing device stops future signing only. No-PRF authenticator: signer MAY use passkey P-256 in 6.4 form, anchored per 5.4 rule 3.
+- Host responsibilities: Client must implement PRF-unlocked keys or 6.4 passkey form, offer migration, never present passkey-anchored step as wallet-signed.
+- Assumptions: Browser/device provides WebAuthn PRF; client manages device-key encryption, migration prompt, no-PRF labelling.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R008
+- Requirement: State token script (5.1): BRC-48 PushDrop, ten fields minimally pushed (empty/zero OP_0, 1..16 OP_1..16), five OP_2DROP, 33B controller key, OP_CHECKSIG; value MUST be 1 sat. Fields 0 tag 'consent envelope',1 u8(1),2 envelopeId32,3 stepIndex u32be,4 state u8 0..5,5 definitionCommit32,6 docsRoot32,7 chainHash32,8 progress u16be(stage)||bitmap ceil(n/8) LSB-first,9 finalRoot32 completed else empty.
+- Host responsibilities: Controller must construct token minimal pushes/exact widths/1 sat; verifier must parse successors - neither in-tree.
+- Assumptions: Coordinator/controller builds+spends outputs; Bend would parse/construct exact script handed to it.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R009
+- Requirement: Envelope identity (5.2): identity is origin outpoint of opening token, not envelopeId; two openings same envelopeId are two envelopes; verifier MUST follow token from origin named in bundle; party MUST NOT act on envelope whose origin not given by sender.
+- Host responsibilities: Sender must give party origin; verifier must follow from bundle origin, refuse envelopeId-only identification.
+- Assumptions: Sender communicates origin securely; lookup/chain following host+overlay R013.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R010
+- Requirement: Opening (5.3): opening tx creates token stepIndex=0, state open, empty finalRoot, chainHash_0 per 5.5. If supersedes set, opening MUST also spend superseded terminal token recreating it superseded - only one successor version can exist.
+- Host responsibilities: Coordinator must create opening token exactly as specified; for supersedes spend+recreate old terminal token same tx.
+- Assumptions: Controller/coordinator builds opening tx (+superseding spend) with host funds.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R011
+- Requirement: Transitions (5.4): every step spends current token creates successor in one tx with exactly one input spending current token, exactly one successor output stepIndex+1 with progress/state deterministic from step+definition; BRC-220 hybrid record payloadHash=stepDigest acting party key/sig; for 4.4 steps record carries controller key/sig over stepDigest. Optional payment outputs; single-spend makes spend order step order.
+- Host responsibilities: Coordinator must build exactly-one token input/successor, correct index/progress/state, hybrid record (or controller record 4.4).
+- Assumptions: Controller builds transitions; topic-manager admission R013; policy checked parties/verifiers R018/R034.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R012
+- Requirement: Chain hash (5.5): chainHash_0=H(lp('consent envelope v1 open')||envelopeId||definitionCommit||docsRoot); chainHash_k=H(lp('consent envelope v1 chain')||chainHash_{k-1}||stepDigest_k). Verifier MUST recompute from ordered certs and compare with each token value.
+- Host responsibilities: Verifier/coordinator must maintain chainHash per step in each successor token.
+- Assumptions: Verifier recomputes chain from ordered certs vs token chainHash (needs R008 parsing).
+- Verdict: INDETERMINATE
+
+## BRC-0222-R013
+- Requirement: Overlay (5.6): coordinator SHOULD run tm_consentenvelope+ls_consentenvelope per BRC-87 strict overlay BRC-183. Topic manager MUST admit only if opens per 5.3 or spends admitted token creates exactly one successor index+1 well-formed BRC-220 record (cannot check private-definition policy). Lookup by origin MUST return current outpoint+ordered history per BRC-64; domain MAY advertise host per BRC-180.
+- Host responsibilities: Coordinator must implement strict admission (open or spend-admitted+one successor index+1+well-formed record) + origin history lookup.
+- Assumptions: Coordinator hosts TM+lookup (22/24/64/87/180/183 stack), advertises lookup; parties choose trusted lookup for 6.5.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R015
+- Requirement: Step types/authority (6.2): SIGN1 signer, AUTHORISE2 authoriser, WITNESS3, DECLINE4 signer/authoriser open-stage terminal, ACKNOWLEDGE5 copy after FINALISE, DELEGATED_SIGN6 delegate, VOID7 sender-only pre-FINALISE terminal, FINALISE8 controller all-stages-complete records finalRoot, EXPIRE9 controller after expiresAt terminal, TRANSFER_CONTROL10 controller new-key lock. Controller steps partyId 65535 controller-key signed; FINALISE fields {finalRoot}; VOID MUST sender-signed party0 (delegated controller cannot void alone).
+- Host responsibilities: Party/verifier must check type taken-by role, controller 65535+controller key, VOID sender-signed, stage openness, terminal rules, FINALISE-when-complete.
+- Assumptions: Verifier/party must enforce type/role/party+stage entitlement (R005/R018/R034) before treating step valid.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R016
+- Requirement: Step certificate (6.3): BRC-220 cert payloadHash=stepDigest anchor at step-tx record; algorithm ECDSA-secp256k1 or BRC-220 PQ id, PQ key MUST be identity-bound by evidence certificate; extra consentEnvelope member (version/origin/stepIndex/stepType/partyId/prevOutpoint/prevStepDigest/fieldsHash/evidenceHash/signedAt) ignored by BRC-220-only verifier.
+- Host responsibilities: Host must present cross-checked cert (payloadHash==recomputed digest, anchor==step record); bind PQ keys via evidence certs.
+- Assumptions: Adapter decodes BRC-220 certs, maps member to ConsentStep, supplies expected key from authenticated evidence.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R017
+- Requirement: WebAuthn form (6.4): 4.4 step carries webauthn{rpId,credentialPublicKey COSE base64,authenticatorData,clientDataJSON,signature} replacing secp256k1 sig; clientDataJSON challenge MUST be base64url(stepDigest); verifier MUST report 'signed with a passkey, anchored by controller' never wallet-key-signed.
+- Host responsibilities: Verifier must verify assertion vs base64url(stepDigest) + report passkey-controller-anchored.
+- Assumptions: Browser WebAuthn produces assertions; verifier parses/verifies COSE+assertion, labels trust form.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R018
+- Requirement: Pre-act history (6.5): topic manager cannot check policy, controller could advance forbidden step poisoning later sigs. Before any step, party client MUST obtain full history origin->current, MUST run section15 checks4-7 (completed-exception open), on failure MUST refuse+tell user which step/party named; MUST NOT sign step whose prevOutpoint is not current token from chosen lookup/chain.
+- Host responsibilities: Signer client must implement pre-act verification+refusal UX; makes controller-can-only-delay true (Security).
+- Assumptions: Party client fetches history via chosen lookup/chain, runs checks4-7, refuses+attributes before signing.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R019
+- Requirement: Identity evidence (6.6): step MAY carry evidence {version,identityKey33hex,linkage BRC-69 step-key BRC-72-encrypted per party,certificates BRC-52+BRC-53 keyring per party,domainObservations,delegation} committed via evidenceHash. Level above email: MUST carry evidence satisfying every requirement; linkage proves ownership to parties privately, BRC-94/97 proof SHOULD be attached (verified not asserted); unnamed cert fields SHOULD NOT be revealed; stored BRC-78-encrypted to parties, only hash public.
+- Host responsibilities: Signer must attach level-satisfying evidence above email; verifier must verify linkage (prefer 94/97 proof)+minimisation.
+- Assumptions: Signer assembles linkage/certs/keyrings/observations BRC-78-encrypted; verifier evaluates levels/linkages/certifiers R020.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R020
+- Requirement: Certificate types (6.7): three BRC-52 types id base64(H(utf8(name))) no BRC number: 'metanet email certificate v1' (coordinator; email,verifiedAt), 'consent envelope role v1' (org trust key; organisation,domain,role,limitAmount,limitCurrency,validFrom,validUntil), 'consent envelope seal v1' (org trust; organisation,domain,purpose). Revocation per BRC-52 outpoint; verifier MUST evaluate as of step tx block time not verification time.
+- Host responsibilities: Verifier must pin ids/fields, certifier authority+validity at step time, revocation as-of step block.
+- Assumptions: Coordinators/orgs issue types; verifier evaluates issuer incl domain: keys, fields/windows, revocation at step block time.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R021
+- Requirement: Control/relay (s7): controller funds every step (parties no coins; MAY BRC-227 prefunded); party sends cert(no anchor)+encrypted evidence/fields - alteration breaks stepDigest sig, controller forward-or-refuse only; refusal leaves party holding signed step (delay-only); sender MAY delegate control BRC-169 s9 scope consent-controller naming origin (can FINALISE/EXPIRE, VOID only sender-signed); MAY TRANSFER_CONTROL new key+delegation fields; delegated coordinator disappearance strands envelope (partial history verifiable, new envelope may name stranded origin cannot supersede) - SHOULD keep control, delegate only funding/relay.
+- Host responsibilities: Coordinator must fund/broadcast never receiving unwrapped keys R028; delegated control cert in bundle; keep-control SHOULD resilience.
+- Assumptions: Coordinator funds/broadcasts; sender decides delegation; parties retain signed steps liveness evidence.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R022
+- Requirement: Org trust publication (8.1-8.2): org publishes BRC-68 trust key at https://domain/manifest.json metanet.trust (certifier domain: + role/seal issuer); handle orgs also metanet.handles BRC-169 s5.1 (endpoint MAY coordinator-hosted); MAY metanet.signing{version1.0 MUST,seal MAY,rotation MAY}+advertise ls per BRC-180. MAY HTTPS-redirect manifest to coordinator copy: client MUST follow <=3 redirects all HTTPS treat final as domain statement; SHOULD publish rotation every key change. Optional org, mandatory client displaying verified.
+- Host responsibilities: Client displaying verified org must perform s8 check; org self-host or rotation records if hosted.
+- Assumptions: Org publishes manifest self/redirect; client fetches <=3 HTTPS redirects pins trust key for domain: certifiers.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R023
+- Requirement: DNS fallback (8.3): MAY TXT _metanet-trust.domain 'v=metanet-trust1; k=66hex compressed; n=percent-encoded name'. Client MUST prefer valid manifest; both+different keys MUST treat unverified+say so. SHOULD validate DNSSEC MUST record whether did (8.5). DNS-only MUST label 'verified by DNS', no handle resolution.
+- Host responsibilities: Client must implement preference+conflict-unverified, DNSSEC SHOULD-validate/MUST-record, verified-by-DNS label no handles.
+- Assumptions: Resolver queries manifest first, TXT fallback, validate/record DNSSEC, honest DNS-only label.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R024
+- Requirement: Rotation (8.4): OP_FALSE OP_RETURN pushes 'domain key rotation'|u8(1)|domain|oldKey33|newKey33|u64be(effectiveAt)|sigOld|sigNew; rotationDigest=H(lp('domain key rotation v1')||lp(domain)||old||new||u64be(eff)); sigs DER ECDSA over digest old/new keys. Client SHOULD warn published key change without matching record.
+- Host responsibilities: Org dual-signs rotationDigest; client should warn key change lacking valid rotation record.
+- Assumptions: Org publishes dual-signed rotations; clients parse+warn unmatched key changes.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R025
+- Requirement: Domain observations (8.5): step relying domain: certifier, signer client MUST fetch key at signing time include observation{version,domain,method,dnssec,trustPublicKey,fetchedAt,contentSha256,finalUrl,coObservations[{observer,sig DER over H(JCS(obs w/o coObs))}]} in evidence (evidenceHash anchored). Signer-only = signer claim; coordinator/counterparty SHOULD co-observe; verifier MUST report observer count + 'domain published key on date, observed N, anchored block H' (current fetch MAY informative never decisive).
+- Host responsibilities: Signer must fetch+embed observation; verifier must report count+anchored publication statement.
+- Assumptions: Signer fetches+records signing-time; others co-observe; verifier counts+reports step-time publication never decisive current.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R026
+- Requirement: Email handles (9.1-9.2): domain publishes metanet.handles => local@domain resolves @local@domain BRC-169 s2.1 r7 (+tag subhandle; 169 unchanged). Else coordinator MAY hosted handle: lowercase, split last @, split +tag, replace non-grammar chars '-', append '_' + domain, trim punctuation ends; >64 'e-'+26 chars lower unpadded base32(H(lower address)); '@result[+tag]@coordinator' bound email cert. Client MUST display email+'email verified by <coordinator>' MUST NOT display verified by email domain. Recipient field MUST accept email/handle interchangeably.
+- Host responsibilities: Coordinator/client must implement mapping incl >64 base32, interchangeable fields, MUST-display/MUST-NOT-mislabel.
+- Assumptions: Coordinator issues hosted handles+email certs; clients resolve/apply mapping label honestly.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R027
+- Requirement: Email-wallet linking (9.3): email signer choosing wallet proves both (coordinator verifies address, wallet BRC-138 proof to coordinator); coordinator issues email cert to wallet identity key; requests to email MAY deliver wallet s10.3; person MUST be able to unlink revoking cert.
+- Host responsibilities: Coordinator+wallet must implement dual-control proof, cert to wallet key, messagebox delivery, unlink+revoke.
+- Assumptions: Coordinator verifies email issues/revokes certs; wallet BRC-138 proofs; user unlink revokes.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R028
+- Requirement: Confidentiality (10.1-10.2): definition+documents AES-256-GCM fresh keys, ciphertext anywhere hash-addressed BRC-26; object keys BRC-2 wrapped per identity-key party protocolID[2,'consent envelope document key'] keyID '<envelopeId>-<object index>' counterparty party identity key; coordinator MUST NOT receive unwrapped key (conditional release MAY BRC-369). Email-only: wrap under 32B secret in link fragment #k=base64url (never to server); SHOULD rewrap when identity exists + discard secret; confidentiality=mailbox - client MUST say so email-only sender, SHOULD offer wait identity before release.
+- Host responsibilities: Sender must never give coordinator unwrapped keys, use specified BRC-2 params, MUST warn email-only + SHOULD offer wait.
+- Assumptions: Sender encrypts+wraps per party/link-secret; coordinator ciphertext only; client warns mailbox offers identity-first.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R029
+- Requirement: Wallet delivery/display (10.3-10.4): address resolves identity => sender MUST offer BRC-169 s7.2 delivery messagebox consent_requests content{type consent-request,version,origin,coordinator,role,partyId,definitionUrl,definitionKeyWrap,documentUrls,documentKeyWraps,expiresAt}; wallet SHOULD notify+open/render (email MAY parallel). Pre-sign MUST show titles+page counts, sender s2.4 verified/unverified, role/step words, docsRoot first8hex, payment s13; MUST NOT sign stepDigest not recomputed from definition+history.
+- Host responsibilities: Wallet must present requests, show titles/pages/sender/role-words/docsRoot fingerprint/payment, never sign unrecomputed digest.
+- Assumptions: Sender offers messagebox; wallet notifies, fetches history R018, recomputes, shows five items pre-sign.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R030
+- Requirement: Evidence bundle (s11): JSON{protocol consent-envelope,version1.0,kind evidence,origin,definition incl salt,documents[{index,finalLength,finalSha256}],steps certs ordered,evidence per-step/null,beef BRC-95 atomic last+ancestors hex,controllerDelegation}. MUST embed each final PDF 'consent-evidence.json' AFRelationship/Data PDF/A-3; MUST last incremental update, finalLength pre-update length, verifier hashes first finalLength; SHOULD PAdES in last update before bundle (not needed verification). Export MAY re-encrypt to named verifier; clear only publicDisclosure allowed or ask+owner consent export; else hash-only 'identity evidence present, not disclosed'.
+- Host responsibilities: Finaliser must embed consent-evidence.json last correct finalLength; exporter honour allowed/ask-consent.
+- Assumptions: Finalising client builds PDFs embeds last optionally PAdES before; exporter disclosure policy; verifier extracts R034 checks1-2.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R031
+- Requirement: Delegation (s12): DELEGATED_SIGN carries BRC-169 s9 delegation evidence scope consent-sign optionally origins/templates/roles/max-value-currency/expiry. Valid only if allowDelegation true OR definition names delegate, unrevoked at step block time, within scope. Autonomous payment delegate SHOULD BRC-181 spend policy bound.
+- Host responsibilities: Delegate steps carry cert evidence; verifier enforce allow/named, unrevoked-at-block, scope limits.
+- Assumptions: Principal BRC-169 s9 delegation consent-sign restrictions; verifier permission+revoked-at-step+scope; agents BRC-181 policy.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R032
+- Requirement: Payment (s13): payment{fromParty,toParty,amount,currency} set => paying step tx MUST include BRC-29 payment output to payee identity key same tx as transition (confirm together or not at all); fiat amount MUST record rate source+time in payer field values.
+- Host responsibilities: Coordinator/payer atomically include payment; verifier check same-tx + rate source/time.
+- Assumptions: Payer client includes BRC-29 output transition tx; verifier E-PAY s15 check8 same-tx+rate fields.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R033
+- Requirement: Air-gap/thresholds (s14): request MAY cross offline {definition,history,display} BRC-141/225, cert MAY return same; offline MUST recompute stepDigest itself (10.4 last rule) not sign handed digest. 2-of-3 directors = threshold2 stage 3 parties role certs each; signing-key backup MAY BRC-140 shares.
+- Host responsibilities: Air-gap must recompute on-device never handed digest; thresholds per-party role evidence.
+- Assumptions: Offline implements transport/history/display/self-recompute; online accepts returned certs same verification.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R034
+- Requirement: Verification order (s15): fixed order independent codes: 1 E-BUNDLE extract/parse reject unsupported version; 2 E-DOC hash first finalLength vs finalSha256 recompute final/doc roots (recover/supplied D); 3 E-DEF definitionCommit; 4 E-SPV BEEF BRC-67 self headers token origin->last each spends predecessor one successor s5.1 fields recomputed last completed; 5 E-STEP recompute stepDigest+chainHash vs record/token verify sig 6.3/6.4 prev checks; 6 E-POLICY replay entitlement/thresholds/no-double/nothing-after-terminal; 7 E-ID >email certs/certifiers/revocation-at-block/linkages/observations/undisclosed; 8 E-DELEG/E-PAY. Reports pass/fail+reason/not-disclosed/not-applicable; verifies iff 1-6 pass; step time = tx block (signedAt advisory).
+- Host responsibilities: Verifier client must implement ordered E-* pipeline reporting + checks1-6 validity.
+- Assumptions: Verifier obtains headers itself, extracts bundle, runs 1-8 order independent codes.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R035
+- Requirement: Security/privacy (Security+Privacy): verifier SHOULD PoW/multi-source headers; passkey step MUST report controller-anchored; hosted/DNS discountable rotation+recorded DNSSEC; clients MUST BRC-169 s2.4 sender rendering MUST NOT verified-org without s8; long-lived SHOULD BRC-220 PQ identity-bound. Privacy chain sees origin/count/timing/salted/token/unlinkable keys (MAY ACK pad sensitive counts), coordinator s7 metadata, no personal data chain (salted hashes may be personal), coordinator SHOULD DPIA + SHOULD delete salts/ciphertext request.
+- Host responsibilities: Verifier/client/coordinator header independence, anchored labelling, s2.4 rendering, verified gating, privacy duties (MAY pad SHOULD DPIA/delete).
+- Assumptions: Verifier PoW/multi headers itself; clients s2.4 render+gate verified s8; coordinator DPIA/deletion/metadata.
+- Verdict: INDETERMINATE
+
+## BRC-0222-R036
+- Requirement: Conformance levels: Verifier (bundle+s15 self headers no keys)/Signer (+s4 keys,s6.5 history,s10.4 display,cert production; wallet no new methods)/Coordinator (+opening/funding/broadcast,s5.6 overlay,s10 storage/delivery,s11 bundle; MUST TRANSFER_CONTROL or un-leavable). Optional all levels s8/s9/delegation/payment/airgap/PQ. Should say level; 'Supports BRC-222' not actionable. Smallest verifier few hundred lines @bsv/sdk headers-only no secrets.
+- Host responsibilities: Claiming implementation must publish level; coordinators support TRANSFER_CONTROL.
+- Assumptions: Implementer state level; Coordinator MUST TRANSFER_CONTROL; optional features declared independently.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0222-R037
+- Requirement: Non-goals/informative (s16-17,Legal,AppA): s16 disclaims wisdom/legal/comprehension/duress/inbox-identity/doc-protection/delay guarantees, overselling warned; s17 non-specified batch-only/qualified-format/rescission/threshold-sigs/multi-envelope semantics; legal informative (AES/QES-designed support no legal level, block time not qualified timestamp); AppA informative walkthrough. Deterministic embedded assessed own sections; residue prose no Bend predicate.
+- Host responsibilities: Clients/coordinators must not claim wisdom/legal/mailbox=person/delay-immunity beyond s16/15.
+- Assumptions: Implementers must not market s16 guarantees; legal jurisdiction advice not code.
+- Verdict: JUSTIFIED_DEFERRAL
+
 ## BRC-0224-R001
 - Requirement: BMF defines two file types: .bmf is the manifest timeline referencing components by on-chain txid/outpoint or local filename, and .bmc is a ZIP holding exactly one .bmf plus the media it references by local name.
 - Host responsibilities: Archive adapter must list .bmc members, enforce ZIP safety/budgets, and supply exact member names and manifest count to check_bundle.
@@ -22104,11 +22782,389 @@
 - Assumptions: A host PeerServ server provides BRC-31 auth, HTTPS endpoints, storage and delete-on-ack for both JSON and CBOR profiles.
 - Verdict: INDETERMINATE
 
+## BRC-0232-R001
+- Requirement: Conforming Application scope: a conforming application implements the default auto-accept policy, authenticated bounded framing, whole-transaction preflight, durable recovery and the wallet adapter; it may additionally offer receiver-choice acceptance; a Message Box or wallet alone does not claim conformance; delivery, wallet acceptance, overlay admission and Bitcoin confirmation are distinct facts.
+- Host responsibilities: Assemble and operate the conforming application: authenticated mailbox collection, durable retention, whole-transaction preflight, publication/registration ownership, wallet receipt requests and reconciliation of every result.
+- Assumptions: A future host application would compose the Bend helpers with BRC-169 transport, mailbox storage, overlay processors and a wallet.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0232-R002
+- Requirement: Exact semantic dependencies: the normative wallet dependencies are the BRC-207 required-profile and receipt contract, BRC-162 declarations, the BRC-209 resource profile, and BRC-177 protected batches, never expiry and portable lifecycle statements; the offline evidence construction is BRC-207's attested profile (BRC-175 is another transport); capability metadata is optional and never substitutes for checks on actual operations.
+- Host responsibilities: Integrate the exact pinned BRC-207 required-profile/receipt, BRC-162, BRC-209 and BRC-177 contracts; must not substitute capability metadata for per-operation checks.
+- Assumptions: BRC-207/209/177 conformance claims are assessed in their own reviews; here only their consumption by a 232 application is assessed.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0232-R003
+- Requirement: Sender framing duty: the sender MUST encrypt the plaintext MIME entity under BRC-169 and MUST include contentHash over its exact plaintext bytes, as specified there.
+- Host responsibilities: Encrypt the exact plaintext MIME entity under BRC-169 and include contentHash over those exact bytes in the signed envelope.
+- Assumptions: Sending is performed by an external application/wallet integrating BRC-169 encryption.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R004
+- Requirement: Recipient authentication gate: the recipient MUST verify the BRC-169 signature, decrypt, and check that contentHash matches the exact plaintext bytes before acting on the contents; a valid envelope without contentHash is not an actionable BRC-232 delivery. Forged-sender/unsigned deliveries must not be accepted.
+- Host responsibilities: Verify the BRC-169 signature and decrypt before any action; extract contentHash from the verified envelope and beef/txid from the decrypted body it binds; reject envelopes without contentHash as non-actionable.
+- Assumptions: A host was expected to supply expected_content_hash32 from the verified BRC-169 envelope and beef_bytes from the decrypted DAG-CBOR body; Bend cannot check that provenance.
+- Verdict: VIOLATED
+
+## BRC-0232-R005
+- Requirement: Relays MUST NOT transcode a signed envelope; JSON and binary outer-envelope encodings retain their different BRC-169 signing preimages.
+- Host responsibilities: Relay exact signed envelope bytes; never transcode between JSON and binary BRC-169 encodings.
+- Assumptions: Message Box relays are external BRC-33/BRC-169 infrastructure.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R008
+- Requirement: Canonical DAG-CBOR decode: decode exactly one canonical DAG-CBOR map; reject trailing bytes, duplicate keys, indefinite forms, nonminimal encodings, tags and unsupported scalar types; all text is strict UTF-8; there is no decompression or executable-data interpretation; limits apply to encoded bytes, not nominal token amounts.
+- Host responsibilities: Decode exactly one canonical DAG-CBOR map with strict UTF-8, rejecting trailing bytes, duplicate keys, indefinite/nonminimal forms, tags and unsupported scalars, before any interpretation.
+- Assumptions: Host adapter performs DAG-CBOR decoding.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R011
+- Requirement: Txid-only and Bitcoin evidence: txid-only source entries are usable only when resolved from authenticated local knowledge or permitted providers; if Bitcoin evidence is incomplete, resolve and verify it under policy or fail/persist as unvalidated (envelope inclusion is not validation); BRC-67/BEEF validation covers all Bitcoin inputs independently of token ancestry.
+- Host responsibilities: Resolve txid-only entries only from authenticated local knowledge/permitted providers; verify complete Bitcoin evidence under policy or persist as unvalidated.
+- Assumptions: Chain/SPV verification is performed by adjacent modules (spv_package/actions100) when a host actually internalizes.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0232-R016
+- Requirement: Top-level profileData discipline: top-level profileData is application context, not a new BRC-100 argument; it follows the same exact BRC-207 required-profile/asset leaf contracts; every copy of one leaf MUST agree; required receipt evidence MUST already be present in that receipt's instruction string (transport context cannot replace it, authorize omission or cause receipt rewriting); foreign/other-recipient leg facts must reach the wallet through the receipt profileData or an established evidence integration; if no permitted route exists, retain as pending or fail - do not invent a method argument or omit a leg.
+- Host responsibilities: Route required profile facts only through receipt profileData or an established wallet evidence integration; otherwise retain pending or fail without inventing arguments or omitting legs.
+- Assumptions: Profile evidence routing is defined by BRC-207's receipt contract.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R018
+- Requirement: Other asset systems: other asset systems may use the basket map only through an explicitly supported adapter specifying script/control validation, evidence, exact remittance, publication and receipt semantics; a generic derivation tuple or unknown basket is not such an adapter and is not BRC-207 compliance; unsupported content may be retained as unvalidated data, not a verified holding.
+- Host responsibilities: Support other asset systems only via explicit adapters with specified validation/receipt semantics; retain unsupported content as unvalidated data only.
+- Assumptions: (none)
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0232-R019
+- Requirement: Sender protected-lifecycle duty: a Conforming Application MUST use a wallet/integration implementing BRC-177's protected lifecycle before releasing a subject; it selects an explicitly supported finite or never policy and obtains necessary consent; do not substitute a hidden timeout, unsupported label or ordinary unprotected noSend action; finite seconds become the wallet's persisted absolute deadline.
+- Host responsibilities: Use a BRC-177 protected-lifecycle wallet before release; obtain consent; persist absolute deadlines; never substitute hidden timeouts or unprotected noSend.
+- Assumptions: BRC-177 lifecycle implementation correctness is assessed under BRC-177; here only its 232 sender-side consumption matters.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0232-R020
+- Requirement: Sender isolation: apply BRC-177 single-action isolation or explicit p nosend batch rules; only designated token/resource inputs and bounded dedicated satoshi funding/fees may be encumbered; surplus unrelated holdings must be released by an authorized, processed and appropriately admitted preparation/split first, or construction fails; authority, contract and BRC-209 resource objects are explicitly selected and authorized (not split as fungible funding); any approved batch fee remainder is batch-designated, not ordinary change.
+- Host responsibilities: Isolate designated assets and bounded funding; split surplus first or fail; never split authority/resource objects as fungible funding.
+- Assumptions: Sender wallet implements BRC-177 isolation/batch semantics.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R021
+- Requirement: Receiver-owned publication: the sending application MUST NOT publish the delivered subject or its unpublished protected ancestors, enqueue them for delayed publication, or trigger an implicit commit that publishes them; the receiver owns publication of this delivery (narrower than BRC-177 general sendWith); a receiver may use authorized sendWith for retained local actions or its processor/overlay adapter for imported evidence; an unknown TXID is not a wallet import and BRC-100 has no new broadcast method.
+- Host responsibilities: Never publish subject/unpublished protected ancestors from the sender side; receiver alone publishes; do not invent a BRC-100 broadcast method.
+- Assumptions: Publication is performed by host processor/overlay adapters, never by Bend library code (pure).
+- Verdict: INDETERMINATE
+
+## BRC-0232-R022
+- Requirement: Durable sender graph state: all parent bytes/TXIDs fixed before dependent signatures are released; maintain the complete DAG, reservations, exact signature exposure and submission intent durably before handoff; BRC-177 batch leases, process exit and message expiry never free a usable released input; a root reclaim revokes its anchored graph only when it wins; separately usable signatures/token inputs require independent exposure reconciliation.
+- Host responsibilities: Persist complete DAG, reservations, signature exposure and submission intent before handoff; never free released inputs on lease/expiry/exit.
+- Assumptions: Durable storage is a host responsibility; Bend validates records only.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R023
+- Requirement: Lifecycle evidence carriage and verification: carry BRC-177 objects unchanged {statement, signer, signature} with exact network, root TXID, anchor, timestamp/blockheight/never mode and value as CBOR maps; verification reconstructs BRC-177's canonical domain-separated JSON message (not a signature over the CBOR map), verifies the responsible wallet's derived key, actual root/anchor relationship, dependency coverage and recipient acceptance of that wallet's promise; duplicate identical statements add nothing, conflicting statements fail; the outer content hash does not replace root-wallet signatures; forward them when extending a graph.
+- Host responsibilities: Carry statements unchanged; verify via reconstructed canonical BRC-177 JSON, derived key, root/anchor relationship, coverage and recipient acceptance; reject conflicts.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0232-R024
+- Requirement: Missing/unknown lifecycle disposition: for known protected roots, missing evidence fails protected delivery; if an external ancestor's disposition cannot be established, explicitly disclose it as unknown (neither empty array nor lack of label proves never); labels/activation state are not automatically conveyed by BEEF; wallet delivery adapters obtain lifecycle statements from authoritative storage only after the root's final signed bytes and TXID are fixed.
+- Host responsibilities: Fail protected delivery when known-root evidence is missing; disclose unknown ancestor disposition explicitly; fetch statements only after final root bytes/TXID are fixed.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0232-R025
+- Requirement: Finite deadline evaluation: evaluate every still-applicable finite root deadline independently in its own units (no comparing heights numerically with timestamps, no resetting durations on receipt, no extending deadlines after restart); do not initiate publication at or after an applicable deadline; allow observation margin; reconcile an uncertain in-flight submission before attempting recovery (queued submission alone did not satisfy expiry); independently established root processing acceptance ends only that root's finite reclamation policy.
+- Host responsibilities: Evaluate each root deadline in its own units at publication time; reconcile uncertain submissions before recovery; terminate only the accepted root's policy.
+- Assumptions: Clock/height inputs are host-supplied (see BRC-177 review).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0232-R026
+- Requirement: Released never irreversibility: a released never payment is permanently sent/committed and MUST NOT be reclaimed following refusal, lost acknowledgment, timeout, inactivity or policy changes; it is not proof of irrevocable consensus settlement; a finite reclaim and receiver publication may race (retain evidence, report verified winner); decline, local deletion, lockTime and merely submitted reclaim do not revoke released signatures; sender identity blinding does not hide lifecycle root-wallet identities - disclose before handoff.
+- Host responsibilities: Never reclaim released never subjects for any listed reason; report verified race winners; disclose lifecycle identity exposure before handoff.
+- Assumptions: BRC-177 wallet enforces never non-reclamation in its own flows.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R027
+- Requirement: Receiving retention and coordination: authenticate and durably retain the envelope, exact MIME/body bytes, receipts, Bitcoin/profile evidence and lifecycle records before deleting relay data or starting external effects; coordinate workers for one recipient wallet/account and subject TXID; preflight the complete transaction and every determinable asset/profile consequence, not just the first recognizable output.
+- Host responsibilities: Durably retain complete authenticated delivery before relay deletion or external effects; serialize per recipient-account+subject workers; preflight the whole transaction.
+- Assumptions: Durable storage and worker coordination are host application duties.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R028
+- Requirement: Whole-transaction preflight detail: (1) validate complete mapped BRC-100 arguments/bounds before publication including remittance encoding/lengths, tag grammar/counts, reserved-tag restrictions, actual source scripts/satoshis, all required Bitcoin proofs, complete unlocking scripts, consensus finality and every requested output's control; (2) authenticate each involved asset's original deploy under its encoding (BRC-161 JSON empty requirements; binary BRC-162 req binding through later JSON transfers; enforce ext, exact versions/parameters, binary-prefix precedence, asset quantity/authority/resource rules; a profile URI is not authority to install code/trust a server/bypass profiles); (3) apply evidence policies including historical validation of consumed inputs (not requiring them unspent), distinguish shared ancestors from conflicting spends, identify conflicts/missing facts/expiry before publication; (4) verify publication authority and all permissions for the whole effect (one recipient output cannot authorize an unsupported/unauthorized other leg; no uncommitted swap consideration presented as guaranteed; processor replacement/sequence/lock-time/signature obligations remain the wallet's under BRC-207).
+- Host responsibilities: Preflight the complete transaction and every asset consequence before publication; authenticate deploys per encoding; never let one leg authorize another.
+- Assumptions: SPV/script verification substrates are reused by a future receiver host.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0232-R029
+- Requirement: Non-final/incomplete offers: fully signed but consensus-non-final transactions and incomplete offers may be retained as pending; they are not completed receipts and MUST NOT be finalized by silently changing sequences, outputs, lock time or signatures; this transport does not negotiate new revisions or transfer the originating wallet's processor obligations (an explicit supported higher-level flow is needed).
+- Host responsibilities: Retain non-final/incomplete subjects as pending only; never silently rewrite sequence/outputs/locktime/signatures to finalize.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0232-R030
+- Requirement: Auto-accept default and receiver-choice: every Conforming Application MUST implement auto-accept (default when valid supported receipts fit existing permissions and policy; no separate per-transfer click; never grants missing permissions or waives limits); optional receiver-choice is selected by the receiver in authenticated local account settings and prompts before acceptance/publication (a sender cannot select or override it; manual-only support is not conformance); pending choice does not pause finite deadlines; supported never remains sent.
+- Host responsibilities: Implement auto-accept default bounded by existing permissions/policy; receiver-choice only from authenticated local settings; sender cannot select/override; pending choice never pauses finite deadlines.
+- Assumptions: Account settings and prompts are host UI duties with authenticated local storage.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R031
+- Requirement: Three evidence paths: baseline BRC-207 (validate identity/amounts/authority/historical admission; application obtains Bitcoin processing acceptance and actual current admission in every required tm_color/ls_color service before wallet receipt); BRC-209 https://brc.dev/209 v1 params:null (validate declaration and remaining requirements, do not restore waived checks, process Bitcoin normally, accept only restricted inventory spendable:false with no fungible/mint-capability credit); declared attested admission or explicit replacement (may accept complete final offline graph before publication/admission when both policies permit; enforce complete frontier, derived-key attestations and exact any/common/all/fixed-identity trust mode or declared replacement, with Bitcoin/conservation/other profiles/consent/exposure enforced).
+- Host responsibilities: Select and enforce exactly one evidence path per asset; obtain/verify overlay admission before baseline receipt; credit 209 only as restricted inventory; enforce attested trust modes exactly.
+- Assumptions: Overlay services (tm_color/ls_color) and profile evaluators are host/external.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0232-R032
+- Requirement: Evidence-path composition constraints: publication before BRC-209 receipt is this protocol's ordering (companion declared profile may replace it under BRC-207 replacement contract, all other obligations still apply); mixed transactions use each asset's own path including satoshi legs; BRC-209 and default attested cannot apply to the same asset; BRC-189 list used only as the selected profile specifies (fixed-identity has no hidden list test); authority signatures anchor token history, not Bitcoin inclusion/global unspentness; default untimed attestations supply no signed age guarantee; BRC-176 packet rules unchanged (packet is not an Atomic BEEF receipt; shortened attested walk is not a BRC-176 proof); BRC-175 adapters map evidence/lifecycles into existing BRC-207 profileData validating the whole graph; neither transport's outer framing may be passed directly as BRC-100 tx.
+- Host responsibilities: Compose per-asset paths exactly; exclude same-asset 209+attested; map 175 evidence into 207 profileData/lifecycles; never pass outer framing as BRC-100 tx.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0232-R033
+- Requirement: Processing intent, ordering and internalize call: record a processing intent before any external action; for baseline/resource paths arrange dependency-ordered Bitcoin processing and applicable overlay admission then verify outcomes (overlay submission may itself publish Bitcoin - no redundant broadcast required; where admission must precede publication follow that order, do not destroy token inputs by broadcasting a known-rejected transition; apply all assets' requirements); call BRC-100 internalizeAction with valid Atomic BEEF, exact mapped receipts, a local description and applicable permission settings (do not invent extra method fields or rely on internalization to silently obtain missing admission); the wallet independently checks everything its contract requires and its rejection remains a rejection after successful preflight.
+- Host responsibilities: Persist processing intent before external actions; order Bitcoin/overlay steps per asset requirements; call internalizeAction exactly as specified; honour wallet rejection.
+- Assumptions: Overlay/processor adapters are host-external.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0232-R034
+- Requirement: Deferred receipt establishment: for declared deferred receipt every requested leg must permit that ordering and the integration MUST establish the call will not implicitly publish the subject, including through a wallet-payment path (if that cannot be established use the authorized online path or remain pending; do not invent an internalizeAction.noSend flag); durably accepted unreserved token units may contribute to available balance under BRC-207 with color_offline (reserved/restricted/pending precedence remains; user must distinguish deferred from settled value; neither source nor prospective child counted twice; onward offline spending preserves required evidence and lifecycle).
+- Host responsibilities: Establish no-implicit-publication for deferred calls or stay pending/online; account color_offline without double-counting; preserve evidence/lifecycle on onward offline spends.
+- Assumptions: Deferred receipt requires BRC-207 declared policy support in wallet+application.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R035
+- Requirement: Offline acceptance and settlement bookkeeping: offline wallet acceptance may precede settlement only under the declared policy; later explicitly authorized processing reconciles and submits all missing ancestors in dependency order using BRC-207/175 and companion profile exact off-chain data (a dependency-aware package request is not proof of acceptance); remove color_offline only after required actual admission and dependency/asset checks succeed; unknown/missing/contradictory requirements cannot be replaced with generic basket insertion or optimistic credit; durable facts (delivered/pending, preflight accepted, publication attempted, processor accepted, per-asset admission verified, per-output wallet accepted, receipt complete, deferred settlement, confirmed, failed/uncertain) are independent facts, not one linear status; confirmation requires independently verified chain evidence.
+- Host responsibilities: Record each delivery fact independently; submit missing ancestors only when authorized/in dependency order; remove color_offline only after verified admission; never optimistic-credit unknown requirements.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0232-R036
+- Requirement: Partial outcomes: preflight the entire subject before any publication; the initial receipt call SHOULD contain every requested output; there is no cross-provider transaction that can atomically roll back Bitcoin, overlays and wallet state; record an explicit result for every requested outpoint; receipt is complete only when all requested outputs are wallet-accepted; a successful subset cannot erase failed/pending receipts; if a wallet operation returns uncertain/partial results, reconcile authoritative records before retrying remaining authorized outputs; never use retry splitting to bypass bounds or preflight.
+- Host responsibilities: Record explicit per-outpoint results; complete only when all accepted; reconcile before retry; never split retries to bypass bounds/preflight.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0232-R037
+- Requirement: Durable idempotency keys and reconciliation: use durable keys (network, recipient wallet/account, txid, outputIndex) with transaction-level publication and per-asset dependency records; different relay message IDs do not create different assets; byte-identical replays reuse state; conflicting receipts/evidence for one outpoint require reevaluation and cannot overwrite accepted custody; persist intents before calls, coordinate concurrent workers, reconcile exact TXIDs and wallet/processor/overlay evidence after crashes or lost responses; do not create a new transaction or duplicate balance credit because a previous response was lost.
+- Host responsibilities: Key all delivery state by (network, recipient wallet/account, txid, outputIndex); persist intents pre-call; reconcile after crashes/lost responses before retry.
+- Assumptions: Wallet tracked-output state is the custody backstop.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0232-R038
+- Requirement: Transport acknowledgment discipline: transport acknowledgment deletes relay data, so send it only after the complete authenticated delivery is durably held by the receiving application (including pending/unsupported records) or after processing is complete; it is not asset receipt acknowledgment; if storage fails keep the message queued or report failure; do not silently discard the only recoverable evidence.
+- Host responsibilities: Ack only after complete durable handoff (incl. pending/unsupported); keep queued/report failure on storage error; never conflate transport ack with asset receipt.
+- Assumptions: (none)
+- Verdict: INDETERMINATE
+
+## BRC-0232-R039
+- Requirement: Optional asset-status reply: an application MAY send an authenticated reply through the same routing/framing/hash requirements using MIME application/vnd.metanet.transaction-receipt+cbor with binary encoding and exact body {version:1, txid bstr(32), deliveryHash bstr(32)=original plaintext content hash, revision positiveSafeInteger, results:[{outputIndex uint32, state pending|wallet-accepted|rejected, settlement unknown|deferred|processing-accepted|confirmed|failed, reason? tstr <=2000 UTF-8 display-only}]}; include all requested indices once in increasing order; persist strictly increasing revisions per subject+recipient account (retransmissions same revision/bytes); sender verifies recipient identity, hash/indices/revision and ignores stale replays; wallet-accepted requires actual wallet acceptance (complete response requires it for every entry); deferred reported as deferred, never confirmed; later settlement failure retains historical acceptance while updating availability; a reply reports observations, not settlement proof or reclaim permission; refusal/silence/old response cannot free released funding; no automatic-reply entitlement violating recipient messaging policy (own reachability/toll authorization).
+- Host responsibilities: If sending: exact body/framing, monotonic persisted revisions, truthful wallet-accepted/deferred states; if receiving: verify recipient/hash/indices/revision, ignore stale, never treat reply as settlement proof or reclaim authority.
+- Assumptions: Reply transmission reuses BRC-169 authenticated routing with its own toll.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R040
+- Requirement: Default routing box: the interoperable BRC-33 box name is 'transaction-delivery', scoped to the recipient's verified identity at its resolved Message Box; a conforming receiver MUST collect that box; additional identity-authenticated routing agreements may select other boxes (absent agreement the sender uses the default); no new global inbox or unauthenticated endpoint discovery; preserve the BRC-169 handle/domain/tag in the signed envelope (a tag is organizational input, not an asset basket, authority grant or unverified box override).
+- Host responsibilities: Collect transaction-delivery scoped to verified recipient identity; use default absent agreement; treat tag as organizational only.
+- Assumptions: BRC-33/BRC-169 resolution infrastructure is external.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R041
+- Requirement: BRC-33 JSON binding: for the BRC-33 JSON API, message.recipient is the verified recipient identity, message.messageBox is 'transaction-delivery', and message.body is the exact UTF-8 JSON serialization of the BRC-169 JSON envelope; a receiver strictly parses that string, verifies the envelope and checks route/recipient binding before processing; a binary BRC-169 envelope needs a separately negotiated binary transport such as BRC-231 (do not silently convert its signature to JSON); a legacy Message Box body is not automatically a BRC-169 envelope.
+- Host responsibilities: Strictly parse the JSON envelope string; verify signature and route/recipient binding before processing; never transcode binary signatures or auto-upgrade legacy bodies.
+- Assumptions: Message Box transport is host-external.
+- Verdict: INDETERMINATE
+
+## BRC-0232-R042
+- Requirement: Named-box policy mapping and outer toll: recipient sender-blocks, scope, box permissions, binding quotes, recipient tolls, server pricing, sender spend ceilings, quotas and retention remain effective; an integration with a named-box permission system MUST map BRC-169's verified identity, handle/tag and independent general/per-sender toll semantics explicitly (a server's different precedence cannot silently stand in; if it cannot enforce the requested policy, fail rather than weaken); existing PeerTokenClient/TokenSettlementAdapter implementations are integration points, not conformance evidence, and their adapters must implement these receipts and lifecycle rules; the outer BRC-169 payment is unchanged (pays for delivery, not asset validity/settlement), MUST be distinct from the delivered subject, MUST neither conflict with the protected graph nor depend on an unpublished protected member, and settling it/toll BEEF ancestry must not publish the protected subject, consume reserved inputs or defeat receiver choice (already-accepted independent preparation may be shared; outer-toll rules are not authority to reclaim an encrypted inner never payment or clear released exposure).
+- Host responsibilities: Map verified identity/handle/tag and toll semantics explicitly or fail; keep outer toll distinct/non-conflicting/non-dependent on the protected subject; never let toll settlement publish the subject or reclaim inner never funds.
+- Assumptions: Toll/payment validity itself is BRC-169's contract.
+- Verdict: INDETERMINATE
+
 ## BRC-0233-R006
 - Requirement: A Subject BEEF MUST fail if the subject transaction is missing from the bag.
 - Host responsibilities: Hosts routing bags by structure-only parsing must run verify_subject_beef (or the BRC-176 packet verifier) before treating the subject as present.
 - Assumptions: A txid-only V2 record does not count as the subject transaction being present (there is no transaction body to verify).
 - Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R001
+- Requirement: Capability identifiers are BRFC ids: first 12 hex of byte-reversed double SHA-256 of title+author+version (each trimmed, leading v in version hashed): public profile lookup = 0ace65da5987, public profile reverse lookup = 43dcf83ddc5f.
+- Host responsibilities: Look up capabilities by the exact ids 0ace65da5987 / 43dcf83ddc5f in the well-known document; treat any other key as not this capability.
+- Assumptions: BRFC hyphen-free trimmed concatenation title+author+version as in existing Paymail scheme (spec 49).
+- Verdict: INDETERMINATE
+
+## BRC-0235-R002
+- Requirement: Client discovery: MUST query SRV _bsvalias._tcp.<domain>; if target != domain itself MUST require DNSSEC-authenticated answer (e.g. AD bit) and otherwise fail without fallback; no SRV (NXDOMAIN/empty NOERROR) means host https://<domain>:443; SERVFAIL is a failure, not absence.
+- Host responsibilities: Query _bsvalias._tcp.<domain>; distinguish NXDOMAIN/empty-NOERROR (fall back to https://<domain>:443) from SERVFAIL/bogus (fail closed); if SRV target != domain require DNSSEC validation (AD bit) with no fallback to the mail domain.
+- Assumptions: Resolver signals (status code, AD bit, target, port) are host-supplied facts; Bend must not guess them.
+- Verdict: INDETERMINATE
+
+## BRC-0235-R003
+- Requirement: Client MUST fetch https://<target>[:<port>]/.well-known/bsvalias and read capabilities; MUST treat a capability as unavailable unless its value is an absolute https:// URL containing the placeholder this document names ({query} forward, {pubkey} reverse).
+- Host responsibilities: Fetch the well-known document only from the SRV-derived (or configured fixed) host, and hand each capability template string to a Bend acceptance check (absolute https, correct placeholder present) before substituting anything.
+- Assumptions: Placeholder names are fixed ({query} / {pubkey}); the rest of the path is the host's choice (spec 94).
+- Verdict: INDETERMINATE
+
+## BRC-0235-R004
+- Requirement: Client SHOULD refuse a capability template, or SRV target, whose host is an IP literal, localhost, or a private/link-local name.
+- Host responsibilities: Before fetching a template URL, refuse IP-literal/localhost/private/link-local hosts unless the user explicitly configured a fixed local host for that domain.
+- Assumptions: 'Private or link-local name' needs a pinned definition (RFC1918/link-local ranges, .local/.internal suffixes?) - the spec does not enumerate it.
+- Verdict: INDETERMINATE
+
+## BRC-0235-R005
+- Requirement: Client MAY cache successful discovery for a bounded period (ten minutes typical) and failed discovery for less; a client configured with a fixed host for a domain MAY skip discovery for that domain.
+- Host responsibilities: If caching, bound success TTL (~10 min) and use a shorter failure TTL; a configured fixed host must be per-domain operator config, never learned from the domain itself.
+- Assumptions: MAY permissions, not obligations: absence of caching is conformant; unbounded caching of a failed discovery would not be.
+- Verdict: JUSTIFIED_DEFERRAL
+
+## BRC-0235-R006
+- Requirement: Host MUST list each offered capability in capabilities under its BRFC id (MAY list only these two; complete example document given); clients MUST NOT require any other capability (including pki or paymentDestination) before using these two - paths are host choice, only placeholders fixed.
+- Host responsibilities: Publish .well-known/bsvalias listing each offered capability under its BRFC id (the two ids may be the only entries); client hosts must use these two capabilities without first demanding pki/paymentDestination.
+- Assumptions: bsvalias version string '1.0' in the example is part of the complete-document illustration; the spec fixes ids/third placeholders, not the rest of the document shape.
+- Verdict: INDETERMINATE
+
+## BRC-0235-R007
+- Requirement: A handle is 1 to 32 characters matching ^[a-z0-9]([a-z0-9._-]{0,30}[a-z0-9])?$ (lowercase alnum at each end, interior [a-z0-9._-]).
+- Host responsibilities: Hosts/clients must apply exactly this grammar (plus any stricter host minimum/reservation, R008) before registering or sending a handle.
+- Assumptions: Characters are ASCII codepoints; the regex class already excludes non-ASCII.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R008
+- Requirement: Host MAY impose a higher minimum handle length and MAY reserve names (admin, postmaster, bsvalias, ...); host SHOULD refuse confusable registrations by the skeleton (remove . _ -, fold rn->m, vv->w, 0->o, 1->l, i->l, 5->s, 2->z, 8->b, collapse repeats) - a registration rule clients need not compute.
+- Host responsibilities: At registration, refuse handles whose section-4 skeleton collides with an existing handle; apply any higher minimum/reserved-name policy before issuing a profile.
+- Assumptions: Section-4 skeleton is exemplified ('for example by comparing a skeleton...') - the folds listed are the recommended comparison, exact algorithm has latitude.
+- Verdict: INDETERMINATE
+
+## BRC-0235-R009
+- Requirement: Profile certificate type MUST be SbatVXXssDW3AO0J9bxIljkHGbPBGCVAXg94gXFf0cE=, the base64 of SHA-256 of UTF-8 'public profile lookup'.
+- Host responsibilities: Reject any profile whose type differs by even one character before trusting any field or the signature.
+- Assumptions: Type comparison is exact/base64-canonical as written; spec gives no case-insensitivity for type (unlike keys).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R010
+- Requirement: subject MUST equal certifier, compared as public keys hex case-insensitively; that key is the holder identity key, and signature validity says nothing about subject unless this equality is checked separately.
+- Host responsibilities: Check subject==certifier (decoded) separately from signature verification, and reject off-curve/non-key subjects before treating the key as payable identity.
+- Assumptions: 'Compared as public keys' means decoded-point equality; case-insensitive hex decode comparison is equivalent for valid compressed encodings.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R011
+- Requirement: signature MUST verify per BRC-52 against certifier with counterparty anyone.
+- Host responsibilities: Verify the BRC-52 signature (anyone counterparty, certifier key) over the exact presented certificate and treat failure as discard; never let the field-only decision stand in for it.
+- Assumptions: Host supplies the certificate in CertsReal binary field form; JSON field order/encoding conversion to the BRC-52 preimage is host duty (BRC-52 defines it, 235 does not restate).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R012
+- Requirement: revocationOutpoint MUST be the zero outpoint 000...000.0 (no on-chain revocation; replacement or tombstone instead).
+- Host responsibilities: Reject any non-zero revocationOutpoint profile; do not consult chain revocation state for 235 profiles.
+- Assumptions: Zero outpoint in JSON string form exactly as written.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R013
+- Requirement: serialNumber MUST be 32 bytes in canonical base64; a holder MUST use a fresh serial for every profile it issues.
+- Host responsibilities: Holders must draw a fresh 32-byte serial per profile; hosts should remember/reject serial reuse on submission (section 5 write path, R018).
+- Assumptions: Freshness is a holder/issuer property across issuances; a single-certificate client check cannot establish it (host could track seen serials).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R014
+- Requirement: fields values are plaintext UTF-8 strings (no BRC-52 encryption/keyrings); paymail (required) is handle@domain all lowercase with domain the domain the profile is published under.
+- Host responsibilities: Require exactly the published-domain lowercase handle@domain; reject uppercase, malformed handles, missing/duplicate-ambiguous paymail fields rather than first-wins guessing.
+- Assumptions: Supplied domain argument is the client-resolved domain (section 8 rule 2); caller must lowercase-compare as coded.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R015
+- Requirement: issuedAt (required) is an RFC 3339 timestamp; a later profile for the same handle MUST carry a later issuedAt (hosts refuse older replays).
+- Host responsibilities: Validate real calendar dates (month lengths, leap years) and monotonic issuedAt per handle on the host write path; clients comparing two profiles must compare instants, not strings.
+- Assumptions: RFC 3339 validity includes real calendar dates; '2026-02-31' is not a valid timestamp even though each numeric range passes.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R016
+- Requirement: released (optional): only the exact value "true" marks a tombstone, any other value or absence means not released; displayName (optional) MUST NOT be used to identify anyone; any other field MAY be ignored.
+- Host responsibilities: Treat only released=="true" as tombstone (and serve it from neither capability); never key identity/UI trust off displayName.
+- Assumptions: Tombstone comparison is exact lowercase "true" (spec writes "true").
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R017
+- Requirement: Limits: at most 32 fields; each field name under 50 bytes; each value at most 1024 bytes; serialized certificate at most 16384 bytes.
+- Host responsibilities: Enforce all four limits (including total serialized size) before signature work; count bytes on the wire form actually received.
+- Assumptions: Field-name/value limits are byte counts (spec says bytes), correctly via UTF-8 encode length, not codepoints.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R018
+- Requirement: Host write path (submission format outside spec): host SHOULD verify rules 1-7 on write, SHOULD bound issuedAt to a few minutes ahead of its clock, and SHOULD serve tombstoned handles from neither capability.
+- Host responsibilities: On every write: verify rules 1-7 (including signature and monotonic issuedAt), reject far-future issuedAt, and suppress tombstoned handles from both lookup and reverse responses.
+- Assumptions: Host clock is a trusted host input for the few-minutes-ahead bound.
+- Verdict: INDETERMINATE
+
+## BRC-0235-R019
+- Requirement: Lookup client request: replace {query} with URL-encoded query and GET; SHOULD lowercase+trim, SHOULD NOT send queries <2 or >32 chars (after @domain suffix removal) or outside [a-z0-9._-]; MUST NOT send '.' or '..' path segments.
+- Host responsibilities: Substitute only the normalized, length/class/dot-checked query (URL-encoded) into the validated template and GET; never send failing queries.
+- Assumptions: Client-side strip of a prefix-of-domain suffix mirrors the host rule (147); spec's client paragraph only explicitly removes '@domain suffix' for length purposes.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R020
+- Requirement: Lookup host behavior: lowercase query and strip @<domain> suffix (prefix-of-domain suffix accepted as still-typing, any other suffix matches nothing); empty result (not error) outside limits; MUST match on handle only, never displayName/free-form; rank best-first (RECOMMENDED order); at most 10 results and no tombstones.
+- Host responsibilities: Search handles only (never displayName/free-form), return [] for out-of-limits/other-domain-suffix queries, cap at 10 non-tombstone results, rank exact>prefix>skeleton-prefix>substring(>=3 chars).
+- Assumptions: Host serves its own domain's registry only (see R023).
+- Verdict: INDETERMINATE
+
+## BRC-0235-R021
+- Requirement: Lookup response is 200 with a JSON array of profile certificates, possibly empty; no match is [] - never 404 and never null.
+- Host responsibilities: Host: answer 200 [] for no-match lookups. Client: require 200 + JSON array for lookup (single object is the reverse shape), treat 404/null/other shapes as errors, never as empty results.
+- Assumptions: JSON parsing to typed records happens host-side before Bend validation (module header 24: 'parsed host-side').
+- Verdict: INDETERMINATE
+
+## BRC-0235-R022
+- Requirement: Reverse lookup request: replace {pubkey} with a 33-byte compressed key as 66 lowercase hex and GET; response is 200 with the single current profile object (not array) or 404 when the key holds no handle; a key not matching ^0[23][0-9a-f]{64}$ is 400.
+- Host responsibilities: Client: send only ^0[23][0-9a-f]{64}$ keys. Host: 400 on regex mismatch, 404 on no handle, else 200 single object.
+- Assumptions: Host-side 400 determination uses the exact lowercase regex (165); client-side request construction must lowercase/canonicalize first.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R023
+- Requirement: A host answers reverse lookup only for handles it hosts (no cross-domain index); a host holds at most one active handle per identity key.
+- Host responsibilities: Answer reverse lookups only from own registry, 404 otherwise (no federation); enforce at most one active handle per identity key at registration/reassignment.
+- Assumptions: 'Active' excludes tombstoned/replaced profiles (host write path, R018).
+- Verdict: INDETERMINATE
+
+## BRC-0235-R024
+- Requirement: Client MUST apply every section-5 rule (except issuedAt freshness) plus section-8 domain/tombstone rules to every certificate from either capability before showing/using any field, discarding a failing certificate individually, not the whole response.
+- Host responsibilities: Run the composed verification (fields AND signature) per certificate before any display/use; drop only failing certs, keep verified siblings; never display unverified fields while deciding.
+- Assumptions: Freshness (later issuedAt than previous same-handle profile) is excluded for clients by section 8 rule 1 itself - correctly absent here; host-side freshness is R018/R015.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R025
+- Requirement: For lookup: client MUST show full fields.paymail of each result and let user choose, MUST NOT select a result by position; when user entered complete handle@domain, MUST accept only a certificate whose paymail equals it exactly.
+- Host responsibilities: Present every verified result's full paymail for explicit user choice; never auto-select position 0; for complete typed paymails accept only the exact-match certificate.
+- Assumptions: 'Complete handle@domain entered' detection (vs partial typing) is a client input-classification duty not specified algorithmically in 235.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R026
+- Requirement: For reverse lookup: subject MUST equal the queried key (hex case-insensitively); client MAY forward-resolve fields.paymail and check it returns the same key.
+- Host responsibilities: Pass the queried key into verification for every reverse result; optionally forward-resolve the returned paymail and compare keys to detect stale profiles.
+- Assumptions: Queried key is the caller's identity key from a BRC-29 remittance/certificate sighting (spec 202).
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R027
+- Requirement: Client SHOULD process at most 10 lookup results, SHOULD bound response size and time; client SHOULD remember the key paid under a paymail and warn when a later lookup returns a different key.
+- Host responsibilities: Truncate/process at most 10 results, bound bytes+time before verification, persist paid-key-per-paymail, and warn on key change before paying again.
+- Assumptions: Pin store is host/wallet storage keyed by exact paymail string.
+- Verdict: INDETERMINATE
+
+## BRC-0235-R028
+- Requirement: Errors use non-2xx: 404 reverse-lookup no-handle, 400 malformed key; error body is host choice (MAY be JSON machine code); host SHOULD rate-limit both capabilities; client MUST NOT treat any error as a lookup result.
+- Host responsibilities: Host: 404/400 as specified, rate-limit per client. Client: map every non-2xx to failure, never to an empty/profile result.
+- Assumptions: Clients act on status alone; error bodies carry no semantics (spec 192).
+- Verdict: INDETERMINATE
+
+## BRC-0235-R029
+- Requirement: Test vectors: BRFC ids and certificate type as computed; the pinned profile certificate (test key, serial 01..20) passes every section-8 rule for example.com and reverse queried key 025ad4...9797, fails for example.org, fails reverse for any other key, and any field change invalidates the signature.
+- Host responsibilities: Fixture maintainers must run the FULL pinned vector (including signature) through the composed verifier, not only its fields.
+- Assumptions: Test private key in spec (214) is test-only; using it in fixtures is safe.
+- Verdict: PARTIALLY_SATISFIED
+
+## BRC-0235-R030
+- Requirement: Listed implementations (go-message-box-server host; @bsv/paymail and go-paymail clients) host both capabilities and verify the test vector (informative provenance).
+- Host responsibilities: Integrators must qualify the external host/clients separately (ideally against the pinned vector, R029); this repo must not imply coverage by fixture presence.
+- Assumptions: The list is informative, not a conformance claim by this repository.
+- Verdict: JUSTIFIED_DEFERRAL
 
 ## BRC-0247-R001
 - Requirement: Roles: the Issuer is the BRC-100 identity key of the issuing account (each account's own key in a multi-account vault); the Stamp is an input-bound SIGMA signature under BRC-77 by the issuer with a MAP issuer tape where this BRC requires one; the Profile (name/image) comes from BRC-248, not from the stamp.

@@ -1,0 +1,2944 @@
+[
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R001",
+  "requirement": "Versioning and notation: reject an object whose version major is unimplemented (treat sender as non-conforming, never guess); ignore unrecognised fields and MUST NOT fail on an unimplemented minor version; on-chain records carry one-byte version 1 and a verifier MUST reject any other value. Notation: lp(x)=u32be(len)||x, u8/u16be/u32be/u64be, lowercase hex, txid display order, outpoint txid||u32be(vout) 36 bytes, every digest domain-separated by a length-prefixed ASCII tag beginning 'consent envelope v1' with no tag a prefix of another.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "Specification (Versioning; Notation)",
+   "lines": [
+    81,
+    87
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def length_prefix",
+    "lines": [
+     108,
+     109
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "length_prefix is u32be length prefix, used for step tag and lp(fieldsHash)/lp(evidenceHash).",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def step_digest.valid",
+    "lines": [
+     118,
+     127
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Step digest uses lp(ascii 'consent envelope v1 step'); no version field on ConsentStep/ConsentEnvelope and no major/minor/on-chain-version gate in documents.bend.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "def capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "library.bend imports no documents module, lists no BRC-222 capability; CLI/consumer likewise have no consent version handling (full-text search).",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Typed Bend records only; JSON arrives pre-decoded by a host adapter that does not exist in-tree."
+  ],
+  "host_responsibilities": [
+   "Host/adapter must implement major-reject, ignore-unknown/minor tolerance, on-chain u8(1) gate before typed records reach Bend."
+  ],
+  "counterexample": {
+   "description": "Static split: ConsentStep (95-101) and ConsentEnvelope (75-81) carry no version member, so a 2.0 definition/step cannot be rejected as unimplemented-major by any Bend check; only BRC-220 cert version is gated, not consent objects.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "lp/u32be and the one consent domain tag used (step) match notation, but versioning (three MUSTs) is unimplemented for consent objects: nothing rejects unknown major, unknown-field tolerance is only by typed-record construction, and on-chain version byte is never checked (no consent token/record parser).",
+  "confidence": "HIGH",
+  "risk": "Medium. Silent divergence on any future 1.x/2.0 object: a host forwarding a newer definition gets no version refusal from Bend.",
+  "recommended_verification": [
+   "Add version fields (definition/step/bundle) with major-reject/minor-tolerate laws and fixtures: 1.0 ok, 1.1 unknown-field ok, 2.0 rejected, on-chain byte !=1 rejected."
+  ],
+  "related_brcs": [
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R002",
+  "requirement": "Commitments (section 2): per-envelope 32-byte salt from CSPRNG, carried in definition, MUST NOT appear on chain; docCommit_i=H(lp('consent envelope v1 doc')||salt||u16be(i)||H(D_i)), docsRoot over u16be(n)+all docCommits; raw H(D_i) MUST NOT appear in any on-chain record; definitionCommit=H(lp('consent envelope v1 def')||JCS(definition)); finalCommit_i/finalRoot analogously over final bytes F_i before bundle attachment.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "2. Commitments",
+   "lines": [
+    109,
+    138
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0222.md",
+    "symbol": "docCommit_i",
+    "lines": [
+     116,
+     118
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "executed_this_audit",
+    "scope": "Python oracle reproduced docCommit_0 a4ef1d26...f26 and docsRoot 256e4b36...caa from pinned formulas.",
+    "limitations": "Independent Python recomputation of pinned-spec arithmetic executed this audit; proves published vector values, not Bend behaviour (no Bend execution this audit)."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0222.md",
+    "symbol": "definitionCommit",
+    "lines": [
+     125,
+     127
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "executed_this_audit",
+    "scope": "Python oracle reproduced H(JCS(definition))=4bc9169c...932e (829-byte canonical definition) and definitionCommit a0984d57...d219; downstream chainHash_0/step digests also matched.",
+    "limitations": "Independent Python recomputation of pinned-spec arithmetic executed this audit; proves published vector values, not Bend behaviour (no Bend execution this audit)."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0222.md",
+    "symbol": "finalCommit_i",
+    "lines": [
+     136,
+     138
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "executed_this_audit",
+    "scope": "Python oracle reproduced finalCommit_0 9c39b138...99ef and finalRoot 1e80f5fe...fa5 over F_0 (70 bytes).",
+    "limitations": "Independent Python recomputation of pinned-spec arithmetic executed this audit; proves published vector values, not Bend behaviour (no Bend execution this audit)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def consent_envelope_valid",
+    "lines": [
+     469,
+     477
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Full documents.bend (527 lines): no salt/doc/def/final commitment or JCS computation anywhere; repo search finds consent v1 doc/docs/def/final tags only in spec, never code.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Salt/envelopeId generation is host entropy; Bend would need deterministic recomputation only."
+  ],
+  "host_responsibilities": [
+   "Sender client must generate salt+envelopeId from CSPRNG, keep salt off chain inside encrypted definition, supply bytes for recomputation."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: a host computing docsRoot without per-envelope salt (raw H(D) concat) would produce a searchable commitment no Bend check could detect, because no Bend commitment function exists to disagree; only spec formulas (Python-verified) pin correct values.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "No Bend code computes any section-2 commitment, so neither salted constructions nor raw-hash MUST NOT can be credited; Python oracle confirms pinned spec arithmetic is self-consistent - evidence about the document, not Bend. Indeterminate rather than failure: absence rests on exhaustive tag search + full-file inspection, and no path falsely accepts a wrong commitment because no path computes one in-tree.",
+  "confidence": "HIGH",
+  "risk": "High if host implements commitments ad hoc: the privacy core (unsearchable docsRoot/definitionCommit) is exactly the unimplemented part.",
+  "recommended_verification": [
+   "Implement commitment recomputation in Bend over typed inputs with published vectors + wrong-salt negative (spec: 1f5cf42e...), quantified law binding index order/count."
+  ],
+  "related_brcs": [
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R003",
+  "requirement": "Definition shape (3.1): protocol='consent-envelope', version='1.0' MUST; envelopeId 32 random bytes MUST; createdAt/expiresAt ISO-8601 UTC second precision MUST; salt MUST; documents 1-30 entries, index ascending from 0 MUST; parties max 64, partyId ascending from 0, party 0 sender MUST; address routing/display only, identity from step evidence MUST; requirements MAY; policy.stages/allowDelegation/publicDisclosure/fields/payment/supersedes all MUST as specified.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "3.1 Shape (field table)",
+   "lines": [
+    180,
+    195
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type ConsentEnvelope",
+    "lines": [
+     75,
+     81
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "ConsentEnvelope={document,parties,signing_order,spv_cert_payload}: single-document abstract shape, no protocol/version/envelopeId/salt/timestamps/documents-list/policy/fields/payment/supersedes.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def document_hash_valid",
+    "lines": [
+     452,
+     458
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Checks one DocumentHash (nonempty doc_id, hash32 content_hash, version>0); no 1..30 count, no index-ascending, doc_id arbitrary bytes not index.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def consent_envelope_valid",
+    "lines": [
+     469,
+     477
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "= document_hash_valid + nonempty parties + signing_order_valid + nonempty spv bytes + roster equality; dates/ISO/salt/policy/supersedes unchecked (unrepresented).",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "JSON/JCS + ISO parsing are adapter duties; Bend consumes typed records only."
+  ],
+  "host_responsibilities": [
+   "Adapter must parse JCS/JSON definition, enforce full field table incl. 1..30 documents/index order, hand Bend typed records only."
+  ],
+  "counterexample": {
+   "description": "Static contradiction to shape table: sample_consent_valid (514-515) returns True{} from consent_envelope_valid (law party_binding_ok) although it has no protocol/version/envelopeId/salt/dates/policy/payment/supersedes and spv payload is 32x0x02 - shipped 'valid' sample is not a spec-valid definition object.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Only roster/order slice modelled (R004/R005); definition as wire object (1..30 docs, envelope identity, salt, dates, policy) unrepresented, multi-document envelopes (up to 30) inexpressible in single-DocumentHash type. Planning ledger scopes this correctly: roster/stage validation, full definition parsing remains open.",
+  "confidence": "HIGH",
+  "risk": "High for interop: two implementations on Bend type cannot exchange a real definition; host JSON layer entirely untested vs table.",
+  "recommended_verification": [
+   "Extend typed model to full definition (documents 1..30/index, envelopeId, salt, dates, policy) or document roster-only fragment + JSON/JCS adapter golden fixtures (829-byte published definition)."
+  ],
+  "related_brcs": [
+   220,
+   169,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R004",
+  "requirement": "Party roster: at most 64 parties; partyId ascending from 0, party 0 the sender; partyId 16-bit unique within envelope. Scoped to typed roster Bend models (address/requirements in R003).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "3.1 Shape (parties rows); 1. Terminology",
+   "lines": [
+    186,
+    188
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def roster_valid",
+    "lines": [
+     402,
+     408
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Requires ids exactly 0,1,2,... in order and via party_valid (397-400) id<64 and id==0 iff Sender: max 64, party0 unique sender.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_plan_cat_documents_duplicate_party_id",
+    "lines": [
+     10774,
+     10777
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified: for any rest, roster headed by two Party{0,S} rejected.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/documents/signing_order.mjs",
+    "symbol": "65-parties",
+    "lines": [
+     40,
+     40
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "retained_record",
+    "scope": "Retained: party-63 ok, 65-parties/duplicate-party-id/unordered-roster/sender-index/second-sender rejected (32-40).",
+    "limitations": "Retained fixture record in documents suite (check_receipts_and_positions.mjs documents count 73); not re-executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample for typed roster: duplicate/unordered/non-zero-start/65-party rosters all rejected as inspected+fitted. HASH160 refs (key_valid 392-395) are documented local representation, not identity claim.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Typed roster bounds exactly enforced: ascending sequential ids from 0, party0 uniquely sender (id==0 iff Sender), <64 caps at 64. Deliberately narrow (JSON/addresses/levels R003/R019) but within predicate matches 3.1/terminology, fixture+law backed.",
+  "confidence": "HIGH",
+  "risk": "Low for roster predicate. Residual: 20-byte HASH160 accepted without key discovery (local policy :390-391); identity must come from step evidence R019, never roster validity.",
+  "recommended_verification": [
+   "Keep duplicate/unordered/65 lanes; JSON adapter fixtures tying parties[] to roster predicate (address display-only) if adapter lands."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R005",
+  "requirement": "Order (3.2): stages ascending; stage completes at threshold acted SIGN/AUTHORISE/DELEGATED_SIGN; intra-stage any order MAY; MUST NOT act in unopened stage, MUST NOT act twice; gate presentational only; copy/witness not in stages (witness after witnessed step, copy MAY acknowledge only after FINALISE).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "3.2 Order",
+   "lines": [
+    197,
+    202
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def stage_order",
+    "lines": [
+     444,
+     450
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Consumes sequence stage-by-stage: 0<threshold<=64, members_valid signer/authoriser distinct (421-425), consume_stage exactly threshold distinct unseen ids; leftover fails.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signing_order_valid",
+    "lines": [
+     460,
+     463
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "= roster_valid + stage_order over full sequence: completed-order replay, not incremental stage-opened transition.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/documents/signing_order.mjs",
+    "symbol": "same-party-twice",
+    "lines": [
+     19,
+     39
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "retained_record",
+    "scope": "Retained: ordered, later-stage-first reject, threshold-not-met, same-stage reordered, one-of-two, closed-stage, same-party-twice/later-stage, dup/unknown member, copy/witness-in-stage, zero/oversized threshold.",
+    "limitations": "Retained fixture record in documents suite (check_receipts_and_positions.mjs documents count 73); not re-executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Caller supplies acting party-id sequence derived from verified steps; Bend does not derive from ConsentStep/signatures (R034)."
+  ],
+  "host_responsibilities": [
+   "Host/verifier must bind each action to verified step (partyId,type,predecessor) before replay; sequence alone is assertion."
+  ],
+  "counterexample": {
+   "description": "Static limit: sequence is bare U32 ids (SigningOrder 62-66), DELEGATED_SIGN indistinguishable from principal; witness-after/copy-after-FINALISE timing unrepresentable; only counting actions exist in type.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Completed signer/authoriser replay faithful+fixture-covered (ascending, intra-stage any order, thresholds, no double-act, witness/copy excluded). Partial: delegated counting unrepresentable, non-counting steps (WITNESS/ACK/DECLINE/VOID/FINALISE/EXPIRE) have no place, sequence unbound to signed steps (R034).",
+  "confidence": "HIGH",
+  "risk": "Medium. Verifier trusting caller sequence accepts any claimed order; replay sound only over sequence honestly derived from verified steps.",
+  "recommended_verification": [
+   "Bind replay to ConsentStep records (typed actions) not bare ids; lanes for DELEGATED_SIGN, witness-after, acknowledge-after-FINALISE."
+  ],
+  "related_brcs": [
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R006",
+  "requirement": "Step/controller keys (4.1-4.2): BRC-42/43 protocolID [1,'consent envelope step'], keyID '<envelopeId hex>-<partyId decimal>', counterparty 'self'; BRC-100 getPublicKey({protocolID,keyID,counterparty:'self',forSelf:true}), createSignature({...,hashToDirectlySign:stepDigest}) DER low-S. Controller: [1,'consent envelope control'], keyID envelopeId hex, self.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "4.1 Step keys; 4.2 Controller key",
+   "lines": [
+    206,
+    221
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     142,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Takes caller-supplied expected step key from authenticated evidence, verifies low-S DER; no BRC-42 derivation with consent protocolIDs/keyIDs anywhere in pkgs (search: consent step/control strings only in spec).",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "Capability{10, 42",
+    "lines": [
+     139,
+     140
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic BRC-42/43 in library graph (caps 10/11) + Interface100, but no consent derivation constants/keyID/self wiring or descriptor in library/CLI/consumer/wallets.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Wallet must derive+sign with exactly these parameters; Bend verifier obtains expected key from authenticated evidence R019, never step itself."
+  ],
+  "host_responsibilities": [
+   "Wallet/client must implement getPublicKey/createSignature with specified protocolID/keyID/self/forSelf/hashToDirectlySign, DER low-S."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: wallet deriving under different protocolID (e.g. with BRC number, fixed verbatim in 4.1) yields different key Bend signature_check still verifies against - Bend never derives, parameter binding wholly host-side untested.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Parameters deterministic, generic BRC-42/43 exists in library graph, but no consent-specific derivation (constants, keyID format, self, wallet calls, low-S production) implemented/fixture-covered; published step/controller vectors (803-807) have no Bend counterpart. Conservative indeterminate on sampled generic machinery vs crediting unwired primitives.",
+  "confidence": "MEDIUM",
+  "risk": "High for unlinkability ('self' is privacy mechanism) + interop: wrong keyID silently diverges step keys across implementations.",
+  "recommended_verification": [
+   "Add consent derivation constants + fixture reproducing published controller/step keys (803-807) via generic BRC-42; pin keyID format lanes."
+  ],
+  "related_brcs": [
+   42,
+   43,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R007",
+  "requirement": "Device/passkey keys (4.3-4.4): signer without wallet MAY hold device identity key encrypted under WebAuthn-PRF secret, deriving step keys as 4.1; client SHOULD offer later BRC-100 migration (past steps unaffected); losing device stops future signing only. No-PRF authenticator: signer MAY use passkey P-256 in 6.4 form, anchored per 5.4 rule 3.",
+  "normative_strength": "MAY",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "4.3 Device-held keys; 4.4 Passkeys without PRF",
+   "lines": [
+    223,
+    231
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Only secp256k1 wallet form handled; no PRF/device encryption/P-256/WebAuthn/migration anywhere in pkgs/library/CLI/consumer/wallets (full-text search).",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Browser/device provides WebAuthn PRF; client manages device-key encryption, migration prompt, no-PRF labelling."
+  ],
+  "host_responsibilities": [
+   "Client must implement PRF-unlocked keys or 6.4 passkey form, offer migration, never present passkey-anchored step as wallet-signed."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: silent PRF-to-passkey-only fallback changes trust statement (5.4 rule3 controller attestation) with no Bend-visible difference; neither form implemented to distinguish.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "MAY-level host capabilities with stated trust consequences; no PRF device keys, migration offer, or no-PRF steps in any audited surface; deterministic core inherits R006 unwired status. SHOULD-migration is UX not Bend predicate.",
+  "confidence": "MEDIUM",
+  "risk": "Medium mislabelling risk: passkey-only controller-anchored steps must never report as wallet-signed (R017/R035).",
+  "recommended_verification": [
+   "Host contract only: if built, fixtures PRF derivation == 4.1 derivation + no-PRF steps labelled controller-anchored."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R008",
+  "requirement": "State token script (5.1): BRC-48 PushDrop, ten fields minimally pushed (empty/zero OP_0, 1..16 OP_1..16), five OP_2DROP, 33B controller key, OP_CHECKSIG; value MUST be 1 sat. Fields 0 tag 'consent envelope',1 u8(1),2 envelopeId32,3 stepIndex u32be,4 state u8 0..5,5 definitionCommit32,6 docsRoot32,7 chainHash32,8 progress u16be(stage)||bitmap ceil(n/8) LSB-first,9 finalRoot32 completed else empty.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "5.1 Locking script",
+   "lines": [
+    237,
+    250
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type ConsentEnvelope",
+    "lines": [
+     75,
+     81
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No token type/script builder/parser/field layout/progress bitmap/1-sat check in documents.bend; 'consent envelope' bytes only as step domain (:124).",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "library.bend",
+    "symbol": "Capability{13, 48",
+    "lines": [
+     142,
+     142
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic BRC-48 PushDrop templates (TemplatesExtra cap13) in library graph; no consent 10-field construction/parsing/minimal-push/value check found.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Coordinator/controller builds+spends outputs; Bend would parse/construct exact script handed to it."
+  ],
+  "host_responsibilities": [
+   "Controller must construct token minimal pushes/exact widths/1 sat; verifier must parse successors - neither in-tree."
+  ],
+  "counterexample": {
+   "description": "Static absence: published post-step-1 token script (spec:834) has no Bend builder/parser, so minimal-push, OP_2DROP count, field widths all unexercised.",
+   "status": "static_contradiction"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Fully deterministic format, generic PushDrop exists, but consent layout (widths, bitmap, state enum, finalRoot emptiness, 1-sat) implemented nowhere audited. No false acceptance possible (nothing parses token), nothing creditable. Absence by full-file+repo tag search.",
+  "confidence": "HIGH",
+  "risk": "High: this script is on-chain state machine; bitmap/stepIndex off-by-one forks coordinator-verifier interop.",
+  "recommended_verification": [
+   "Implement token parse/build with published step-1 script golden vector + negatives (non-minimal push, wrong field count, value!=1, wrong tag/version, bitmap length)."
+  ],
+  "related_brcs": [
+   48,
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R009",
+  "requirement": "Envelope identity (5.2): identity is origin outpoint of opening token, not envelopeId; two openings same envelopeId are two envelopes; verifier MUST follow token from origin named in bundle; party MUST NOT act on envelope whose origin not given by sender.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "5.2 Identity of an envelope",
+   "lines": [
+    252,
+    255
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type ConsentStep",
+    "lines": [
+     95,
+     101
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "ConsentStep carries envelope_id and origin separately, step_digest commits to both (:127): type level distinguishes them.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def consent_envelope_valid",
+    "lines": [
+     469,
+     477
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Nothing follows token from origin, checks bundle origin, or distinguishes same-envelopeId openings; origin opaque caller field.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Sender communicates origin securely; lookup/chain following host+overlay R013."
+  ],
+  "host_responsibilities": [
+   "Sender must give party origin; verifier must follow from bundle origin, refuse envelopeId-only identification."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: presenting second envelope history reusing envelopeId to envelopeId-tracking party misattributes steps; fragment verifies signatures in isolation, never follows tokens from origin.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Fragment separates envelopeId/origin and commits signatures to origin (crypto half done). Operational half - following token from bundle origin, same-envelopeId distinctness, must-not-act-without-origin - unimplemented (no token following R008/R011).",
+  "confidence": "MEDIUM",
+  "risk": "Medium: envelopeId-keyed tracking is plausible host bug spec warns against; Bend neither prevents nor detects.",
+  "recommended_verification": [
+   "Composed verifier R034 key history by origin; fixture two origins same envelopeId, second steps must not verify vs first (composition test; digest already binds origin)."
+  ],
+  "related_brcs": [
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R010",
+  "requirement": "Opening (5.3): opening tx creates token stepIndex=0, state open, empty finalRoot, chainHash_0 per 5.5. If supersedes set, opening MUST also spend superseded terminal token recreating it superseded - only one successor version can exist.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "5.3 Opening",
+   "lines": [
+    257,
+    260
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type ConsentEnvelope",
+    "lines": [
+     75,
+     81
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No opening/supersedes in Bend types: no supersedes member, no stepIndex0/state/chainHash0 construction, no tx builder.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Controller/coordinator builds opening tx (+superseding spend) with host funds."
+  ],
+  "host_responsibilities": [
+   "Coordinator must create opening token exactly as specified; for supersedes spend+recreate old terminal token same tx."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: superseding opening without spending old terminal token leaves two live successors defeating 5.3(2); no Bend admission check exists (no opening checker).",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Deterministic tx-shape duties but no opening checker/builder in any audited surface (generic PushDrop/tx builders unwired to consent fields R008). Nothing performs opening so nothing can violate; nothing creditable.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: single-successor guarantee depends entirely on coordinator construction until checker exists.",
+  "recommended_verification": [
+   "Opening-tx checker (index0/open/empty finalRoot/chainHash0/optional supersede spend+recreate) + published-vector & double-successor negatives."
+  ],
+  "related_brcs": [
+   48,
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R011",
+  "requirement": "Transitions (5.4): every step spends current token creates successor in one tx with exactly one input spending current token, exactly one successor output stepIndex+1 with progress/state deterministic from step+definition; BRC-220 hybrid record payloadHash=stepDigest acting party key/sig; for 4.4 steps record carries controller key/sig over stepDigest. Optional payment outputs; single-spend makes spend order step order.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "5.4 Transitions",
+   "lines": [
+    262,
+    270
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Wallet-form fragment: recomputes stepDigest, verifies low-S DER vs caller key (R014/R016).",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def spv_check",
+    "lines": [
+     352,
+     358
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-220 substrate verifies single hybrid/full notary record in tx (notary_record 215-220, notary_tx 296-300), never composed with ConsentStep/token: no exactly-one-in/out, index+1, progress/state check.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Controller builds transitions; topic-manager admission R013; policy checked parties/verifiers R018/R034."
+  ],
+  "host_responsibilities": [
+   "Coordinator must build exactly-one token input/successor, correct index/progress/state, hybrid record (or controller record 4.4)."
+  ],
+  "counterexample": {
+   "description": "Static gap: tx with two successors/no token input/wrong index-progress passes every Bend consent check - signature_check sees only (step,key,sig), spv_check only one record; tx-shape conjunction checked nowhere.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Substrate fragments exist (step sig, single-record BRC-220 SPV fixture-backed under 220) but transition predicate (MUST conjunction over inputs/successor/record) unimplemented/uncomposed. Chain-order guarantee rests on Bitcoin single-spend alone in-tree, no Bend successor checker.",
+  "confidence": "HIGH",
+  "risk": "High: spec core mechanism; without transition checker Bend verifier cannot distinguish well-formed history from fabricated successors.",
+  "recommended_verification": [
+   "Transition checker consuming predecessor/successor+record reusing spv_check matching; published step1/2 fixtures + two-successor/zero-input/wrong-index/progress negatives."
+  ],
+  "related_brcs": [
+   220,
+   48,
+   95
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R012",
+  "requirement": "Chain hash (5.5): chainHash_0=H(lp('consent envelope v1 open')||envelopeId||definitionCommit||docsRoot); chainHash_k=H(lp('consent envelope v1 chain')||chainHash_{k-1}||stepDigest_k). Verifier MUST recompute from ordered certs and compare with each token value.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "5.5 Chain hash",
+   "lines": [
+    272,
+    279
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0222.md",
+    "symbol": "chainHash_0",
+    "lines": [
+     275,
+     276
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "executed_this_audit",
+    "scope": "Python oracle reproduced chainHash_0 fbbff36a...936, chainHash_1 7fdd3fda...d2a, chainHash_2 2a0f1fe2...6dfb.",
+    "limitations": "Independent Python recomputation of pinned-spec arithmetic executed this audit; proves published vector values, not Bend behaviour (no Bend execution this audit)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def step_digest",
+    "lines": [
+     129,
+     130
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "stepDigest only; no chainHash function/open-chain tags/token comparison in documents.bend or pkgs (repo search).",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Verifier recomputes chain from ordered certs vs token chainHash (needs R008 parsing)."
+  ],
+  "host_responsibilities": [
+   "Verifier/coordinator must maintain chainHash per step in each successor token."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: omitted/reordered steps still have valid sigs individually (prevOutpoint/prevDigest binding R014), but without chainHash-vs-token comparison Bend verifier has no independent chain checkpoint - check absent not failed.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Two-line fold, Python confirms all published values, no Bend implementation to credit; prevStepDigest prevents sig-move in fragment yet mandated token-field comparison missing entirely.",
+  "confidence": "MEDIUM",
+  "risk": "Medium: prevStepDigest covers much tamper risk, token chainHash is coordinator-independent checkpoint verifier told to compare; omission weakens fork/mix detection.",
+  "recommended_verification": [
+   "ChainHash fold in Bend, published 0/1/2 vectors, quantified prefix invariant recomputed==token chain."
+  ],
+  "related_brcs": [
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R013",
+  "requirement": "Overlay (5.6): coordinator SHOULD run tm_consentenvelope+ls_consentenvelope per BRC-87 strict overlay BRC-183. Topic manager MUST admit only if opens per 5.3 or spends admitted token creates exactly one successor index+1 well-formed BRC-220 record (cannot check private-definition policy). Lookup by origin MUST return current outpoint+ordered history per BRC-64; domain MAY advertise host per BRC-180.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "5.6 Overlay",
+   "lines": [
+    281,
+    285
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type ConsentEnvelope",
+    "lines": [
+     75,
+     81
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No tm/ls_consentenvelope names/admission/origin lookup in audited surfaces (repo search no hits outside spec); generic overlay unwired to consent admission.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Coordinator hosts TM+lookup (22/24/64/87/180/183 stack), advertises lookup; parties choose trusted lookup for 6.5."
+  ],
+  "host_responsibilities": [
+   "Coordinator must implement strict admission (open or spend-admitted+one successor index+1+well-formed record) + origin history lookup."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: federated admission or forked-history lookup violates 5.6 but no consent overlay code exists to inspect.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Service-side host duty on separately-audited 22/24 machinery; consent admission+lookup implemented nowhere audited, spec notes policy uncheckable there, Bend-relevant core is R011 transition checker (absent).",
+  "confidence": "MEDIUM",
+  "risk": "Medium: until admission exists 'admitted' histories are coordinator assertions; 6.5 checks R018 compensating control also absent.",
+  "recommended_verification": [
+   "Host tm/ls admission reusing R011 checker; fixtures admit-open/step, reject-two-successors/wrong-index, lookup-by-origin ordered history."
+  ],
+  "related_brcs": [
+   22,
+   24,
+   64,
+   87,
+   180,
+   183
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R014",
+  "requirement": "Step digest (6.1): stepDigest_k=H(lp('consent envelope v1 step')||envelopeId||origin36||u32be(k)||u8(stepType)||u16be(partyId)||definitionCommit||docsRoot||prevOutpoint36||prevStepDigest32(zero first)||lp(fieldsHash|empty)||lp(evidenceHash|empty)||u64be(signedAt)). prevOutpoint+prevStepDigest bind signature to specific state; replay elsewhere fails.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "6.1 Step digest",
+   "lines": [
+    292,
+    307
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def step_digest.valid",
+    "lines": [
+     118,
+     127
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Field-for-field spec order: lp(domain),env,origin,put_u32_be(idx),[kind],party_be(definition/docs/prev/prior,lp(fields),lp(evidence),u64be(at); step_fields_ok (111-116) gates hash32/36B outpoints/idx>0/kind1..10/party<=65535/optional hashes.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/documents/consent_steps.mjs",
+    "symbol": "sign-digest",
+    "lines": [
+     38,
+     54
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "retained_record",
+    "scope": "Retained: sign/authorise digests == published 1/2; moved-digest af6097f2...92b; bad-party-width/type/missing-origin/field-width/evidence-byte Invalid.",
+    "limitations": "Retained fixture record in documents suite (check_receipts_and_positions.mjs documents count 73); not re-executed this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0222.md",
+    "symbol": "stepDigest_k",
+    "lines": [
+     292,
+     305
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "executed_this_audit",
+    "scope": "Python oracle reproduced stepDigest_1 7abb...ef58, stepDigest_2 3afd...abbd, moved af6097f2...92b - same transcript Bend builds.",
+    "limitations": "Independent Python recomputation of pinned-spec arithmetic executed this audit; proves published vector values, not Bend behaviour (no Bend execution this audit)."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No counterexample for digest: altered prevOutpoint changes digest, retained moved lane verifies False; altered docsRoot/party/key likewise fail; malformed fields rejected pre-hash.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Faithful field-validated 6.1 transcript for wallet-key form, backed by published digests, moved-signature negative, boundary lanes, independent Python reproduction. Credits digest only - type authority R015 and fields/evidence production R019/R030 separate.",
+  "confidence": "HIGH",
+  "risk": "Low for transcript. Residual: signedAt trusted u64be (spec advisory), kind U32 constrained 1..10 only by step_fields_ok - acceptable as modelled.",
+  "recommended_verification": [
+   "Keep moved/wrong-docs/wrong-party/high-S lanes; quantified law: sig over different prevOutpoint never Done{True} - currently fixture-backed only."
+  ],
+  "related_brcs": [
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R015",
+  "requirement": "Step types/authority (6.2): SIGN1 signer, AUTHORISE2 authoriser, WITNESS3, DECLINE4 signer/authoriser open-stage terminal, ACKNOWLEDGE5 copy after FINALISE, DELEGATED_SIGN6 delegate, VOID7 sender-only pre-FINALISE terminal, FINALISE8 controller all-stages-complete records finalRoot, EXPIRE9 controller after expiresAt terminal, TRANSFER_CONTROL10 controller new-key lock. Controller steps partyId 65535 controller-key signed; FINALISE fields {finalRoot}; VOID MUST sender-signed party0 (delegated controller cannot void alone).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "6.2 Step types",
+   "lines": [
+    309,
+    326
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def step_fields_ok",
+    "lines": [
+     111,
+     116
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Admits any type1..10 any party<=65535: no type-role binding (SIGN by authoriser, VOID by party2, FINALISE by party1 not 65535 all field-valid).",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Verifies vs caller key without type authority/65535/VOID-party0 checks; comment 142-143 leaves key-party association to caller.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Verifier/party must enforce type/role/party+stage entitlement (R005/R018/R034) before treating step valid."
+  ],
+  "host_responsibilities": [
+   "Party/verifier must check type taken-by role, controller 65535+controller key, VOID sender-signed, stage openness, terminal rules, FINALISE-when-complete."
+  ],
+  "counterexample": {
+   "description": "Static contradiction: ConsentStep{type7 VOID,party2} signed by party2 key over recomputed digest returns Done{True{}} + step_fields_ok passes, although VOID MUST be sender party0. Same FINALISE party1 vs 65535.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Enumeration bounds+digest implemented, sig sound given key, but authority half (who/what type, 65535, sender VOID) checked nowhere, delegated to hypothetical caller per comment+ledger. Documented sub-check scope makes this partial gap not false-acceptance by purported full verifier (none exists R034).",
+  "confidence": "HIGH",
+  "risk": "High if host treats signature_check True as valid step: VOID/FINALISE authority forgery by key holder passes; E-POLICY second check must exist somewhere.",
+  "recommended_verification": [
+   "Step-authority predicate type x role x partyId x stage/state; lanes VOID non-sender, FINALISE party!=65535, DECLINE by copy, ACK before FINALISE rejected."
+  ],
+  "related_brcs": [
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R016",
+  "requirement": "Step certificate (6.3): BRC-220 cert payloadHash=stepDigest anchor at step-tx record; algorithm ECDSA-secp256k1 or BRC-220 PQ id, PQ key MUST be identity-bound by evidence certificate; extra consentEnvelope member (version/origin/stepIndex/stepType/partyId/prevOutpoint/prevStepDigest/fieldsHash/evidenceHash/signedAt) ignored by BRC-220-only verifier.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "6.3 Step certificate",
+   "lines": [
+    328,
+    339
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Wallet fragment: DER low-S over recomputed stepDigest vs caller compressed SEC key (135 low-S), high-S retained lane rejected.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def spv_check",
+    "lines": [
+     352,
+     358
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "BRC-220 substrate ECDSA-only gate (356-357) hybrid matching (215-220) could verify step record anchored, but nothing binds payloadHash to ConsentStep, parses consentEnvelope member, or PQ/binding certs for steps.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Adapter decodes BRC-220 certs, maps member to ConsentStep, supplies expected key from authenticated evidence."
+  ],
+  "host_responsibilities": [
+   "Host must present cross-checked cert (payloadHash==recomputed digest, anchor==step record); bind PQ keys via evidence certs."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: consentEnvelope member claiming different index/party than payloadHash preimage caught only by composed recompute+compare - no composition exists; signature_check never sees certificate.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Crypto core (low-S DER over exact stepDigest, high-S reject) matches ECDSA wallet form 4.1/6.3 fixture-backed incl moved negative. Certificate layer (payloadHash binding, member, PQ+identity binding) unimplemented for steps; PQ Unsupported in substrate (BRC-220 R002).",
+  "confidence": "HIGH",
+  "risk": "Medium: ECDSA main path covered; PQ/long-lived SHOULD-use (Security) step certs unverifiable as steps at all.",
+  "recommended_verification": [
+   "Compose step-cert verification: parse cert+member, assert payloadHash==step_digest, reuse spv_check anchor/SPV; PQ fixtures only if claimed."
+  ],
+  "related_brcs": [
+   220,
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R017",
+  "requirement": "WebAuthn form (6.4): 4.4 step carries webauthn{rpId,credentialPublicKey COSE base64,authenticatorData,clientDataJSON,signature} replacing secp256k1 sig; clientDataJSON challenge MUST be base64url(stepDigest); verifier MUST report 'signed with a passkey, anchored by controller' never wallet-key-signed.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "6.4 WebAuthn form",
+   "lines": [
+    341,
+    350
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Only compressed SEC+DER accepted; no WebAuthn/COSE/challenge/labelling anywhere audited.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Browser WebAuthn produces assertions; verifier parses/verifies COSE+assertion, labels trust form."
+  ],
+  "host_responsibilities": [
+   "Verifier must verify assertion vs base64url(stepDigest) + report passkey-controller-anchored."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: labelling controller-anchored passkey step (controller can withhold, assertion is party proof) as wallet-signed overstates evidence; no Bend code enforces MUST-report/challenge.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Optional 4.4 signer form, two crisp MUSTs, but no browser assertion handling or verifier reporting in-tree; secp256k1-only fragment cannot be credited; absence by full-text search not contradicting impl.",
+  "confidence": "MEDIUM",
+  "risk": "Medium mislabel phishing-grade trust confusion spec guards; every guard layer host-side unbuilt.",
+  "recommended_verification": [
+   "If supported: fixture valid assertion over base64url(stepDigest) labelled anchored, wrong-challenge rejected, wallet label never emitted."
+  ],
+  "related_brcs": [
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R018",
+  "requirement": "Pre-act history (6.5): topic manager cannot check policy, controller could advance forbidden step poisoning later sigs. Before any step, party client MUST obtain full history origin->current, MUST run section15 checks4-7 (completed-exception open), on failure MUST refuse+tell user which step/party named; MUST NOT sign step whose prevOutpoint is not current token from chosen lookup/chain.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "6.5 Before acting verify history",
+   "lines": [
+    352,
+    358
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     142,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Comment: caller supplies expected key from authenticated evidence; requirements/documents.md:27,51 leaves key association/anchor/history/policy/authority to caller - no pre-act check exists to call.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def consent_envelope_valid",
+    "lines": [
+     469,
+     477
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Abstract roster/order/shape only; fetches no history, runs no checks4-7, cannot name failing step/party (never sees steps/txs).",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Party client fetches history via chosen lookup/chain, runs checks4-7, refuses+attributes before signing."
+  ],
+  "host_responsibilities": [
+   "Signer client must implement pre-act verification+refusal UX; makes controller-can-only-delay true (Security)."
+  ],
+  "counterexample": {
+   "description": "Static gap: Appendix A.7 fake-CFO coordinator step (chain/TM accept) stopped only by 6.5 replay in real CFO wallet - no replay in-tree, signer using only signature_check signs onto poisoned history as warned.",
+   "status": "static_contradiction"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Load-bearing MUST behind headline coordinator claim, unimplemented: fragments (R014 sig, R005 replay, R016 SPV) exist separately but no history acquisition/checks4-7 runner/refusal/attribution in any client. Indeterminate not violated: no shipped signer purports pre-act verification; absence via module caller-contract comments.",
+  "confidence": "HIGH",
+  "risk": "High single point of spec security argument (provided parties verify before act); without it malicious controller poisons history, honest sigs attest to it.",
+  "recommended_verification": [
+   "Composed history verifier R034 reused pre-act (check4 completed-exception); fixture A.7 fake-CFO refusal naming step+controller, honest allows."
+  ],
+  "related_brcs": [
+   220,
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R019",
+  "requirement": "Identity evidence (6.6): step MAY carry evidence {version,identityKey33hex,linkage BRC-69 step-key BRC-72-encrypted per party,certificates BRC-52+BRC-53 keyring per party,domainObservations,delegation} committed via evidenceHash. Level above email: MUST carry evidence satisfying every requirement; linkage proves ownership to parties privately, BRC-94/97 proof SHOULD be attached (verified not asserted); unnamed cert fields SHOULD NOT be revealed; stored BRC-78-encrypted to parties, only hash public.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "6.6 Identity evidence",
+   "lines": [
+    360,
+    378
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def step_digest.valid",
+    "lines": [
+     118,
+     127
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "evidenceHash lp-committed (optional_hash 103-116) so step commits to host evidence object - but no evidence type/level/linkage/field-minimisation/encryption in documents.bend.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Signer assembles linkage/certs/keyrings/observations BRC-78-encrypted; verifier evaluates levels/linkages/certifiers R020."
+  ],
+  "host_responsibilities": [
+   "Signer must attach level-satisfying evidence above email; verifier must verify linkage (prefer 94/97 proof)+minimisation."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: verified-role step with evidenceHash of empty/unrelated object passes Bend digest (hash opaque); only level-evaluating verifier rejects - none in-tree.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Opaque hash commitment right privacy shape, every semantic duty (level, linkage proof, minimisation, encrypted storage) unimplemented for consent steps audited surfaces; generic 52/53/69/72/78 unwired to ConsentStep/evidenceHash.",
+  "confidence": "HIGH",
+  "risk": "High: identity assurance is a-key-signed vs Anna-of-Acme-signed difference; fragment must never read as providing it (requirements/documents.md:37-39 same).",
+  "recommended_verification": [
+   "Typed evidence consumption in Bend: level evaluator satisfies/missing/not-disclosed, linkage hooks; per-level fixtures incl above-email-without-evidence reject."
+  ],
+  "related_brcs": [
+   52,
+   53,
+   69,
+   72,
+   78,
+   94,
+   97,
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R020",
+  "requirement": "Certificate types (6.7): three BRC-52 types id base64(H(utf8(name))) no BRC number: 'metanet email certificate v1' (coordinator; email,verifiedAt), 'consent envelope role v1' (org trust key; organisation,domain,role,limitAmount,limitCurrency,validFrom,validUntil), 'consent envelope seal v1' (org trust; organisation,domain,purpose). Revocation per BRC-52 outpoint; verifier MUST evaluate as of step tx block time not verification time.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "6.7 Certificate types",
+   "lines": [
+    380,
+    390
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0222.md",
+    "symbol": "metanet email certificate v1",
+    "lines": [
+     384,
+     388
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "executed_this_audit",
+    "scope": "Python reproduced all three type ids xf7pt2T3...tQIGs=, 0EgYLclY...klk=, ypRm5KC/...Y= as base64(SHA256(name)).",
+    "limitations": "Independent Python recomputation of pinned-spec arithmetic executed this audit; proves published vector values, not Bend behaviour (no Bend execution this audit)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type ConsentEnvelope",
+    "lines": [
+     75,
+     81
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No type constants/role-seal-email evaluation/windows/revocation-at-step-time for consent; generic BRC-52 library unwired to consent requirements.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Coordinators/orgs issue types; verifier evaluates issuer incl domain: keys, fields/windows, revocation at step block time."
+  ],
+  "host_responsibilities": [
+   "Verifier must pin ids/fields, certifier authority+validity at step time, revocation as-of step block."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: cert revoked/expired before step evaluated at verification time (or non-trust issuer) misjudged without step-time revocation; no consent evaluator in-tree pins temporal rule.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Type-id derivation Python-verified spec arithmetic, issuance/evaluation/revocation-timing for three types unimplemented in consent path; generic cert machinery establishes neither field sets/issuers nor as-of-block-time rule for steps.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-high temporal revocation classic bug (must stand/fall by step-time state); spec rule crisp unenforced in-tree.",
+  "recommended_verification": [
+   "Type-id constants + typed evaluation step-time revocation fixtures: valid-at-step/revoked-later passes, revoked-before fails, wrong-issuer fails."
+  ],
+  "related_brcs": [
+   52,
+   53,
+   68
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R021",
+  "requirement": "Control/relay (s7): controller funds every step (parties no coins; MAY BRC-227 prefunded); party sends cert(no anchor)+encrypted evidence/fields - alteration breaks stepDigest sig, controller forward-or-refuse only; refusal leaves party holding signed step (delay-only); sender MAY delegate control BRC-169 s9 scope consent-controller naming origin (can FINALISE/EXPIRE, VOID only sender-signed); MAY TRANSFER_CONTROL new key+delegation fields; delegated coordinator disappearance strands envelope (partial history verifiable, new envelope may name stranded origin cannot supersede) - SHOULD keep control, delegate only funding/relay.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "7. Control and Relay",
+   "lines": [
+    392,
+    399
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "HOST_CONTRACT",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Relay fragment only: recomputed stepDigest means controller alteration of fields/evidence/party/type breaks verification - forward-or-refuse. Funding/broadcast/delegation/transfer unimplemented (host coordinator).",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Coordinator funds/broadcasts; sender decides delegation; parties retain signed steps liveness evidence."
+  ],
+  "host_responsibilities": [
+   "Coordinator must fund/broadcast never receiving unwrapped keys R028; delegated control cert in bundle; keep-control SHOULD resilience."
+  ],
+  "counterexample": {
+   "description": "Hypothetical spec-acknowledged: delegated coordinator disappears strands envelope (partial verifiable, no successor/supersede) - stated limitation s7 rule6 not impl counterexample; no coordinator in-tree to test either behaviour.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Coordinator service design: one checkable property (alteration breaks sig) from R014 fragment; funding/liveness/delegation/transfer/stranding host duties unimplemented audited surfaces. HOST_CONTRACT indeterminate; keep-control SHOULD is sender guidance.",
+  "confidence": "MEDIUM",
+  "risk": "Medium availability trap spec names; Bend mitigation only partial-history verifiability (needs R034).",
+  "recommended_verification": [
+   "Host fixtures: forward-only tamper detection, signed-step retention refusal, TRANSFER_CONTROL switch, stranded partial verification."
+  ],
+  "related_brcs": [
+   169,
+   227,
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R022",
+  "requirement": "Org trust publication (8.1-8.2): org publishes BRC-68 trust key at https://domain/manifest.json metanet.trust (certifier domain: + role/seal issuer); handle orgs also metanet.handles BRC-169 s5.1 (endpoint MAY coordinator-hosted); MAY metanet.signing{version1.0 MUST,seal MAY,rotation MAY}+advertise ls per BRC-180. MAY HTTPS-redirect manifest to coordinator copy: client MUST follow <=3 redirects all HTTPS treat final as domain statement; SHOULD publish rotation every key change. Optional org, mandatory client displaying verified.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "8.1 Manifest; 8.2 Hosted by somebody else",
+   "lines": [
+    405,
+    432
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type ConsentEnvelope",
+    "lines": [
+     75,
+     81
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No manifest fetch/parse/metanst.signing/redirect/trust-key/verified-display logic audited surfaces (full-text search pkgs/library/CLI/consumer/wallets).",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Org publishes manifest self/redirect; client fetches <=3 HTTPS redirects pins trust key for domain: certifiers."
+  ],
+  "host_responsibilities": [
+   "Client displaying verified org must perform s8 check; org self-host or rotation records if hosted."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: hosted manifest substituted key detectable only via rotation 8.4; >3/non-HTTPS redirects violate 8.2 - no client in-tree implementing either.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Host/client duty (optional org, mandatory only verified-display clients); no client/redirect guard/metanst.signing in audited surfaces; verified-role concept has no domain-key evaluation behind it. Neither implemented nor contradicted in Bend.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-high phishing: Security warns verified-via-domain exactly imitated; without s8 client no verified display trustable.",
+  "recommended_verification": [
+   "Host fixtures: valid manifest, >3 redirects reject, http reject, hosted substitution detected via rotation."
+  ],
+  "related_brcs": [
+   68,
+   169,
+   180
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R023",
+  "requirement": "DNS fallback (8.3): MAY TXT _metanet-trust.domain 'v=metanet-trust1; k=66hex compressed; n=percent-encoded name'. Client MUST prefer valid manifest; both+different keys MUST treat unverified+say so. SHOULD validate DNSSEC MUST record whether did (8.5). DNS-only MUST label 'verified by DNS', no handle resolution.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "8.3 DNS fallback",
+   "lines": [
+    434,
+    444
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No DNS TXT/preference-conflict/DNSSEC-record/label code audited; documents.bend pure no network/DNS (AGENTS.md).",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Resolver queries manifest first, TXT fallback, validate/record DNSSEC, honest DNS-only label."
+  ],
+  "host_responsibilities": [
+   "Client must implement preference+conflict-unverified, DNSSEC SHOULD-validate/MUST-record, verified-by-DNS label no handles."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: benign manifest + different DNS key domain verified under wrong key by client lacking conflict rule - spoofing s8.3 guards; no such client in-tree.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Entirely resolver/host; deterministic parts (TXT grammar, key width, preference/conflict) formalizable but implemented nowhere audited; pure Bend cannot DNS by design - credit needs host client (absent).",
+  "confidence": "MEDIUM",
+  "risk": "Medium DNS-no-DNSSEC spoofable per-resolver (Security); MUST-record lets verifier discount - unbuilt clients credited neither.",
+  "recommended_verification": [
+   "Host fixtures: TXT accept/reject, manifest+DNS conflict unverified, DNSSEC in observation R025, DNS-only label no handles."
+  ],
+  "related_brcs": [
+   68,
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R024",
+  "requirement": "Rotation (8.4): OP_FALSE OP_RETURN pushes 'domain key rotation'|u8(1)|domain|oldKey33|newKey33|u64be(effectiveAt)|sigOld|sigNew; rotationDigest=H(lp('domain key rotation v1')||lp(domain)||old||new||u64be(eff)); sigs DER ECDSA over digest old/new keys. Client SHOULD warn published key change without matching record.",
+  "normative_strength": "SHOULD",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "8.4 Rotation records",
+   "lines": [
+    446,
+    455
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0222.md",
+    "symbol": "rotationDigest",
+    "lines": [
+     450,
+     453
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "executed_this_audit",
+    "scope": "Python reproduced rotationDigest 3a32b497...e21 acme.example old->new at 1806000000.",
+    "limitations": "Independent Python recomputation of pinned-spec arithmetic executed this audit; proves published vector values, not Bend behaviour (no Bend execution this audit)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def notary_script_match",
+    "lines": [
+     206,
+     213
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic OP_RETURN matching for BRC-220 only; no rotation parser/digest/dual-sig/effectiveAt/warning for domains audited.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Org publishes dual-signed rotations; clients parse+warn unmatched key changes."
+  ],
+  "host_responsibilities": [
+   "Org dual-signs rotationDigest; client should warn key change lacking valid rotation record."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: hosted-manifest swap no rotation detectable only by warning client; published rotation script (spec:863) no Bend parser counterpart.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Format+digest deterministic Python-verified incl published script bytes, no Bend parser/verifier/warning client; generic ECDSA/DER unwired to rotationDigest. SHOULD-warn is client UX.",
+  "confidence": "MEDIUM",
+  "risk": "Medium sole after-fact detection hosted substitution; without parser protection theoretical.",
+  "recommended_verification": [
+   "Rotation parse+dual-verify Bend/adapter published vector (digest/sigs/script) + mutated domain/effectiveAt negatives."
+  ],
+  "related_brcs": [
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R025",
+  "requirement": "Domain observations (8.5): step relying domain: certifier, signer client MUST fetch key at signing time include observation{version,domain,method,dnssec,trustPublicKey,fetchedAt,contentSha256,finalUrl,coObservations[{observer,sig DER over H(JCS(obs w/o coObs))}]} in evidence (evidenceHash anchored). Signer-only = signer claim; coordinator/counterparty SHOULD co-observe; verifier MUST report observer count + 'domain published key on date, observed N, anchored block H' (current fetch MAY informative never decisive).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "8.5 Domain observations",
+   "lines": [
+    457,
+    470
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def step_digest.valid",
+    "lines": [
+     118,
+     127
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "evidenceHash anchoring correctly lp-committed; no observation type/fetch/content-hash/co-obs-sig/count/report audited.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Signer fetches+records signing-time; others co-observe; verifier counts+reports step-time publication never decisive current."
+  ],
+  "host_responsibilities": [
+   "Signer must fetch+embed observation; verifier must report count+anchored publication statement."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: verifier refetching lapsed domain invalidating historically valid step (or counting signer claim independent) violates 8.5; no verifier in-tree implementing count/non-decisive rule.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Anchoring via evidenceHash supported by fragment, capture/co-obs signatures/count/report form unimplemented host/verifier duties; generic JCS/hash unwired to observations.",
+  "confidence": "HIGH",
+  "risk": "High long-lived evidence: signatures must survive lapse/transfer; verifier without observations wrongly fails/passes years later.",
+  "recommended_verification": [
+   "Host+verifier fixtures: observation in evidenceHash, co-obs sig valid/invalid, report N+block, current disagreement informative only."
+  ],
+  "related_brcs": [
+   68,
+   78
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R026",
+  "requirement": "Email handles (9.1-9.2): domain publishes metanet.handles => local@domain resolves @local@domain BRC-169 s2.1 r7 (+tag subhandle; 169 unchanged). Else coordinator MAY hosted handle: lowercase, split last @, split +tag, replace non-grammar chars '-', append '_' + domain, trim punctuation ends; >64 'e-'+26 chars lower unpadded base32(H(lower address)); '@result[+tag]@coordinator' bound email cert. Client MUST display email+'email verified by <coordinator>' MUST NOT display verified by email domain. Recipient field MUST accept email/handle interchangeably.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "9.1 Verified domains; 9.2 Other domains",
+   "lines": [
+    476,
+    490
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "EXECUTABLE",
+    "path": "ReferenceRepos/BRCs/apps/0222.md",
+    "symbol": "@e-z7ttn3aiwenhyprtbhulwujqfn@signing.example",
+    "lines": [
+     869,
+     876
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "executed_this_audit",
+    "scope": "Python reproduced coordinator examples Anna.Smith@Mail.example->@anna.smith_mail.example@signing.example, o'brien->@o-brien_example.org@..., >64 -> @e-z7ttn3aiwenhyprtbhulwujqfn@signing.example.",
+    "limitations": "Independent Python recomputation of pinned-spec arithmetic executed this audit; proves published vector values, not Bend behaviour (no Bend execution this audit)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type PartyRole",
+    "lines": [
+     46,
+     51
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Roles exist, no address/handle/email type/mapping/coordinator namespace/display labelling in documents.bend; BRC-169 external R003.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Coordinator issues hosted handles+email certs; clients resolve/apply mapping label honestly."
+  ],
+  "host_responsibilities": [
+   "Coordinator/client must implement mapping incl >64 base32, interchangeable fields, MUST-display/MUST-NOT-mislabel."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: displaying hosted handle as verified by mail.example violates MUST NOT (coordinator verifies); mapping arithmetic Python-verified no Bend/host labelling impl.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Mapping deterministic published examples incl overflow reproduce exactly oracle, but no algorithm/cert binding/recipient acceptance/labelling in any audited surface; 9.1 resolution external BRC-169.",
+  "confidence": "MEDIUM",
+  "risk": "Medium mislabelled coordinator email phishing vector (Security); easy arithmetic != implemented labelling.",
+  "recommended_verification": [
+   "Pure mapping function (ideal Bend) all published examples + 64/65 boundary, last-@, plus-tag, trim lanes."
+  ],
+  "related_brcs": [
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R027",
+  "requirement": "Email-wallet linking (9.3): email signer choosing wallet proves both (coordinator verifies address, wallet BRC-138 proof to coordinator); coordinator issues email cert to wallet identity key; requests to email MAY deliver wallet s10.3; person MUST be able to unlink revoking cert.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "9.3 Linking email to wallet",
+   "lines": [
+    492,
+    496
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type Party",
+    "lines": [
+     57,
+     58
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Party id/role/key only: no email/handle/linkage/BRC-138/issuance/delivery/unlink-revoke audited (host duties).",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Coordinator verifies email issues/revokes certs; wallet BRC-138 proofs; user unlink revokes."
+  ],
+  "host_responsibilities": [
+   "Coordinator+wallet must implement dual-control proof, cert to wallet key, messagebox delivery, unlink+revoke."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: unlink failing revoke (requests keep flowing) violates MUST; no flow in-tree, interacts R020 step-time revocation.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Coordinator+wallet flow (verification, BRC-138, issuance, delivery, unlink) no implementation audited; generic cert/proof fragments unwired to linking.",
+  "confidence": "MEDIUM",
+  "risk": "Medium broken unlink privacy/delivery-integrity (requests wrong principal), only host-flow tests absent here detect.",
+  "recommended_verification": [
+   "Host fixtures: link dual-control->cert wallet key, delivery wallet box, unlink->revoked+delivery stops."
+  ],
+  "related_brcs": [
+   138,
+   169,
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R028",
+  "requirement": "Confidentiality (10.1-10.2): definition+documents AES-256-GCM fresh keys, ciphertext anywhere hash-addressed BRC-26; object keys BRC-2 wrapped per identity-key party protocolID[2,'consent envelope document key'] keyID '<envelopeId>-<object index>' counterparty party identity key; coordinator MUST NOT receive unwrapped key (conditional release MAY BRC-369). Email-only: wrap under 32B secret in link fragment #k=base64url (never to server); SHOULD rewrap when identity exists + discard secret; confidentiality=mailbox - client MUST say so email-only sender, SHOULD offer wait identity before release.",
+  "normative_strength": "MUST_NOT",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "10.1 Encryption; 10.2 Email-only parties",
+   "lines": [
+    500,
+    510
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "library.bend",
+    "symbol": "Capability{19, 2",
+    "lines": [
+     148,
+     148
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Generic AES-GCM/BRC-2 caps19/25 in library graph; no consent wrapping protocolID/fragment/rewrap/warning audited.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No encryption/wrapping/link-secret/warning in documents.bend; unwrapped-key rule entirely host-client property in-tree.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Sender encrypts+wraps per party/link-secret; coordinator ciphertext only; client warns mailbox offers identity-first."
+  ],
+  "host_responsibilities": [
+   "Sender must never give coordinator unwrapped keys, use specified BRC-2 params, MUST warn email-only + SHOULD offer wait."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: sender uploading unwrapped keys to coordinator (or silent email-wrap no warning) breaks core privacy MUSTs no Bend-visible trace - no consent encryption code in-tree enforce/detect.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Primitives generic library, consent wrapping params/fragment/rewrap/warning unimplemented host behaviour; pure Bend cannot observe upstream key leak. Indeterminate not violated: no shipped client commits offence.",
+  "confidence": "HIGH",
+  "risk": "High headline guarantee coordinator cannot read documents rests on unbuilt client unwrapped-key discipline.",
+  "recommended_verification": [
+   "Host tests future sender: coordinator only ciphertext+wraps, wrong protocolID/keyID reject, email flow warning+offer wait."
+  ],
+  "related_brcs": [
+   2,
+   26,
+   78,
+   369
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R029",
+  "requirement": "Wallet delivery/display (10.3-10.4): address resolves identity => sender MUST offer BRC-169 s7.2 delivery messagebox consent_requests content{type consent-request,version,origin,coordinator,role,partyId,definitionUrl,definitionKeyWrap,documentUrls,documentKeyWraps,expiresAt}; wallet SHOULD notify+open/render (email MAY parallel). Pre-sign MUST show titles+page counts, sender s2.4 verified/unverified, role/step words, docsRoot first8hex, payment s13; MUST NOT sign stepDigest not recomputed from definition+history.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "10.3 Wallet requests; 10.4 Wallet shows before signing",
+   "lines": [
+    512,
+    536
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def step_digest",
+    "lines": [
+     129,
+     130
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Recompute fragment: step_digest recomputes from structured fields R014, signature_check refuses mismatch - wallet using it signs only recomputed digest for given fields.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "def capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No consent_requests/render/display checklist library/CLI/consumer/either wallet (search consent-request/docsRoot display no consent hits; nosend consent:true unrelated).",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Sender offers messagebox; wallet notifies, fetches history R018, recomputes, shows five items pre-sign."
+  ],
+  "host_responsibilities": [
+   "Wallet must present requests, show titles/pages/sender/role-words/docsRoot fingerprint/payment, never sign unrecomputed digest."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: wallet signing coordinator-supplied digest/omitting fingerprint+sender lets phishing coordinator sign different doc - 10.4 MUSTs exist for this; no consent wallet flow in-tree display/recompute end-to-end.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Only pure recompute fragment present; messagebox/render/five-item display/MUST NOT unimplemented both wallets+consumer surfaces. Generic BRC-100 provides no consent-request/display contract.",
+  "confidence": "HIGH",
+  "risk": "High sign-what-you-see human boundary; absent contract future integration invents under pressure.",
+  "recommended_verification": [
+   "Wallet fixtures: notification render, five items incl docsRoot[:8], tampered-history refusal R018, no-sign-handed-digest negative."
+  ],
+  "related_brcs": [
+   100,
+   169
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R030",
+  "requirement": "Evidence bundle (s11): JSON{protocol consent-envelope,version1.0,kind evidence,origin,definition incl salt,documents[{index,finalLength,finalSha256}],steps certs ordered,evidence per-step/null,beef BRC-95 atomic last+ancestors hex,controllerDelegation}. MUST embed each final PDF 'consent-evidence.json' AFRelationship/Data PDF/A-3; MUST last incremental update, finalLength pre-update length, verifier hashes first finalLength; SHOULD PAdES in last update before bundle (not needed verification). Export MAY re-encrypt to named verifier; clear only publicDisclosure allowed or ask+owner consent export; else hash-only 'identity evidence present, not disclosed'.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "11. Evidence Bundle",
+   "lines": [
+    540,
+    569
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type ConsentEnvelope",
+    "lines": [
+     75,
+     81
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No bundle type/JSON/PDF embedding/incremental parsing/finalLength/BEEF-history/PAdES/disclosure policy audited; ISO32000 no Bend counterpart.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Finalising client builds PDFs embeds last optionally PAdES before; exporter disclosure policy; verifier extracts R034 checks1-2."
+  ],
+  "host_responsibilities": [
+   "Finaliser must embed consent-evidence.json last correct finalLength; exporter honour allowed/ask-consent."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: bundle non-last/finalLength covering bundle bytes makes finalSha256 hash wrong range s11.2; no embed/extract code in-tree pins it.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Portability vehicle (proof travels with document) yet no construction/PDF embed/extract/disclosure code any audited surface; generic BEEF does not assemble consent history bundle. Nothing falsely verifies because nothing parses.",
+  "confidence": "HIGH",
+  "risk": "High without bundle+embedding even perfect verifier R034 has no input format; interop lives/dies unbuilt layer.",
+  "recommended_verification": [
+   "Adapter fixtures: golden bundle published vectors, last-update embedding, finalLength boundary, disclosure allowed/ask/refused, PAdES-before ordering."
+  ],
+  "related_brcs": [
+   95,
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R031",
+  "requirement": "Delegation (s12): DELEGATED_SIGN carries BRC-169 s9 delegation evidence scope consent-sign optionally origins/templates/roles/max-value-currency/expiry. Valid only if allowDelegation true OR definition names delegate, unrevoked at step block time, within scope. Autonomous payment delegate SHOULD BRC-181 spend policy bound.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "12. Delegation",
+   "lines": [
+    571,
+    575
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type PartyRole",
+    "lines": [
+     46,
+     51
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No Delegate role (Sender/Signer/Authoriser/Witness/Copy only); sequence bare ids R005 delegate indistinguishable; no delegation cert/scope/allowDelegation/revocation-at-step check.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Principal BRC-169 s9 delegation consent-sign restrictions; verifier permission+revoked-at-step+scope; agents BRC-181 policy."
+  ],
+  "host_responsibilities": [
+   "Delegate steps carry cert evidence; verifier enforce allow/named, unrevoked-at-block, scope limits."
+  ],
+  "counterexample": {
+   "description": "Static unrepresentability: DELEGATED_SIGN party7 for principal1 inexpressible - sequence records 1 indistinguishable personal signing; validity conjunction checkable nowhere Bend.",
+   "status": "static_contradiction"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "First-class type6 crisp conjunction but types cannot represent delegate-for-principal let alone scope/revocation; generic 169/181 unwired DELEGATED_SIGN. Indeterminate unbuilt, unrepresentability static from enum.",
+  "confidence": "HIGH",
+  "risk": "High autonomous-agent scope caps/expiry safety boundary; unrepresentable delegate collapses unaudited principal impersonation host-faked.",
+  "recommended_verification": [
+   "Typed actions stepType+actor+principal + delegation evaluation; fixtures allowed in-scope, allowDelegation=false reject, revoked-at-step reject, over-cap reject."
+  ],
+  "related_brcs": [
+   169,
+   181
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R032",
+  "requirement": "Payment (s13): payment{fromParty,toParty,amount,currency} set => paying step tx MUST include BRC-29 payment output to payee identity key same tx as transition (confirm together or not at all); fiat amount MUST record rate source+time in payer field values.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "13. Payment at Signature",
+   "lines": [
+    577,
+    579
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "type ConsentEnvelope",
+    "lines": [
+     75,
+     81
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No payment member; no same-tx BRC-29 output/atomicity/fiat-rate check consent path (generic payment unwired steps).",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Payer client includes BRC-29 output transition tx; verifier E-PAY s15 check8 same-tx+rate fields."
+  ],
+  "host_responsibilities": [
+   "Coordinator/payer atomically include payment; verifier check same-tx + rate source/time."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: step confirmed without payment (split txs) breaks atomicity; no transition R011/E-PAY R034 checker in-tree detects split.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "Optional feature deterministic same-tx rule, neither definition field nor transition/E-PAY checks audited surfaces; generic payment elsewhere uncreditable consent steps.",
+  "confidence": "MEDIUM",
+  "risk": "Medium non-atomic reintroduces pay-without-sign/sign-without-pay disputes s13 removes; amounts interact R029 display item5.",
+  "recommended_verification": [
+   "Payment-aware transition fixtures: same-tx BRC-29 passes, missing/separate fails, fiat no rate source/time fails."
+  ],
+  "related_brcs": [
+   29,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R033",
+  "requirement": "Air-gap/thresholds (s14): request MAY cross offline {definition,history,display} BRC-141/225, cert MAY return same; offline MUST recompute stepDigest itself (10.4 last rule) not sign handed digest. 2-of-3 directors = threshold2 stage 3 parties role certs each; signing-key backup MAY BRC-140 shares.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "14. Air-Gapped and Threshold Signing",
+   "lines": [
+    581,
+    584
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Recompute fragment: recomputes stepDigest from structured step (127,140) verifies against it - offline signer using entry cannot be handed bare digest; no consent air-gap framing transport object audited.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/documents/signing_order.mjs",
+    "symbol": "one-of-two",
+    "lines": [
+     22,
+     24
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "retained_record",
+    "scope": "Threshold replay R005 multi-party incl one-of-two/reordered; per-director role certs R019/R020 unimplemented.",
+    "limitations": "Retained fixture record in documents suite (check_receipts_and_positions.mjs documents count 73); not re-executed this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Offline implements transport/history/display/self-recompute; online accepts returned certs same verification."
+  ],
+  "host_responsibilities": [
+   "Air-gap must recompute on-device never handed digest; thresholds per-party role evidence."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: device handed precomputed digest over hidden history signs blind violates s14; fragment helps only if device runs it over transported fields - no consent air-gap client in-tree does.",
+   "status": "hypothetical"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Bend-checkable halves fragments (recompute signature_check; threshold replay signing_order_valid), transport/history-display/return/role evidence unimplemented host. Partial limited fragments retained fixtures exercise.",
+  "confidence": "MEDIUM",
+  "risk": "Medium high-assurance handed-digest workflow silently voids guarantees, no consent transport test exists.",
+  "recommended_verification": [
+   "Host air-gap round-trip BRC-225-style, on-device recompute+sign, online verify, handed-digest refusal, 2-of-3 role certs."
+  ],
+  "related_brcs": [
+   140,
+   141,
+   225
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R034",
+  "requirement": "Verification order (s15): fixed order independent codes: 1 E-BUNDLE extract/parse reject unsupported version; 2 E-DOC hash first finalLength vs finalSha256 recompute final/doc roots (recover/supplied D); 3 E-DEF definitionCommit; 4 E-SPV BEEF BRC-67 self headers token origin->last each spends predecessor one successor s5.1 fields recomputed last completed; 5 E-STEP recompute stepDigest+chainHash vs record/token verify sig 6.3/6.4 prev checks; 6 E-POLICY replay entitlement/thresholds/no-double/nothing-after-terminal; 7 E-ID >email certs/certifiers/revocation-at-block/linkages/observations/undisclosed; 8 E-DELEG/E-PAY. Reports pass/fail+reason/not-disclosed/not-applicable; verifies iff 1-6 pass; step time = tx block (signedAt advisory).",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "15. Verification, in Order",
+   "lines": [
+    586,
+    599
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Check5 fragment recomputed digest+low-S sig pure failure - no codes/chainHash/record-token compare/attribution.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signing_order_valid",
+    "lines": [
+     460,
+     463
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Check6 fragment counting actions completed replay bare ids R005; type entitlement/terminal/witness-copy-delegate/binding-to-steps absent.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def spv_check",
+    "lines": [
+     352,
+     358
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Check4 substrate single-record BRC-220 SPV - not BEEF history/token fields/completed-last; checks1-3,7-8 none.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Verifier obtains headers itself, extracts bundle, runs 1-8 order independent codes."
+  ],
+  "host_responsibilities": [
+   "Verifier client must implement ordered E-* pipeline reporting + checks1-6 validity."
+  ],
+  "counterexample": {
+   "description": "Static contradiction to completeness: sample_consent_valid True{} law10858-10859 with no bundle/BEEF/history/sigs arbitrary spv payload - closest valid predicate passes object failing s15 check1 E-BUNDLE. Ledger scopes predicate roster/order only, composition gap not purported s15 verifier - none in-tree.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "Ordered attributable pipeline unimplemented as composition: fragments check5 sig-half, check6 counting, BRC-220 one-anchor SPV; checks1-4,7-8/codes/order/1-6 rule/block-time absent. Partial (sound fragments, no false s15 acceptance claimed, ledger leaves history open) not violated per allocation static-only rule + documented caller scope.",
+  "confidence": "HIGH",
+  "risk": "High auditor/court surface; without it no Verifier level R036, downstream order/identity/payment unchecked composition.",
+  "recommended_verification": [
+   "verify(bundle,headers) per-check codes s15 order reusing R011/R012/R014/R015/R016; Appendix golden path + each E-* lane moved-sig E-STEP vs wrong-party E-POLICY attribution."
+  ],
+  "related_brcs": [
+   220,
+   67,
+   95,
+   169,
+   52
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R035",
+  "requirement": "Security/privacy (Security+Privacy): verifier SHOULD PoW/multi-source headers; passkey step MUST report controller-anchored; hosted/DNS discountable rotation+recorded DNSSEC; clients MUST BRC-169 s2.4 sender rendering MUST NOT verified-org without s8; long-lived SHOULD BRC-220 PQ identity-bound. Privacy chain sees origin/count/timing/salted/token/unlinkable keys (MAY ACK pad sensitive counts), coordinator s7 metadata, no personal data chain (salted hashes may be personal), coordinator SHOULD DPIA + SHOULD delete salts/ciphertext request.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "Security Considerations; Privacy Considerations",
+   "lines": [
+    695,
+    717
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "NON_FORMAL"
+  ],
+  "implementation_status": "UNIMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def spv_check",
+    "lines": [
+     352,
+     358
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Caller ChainView trusted anchor required (UntrustedAnchor else) - obtained-itself/multi-source host-side, no consent verifier/header acquisition in-tree (cf BRC-220 R019 reporting substrate).",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No passkey labelling/sender rendering/verified gating/PQ steps/ACK padding/DPIA/deletion audited host duties.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "MISSING",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Verifier PoW/multi headers itself; clients s2.4 render+gate verified s8; coordinator DPIA/deletion/metadata."
+  ],
+  "host_responsibilities": [
+   "Verifier/client/coordinator header independence, anchored labelling, s2.4 rendering, verified gating, privacy duties (MAY pad SHOULD DPIA/delete)."
+  ],
+  "counterexample": {
+   "description": "Hypothetical: displaying verified-via-domain from definition string no s8 fetch exact phishing shape Security warns; no rendering client in-tree MUST NOT enforced by absence not code.",
+   "status": "hypothetical"
+  },
+  "verdict": "INDETERMINATE",
+  "rationale": "MUSTs client/verifier/coordinator behaviours + SHOULD privacy process none implemented audited; Bend-adjacent ChainView delegates header trust outward. DPIA/deletion process not Bend predicate.",
+  "confidence": "MEDIUM",
+  "risk": "Medium-high display trust (verified/sender/wallet-vs-passkey) where humans believe sigs; unimplemented future clients zero code guidance.",
+  "recommended_verification": [
+   "Host display fixtures unverified/DNS-only/coordinator-email/passkey labels, multi-source header requirement R034."
+  ],
+  "related_brcs": [
+   220,
+   169,
+   68
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R036",
+  "requirement": "Conformance levels: Verifier (bundle+s15 self headers no keys)/Signer (+s4 keys,s6.5 history,s10.4 display,cert production; wallet no new methods)/Coordinator (+opening/funding/broadcast,s5.6 overlay,s10 storage/delivery,s11 bundle; MUST TRANSFER_CONTROL or un-leavable). Optional all levels s8/s9/delegation/payment/airgap/PQ. Should say level; 'Supports BRC-222' not actionable. Smallest verifier few hundred lines @bsv/sdk headers-only no secrets.",
+  "normative_strength": "MUST",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "Implementations (Conformance levels)",
+   "lines": [
+    726,
+    740
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
+  "implementation_status": "PARTIAL",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def signature_check",
+    "lines": [
+     144,
+     145
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "Nearest artefacts sub-level fragments Signer-half sig + abstract roster/order; capability-evidence 222 clause delivered-bounded incl party-signature bindings on closed roster laws+duplicate law - no Verifier/Signer/Coordinator level exists named.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   },
+   {
+    "classification": "INSUFFICIENT_EVIDENCE",
+    "path": "library.bend",
+    "symbol": "def capabilities",
+    "lines": [
+     128,
+     174
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No BRC-222 capability any level library; no level claim/selector consent anywhere audited.",
+    "limitations": "Absence rests on targeted full-text search of audited surfaces this audit; generic primitives (BRC-2/42/48/52/67/95) exist elsewhere but no consent-specific wiring was found, so row is not upgraded."
+   }
+  ],
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Implementer state level; Coordinator MUST TRANSFER_CONTROL; optional features declared independently."
+  ],
+  "host_responsibilities": [
+   "Claiming implementation must publish level; coordinators support TRANSFER_CONTROL."
+  ],
+  "counterexample": {
+   "description": "Static metadata overclaim (not code): capability-evidence 222 asserts party-signature bindings validated while cited laws prove roster equality/duplication only (LAWS 10774-10777,10858-10862) signature_check never composed roster (ledger leaves association/history/authority caller) - exceeds spec levels.",
+   "status": "static_contradiction"
+  },
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "No impl reaches Verifier level (R034 absent), Signer fragments honestly scoped requirements/documents.md. Bites: Coordinator TRANSFER_CONTROL MUST unimplemented (no coordinator), say-level duty unstated anywhere; capability party-signature phrasing overstates fragments rescope roster/order+step-sig.",
+  "confidence": "HIGH",
+  "risk": "Medium overstated metadata misleads integrators safe-to-build; code fails closed no false composed acceptance because no composition.",
+  "recommended_verification": [
+   "Rescope capability-evidence 222 to fragments roster/order+step digest/sig, level none-fragments-only; library descriptor only when level reached."
+  ],
+  "related_brcs": [
+   220,
+   100
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ },
+ {
+  "brc": 222,
+  "requirement_id": "BRC-0222-R037",
+  "requirement": "Non-goals/informative (s16-17,Legal,AppA): s16 disclaims wisdom/legal/comprehension/duress/inbox-identity/doc-protection/delay guarantees, overselling warned; s17 non-specified batch-only/qualified-format/rescission/threshold-sigs/multi-envelope semantics; legal informative (AES/QES-designed support no legal level, block time not qualified timestamp); AppA informative walkthrough. Deterministic embedded assessed own sections; residue prose no Bend predicate.",
+  "normative_strength": "DEFINITION",
+  "source": {
+   "path": "ReferenceRepos/BRCs/apps/0222.md",
+   "sha256": "59a179d654d6e0743ae5b8b7f4c7f62484712f7d8d8177ddadbe10be481225e5",
+   "section": "16. What This Does Not Do; 17. Not Specified Here",
+   "lines": [
+    601,
+    627
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
+  "implementation_status": "NOT_APPLICABLE",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/documents.bend",
+    "symbol": "def consent_envelope_valid",
+    "lines": [
+     469,
+     477
+    ],
+    "revision": "0f4b484bb52f8c1bfbc2a1e9902a87dfc460772b",
+    "execution_status": "source_inspection_only",
+    "scope": "No surface claims legal/comprehension/presence/s16 guarantee; narrow predicates ledger-scoped requirements/documents.md:6,27 limits claims correctly.",
+    "limitations": "Source inspection only this audit; no Bend execution, proof sweep or kernel run (outside allocation)."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "MISSING",
+   "cli": "MISSING",
+   "c": "MISSING",
+   "js": "MISSING",
+   "native_wallet": "MISSING",
+   "js_wallet": "MISSING"
+  },
+  "assumptions": [
+   "Implementers must not market s16 guarantees; legal jurisdiction advice not code."
+  ],
+  "host_responsibilities": [
+   "Clients/coordinators must not claim wisdom/legal/mailbox=person/delay-immunity beyond s16/15."
+  ],
+  "counterexample": {
+   "description": "Not applicable: no counterexample constructible non-formal/informative; checkable residue oversell assessed claim-hygiene R036, AppA steps map R002-R011/R014/R034 vectors assessed.",
+   "status": "not_applicable"
+  },
+  "verdict": "JUSTIFIED_DEFERRAL",
+  "rationale": "s16-17/Legal/AppA deliberately non-normative framing bounding claims/non-goals/walkthrough, no independent deterministic predicate beyond s2-15 (assessed there). Behavioural residue do-not-claim-unreached-level/guarantee is Conformance MUST assessed R036; rest deferrable because formalising legal effect/comprehension/duress impossible (spec checkable-vs-trusted table).",
+  "confidence": "HIGH",
+  "risk": "Low deferral risk read-silence-as-endorsement mitigated R036 claim hygiene + ledger open obligations.",
+  "recommended_verification": [
+   "No Bend work; client copy review vs s16 when built, AppA vs R034 golden fixtures."
+  ],
+  "related_brcs": [
+   220
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.225"
+  ]
+ }
+]
