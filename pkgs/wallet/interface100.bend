@@ -4932,9 +4932,40 @@ def exec_crypto_route(brc44_denied: Bool, is_priv: Bool, ppriv: Maybe<&2, +List<
     case False{} False{} _:
       exec_crypto_with_key(req, primary_priv, iv, st)
 
-def execute_engine_with_host.authorized(+ctx: WalletEngineContext, +host: HostAdapter, +req: Request) -> EngineOutcome:
-  match ctx host:
-    case WalletEngineContext{+priv, +iv, +st, +view, +policy, +fund, +out_rows, +act_rows, +perm} HostAdapter{+ppriv, +reply}:
+# BRC-213 table and §2 rule 2, extended to §7.1 payment protocols.
+# Application requests only. Verification also derives a key. Root linkage
+# has no protocol field and is already unconditionally refused under BRC-44.
+def reserved_coin_name(r: Result<&2, &2, Common.Diagnostic, Brc43.ProtocolName>) -> Bool:
+  match r:
+    case Fail{_}: False{}
+    case Done{Brc43.ProtocolName{name, _}}:
+      (String.eq(name, "wltc reserve") || String.eq(name, "bch coin") ||
+       String.eq(name, "btc coin") || String.eq(name, "doge coin") ||
+       String.eq(name, "ltc coin payment") || String.eq(name, "bch coin payment") ||
+       String.eq(name, "btc coin payment") || String.eq(name, "doge coin payment"))
+
+def reserved_coin_protocol(p: WalletProtocol) -> Bool:
+  match p:
+    case WalletProtocol{level, name}:
+      (U32.is_eq(level, 2) && reserved_coin_name(Brc43.protocol_utf8(name)))
+
+def reserved_coin_request(req: Request) -> Bool:
+  match req:
+    case ReqGetPublicKey{GetPublicKeyArgs{Some{p}, _, _, _, _, _, _, _}}: reserved_coin_protocol(p)
+    case ReqRevealSpecificKeyLinkage{RevealSpecificKeyLinkageArgs{_, _, p, _, _, _}}: reserved_coin_protocol(p)
+    case ReqEncrypt{WalletEncryptArgs{p, _, _, _, _, _, _}}: reserved_coin_protocol(p)
+    case ReqDecrypt{WalletDecryptArgs{p, _, _, _, _, _, _}}: reserved_coin_protocol(p)
+    case ReqCreateHmac{CreateHmacArgs{p, _, _, _, _, _, _}}: reserved_coin_protocol(p)
+    case ReqVerifyHmac{VerifyHmacArgs{p, _, _, _, _, _, _, _}}: reserved_coin_protocol(p)
+    case ReqCreateSignature{CreateSignatureArgs{p, _, _, _, _, _, _, _}}: reserved_coin_protocol(p)
+    case ReqVerifySignature{VerifySignatureArgs{p, _, _, _, _, _, _, _, _, _}}: reserved_coin_protocol(p)
+    case _: False{}
+
+def execute_engine_with_host.admit(blocked: Bool, +ctx: WalletEngineContext, +host: HostAdapter, +req: Request) -> EngineOutcome:
+  match blocked ctx host:
+    case True{} WalletEngineContext{_, _, st, _, _, _, _, _, _} _:
+      engine_err(st, "ERR_NOT_PERMITTED", "BRC-213 reserves coin keys for the wallet")
+    case False{} WalletEngineContext{+priv, +iv, +st, +view, +policy, +fund, +out_rows, +act_rows, +perm} HostAdapter{+ppriv, +reply}:
       match req:
         case ReqGetPublicKey{_}:
           exec_crypto_route(False{}, request_privileged(req), ppriv, req, priv, iv, st)
@@ -4970,6 +5001,9 @@ def execute_engine_with_host.authorized(+ctx: WalletEngineContext, +host: HostAd
           exec_list_actions(args, act_rows, perm, st)
         case _:
           dispatch_host_reply(req, reply, st)
+
+def execute_engine_with_host.authorized(+ctx: WalletEngineContext, +host: HostAdapter, +req: Request) -> EngineOutcome:
+  execute_engine_with_host.admit(reserved_coin_request(req), ctx, host, req)
 
 def execute_engine.authorized(+ctx: WalletEngineContext, +req: Request) -> EngineOutcome:
   execute_engine_with_host.authorized(ctx, no_host_adapter(), req)

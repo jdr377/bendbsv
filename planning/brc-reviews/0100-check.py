@@ -42,7 +42,9 @@ def check():
             'Request validation cases differ from pin')
     require(re.findall(r'case Resp(\w+)\{', body('validate_response')) == variants + ['Error', 'Unsupported'],
             'Response validation cases differ from pin')
-    dispatcher = body('execute_engine_with_host.authorized')
+    require('execute_engine_with_host.admit(reserved_coin_request(req), ctx, host, req)' in
+            body('execute_engine_with_host.authorized'), 'Reassess reserved protocol admission')
+    dispatcher = body('execute_engine_with_host.admit')
     active = re.findall(r'case Req(\w+)\{', dispatcher)
     expected = variants[:16]
     require(sorted(active) == sorted(expected), 'Explicit dispatch changed, reassess method verdicts')

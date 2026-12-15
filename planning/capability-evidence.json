@@ -8541,7 +8541,7 @@
       ]
     },
     "213": {
-      "title": "BRC-213: Native UTXO-Chain Coins (profile bindings only)",
+      "title": "BRC-213: Native UTXO-Chain Coins (profile bindings and application key reservation)",
       "delivered_by": [
         "bsv-plan-cat-wallet-assets"
       ],
@@ -8573,6 +8573,28 @@
               "scope": "vector",
               "statement_bytes": 183,
               "statement_sha256": "d8aedeb07ae22209b55ba25570c9bdb834b3159c2dcf6d2a75876813d753a291"
+            }
+          ]
+        },
+        {
+          "id": "cl-213-application-refusal",
+          "clause": "BRC-0213-R018 / R055. Classified reserved requests are refused at authorized dispatch with unchanged action state and no events.",
+          "kind": "validation",
+          "required_scope": [
+            "validation"
+          ],
+          "status": "delivered-bounded",
+          "assumptions": [
+            "Classification is sampled by conformance/check_coin_reservations.py. Requires application calls through the Bend engine. No consumer or host enforcement claim."
+          ],
+          "evidence": [
+            {
+              "type": "law",
+              "id": "bsv_core_brc213_reserved_refusal",
+              "proof_ref": "PROOF.bend",
+              "scope": "validation",
+              "statement_bytes": 973,
+              "statement_sha256": "e16f94ceb97ae16b25d9002ec810aa1b9e4c04eb9523b962af1d5b012fda6606"
             }
           ]
         }

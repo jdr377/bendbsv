@@ -17015,3 +17015,20 @@ law bsv_av1e_brc52_lifecycle_unrequested_issuance_fields:
   for field: CertificatesReal.CertField
   for +tail: +List<CertificatesReal.CertField>
   {CertLife.issued_fields_match(Nil{}, field <> tail) == False{} : Bool}
+
+law bsv_core_brc213_reserved_refusal:
+  # BRC-213 §2 rule 2 and payment reservation (L215). Conditional on
+  # classification, no grant, host reply or privileged key overrides refusal.
+  for +priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  for +view: Spv.ChainView
+  for +pol: SpvPackage.PackagePolicy
+  for +fund: Maybe<&2, Interface100.ActionDraftContext>
+  for +outs: +List<WQ.OutputRow>
+  for +acts: +List<WQ.ActionRow>
+  for +perm: WP.WalletDecision
+  for +host: Interface100.HostAdapter
+  for +req: Interface100.Request
+  for +h: {Interface100.reserved_coin_request(req) == True{} : Bool}
+  {Interface100.execute_engine_with_host.authorized(Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, host, req) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-213 reserves coin keys for the wallet", None{}}}, Nil{}} : Interface100.EngineOutcome}

@@ -12008,3 +12008,7 @@ def Laws.bsv_av1e_brc52_lifecycle_wrong_origin(first, origin_tail, selected, ver
 
 def Laws.bsv_av1e_brc52_lifecycle_unrequested_issuance_fields(field, tail):
   {==}
+
+def Laws.bsv_core_brc213_reserved_refusal(priv, iv, st, view, pol, fund, outs, acts, perm, host, req, h):
+  %h : {Interface100.execute_engine_with_host.authorized(Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, host, req) == Interface100.execute_engine_with_host.admit(_, Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, host, req) : Interface100.EngineOutcome}
+  {==}
