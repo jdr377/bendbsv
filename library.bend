@@ -277,7 +277,7 @@ def example_spend_policy_reserve_draft() -> SpendPolicy.ReserveOutcome:
   SpendPolicy.reserve_draft_spend(SpendPolicy.envelope_with_policy(example_spend_policy_policy(), U64.U64{100, 0}, [97], [], []), example_spend_policy_policy(), [SpendPolicy.PolicyOutput{SpendPolicy.PolicyRawScript{[1, 2, 3]}, U64.U64{100, 0}}], [1, 2, 3], [], [97], U64.U64{2000, 0}, SpendPolicy.NoFeeTracking{}, SpendPolicy.DurableRevisionEmpty{}, SpendPolicy.lifecycle_ledger_of(SpendPolicy.LedgerState{False{}, "manual freeze", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}))
 
 def example_spend_policy_signing_gate() -> SpendPolicy.SigningEffect:
-  SpendPolicy.signing_authorization(SpendPolicy.lifecycle_ledger_of(SpendPolicy.LedgerState{False{}, "manual freeze", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}), U64.U64{0, 0}, [1, 2, 3, 4])
+  SpendPolicy.signing_authorization(SpendPolicy.lifecycle_ledger_of(SpendPolicy.LedgerState{False{}, "manual freeze", U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}}), U64.U64{0, 0}, [1, 2, 3, 4], U64.U64{2000, 0}, U64.U64{0, 0}, Some{SpendPolicy.PolicyRevision{[7, 0, 0, 0, 0, 0, 0], [97, 103, 101, 110, 116, 45, 97, 49], U64.U64{200, 0}, [97, 49], [9]}}, SpendPolicy.DurableRevisionEmpty{})
 
 def mainnet_header_chain_genesis() -> MainnetDifficulty.State:
   MainnetDifficulty.genesis()

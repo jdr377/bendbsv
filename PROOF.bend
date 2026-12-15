@@ -1455,6 +1455,32 @@ def Laws.bsv_plan_beef_graph_forward_reference():
 def Laws.bsv_plan_beef_atomic_missing_subject():
   {==}
 
+# PROOF (wave 6, bsv-av1e.34): checked V2/Atomic serializer rejections are
+# closed reductions over the fixture inputs.
+def Laws.w6f_beef_ser_txidonly_31_truncated():
+  {==}
+
+def Laws.w6f_beef_ser_txidonly_33_trailing():
+  {==}
+
+def Laws.w6f_beef_ser_bad_bump_index():
+  {==}
+
+def Laws.w6f_beef_atomic_ser_subject_short():
+  {==}
+
+def Laws.w6f_beef_atomic_ser_subject_long():
+  {==}
+
+def Laws.w6f_beef_atomic_parse_trailing():
+  {==}
+
+def Laws.w6f_beef_ser_records_terminal_done(bs):
+  {==}
+
+def Laws.w6f_beef_ser_records_terminal_fail(e):
+  {==}
+
 # ==============================================================================
 # BRC-43: exact protocol/counterparty validation (bsv-plan-brc43-real)
 # ==============================================================================
@@ -5118,6 +5144,14 @@ def Laws.bsv_plan_wallet_permissions_revoked_grant_reject():
 def Laws.bsv_plan_wallet_permissions_approval_event_grant():
   {==}
 
+# PROOF (wave 6, A02): method/nonce-unbound events cannot authorize; closed
+# reductions through find_event to the no-grant prompt.
+def Laws.bsv_plan_wallet_permissions_wrong_method_event_ignored():
+  {==}
+
+def Laws.bsv_plan_wallet_permissions_empty_nonce_event_ignored():
+  {==}
+
 def Laws.bsv_plan_wallet_permissions_spend_over_grant_reject():
   {==}
 
@@ -5125,49 +5159,61 @@ def Laws.bsv_plan_wallet_permissions_method_op_mismatch_reject():
   {==}
 
 # PROOF: BRC-100/73/98/99/116 originator binding, extension registry, and DSAP allowance (bsv-plan-wallet-brc100-permissions).
-def Laws.bsv_plan_wallet_brc100_permissions_fresh_event_origin_imp(e, orig_match, op):
+def Laws.bsv_plan_wallet_brc100_permissions_fresh_event_origin_imp(e, orig_match, method, op):
   match orig_match:
     case True{}:
       {==}
     case False{}:
       {==}
 
-def Laws.bsv_plan_wallet_brc100_permissions_wrong_originator_event_ignored(ev_orig, approved, ev_op, nonce, req_orig, req_op):
+def Laws.bsv_plan_wallet_brc100_permissions_wrong_originator_event_ignored(ev_orig, approved, ev_op, ev_method, nonce, req_orig, req_method, req_op):
   Laws.bsv_plan_wallet_brc100_permissions_fresh_event_origin_imp(
-    WP.ApprovalEvent{ev_orig, approved, ev_op, nonce},
+    WP.ApprovalEvent{ev_orig, approved, ev_op, ev_method, nonce},
     WP.bytes_eq(ev_orig, req_orig),
+    req_method,
     req_op)
 
-def Laws.bsv_plan_wallet_brc100_permissions_find_event_step_ignores_other(e, t, orig, op, hit, m, eq_m, ih):
+def hit2_of_mismatch_perm(+e: WP.ApprovalEvent, +orig: +List<U32>, +method: MethodTypes.Method, +op: WP.OperationScope, hit: Maybe<&2, Bool>, eq_m: {WP.bytes_eq(WP.e_originator(e), orig) == False{} : Bool}) -> {WP.fresh_event_hit2(e, orig, method, op, hit) == hit : Maybe<&2, Bool>}:
+  match hit:
+    case Some{v}:
+      {==}
+    case None{}:
+      Equal.cong(Bool, Maybe<&2, Bool>,
+        b => WP.fresh_event_origin(e, b, method, op),
+        WP.bytes_eq(WP.e_originator(e), orig),
+        False{},
+        eq_m)
+
+def Laws.bsv_plan_wallet_brc100_permissions_find_event_step_ignores_other(e, t, orig, method, op, hit, m, eq_m, ih):
   match m:
     case False{}:
-      ih
-    case True{}:
       Equal.trans(Maybe<&2, Bool>,
-        WP.find_event.go(t, orig, op, WP.fresh_event_hit(e, True{}, op, hit)),
-        WP.find_event.go(WP.filter_events_for_originator(t, orig), orig, op, WP.fresh_event_hit(e, True{}, op, hit)),
-        WP.find_event.go(WP.filter_events_for_originator(t, orig), orig, op, WP.fresh_event_hit(e, WP.bytes_eq(WP.e_originator(e), orig), op, hit)),
+        WP.find_event.go(t, orig, method, op, WP.fresh_event_hit2(e, orig, method, op, hit)),
+        WP.find_event.go(WP.filter_events_for_originator(t, orig), orig, method, op, WP.fresh_event_hit2(e, orig, method, op, hit)),
+        WP.find_event.go(WP.filter_events_for_originator(t, orig), orig, method, op, hit),
         ih,
-        Equal.cong(Bool, Maybe<&2, Bool>,
-          b => WP.find_event.go(WP.filter_events_for_originator(t, orig), orig, op, WP.fresh_event_hit(e, b, op, hit)),
-          True{},
-          WP.bytes_eq(WP.e_originator(e), orig),
-          Equal.sym(Bool, WP.bytes_eq(WP.e_originator(e), orig), True{}, eq_m)))
+        Equal.cong(Maybe<&2, Bool>, Maybe<&2, Bool>,
+          h => WP.find_event.go(WP.filter_events_for_originator(t, orig), orig, method, op, h),
+          WP.fresh_event_hit2(e, orig, method, op, hit),
+          hit,
+          hit2_of_mismatch_perm(e, orig, method, op, hit, eq_m)))
+    case True{}:
+      ih
 
-def Laws.bsv_plan_wallet_brc100_permissions_find_event_go_ignores_other_originators(events, orig, op, hit):
+def Laws.bsv_plan_wallet_brc100_permissions_find_event_go_ignores_other_originators(events, orig, method, op, hit):
   match events:
     case Nil{}:
       {==}
     case +e <> +t:
       Laws.bsv_plan_wallet_brc100_permissions_find_event_step_ignores_other(
-        e, t, orig, op, hit, WP.bytes_eq(WP.e_originator(e), orig), {==},
+        e, t, orig, method, op, hit, WP.bytes_eq(WP.e_originator(e), orig), {==},
         Laws.bsv_plan_wallet_brc100_permissions_find_event_go_ignores_other_originators(
-          t, orig, op, WP.fresh_event_hit(e, WP.bytes_eq(WP.e_originator(e), orig), op, hit)))
+          t, orig, method, op, WP.fresh_event(e, orig, method, op, hit)))
 
-def Laws.bsv_plan_wallet_brc100_permissions_find_event_ignores_other_originators(events, orig, op):
-  Laws.bsv_plan_wallet_brc100_permissions_find_event_go_ignores_other_originators(events, orig, op, None{})
+def Laws.bsv_plan_wallet_brc100_permissions_find_event_ignores_other_originators(events, orig, method, op):
+  Laws.bsv_plan_wallet_brc100_permissions_find_event_go_ignores_other_originators(events, orig, method, op, None{})
 
-def Laws.bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_events(orig, op, grants, events, now, ledger, unknown_ext, level0):
+def Laws.bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_events(orig, method, op, grants, events, now, ledger, unknown_ext, level0):
   match unknown_ext:
     case True{}:
       {==}
@@ -5177,12 +5223,12 @@ def Laws.bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_event
           {==}
         case False{}:
           Equal.cong(Maybe<&2, Bool>, WP.WalletDecision,
-            ef => WP.decide_wallet_step3(orig, op, grants, now, ledger, WP.decide_wallet_with_events(ef)),
-            WP.find_event(events, orig, op),
-            WP.find_event(WP.filter_events_for_originator(events, orig), orig, op),
-            Laws.bsv_plan_wallet_brc100_permissions_find_event_ignores_other_originators(events, orig, op))
+            ef => WP.decide_wallet_step3(orig, method, op, grants, now, ledger, WP.decide_wallet_with_events(ef)),
+            WP.find_event(events, orig, method, op),
+            WP.find_event(WP.filter_events_for_originator(events, orig), orig, method, op),
+            Laws.bsv_plan_wallet_brc100_permissions_find_event_ignores_other_originators(events, orig, method, op))
 
-def Laws.bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_events(orig, op, grants, events, now, ledger, kind_ok, level_ok, status_ok, level0, unknown_ext):
+def Laws.bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_events(orig, method, op, grants, events, now, ledger, kind_ok, level_ok, status_ok, level0, unknown_ext):
   match kind_ok:
     case False{}:
       {==}
@@ -5196,11 +5242,11 @@ def Laws.bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_event
               {==}
             case False{}:
               Laws.bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_events(
-                orig, op, grants, events, now, ledger, unknown_ext, level0)
+                orig, method, op, grants, events, now, ledger, unknown_ext, level0)
 
 def Laws.bsv_plan_wallet_brc100_permissions_decide_ignores_other_originator_events(orig, method, op, grants, events, now, reg, ledger):
   Laws.bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_events(
-    orig, op, grants, events, now, ledger,
+    orig, method, op, grants, events, now, ledger,
     WP.final_kind_check(method, op),
     WP.op_supported(op),
     WP.status_method(method),
@@ -5236,7 +5282,7 @@ def Laws.bsv_plan_wallet_brc100_permissions_ledger_ignores_other_originators(led
         h, t, orig, WP.bytes_eq(WP.spend_entry_originator(h), orig), {==},
         Laws.bsv_plan_wallet_brc100_permissions_ledger_ignores_other_originators(t, orig))
 
-def Laws.bsv_plan_wallet_brc100_permissions_step3_ignores_other_originator_spend(orig, op, grants, now, ledger, with_events):
+def Laws.bsv_plan_wallet_brc100_permissions_step3_ignores_other_originator_spend(orig, method, op, grants, now, ledger, with_events):
   match with_events:
     case WP.PermitAuthorized{reason}:
       {==}
@@ -5255,7 +5301,7 @@ def Laws.bsv_plan_wallet_brc100_permissions_step3_ignores_other_originator_spend
         WP.ledger_spent_sum(WP.filter_ledger_for_originator(ledger, orig), orig),
         Laws.bsv_plan_wallet_brc100_permissions_ledger_ignores_other_originators(ledger, orig))
 
-def Laws.bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_spend(orig, op, grants, events, now, ledger, unknown_ext, level0):
+def Laws.bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_spend(orig, method, op, grants, events, now, ledger, unknown_ext, level0):
   match unknown_ext:
     case True{}:
       {==}
@@ -5265,9 +5311,9 @@ def Laws.bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_spend
           {==}
         case False{}:
           Laws.bsv_plan_wallet_brc100_permissions_step3_ignores_other_originator_spend(
-            orig, op, grants, now, ledger, WP.decide_wallet_with_events(WP.find_event(events, orig, op)))
+            orig, method, op, grants, now, ledger, WP.decide_wallet_with_events(WP.find_event(events, orig, method, op)))
 
-def Laws.bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_spend(orig, op, grants, events, now, ledger, kind_ok, level_ok, status_ok, level0, unknown_ext):
+def Laws.bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_spend(orig, method, op, grants, events, now, ledger, kind_ok, level_ok, status_ok, level0, unknown_ext):
   match kind_ok:
     case False{}:
       {==}
@@ -5281,11 +5327,11 @@ def Laws.bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_spend
               {==}
             case False{}:
               Laws.bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_spend(
-                orig, op, grants, events, now, ledger, unknown_ext, level0)
+                orig, method, op, grants, events, now, ledger, unknown_ext, level0)
 
 def Laws.bsv_plan_wallet_brc100_permissions_decide_ignores_other_originator_spend(orig, method, op, grants, events, now, reg, ledger):
   Laws.bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_spend(
-    orig, op, grants, events, now, ledger,
+    orig, method, op, grants, events, now, ledger,
     WP.final_kind_check(method, op),
     WP.op_supported(op),
     WP.status_method(method),
@@ -5308,7 +5354,7 @@ def Laws.bsv_plan_wallet_brc100_permissions_imp_not_self(b):
 def Laws.bsv_plan_wallet_brc100_permissions_spending_over_limit_rejected(authorized, total):
   Laws.bsv_plan_wallet_brc100_permissions_imp_not_self(WP.u64_ge(authorized, total))
 
-def Laws.bsv_plan_wallet_brc100_permissions_unknown_extension_always_rejected(orig, op, grants, events, now, ledger, level0):
+def Laws.bsv_plan_wallet_brc100_permissions_unknown_extension_always_rejected(orig, method, op, grants, events, now, ledger, level0):
   {==}
 
 def Laws.bsv_plan_wallet_brc100_permissions_apply_denied_preserves_ledger(orig, op, ledger, reason):
@@ -12086,7 +12132,7 @@ def Laws.bsv_plan_cat_spend_policy_lifecycle_rollback_by_seq_period():
 def Laws.bsv_plan_cat_spend_policy_lifecycle_changed_txid_refused():
   {==}
 
-def Laws.bsv_plan_cat_spend_policy_frozen_signing_refused(entries, seq, presented, reason, ps, st, aw, dsd, pnd, bc, ns):
+def Laws.bsv_plan_cat_spend_policy_frozen_signing_refused(entries, seq, presented, now, expiry_epoch, candidate, durable, reason, ps, st, aw, dsd, pnd, bc, ns):
   {==}
 
 def Laws.bsv_plan_cat_spend_policy_envelope_mismatch_refused():
@@ -12111,6 +12157,20 @@ def Laws.bsv_plan_cat_spend_policy_authority_current_equal_allowed():
   {==}
 
 def Laws.bsv_plan_cat_spend_policy_authority_unavailable_refused():
+  {==}
+
+# PROOF (wave 6, A04): signing-time expiry/supersession/authority gates are
+# closed reductions; the permitted neighbour reduces through lookup.
+def Laws.bsv_plan_cat_spend_policy_signing_expired_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_signing_superseded_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_signing_authority_unavailable_refused():
+  {==}
+
+def Laws.bsv_plan_cat_spend_policy_signing_current_permitted():
   {==}
 
 def Laws.bsv_plan_cat_spend_policy_authority_candidate_missing():

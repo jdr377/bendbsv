@@ -2317,7 +2317,49 @@ law bsv_plan_beef_graph_forward_reference:
 
 # LAW: an absent subject in the BEEF rejects as MissingSubject{}
 law bsv_plan_beef_atomic_missing_subject:
-  {AtomicBeef.verify_atomic(AtomicBeef.atomic_serialize(AtomicBeef.txid_m(), AtomicBeef.v2_missing_subject()), AtomicBeef.view_full(), Nil{}) == Fail{AtomicBeef.MissingSubject{}} : Result<&2, &2, AtomicBeef.AtomicError, AtomicBeef.AtomicOk>}
+  {AtomicBeef.ser_missing_subject_ok() == True{} : Bool}
+
+# LAW (wave 6, bsv-av1e.34): a typed txid-only record with 31 bytes rejects
+# at the checked V2 serializer as Truncated{} before any bytes are returned.
+law w6f_beef_ser_txidonly_31_truncated:
+  {BeefWireS.serialize_v2(BeefWireS.BeefV2{Nil{}, Con{BeefWireS.TxidOnlyV2{BeefWireS.take_bytes(31n, BeefWireS.minimal_v2_txid_bytes())}, Nil{}}}) == Fail{BeefWireS.Truncated{}} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
+# LAW (wave 6, bsv-av1e.34): a typed txid-only record with 33 bytes rejects
+# at the checked V2 serializer as Trailing{} before any bytes are returned.
+law w6f_beef_ser_txidonly_33_trailing:
+  {BeefWireS.serialize_v2(BeefWireS.BeefV2{Nil{}, Con{BeefWireS.TxidOnlyV2{List.append(&2, U32, BeefWireS.minimal_v2_txid_bytes(), [0])}, Nil{}}}) == Fail{BeefWireS.Trailing{}} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
+# LAW (wave 6, bsv-av1e.34): a BumpAt index addressing no BUMP rejects at
+# the checked V2 serializer as BadBumpIndex{}.
+law w6f_beef_ser_bad_bump_index:
+  {BeefWireS.serialize_v2(BeefWireS.v2_bad_index_beef()) == Fail{BeefWireS.BadBumpIndex{}} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
+# LAW (wave 6, bsv-av1e.34): a typed Atomic subject shorter than 32 bytes
+# rejects as Truncated{} at the checked Atomic serializer.
+law w6f_beef_atomic_ser_subject_short:
+  {AtomicBeef.atomic_serialize(AtomicBeef.take_bytes(31n, AtomicBeef.txid_m()), AtomicBeef.v2_agreement()) == Fail{AtomicBeef.Truncated{}} : Result<&2, &2, AtomicBeef.AtomicError, +List<U32>>}
+
+# LAW (wave 6, bsv-av1e.34): a typed Atomic subject longer than 32 bytes
+# rejects as Trailing{} at the checked Atomic serializer.
+law w6f_beef_atomic_ser_subject_long:
+  {AtomicBeef.atomic_serialize(List.append(&2, U32, AtomicBeef.txid_m(), [0]), AtomicBeef.v2_agreement()) == Fail{AtomicBeef.Trailing{}} : Result<&2, &2, AtomicBeef.AtomicError, +List<U32>>}
+
+# LAW (wave 6, bsv-av1e.34): bytes after the inner BEEF stream reject as the
+# Atomic-level Trailing{} arm (reachable, exact diagnostic).
+law w6f_beef_atomic_parse_trailing:
+  {AtomicBeef.atomic_parse(List.append(&2, U32, AtomicBeef.atomic_serialize_done_bytes(), [0])) == Fail{AtomicBeef.Trailing{}} : Result<&2, &2, AtomicBeef.AtomicError, AtomicBeef.AtomicParts>}
+
+# LAW (wave 6, bsv-av1e.34, quantified terminal step): the checked record
+# fold preserves a Done terminal step on an empty remainder.
+law w6f_beef_ser_records_terminal_done:
+  for +bs: +List<U32>
+  {BeefWireS.serialize_v2_records.go(Nil{}, 0n, Nil{}, Done{bs}) == Done{Con{bs, Nil{}}} : Result<&2, &2, BeefWireS.BeefWireError, +List<+List<U32>>>}
+
+# LAW (wave 6, bsv-av1e.34, quantified terminal step): the checked record
+# fold preserves a Fail terminal step on an empty remainder.
+law w6f_beef_ser_records_terminal_fail:
+  for e: BeefWireS.BeefWireError
+  {BeefWireS.serialize_v2_records.go(Nil{}, 0n, Nil{}, Fail{e}) == Fail{e} : Result<&2, &2, BeefWireS.BeefWireError, +List<+List<U32>>>}
 
 # ==============================================================================
 # BRC-62: BEEF merge and extract (bsv-plan-beef-merge)
@@ -6252,7 +6294,7 @@ law bsv_plan_cat_spend_policy_lifecycle_rollback_by_seq_period:
 
 # LAW: signing a changed transaction under a pending reservation is refused
 law bsv_plan_cat_spend_policy_lifecycle_changed_txid_refused:
-  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 2, 3, 4], [], [[100, 101]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{0, 0}}]}, U64.U64{0, 0}, [9, 9])) == "sign:changed-transaction-refused" : String}
+  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 2, 3, 4], [], [[100, 101]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{0, 0}}]}, U64.U64{0, 0}, [9, 9], U64.U64{2000, 0}, U64.U64{0, 0}, Some{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0], [97, 103, 101, 110, 116, 45, 97, 49], U64.U64{200, 0}, [97, 49], [9]}}, Spd.DurableRevisionEmpty{})) == "sign:changed-transaction-refused" : String}
 
 # LAW: an allowance accepts the exact lifetime boundary
 law bsv_plan_cat_spend_policy_allowance_exact_limit:
@@ -6280,6 +6322,10 @@ law bsv_plan_cat_spend_policy_frozen_signing_refused:
   for entries: +List<Spd.Reservation>
   for seq: U64.U64
   for presented: +List<U32>
+  for now: U64.U64
+  for expiry_epoch: U64.U64
+  for candidate: Maybe<&2, Spd.PolicyRevision>
+  for durable: Spd.DurableRevision
   for reason: String
   for ps: U64.U64
   for st: U64.U64
@@ -6288,7 +6334,7 @@ law bsv_plan_cat_spend_policy_frozen_signing_refused:
   for pnd: U64.U64
   for bc: U64.U64
   for ns: U64.U64
-  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{True{}, reason, ps, st, aw, dsd, pnd, bc}, ns, entries}, seq, presented)) == "sign:frozen" : String}
+  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{True{}, reason, ps, st, aw, dsd, pnd, bc}, ns, entries}, seq, presented, now, expiry_epoch, candidate, durable)) == "sign:frozen" : String}
 
 # LAW: BRC-181 S3/S5 — supplied record loosening only per_tx_cap (100 -> 1000)
 # against the signed envelope is refused as a mismatch, request total 500.
@@ -6301,7 +6347,23 @@ law bsv_plan_cat_spend_policy_envelope_incomplete_refused:
 
 # LAW: a non-32-byte presented commitment is a changed transaction, never a permission.
 law bsv_plan_cat_spend_policy_signing_short_presented_refused:
-  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [], [[100]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{1, 0}}]}, U64.U64{0, 0}, [1, 2, 3])) == "sign:changed-transaction-refused" : String}
+  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [], [[100]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{1, 0}}]}, U64.U64{0, 0}, [1, 2, 3], U64.U64{2000, 0}, U64.U64{0, 0}, Some{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0], [97, 103, 101, 110, 116, 45, 97, 49], U64.U64{200, 0}, [97, 49], [9]}}, Spd.DurableRevisionEmpty{})) == "sign:changed-transaction-refused" : String}
+
+# LAW (wave 6, bsv-av1e.34/A04): signing at/after policy expiry refuses
+law bsv_plan_cat_spend_policy_signing_expired_refused:
+  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [], [[100]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{1, 0}}]}, U64.U64{0, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], U64.U64{3000, 0}, U64.U64{3000, 0}, Some{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0], [97, 103, 101, 110, 116, 45, 97, 49], U64.U64{200, 0}, [97, 49], [9]}}, Spd.DurableRevisionEmpty{})) == "sign:policy-expired" : String}
+
+# LAW (wave 6, A04): signing under a superseded candidate refuses
+law bsv_plan_cat_spend_policy_signing_superseded_refused:
+  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [], [[100]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{1, 0}}]}, U64.U64{0, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], U64.U64{2500, 0}, U64.U64{3000, 0}, Some{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0], [97, 103, 101, 110, 116, 45, 97, 49], U64.U64{200, 0}, [97, 49], [9]}}, Spd.DurableRevisionCurrent{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0], [97], U64.U64{300, 0}, [98, 98], [9]}})) == "sign:policy-superseded" : String}
+
+# LAW (wave 6, A04): signing with unavailable durable authority refuses
+law bsv_plan_cat_spend_policy_signing_authority_unavailable_refused:
+  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [], [[100]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{1, 0}}]}, U64.U64{0, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], U64.U64{2500, 0}, U64.U64{3000, 0}, Some{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0], [97, 103, 101, 110, 116, 45, 97, 49], U64.U64{200, 0}, [97, 49], [9]}}, Spd.DurableRevisionUnavailable{})) == "sign:authority-unavailable" : String}
+
+# LAW (wave 6, A04): signing inside the window under current authority permits
+law bsv_plan_cat_spend_policy_signing_current_permitted:
+  {Spd.signing_effect_str(Spd.signing_authorization(Spd.LifecycleLedger{Spd.LedgerState{False{}, "m", U64.U64{100, 0}, U64.U64{100, 0}, U64.U64{1, 0}, U64.U64{1, 0}, U64.U64{0, 0}, U64.U64{1, 0}}, U64.U64{1, 0}, [Spd.Reservation{U64.U64{0, 0}, U64.U64{100, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [], [[100]], Spd.Pending{}, U64.U64{2000, 0}, U64.U64{1, 0}}]}, U64.U64{0, 0}, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], U64.U64{2500, 0}, U64.U64{3000, 0}, Some{Spd.PolicyRevision{[7, 0, 0, 0, 0, 0, 0], [97, 103, 101, 110, 116, 45, 97, 49], U64.U64{200, 0}, [97, 49], [9]}}, Spd.DurableRevisionEmpty{})) == "sign:permitted" : String}
 
 # LAW: reserve with a non-32-byte stored commitment refuses before allocation.
 law bsv_plan_cat_spend_policy_reserve_short_commitment_refused:
@@ -7336,7 +7398,17 @@ law bsv_plan_wallet_permissions_revoked_grant_reject:
 
 # CORRECTED (bsv-plan-wallet-brc100-permissions): ApprovalEvent is bound to originator (BRC-100 / BRC-116 §3.1).
 law bsv_plan_wallet_permissions_approval_event_grant:
-  {WP.perm_decision_str(WP.decide_wallet_perm(WP.WalletPermitInput{[97, 112, 112], MethodTypes.CreateAction{}, WP.SpendOp{U64.U64{1000, 0}}, Nil{}, Con{WP.ApprovalEvent{[97, 112, 112], True{}, WP.SpendOp{U64.U64{1000, 0}}, [201]}, Nil{}}, 2000n, Modulos.pinned_basket_registry(), Nil{}})) == "authorized:approval-event" : String}
+  {WP.perm_decision_str(WP.decide_wallet_perm(WP.WalletPermitInput{[97, 112, 112], MethodTypes.CreateAction{}, WP.SpendOp{U64.U64{1000, 0}}, Nil{}, Con{WP.ApprovalEvent{[97, 112, 112], True{}, WP.SpendOp{U64.U64{1000, 0}}, MethodTypes.CreateAction{}, [201]}, Nil{}}, 2000n, Modulos.pinned_basket_registry(), Nil{}})) == "authorized:approval-event" : String}
+
+# LAW (wave 6, A02): an approval event bound to a different method cannot
+# authorize the request (method-bound fresh event).
+law bsv_plan_wallet_permissions_wrong_method_event_ignored:
+  {WP.perm_decision_str(WP.decide_wallet_perm(WP.WalletPermitInput{[97, 112, 112], MethodTypes.CreateAction{}, WP.SpendOp{U64.U64{1000, 0}}, Nil{}, Con{WP.ApprovalEvent{[97, 112, 112], True{}, WP.SpendOp{U64.U64{1000, 0}}, MethodTypes.Encrypt{}, [201]}, Nil{}}, 2000n, Modulos.pinned_basket_registry(), Nil{}})) == "prompt-required:no matching grant" : String}
+
+# LAW (wave 6, A02): an approval event with an empty nonce cannot authorize
+# the request (single-use nonce binding).
+law bsv_plan_wallet_permissions_empty_nonce_event_ignored:
+  {WP.perm_decision_str(WP.decide_wallet_perm(WP.WalletPermitInput{[97, 112, 112], MethodTypes.CreateAction{}, WP.SpendOp{U64.U64{1000, 0}}, Nil{}, Con{WP.ApprovalEvent{[97, 112, 112], True{}, WP.SpendOp{U64.U64{1000, 0}}, MethodTypes.CreateAction{}, []}, Nil{}}, 2000n, Modulos.pinned_basket_registry(), Nil{}})) == "prompt-required:no matching grant" : String}
 
 law bsv_plan_wallet_permissions_spend_over_grant_reject:
   {WP.perm_decision_str(WP.decide_wallet_perm(WP.WalletPermitInput{[97, 112, 112], MethodTypes.CreateAction{}, WP.SpendOp{U64.U64{5000, 0}}, Con{WP.WalletGrant{Perms.Token{[97, 112, 112], 0n, Perms.SpendingToken{U64.U64{4000, 0}}}, False{}}, Nil{}}, Nil{}, 2000n, Modulos.pinned_basket_registry(), Nil{}})) == "prompt-required:no matching grant" : String}
@@ -7357,44 +7429,51 @@ law bsv_plan_wallet_permissions_method_op_mismatch_reject:
 law bsv_plan_wallet_brc100_permissions_fresh_event_origin_imp:
   for +e: WP.ApprovalEvent
   for +orig_match: Bool
+  for +method: MethodTypes.Method
   for +op: WP.OperationScope
-  {WP.imp_bool(WP.notb(orig_match), WP.is_none_bool(WP.fresh_event_origin(e, orig_match, op))) == True{} : Bool}
+  {WP.imp_bool(WP.notb(orig_match), WP.is_none_bool(WP.fresh_event_origin(e, orig_match, method, op))) == True{} : Bool}
 
 law bsv_plan_wallet_brc100_permissions_wrong_originator_event_ignored:
   for +ev_orig: +List<U32>
   for +approved: Bool
   for +ev_op: WP.OperationScope
+  for +ev_method: MethodTypes.Method
   for +nonce: +List<U32>
   for +req_orig: +List<U32>
+  for +req_method: MethodTypes.Method
   for +req_op: WP.OperationScope
-  {WP.imp_bool(WP.notb(WP.bytes_eq(ev_orig, req_orig)), WP.is_none_bool(WP.fresh_event_go(WP.ApprovalEvent{ev_orig, approved, ev_op, nonce}, req_orig, req_op))) == True{} : Bool}
+  {WP.imp_bool(WP.notb(WP.bytes_eq(ev_orig, req_orig)), WP.is_none_bool(WP.fresh_event_go(WP.ApprovalEvent{ev_orig, approved, ev_op, ev_method, nonce}, req_orig, req_method, req_op))) == True{} : Bool}
 
 law bsv_plan_wallet_brc100_permissions_find_event_step_ignores_other:
   for +e: WP.ApprovalEvent
   for +t: +List<WP.ApprovalEvent>
   for +orig: +List<U32>
+  for +method: MethodTypes.Method
   for +op: WP.OperationScope
   for +hit: Maybe<&2, Bool>
   for +m: Bool
   for eq_m: {WP.bytes_eq(WP.e_originator(e), orig) == m : Bool}
-  for ih: {WP.find_event.go(t, orig, op, WP.fresh_event_hit(e, m, op, hit)) == WP.find_event.go(WP.filter_events_for_originator(t, orig), orig, op, WP.fresh_event_hit(e, m, op, hit)) : Maybe<&2, Bool>}
-  {WP.find_event.go(t, orig, op, WP.fresh_event_hit(e, m, op, hit)) == WP.find_event.go(WP.filter_events_step(e, m, WP.filter_events_for_originator(t, orig)), orig, op, hit) : Maybe<&2, Bool>}
+  for ih: {WP.find_event.go(t, orig, method, op, WP.fresh_event_hit2(e, orig, method, op, hit)) == WP.find_event.go(WP.filter_events_for_originator(t, orig), orig, method, op, WP.fresh_event_hit2(e, orig, method, op, hit)) : Maybe<&2, Bool>}
+  {WP.find_event.go(t, orig, method, op, WP.fresh_event_hit2(e, orig, method, op, hit)) == WP.find_event.go(WP.filter_events_step(e, m, WP.filter_events_for_originator(t, orig)), orig, method, op, hit) : Maybe<&2, Bool>}
 
 law bsv_plan_wallet_brc100_permissions_find_event_go_ignores_other_originators:
   for +events: +List<WP.ApprovalEvent>
   for +orig: +List<U32>
+  for +method: MethodTypes.Method
   for +op: WP.OperationScope
   for +hit: Maybe<&2, Bool>
-  {WP.find_event.go(events, orig, op, hit) == WP.find_event.go(WP.filter_events_for_originator(events, orig), orig, op, hit) : Maybe<&2, Bool>}
+  {WP.find_event.go(events, orig, method, op, hit) == WP.find_event.go(WP.filter_events_for_originator(events, orig), orig, method, op, hit) : Maybe<&2, Bool>}
 
 law bsv_plan_wallet_brc100_permissions_find_event_ignores_other_originators:
   for +events: +List<WP.ApprovalEvent>
   for +orig: +List<U32>
+  for +method: MethodTypes.Method
   for +op: WP.OperationScope
-  {WP.find_event(events, orig, op) == WP.find_event(WP.filter_events_for_originator(events, orig), orig, op) : Maybe<&2, Bool>}
+  {WP.find_event(events, orig, method, op) == WP.find_event(WP.filter_events_for_originator(events, orig), orig, method, op) : Maybe<&2, Bool>}
 
 law bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_events:
   for +orig: +List<U32>
+  for +method: MethodTypes.Method
   for +op: WP.OperationScope
   for +grants: +List<WP.WalletGrant>
   for +events: +List<WP.ApprovalEvent>
@@ -7402,10 +7481,11 @@ law bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_events:
   for +ledger: +List<WP.OriginatorSpend>
   for +unknown_ext: Bool
   for +level0: Bool
-  {WP.decide_wallet_step2(orig, op, grants, events, now, ledger, unknown_ext, level0) == WP.decide_wallet_step2(orig, op, grants, WP.filter_events_for_originator(events, orig), now, ledger, unknown_ext, level0) : WP.WalletDecision}
+  {WP.decide_wallet_step2(orig, method, op, grants, events, now, ledger, unknown_ext, level0) == WP.decide_wallet_step2(orig, method, op, grants, WP.filter_events_for_originator(events, orig), now, ledger, unknown_ext, level0) : WP.WalletDecision}
 
 law bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_events:
   for +orig: +List<U32>
+  for +method: MethodTypes.Method
   for +op: WP.OperationScope
   for +grants: +List<WP.WalletGrant>
   for +events: +List<WP.ApprovalEvent>
@@ -7416,7 +7496,7 @@ law bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_events:
   for +status_ok: Bool
   for +level0: Bool
   for +unknown_ext: Bool
-  {WP.decide_wallet_step1(orig, op, grants, events, now, ledger, kind_ok, level_ok, status_ok, level0, unknown_ext) == WP.decide_wallet_step1(orig, op, grants, WP.filter_events_for_originator(events, orig), now, ledger, kind_ok, level_ok, status_ok, level0, unknown_ext) : WP.WalletDecision}
+  {WP.decide_wallet_step1(orig, method, op, grants, events, now, ledger, kind_ok, level_ok, status_ok, level0, unknown_ext) == WP.decide_wallet_step1(orig, method, op, grants, WP.filter_events_for_originator(events, orig), now, ledger, kind_ok, level_ok, status_ok, level0, unknown_ext) : WP.WalletDecision}
 
 law bsv_plan_wallet_brc100_permissions_decide_ignores_other_originator_events:
   for +orig: +List<U32>
@@ -7445,15 +7525,17 @@ law bsv_plan_wallet_brc100_permissions_ledger_ignores_other_originators:
 
 law bsv_plan_wallet_brc100_permissions_step3_ignores_other_originator_spend:
   for +orig: +List<U32>
+  for +method: MethodTypes.Method
   for +op: WP.OperationScope
   for +grants: +List<WP.WalletGrant>
   for +now: Nat
   for +ledger: +List<WP.OriginatorSpend>
   for +with_events: WP.WalletDecision
-  {WP.decide_wallet_step3(orig, op, grants, now, ledger, with_events) == WP.decide_wallet_step3(orig, op, grants, now, WP.filter_ledger_for_originator(ledger, orig), with_events) : WP.WalletDecision}
+  {WP.decide_wallet_step3(orig, method, op, grants, now, ledger, with_events) == WP.decide_wallet_step3(orig, method, op, grants, now, WP.filter_ledger_for_originator(ledger, orig), with_events) : WP.WalletDecision}
 
 law bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_spend:
   for +orig: +List<U32>
+  for +method: MethodTypes.Method
   for +op: WP.OperationScope
   for +grants: +List<WP.WalletGrant>
   for +events: +List<WP.ApprovalEvent>
@@ -7461,10 +7543,11 @@ law bsv_plan_wallet_brc100_permissions_step2_ignores_other_originator_spend:
   for +ledger: +List<WP.OriginatorSpend>
   for +unknown_ext: Bool
   for +level0: Bool
-  {WP.decide_wallet_step2(orig, op, grants, events, now, ledger, unknown_ext, level0) == WP.decide_wallet_step2(orig, op, grants, events, now, WP.filter_ledger_for_originator(ledger, orig), unknown_ext, level0) : WP.WalletDecision}
+  {WP.decide_wallet_step2(orig, method, op, grants, events, now, ledger, unknown_ext, level0) == WP.decide_wallet_step2(orig, method, op, grants, events, now, WP.filter_ledger_for_originator(ledger, orig), unknown_ext, level0) : WP.WalletDecision}
 
 law bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_spend:
   for +orig: +List<U32>
+  for +method: MethodTypes.Method
   for +op: WP.OperationScope
   for +grants: +List<WP.WalletGrant>
   for +events: +List<WP.ApprovalEvent>
@@ -7475,7 +7558,7 @@ law bsv_plan_wallet_brc100_permissions_step1_ignores_other_originator_spend:
   for +status_ok: Bool
   for +level0: Bool
   for +unknown_ext: Bool
-  {WP.decide_wallet_step1(orig, op, grants, events, now, ledger, kind_ok, level_ok, status_ok, level0, unknown_ext) == WP.decide_wallet_step1(orig, op, grants, events, now, WP.filter_ledger_for_originator(ledger, orig), kind_ok, level_ok, status_ok, level0, unknown_ext) : WP.WalletDecision}
+  {WP.decide_wallet_step1(orig, method, op, grants, events, now, ledger, kind_ok, level_ok, status_ok, level0, unknown_ext) == WP.decide_wallet_step1(orig, method, op, grants, events, now, WP.filter_ledger_for_originator(ledger, orig), kind_ok, level_ok, status_ok, level0, unknown_ext) : WP.WalletDecision}
 
 law bsv_plan_wallet_brc100_permissions_decide_ignores_other_originator_spend:
   for +orig: +List<U32>
@@ -7510,13 +7593,14 @@ law bsv_plan_wallet_brc100_permissions_spending_over_limit_rejected:
 
 law bsv_plan_wallet_brc100_permissions_unknown_extension_always_rejected:
   for +orig: +List<U32>
+  for +method: MethodTypes.Method
   for +op: WP.OperationScope
   for +grants: +List<WP.WalletGrant>
   for +events: +List<WP.ApprovalEvent>
   for +now: Nat
   for +ledger: +List<WP.OriginatorSpend>
   for +level0: Bool
-  {WP.decide_wallet_step2(orig, op, grants, events, now, ledger, True{}, level0) == WP.PermitUnknownExtension{"unknown extension"} : WP.WalletDecision}
+  {WP.decide_wallet_step2(orig, method, op, grants, events, now, ledger, True{}, level0) == WP.PermitUnknownExtension{"unknown extension"} : WP.WalletDecision}
 
 law bsv_plan_wallet_brc100_permissions_apply_denied_preserves_ledger:
   for +orig: +List<U32>

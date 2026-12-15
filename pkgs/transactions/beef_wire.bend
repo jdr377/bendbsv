@@ -1292,10 +1292,20 @@ def ser_bump.go(+bs: +List<U32>, r: Result<&2, &2, BumpWire.BumpError, BumpWire.
     case Fail{e}:
       Fail{beef_error_from_bump(e)}
     case Done{b2}:
-      ser_bump.eq(bs, list_eq(BumpWire.encode_bump(b2), bs, True{}))
+      ser_bump.eq(bs, list_eq(BumpWire.encode_bump_trusted(b2), bs, True{}))
+
+def ser_bump.recheck(+bs: +List<U32>, +b: BumpWire.Bump) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  ser_bump.go(bs, BumpWire.parse_bump(BumpWire.encode_bump_trusted(b)))
+
+def ser_bump.first(+b: BumpWire.Bump, r: Result<&2, &2, BumpWire.BumpError, +List<U32>>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{beef_error_from_bump(e)}
+    case Done{bs}:
+      ser_bump.recheck(bs, b)
 
 def ser_bump(+b: BumpWire.Bump) -> Result<&2, &2, BeefWireError, +List<U32>>:
-  ser_bump.go(BumpWire.encode_bump(b), BumpWire.parse_bump(BumpWire.encode_bump(b)))
+  ser_bump.first(b, BumpWire.encode_bump(b))
 
 def ser_bumps.go(+xs: +List<BumpWire.Bump>, +acc: +List<+List<U32>>, +step: Result<&2, &2, BeefWireError, +List<U32>>) -> Result<&2, &2, BeefWireError, +List<+List<U32>>>:
   match xs:

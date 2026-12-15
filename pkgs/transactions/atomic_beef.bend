@@ -850,6 +850,7 @@ def v2_dup() -> BeefWire.BeefV2:
 def v2_missing_subject() -> BeefWire.BeefV2:
   BeefWire.BeefV2{Nil{}, Con{rec_a(), Nil{}}}
 
+
 # bad bump index (txid present but index beyond bumps)
 def v2_bad_bump_idx() -> BeefWire.BeefV2:
   BeefWire.BeefV2{Con{bump_m(), Nil{}}, Con{rec_a(), Con{rec_m_badidx(), Nil{}}}}
@@ -861,6 +862,35 @@ def v2_forged_bump() -> BeefWire.BeefV2:
 # SPV lanes
 def view_full() -> Spv.ChainView:
   Spv.ChainView{Spv.Anchor{Spv.TrustedAnchor{U64.U64{3000, 0}, Spv.header_id(fixture_h1())}}, U64.U64{3000, 0}, Con{fixture_h1(), Con{fixture_h2(), Nil{}}}}
+
+# Checked-serializer fixture predicates (wave 6, bsv-av1e.34): the checked
+# atomic_serialize returns a Result, so law statements unwrap it here.
+def ser_missing_subject.done(r: Result<&2, &2, AtomicError, AtomicOk>) -> Bool:
+  match r:
+    case Fail{MissingSubject{}}:
+      True{}
+    case _:
+      False{}
+
+def ser_missing_subject.go(r: Result<&2, &2, AtomicError, +List<U32>>) -> Bool:
+  match r:
+    case Fail{_}:
+      False{}
+    case Done{+bs}:
+      ser_missing_subject.done(verify_atomic(bs, view_full(), Nil{}))
+
+def ser_missing_subject_ok() -> Bool:
+  ser_missing_subject.go(atomic_serialize(txid_m(), v2_missing_subject()))
+
+def atomic_serialize_done_bytes.go(r: Result<&2, &2, AtomicError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Fail{_}:
+      Nil{}
+    case Done{+bs}:
+      bs
+
+def atomic_serialize_done_bytes() -> +List<U32>:
+  atomic_serialize_done_bytes.go(atomic_serialize(txid_m(), v2_agreement()))
 
 def view_no_anchor() -> Spv.ChainView:
   Spv.ChainView{Spv.NoAnchor{}, U64.U64{3000, 0}, Con{fixture_h1(), Con{fixture_h2(), Nil{}}}}
