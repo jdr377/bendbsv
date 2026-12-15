@@ -2160,3 +2160,808 @@ def nosend_label_str(+r: NosendExpiryResult) -> String:
       "ok"
     case NosendExpiryFail{error}:
       nosend_label_error_str(error)
+
+# --------------------------------------------------------------------------
+# BRC-181 S9 supersession compare + S6 reservation lifecycle (wave 4)
+#
+# Bounds (read before use):
+#   * The `Maybe` current in `policy_revision_supersession` is the host-
+#     supplied durable snapshot. `None` means "no record supplied", never
+#     "storage unavailable": this pure type cannot represent a storage
+#     failure, so a host whose durable read failed MUST NOT call with `None`;
+#     it must refuse to open/load before reaching here. Locking, atomic
+#     adoption/persistence, durability, monotonic clock, coin holding,
+#     signing and broadcast stay host duties (BRC-181 S6/S7/S9).
+#   * `reserve_autonomous_spend` is the only path here that both debits and
+#     yields a signable (Pending) reservation; `signing_authorization` gates
+#     signing on that reservation's seq + exact txid. A pre-build
+#     `decide_spend` AllowAuto alone never produces a reservation.
+#   * `PolicyRecord` stays an explicit argument (its shape is frozen for
+#     retained callers/laws); ONLY `max_fee` is derived internally from the
+#     `VerifiedPolicyEnvelope` via `envelope_max_fee`. The envelope passed by
+#     a real caller must be one returned by `verify_policy_envelope`;
+#     `envelope_with_max_fee` below is a fixture/example construction only
+#     and proves nothing about authenticity.
+#   * Window membership is derivable from `Reservation` entries: each entry
+#     carries (seq, now, debit, new_dests, dests, status), so period / rate /
+#     burst / seen-destination windows are keyed by seq and rollback removes
+#     exactly that seq's contributions. `distinct_seen_dests` is maintained
+#     incrementally relative to surviving entries (exact when the lifecycle
+#     entries represent the seen set, e.g. a fresh lifecycle ledger; a seeded
+#     base count for destinations not represented in `entries` is the host
+#     snapshot's own responsibility and is preserved, not recomputed).
+# --------------------------------------------------------------------------
+
+type PolicyRevision is Data:
+  PolicyRevision{account_id: +List<U32>, origin_token: +List<U32>, issued_at: U64.U64, nonce: +List<U32>, payload_fingerprint: +List<U32>}
+
+type SupersessionDecision is Data:
+  InstallFirst{effective: PolicyRevision}
+  Supersede{effective: PolicyRevision}
+  RefuseInvalidSignature{effective: Maybe<&2, PolicyRevision>}
+  RefuseDifferentKey{effective: PolicyRevision}
+  RefuseStale{effective: PolicyRevision}
+  RefuseReplay{effective: PolicyRevision}
+  RefuseReplayConflict{effective: PolicyRevision}
+
+def bytes_head_cmp2(ord: Cmp) -> Cmp:
+  match ord:
+    case LT{}:
+      LT{}
+    case EQ{}:
+      EQ{}
+    case GT{}:
+      GT{}
+
+def bytes_head_cmp(+x: U32, +y: U32) -> Cmp:
+  bytes_head_cmp2(U32.cmp(x, y))
+
+def bytes_lex_cmp.sticky(+fallback: Cmp, acc: Cmp) -> Cmp:
+  match acc:
+    case EQ{}:
+      fallback
+    case GT{}:
+      GT{}
+    case LT{}:
+      LT{}
+
+def bytes_lex_cmp.go(+a: +List<U32>, +b: +List<U32>, acc: Cmp) -> Cmp:
+  match a:
+    case Nil{}:
+      match b:
+        case Nil{}:
+          bytes_lex_cmp.sticky(EQ{}, acc)
+        case _ <> _:
+          bytes_lex_cmp.sticky(LT{}, acc)
+    case +x <> xs:
+      match b:
+        case Nil{}:
+          bytes_lex_cmp.sticky(GT{}, acc)
+        case +y <> ys:
+          bytes_lex_cmp.go(xs, ys, bytes_lex_cmp.sticky(bytes_head_cmp(x, y), acc))
+
+def bytes_lex_cmp(+a: +List<U32>, +b: +List<U32>) -> Cmp:
+  bytes_lex_cmp.go(a, b, EQ{})
+
+def revision_same_key(+cur: PolicyRevision, +cand: PolicyRevision) -> Bool:
+  match cur cand:
+    case PolicyRevision{+ca, +co, _, _, _} PolicyRevision{+aa, +ao, _, _, _}:
+      andb(bytes_eq(ca, aa), bytes_eq(co, ao))
+
+def revision_fingerprint_eq(+cur: PolicyRevision, +cand: PolicyRevision) -> Bool:
+  match cur cand:
+    case PolicyRevision{_, _, _, _, +cf} PolicyRevision{_, _, _, _, +af}:
+      bytes_eq(cf, af)
+
+def revision_order.issued2(+cur_n: +List<U32>, +cand_n: +List<U32>, ord: Cmp) -> Cmp:
+  match ord:
+    case GT{}:
+      GT{}
+    case LT{}:
+      LT{}
+    case EQ{}:
+      bytes_lex_cmp(cand_n, cur_n)
+
+def revision_order.issued(+cur_i: U64.U64, +cand_i: U64.U64, +cur_n: +List<U32>, +cand_n: +List<U32>) -> Cmp:
+  revision_order.issued2(cur_n, cand_n, U64.cmp_u64(cand_i, cur_i))
+
+def revision_order_of(+cur: PolicyRevision, +cand: PolicyRevision) -> Cmp:
+  match cur cand:
+    case PolicyRevision{_, _, ci, cn, _} PolicyRevision{_, _, ai, an, _}:
+      revision_order.issued(ci, ai, cn, an)
+
+def policy_revision_supersession.eq(+cur: PolicyRevision, +cand: PolicyRevision, +same_fp: Bool) -> SupersessionDecision:
+  match same_fp:
+    case True{}:
+      RefuseReplay{cur}
+    case False{}:
+      RefuseReplayConflict{cur}
+
+def policy_revision_supersession.order(+cur: PolicyRevision, +cand: PolicyRevision, ord: Cmp) -> SupersessionDecision:
+  match ord:
+    case GT{}:
+      Supersede{cand}
+    case LT{}:
+      RefuseStale{cur}
+    case EQ{}:
+      policy_revision_supersession.eq(cur, cand, revision_fingerprint_eq(cur, cand))
+
+def policy_revision_supersession.keyed2(+current: PolicyRevision, +candidate: PolicyRevision, same_key: Bool) -> SupersessionDecision:
+  match same_key:
+    case False{}:
+      RefuseDifferentKey{current}
+    case True{}:
+      policy_revision_supersession.order(current, candidate, revision_order_of(current, candidate))
+
+def policy_revision_supersession.keyed(+current: PolicyRevision, +candidate: PolicyRevision) -> SupersessionDecision:
+  policy_revision_supersession.keyed2(current, candidate, revision_same_key(current, candidate))
+
+def policy_revision_supersession.no_current(+current: Maybe<&2, PolicyRevision>, +candidate: PolicyRevision) -> SupersessionDecision:
+  match current:
+    case None{}:
+      InstallFirst{candidate}
+    case Some{cur}:
+      policy_revision_supersession.keyed(cur, candidate)
+
+def policy_revision_supersession.sig_ok(+current: Maybe<&2, PolicyRevision>, +candidate: PolicyRevision, +valid: Bool) -> SupersessionDecision:
+  match valid:
+    case True{}:
+      policy_revision_supersession.no_current(current, candidate)
+    case False{}:
+      RefuseInvalidSignature{current}
+
+def policy_revision_supersession(+current: Maybe<&2, PolicyRevision>, +candidate: PolicyRevision, +signature_valid: Bool) -> SupersessionDecision:
+  policy_revision_supersession.sig_ok(current, candidate, signature_valid)
+
+def supersession_outcome_str(+d: SupersessionDecision) -> String:
+  match d:
+    case InstallFirst{_}:
+      "install-first"
+    case Supersede{_}:
+      "supersede"
+    case RefuseInvalidSignature{_}:
+      "refuse-invalid-signature"
+    case RefuseDifferentKey{_}:
+      "refuse-different-key"
+    case RefuseStale{_}:
+      "refuse-stale"
+    case RefuseReplay{_}:
+      "refuse-replay"
+    case RefuseReplayConflict{_}:
+      "refuse-replay-conflict"
+
+def envelope_with_max_fee(+max_fee: U64.U64) -> VerifiedPolicyEnvelope:
+  VerifiedPolicyEnvelope{[Sessions.PacketMember{"max_fee", Sessions.PacketInteger{Sessions.PacketJsonInteger{max_fee, False{}}}}], [], []}
+
+def envelope_text_field.value(+value: Sessions.PacketJson) -> Maybe<&2, +List<U32>>:
+  match value:
+    case Sessions.PacketString{+text}:
+      Some{Sessions.json_codepoints(text)}
+    case _:
+      None{}
+
+def envelope_text_field.mx(mval: Maybe<&2, Sessions.PacketJson>) -> Maybe<&2, +List<U32>>:
+  match mval:
+    case Some{value}:
+      envelope_text_field.value(value)
+    case None{}:
+      None{}
+
+def envelope_text_field.go(+members: +List<Sessions.PacketMember>, +name: String) -> Maybe<&2, +List<U32>>:
+  envelope_text_field.mx(Sessions.packet_json_member(members, name))
+
+def policy_revision_from_envelope.issued_ok(issued: Maybe<&2, U64.U64>, nonce: Maybe<&2, +List<U32>>, origin: Maybe<&2, +List<U32>>, +account_id: +List<U32>, +fingerprint: +List<U32>) -> Maybe<&2, PolicyRevision>:
+  match issued nonce origin:
+    case Some{i} Some{n} Some{o}:
+      Some{PolicyRevision{account_id, o, i, n, fingerprint}}
+    case _ _ _:
+      None{}
+
+# Derives (issued_at, nonce, origin_token) from the verified payload. The
+# caller supplies the account_id bytes and payload fingerprint (host encoding
+# of the verified account_id number / payload digest); a missing or mistyped
+# payload field yields None (fail closed, never a partial revision).
+def policy_revision_from_envelope(+envelope: VerifiedPolicyEnvelope, +account_id: +List<U32>, +fingerprint: +List<U32>) -> Maybe<&2, PolicyRevision>:
+  match envelope:
+    case VerifiedPolicyEnvelope{payload, _, _}:
+      policy_revision_from_envelope.issued_ok(envelope_number_field.go(payload, "issued_at"), envelope_text_field.go(payload, "nonce"), envelope_text_field.go(payload, "origin_token"), account_id, fingerprint)
+
+def envelope_bool_field.value(+value: Sessions.PacketJson) -> Maybe<&2, Bool>:
+  match value:
+    case Sessions.PacketBoolean{b}:
+      Some{b}
+    case _:
+      None{}
+
+def envelope_bool_field.mx(mval: Maybe<&2, Sessions.PacketJson>) -> Maybe<&2, Bool>:
+  match mval:
+    case Some{value}:
+      envelope_bool_field.value(value)
+    case None{}:
+      None{}
+
+def envelope_bool_field.go(+members: +List<Sessions.PacketMember>, +name: String) -> Maybe<&2, Bool>:
+  envelope_bool_field.mx(Sessions.packet_json_member(members, name))
+
+def envelope_dest_caps_ok.rows(+rows: +List<Sessions.PacketJson>) -> Maybe<&2, Bool>:
+  match rows:
+    case Nil{}:
+      Some{False{}}
+    case _ <> _:
+      None{}
+
+def envelope_dest_caps_ok.value(+value: Sessions.PacketJson) -> Maybe<&2, Bool>:
+  match value:
+    case Sessions.PacketArray{rows}:
+      envelope_dest_caps_ok.rows(rows)
+    case _:
+      None{}
+
+def envelope_dest_caps_ok.mx(mval: Maybe<&2, Sessions.PacketJson>) -> Maybe<&2, Bool>:
+  match mval:
+    case Some{value}:
+      envelope_dest_caps_ok.value(value)
+    case None{}:
+      None{}
+
+def envelope_dest_caps_ok.go(+members: +List<Sessions.PacketMember>) -> Maybe<&2, Bool>:
+  envelope_dest_caps_ok.mx(Sessions.packet_json_member(members, "dest_caps"))
+
+# Numeric/boolean projection of a verified envelope into the frozen
+# PolicyRecord shape. Bound: a non-empty dest_caps array cannot be represented
+# (PolicyRecord carries only a minimum cap + presence flag), so projection
+# fails closed with None rather than widening; the host must then supply the
+# record through its own verified binding or refuse. dest_allowlist is not a
+# PolicyRecord field (the host computes off_allowlist against it).
+def envelope_policy_record.parts(exp: Maybe<&2, U64.U64>, per_tx: Maybe<&2, U64.U64>, period_cap: Maybe<&2, U64.U64>, period_window: Maybe<&2, U64.U64>, total_budget: Maybe<&2, U64.U64>, rate: Maybe<&2, U64.U64>, burst: Maybe<&2, U64.U64>, cb_dests: Maybe<&2, U64.U64>, esc_tx: Maybe<&2, Bool>, esc_off: Maybe<&2, Bool>, has_caps: Maybe<&2, Bool>) -> Maybe<&2, PolicyRecord>:
+  match exp per_tx period_cap period_window total_budget rate burst cb_dests esc_tx esc_off has_caps:
+    case Some{e} Some{p} Some{pc} Some{pw} Some{tb} Some{r} Some{cb} Some{cd} Some{et} Some{eo} Some{hc}:
+      Some{PolicyRecord{e, p, pc, pw, tb, r, U64.U64{0, 0}, hc, et, eo, cb, cd}}
+    case _ _ _ _ _ _ _ _ _ _ _:
+      None{}
+
+def envelope_policy_record.go(+payload: +List<Sessions.PacketMember>) -> Maybe<&2, PolicyRecord>:
+  envelope_policy_record.parts(envelope_number_field.go(payload, "expiry_epoch"), envelope_number_field.go(payload, "per_tx_cap"), envelope_number_field.go(payload, "period_cap"), envelope_number_field.go(payload, "period_window_s"), envelope_number_field.go(payload, "total_budget"), envelope_number_field.go(payload, "rate_limit"), envelope_number_field.go(payload, "cb_burst_per_s"), envelope_number_field.go(payload, "cb_max_new_dests"), envelope_bool_field.go(payload, "escalate_over_per_tx"), envelope_bool_field.go(payload, "escalate_off_allowlist"), envelope_dest_caps_ok.go(payload))
+
+def envelope_policy_record(+envelope: VerifiedPolicyEnvelope) -> Maybe<&2, PolicyRecord>:
+  match envelope:
+    case VerifiedPolicyEnvelope{payload, _, _}:
+      envelope_policy_record.go(payload)
+
+type ReservationStatus is Data:
+  Pending{}
+  Settled{}
+  RolledBack{}
+
+type Reservation is Data:
+  Reservation{seq: U64.U64, debit: U64.U64, txid: +List<U32>, reserved_inputs: +List<Prevout.Outpoint>, dests: +List<+List<U32>>, status: ReservationStatus, now: U64.U64, new_dests: U64.U64}
+
+type LifecycleLedger is Data:
+  LifecycleLedger{state: LedgerState, next_seq: U64.U64, entries: +List<Reservation>}
+
+type ReserveOutcome is Data:
+  Reserved{verdict: SpendVerdict, reservation: Reservation, ledger: LifecycleLedger}
+  ReserveRefused{verdict: SpendVerdict, ledger: LifecycleLedger}
+  ReserveRefusedOverflow{ledger: LifecycleLedger}
+
+type SigningEffect is Data:
+  SignPermitted{seq: U64.U64}
+  ChangedTransactionRefused{}
+  SignNotPending{}
+  SignAlreadySettled{}
+  SignUnknownReservation{}
+
+type CommitEffect is Data:
+  CommitSettled{}
+  CommitAlreadySettled{}
+  CommitNotPending{}
+  CommitUnknown{}
+
+type RollbackEffect is Data:
+  RollbackReCredited{debit: U64.U64}
+  RollbackAlreadySettled{}
+  RollbackAlreadyRolledBack{}
+  RollbackUnknown{}
+  RollbackUnderflowRefused{}
+
+def u64_decimal(+v: U64.U64) -> String:
+  Sessions.size_decimal(v)
+
+def lifecycle_ledger_of(+state: LedgerState) -> LifecycleLedger:
+  LifecycleLedger{state, U64.U64{0, 0}, []}
+
+def lifecycle_state_of(+l: LifecycleLedger) -> LedgerState:
+  match l:
+    case LifecycleLedger{state, _, _}:
+      state
+
+def ledger_actions_in_window(+l: LedgerState) -> U64.U64:
+  match l:
+    case LedgerState{_, _, _, _, actions, _, _, _}:
+      actions
+
+def ledger_distinct_seen_dests(+l: LedgerState) -> U64.U64:
+  match l:
+    case LedgerState{_, _, _, _, _, distinct, _, _}:
+      distinct
+
+def ledger_period_new_dests(+l: LedgerState) -> U64.U64:
+  match l:
+    case LedgerState{_, _, _, _, _, _, period_new, _}:
+      period_new
+
+def ledger_burst_count(+l: LedgerState) -> U64.U64:
+  match l:
+    case LedgerState{_, _, _, _, _, _, _, burst}:
+      burst
+
+def lifecycle_spent_total(+l: LifecycleLedger) -> U64.U64:
+  ledger_spent_total(lifecycle_state_of(l))
+
+def lifecycle_period_spent(+l: LifecycleLedger) -> U64.U64:
+  ledger_period_spent(lifecycle_state_of(l))
+
+def lifecycle_actions_in_window(+l: LifecycleLedger) -> U64.U64:
+  ledger_actions_in_window(lifecycle_state_of(l))
+
+def lifecycle_distinct_seen_dests(+l: LifecycleLedger) -> U64.U64:
+  ledger_distinct_seen_dests(lifecycle_state_of(l))
+
+def lifecycle_period_new_dests(+l: LifecycleLedger) -> U64.U64:
+  ledger_period_new_dests(lifecycle_state_of(l))
+
+def lifecycle_burst_count(+l: LifecycleLedger) -> U64.U64:
+  ledger_burst_count(lifecycle_state_of(l))
+
+def reservation_seq_of(+r: Reservation) -> U64.U64:
+  match r:
+    case Reservation{seq, _, _, _, _, _, _, _}:
+      seq
+
+def reservation_debit_of(+r: Reservation) -> U64.U64:
+  match r:
+    case Reservation{_, debit, _, _, _, _, _, _}:
+      debit
+
+def reservation_txid_of(+r: Reservation) -> +List<U32>:
+  match r:
+    case Reservation{_, _, txid, _, _, _, _, _}:
+      txid
+
+def reservation_dests_of(+r: Reservation) -> +List<+List<U32>>:
+  match r:
+    case Reservation{_, _, _, _, dests, _, _, _}:
+      dests
+
+def reservation_new_dests_of(+r: Reservation) -> U64.U64:
+  match r:
+    case Reservation{_, _, _, _, _, _, _, new_dests}:
+      new_dests
+
+def reservation_status_of(+r: Reservation) -> ReservationStatus:
+  match r:
+    case Reservation{_, _, _, _, _, status, _, _}:
+      status
+
+def reservation_survives2(status: ReservationStatus) -> Bool:
+  match status:
+    case RolledBack{}:
+      False{}
+    case _:
+      True{}
+
+def reservation_survives(+r: Reservation) -> Bool:
+  reservation_survives2(reservation_status_of(r))
+
+def reservation_has_dest(+r: Reservation, +target: +List<U32>) -> Bool:
+  member_bytes(reservation_dests_of(r), target)
+
+def lifecycle_lookup.pick2(+entry: Reservation, same: Bool) -> Maybe<&2, Reservation>:
+  match same:
+    case True{}:
+      Some{entry}
+    case False{}:
+      None{}
+
+def lifecycle_lookup.pick(+entry: Reservation, +seq: U64.U64) -> Maybe<&2, Reservation>:
+  lifecycle_lookup.pick2(entry, u64_eq(reservation_seq_of(entry), seq))
+
+def lifecycle_lookup.go(+entries: +List<Reservation>, +seq: U64.U64, acc: Maybe<&2, Reservation>) -> Maybe<&2, Reservation>:
+  match entries acc:
+    case _ Some{r}:
+      Some{r}
+    case Nil{} None{}:
+      None{}
+    case +entry <> rest None{}:
+      lifecycle_lookup.go(rest, seq, lifecycle_lookup.pick(entry, seq))
+
+def lifecycle_lookup(+entries: +List<Reservation>, +seq: U64.U64) -> Maybe<&2, Reservation>:
+  lifecycle_lookup.go(entries, seq, None{})
+
+def lifecycle_with_status(+r: Reservation, +status: ReservationStatus) -> Reservation:
+  match r:
+    case Reservation{seq, debit, txid, inputs, dests, _, now, new_dests}:
+      Reservation{seq, debit, txid, inputs, dests, status, now, new_dests}
+
+def lifecycle_mark.one2(+entry: Reservation, +status: ReservationStatus, same: Bool) -> Reservation:
+  match same:
+    case True{}:
+      lifecycle_with_status(entry, status)
+    case False{}:
+      entry
+
+def lifecycle_mark.one(+entry: Reservation, +seq: U64.U64, +status: ReservationStatus) -> Reservation:
+  lifecycle_mark.one2(entry, status, u64_eq(reservation_seq_of(entry), seq))
+
+def lifecycle_mark.go(+entries: +List<Reservation>, +seq: U64.U64, +status: ReservationStatus) -> +List<Reservation>:
+  match entries:
+    case Nil{}:
+      Nil{}
+    case +entry <> rest:
+      lifecycle_mark.one(entry, seq, status) <> lifecycle_mark.go(rest, seq, status)
+
+def lifecycle_mark(+entries: +List<Reservation>, +seq: U64.U64, +status: ReservationStatus) -> +List<Reservation>:
+  lifecycle_mark.go(entries, seq, status)
+
+def dest_in_entries.match2(+entry: Reservation, +target: +List<U32>, same: Bool) -> Bool:
+  match same:
+    case True{}:
+      False{}
+    case False{}:
+      andb(reservation_survives(entry), reservation_has_dest(entry, target))
+
+def dest_in_entries.match(+entry: Reservation, +target: +List<U32>, +exclude_seq: U64.U64) -> Bool:
+  dest_in_entries.match2(entry, target, u64_eq(reservation_seq_of(entry), exclude_seq))
+
+def dest_in_entries.go(+entries: +List<Reservation>, +target: +List<U32>, +exclude_seq: U64.U64, acc: Bool) -> Bool:
+  match entries acc:
+    case _ True{}:
+      True{}
+    case Nil{} False{}:
+      False{}
+    case +entry <> rest False{}:
+      dest_in_entries.go(rest, target, exclude_seq, dest_in_entries.match(entry, target, exclude_seq))
+
+def dest_in_entries(+entries: +List<Reservation>, +target: +List<U32>, +exclude_seq: U64.U64) -> Bool:
+  dest_in_entries.go(entries, target, exclude_seq, False{})
+
+def unique_dest_count.inc2(+n: Nat, seen_before: Bool, elsewhere: Bool) -> Nat:
+  match seen_before elsewhere:
+    case True{} _:
+      n
+    case False{} True{}:
+      n
+    case False{} False{}:
+      (n + 1n : Nat)
+
+def unique_dest_count.inc(+d: +List<U32>, +seen: +List<+List<U32>>, +entries: +List<Reservation>, +exclude_seq: U64.U64, +n: Nat) -> Nat:
+  unique_dest_count.inc2(n, member_bytes(seen, d), dest_in_entries(entries, d, exclude_seq))
+
+def unique_dest_count.go(+todo: +List<+List<U32>>, +seen: +List<+List<U32>>, +entries: +List<Reservation>, +exclude_seq: U64.U64, +n: Nat) -> Nat:
+  match todo:
+    case Nil{}:
+      n
+    case +d <> rest:
+      unique_dest_count.go(rest, d <> seen, entries, exclude_seq, unique_dest_count.inc(d, seen, entries, exclude_seq, n))
+
+def unique_dest_count(+dests: +List<+List<U32>>, +entries: +List<Reservation>, +exclude_seq: U64.U64) -> Nat:
+  unique_dest_count.go(dests, [], entries, exclude_seq, 0n)
+
+def nat_to_u64.go(+n: Nat, +acc: U64.U64) -> U64.U64:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      nat_to_u64.go(p, u64_add_or_max_digits(acc, u64_one()))
+
+def nat_to_u64(+n: Nat) -> U64.U64:
+  nat_to_u64.go(n, u64_zero())
+
+def lifecycle_pending_count.inc2(+n: U64.U64, status: ReservationStatus) -> U64.U64:
+  match status:
+    case Pending{}:
+      u64_add_or_max_digits(n, u64_one())
+    case _:
+      n
+
+def lifecycle_pending_count.inc(+entry: Reservation, +n: U64.U64) -> U64.U64:
+  lifecycle_pending_count.inc2(n, reservation_status_of(entry))
+
+def lifecycle_pending_count.go(+entries: +List<Reservation>, +n: U64.U64) -> U64.U64:
+  match entries:
+    case Nil{}:
+      n
+    case +entry <> rest:
+      lifecycle_pending_count.go(rest, lifecycle_pending_count.inc(entry, n))
+
+def lifecycle_pending_count(+l: LifecycleLedger) -> U64.U64:
+  match l:
+    case LifecycleLedger{_, _, entries}:
+      lifecycle_pending_count.go(entries, u64_zero())
+
+def effective_fee(+knowledge: FeeKnowledge) -> U64.U64:
+  match knowledge:
+    case KnownFee{fee}:
+      fee
+    case _:
+      U64.U64{0, 0}
+
+def reserve_allocate.finish(+verdict: SpendVerdict, +frozen: Bool, +frozen_reason: String, +period_spent: U64.U64, +spent_total: U64.U64, +actions: U64.U64, +distinct: U64.U64, +period_new: U64.U64, +burst: U64.U64, +request: SpendRequest, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +debit: U64.U64) -> ReserveOutcome:
+  +entry : Reservation = Reservation{seq, debit, txid, inputs, dests, Pending{}, request_now(request), request_new_dests(request)}
+  +new_state : LedgerState = LedgerState{frozen, frozen_reason, period_spent, spent_total, actions, distinct, period_new, burst}
+  +new_ledger : LifecycleLedger = LifecycleLedger{new_state, next_seq, List.append(&2, Reservation, entries, [entry])}
+  Reserved{verdict, entry, new_ledger}
+
+def reserve_allocate.distinct_fields(+verdict: SpendVerdict, +frozen: Bool, +frozen_reason: String, +ps: U64.U64, +st: U64.U64, +request: SpendRequest, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, +debit: U64.U64, +actions: U64.U64, +burst: U64.U64, +period_new: U64.U64, mval: Maybe<&2, U64.U64>) -> ReserveOutcome:
+  match mval:
+    case Some{distinct}:
+      reserve_allocate.finish(verdict, frozen, frozen_reason, ps, st, actions, distinct, period_new, burst, request, txid, inputs, dests, seq, next_seq, entries, debit)
+    case None{}:
+      ReserveRefusedOverflow{ledger}
+
+def reserve_allocate.distinct(+verdict: SpendVerdict, +state: LedgerState, +request: SpendRequest, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, +debit: U64.U64, +actions: U64.U64, +burst: U64.U64, +period_new: U64.U64, mval: Maybe<&2, U64.U64>) -> ReserveOutcome:
+  match state:
+    case LedgerState{frozen, frozen_reason, ps, st, _, _, _, _}:
+      reserve_allocate.distinct_fields(verdict, frozen, frozen_reason, ps, st, request, txid, inputs, dests, seq, next_seq, entries, ledger, debit, actions, burst, period_new, mval)
+
+def reserve_allocate.period_new(+verdict: SpendVerdict, +state: LedgerState, +request: SpendRequest, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, +debit: U64.U64, +actions: U64.U64, +burst: U64.U64, mval: Maybe<&2, U64.U64>) -> ReserveOutcome:
+  match mval:
+    case Some{period_new}:
+      reserve_allocate.distinct(verdict, state, request, txid, inputs, dests, seq, next_seq, entries, ledger, debit, actions, burst, period_new, u64_add_ok(ledger_distinct_seen_dests(state), nat_to_u64(unique_dest_count(dests, entries, seq))))
+    case None{}:
+      ReserveRefusedOverflow{ledger}
+
+def reserve_allocate.burst(+verdict: SpendVerdict, +state: LedgerState, +request: SpendRequest, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, +debit: U64.U64, +actions: U64.U64, mval: Maybe<&2, U64.U64>) -> ReserveOutcome:
+  match mval:
+    case Some{burst}:
+      reserve_allocate.period_new(verdict, state, request, txid, inputs, dests, seq, next_seq, entries, ledger, debit, actions, burst, u64_add_ok(ledger_period_new_dests(state), request_new_dests(request)))
+    case None{}:
+      ReserveRefusedOverflow{ledger}
+
+def reserve_allocate.actions(+verdict: SpendVerdict, +state: LedgerState, +request: SpendRequest, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, +debit: U64.U64, mval: Maybe<&2, U64.U64>) -> ReserveOutcome:
+  match mval:
+    case Some{actions}:
+      reserve_allocate.burst(verdict, state, request, txid, inputs, dests, seq, next_seq, entries, ledger, debit, actions, u64_add_ok(ledger_burst_count(state), u64_one()))
+    case None{}:
+      ReserveRefusedOverflow{ledger}
+
+def reserve_allocate.debit(+verdict: SpendVerdict, +state: LedgerState, +request: SpendRequest, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, mval: Maybe<&2, U64.U64>) -> ReserveOutcome:
+  match mval:
+    case Some{debit}:
+      reserve_allocate.actions(verdict, state, request, txid, inputs, dests, seq, next_seq, entries, ledger, debit, u64_add_ok(ledger_actions_in_window(state), u64_one()))
+    case None{}:
+      ReserveRefusedOverflow{ledger}
+
+def reserve_allocate.next_seq(+verdict: SpendVerdict, +state: LedgerState, +request: SpendRequest, +knowledge: FeeKnowledge, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, mval: Maybe<&2, U64.U64>) -> ReserveOutcome:
+  match mval:
+    case Some{next_seq}:
+      reserve_allocate.debit(verdict, state, request, txid, inputs, dests, seq, next_seq, entries, ledger, u64_add_ok(request_total(request), effective_fee(knowledge)))
+    case None{}:
+      ReserveRefusedOverflow{ledger}
+
+def reserve_autonomous_spend.decide(+request: SpendRequest, +knowledge: FeeKnowledge, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, decision: PostBuildDecision) -> ReserveOutcome:
+  match decision:
+    case PostBuildAllow{verdict, new_state}:
+      reserve_allocate.next_seq(verdict, new_state, request, knowledge, txid, inputs, dests, seq, entries, ledger, u64_add_ok(seq, u64_one()))
+    case PostBuildReject{verdict, _}:
+      ReserveRefused{verdict, ledger}
+
+# The only debiting path: internally runs the full post-build pipeline
+# (`decide_spend_post_build_envelope`, hence S5.2 then S5.3 in order, with
+# max_fee derived from the envelope, never caller-supplied). On any
+# reject/escalate the lifecycle ledger is returned unchanged (provisional
+# release, no debit). On allowance it allocates seq = next_seq (checked),
+# debits total + effective_fee exactly once via the post-build ledger, and
+# appends the Pending entry. A prior pre-build allowance alone never
+# produces `Reserved`.
+def reserve_autonomous_spend(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +request: SpendRequest, +knowledge: FeeKnowledge, +txid: +List<U32>, +inputs: +List<Prevout.Outpoint>, +dests: +List<+List<U32>>, +ledger: LifecycleLedger) -> ReserveOutcome:
+  match ledger:
+    case LifecycleLedger{state, seq, entries}:
+      reserve_autonomous_spend.decide(request, knowledge, txid, inputs, dests, seq, entries, ledger, decide_spend_post_build_envelope(request, state, policy, envelope, knowledge))
+
+def reserve_outcome_str(+o: ReserveOutcome) -> String:
+  match o:
+    case Reserved{verdict, _, _}:
+      decide_spend_str(verdict)
+    case ReserveRefused{verdict, _}:
+      decide_spend_str(verdict)
+    case ReserveRefusedOverflow{_}:
+      "reject:sequence exhausted"
+
+def signing_authorization.txid_eq(+r: Reservation, +presented: +List<U32>, +same: Bool) -> SigningEffect:
+  match same:
+    case True{}:
+      SignPermitted{reservation_seq_of(r)}
+    case False{}:
+      ChangedTransactionRefused{}
+
+def signing_authorization.pending2(+r: Reservation, +presented: +List<U32>, status: ReservationStatus) -> SigningEffect:
+  match status:
+    case Pending{}:
+      signing_authorization.txid_eq(r, presented, bytes_eq(reservation_txid_of(r), presented))
+    case Settled{}:
+      SignAlreadySettled{}
+    case RolledBack{}:
+      SignNotPending{}
+
+def signing_authorization.pending(+r: Reservation, +presented: +List<U32>) -> SigningEffect:
+  signing_authorization.pending2(r, presented, reservation_status_of(r))
+
+def signing_authorization.lookup(found: Maybe<&2, Reservation>, +presented: +List<U32>) -> SigningEffect:
+  match found:
+    case None{}:
+      SignUnknownReservation{}
+    case Some{r}:
+      signing_authorization.pending(r, presented)
+
+def signing_authorization(+ledger: LifecycleLedger, +seq: U64.U64, +presented_txid: +List<U32>) -> SigningEffect:
+  match ledger:
+    case LifecycleLedger{_, _, entries}:
+      signing_authorization.lookup(lifecycle_lookup(entries, seq), presented_txid)
+
+def signing_effect_str(+e: SigningEffect) -> String:
+  match e:
+    case SignPermitted{_}:
+      "sign:permitted"
+    case ChangedTransactionRefused{}:
+      "sign:changed-transaction-refused"
+    case SignNotPending{}:
+      "sign:not-pending"
+    case SignAlreadySettled{}:
+      "sign:already-settled"
+    case SignUnknownReservation{}:
+      "sign:unknown-reservation"
+
+def commit_reservation.status2(+seq: U64.U64, +state: LedgerState, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, status: ReservationStatus) -> (LifecycleLedger & CommitEffect):
+  match status:
+    case Pending{}:
+      (LifecycleLedger{state, next_seq, lifecycle_mark(entries, seq, Settled{})}, CommitSettled{})
+    case Settled{}:
+      (ledger, CommitAlreadySettled{})
+    case RolledBack{}:
+      (ledger, CommitNotPending{})
+
+def commit_reservation.status(+seq: U64.U64, +state: LedgerState, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, +r: Reservation) -> (LifecycleLedger & CommitEffect):
+  commit_reservation.status2(seq, state, next_seq, entries, ledger, reservation_status_of(r))
+
+def commit_reservation.lookup(+seq: U64.U64, +state: LedgerState, +next_seq: U64.U64, +entries: +List<Reservation>, +ledger: LifecycleLedger, found: Maybe<&2, Reservation>) -> (LifecycleLedger & CommitEffect):
+  match found:
+    case None{}:
+      (ledger, CommitUnknown{})
+    case Some{r}:
+      commit_reservation.status(seq, state, next_seq, entries, ledger, r)
+
+def commit_reservation(+ledger: LifecycleLedger, +seq: U64.U64) -> (LifecycleLedger & CommitEffect):
+  match ledger:
+    case LifecycleLedger{state, next_seq, entries}:
+      commit_reservation.lookup(seq, state, next_seq, entries, ledger, lifecycle_lookup(entries, seq))
+
+def commit_effect_str(+e: CommitEffect) -> String:
+  match e:
+    case CommitSettled{}:
+      "commit:settled"
+    case CommitAlreadySettled{}:
+      "commit:already-settled"
+    case CommitNotPending{}:
+      "commit:not-pending"
+    case CommitUnknown{}:
+      "commit:unknown"
+
+def rollback_reservation.finish(+frozen: Bool, +frozen_reason: String, +period_spent: U64.U64, +spent_total: U64.U64, +actions: U64.U64, +distinct: U64.U64, +period_new: U64.U64, +burst: U64.U64, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +debit: U64.U64) -> (LifecycleLedger & RollbackEffect):
+  +new_state : LedgerState = LedgerState{frozen, frozen_reason, period_spent, spent_total, actions, distinct, period_new, burst}
+  +new_ledger : LifecycleLedger = LifecycleLedger{new_state, next_seq, lifecycle_mark(entries, seq, RolledBack{})}
+  (new_ledger, RollbackReCredited{debit})
+
+def rollback_reservation.sub_distinct(+ledger: LifecycleLedger, +frozen: Bool, +frozen_reason: String, +period_spent: U64.U64, +spent_total: U64.U64, +actions: U64.U64, +period_new: U64.U64, +burst: U64.U64, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +debit: U64.U64, mval: Maybe<&2, U64.U64>) -> (LifecycleLedger & RollbackEffect):
+  match mval:
+    case Some{distinct}:
+      rollback_reservation.finish(frozen, frozen_reason, period_spent, spent_total, actions, distinct, period_new, burst, seq, next_seq, entries, debit)
+    case None{}:
+      (ledger, RollbackUnderflowRefused{})
+
+def reservation_dests_of_entry2(found: Maybe<&2, Reservation>) -> +List<+List<U32>>:
+  match found:
+    case Some{r}:
+      reservation_dests_of(r)
+    case None{}:
+      Nil{}
+
+def reservation_dests_of_entry(+entries: +List<Reservation>, +seq: U64.U64) -> +List<+List<U32>>:
+  reservation_dests_of_entry2(lifecycle_lookup(entries, seq))
+
+def rollback_reservation.sub_period_new(+ledger: LifecycleLedger, +frozen: Bool, +frozen_reason: String, +period_spent: U64.U64, +spent_total: U64.U64, +actions: U64.U64, +burst: U64.U64, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +debit: U64.U64, +distinct: U64.U64, mval: Maybe<&2, U64.U64>) -> (LifecycleLedger & RollbackEffect):
+  match mval:
+    case Some{period_new}:
+      rollback_reservation.sub_distinct(ledger, frozen, frozen_reason, period_spent, spent_total, actions, period_new, burst, seq, next_seq, entries, debit, u64_sub_ok(distinct, nat_to_u64(unique_dest_count(reservation_dests_of_entry(entries, seq), entries, seq))))
+    case None{}:
+      (ledger, RollbackUnderflowRefused{})
+
+def rollback_reservation.sub_burst(+ledger: LifecycleLedger, +frozen: Bool, +frozen_reason: String, +period_spent: U64.U64, +spent_total: U64.U64, +actions: U64.U64, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +debit: U64.U64, +entry_new_dests: U64.U64, +distinct: U64.U64, mval: Maybe<&2, U64.U64>) -> (LifecycleLedger & RollbackEffect):
+  match mval:
+    case Some{burst}:
+      rollback_reservation.sub_period_new(ledger, frozen, frozen_reason, period_spent, spent_total, actions, burst, seq, next_seq, entries, debit, distinct, u64_sub_ok(ledger_period_new_dests(lifecycle_state_of(ledger)), entry_new_dests))
+    case None{}:
+      (ledger, RollbackUnderflowRefused{})
+
+def rollback_reservation.sub_actions(+ledger: LifecycleLedger, +frozen: Bool, +frozen_reason: String, +period_spent: U64.U64, +spent_total: U64.U64, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +debit: U64.U64, +entry_new_dests: U64.U64, +distinct: U64.U64, mval: Maybe<&2, U64.U64>) -> (LifecycleLedger & RollbackEffect):
+  match mval:
+    case Some{actions}:
+      rollback_reservation.sub_burst(ledger, frozen, frozen_reason, period_spent, spent_total, actions, seq, next_seq, entries, debit, entry_new_dests, distinct, u64_sub_ok(ledger_burst_count(lifecycle_state_of(ledger)), u64_one()))
+    case None{}:
+      (ledger, RollbackUnderflowRefused{})
+
+def rollback_reservation.sub_spent(+ledger: LifecycleLedger, +frozen: Bool, +frozen_reason: String, +period_spent: U64.U64, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +debit: U64.U64, +entry_new_dests: U64.U64, +distinct: U64.U64, mval: Maybe<&2, U64.U64>) -> (LifecycleLedger & RollbackEffect):
+  match mval:
+    case Some{spent_total}:
+      rollback_reservation.sub_actions(ledger, frozen, frozen_reason, period_spent, spent_total, seq, next_seq, entries, debit, entry_new_dests, distinct, u64_sub_ok(ledger_actions_in_window(lifecycle_state_of(ledger)), u64_one()))
+    case None{}:
+      (ledger, RollbackUnderflowRefused{})
+
+def rollback_reservation.sub_period(+ledger: LifecycleLedger, +frozen: Bool, +frozen_reason: String, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +debit: U64.U64, +entry_new_dests: U64.U64, +distinct: U64.U64, mval: Maybe<&2, U64.U64>) -> (LifecycleLedger & RollbackEffect):
+  match mval:
+    case Some{period_spent}:
+      rollback_reservation.sub_spent(ledger, frozen, frozen_reason, period_spent, seq, next_seq, entries, debit, entry_new_dests, distinct, u64_sub_ok(ledger_spent_total(lifecycle_state_of(ledger)), debit))
+    case None{}:
+      (ledger, RollbackUnderflowRefused{})
+
+def rollback_reservation.recredit(+ledger: LifecycleLedger, +state: LedgerState, +next_seq: U64.U64, +entries: +List<Reservation>, +r: Reservation) -> (LifecycleLedger & RollbackEffect):
+  match state:
+    case LedgerState{frozen, frozen_reason, period_spent, _, _, distinct, _, _}:
+      rollback_reservation.sub_period(ledger, frozen, frozen_reason, reservation_seq_of(r), next_seq, entries, reservation_debit_of(r), reservation_new_dests_of(r), distinct, u64_sub_ok(period_spent, reservation_debit_of(r)))
+
+def rollback_reservation.status2(+ledger: LifecycleLedger, +state: LedgerState, +next_seq: U64.U64, +entries: +List<Reservation>, +r: Reservation, status: ReservationStatus) -> (LifecycleLedger & RollbackEffect):
+  match status:
+    case Pending{}:
+      rollback_reservation.recredit(ledger, state, next_seq, entries, r)
+    case Settled{}:
+      (ledger, RollbackAlreadySettled{})
+    case RolledBack{}:
+      (ledger, RollbackAlreadyRolledBack{})
+
+def rollback_reservation.status(+ledger: LifecycleLedger, +state: LedgerState, +next_seq: U64.U64, +entries: +List<Reservation>, +r: Reservation) -> (LifecycleLedger & RollbackEffect):
+  rollback_reservation.status2(ledger, state, next_seq, entries, r, reservation_status_of(r))
+
+def rollback_reservation.lookup(+ledger: LifecycleLedger, +state: LedgerState, +next_seq: U64.U64, +entries: +List<Reservation>, found: Maybe<&2, Reservation>) -> (LifecycleLedger & RollbackEffect):
+  match found:
+    case None{}:
+      (ledger, RollbackUnknown{})
+    case Some{r}:
+      rollback_reservation.status(ledger, state, next_seq, entries, r)
+
+def rollback_reservation(+ledger: LifecycleLedger, +seq: U64.U64) -> (LifecycleLedger & RollbackEffect):
+  match ledger:
+    case LifecycleLedger{state, next_seq, entries}:
+      rollback_reservation.lookup(ledger, state, next_seq, entries, lifecycle_lookup(entries, seq))
+
+def commit_result_ledger(pair: (LifecycleLedger & CommitEffect)) -> LifecycleLedger:
+  match pair:
+    case (ledger, _):
+      ledger
+
+def commit_result_effect(pair: (LifecycleLedger & CommitEffect)) -> CommitEffect:
+  match pair:
+    case (_, effect):
+      effect
+
+def rollback_result_ledger(pair: (LifecycleLedger & RollbackEffect)) -> LifecycleLedger:
+  match pair:
+    case (ledger, _):
+      ledger
+
+def rollback_result_effect(pair: (LifecycleLedger & RollbackEffect)) -> RollbackEffect:
+  match pair:
+    case (_, effect):
+      effect
+
+def rollback_effect_str(+e: RollbackEffect) -> String:
+  match e:
+    case RollbackReCredited{_}:
+      "rollback:re-credited"
+    case RollbackAlreadySettled{}:
+      "rollback:already-settled"
+    case RollbackAlreadyRolledBack{}:
+      "rollback:already-rolled-back"
+    case RollbackUnknown{}:
+      "rollback:unknown"
+    case RollbackUnderflowRefused{}:
+      "rollback:underflow-refused"

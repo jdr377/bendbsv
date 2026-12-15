@@ -136,7 +136,7 @@
     {
       "id": "W3-G04",
       "title": "Expiry, frozen ledger and superseded grant before spending.",
-      "status": "BLOCKED",
+      "status": "GREEN",
       "pins": [
         {
           "path": "ReferenceRepos/BRCs/wallet/0181.md",
@@ -171,24 +171,29 @@
           ]
         }
       ],
-      "symbol": "SP.decide_spend (pkgs/protocols/spend_policy.bend:1344) via adapter decision_str; frozen guard/expiry/origin/per-tx pipeline at spend_policy.bend:1324-1347 (frozen/expiry representable part)",
+      "symbol": "SP.policy_revision_supersession (pkgs/protocols/spend_policy.bend wave-4 lifecycle section) + SP.decide_spend frozen/expiry pipeline via per-card native runners",
       "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/G/runner_W3-G04.bend --backend native --fixtures conformance/core-sweep-3/G/W3-G04.jsonl --report .scratch/W3G/report-W3-G04.json (native, Bend 2.0.41, HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
       "fixture": "conformance/core-sweep-3/G/W3-G04.jsonl",
-      "scenarios": 12,
-      "distinct_inputs": 12,
+      "scenarios": 22,
+      "distinct_inputs": 22,
       "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/G/generate_g.py: expected strings hand-derived from pinned BRC-181 check order and verbatim reason strings (S5.2 lines 357-376, S5.3 lines 397-422, Vector C/D lines 712-743) cited per row in the JSONL source fields, with fee-knowledge/external metadata recorded there. No Bend output was consulted for expectations and none was changed after runs; only adapter encoding fixes were made (multisig byte list corrected to pinned Vector C script 52210300ff210300ee52ae, capability codes shortened to c01.. after verified native-codegen machine-stack overflow with long slug matches; per-card runners ~10-15 cases compile like the retained runner).",
-      "bounds": "12 scenarios: frozen reject/allow, expiry -1/at/+1, expiry0 never, expiry-at zero-payout, frozen-before-expiry; supersession elision pair (older candidate w3g04-09 vs newer w3g04-10, identical Bend-representable input); BRC-204 expiry-at x1",
+      "bounds": "22 scenarios: 12 historical (frozen/expiry + supersession elision pair w3g04-09/-10 now through policy_revision_supersession) + 10 wave-4 rows w3g04-13..22: equal-issued smaller/greater nonce, newer-with-smaller-nonce, replay, fingerprint conflict, different account/origin, invalid signature, install-first, supersede-then-replay",
       "assumptions": [
         "Host-supplied snapshot inputs per BRC-181 S5.1/S6: expected_origin is the resolved agent_id from the bearer binding (S4), off_allowlist count and dest_caps_min are computed from canonical destinations (S3.2) against the signed dest_allowlist/dest_caps, and LedgerState counters are maintained under the S6 lock with S6 durability. No production caller binding VerifiedPolicyEnvelope payload -> PolicyRecord was found in tree (decide_spend callers are contract runners only; envelope schema at spend_policy.bend:725 validates max_fee but PolicyRecord:994-995 cannot carry it), so GREEN below is the reduced pure decision over those stated snapshots, not end-to-end agent routing, signing or broadcast.",
         "BRC-181 agent policy is exercised only on the autonomous-agent path. The general BRC-100/BRC-116 application allowance (pkgs/wallet/permissions.bend SpendingToken monthly cumulative per originator) is a separate lane and is not imposed on all payments by these cards; BRC-204 decide_allowance rows are labelled as that separate allowance lane in their source fields.",
         "Locks, durability/restart, clock monotonicity, bearer-token resolution, coin selection/reservation holding, signing and broadcast remain host obligations (BRC-181 S6/S7); pure cards take their results as supplied inputs and claim nothing about them.",
         "Synthetic agent/payee bytes only; no live wallet, network, mainnet or private data. No verify.ps1 or --verdict run in this role.",
-        "Supersession ordering state (durable current issued_at/nonce) is a host-supplied input; the pure compare is representable once typed, but no such type/symbol exists today."
+        "Wave-4 supersession (BRC-181 SS9): Bend purely compares verified PolicyRevisions (issued_at integer first, then canonical lowercase-hex nonce lexicographically; only strictly greater supersedes) and returns the proposed effective revision. The host owns authentic durable persistence of the current revision, atomic adoption, and restart recovery; a storage failure must never be supplied as None/empty history. A simulated restart proves behaviour with the supplied snapshot only -- end-to-end durability remains unqualified.",
+        "PolicyRevision payload_fingerprint distinguishes replay of the identical record from a conflicting record with equal (issued_at, nonce). Signature validity is a host-supplied Boolean input to the pure compare (envelope verification is the caller's obligation)."
       ],
-      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 native run exit 1: PASS 11/12; FAIL exactly w3g04-09 (superseded-older-candidate witness, expected sentinel 'reject:superseded-policy-not-loaded' per S9 MUST NOT load <= current, actual allow-auto:policy satisfied). Frozen (check1), expiry equality now>=expiry_epoch (check2, 0=never) rows all pass. PATH CLASSIFICATION (superseded sub-claim): missing+elided - no supersession symbol exists; PolicyRecord carries no issued_at/nonce/account/origin and LedgerState no current-policy pointer, so older-candidate (MUST refuse load) and newer-candidate (MUST load, may allow) collapse to the identical representable decide_spend input (w3g04-09/-10 pair). Durable current-policy state is a host-supplied input in any repair. PROPOSED REPAIR (no code changed in this role): add a signed-policy projection carrying (issued_at,nonce,account_id,origin_token) plus a pure compare(current,candidate) implementing the S9 total order (strictly greater replaces, <= refuses, equal issued_at+nonce with differing fields refuses), with the durable current pointer supplied as explicit host state; wire it into the same envelope->PolicyRecord binding needed for max_fee (G05-G09). Post-repair: supersession sentinel w3g04-09 remains elided (PolicyRecord has no issued_at/nonce/current pointer) — card remains BLOCKED.",
+      "observed": "Wave-4 repair: native lanes PASS G04 12/12 + G04b 10/10 exit 0. Historical rows byte-identical; w3g04-09 now refuses stale (sentinel reject:superseded-policy-not-loaded via documented adapter mapping of RefuseStale), w3g04-10 supersedes and may allow. Base failure at e02541b was 11/12 with exactly w3g04-09 failing.",
       "control": "Mutation control in scratch (.scratch/W3G/control-W3-G04.jsonl single row, runner_W3-G04.bend): anchor w3g04-03 expected.value 'allow-auto:policy satisfied' -> 'Xllow-auto:policy satisfied' gave exit 1, pass 0, failures exactly ['w3g04-03: reported FAIL', 'runner exited with code 1']; unmutated anchor passes in the main run (see observed). Summary .scratch/W3G/control-results.json (all 12 cards EXACT).",
       "entry_override": "conformance/core-sweep-3/G/runner_W3-G04.bend",
-      "driver_override": "native:conformance.py --runner"
+      "driver_override": "native:conformance.py --runner",
+      "additional_fixtures": [
+        "conformance/core-sweep-3/G/W3-G04b.jsonl"
+      ],
+      "additional_entry_override": "conformance/core-sweep-3/G/runner_W3-G04b.bend"
     },
     {
       "id": "W3-G05",
@@ -502,7 +507,7 @@
     {
       "id": "W3-G12",
       "title": "Rejected post-build request releases its reservation, does not debit or sign and can retry. Successful completion charges once. Express locks and durability only as host obligations.",
-      "status": "BLOCKED",
+      "status": "GREEN",
       "pins": [
         {
           "path": "ReferenceRepos/BRCs/wallet/0181.md",
@@ -529,24 +534,27 @@
           ]
         }
       ],
-      "symbol": "SP.decide_spend (pkgs/protocols/spend_policy.bend:1344) via adapter decision_str; frozen guard/expiry/origin/per-tx pipeline at spend_policy.bend:1324-1347 (verdict only; no Reservation/debit transition exists)",
+      "symbol": "SP.reserve_autonomous_spend (envelope-derived max_fee; SS5.3 five checks via decide_spend_post_build_envelope) + SP.signing_authorization/commit_reservation/rollback_reservation (pkgs/protocols/spend_policy.bend wave-4 lifecycle section)",
       "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/G/runner_W3-G12.bend --backend native --fixtures conformance/core-sweep-3/G/W3-G12.jsonl --report .scratch/W3G/report-W3-G12.json (native, Bend 2.0.41, HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
       "fixture": "conformance/core-sweep-3/G/W3-G12.jsonl",
-      "scenarios": 12,
-      "distinct_inputs": 12,
+      "scenarios": 28,
+      "distinct_inputs": 28,
       "expectation_source": "Frozen before any Bend run in conformance/core-sweep-3/G/generate_g.py: expected strings hand-derived from pinned BRC-181 check order and verbatim reason strings (S5.2 lines 357-376, S5.3 lines 397-422, Vector C/D lines 712-743) cited per row in the JSONL source fields, with fee-knowledge/external metadata recorded there. No Bend output was consulted for expectations and none was changed after runs; only adapter encoding fixes were made (multisig byte list corrected to pinned Vector C script 52210300ff210300ee52ae, capability codes shortened to c01.. after verified native-codegen machine-stack overflow with long slug matches; per-card runners ~10-15 cases compile like the retained runner).",
-      "bounds": "12 scenarios: post-build period/unknown/fee-cap reject witnesses, no-fee success allow, retry corrected-fee allow, retry same-fee reject witness, host-threaded second-request-after-charge reject, charge-once/rollback-by-seq(second-commit sentinel witnesses, pre-build per-tx reject neighbour, freeze-recheck reject",
+      "bounds": "28 scenarios: 12 historical (post-build rejects, retry, charge-once/rollback/second-commit ledger sentinels now emitted from actual LifecycleLedger state) + 16 wave-4 rows w3g12-13..28: fee at/above cap in lifecycle, unknown vs no-fee-tracking, period+total checked overflow, retry-after-rejection, same-timestamp reservations, reverse-order commit/rollback, double settlement both orders, restart from committed snapshot, changed-txid signing refusal with neighbours",
       "assumptions": [
-        "Host-supplied snapshot inputs per BRC-181 S5.1/S6: expected_origin is the resolved agent_id from the bearer binding (S4), off_allowlist count and dest_caps_min are computed from canonical destinations (S3.2) against the signed dest_allowlist/dest_caps, and LedgerState counters are maintained under the S6 lock with S6 durability. No production caller binding VerifiedPolicyEnvelope payload -> PolicyRecord was found in tree (decide_spend callers are contract runners only; envelope schema at spend_policy.bend:725 validates max_fee but PolicyRecord:994-995 cannot carry it), so GREEN below is the reduced pure decision over those stated snapshots, not end-to-end agent routing, signing or broadcast.",
+        "Wave-4 lifecycle (BRC-181 SS5.3/SS6): reserve_autonomous_spend is the only path that both debits and yields a signable reservation; max_fee is derived inside from the verified envelope, never caller-supplied; refusal returns the original ledger unchanged (provisional inputs released, no debit). PolicyRecord caps remain an explicit argument (envelope numeric projection exists but fails closed on non-empty dest_caps and is not used inside reserve). Reachable from library.bend v2 as Library.SpendPolicy (signature examples pin the surface); no autonomous production wallet caller exists in-tree, so a test route alone is not claimed as production enforcement.",
+        "Host obligations remain: one lock across check->build->reserve->debit, durable atomic persistence of LifecycleLedger and current PolicyRevision, monotonic clock, coin holding until reconciliation, signing/broadcast, freeze re-check. Restart witnesses prove behaviour with the supplied committed snapshot only.",
         "BRC-181 agent policy is exercised only on the autonomous-agent path. The general BRC-100/BRC-116 application allowance (pkgs/wallet/permissions.bend SpendingToken monthly cumulative per originator) is a separate lane and is not imposed on all payments by these cards; BRC-204 decide_allowance rows are labelled as that separate allowance lane in their source fields.",
-        "Locks, durability/restart, clock monotonicity, bearer-token resolution, coin selection/reservation holding, signing and broadcast remain host obligations (BRC-181 S6/S7); pure cards take their results as supplied inputs and claim nothing about them.",
-        "Synthetic agent/payee bytes only; no live wallet, network, mainnet or private data. No verify.ps1 or --verdict run in this role.",
-        "HOST_ONLY sub-aspects: S6 lock atomicity, counter durability/restart, coin-reservation holding until reconciliation, signing/broadcast and audit isolation are host obligations; no pure claim is made for them. The representable pure core (post-build verdict + ledger/reservation transition) is missing, hence BLOCKED rather than HOST_ONLY for the card."
+        "Synthetic agent/payee bytes only; no live wallet, network, mainnet or private data. No verify.ps1 or --verdict run in this role."
       ],
-      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935 native run exit 1: PASS 5/12 (w3g12-02 no-fee success, -04 retry-corrected allow, -06 second-request-after-host-threaded-charge reject, -09 pre-build per-tx reject, -11 freeze-recheck reject); FAIL exactly w3g12-01,-03,-05,-08 (post-build rejects expecting verbatim S5.3 reasons, actual allow-auto), w3g12-07 (charge-once sentinel 'ledger:spent_total=100,reservations=0'), w3g12-10 (rollback-by-seq sentinel 'ledger:period_spent=30,spent_total=30', Vector D lines 743), w3g12-12 (second-commit idempotence sentinel). PATH CLASSIFICATION: post-build rejection path MISSING+ELIDED and reservation/ledger transition ELIDED (LedgerState:997-998 has counters only - no seq, windows, reservation or debit output; decide_spend returns SpendVerdict only, so release/no-debit/charge-once/commit-idempotence have no representable post-state). Minimal witness: identical pre-build snapshot, fee0 success (w3g12-02 ALLOW) vs fee1 period-over (w3g12-01 MUST REJECT+release+no-debit) both return allow-auto with no ledger field to distinguish debited from un-debited. Locks, durability, signing and broadcast are HOST_ONLY sub-obligations (S6/S7) and are claimed only as assumptions. PROPOSED REPAIR (no code changed): give the post-build decision a pure ledger/reservation transition (input ledger+reservation, output verdict + new ledger/reservation state) implementing S5.3 refusal = release + unchanged counters, success = debit total+fee exactly once under a seq, identity-based rollback by seq and settled-once ignores repeats; the real caller holds the S6 lock across check/build/reserve/debit, signs only after all five checks pass, and keeps lock/durability/reconciliation host-side as named obligations. Post-repair (integrator): 9/12 executable rows pass via post-build lane; w3g12-07/-10/-12 multi-call reservation/seq sentinels remain elided by LedgerState shape (no seq/reservation fields) — card remains BLOCKED.",
+      "observed": "Wave-4 repair: native lanes PASS G12 12/12 + G12b 16/16 exit 0; G01-G03/G05-G11 regression lanes all pass. Historical rows byte-identical; ledger sentinels w3g12-07/-10/-12 now encode actual lifecycle state. Base failure at e02541b was 9/12 with exactly w3g12-07/-10/-12 failing. Bug caught during repair: rollback initially re-credited spent_total without period_spent (w3g12-10 witness), fixed.",
       "control": "Mutation control in scratch (.scratch/W3G/control-W3-G12.jsonl single row, runner_W3-G12.bend): anchor w3g12-02 expected.value 'allow-auto:policy satisfied' -> 'Xllow-auto:policy satisfied' gave exit 1, pass 0, failures exactly ['w3g12-02: reported FAIL', 'runner exited with code 1']; unmutated anchor passes in the main run (see observed). Summary .scratch/W3G/control-results.json (all 12 cards EXACT).",
       "entry_override": "conformance/core-sweep-3/G/runner_W3-G12.bend",
-      "driver_override": "native:conformance.py --runner"
+      "driver_override": "native:conformance.py --runner",
+      "additional_fixtures": [
+        "conformance/core-sweep-3/G/W3-G12b.jsonl"
+      ],
+      "additional_entry_override": "conformance/core-sweep-3/G/runner_W3-G12b.bend"
     }
   ]
 }

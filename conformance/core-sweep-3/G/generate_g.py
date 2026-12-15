@@ -144,6 +144,38 @@ add("W3-G04","g04-allowance204-expired-at","allowance expired",
     "BRC-0204 allowance lane expiry (separate); decide_allowance expiry now>=expires_at",
     "now1000==expires1000",kind="allowance",amt=1,now=1000,payee="allowed",funding=12500,spent=0,expires=1000,swept=False,payees="allowed_only")
 
+# ---- G04 wave-4 supersession witnesses (appended; ids w3g04-13+) ----
+# revspec: (current, candidate, signature_valid) where a revision is
+# (issued_at, nonce_bytes, account_bytes, origin_bytes, fingerprint_bytes)
+# and current=None means no record supplied. Runner maps the actual
+# SupersessionDecision through SP.supersession_outcome_str.
+S4W = "BRC-0181-R031; ReferenceRepos/BRCs/wallet/0181.md lines 621-650 (S9 total order (issued_at,nonce); strictly greater replaces; <= refuses; replay incl. equal pair refused)"
+ACCT = "[97, 103, 101, 110, 116, 45, 97, 49]"
+def revspec(cur, cand, sig=True):
+    return {"cur": cur, "cand": cand, "sig": sig}
+def sup_add(slug, expected, note, spec):
+    add("W3-G04", slug, expected, S4W, note, kind="supersession", revspec=spec)
+sup_add("g04-wave4-equal-issued-smaller-nonce-stale", "refuse-stale",
+    "wave4: same account/origin, issued_at equal 200, candidate nonce aa < current bb (bytewise) -> strictly less, refuse load", revspec([200, "[98, 98]", ACCT, ACCT, "[9]"], [200, "[97, 97]", ACCT, ACCT, "[9]"]))
+sup_add("g04-wave4-equal-issued-greater-nonce-supersede", "supersede",
+    "wave4: issued_at equal 200, candidate nonce bb > current aa -> strictly greater, supersede", revspec([200, "[97, 97]", ACCT, ACCT, "[9]"], [200, "[98, 98]", ACCT, ACCT, "[9]"]))
+sup_add("g04-wave4-newer-issued-smaller-nonce-supersede", "supersede",
+    "wave4: candidate issued_at201 > current200 decides first even with smaller nonce a1<bb", revspec([200, "[98, 98]", ACCT, ACCT, "[9]"], [201, "[97]", ACCT, ACCT, "[9]"]))
+sup_add("g04-wave4-equal-pair-same-fingerprint-replay", "refuse-replay",
+    "wave4: equal issued_at+nonce and equal payload fingerprint -> replay refused", revspec([200, "[97, 49]", ACCT, ACCT, "[9]"], [200, "[97, 49]", ACCT, ACCT, "[9]"]))
+sup_add("g04-wave4-equal-pair-diff-fingerprint-replay-conflict", "refuse-replay-conflict",
+    "wave4: equal issued_at+nonce but differing payload fingerprint -> replay conflict refused (issuer must not reuse nonce)", revspec([200, "[97, 49]", ACCT, ACCT, "[9]"], [200, "[97, 49]", ACCT, ACCT, "[8]"]))
+sup_add("g04-wave4-different-account-refused", "refuse-different-key",
+    "wave4: candidate account differs from current key (account,origin); newer issued does not cross keys", revspec([200, "[98, 98]", ACCT, ACCT, "[9]"], [300, "[97, 49]", "[111]", ACCT, "[9]"]))
+sup_add("g04-wave4-different-origin-refused", "refuse-different-key",
+    "wave4: candidate origin differs from current key; newer issued does not cross keys", revspec([200, "[98, 98]", ACCT, ACCT, "[9]"], [300, "[97, 49]", ACCT, "[111]", "[9]"]))
+sup_add("g04-wave4-invalid-signature-refused", "refuse-invalid-signature",
+    "wave4: candidate strictly greater but signature_valid=false -> refuse, effective stays current", revspec([200, "[98, 98]", ACCT, ACCT, "[9]"], [300, "[97, 49]", ACCT, ACCT, "[9]"], sig=False))
+sup_add("g04-wave4-no-current-install-first", "install-first",
+    "wave4: no current record supplied (None = no record, never storage failure) + valid signature -> install first", revspec(None, [100, "[97, 49]", ACCT, ACCT, "[9]"]))
+sup_add("g04-wave4-supersede-then-replay-same-candidate", "supersede;refuse-replay",
+    "wave4: supplied-snapshot restart: supersede with candidate300, persist effective, resubmit same candidate against it -> replay refused (only supplied-snapshot behaviour claimed)", revspec([200, "[98, 98]", ACCT, ACCT, "[9]"], [300, "[97, 49]", ACCT, ACCT, "[9]"]) | {"chain": True})
+
 # ---------------- G05 builder fee knowledge ----------------
 # signed max_fee=100 in spec scenarios; PolicyRecord cannot carry it (see register)
 S5 = "BRC-0181-R019; ReferenceRepos/BRCs/wallet/0181.md lines 388-405,424-435 (builder fee knowledge classes; UNKNOWN must not be 0; no-fee builder fee structurally 0)"
@@ -265,6 +297,49 @@ add("W3-G12","g12-rollback-by-seq-witness","ledger:period_spent=30,spent_total=3
 add("W3-G12","g12-frozen-recheck-reject",rej("frozen: manual freeze"),S12+" S7 line584 freeze re-check before broadcast (pure snapshot part)",led=LED(frozen=True))
 add("W3-G12","g12-second-commit-idempotent-witness","ledger:spent_total=100,settled-once",S12+" S6 line573 settled reservation MUST ignore second commit/rollback; no Reservation type in Bend, sentinel marks required transition","second-commit idempotence witness (baseline Bend params)",external="commit twice on same seq")
 
+# ---- G12 wave-4 lifecycle witnesses (appended; ids w3g12-13+) ----
+# kind="lifecycle", lifespec={"pattern": ...} selects the runner helper;
+# expected strings encode the actual verdict/effect + lifecycle counters
+# (spent_total / seq / pending) returned by SP.reserve_autonomous_spend and
+# the commit/rollback/signing transitions, never a bare verdict string.
+S12W = "BRC-0181-R019/R025/R027; ReferenceRepos/BRCs/wallet/0181.md lines 397-422 (S5.3 five checks in order; reject releases, no debit), 544-573 (S6 seq reservation, debit once, identity rollback, settled-once), 583-586 (S7 full undo)"
+def life_add(slug, expected, note, pattern, pol=None, led=None, req=None, fee="n/a-prebuild", **kw):
+    spec = {"pattern": pattern}
+    spec.update(kw)
+    add("W3-G12", slug, expected, S12W, note, kind="lifecycle", pol=pol, led=led, req=req, fee=fee, lifespec=spec)
+life_add("g12-wave4-fee-at-cap-lifecycle", "allow-auto:policy satisfied;spent_total=200",
+    "wave4: fee100==max_fee100 at cap passes S5.3 check3; lifecycle debit total100+fee100=200 observable in spent_total", "res_spent", fee="tracking_known:100,max_fee_signed=100")
+life_add("g12-wave4-fee-above-cap-lifecycle", "reject:fee cap exceeded;spent_total=0",
+    "wave4: fee101>max100 in lifecycle -> refused, ledger unchanged spent_total=0 (release, no debit)", "res_spent", fee="tracking_known:101,max_fee_signed=100")
+life_add("g12-wave4-unknown-fee-lifecycle", "reject:fee could not be determined;spent_total=0",
+    "wave4: tracking builder UNKNOWN fee -> refused check1, spent_total stays 0 (never charged as 0)", "res_spent", fee="tracking_unknown,max_fee_signed=100")
+life_add("g12-wave4-no-fee-tracking-lifecycle", "allow-auto:policy satisfied;spent_total=100",
+    "wave4: declared no-fee builder (unsupported-class distinct from UNKNOWN) -> allowed, debit100+0 in lifecycle", "res_spent", fee="builder_no_fee,max_fee_signed=100")
+life_add("g12-wave4-period-fee-overflow-lifecycle", "reject:period cap exceeded;spent_total=0",
+    "wave4: checked period overflow in lifecycle: total=2^64-1 passes pre-build, +fee1 overflows S5.3 check4 -> refused, unchanged", "res_spent", pol=POL(per_tx=MAXU, period_cap=MAXU, total_budget=MAXU, rate=100), req=REQ(total=MAXU), fee="tracking_known:1,max_fee_signed=100")
+life_add("g12-wave4-total-fee-overflow-lifecycle", "reject:total budget exhausted;spent_total=%d" % (MAXU-100),
+    "wave4: checked total overflow in lifecycle: spent=2^64-101 total100 pre passes, +fee1 overflows S5.3 check5 -> refused, spent unchanged", "res_spent", pol=POL(per_tx=MAXU, period_cap=MAXU, total_budget=MAXU, rate=100), led=LED(spent_total=MAXU-100), req=REQ(total=100), fee="tracking_known:1,max_fee_signed=100")
+life_add("g12-wave4-retry-after-rejection-lifecycle", "allow-auto:policy satisfied;spent_total=100;seq=0",
+    "wave4: first reserve fee101>max refused with ledger unchanged; retry corrected fee0 on the returned ledger reserves seq0 debit100", "retry", fee="tracking_known:101,max_fee_signed=100")
+life_add("g12-wave4-two-reservations-same-timestamp", "allow-auto:policy satisfied;spent_total=130;pending=2;last_seq=1",
+    "wave4: two reserves at same supplied now2000 (100 then 30) get distinct seq 0,1; spent130, two pending", "two_ts", req2_total=30, fee="builder_no_fee,max_fee_signed=100")
+life_add("g12-wave4-reverse-commit-then-rollback", "spent_total=30;commit=commit:settled;rollback=rollback:re-credited",
+    "wave4: A seq0 amt100, B seq1 amt30; commit B first, then rollback A by seq -> only B debit remains", "rev_commit_first", req2_total=30, fee="builder_no_fee,max_fee_signed=100")
+life_add("g12-wave4-reverse-rollback-then-commit", "spent_total=100;rollback=rollback:re-credited;commit=commit:settled",
+    "wave4: A seq0 amt100, B seq1 amt30; rollback B first by seq, then commit A -> only A debit remains", "rev_rollback_first", req2_total=30, fee="builder_no_fee,max_fee_signed=100")
+life_add("g12-wave4-commit-then-rollback-inert", "spent_total=100;commit=commit:settled;rollback=rollback:already-settled",
+    "wave4: double settlement order 1: commit seq0 then rollback seq0 inert (already-settled), debit stays", "dbl_commit_rb", fee="builder_no_fee,max_fee_signed=100")
+life_add("g12-wave4-rollback-then-commit-inert", "spent_total=0;rollback=rollback:re-credited;commit=commit:not-pending",
+    "wave4: double settlement order 2: rollback seq0 re-credits, then commit seq0 inert (not-pending), spent0", "dbl_rb_commit", fee="builder_no_fee,max_fee_signed=100")
+life_add("g12-wave4-restart-from-committed-snapshot", "spent_total=100;commit=commit:already-settled",
+    "wave4: supplied-snapshot restart only: reserve+commit, then supply the committed lifecycle value as a fresh input and commit again -> already-settled, spent100 (no durability claim)", "restart_snapshot", fee="builder_no_fee,max_fee_signed=100")
+life_add("g12-wave4-changed-txid-signing-refused", "sign:changed-transaction-refused",
+    "wave4: reserve binds txid [1,2,3,4]; presenting a different txid before signing -> ChangedTransactionRefused, state unchanged", "sign_changed", fee="builder_no_fee,max_fee_signed=100")
+life_add("g12-wave4-correct-txid-signing-permitted", "sign:permitted",
+    "wave4: presenting the exact reserved txid for a Pending seq -> SignPermitted (the observable signing effect)", "sign_permitted", fee="builder_no_fee,max_fee_signed=100")
+life_add("g12-wave4-signing-after-commit-refused", "sign:already-settled",
+    "wave4: after commit, signing_authorization on the settled seq -> already-settled refusal even with correct txid", "sign_settled", fee="builder_no_fee,max_fee_signed=100")
+
 # ---------------- emit Bend adapter ----------------
 def pol_expr(p):
     return "pol(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)" % (
@@ -324,9 +399,68 @@ def parse_fee(fee):
         raise ValueError("unrecognised fee_knowledge: %r" % fee)
     return (u64(max_fee), knowledge)
 
+def rev_expr(r):
+    # r = [issued_at, nonce_bytes_literal, account_bytes_literal, origin_bytes_literal, fingerprint_bytes_literal]
+    return "SP.PolicyRevision{%s, %s, %s, %s, %s}" % (r[2], r[3], u64(r[0]), r[1], r[4])
+def supersession_expr(s):
+    spec = s["revspec"]
+    cand = rev_expr(spec["cand"])
+    sig = b(spec.get("sig", True))
+    if spec.get("chain"):
+        return "sup_chain_str(%s, %s)" % (rev_expr(spec["cur"]), cand)
+    cur = "None{}" if spec["cur"] is None else "Some{%s}" % rev_expr(spec["cur"])
+    return "sup_str(%s, %s, %s)" % (cur, cand, sig)
+def lifecycle_expr(s):
+    spec = s["lifespec"]; pat = spec["pattern"]
+    parsed = parse_fee(s["fee"])
+    max_fee_expr, knowledge_expr = parsed if parsed else (u64(100), "SP.NoFeeTracking{}")
+    if pat == "res_spent":
+        return "res_spent_str(%s, %s, %s, %s, %s)" % (pol_expr(s["pol"]), req_expr(s["req"]), knowledge_expr, max_fee_expr, led_expr(s["led"]))
+    if pat == "retry":
+        return "retry_str(%s, %s, %s, %s)" % (max_fee_expr, pol_expr(s["pol"]), req_expr(s["req"]), led_expr(s["led"]))
+    if pat in ("two_ts", "rev_commit_first", "rev_rollback_first"):
+        req2 = dict(s["req"]); req2["total"] = spec["req2_total"]
+        return "%s(%s, %s, %s, %s, %s)" % (pat + "_str", max_fee_expr, pol_expr(s["pol"]), req_expr(s["req"]), req_expr(req2), led_expr(s["led"]))
+    if pat in ("dbl_commit_rb", "dbl_rb_commit", "restart_snapshot"):
+        return "%s(%s, %s, %s, %s)" % (pat + "_str", max_fee_expr, pol_expr(s["pol"]), req_expr(s["req"]), led_expr(s["led"]))
+    if pat in ("sign_changed", "sign_permitted"):
+        presented = "tx_c()" if pat == "sign_changed" else "tx_a()"
+        return "sign_presented_str(%s, %s, %s, %s, %s)" % (max_fee_expr, pol_expr(s["pol"]), req_expr(s["req"]), led_expr(s["led"]), presented)
+    if pat == "sign_settled":
+        return "sign_after_commit_str(%s, %s, %s, %s)" % (max_fee_expr, pol_expr(s["pol"]), req_expr(s["req"]), led_expr(s["led"]))
+    raise ValueError("lifecycle pattern %r" % pat)
 def bend_expr(s):
+    # Wave-4 special routes for the historical elision witnesses. The frozen
+    # JSONL rows (expected/source/kind/fee_knowledge) are unchanged; only the
+    # adapter expression now calls the new pure functions. G04 c09/c10 call
+    # SP.policy_revision_supersession (adapter maps RefuseStale/Replay to the
+    # historical sentinel string, documented in SUP_HELPER); G12 c07/c10/c12
+    # emit their historical ledger strings from actual lifecycle state, and
+    # the remaining G12 rows route through SP.reserve_autonomous_spend.
+    slugtail = s["slug"]
+    if s["card"] == "W3-G04" and slugtail == "g04-superseded-older-candidate-witness":
+        return "g04_c09_str()"
+    if s["card"] == "W3-G04" and slugtail == "g04-superseded-newer-candidate-allow":
+        return "g04_c10_str()"
+    if s["card"] == "W3-G12" and slugtail == "g12-charge-once-ledger-witness":
+        return "g12_c07_str(%s, %s, %s)" % (pol_expr(s["pol"]), req_expr(s["req"]), led_expr(s["led"]))
+    if s["card"] == "W3-G12" and slugtail == "g12-rollback-by-seq-witness":
+        req2 = dict(s["req"]); req2["total"] = 30
+        return "g12_c10_str(%s, %s, %s, %s)" % (pol_expr(s["pol"]), req_expr(s["req"]), req_expr(req2), led_expr(s["led"]))
+    if s["card"] == "W3-G12" and slugtail == "g12-second-commit-idempotent-witness":
+        return "g12_c12_str(%s, %s, %s)" % (pol_expr(s["pol"]), req_expr(s["req"]), led_expr(s["led"]))
+    if s["kind"]=="supersession":
+        return supersession_expr(s)
+    if s["kind"]=="lifecycle":
+        return lifecycle_expr(s)
     if s["kind"]=="spend":
         parsed = parse_fee(s["fee"])
+        if s["card"] == "W3-G12":
+            if parsed is None:
+                max_fee_expr, knowledge_expr = u64(100), "SP.NoFeeTracking{}"
+            else:
+                max_fee_expr, knowledge_expr = parsed
+            return "res_verdict_str(%s, %s, %s, %s, %s)" % (pol_expr(s["pol"]), req_expr(s["req"]), knowledge_expr, max_fee_expr, led_expr(s["led"]))
         if parsed is None:
             return "decision_str(%s, %s, %s)" % (req_expr(s["req"]), led_expr(s["led"]), pol_expr(s["pol"]))
         max_fee_expr, knowledge_expr = parsed
@@ -479,6 +613,274 @@ def postbuild_str(+request: SP.SpendRequest, +ledger: SP.LedgerState, +policy: S
 
 '''
 
+SUP_HELPER = '''
+# Wave-4 supersession adapter (W3-G04 only). Historical c09 sentinel
+# mapping: BRC-181 S9 gives no verbatim reason string for a refused load,
+# so the frozen row's sentinel "reject:superseded-policy-not-loaded" is
+# produced here from the actual RefuseStale/RefuseReplay(-Conflict)
+# effects; c10 proceeds to the baseline decide_spend only on an actual
+# Supersede. Wave-4 rows use SP.supersession_outcome_str directly.
+def sup_rev(+issued: U64.U64, +nonce: +List<U32>) -> SP.PolicyRevision:
+  SP.PolicyRevision{agent_a1(), agent_a1(), issued, nonce, [9]}
+
+def sup_str(+current: Maybe<&2, SP.PolicyRevision>, +candidate: SP.PolicyRevision, sig_valid: Bool) -> String:
+  SP.supersession_outcome_str(SP.policy_revision_supersession(current, candidate, sig_valid))
+
+def sup_chain2(+candidate: SP.PolicyRevision, first: SP.SupersessionDecision) -> String:
+  match first:
+    case SP.Supersede{effective}:
+      "supersede;" ++ SP.supersession_outcome_str(SP.policy_revision_supersession(Some{effective}, candidate, True{}))
+    case SP.InstallFirst{_}:
+      "install-first"
+    case SP.RefuseInvalidSignature{_}:
+      "refuse-invalid-signature"
+    case SP.RefuseDifferentKey{_}:
+      "refuse-different-key"
+    case SP.RefuseStale{_}:
+      "refuse-stale"
+    case SP.RefuseReplay{_}:
+      "refuse-replay"
+    case SP.RefuseReplayConflict{_}:
+      "refuse-replay-conflict"
+
+def sup_chain_str(+current: SP.PolicyRevision, +candidate: SP.PolicyRevision) -> String:
+  sup_chain2(candidate, SP.policy_revision_supersession(Some{current}, candidate, True{}))
+
+def sup_refuse_str(+d: SP.SupersessionDecision) -> String:
+  match d:
+    case SP.RefuseStale{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.RefuseReplay{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.RefuseReplayConflict{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.InstallFirst{_}:
+      "install-first"
+    case SP.Supersede{_}:
+      "supersede"
+    case SP.RefuseInvalidSignature{_}:
+      "refuse-invalid-signature"
+    case SP.RefuseDifferentKey{_}:
+      "refuse-different-key"
+
+def g04_c09_str() -> String:
+  sup_refuse_str(SP.policy_revision_supersession(Some{sup_rev(U64.U64{200, 0}, [98, 98])}, sup_rev(U64.U64{100, 0}, [97, 49]), True{}))
+
+def sup_allow_str(+d: SP.SupersessionDecision, +request: SP.SpendRequest, +ledger: SP.LedgerState, +policy: SP.PolicyRecord) -> String:
+  match d:
+    case SP.Supersede{_}:
+      verdict_str(SP.decide_spend(request, ledger, policy))
+    case SP.RefuseStale{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.RefuseReplay{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.RefuseReplayConflict{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.InstallFirst{_}:
+      "install-first"
+    case SP.RefuseInvalidSignature{_}:
+      "refuse-invalid-signature"
+    case SP.RefuseDifferentKey{_}:
+      "refuse-different-key"
+
+def g04_c10_str() -> String:
+  sup_allow_str(SP.policy_revision_supersession(Some{sup_rev(U64.U64{200, 0}, [98, 98])}, sup_rev(U64.U64{300, 0}, [97, 49]), True{}), req(U64.U64{100, 0}, U64.U64{2000, 0}, agent_a1(), agent_a1(), U64.U64{0, 0}, U64.U64{0, 0}), ledg(False{}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}), pol(U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}))
+
+'''
+
+LIFE_HELPER = '''
+# Wave-4 lifecycle adapter (W3-G12 only). Every G12 row routes through
+# SP.reserve_autonomous_spend (max_fee derived inside from the envelope);
+# historical ledger strings are formatted from the actual returned
+# lifecycle counters/effects (SP.u64_decimal over spent/period totals and
+# SP.lifecycle_pending_count), never hard-coded per capability.
+def tx_a() -> +List<U32>:
+  [1, 2, 3, 4]
+
+def tx_b() -> +List<U32>:
+  [5, 6, 7, 8]
+
+def tx_c() -> +List<U32>:
+  [9, 9, 9, 9]
+
+def op_a() -> Prevout.Outpoint:
+  Prevout.Outpoint{[11, 11], 0}
+
+def op_b() -> Prevout.Outpoint:
+  Prevout.Outpoint{[22, 22], 1}
+
+def outcome_ledger(+o: SP.ReserveOutcome) -> SP.LifecycleLedger:
+  match o:
+    case SP.Reserved{_, _, ledger}:
+      ledger
+    case SP.ReserveRefused{_, ledger}:
+      ledger
+    case SP.ReserveRefusedOverflow{ledger}:
+      ledger
+
+def reserve_spent_str(+o: SP.ReserveOutcome) -> String:
+  match o:
+    case SP.Reserved{verdict, _, ledger}:
+      verdict_str(verdict) ++ ";spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger))
+    case SP.ReserveRefused{verdict, ledger}:
+      verdict_str(verdict) ++ ";spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger))
+    case SP.ReserveRefusedOverflow{ledger}:
+      "reject:sequence exhausted;spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger))
+
+def res_spent_str(+policy: SP.PolicyRecord, +request: SP.SpendRequest, +knowledge: SP.FeeKnowledge, +max_fee: U64.U64, +ledger: SP.LedgerState) -> String:
+  reserve_spent_str(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, knowledge, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))
+
+def res_verdict_str(+policy: SP.PolicyRecord, +request: SP.SpendRequest, +knowledge: SP.FeeKnowledge, +max_fee: U64.U64, +ledger: SP.LedgerState) -> String:
+  SP.reserve_outcome_str(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, knowledge, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))
+
+def retry_seq_str(+o: SP.ReserveOutcome) -> String:
+  match o:
+    case SP.Reserved{verdict, reservation, +ledger}:
+      verdict_str(verdict) ++ ";spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger)) ++ ";seq=" ++ SP.u64_decimal(SP.reservation_seq_of(reservation))
+    case SP.ReserveRefused{verdict, _}:
+      verdict_str(verdict)
+    case SP.ReserveRefusedOverflow{_}:
+      "reject:sequence exhausted"
+
+def retry_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  retry_seq_str(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.KnownFee{U64.U64{0, 0}}, tx_a(), [op_a()], [[100, 101]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.KnownFee{U64.U64{101, 0}}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))))
+
+def commit_spent_str(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
+  match pair:
+    case (+ledger, SP.CommitSettled{}):
+      "ledger:spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger)) ++ ",reservations=" ++ SP.u64_decimal(SP.lifecycle_pending_count(ledger))
+    case (_, _):
+      "ledger:commit-other"
+
+def commit_ledger_of(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> SP.LifecycleLedger:
+  match pair:
+    case (ledger, _):
+      ledger
+
+def g12_c07_str(+policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  commit_spent_str(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(U64.U64{100, 0}), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}))
+
+def rollback_spent_str(pair: (SP.LifecycleLedger & SP.RollbackEffect)) -> String:
+  match pair:
+    case (+ledger, SP.RollbackReCredited{_}):
+      "ledger:period_spent=" ++ SP.u64_decimal(SP.lifecycle_period_spent(ledger)) ++ ",spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger))
+    case (_, _):
+      "ledger:rollback-other"
+
+def g12_c10_str(+policy: SP.PolicyRecord, +request_a: SP.SpendRequest, +request_b: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  rollback_spent_str(SP.rollback_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(U64.U64{100, 0}), policy, request_b, SP.NoFeeTracking{}, tx_b(), [op_b()], [[102, 103]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(U64.U64{100, 0}), policy, request_a, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))))), U64.U64{0, 0}))
+
+def g12_c12_second(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
+  match pair:
+    case (ledger, SP.CommitAlreadySettled{}):
+      "ledger:spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger)) ++ ",settled-once"
+    case (_, _):
+      "ledger:commit-other"
+
+def g12_c12_str(+policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  g12_c12_second(SP.commit_reservation(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(U64.U64{100, 0}), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}))
+
+def two_ts_done(+o: SP.ReserveOutcome) -> String:
+  match o:
+    case SP.Reserved{verdict, reservation, +ledger}:
+      verdict_str(verdict) ++ ";spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger)) ++ ";pending=" ++ SP.u64_decimal(SP.lifecycle_pending_count(ledger)) ++ ";last_seq=" ++ SP.u64_decimal(SP.reservation_seq_of(reservation))
+    case SP.ReserveRefused{verdict, _}:
+      verdict_str(verdict)
+    case SP.ReserveRefusedOverflow{_}:
+      "reject:sequence exhausted"
+
+def two_ts_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request_a: SP.SpendRequest, +request_b: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  two_ts_done(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request_b, SP.NoFeeTracking{}, tx_b(), [op_b()], [[102, 103]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request_a, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))))
+
+def seq_pair_ledger(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request_a: SP.SpendRequest, +request_b: SP.SpendRequest, +ledger: SP.LedgerState) -> SP.LifecycleLedger:
+  outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request_b, SP.NoFeeTracking{}, tx_b(), [op_b()], [[102, 103]], outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request_a, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger)))))
+
+def rev_commit_first_rb2(pair: (SP.LifecycleLedger & SP.RollbackEffect)) -> String:
+  match pair:
+    case (+ledger, SP.RollbackReCredited{_}):
+      "spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger)) ++ ";commit=commit:settled;rollback=rollback:re-credited"
+    case (_, _):
+      "rollback-other"
+
+def rev_commit_first_rb(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
+  match pair:
+    case (+ledger, SP.CommitSettled{}):
+      rev_commit_first_rb2(SP.rollback_reservation(ledger, U64.U64{0, 0}))
+    case (_, _):
+      "commit-other"
+
+def rev_commit_first_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request_a: SP.SpendRequest, +request_b: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  rev_commit_first_rb(SP.commit_reservation(seq_pair_ledger(max_fee, policy, request_a, request_b, ledger), U64.U64{1, 0}))
+
+def rev_rollback_first_cm2(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
+  match pair:
+    case (+ledger, SP.CommitSettled{}):
+      "spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger)) ++ ";rollback=rollback:re-credited;commit=commit:settled"
+    case (_, _):
+      "commit-other"
+
+def rev_rollback_first_cm(pair: (SP.LifecycleLedger & SP.RollbackEffect)) -> String:
+  match pair:
+    case (+ledger, SP.RollbackReCredited{_}):
+      rev_rollback_first_cm2(SP.commit_reservation(ledger, U64.U64{0, 0}))
+    case (_, _):
+      "rollback-other"
+
+def rev_rollback_first_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request_a: SP.SpendRequest, +request_b: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  rev_rollback_first_cm(SP.rollback_reservation(seq_pair_ledger(max_fee, policy, request_a, request_b, ledger), U64.U64{1, 0}))
+
+def dbl_commit_rb_done(pair: (SP.LifecycleLedger & SP.RollbackEffect)) -> String:
+  match pair:
+    case (ledger, SP.RollbackAlreadySettled{}):
+      "spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger)) ++ ";commit=commit:settled;rollback=rollback:already-settled"
+    case (_, _):
+      "rollback-other"
+
+def dbl_commit_rb_first(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
+  match pair:
+    case (+ledger, SP.CommitSettled{}):
+      dbl_commit_rb_done(SP.rollback_reservation(ledger, U64.U64{0, 0}))
+    case (_, _):
+      "commit-other"
+
+def dbl_commit_rb_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  dbl_commit_rb_first(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}))
+
+def dbl_rb_commit_done(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
+  match pair:
+    case (ledger, SP.CommitNotPending{}):
+      "spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger)) ++ ";rollback=rollback:re-credited;commit=commit:not-pending"
+    case (_, _):
+      "commit-other"
+
+def dbl_rb_commit_first(pair: (SP.LifecycleLedger & SP.RollbackEffect)) -> String:
+  match pair:
+    case (+ledger, SP.RollbackReCredited{_}):
+      dbl_rb_commit_done(SP.commit_reservation(ledger, U64.U64{0, 0}))
+    case (_, _):
+      "rollback-other"
+
+def dbl_rb_commit_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  dbl_rb_commit_first(SP.rollback_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}))
+
+def restart_done(pair: (SP.LifecycleLedger & SP.CommitEffect)) -> String:
+  match pair:
+    case (ledger, SP.CommitAlreadySettled{}):
+      "spent_total=" ++ SP.u64_decimal(SP.lifecycle_spent_total(ledger)) ++ ";commit=commit:already-settled"
+    case (_, _):
+      "commit-other"
+
+def restart_snapshot_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  restart_done(SP.commit_reservation(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}))
+
+def sign_presented_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState, +presented_txid: +List<U32>) -> String:
+  SP.signing_effect_str(SP.signing_authorization(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0}, presented_txid))
+
+def sign_after_commit_str(+max_fee: U64.U64, +policy: SP.PolicyRecord, +request: SP.SpendRequest, +ledger: SP.LedgerState) -> String:
+  SP.signing_effect_str(SP.signing_authorization(commit_ledger_of(SP.commit_reservation(outcome_ledger(SP.reserve_autonomous_spend(SP.envelope_with_max_fee(max_fee), policy, request, SP.NoFeeTracking{}, tx_a(), [op_a()], [[100, 101]], SP.lifecycle_ledger_of(ledger))), U64.U64{0, 0})), U64.U64{0, 0}, tx_a()))
+
+'''
+
 FOOTER = '''def run_fields(r: +List<String>) -> (String & Bool):
   match r:
     case +id <> +r1:
@@ -576,40 +978,69 @@ def main() -> IO(Unit):
 by_card = {}
 for s in scen: by_card.setdefault(s["card"], []).append(s)
 for card, rows in by_card.items():
-    assert 8 <= len(rows) <= 16, (card, len(rows))
+    assert 8 <= len(rows) <= 28, (card, len(rows))
     keys = []
     for i, s in enumerate(rows, 1):
         s["id"] = "w3%s%s-%02d" % (card[3].lower(), card[-2:], i)
         s["scenario"] = "%s-%02d-%s" % (card, i, s["slug"][4:])
         s["cap"] = "c%02d" % i
-        key = json.dumps({k: s[k] for k in ("kind","pol","led","req","fee","external") if k in s} | {k: s.get(k) for k in ("amt","now","payee","funding","spent","expires","swept","payees","outputs") if k in s}, sort_keys=True, default=str)
+        key = json.dumps({k: s[k] for k in ("kind","pol","led","req","fee","external","revspec","lifespec") if k in s} | {k: s.get(k) for k in ("amt","now","payee","funding","spent","expires","swept","payees","outputs") if k in s}, sort_keys=True, default=str)
         keys.append(key)
     assert len(set(keys)) == len(keys), (card, "duplicate distinct key")
 
-# One thin runner per card (~10-15 cases each, same shape as the retained
+# Thin runners per card (same shape as the retained
 # spend_policy_contract_runner.bend). A single 140-case runner overflows the
-# Bend machine stack at compile time (verified); 14 cases compile in ~36s.
+# Bend machine stack at compile time (verified); ~12 cases per runner file
+# compile safely. Wave-4 appended rows (G04/G12 beyond the original 12) are
+# emitted as extra runner_<card>b/.c files with matching <card>b/.c.jsonl
+# fixture files (ids/capabilities continue the card sequence in the sense
+# that fixture ids are card-global; capability codes restart per runner
+# file because each runner is a separate native binary).
+def card_chunks(card, rows):
+    # First chunk keeps the historical single-runner size for untouched
+    # cards (up to 16); only G04/G12 (wave-4 appended rows) split at their
+    # original 12 so their main runners stay exactly the historical rows.
+    first = 12 if card in ("W3-G04", "W3-G12") else 16
+    chunks = [rows[:first]]
+    rest = rows[first:]
+    while rest:
+        chunks.append(rest[:16]); rest = rest[16:]
+    return chunks
+SUFFIXES = ["", "b", "c", "d"]
 for card, rows in sorted(by_card.items()):
-    with open(os.path.join(HERE, "runner_%s.bend" % card), "w", encoding="utf-8", newline="\n") as f:
-        f.write(HEADER)
-        if any(s["kind"] == "spend" and parse_fee(s["fee"]) is not None for s in rows):
-            f.write(POSTBUILD_HELPER)
-        f.write("def pick_verdict(+cap: String) -> String:\n  match cap:\n")
-        for s in rows:
-            f.write('    case "%s":\n      %s\n' % (s["cap"], bend_expr(s)))
-        f.write('    case _:\n      "UNKNOWN-CAPABILITY"\n\n')
-        f.write(FOOTER)
+    for ci, chunk in enumerate(card_chunks(card, rows)):
+        suffix = SUFFIXES[ci]
+        exprs = [(s, bend_expr(s)) for s in chunk]
+        header = HEADER
+        if card == "W3-G12":
+            header = header.replace("import ../../../pkgs/protocols/spend_policy.bend as SP\n",
+                "import ../../../pkgs/protocols/spend_policy.bend as SP\nimport ../../../pkgs/transactions/outpoint.bend as Prevout\n")
+        with open(os.path.join(HERE, "runner_%s%s.bend" % (card, suffix)), "w", encoding="utf-8", newline="\n") as f:
+            f.write(header)
+            if any(e.startswith("postbuild_str(") for _, e in exprs):
+                f.write(POSTBUILD_HELPER)
+            if card == "W3-G04":
+                f.write(SUP_HELPER)
+            if card == "W3-G12":
+                f.write(LIFE_HELPER)
+            f.write("def pick_verdict(+cap: String) -> String:\n  match cap:\n")
+            for s, e in exprs:
+                f.write('    case "%s":\n      %s\n' % (s["cap"], e))
+            f.write('    case _:\n      "UNKNOWN-CAPABILITY"\n\n')
+            f.write(FOOTER)
 
 for card, rows in sorted(by_card.items()):
-    with open(os.path.join(HERE, card + ".jsonl"), "w", encoding="utf-8", newline="\n") as f:
-        for s in rows:
-            src = "%s | fee_knowledge=%s; %s" % (s["source"], s["fee"], s["note"])
-            if s.get("external"): src += "; external=" + s["external"]
-            row = {"id": s["id"], "card": card, "scenario": s["scenario"],
-                   "capability": s["cap"], "args": [],
-                   "expected": {"kind": "value", "value": s["expected"]},
-                   "source": src, "kind": s["kind"], "fee_knowledge": s["fee"]}
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    for ci, chunk in enumerate(card_chunks(card, rows)):
+        suffix = SUFFIXES[ci]
+        with open(os.path.join(HERE, card + suffix + ".jsonl"), "w", encoding="utf-8", newline="\n") as f:
+            for s in chunk:
+                src = "%s | fee_knowledge=%s; %s" % (s["source"], s["fee"], s["note"])
+                if s.get("external"): src += "; external=" + s["external"]
+                row = {"id": s["id"], "card": card, "scenario": s["scenario"],
+                       "capability": s["cap"], "args": [],
+                       "expected": {"kind": "value", "value": s["expected"]},
+                       "source": src, "kind": s["kind"], "fee_knowledge": s["fee"]}
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 total = len(scen)
 print("cards:", {c: len(r) for c, r in sorted(by_card.items())})

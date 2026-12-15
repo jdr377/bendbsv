@@ -124,6 +124,79 @@ def verdict_go(+id: String, ok: Bool, +reason: String) -> (String & Bool):
 
 def expect_value(+id: String, +got: String, +want: String) -> (String & Bool):
   verdict_go(id, String.eq(got, want), "mismatch")
+
+# Wave-4 supersession adapter (W3-G04 only). Historical c09 sentinel
+# mapping: BRC-181 S9 gives no verbatim reason string for a refused load,
+# so the frozen row's sentinel "reject:superseded-policy-not-loaded" is
+# produced here from the actual RefuseStale/RefuseReplay(-Conflict)
+# effects; c10 proceeds to the baseline decide_spend only on an actual
+# Supersede. Wave-4 rows use SP.supersession_outcome_str directly.
+def sup_rev(+issued: U64.U64, +nonce: +List<U32>) -> SP.PolicyRevision:
+  SP.PolicyRevision{agent_a1(), agent_a1(), issued, nonce, [9]}
+
+def sup_str(+current: Maybe<&2, SP.PolicyRevision>, +candidate: SP.PolicyRevision, sig_valid: Bool) -> String:
+  SP.supersession_outcome_str(SP.policy_revision_supersession(current, candidate, sig_valid))
+
+def sup_chain2(+candidate: SP.PolicyRevision, first: SP.SupersessionDecision) -> String:
+  match first:
+    case SP.Supersede{effective}:
+      "supersede;" ++ SP.supersession_outcome_str(SP.policy_revision_supersession(Some{effective}, candidate, True{}))
+    case SP.InstallFirst{_}:
+      "install-first"
+    case SP.RefuseInvalidSignature{_}:
+      "refuse-invalid-signature"
+    case SP.RefuseDifferentKey{_}:
+      "refuse-different-key"
+    case SP.RefuseStale{_}:
+      "refuse-stale"
+    case SP.RefuseReplay{_}:
+      "refuse-replay"
+    case SP.RefuseReplayConflict{_}:
+      "refuse-replay-conflict"
+
+def sup_chain_str(+current: SP.PolicyRevision, +candidate: SP.PolicyRevision) -> String:
+  sup_chain2(candidate, SP.policy_revision_supersession(Some{current}, candidate, True{}))
+
+def sup_refuse_str(+d: SP.SupersessionDecision) -> String:
+  match d:
+    case SP.RefuseStale{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.RefuseReplay{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.RefuseReplayConflict{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.InstallFirst{_}:
+      "install-first"
+    case SP.Supersede{_}:
+      "supersede"
+    case SP.RefuseInvalidSignature{_}:
+      "refuse-invalid-signature"
+    case SP.RefuseDifferentKey{_}:
+      "refuse-different-key"
+
+def g04_c09_str() -> String:
+  sup_refuse_str(SP.policy_revision_supersession(Some{sup_rev(U64.U64{200, 0}, [98, 98])}, sup_rev(U64.U64{100, 0}, [97, 49]), True{}))
+
+def sup_allow_str(+d: SP.SupersessionDecision, +request: SP.SpendRequest, +ledger: SP.LedgerState, +policy: SP.PolicyRecord) -> String:
+  match d:
+    case SP.Supersede{_}:
+      verdict_str(SP.decide_spend(request, ledger, policy))
+    case SP.RefuseStale{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.RefuseReplay{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.RefuseReplayConflict{_}:
+      "reject:superseded-policy-not-loaded"
+    case SP.InstallFirst{_}:
+      "install-first"
+    case SP.RefuseInvalidSignature{_}:
+      "refuse-invalid-signature"
+    case SP.RefuseDifferentKey{_}:
+      "refuse-different-key"
+
+def g04_c10_str() -> String:
+  sup_allow_str(SP.policy_revision_supersession(Some{sup_rev(U64.U64{200, 0}, [98, 98])}, sup_rev(U64.U64{300, 0}, [97, 49]), True{}), req(U64.U64{100, 0}, U64.U64{2000, 0}, agent_a1(), agent_a1(), U64.U64{0, 0}, U64.U64{0, 0}), ledg(False{}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}), pol(U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}))
+
 def pick_verdict(+cap: String) -> String:
   match cap:
     case "c01":
@@ -143,9 +216,9 @@ def pick_verdict(+cap: String) -> String:
     case "c08":
       decision_str(req(U64.U64{100, 0}, U64.U64{3000, 0}, agent_a1(), agent_a1(), U64.U64{0, 0}, U64.U64{0, 0}), ledg(True{}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}), pol(U64.U64{3000, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}))
     case "c09":
-      decision_str(req(U64.U64{100, 0}, U64.U64{2000, 0}, agent_a1(), agent_a1(), U64.U64{0, 0}, U64.U64{0, 0}), ledg(False{}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}), pol(U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}))
+      g04_c09_str()
     case "c10":
-      decision_str(req(U64.U64{100, 0}, U64.U64{2000, 0}, agent_a1(), agent_a1(), U64.U64{0, 0}, U64.U64{0, 0}), ledg(False{}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}), pol(U64.U64{0, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}))
+      g04_c10_str()
     case "c11":
       decision_str(req(U64.U64{1000, 0}, U64.U64{2999, 0}, agent_a1(), agent_a1(), U64.U64{0, 0}, U64.U64{0, 0}), ledg(False{}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}, U64.U64{0, 0}), pol(U64.U64{3000, 0}, U64.U64{1000, 0}, U64.U64{100000, 0}, U64.U64{3600, 0}, U64.U64{100000, 0}, U64.U64{10, 0}, U64.U64{0, 0}, False{}, False{}, False{}, U64.U64{0, 0}, U64.U64{0, 0}))
     case "c12":
