@@ -1,199 +1,585 @@
 {
   "track": "K",
-  "entry": null,
-  "driver": null,
+  "entry": "conformance/spv_package_runner.bend",
+  "driver": "conformance/spv_package_driver.mjs",
   "cards": [
     {
       "id": "W3-K01",
       "title": "Proof txid versus expected txid and raw-transaction identity.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "40-40",
+          "requirements": [
+            "BRC-0067-R009",
+            "BRC-0067-R010"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21-21",
+          "requirements": [
+            "BRC-0067-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "36-45",
+          "requirements": [
+            "BRC-0011-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "71-78",
+          "requirements": [
+            "BRC-0074-R010"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_beef_spv/Package.verify_atomic_spv (pkgs/merkle/spv_package.bend:436-454) -> Graph.graph_verify strict (pkgs/transactions/beef_validate.bend:420,585) -> Spv.spv_verify_pow / Spv.canonical_bind (pkgs/merkle/spv.bend:634-665); graph bump_has_txid/raw txid via Hash.hash256(TBytes.serialize(tx)) (beef_validate.bend:492)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs (register entry conformance/spv_package_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K01.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Frozen before any Bend run by the python oracle in conformance/core-sweep-3/K/generate_K.py: SHA256d of every raw record tx recomputed, marked-leaf equality, subject fee = inputs-outputs summed over parsed txs, atomic subject compared to recomputed last-record txid. Reused signed witnesses: retained spv-single-signed-beef / spv-multi-hop-beef-v2 / spv-zero-fee bytes, each row a distinct whole input (atomic wrapper, canonical route, successor view, or single-byte raw/proof mutation).",
+      "bounds": "11 scenarios: 4 intact positives (atomic, canonical, multihop canonical, zero-fee extended), raw parent amount/script altered x2, marked leaf altered, signed subject output altered, atomic subject = parent / flipped, multihop parent altered",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "TSC verify_tsc/to_bump (pkgs/merkle/tsc_wire.bend) is not exported by either pre-prepared runner artifact; height/target binding is exercised through the BUMP/spv and header-chain routes actually reached, not through a TSC conversion entry point.",
+        "Expected-txid comparison in this lane is the BUMP marked-leaf vs raw-record txid and the Atomic subject field vs raw subject txid; the TSC expected_txid parameter (tsc_wire.bend verify_tsc) is not exported by the runners."
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-2a64bf4974427612.mjs (pre-prepared, entry conformance/spv_package_runner.bend): driver exit 0, PASS 11/11, RESULT ok",
+      "control": "mutation control (expected.total_fee 1->999): scratch row w3-k01-01 -> exit 1, exactly one FAIL line `FAIL w3-k01-01 {\"txid\":\"3ac958e494399cb291ffeb90d0e0d334109378a5a245f660338b5a7aca7c325f\",\"total_fee\":\"1\"}` + RESULT fail"
     },
     {
       "id": "W3-K02",
       "title": "Proof-carried height versus conflicting caller height during conversion.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "53-64",
+          "requirements": [
+            "BRC-0011-R001"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "36-49",
+          "requirements": [
+            "BRC-0011-R003",
+            "BRC-0011-R004"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "11-15",
+          "requirements": [
+            "BRC-0074-R001"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "48-52",
+          "requirements": [
+            "BRC-0074-R004"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_beef_spv/Package.verify_atomic_spv (pkgs/merkle/spv_package.bend:436-454) -> Graph.graph_verify strict (pkgs/transactions/beef_validate.bend:420,585) -> Spv.spv_verify_pow / Spv.canonical_bind (pkgs/merkle/spv.bend:634-665); Spv.bind_root positional height walk (spv.bend:462-475), canonical_entry (:622-639)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs (register entry conformance/spv_package_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K02.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Frozen before any Bend run by python oracle in generate_K.py: BUMP height varint parsed/rewritten, positional coverage base..base+len(headers)-1, anchor height/id and canonical-entry height comparisons, fold root vs header root at the landed position. Reused witnesses: retained SINGLE signed bytes and header, distinct successor headers/views/mutated heights per row. CORRECTED after coordinator review: original w3-k02-10 view was two-variable (broken linkage plus wrong root); corrected row is linkage-intact (python-asserted Y.prev==id(X), anchor and PoW ok) leaving only the root at carried height wrong, scratch-verified PASS RootMismatch before adoption; all other rows byte-identical.",
+      "bounds": "11 scenarios: height==base positive, carried 1001/1002/999, anchor height 999/1001 vs base, canonical relabel + two-entry positive, view starting at 1001, corrected linkage-intact positional wrong-root row, required-heights read",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "TSC verify_tsc/to_bump (pkgs/merkle/tsc_wire.bend) is not exported by either pre-prepared runner artifact; height/target binding is exercised through the BUMP/spv and header-chain routes actually reached, not through a TSC conversion entry point.",
+        "BUMP always carries a height (BRC-0074); the TSC caller-height conversion gate (TscHeight vs claimed_height in tsc_wire to_bump/verify_tsc) is not exported by the pre-prepared runners, so the carried-height vs caller/view height binding is exercised at the BUMP/spv boundary."
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1, artifact .scratch/conformance_runner-esm-2a64bf4974427612.mjs (pre-prepared, entry conformance/spv_package_runner.bend): driver exit 0, PASS 11/11, RESULT ok. Correction history: the original w3-k02-10 row was RED (want RootMismatch, got GraphFailure/Spv/BrokenLink) because its reversed view [successor,SINGLE_HDR] broke TWO variables at once — headers[1].prev=0 != id(headers[0]) linkage AND the root at carried height — and spv_verify checks linkage before root binding. Coordinator hypothesis scratch-tested first (.scratch/W3K/corrected_variants.py): the linkage-intact single-variable replacement (header carrying the successor root at positional 1000 + its mined successor, anchor=id(first)) PASSes with RootMismatch. Only w3-k02-10 was changed (same row id/scenario, counts unchanged); generate_K.py reproduces the file.",
+      "control": "mutation control (expected.total_fee 1->999): scratch row w3-k02-01 -> exit 1, exactly one FAIL line `FAIL w3-k02-01 {\"txid\":\"3ac958e494399cb291ffeb90d0e0d334109378a5a245f660338b5a7aca7c325f\",\"total_fee\":\"1\"}` + RESULT fail"
     },
     {
       "id": "W3-K03",
       "title": "Right root at the wrong height and wrong root at the right height.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "36-45",
+          "requirements": [
+            "BRC-0011-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21-21",
+          "requirements": [
+            "BRC-0067-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "326-353",
+          "requirements": [
+            "BRC-0074-R017",
+            "BRC-0074-R018"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_beef_spv/Package.verify_atomic_spv (pkgs/merkle/spv_package.bend:436-454) -> Graph.graph_verify strict (pkgs/transactions/beef_validate.bend:420,585) -> Spv.spv_verify_pow / Spv.canonical_bind (pkgs/merkle/spv.bend:634-665); BumpValidate.validate_bump fold + Spv.bind_root (spv.bend:462-475)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs (register entry conformance/spv_package_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K03.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Frozen before any Bend run by python oracle: independent BUMP fold (marked leaf + sibling order) compared against the header root at the carried height in ChainView-positional and CanonicalChainView routes; mutated roots/heights recomputed in python, remined replacement headers searched to the easy nBits target in python. Reused witnesses: retained SINGLE/MULTI/PAYMENT bytes and headers.",
+      "bounds": "11 scenarios: right/right positive, right root @1001, wrong sibling root @1000, wrong header root (anchor updated), absent height 1007, both-wrong, stale-anchor precedence, canonical wrong-root/absent, payment height 1002 covered-vs-absent pair",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "Root equality is byte equality in spv.bend; no collision-resistance claim is made for the synthetic roots."
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-2a64bf4974427612.mjs (pre-prepared, entry conformance/spv_package_runner.bend): driver exit 0, PASS 11/11, RESULT ok",
+      "control": "mutation control (expected.total_fee 1->999): scratch row w3-k03-01 -> exit 1, exactly one FAIL line `FAIL w3-k03-01 {\"txid\":\"3ac958e494399cb291ffeb90d0e0d334109378a5a245f660338b5a7aca7c325f\",\"total_fee\":\"1\"}` + RESULT fail"
     },
     {
       "id": "W3-K04",
       "title": "Correct root and height but absent or untrusted anchor.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "36-45",
+          "requirements": [
+            "BRC-0011-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21-21",
+          "requirements": [
+            "BRC-0067-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "40-40",
+          "requirements": [
+            "BRC-0067-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0010.md",
+          "sha256": "8d9884c46ad0597b8ea986d94b30aaac9a0fa28c9e54e45bf4ef7f6c4ca48682",
+          "lines": "3-9",
+          "requirements": [
+            "BRC-0010-R001"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_beef_spv/Package.verify_atomic_spv (pkgs/merkle/spv_package.bend:436-454) -> Graph.graph_verify strict (pkgs/transactions/beef_validate.bend:420,585) -> Spv.spv_verify_pow / Spv.canonical_bind (pkgs/merkle/spv.bend:634-665); Spv.check_anchor/spv_pow.anchor (spv.bend:439-445,548-553), Package verify_graph_status UntrustedAnchor (spv_package.bend:401-417)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs (register entry conformance/spv_package_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K04.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Frozen before any Bend run by python oracle: anchor height/id vs base/first-header comparisons, positional bind coverage for no-anchor rows, canonical ordering/lack of entry. Reused witness: retained SINGLE signed bytes/header with distinct successor and anchor mutations per row.",
+      "bounds": "11 scenarios: anchored positive, absent anchor, anchor id flipped, anchor height 999, anchor id=successor, absent+empty views x2 (UnknownHeight precedence), no-anchor positional root mismatch, canonical empty/unordered, atomic absent anchor",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "TSC verify_tsc/to_bump (pkgs/merkle/tsc_wire.bend) is not exported by either pre-prepared runner artifact; height/target binding is exercised through the BUMP/spv and header-chain routes actually reached, not through a TSC conversion entry point.",
+        "An absent anchor with otherwise-valid proof/linkage is an explicit UntrustedAnchor outcome in this lane (not Verified); malformed/absent headers fail earlier as UnknownHeight."
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-2a64bf4974427612.mjs (pre-prepared, entry conformance/spv_package_runner.bend): driver exit 0, PASS 11/11, RESULT ok",
+      "control": "mutation control (expected.total_fee 1->999): scratch row w3-k04-01 -> exit 1, exactly one FAIL line `FAIL w3-k04-01 {\"txid\":\"3ac958e494399cb291ffeb90d0e0d334109378a5a245f660338b5a7aca7c325f\",\"total_fee\":\"1\"}` + RESULT fail"
     },
     {
       "id": "W3-K05",
       "title": "Hash target versus header or root target, respecting which formats supply a height.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "11-15",
+          "requirements": [
+            "BRC-0074-R001"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "53-64",
+          "requirements": [
+            "BRC-0011-R001"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21-21",
+          "requirements": [
+            "BRC-0067-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "40-40",
+          "requirements": [
+            "BRC-0067-R009"
+          ]
+        }
+      ],
+      "symbol": "HC.block_work (pkgs/merkle/header_chain.bend:512) / HC.extend_tip_raw (:712) / HC.compare_fork_raw (:779) -> Spv.compact_target/pow_header_id (pkgs/merkle/spv.bend:196-247)",
+      "route": "node conformance/header_chain_driver.mjs .scratch/conformance_runner-esm-ccbe49eea6fce614.mjs (entry_override conformance/header_chain_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K05.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run by python oracle: Bitcoin compact-target expansion + GetBlockProof floor((2^256-1-target)/(target+1))+1 in exact integers, header id = SHA256d(header) compared <= target, tip height/cumulative work summed. Ancestor tip reused from retained header-chain fixtures; successor header newly mined in python (distinct root).",
+      "bounds": "12 scenarios: 6 valid block_work values (distinct nBits incl. exp28/32/33), 4 invalid nBits (zero mantissa, sign bit, exp35, exp34 mantissa>=256), mined easy-target extension, same header with nBits tightened unmined",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "PoW target/work math is Bitcoin consensus supporting mathematics as documented in pkgs/merkle/header_chain.bend (BRC-9 steps 2-3 historical reference), not a BRC-10/11/67/74 MUST; BUMP height supply is covered on the spv lane (K02/K03/K10)."
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-ccbe49eea6fce614.mjs (pre-prepared, entry conformance/header_chain_runner.bend): driver exit 0, PASS 12/12, RESULT ok",
+      "control": "mutation control (expected.work_be_hex last digit flipped): scratch row w3-k05-01 -> exit 1, exactly one FAIL line `FAIL w3-k05-01 work mismatch: expected 0000000000000000000000000000000000000000000000000000000000000000, got 0000000000000000000000000000000000000000000000000000000000000002` + RESULT fail",
+      "entry_override": "conformance/header_chain_runner.bend",
+      "driver_override": "conformance/header_chain_driver.mjs"
     },
     {
       "id": "W3-K06",
       "title": "Broken parent linkage in an otherwise matching view.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21-21",
+          "requirements": [
+            "BRC-0067-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "36-45",
+          "requirements": [
+            "BRC-0011-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "13-16",
+          "requirements": [
+            "BRC-0074-R002"
+          ]
+        }
+      ],
+      "symbol": "HC.block_work (pkgs/merkle/header_chain.bend:512) / HC.extend_tip_raw (:712) / HC.compare_fork_raw (:779) -> Spv.compact_target/pow_header_id (pkgs/merkle/spv.bend:196-247); HC.extend_step_trusted linkage-then-PoW order (header_chain.bend:601-613), parse_headers batch parse (:685-703)",
+      "route": "node conformance/header_chain_driver.mjs .scratch/conformance_runner-esm-ccbe49eea6fce614.mjs (entry_override conformance/header_chain_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K06.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run by python oracle: prev_block == SHA256d(parent header) chain checked in python, PoW id<=target per header, batch-parse truncation checked over the whole list before extension. Ancestor tip reused from retained header-chain fixtures; all extension headers newly mined/mutated in python.",
+      "bounds": "12 scenarios: linked 2- and 3-header positives, broken prev at position 1/2/3, bad-PoW ok-link, broken-link+bad-PoW precedence, truncated batch parse-first precedence, empty batch, invalid tip id, high-work mined header, second-header bad PoW",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "Linkage failures are fail-closed SpvError/BrokenLink; no header acquisition or peer trust is modelled."
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-ccbe49eea6fce614.mjs (pre-prepared, entry conformance/header_chain_runner.bend): driver exit 0, PASS 12/12, RESULT ok",
+      "control": "mutation control (expected.height 1002->1003): scratch row w3-k06-01 -> exit 1, exactly one FAIL line `FAIL w3-k06-01 height mismatch: expected 1003, got 1002` + RESULT fail",
+      "entry_override": "conformance/header_chain_runner.bend",
+      "driver_override": "conformance/header_chain_driver.mjs"
     },
     {
       "id": "W3-K07",
       "title": "Same-height competing headers with explicit canonical selection.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21-21",
+          "requirements": [
+            "BRC-0067-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "36-45",
+          "requirements": [
+            "BRC-0011-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "11-15",
+          "requirements": [
+            "BRC-0074-R001"
+          ]
+        }
+      ],
+      "symbol": "HC.block_work (pkgs/merkle/header_chain.bend:512) / HC.extend_tip_raw (:712) / HC.compare_fork_raw (:779) -> Spv.compact_target/pow_header_id (pkgs/merkle/spv.bend:196-247); HC.decide_fork strict greater-work rule (header_chain.bend:729-739)",
+      "route": "node conformance/header_chain_driver.mjs .scratch/conformance_runner-esm-ccbe49eea6fce614.mjs (entry_override conformance/header_chain_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K07.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Frozen before any Bend run by python oracle: cumulative work = ancestor 1000 + GetBlockProof batch in exact integers, fork decision recomputed (candidate > current -> ReorgTo with detached=current branch length; else KeepCurrent), tip ids = SHA256d(mined headers). Ancestor tip reused from retained fixtures; all competing headers newly mined in python with distinct roots. Generator note: first run exposed a double-add in the generator (ancestor + already-cumulative 1008); corrected to the independently recomputed cumulative value (1000+8=1008, cf. retained hc-reorg-higher-difficulty-1-vs-2 neighbour) before this register was written — no Bend output value was copied into the oracle.",
+      "bounds": "10 scenarios: equal-work same-height keep, higher-work reorg (1v1 and 2v1), longer-current keep, empty candidate, bad-PoW candidate, broken-link candidate, identical header both branches, high-current vs easy candidate, two-easy vs high-current",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "Most-work fork choice with first-seen tie-keeping is Bitcoin consensus supporting mathematics (header_chain.bend), not stated as a BRC MUST in the pinned chapters; canonical-chain selection by a caller adapter remains out of scope."
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-ccbe49eea6fce614.mjs (pre-prepared, entry conformance/header_chain_runner.bend): driver exit 0, PASS 10/10, RESULT ok (after the documented generator double-add correction)",
+      "control": "mutation control (expected.current_tip_work_be last digit flipped): scratch row w3-k07-01 -> exit 1, exactly one FAIL line `FAIL w3-k07-01 current_tip_work mismatch: 00000000000000000000000000000000000000000000000000000000000003ea` + RESULT fail",
+      "entry_override": "conformance/header_chain_runner.bend",
+      "driver_override": "conformance/header_chain_driver.mjs"
     },
     {
       "id": "W3-K08",
       "title": "Insufficient versus exact confirmation depth for the chosen policy.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "HOST_ONLY",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21-21",
+          "requirements": [
+            "BRC-0067-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "36-45",
+          "requirements": [
+            "BRC-0011-R003"
+          ]
+        }
+      ],
+      "symbol": "HC.block_work (pkgs/merkle/header_chain.bend:512) / HC.extend_tip_raw (:712) / HC.compare_fork_raw (:779) -> Spv.compact_target/pow_header_id (pkgs/merkle/spv.bend:196-247); HC.extend_tip_raw / HC.compare_fork_raw detached_count (header_chain.bend:741-760)",
+      "route": "node conformance/header_chain_driver.mjs .scratch/conformance_runner-esm-ccbe49eea6fce614.mjs (entry_override conformance/header_chain_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K08.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Frozen before any Bend run by python oracle: extension tip height = ancestor+depth and cumulative work recomputed per depth; caller policy (w3_policy.required_confirmations) recorded per row but not an input to either pre-prepared runner. ELISION WITNESS: depth6/required6-exact (w3-k08-04) and depth6/required7 (w3-k08-05) — and depth1/required6 (w3-k08-01) vs depth1/required1 (w3-k08-07, distinct mined root) — return the extended tip regardless of the caller threshold; no pure symbol in spv_package_runner/header_chain_runner takes a required-confirmations policy, so insufficient-vs-exact cannot collapse to distinct Bend outcomes.",
+      "bounds": "8 scenarios: depths 1,2,5,6,3,1 by extension (required 6/6/6/6/7/3/1 in w3_policy) + fork detached_count=3 reorg row; depth quantities exact at the chosen-policy boundaries 3 and 6, policy enforcement elided",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "HOST_ONLY: confirmation-depth sufficiency is a caller/host policy obligation. The pure symbols return tip height/work and detached_count; a host must compare tip_height-proof_height+1 (or detached_count) against its chosen required_confirmations before treating inclusion as sufficiently confirmed."
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-ccbe49eea6fce614.mjs (pre-prepared, entry conformance/header_chain_runner.bend): driver exit 0, PASS 8/8, RESULT ok — all depths return Done extended tips irrespective of w3_policy required_confirmations (elision witness, see bounds)",
+      "control": "mutation control (expected.height 1001->1002): scratch row w3-k08-01 -> exit 1, exactly one FAIL line `FAIL w3-k08-01 height mismatch: expected 1002, got 1001` + RESULT fail",
+      "entry_override": "conformance/header_chain_runner.bend",
+      "driver_override": "conformance/header_chain_driver.mjs"
     },
     {
       "id": "W3-K09",
       "title": "Multiple proved transactions sharing an anchor and one differing anchor.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "40-40",
+          "requirements": [
+            "BRC-0067-R009",
+            "BRC-0067-R010"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21-21",
+          "requirements": [
+            "BRC-0067-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "11-16",
+          "requirements": [
+            "BRC-0074-R001",
+            "BRC-0074-R002"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_beef_spv/Package.verify_atomic_spv (pkgs/merkle/spv_package.bend:436-454) -> Graph.graph_verify strict (pkgs/transactions/beef_validate.bend:420,585) -> Spv.spv_verify_pow / Spv.canonical_bind (pkgs/merkle/spv.bend:634-665); per-record BumpAt graph binding (beef_validate.bend:399-418)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs (register entry conformance/spv_package_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K09.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Frozen before any Bend run by python oracle: both sparse BUMP folds vs their canonical height entries, multi-hop shared-bump fold, multi-root folds at 1000/1001, fees recomputed from parsed raw txs. Reused witnesses: retained sparse/multi-hop/multi-root signed bytes and canonical headers; distinct inputs: extra unused canonical entry, single-anchor views, per-bump sibling mutations, extended/positional views. CORRECTED after coordinator review: original w3-k09-10 view was two-variable (broken linkage plus wrong root); corrected row is linkage-intact (python-asserted Z.prev==id(MR_H1000), fold(bump0)==h1000 root, Z pow-ok) leaving only the root at positional 1001 wrong, scratch-verified PASS RootMismatch before adoption; all other rows byte-identical.",
+      "bounds": "11 scenarios: sparse 2-anchor beef/atomic positives, only-recent / only-old anchor missing, tampered bump0/bump1, multihop shared anchor + tamper, multiroot extended + canonical positives, middle-header-removed positional view (corrected linkage-intact competing header)",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "TSC verify_tsc/to_bump (pkgs/merkle/tsc_wire.bend) is not exported by either pre-prepared runner artifact; height/target binding is exercised through the BUMP/spv and header-chain routes actually reached, not through a TSC conversion entry point."
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1, artifact .scratch/conformance_runner-esm-2a64bf4974427612.mjs (pre-prepared, entry conformance/spv_package_runner.bend): driver exit 0, PASS 11/11, RESULT ok. Correction history: the original w3-k09-10 row was RED (want RootMismatch, got GraphFailure/Spv/BrokenLink) because its view [MR_H1000, successor-of-MR_H1001] broke TWO variables at once — succ.prev=id(MR_H1001) != id(MR_H1000) linkage AND the root at positional 1001 — and spv_verify checks linkage before root binding. Coordinator hypothesis scratch-tested first (.scratch/W3K/corrected_variants.py): the linkage-intact single-variable replacement (mined competing header with prev=id(MR_H1000) at positional 1001) PASSes with RootMismatch. Only w3-k09-10 was changed (same row id/scenario, counts unchanged); generate_K.py reproduces the file.",
+      "control": "mutation control (expected.total_fee 20->999): scratch row w3-k09-01 -> exit 1, exactly one FAIL line `FAIL w3-k09-01 {\"txid\":\"82b3d856bea7b50a058e77429d7d3d3a2e27f2ea2b06061b413eabb61e825fba\",\"total_fee\":\"20\"}` + RESULT fail"
     },
     {
       "id": "W3-K10",
       "title": "Required header height collection with repeated and unsorted proofs.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "43-52",
+          "requirements": [
+            "BRC-0074-R003",
+            "BRC-0074-R004"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "11-15",
+          "requirements": [
+            "BRC-0074-R001"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "53-64",
+          "requirements": [
+            "BRC-0011-R001"
+          ]
+        }
+      ],
+      "symbol": "Package.required_header_heights (spv_package.bend:496-503) + insert_bump_height sorted-dedup (:447-473)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs (register entry conformance/spv_package_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K10.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run by python oracle: BUMP height varints parsed from the wire (v1 and v2 framing), rewritten per scenario, expected = sorted deduplicated heights computed in python; truncated/trailing wires recomputed as parse failures. Reused witnesses: retained proof-heights v1/v2, sparse, multi-root and no-bumps envelopes.",
+      "bounds": "12 scenarios: mutated repeated/unsorted (big,2000,big), all-same 777, descending (9000,5000,1000), atomic wrapper, single/sparse/multi-root collections, truncated beef, trailing byte, no-bumps [], v1 mutated, truncated atomic",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "required_header_heights only collects/dedupes heights from the envelope (spv_package.bend:443-446); it does not verify proofs, anchors or graph — those remain the verify route."
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-2a64bf4974427612.mjs (pre-prepared, entry conformance/spv_package_runner.bend): driver exit 0, PASS 12/12, RESULT ok",
+      "control": "mutation control (expected.heights -> [999999]): scratch row w3-k10-01 -> exit 1, exactly one FAIL line `FAIL w3-k10-01 {\"heights\":[\"2000\",\"4294967400\"]}` + RESULT fail"
     },
     {
       "id": "W3-K11",
       "title": "Reorg replaces a formerly sufficient anchor, then a replacement proof is supplied.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "36-45",
+          "requirements": [
+            "BRC-0011-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21-21",
+          "requirements": [
+            "BRC-0067-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "326-353",
+          "requirements": [
+            "BRC-0074-R017"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_beef_spv/Package.verify_atomic_spv (pkgs/merkle/spv_package.bend:436-454) -> Graph.graph_verify strict (pkgs/transactions/beef_validate.bend:420,585) -> Spv.spv_verify_pow / Spv.canonical_bind (pkgs/merkle/spv.bend:634-665); canonical_bind entry lookup (spv.bend:634-652)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs (register entry conformance/spv_package_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K11.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Frozen before any Bend run by python oracle: replacement root R' = python fold of the sibling-mutated MULTI bump; replacement header mined in python to carry R' (easy nBits), successor headers mined on old and replacement ids; cross-pairings (old proof/new header, replacement proof/old header) compared by fold-vs-header-root in python. Raw tx bytes are the retained multi-hop signed witness, unchanged in every row.",
+      "bounds": "8 scenarios (one reorg trace): old anchor sufficient -> reorg header+old proof RootMismatch (canonical) -> replacement proof passes (canonical) -> stale entry id AnchorMismatch -> ChainView old-proof RootMismatch -> ChainView replacement passes -> cross-pairing RootMismatch -> old proof vs replacement extended view",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "The replacement header is a synthetic supplied canonical entry; in production the caller adapter must establish that the replacement branch is canonical (most-work) — the pure lane only binds proof root+height to the supplied entry. Linking the reorg decision itself is exercised on the header lane in K07."
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-2a64bf4974427612.mjs (pre-prepared, entry conformance/spv_package_runner.bend): driver exit 0, PASS 8/8, RESULT ok",
+      "control": "mutation control (expected.total_fee 500->999): scratch row w3-k11-01 -> exit 1, exactly one FAIL line `FAIL w3-k11-01 {\"txid\":\"ef36f3b36d089f3c05da09630aaa16cebf4ff3d722bb5a11e3b6e71f0751216e\",\"total_fee\":\"500\"}` + RESULT fail"
     },
     {
       "id": "W3-K12",
       "title": "End-to-end package with intact transaction bytes but one altered proof, header or chain context.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21-21",
+          "requirements": [
+            "BRC-0067-R005"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "40-40",
+          "requirements": [
+            "BRC-0067-R009",
+            "BRC-0067-R010"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0011.md",
+          "sha256": "7c4fc42f396f84679f20bcd3aa381a4a0672d544a53beaff4af8c92005f10fb5",
+          "lines": "36-45",
+          "requirements": [
+            "BRC-0011-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "326-353",
+          "requirements": [
+            "BRC-0074-R017"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_beef_spv/Package.verify_atomic_spv (pkgs/merkle/spv_package.bend:436-454) -> Graph.graph_verify strict (pkgs/transactions/beef_validate.bend:420,585) -> Spv.spv_verify_pow / Spv.canonical_bind (pkgs/merkle/spv.bend:634-665)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs (register entry conformance/spv_package_runner.bend)",
+      "fixture": "conformance/core-sweep-3/K/W3-K12.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run by python oracle: raw record txids asserted unchanged under every proof/header/view mutation (python parse), fold roots, anchor/linkage/PoW comparisons per altered context. Reused witnesses: retained SINGLE/MULTI signed packages intact in all rows; exactly one of {proof height, proof sibling, header root, header nonce, anchor context, header target, canonical ordering, successor prev} altered per negative row.",
+      "bounds": "12 scenarios: 2 intact positives (single extended, multihop), altered proof height x2, altered proof sibling, altered header root/nonce, altered anchor height/absent, altered header PoW target, unordered canonical, broken successor prev",
+      "assumptions": [
+        "Synthetic supplied headers/canonical entries are caller-trusted inputs in the Bend model; mined easy-target headers establish only the supplied-view binding, never real chain trust or network difficulty beyond each header's declared nBits.",
+        "TSC verify_tsc/to_bump (pkgs/merkle/tsc_wire.bend) is not exported by either pre-prepared runner artifact; height/target binding is exercised through the BUMP/spv and header-chain routes actually reached, not through a TSC conversion entry point."
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935, artifact .scratch/conformance_runner-esm-2a64bf4974427612.mjs (pre-prepared, entry conformance/spv_package_runner.bend): driver exit 0, PASS 12/12, RESULT ok",
+      "control": "mutation control (expected.total_fee 1->999): scratch row w3-k12-01 -> exit 1, exactly one FAIL line `FAIL w3-k12-01 {\"txid\":\"3ac958e494399cb291ffeb90d0e0d334109378a5a245f660338b5a7aca7c325f\",\"total_fee\":\"1\"}` + RESULT fail"
     }
   ]
 }
