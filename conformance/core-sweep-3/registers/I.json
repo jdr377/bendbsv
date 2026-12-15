@@ -1,199 +1,482 @@
 {
   "track": "I",
-  "entry": null,
+  "entry": "conformance/core-sweep-3/I/runner_bump.bend (single thin native adapter for all 12 cards, route 3; legacy-merkle runner does not dispatch bump lanes)",
   "driver": null,
   "cards": [
     {
       "id": "W3-I01",
       "title": "Encoded block height across CompactSize transitions, including truncation.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "45-52",
+          "requirements": [
+            "BRC-0074-R003",
+            "BRC-0074-R004"
+          ]
+        }
+      ],
+      "symbol": "BW.parse_bump -> CompactSize.decode/read_block_height + BW.encode_bump (bump-parse lane); BV.validate_bump ValidateOk block_height/tree_height/root (bump-validate-full lane)",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I01.jsonl --report .scratch/W3I/report-W3-I01.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=False)",
+      "fixture": "conformance/core-sweep-3/I/W3-I01.jsonl",
+      "scenarios": 14,
+      "distinct_inputs": 14,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations.",
+      "bounds": "8 canonical block heights across every CompactSize transition (0,252,253,65535,65536,2^32-1,2^32,2^64-1) parse+re-encode; 2 non-minimal forms (252 via fd, 253 via fe) BadVarint; 2 truncated prefixes (fd alone, ff+3B) Truncated; 2 validate-full bindings at 253 and 2^32",
+      "assumptions": [
+        "Standalone bump_wire exact-stream API; block height has no protocol range limit beyond U64 CompactSize in this module",
+        "Trust/header binding is out of scope (track K/SPV); ValidateOk root is unanchored computation"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 14/14 (report .scratch/W3I/report-W3-I01.json). No failures.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i01-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i01-01 mismatch got=0001010002fb299ccfc2b39f540ce126db1cca17d91484a167e8fb376ca1d1dd2c8c3a74b7'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i01-01.",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I02",
       "title": "Tree height, level counts, incomplete levels and trailing data under the exact-stream API.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "45-62",
+          "requirements": [
+            "BRC-0074-R005",
+            "BRC-0074-R006"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "53-62",
+          "requirements": [
+            "BRC-0074-R025"
+          ]
+        }
+      ],
+      "symbol": "BW.parse_bump check_height/read_levels/parse_bump.finish (Trailing/EmptyLevelZero) + BV.validate_bump",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I02.jsonl --report .scratch/W3I/report-W3-I02.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I02.jsonl",
+      "scenarios": 14,
+      "distinct_inputs": 14,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations.",
+      "bounds": "treeHeight 0 and 65 BadHeight; treeHeight 64 deep chain validate-full + truncated variant; th=2 with one level Truncated; th=3 missing top Truncated; nLeaves=2 with one leaf Truncated; trailing byte after singleton/T4/th1-extra-level Trailing x3; empty level0 at th1/th2 EmptyLevelZero x2; incomplete empty L1 parse-ok vs validate MissingSibling pair",
+      "assumptions": [
+        "Tree height 64 chain uses synthetic sibling hashes per level (positional fold oracle)",
+        "Empty non-zero levels parse at wire stage; semantic completeness is validation (distinguished rows 11/12)"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 14/14 (report .scratch/W3I/report-W3-I02.json). No failures.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i02-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i02-01 mismatch got=Wire:BadHeight'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i02-01.",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I03",
       "title": "Leaf offset encoding, representability and out-of-range placement.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "RED",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "61-68",
+          "requirements": [
+            "BRC-0074-R007",
+            "BRC-0074-R024"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "326-345",
+          "requirements": [
+            "BRC-0074-R019"
+          ]
+        }
+      ],
+      "symbol": "BW.parse_bump (offset CompactSize) + BV.validate_bump offsets_fit/check_level_shape/pair_of (shl1/shr1)",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I03.jsonl --report .scratch/W3I/report-W3-I03.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I03.jsonl",
+      "scenarios": 13,
+      "distinct_inputs": 13,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations.",
+      "bounds": "offset transitions 252/253 in th=8 chains; offset 256 parse-ok vs BadOffset pair; offset 2^64-1 parse-ok vs BadOffset pair; non-minimal sibling offset BadVarint; L1 offset2 at th2 BadOffset; offset 2^32/th33 and 2^63-1/th64 representability chains; singleton offset1 NoMarkedTxid; offset0 anchor; duplicate L2 offset Wire:DuplicateOffset",
+      "assumptions": [
+        "Offsets are U64 two-limb values; width bound offset < 2^(treeHeight-level) checked at validation, not parse (local stage split)",
+        "JSON U32 offset limit not reachable via these lanes (covered in W3-I12 bump-json lane)"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 1: PASS 11/13 (report .scratch/W3I/report-W3-I03.json). RED rows w3-i03-09 (offset 2^32, th33) and w3-i03-10 (offset 2^63-1, th64): expected valid positional root, Bend got Validate:MissingSibling. Root cause inspected in pkgs/merkle/bump_validate.bend shl1 (lines 78-84): left-shift drops the lo limb bit-31 carry into hi and injects hi bit-31 into lo bit0, so pair_of cannot find children of any parent >= 2^31. Oracle intact. Failing rows: w3-i03-09: reported FAIL, w3-i03-10: reported FAIL.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i03-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i03-01 mismatch got=4629b746d6c710fdd7477cb15ff017aa3c56391dceb126ab1ee015202f4c0e68'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i03-01. RED rows re-run in same batch: FAIL w3-i03-09 mismatch got=Validate:MissingSibling; FAIL w3-i03-10 mismatch got=Validate:MissingSibling",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I04",
       "title": "Flags 00, 01, 02 and unsupported or combined bits with exact payload consumption.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "64-77",
+          "requirements": [
+            "BRC-0074-R007",
+            "BRC-0074-R008",
+            "BRC-0074-R009",
+            "BRC-0074-R010",
+            "BRC-0074-R011"
+          ]
+        }
+      ],
+      "symbol": "BW.parse_bump read_leaf/read_leaf_hash (flag dispatch, BadFlag) + BV.leaf_to_node/validate_bump (marked/dup ingestion)",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I04.jsonl --report .scratch/W3I/report-W3-I04.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I04.jsonl",
+      "scenarios": 14,
+      "distinct_inputs": 14,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations.",
+      "bounds": "flag00 sibling and flag02 right-target anchors; flag01 odd-tail dup, flag01 right-sibling dup (root H(x||x)), flag01 at levels 0+1; flag01 even offset at L0 parse-ok vs BadLeaf and at L1 BadLeaf; flag03/04/80 BadFlag x3; flag02 at level1 accepted-as-hash (local policy probe); flag00-no-marked NoMarkedTxid; flag02 truncated hash",
+      "assumptions": [
+        "Duplicate marker is odd-slot-only in Bend validation (local policy; BRC-74 text says right-hand duplication)",
+        "flag02 above level 0 has no marked semantics in the reducer (hash still paired)"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 14/14 (report .scratch/W3I/report-W3-I04.json). No failures.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i04-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i04-01 mismatch got=2a70fd259b11732ca9a32cf741e39d4ec69eaa828749e5dbcb9d9ec90f1e825d'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i04-01.",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I05",
       "title": "Hash lengths, wire byte order and expected target identity.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "61-68",
+          "requirements": [
+            "BRC-0074-R007"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "79-82",
+          "requirements": [
+            "BRC-0074-R012"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "263-276",
+          "requirements": [
+            "BRC-0074-R017"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "326-352",
+          "requirements": [
+            "BRC-0074-R019"
+          ]
+        }
+      ],
+      "symbol": "BV.validate_bump (Hash.hash256 positional pairing) + BW.parse_bump exact-32 hash consumption",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I05.jsonl --report .scratch/W3I/report-W3-I05.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I05.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations. Generator input-construction bugs corrected after first diagnostic run (mutate-vs-add duplicate offsets, wrong leaf reversed, redundant-form construction) were fixed to the intended inputs with model-derived expectations; Bend deviations below were NOT absorbed into the oracle.",
+      "bounds": "wire-order root anchors (targets 0 and 2 same root); sibling reversed, marked reversed, left/right swapped, L1 sibling reversed (each a distinct predicted root); marked-leaf substitution folds to substituted root (trust is caller/SPV duty); hash 31B Truncated vs 33B Trailing at stream end; zero txid and zero sibling edges; validate-full binding on odd-tail T5",
+      "assumptions": [
+        "validate_bump proves structural fold to a root only; binding that root to a trusted header/anchor is SPV/host scope, not exercised here",
+        "Display (reversed) hash order is JSON-only; wire order is never reversed by parse/validate"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 12/12 (report .scratch/W3I/report-W3-I05.json). No failures.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i05-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i05-01 mismatch got=2a70fd259b11732ca9a32cf741e39d4ec69eaa828749e5dbcb9d9ec90f1e825d'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i05-01.",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I06",
       "title": "Even and odd width, left and right sibling ordering and duplication semantics.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "70-77",
+          "requirements": [
+            "BRC-0074-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "326-345",
+          "requirements": [
+            "BRC-0074-R017",
+            "BRC-0074-R018"
+          ]
+        }
+      ],
+      "symbol": "BV.validate_bump pair_of/hash_pair/hash_dup (positional pairing, odd-tail duplication)",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I06.jsonl --report .scratch/W3I/report-W3-I06.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I06.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations.",
+      "bounds": "tree widths 1,2,3,4,5,8 with targets at left/right/odd-tail positions (n3t2 dup, n5t4 double dup at L0+L1, n8t7 rightmost); swapped-operand sibling subtree folds to a different predicted root; even-slot dup marker at L1 BadLeaf",
+      "assumptions": [
+        "Odd tail duplicates the last node positionally (H(x||x)), represented by flag01 in wire form",
+        "Snippet operand order at 0074.md:338-342 treated as erratum per audit R017 (claimed roots at 350-352 require positional pairing)"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 12/12 (report .scratch/W3I/report-W3-I06.json). No failures.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i06-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i06-01 mismatch got=fb299ccfc2b39f540ce126db1cca17d91484a167e8fb376ca1d1dd2c8c3a74b7'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i06-01.",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I07",
       "title": "Missing required sibling, duplicate offset and conflicting hash at an offset.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "61-68",
+          "requirements": [
+            "BRC-0074-R007",
+            "BRC-0074-R024"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "70-77",
+          "requirements": [
+            "BRC-0074-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "326-345",
+          "requirements": [
+            "BRC-0074-R018"
+          ]
+        }
+      ],
+      "symbol": "BV.validate_bump pair_of/reduce_candidates/merge_computed (MissingSibling, ConflictingHash) + BW.parse_bump duplicate-offset rejection",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I07.jsonl --report .scratch/W3I/report-W3-I07.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I07.jsonl",
+      "scenarios": 13,
+      "distinct_inputs": 13,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations. Generator input-construction bugs corrected after first diagnostic run (mutate-vs-add duplicate offsets, wrong leaf reversed, redundant-form construction) were fixed to the intended inputs with model-derived expectations; Bend deviations below were NOT absorbed into the oracle.",
+      "bounds": "missing sibling at L0 (th2), at top L2, for extra unmarked node, for dup partner, at L1 dup slot, and with L1 present; stray L1 node missing partner; duplicate offset at L0 and L2 (Wire:DuplicateOffset); conflicting given-parent hash at L1 (T4 and T8) and L2 (ConflictingHash x3); valid T8t5 anchor",
+      "assumptions": [
+        "Every present node must form a complete pair at its level, not only marked-path nodes (reducer semantics)",
+        "Given parent leaves are consistency-checked against computed parents (ConflictingHash), distinct from sibling substitution which changes the root"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 13/13 (report .scratch/W3I/report-W3-I07.json). No failures.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i07-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i07-01 mismatch got=Validate:MissingSibling'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i07-01.",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I08",
       "title": "Root calculation for each marked target in a shared proof.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "13-15",
+          "requirements": [
+            "BRC-0074-R001",
+            "BRC-0074-R002"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "326-352",
+          "requirements": [
+            "BRC-0074-R017",
+            "BRC-0074-R019"
+          ]
+        }
+      ],
+      "symbol": "BV.validate_bump (single compound root for all marked) + BO.extract per-target minimal proofs",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I08.jsonl --report .scratch/W3I/report-W3-I08.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I08.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations.",
+      "bounds": "shared T4 proofs marking {0,2}, {1,3}, {0,1,2,3} all validate-full to the same wire root; extract-one per target (tx0,tx3,tx1) byte-exact minimal proofs each re-validating to the shared root; trim identity on minimal shared; substituted marked leaf moves the shared root for all chains (both folds agree)",
+      "assumptions": [
+        "Bend has no per-txid root entry point (audit R019): per-target root evidence is via extract-one + validate composition with frozen expected bytes",
+        "Marked-only validation: unmarked leaves never act as targets"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 12/12 (report .scratch/W3I/report-W3-I08.json). No failures.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i08-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i08-01 mismatch got=6400000000000000022a70fd259b11732ca9a32cf741e39d4ec69eaa828749e5dbcb9d9ec90f1e825d'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i08-01.",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I09",
       "title": "Merge compatible witnesses in both orders, verifying roots and complete target sets.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "356-388",
+          "requirements": [
+            "BRC-0074-R020",
+            "BRC-0074-R021",
+            "BRC-0074-R022",
+            "BRC-0074-R023"
+          ]
+        }
+      ],
+      "symbol": "BO.combine (height gate, validate both, root equality, merge_levels/merge_leaves union)",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I09.jsonl --report .scratch/W3I/report-W3-I09.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I09.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations. Generator input-construction bugs corrected after first diagnostic run (mutate-vs-add duplicate offsets, wrong leaf reversed, redundant-form construction) were fixed to the intended inputs with model-derived expectations; Bend deviations below were NOT absorbed into the oracle.",
+      "bounds": "merge T4 singles in both orders ({0,2} and mark-upgrade {0,1} identical bytes both orders); idempotent self-merge; merged+third merge; odd-tail T5 merges both orders preserving dup markers; redundant-leaf operand merges to same union; T8 opposite-ends merge; merged results re-validate to common root (2 rows)",
+      "assumptions": [
+        "Combine requires equal blockHeight AND treeHeight (local strengthening of BRC-74 height-first rule)",
+        "Merged output is the sorted (level,offset) union of input leaves, txid mark wins on upgrade"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 12/12 (report .scratch/W3I/report-W3-I09.json). No failures.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i09-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i09-01 mismatch got=fdf40102040002fb299ccfc2b39f540ce126db1cca17d91484a167e8fb376ca1d1dd2c8c3a74b701008042717000'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i09-01.",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I10",
       "title": "Reject incompatible heights, roots or conflicting path content under the applicable rules.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "356-388",
+          "requirements": [
+            "BRC-0074-R020",
+            "BRC-0074-R021",
+            "BRC-0074-R022",
+            "BRC-0074-R023"
+          ]
+        }
+      ],
+      "symbol": "BO.combine heights_ok/validate/root-equality/merge_leaves conflict paths",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I10.jsonl --report .scratch/W3I/report-W3-I10.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I10.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations. Generator input-construction bugs corrected after first diagnostic run (mutate-vs-add duplicate offsets, wrong leaf reversed, redundant-form construction) were fixed to the intended inputs with model-derived expectations; Bend deviations below were NOT absorbed into the oracle.",
+      "bounds": "blockHeight mismatch; treeHeight mismatch; root mismatch x3 (alt sibling, substituted tree, equal-th different trees); ConflictingFlag dup-vs-explicit both orders (same root); root gate precedes flag conflict; InvalidPath for invalid operand in both positions; Wire:Truncated operand; height-before-root precedence",
+      "assumptions": [
+        "ConflictingHash inside combine is defensive: with both operands valid and roots equal, same-slot differing hashes cannot reach merge (root gate fires first) \u2014 probed explicitly (row 11)",
+        "Error precedence frozen from BRC-74 merging text lines 358-369: height, then root, then inclusion"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 12/12 (report .scratch/W3I/report-W3-I10.json). No failures.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i10-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i10-01 mismatch got=Ops:HeightMismatch'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i10-01.",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I11",
       "title": "Extract or trim selected targets, preserving their proofs and rejecting unknown targets.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "RED",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "13-15",
+          "requirements": [
+            "BRC-0074-R002"
+          ]
+        }
+      ],
+      "symbol": "BO.extract / BO.trim (scan_level0_keep, collect_siblings, extract_levels, finish_extract revalidation)",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I11.jsonl --report .scratch/W3I/report-W3-I11.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I11.jsonl",
+      "scenarios": 15,
+      "distinct_inputs": 15,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations. Generator input-construction bugs corrected after first diagnostic run (mutate-vs-add duplicate offsets, wrong leaf reversed, redundant-form construction) were fixed to the intended inputs with model-derived expectations; Bend deviations below were NOT absorbed into the oracle.",
+      "bounds": "extract-one tx0/tx7/tx3, extract-two {0,7} both orders and {2,3} siblings, trim all-marked/minimal-shared/redundant, unknown target, present-but-unmarked sibling target, reversed-bytes target, empty target set, singleton sole target, invalid source",
+      "assumptions": [
+        "Extract targets must be marked level-0 leaves of the source (present-but-unmarked siblings reject TargetNotFound)",
+        "Source is validated before extraction; source-validation failure maps to RootMismatch in finish_extract (local policy, row 15)"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 1: PASS 11/15 (report .scratch/W3I/report-W3-I11.json). RED rows: w3-i11-05 extract {tx2,tx3} and w3-i11-07 trim(all-marked) got Ops:RootMismatch vs expected minimal proofs \u2014 Bend extract appends sibling leaves that are themselves targets, duplicating (level,offset) slots, then revalidation fails; w3-i11-13 empty targets got Ops:RootMismatch vs stated bump_ops contract EmptyTargets; w3-i11-14 singleton sole-target extract got Ops:TargetNotFound vs expected identity (sibling slot 1 does not exist in a singleton source). Oracle intact; 11/15 pass including trim-redundant and invalid-source rows. Failing rows: w3-i11-05: reported FAIL, w3-i11-07: reported FAIL, w3-i11-13: reported FAIL, w3-i11-14: reported FAIL.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i11-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i11-01 mismatch got=fd580203020002fb299ccfc2b39f540ce126db1cca17d91484a167e8fb376ca1d1dd2c8c3a74b701028042717000'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i11-01. RED rows re-run in same batch: FAIL w3-i11-05 mismatch got=Ops:RootMismatch; FAIL w3-i11-07 mismatch got=Ops:RootMismatch; FAIL w3-i11-13 mismatch got=Ops:RootMismatch; FAIL w3-i11-14 mismatch got=Ops:TargetNotFound",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     },
     {
       "id": "W3-I12",
       "title": "Canonical binary round-trip and equivalent witness forms. Record any local canonicalization choices.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "79-82",
+          "requirements": [
+            "BRC-0074-R012"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "158-162",
+          "requirements": [
+            "BRC-0074-R013",
+            "BRC-0074-R014"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "278-324",
+          "requirements": [
+            "BRC-0074-R015",
+            "BRC-0074-R016"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0074.md",
+          "sha256": "27dff591ed606a6d80cc1fd5e83c3fa68190cb79b17d62396c61e992ccf7e97c",
+          "lines": "61-68",
+          "requirements": [
+            "BRC-0074-R025"
+          ]
+        }
+      ],
+      "symbol": "BW.parse_bump/BW.encode_bump round-trip + BW.bump_to_json + BV.validate_bump",
+      "route": "python -B scripts/conformance.py --runner conformance/core-sweep-3/I/runner_bump.bend --backend native --fixtures conformance/core-sweep-3/I/W3-I12.jsonl --report .scratch/W3I/report-W3-I12.json (route 3 thin native runner in I/; legacy-merkle contract runner inspected: it never dispatches bump_wire/bump_validate/bump_ops, only Om conversions returning a Bump ok-tag; coordinator ESM artifacts 6243a733/1ecfc5b1/2a64bf49/ccbe49ee are interface/derivation/spv/header runner mains, not bump lanes) (HEAD a79661f2f6fa..., Bend 2.0.41 native, cache_hit=True)",
+      "fixture": "conformance/core-sweep-3/I/W3-I12.jsonl",
+      "scenarios": 15,
+      "distinct_inputs": 15,
+      "expectation_source": "Frozen before any Bend run for this track in conformance/core-sweep-3/I/generate_fixtures.py: independent Python oracle (hashlib SHA256d positional fold, canonical CompactSize, wire-order hashes) computed from the pinned BRC-74 text; oracle calibrated 24/24 against retained wire bump fixtures and the published 813706 example (parse identity, per-target folds, wire root b483b429..., JSON). No Bend output was copied into expectations. Generator input-construction bugs corrected after first diagnostic run (mutate-vs-add duplicate offsets, wrong leaf reversed, redundant-form construction) were fixed to the intended inputs with model-derived expectations; Bend deviations below were NOT absorbed into the oracle.",
+      "bounds": "parse->encode identity: canonical T5 dup form and published 813706 example byte-identical; shuffled L0/L1 leaves canonicalise to sorted encoding (parse sorts, validate root unchanged); dup-marker vs explicit-hash equivalent witnesses distinct bytes same root; redundant-parent form preserved + same root; bump-json for dup form, published example (matches spec JSON compacted), and >U32 offset Wire:Unsupported",
+      "assumptions": [
+        "Local canonicalisation recorded: parse sorts leaves within each level and preserves dup/explicit/redundant witness forms verbatim (no cross-form canonicalisation)",
+        "JSON is emission-only in Bend (no parser); hashes display-reversed, offsets/blockHeight limited to U32 emission range (local limit, becomes Wire:Unsupported)"
+      ],
+      "observed": "HEAD a79661f2f6fad5adf5d60bc274cd5f7b9f0f24b1 native conformance.py exit 0: PASS 15/15 (report .scratch/W3I/report-W3-I12.json). No failures.",
+      "control": "Mutation control (.scratch/W3I/control_batch.txt via runner_bump_native): anchor w3-i12-01 (passing neighbour) expected.value first char flipped -> exactly 'FAIL w3-i12-01 mismatch got=64030204021320f9b69dad99b0e784e75ec0a43b161d534cd5c5732308a29502ca6d52f7a6050102020004cb9901'; unmutated anchor passes in the card run above. Single-field mutation, exact ID w3-i12-01.",
+      "entry_override": "conformance/core-sweep-3/I/runner_bump.bend",
+      "driver_override": "native:conformance.py --runner"
     }
   ]
 }
