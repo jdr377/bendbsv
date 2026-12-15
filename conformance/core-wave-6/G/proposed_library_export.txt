@@ -1,0 +1,66 @@
+INTEGRATOR PROPOSAL — public exposure for Track G (bsv-av1e.35)
+Not applied here: library.bend is integrator-owned. Text below is the
+exact localized addition proposed for the library.bend v2 surface.
+
+1) Import (alphabetical position with the other pkgs/protocols imports,
+   after spend_policy.bend):
+
+import ./pkgs/protocols/receive_discovery.bend as ReceiveDiscovery
+
+2) Capability row (append before the Closing bracket of capabilities();
+   code 1011 is the next free 1000-series code at base 6b079ca):
+
+    Capability{1011, 155, "Pull-based receive discovery state transitions (BRC-155)", Scope{1, 1, 2, 0}, True{}, "ReceiveDiscovery; decide/commit/finish delivery, discover/unsee seen-marks, allocate_next/counter hand-out, prune_state with host-supplied fresh-scan facts, deep_resurrect/deep_scan_range, recover_full rebuild, and adopt_receipt/adopt_delivery save-then-adopt gating. Scan hints, SPV internalize, persistence save/load copy-isolation, serialization and clocks remain host-adapter obligations"},
+
+3) Signature-pinning examples (append with the other example_* defs):
+
+def example_receive_discovery_counter() -> U64.U64:
+  ReceiveDiscovery.counter(ReceiveDiscovery.ReceiptState{U64.U64{3, 0}, Nil{}})
+
+def example_receive_discovery_allocate() -> ReceiveDiscovery.AllocateOutcome:
+  ReceiveDiscovery.allocate_next(ReceiveDiscovery.ReceiptState{U64.U64{3, 0}, Nil{}})
+
+def example_receive_discovery_discover() -> ReceiveDiscovery.ReceiptState:
+  ReceiveDiscovery.discover(ReceiveDiscovery.ReceiptState{U64.U64{3, 0}, Con{ReceiveDiscovery.ReceiptEntry{U64.U64{0, 0}, True{}, Nil{}}, Nil{}}}, U64.U64{0, 0}, [97, 46, 48], ReceiveDiscovery.InternalizedDurably{})
+
+def example_receive_discovery_adopt() -> ReceiveDiscovery.ReceiptState:
+  ReceiveDiscovery.adopt_receipt(True{}, ReceiveDiscovery.ReceiptState{U64.U64{3, 0}, Nil{}}, ReceiveDiscovery.ReceiptState{U64.U64{3, 0}, Nil{}})
+
+def example_receive_discovery_recover() -> Maybe<&2, &2, ReceiveDiscovery.ReceiptState>:
+  ReceiveDiscovery.recover_full(ReceiveDiscovery.ReceiptState{U64.U64{0, 0}, Nil{}}, False{}, U64.U64{2, 0}, 2n)
+
+No existing capability rows change. library_version() stays 2 (additive
+surface only, per the module-header exposure model).
+
+4) Consumer bridge sketch (adapters/consumer/wallet_bridge.bend +
+   wallet.mjs + host.c is integrator-wired production work; NOT done in
+   this track). Suggested ops, reusing the existing blob conventions:
+     OP_WALLET_RECEIVE_DISCOVER  args [state_blob, index_u64le, outpoint_blob, ingestion_u8]
+       -> ok(state_blob)            (candidate; host persists then adopts)
+     OP_WALLET_RECEIVE_ADOPT      args [candidate_blob, live_blob, saved_u8]
+       -> ok(state_blob)
+     OP_WALLET_RECEIVE_ALLOCATE   args [state_blob]
+       -> ok(index_u64le, next_state_blob) | exhausted
+     OP_WALLET_RECEIVE_UNSEE      args [state_blob, index_u64le, outpoint_blob]
+       -> ok(state_blob)
+   ReceiptState wire encoding mirrors encode_wallet_state conventions
+   (count-prefixed entries: index u64le, active u8, seen blob list).
+   The C and JS hosts then own only save/load/scan/clock; every state
+   decision above stays in Bend. Track-local proof that an independent
+   caller can drive the transitions today: driver.mjs rcv lane in this
+   directory (conformance/core-wave-6/G/driver.mjs).
+
+5) Proposed law/proof text for the integrator (LAWS.bend / PROOF.bend are
+   integrator-owned; candidate statements only, no ledger row claimed):
+   - Closed: Interface100.wallet_payment_ok accepts literal non-base64
+     UTF-8 derivation text with a valid sender key, e.g.
+     WalletPayment{"inv-brc29-restart", "out-0", <PUB_A hex>} == True{}.
+   - Closed: wallet_payment_ok rejects empty prefix/suffix and a
+     combined keyID over 800 UTF-8 bytes (ERR_INVALID_ARGS lane).
+   - Quantified candidate: for all states/events, Rcv.finish_delivery
+     with VerificationFailed/PersistenceFailed returns the input state
+     (already partly covered by bsv_plan_cat_receive_discovery_* laws;
+     extend the same form to ReceiptState discover/adopt/prune).
+   - Closed: Rcv.allocate_next at next_index == U64 max is
+     IndexExhausted; adopt_receipt(False{}) returns the live state.
+   Each needs its LEGACY-LAW-SCOPE.md ledger row when adopted.
