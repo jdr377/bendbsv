@@ -1333,6 +1333,79 @@ static bendbsv_status impl_asm_decode(exec_target t, const char *asm_text,
     return execute_raw(t, OP_SCRIPT, fields, 2, (size_t)-1, script_out, script_cap, script_len);
 }
 
+/* W6-D BRC-16 Base58Check addresses (OP_SCRIPT subops 4-7). */
+static bendbsv_status impl_p2pkh_address_encode(exec_target t, uint8_t network,
+                                                const uint8_t hash160[20],
+                                                char *address_out,
+                                                size_t address_cap,
+                                                size_t *address_len) {
+    if (!valid_target(t) || !hash160 || network > 1 ||
+        (!address_out && address_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    uint8_t sub = 4;
+    field fields[3] = {{&sub, 1}, {&network, 1}, {hash160, 20}};
+    return execute_cstr(t, OP_SCRIPT, fields, 3, address_out, address_cap, address_len);
+}
+
+static bendbsv_status impl_p2pkh_address_decode(exec_target t,
+                                                const char *address,
+                                                size_t address_len,
+                                                int network,
+                                                uint8_t pubkey_hash_out[20],
+                                                uint8_t locking_script_out[25],
+                                                uint8_t *detected_network_out) {
+    if (!valid_target(t) || !valid_buf((const uint8_t *)address, address_len) ||
+        (network != -1 && network != 0 && network != 1) ||
+        (!pubkey_hash_out && !locking_script_out))
+        return BENDBSV_BAD_ARGUMENT;
+    if (address_len > 35) return BENDBSV_TOO_LONG;
+    uint8_t payload[46];
+    bendbsv_status st;
+    if (network >= 0) {
+        uint8_t sub = 5;
+        uint8_t net = (uint8_t)network;
+        field fields[3] = {{&sub, 1}, {&net, 1},
+                           {(const uint8_t *)address, address_len}};
+        st = execute_raw(t, OP_SCRIPT, fields, 3, 46, payload, sizeof payload, NULL);
+        if (st == BENDBSV_OK) {
+            if (detected_network_out)
+                *detected_network_out = payload[0] == 0 ? 0 : 1;
+            if (pubkey_hash_out) memcpy(pubkey_hash_out, payload + 1, 20);
+            if (locking_script_out) memcpy(locking_script_out, payload + 21, 25);
+        }
+        return st;
+    }
+    {
+        uint8_t sub = 6;
+        field fields[2] = {{&sub, 1}, {(const uint8_t *)address, address_len}};
+        st = execute_raw(t, OP_SCRIPT, fields, 2, 21, payload, 21, NULL);
+        if (st == BENDBSV_OK) {
+            if (detected_network_out)
+                *detected_network_out = payload[0] == 0 ? 0 : 1;
+            if (pubkey_hash_out) memcpy(pubkey_hash_out, payload + 1, 20);
+            if (locking_script_out)
+                st = impl_p2pkh_lock_script(t, payload + 1, locking_script_out);
+        }
+        return st;
+    }
+}
+
+static bendbsv_status impl_p2pkh_locking_script_to_address(
+                                            exec_target t, uint8_t network,
+                                            const uint8_t *script,
+                                            size_t script_len,
+                                            char *address_out,
+                                            size_t address_cap,
+                                            size_t *address_len) {
+    if (!valid_target(t) || !valid_buf(script, script_len) || network > 1 ||
+        (!address_out && address_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (script_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    uint8_t sub = 7;
+    field fields[3] = {{&sub, 1}, {&network, 1}, {script, script_len}};
+    return execute_cstr(t, OP_SCRIPT, fields, 3, address_out, address_cap, address_len);
+}
+
 static bendbsv_status impl_sighash_digest(exec_target t,
                                           const uint8_t *raw_tx, size_t raw_len,
                                           uint32_t input_index,
@@ -2097,6 +2170,12 @@ bendbsv_status bendbsv_p2pkh_lock_script(const char *w, const uint8_t h160[20], 
 { return impl_p2pkh_lock_script(oneshot(w), h160, out); }
 bendbsv_status bendbsv_p2pkh_unlock_script(const char *w, const uint8_t *sig, size_t slen, uint8_t st, const uint8_t *pub, size_t plen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_p2pkh_unlock_script(oneshot(w), sig, slen, st, pub, plen, out, cap, olen); }
+bendbsv_status bendbsv_p2pkh_address_encode(const char *w, uint8_t net, const uint8_t h160[20], char *out, size_t cap, size_t *olen)
+{ return impl_p2pkh_address_encode(oneshot(w), net, h160, out, cap, olen); }
+bendbsv_status bendbsv_p2pkh_address_decode(const char *w, const char *addr, size_t alen, int net, uint8_t hash_out[20], uint8_t script_out[25], uint8_t *detected_out)
+{ return impl_p2pkh_address_decode(oneshot(w), addr, alen, net, hash_out, script_out, detected_out); }
+bendbsv_status bendbsv_p2pkh_locking_script_to_address(const char *w, uint8_t net, const uint8_t *sc, size_t slen, char *out, size_t cap, size_t *olen)
+{ return impl_p2pkh_locking_script_to_address(oneshot(w), net, sc, slen, out, cap, olen); }
 bendbsv_status bendbsv_asm_encode(const char *w, const uint8_t *sc, size_t slen, char *out, size_t cap, size_t *olen)
 { return impl_asm_encode(oneshot(w), sc, slen, out, cap, olen); }
 bendbsv_status bendbsv_asm_decode(const char *w, const char *txt, uint8_t *out, size_t cap, size_t *olen)
@@ -2292,6 +2371,12 @@ bendbsv_status bendbsv_session_p2pkh_lock_script(bendbsv_session *s, const uint8
 { return impl_p2pkh_lock_script(sess_t(s), h160, out); }
 bendbsv_status bendbsv_session_p2pkh_unlock_script(bendbsv_session *s, const uint8_t *sig, size_t slen, uint8_t st, const uint8_t *pub, size_t plen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_p2pkh_unlock_script(sess_t(s), sig, slen, st, pub, plen, out, cap, olen); }
+bendbsv_status bendbsv_session_p2pkh_address_encode(bendbsv_session *s, uint8_t net, const uint8_t h160[20], char *out, size_t cap, size_t *olen)
+{ return impl_p2pkh_address_encode(sess_t(s), net, h160, out, cap, olen); }
+bendbsv_status bendbsv_session_p2pkh_address_decode(bendbsv_session *s, const char *addr, size_t alen, int net, uint8_t hash_out[20], uint8_t script_out[25], uint8_t *detected_out)
+{ return impl_p2pkh_address_decode(sess_t(s), addr, alen, net, hash_out, script_out, detected_out); }
+bendbsv_status bendbsv_session_p2pkh_locking_script_to_address(bendbsv_session *s, uint8_t net, const uint8_t *sc, size_t slen, char *out, size_t cap, size_t *olen)
+{ return impl_p2pkh_locking_script_to_address(sess_t(s), net, sc, slen, out, cap, olen); }
 bendbsv_status bendbsv_session_asm_encode(bendbsv_session *s, const uint8_t *sc, size_t slen, char *out, size_t cap, size_t *olen)
 { return impl_asm_encode(sess_t(s), sc, slen, out, cap, olen); }
 bendbsv_status bendbsv_session_asm_decode(bendbsv_session *s, const char *txt, uint8_t *out, size_t cap, size_t *olen)

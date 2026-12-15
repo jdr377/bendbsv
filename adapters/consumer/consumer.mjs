@@ -42,6 +42,7 @@ const statuses = [
   'duplicate-reference', 'unknown-reference', 'released-reference', 'outpoint-reserved',
   'outpoint-not-spendable', 'invalid-transition', 'brc29-mismatch', 'permission-denied',
   'wrong-recipient', 'invalid-difficulty', 'payment-script-mismatch', 'payment-amount-short',
+  'missing-reference', 'address-bad-checksum', 'address-wrong-version', 'address-network-mismatch',
 ];
 
 const OP_HASH = 3;
@@ -139,7 +140,9 @@ function domainStatusAllowed(op, code) {
   if (op === OP_PUBKEY || op === OP_ECDSA_SIGN || op === OP_BRC42) return code === 24;
   if (op === OP_ECDSA_VERIFY) return code === 24 || code === 26;
   if (op === OP_GCM_ENC || op === OP_GCM_DEC) return code === 2 || code === 25;
-  if (op === OP_HD || op === OP_SCRIPT || op === OP_TX_INPUT_OUTPOINTS) return code === 29;
+  if (op === OP_SCRIPT) return code === 29 || code === 6 || code === 15
+    || code === 43 || code === 44 || code === 45;
+  if (op === OP_HD || op === OP_TX_INPUT_OUTPOINTS) return code === 29;
   if (op === OP_SIGHASH) return code >= 2 && code <= 7;
   if (op === OP_BUILD_TX) return code === 28;
   if (op === OP_BEEF_SOURCE_OUTPUTS) return code === 9 || code === 16;
@@ -620,6 +623,60 @@ export function p2pkhUnlockScript(derSig, sighashType, pubSec) {
   if (derSig.length > 80) return failed(29);
   const r = callBridge(OP_SCRIPT, [new Uint8Array([1]), new Uint8Array([sighashType]), derSig, pubSec]);
   return r.ok ? { status: 'ok', script: r.payload } : r.res;
+}
+
+/* --- BRC-16 Base58Check addresses (W6-D, OP_SCRIPT subops 4-7) --- */
+
+const networkCode = (network) => network === 'mainnet' ? 0 : network === 'testnet' ? 1 : -1;
+
+export function p2pkhAddressEncode(pubKeyHash, network = 'mainnet') {
+  if (!isBytes(pubKeyHash, 20)) return failed(1);
+  const code = networkCode(network);
+  if (code < 0) return failed(1);
+  const r = callBridge(OP_SCRIPT, [new Uint8Array([4]), new Uint8Array([code]), pubKeyHash]);
+  if (!r.ok) return r.res;
+  const address = decodeUtf8(r.payload);
+  return address !== null ? { status: 'ok', address } : runtimeFailed();
+}
+
+export function p2pkhAddressDecode(address, network = null) {
+  if (typeof address !== 'string') return failed(1);
+  const bytes = utf8Enc.encode(address);
+  if (bytes.length > 35) return failed(6);
+  if (network === null) {
+    const r = callBridge(OP_SCRIPT, [new Uint8Array([6]), bytes], 21);
+    if (!r.ok) return r.res;
+    const pubKeyHash = r.payload.slice(1, 21);
+    const lock = p2pkhLockScript(pubKeyHash);
+    if (lock.status !== 'ok') return lock;
+    return {
+      status: 'ok',
+      network: r.payload[0] === 0 ? 'mainnet' : 'testnet',
+      pubKeyHash,
+      lockingScript: lock.script,
+    };
+  }
+  const code = networkCode(network);
+  if (code < 0) return failed(1);
+  const r = callBridge(OP_SCRIPT, [new Uint8Array([5]), new Uint8Array([code]), bytes], 46);
+  if (!r.ok) return r.res;
+  return {
+    status: 'ok',
+    network,
+    pubKeyHash: r.payload.slice(1, 21),
+    lockingScript: r.payload.slice(21, 46),
+  };
+}
+
+export function p2pkhLockingScriptToAddress(script, network = 'mainnet') {
+  if (!isBytes(script)) return failed(1);
+  if (script.length > limits.dataBytes) return failed(17);
+  const code = networkCode(network);
+  if (code < 0) return failed(1);
+  const r = callBridge(OP_SCRIPT, [new Uint8Array([7]), new Uint8Array([code]), script]);
+  if (!r.ok) return r.res;
+  const address = decodeUtf8(r.payload);
+  return address !== null ? { status: 'ok', address } : runtimeFailed();
 }
 
 export function asmEncode(script) {

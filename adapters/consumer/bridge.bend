@@ -17,6 +17,7 @@ import ../../pkgs/protocols/common.bend as Common
 import ../../pkgs/protocols/asm.bend as Asm
 import ../../pkgs/protocols/outpoint_metadata.bend as OutpointMeta
 import ../../pkgs/script/templates.bend as Templates
+import ../../pkgs/script/address.bend as Address
 import ../../pkgs/script/sighash.bend as Sighash
 import ../../pkgs/script/interpreter.bend as Engine
 import ../../pkgs/transactions/outpoint.bend as Outpoint
@@ -64,6 +65,9 @@ import ../../cli/verify_core.bend as Verify
 #   28 = INSUFFICIENT_FUNDS
 #   29 = INVALID_FORMAT
 #   39 = INVALID_DIFFICULTY
+#   43 = ADDRESS_BAD_CHECKSUM      (W6-D, OP_SCRIPT subops 4-7)
+#   44 = ADDRESS_WRONG_VERSION
+#   45 = ADDRESS_NETWORK_MISMATCH
 
 def ok_bytes(payload: +List<U32>) -> +List<U32>:
   0 <> payload
@@ -698,15 +702,94 @@ def op_script.asm_dec(r: Result<&2, &2, Asm.AsmError, +List<U32>>) -> +List<U32>
     case Fail{_}:
       [29]
 
-def op_script.one(s0: Bool, s2: Bool, s3: Bool, a: +List<U32>) -> +List<U32>:
-  match s0 s2 s3:
+# W6-D (bsv-av1e.30) delimited BRC-16 Base58Check address subops 4-7:
+#   4 encode:          [netcode, hash20]            -> address text
+#   5 decode/requested:[netcode, address]           -> version||hash||script (46)
+#   6 decode/detect:   [address]                    -> version||hash (21)
+#   7 script->address: [netcode, script]            -> address text
+# netcode 0=mainnet, 1=testnet. Integrator: fold with the consumer ABI docs.
+def address_err(e: Address.AddressError) -> +List<U32>:
+  match e:
+    case Address.TooLong{}:
+      [6]
+    case Address.BadChecksum{}:
+      [43]
+    case Address.WrongVersion{}:
+      [44]
+    case Address.NetworkMismatch{}:
+      [45]
+    case Address.InvalidScript{}:
+      [15]
+    case Address.InvalidNetwork{}:
+      [1]
+    case _:
+      [29]
+
+def op_script.addr_text(r: Result<&2, &2, Address.AddressError, String>) -> +List<U32>:
+  match r:
+    case Done{s}:
+      ok_bytes(HdProfile.codepoints(s))
+    case Fail{e}:
+      address_err(e)
+
+def op_script.addr_encode(netr: Result<&2, &2, Address.AddressError, Address.Network>, +hash: +List<U32>) -> +List<U32>:
+  match netr:
+    case Done{net}:
+      op_script.addr_text(Address.p2pkh_address(net, hash))
+    case Fail{e}:
+      address_err(e)
+
+def op_script.addr_decode_req_result(r: Result<&2, &2, Address.AddressError, Address.DecodedAddress>) -> +List<U32>:
+  match r:
+    case Done{Address.DecodedAddress{net, Templates.Hash160{+bytes}}}:
+      +script = Templates.p2pkh_lock_bytes(Templates.P2pkhLock{Templates.Hash160{bytes}})
+      ok_bytes(List.append(&2, U32, [Address.version_byte(net)], List.append(&2, U32, bytes, script)))
+    case Fail{e}:
+      address_err(e)
+
+def op_script.addr_decode_req(netr: Result<&2, &2, Address.AddressError, Address.Network>, +addr: +List<U32>) -> +List<U32>:
+  match netr:
+    case Done{net}:
+      op_script.addr_decode_req_result(Address.decode_p2pkh_address_for_network(net, bytes_to_string(addr)))
+    case Fail{e}:
+      address_err(e)
+
+def op_script.addr_decode_detect(r: Result<&2, &2, Address.AddressError, Address.DecodedAddress>) -> +List<U32>:
+  match r:
+    case Done{Address.DecodedAddress{net, Templates.Hash160{bytes}}}:
+      ok_bytes(List.append(&2, U32, [Address.version_byte(net)], bytes))
+    case Fail{e}:
+      address_err(e)
+
+def op_script.addr_script(netr: Result<&2, &2, Address.AddressError, Address.Network>, +script: +List<U32>) -> +List<U32>:
+  match netr:
+    case Done{net}:
+      op_script.addr_text(Address.p2pkh_address_of_script(net, script))
+    case Fail{e}:
+      address_err(e)
+
+def op_script.addr_two(s4: Bool, s5: Bool, s7: Bool, +netcode: U32, +payload: +List<U32>) -> +List<U32>:
+  match s4 s5 s7:
     case True{} _ _:
-      op_script.lock(Templates.make_hash160(a))
+      op_script.addr_encode(Address.network_of_code(netcode), payload)
     case _ True{} _:
-      op_script.asm_enc(Asm.asm_encode(a))
+      op_script.addr_decode_req(Address.network_of_code(netcode), payload)
     case _ _ True{}:
-      op_script.asm_dec(Asm.asm_decode(bytes_to_string(a)))
+      op_script.addr_script(Address.network_of_code(netcode), payload)
     case _ _ _:
+      [1]
+
+def op_script.one(s0: Bool, s2: Bool, s3: Bool, s6: Bool, a: +List<U32>) -> +List<U32>:
+  match s0 s2 s3 s6:
+    case True{} _ _ _:
+      op_script.lock(Templates.make_hash160(a))
+    case _ True{} _ _:
+      op_script.asm_enc(Asm.asm_encode(a))
+    case _ _ True{} _:
+      op_script.asm_dec(Asm.asm_decode(bytes_to_string(a)))
+    case _ _ _ True{}:
+      op_script.addr_decode_detect(Address.decode_p2pkh_address(bytes_to_string(a)))
+    case _ _ _ _:
       [1]
 
 def op_script.unlock_sel(is1: Bool, sh_type: U32, der_sig: +List<U32>, pub_sec: +List<U32>) -> +List<U32>:
@@ -719,7 +802,9 @@ def op_script.unlock_sel(is1: Bool, sh_type: U32, der_sig: +List<U32>, pub_sec: 
 def op_script(args: +List<+List<U32>>) -> +List<U32>:
   match args:
     case [[+subop], a]:
-      op_script.one(U32.is_eq(subop, 0), U32.is_eq(subop, 2), U32.is_eq(subop, 3), a)
+      op_script.one(U32.is_eq(subop, 0), U32.is_eq(subop, 2), U32.is_eq(subop, 3), U32.is_eq(subop, 6), a)
+    case [[+subop], [+netcode], payload]:
+      op_script.addr_two(U32.is_eq(subop, 4), U32.is_eq(subop, 5), U32.is_eq(subop, 7), netcode, payload)
     case [[+subop], [sh_type], der_sig, pub_sec]:
       op_script.unlock_sel(U32.is_eq(subop, 1), sh_type, der_sig, pub_sec)
     case _:

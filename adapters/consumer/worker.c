@@ -30,7 +30,7 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_GCM_ENC: return count == 4;
         case OP_GCM_DEC: return count == 5;
         case OP_HD: return count == 2 || count == 3;
-        case OP_SCRIPT: return count == 2 || count == 4;
+        case OP_SCRIPT: return count == 2 || count == 3 || count == 4;
         case OP_SIGHASH: return count == 4;
         case OP_BUILD_TX: return count >= BUILD_BASE_FIELDS;
         case OP_SPV: return count >= SPV_FIELDS && count <= SPV_FIELDS + BENDBSV_MAX_HEADERS;
@@ -172,7 +172,14 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         return true;
     }
     if (op == OP_SCRIPT) {
-        if (fields[0].len != 1 || fields[0].bytes[0] > 3) return false;
+        if (fields[0].len != 1 || fields[0].bytes[0] > 7) return false;
+        uint8_t sub = fields[0].bytes[0];
+        /* W6-D address subops 4/5/7 carry [subop, netcode, payload]; the
+         * unlocking subop 1 carries 4 fields; subops 0/2/3/6 carry 2. */
+        if ((sub == 4 || sub == 5 || sub == 7) &&
+            (count != 3 || fields[1].len != 1)) return false;
+        if (sub == 1 && count != 4) return false;
+        if ((sub == 0 || sub == 2 || sub == 3 || sub == 6) && count != 2) return false;
         for (size_t i = 1; i < count; ++i)
             if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
         return true;

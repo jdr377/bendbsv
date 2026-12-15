@@ -49,12 +49,15 @@ def lane_bend(fixtures: Path):
     code, out = run([sys.executable, "-B", "scripts/conformance.py",
                      "--prepare-artifact", ENTRY], cwd=ROOT)
     plan = None
-    for line in reversed(out.splitlines()):
-        try:
-            plan = json.loads(line)
-            break
-        except ValueError:
-            continue
+    try:
+        plan = json.loads(out)
+    except ValueError:
+        for line in reversed(out.splitlines()):
+            try:
+                plan = json.loads(line)
+                break
+            except ValueError:
+                continue
     if code != 0 or not plan or not plan.get("artifact"):
         print(f"FAIL bend-prepare-artifact\n{out[-2000:]}")
         return False
@@ -170,6 +173,7 @@ def lane_c(consumer_dir: Path):
     if os.name == "nt":
         print("FAIL c-lane-requires-linux-wsl (rerun check.py inside WSL)")
         return False
+    consumer_dir = consumer_dir.resolve()  # worker paths must be absolute
     inc = consumer_dir / "c/include"
     lib = consumer_dir / "c/lib/libbendbsv.a"
     worker = consumer_dir / "c/libexec/bendbsv-worker"

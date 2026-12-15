@@ -165,7 +165,13 @@ static inline int domain_status(uint8_t op, uint8_t code) {
         return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_LOW_S_REQUIRED;
     if (op == OP_GCM_ENC || op == OP_GCM_DEC)
         return code == BENDBSV_BAD_BYTE || code == BENDBSV_AUTH_FAILED;
-    if (op == OP_HD || op == OP_SCRIPT || op == OP_TX_INPUT_OUTPOINTS)
+    if (op == OP_SCRIPT)
+        return code == BENDBSV_INVALID_FORMAT || code == BENDBSV_TOO_LONG
+            || code == BENDBSV_SCRIPT_INVALID
+            || code == BENDBSV_ADDRESS_BAD_CHECKSUM
+            || code == BENDBSV_ADDRESS_WRONG_VERSION
+            || code == BENDBSV_ADDRESS_NETWORK_MISMATCH;
+    if (op == OP_HD || op == OP_TX_INPUT_OUTPOINTS)
         return code == BENDBSV_INVALID_FORMAT;
     if (op == OP_SIGHASH)
         return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_UNSUPPORTED;

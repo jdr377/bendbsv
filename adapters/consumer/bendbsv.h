@@ -65,7 +65,11 @@ enum {
     BENDBSV_PAYMENT_SCRIPT_MISMATCH = 40,
     BENDBSV_PAYMENT_AMOUNT_SHORT = 41,
     /* listActions with includeLabels: a selected action has no supplied reference. */
-    BENDBSV_MISSING_REFERENCE = 42
+    BENDBSV_MISSING_REFERENCE = 42,
+    /* BRC-16 Base58Check address conversion (W6-D). */
+    BENDBSV_ADDRESS_BAD_CHECKSUM = 43,
+    BENDBSV_ADDRESS_WRONG_VERSION = 44,
+    BENDBSV_ADDRESS_NETWORK_MISMATCH = 45
 };
 
 enum { BENDBSV_BEEF = 0, BENDBSV_ATOMIC_BEEF = 1 };
@@ -453,6 +457,27 @@ bendbsv_status bendbsv_p2pkh_unlock_script(const char *worker,
                                            const uint8_t *pub_sec, size_t pub_len,
                                            uint8_t *script_out, size_t script_cap,
                                            size_t *script_len);
+/* BRC-16 Base58Check addresses: network 0=mainnet, 1=testnet.
+ * Decode network -1 detects from the address version byte; 0/1 require it.
+ * detected_network_out (decode) receives the network code 0/1. */
+bendbsv_status bendbsv_p2pkh_address_encode(const char *worker,
+                                           uint8_t network,
+                                           const uint8_t hash160[20],
+                                           char *address_out, size_t address_cap,
+                                           size_t *address_len);
+bendbsv_status bendbsv_p2pkh_address_decode(const char *worker,
+                                            const char *address, size_t address_len,
+                                            int network,
+                                            uint8_t pubkey_hash_out[20],
+                                            uint8_t locking_script_out[25],
+                                            uint8_t *detected_network_out);
+bendbsv_status bendbsv_p2pkh_locking_script_to_address(const char *worker,
+                                                      uint8_t network,
+                                                      const uint8_t *script,
+                                                      size_t script_len,
+                                                      char *address_out,
+                                                      size_t address_cap,
+                                                      size_t *address_len);
 bendbsv_status bendbsv_asm_encode(const char *worker,
                                   const uint8_t *script, size_t script_len,
                                   char *asm_out, size_t asm_cap,
@@ -891,6 +916,27 @@ bendbsv_status bendbsv_session_p2pkh_unlock_script(bendbsv_session *session,
                                                    const uint8_t *pub_sec, size_t pub_len,
                                                    uint8_t *script_out, size_t script_cap,
                                                    size_t *script_len);
+bendbsv_status bendbsv_session_p2pkh_address_encode(bendbsv_session *session,
+                                                    uint8_t network,
+                                                    const uint8_t hash160[20],
+                                                    char *address_out,
+                                                    size_t address_cap,
+                                                    size_t *address_len);
+bendbsv_status bendbsv_session_p2pkh_address_decode(bendbsv_session *session,
+                                                    const char *address,
+                                                    size_t address_len,
+                                                    int network,
+                                                    uint8_t pubkey_hash_out[20],
+                                                    uint8_t locking_script_out[25],
+                                                    uint8_t *detected_network_out);
+bendbsv_status bendbsv_session_p2pkh_locking_script_to_address(
+                                            bendbsv_session *session,
+                                            uint8_t network,
+                                            const uint8_t *script,
+                                            size_t script_len,
+                                            char *address_out,
+                                            size_t address_cap,
+                                            size_t *address_len);
 bendbsv_status bendbsv_session_asm_encode(bendbsv_session *session,
                                           const uint8_t *script, size_t script_len,
                                           char *asm_out, size_t asm_cap,

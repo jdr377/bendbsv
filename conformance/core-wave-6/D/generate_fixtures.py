@@ -164,9 +164,13 @@ def rows():
     add(id="d02-decoded-24-bytes", card="D02", op="decode",
         address=b58encode(short_body + dsha(short_body)[:4]), network=None,
         expected={"error": "InvalidLength"})
-    long_body = bytes([0x6F]) + HASH_TEST + b"\x00"
+    # 26-byte payload whose encoding stays within the 35-char bound, so the
+    # decoded-length check (not TooLong) is the rejecting rule.
+    long_body = bytes([0x00]) + bytes(21)
+    long_addr = b58encode(long_body + dsha(long_body)[:4])
+    assert len(long_addr) <= 35, long_addr
     add(id="d02-decoded-26-bytes", card="D02", op="decode",
-        address=b58encode(long_body + dsha(long_body)[:4]), network=None,
+        address=long_addr, network=None,
         expected={"error": "InvalidLength"})
     add(id="d02-extra-leading-one", card="D02", op="decode",
         address="1" + PINNED_MAINNET, network=None,

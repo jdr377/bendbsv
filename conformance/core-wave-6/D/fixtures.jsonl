@@ -25,7 +25,7 @@
 {"address": "3QfXvJ9mQjL8fvcmakEo3nh57em1e1Hf9G", "card": "D02", "expected": {"error": "WrongVersion"}, "id": "d02-wrong-version-p2sh", "network": null, "op": "decode"}
 {"address": "tuEj2epCjvKuGEmRbMCzhDAqXhT37F5m8U", "card": "D02", "expected": {"error": "WrongVersion"}, "id": "d02-wrong-version-wif", "network": null, "op": "decode"}
 {"address": "16Cu7Hgx2KahgpZUX45MJi5nkyyQvVNCz", "card": "D02", "expected": {"error": "InvalidLength"}, "id": "d02-decoded-24-bytes", "network": null, "op": "decode"}
-{"address": "4QPSUFVXoqKEKGTVP2n46DVwQRkjou8i3cCV", "card": "D02", "expected": {"error": "InvalidLength"}, "id": "d02-decoded-26-bytes", "network": null, "op": "decode"}
+{"address": "11111111111111111111116iowaD", "card": "D02", "expected": {"error": "InvalidLength"}, "id": "d02-decoded-26-bytes", "network": null, "op": "decode"}
 {"address": "11PyWzkfKrq1kakvLTeaCdAL8y8UJAcZAqU", "card": "D02", "expected": {"error": "InvalidLength"}, "id": "d02-extra-leading-one", "network": null, "op": "decode"}
 {"address": "", "card": "D02", "expected": {"error": "InvalidLength"}, "id": "d02-empty", "network": null, "op": "decode"}
 {"address": "1", "card": "D02", "expected": {"error": "InvalidLength"}, "id": "d02-single-one", "network": null, "op": "decode"}
