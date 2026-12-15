@@ -1,199 +1,473 @@
 {
   "track": "J",
-  "entry": null,
-  "driver": null,
+  "entry": "conformance/core-sweep-3/J/j_runner.bend",
+  "driver": "conformance/core-sweep-3/J/j_driver.mjs",
   "cards": [
     {
       "id": "W3-J01",
       "title": "Version, framing and count boundaries in v1 and v2.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0062.md",
+          "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+          "lines": "59-69",
+          "requirements": [
+            "BRC-0062-R008",
+            "BRC-0062-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0096.md",
+          "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
+          "lines": "46-61",
+          "requirements": [
+            "BRC-0096-R001",
+            "BRC-0096-R004"
+          ]
+        }
+      ],
+      "symbol": "BeefWire.deserialize_checked / BeefWire.deserialize_v2_checked",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [wire1,wire2] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J01.jsonl",
+      "scenarios": 14,
+      "distinct_inputs": 14,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "14 scenarios: versions 01/02/03, zero/252/253/2^32 counts, nonminimal varints, truncated counts, cross-version dispatch",
+      "assumptions": [
+        "counts above u32 range reject TooLong (local stricter limit, beef_wire read_count_nat high-word check)",
+        "synthetic txs are wire-syntax only where lane=wire (valid_transaction is graph-lane scope)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J01-01..14 exactly, RESULT ok, exit 0 (14/14)",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J01-01 want=CONTROL_WRONG got=Ok bumps=0 txs=1 idx=-', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J02",
       "title": "v1 proof presence field and valid versus invalid BUMP index.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "RED",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0062.md",
+          "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+          "lines": "61-69",
+          "requirements": [
+            "BRC-0062-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0062.md",
+          "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+          "lines": "148-170",
+          "requirements": [
+            "BRC-0062-R011"
+          ]
+        }
+      ],
+      "symbol": "BeefWire.deserialize_checked + BeefWire.check_bump_indices",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [wire1,wire1c] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J02.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "12 scenarios: presence 0/1/2/255/missing, idx 0/1 boundary, nonminimal idx varint, published BRC-62 example + bad-presence/bad-index mutations",
+      "assumptions": [
+        "check_bump_indices returns the same BeefV1 on success (contract in beef_wire.bend comments); same accumulator pattern in check_v2_records/check_known_records read from source but not exercised as witnesses here"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); 11/12 PASS; RED witness W3-J02-11: want=OkCheck bumps=2 txs=1 idx=0 got=OkCheck bumps=2 txs=0 idx= (check_records drops the final record from the returned beef); all other rows PASS, RESULT fail, exit 1",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J02-01 want=CONTROL_WRONG got=Ok bumps=0 txs=1 idx=-', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J03",
       "title": "v2 record formats, unsupported flags and truncated records.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "SPEC_CONFLICT",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0096.md",
+          "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
+          "lines": "58-60",
+          "requirements": [
+            "BRC-0096-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0096.md",
+          "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
+          "lines": "58-61",
+          "requirements": [
+            "BRC-0096-R009"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0096.md",
+          "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
+          "lines": "46-61",
+          "requirements": [
+            "BRC-0096-R001",
+            "BRC-0096-R002",
+            "BRC-0096-R004"
+          ]
+        }
+      ],
+      "symbol": "BeefWire.deserialize_v2_checked",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [wire2] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J03.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "12 scenarios: formats 00/01/02, unsupported 03/ff, truncated txid/raw/varint, nonminimal idx, prose-vs-table fmt01 witness",
+      "assumptions": [
+        "INTEROP CHOICE recorded, not silently resolved: table row order (BUMP index before raw tx, lines 59-60) is the frozen reading; line-58 cell text 'raw transaction followed by BUMP index' is the conflicting prose reading",
+        "BEEF v2 prose/table difference pinned separately here and in row W3-J03-03"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); All 12 rows PASS under the table-order choice (RESULT ok) BUT pin 0096 itself conflicts: line 58 cell says format 01 is 'raw transaction followed by BUMP index' while rows 59-60 order BUMP index before Raw Transaction; witness W3-J03-03 prose-order bytes (01||raw||idx0) parse under table reading as idx=1 + version-0 tx (Ok idx=1), a different record than the prose reading intends",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J03-01 want=CONTROL_WRONG got=Ok bumps=0 txs=1 idx=-', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J04",
       "title": "Transaction byte consumption and exact-stream trailing data.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0062.md",
+          "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+          "lines": "61-69",
+          "requirements": [
+            "BRC-0062-R009",
+            "BRC-0062-R017"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0096.md",
+          "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
+          "lines": "48-61",
+          "requirements": [
+            "BRC-0096-R004"
+          ]
+        }
+      ],
+      "symbol": "TBytes.deserialize_checked + BeefWire.parse_tx_prefix + BeefWire.deserialize_checked/deserialize_v2_checked",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [tx,txprefix,wire1,wire2] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J04.jsonl",
+      "scenarios": 13,
+      "distinct_inputs": 13,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "13 scenarios: exact tx, trailing/truncated tx, prefix consumption (len and len-54 crafted tx), multi-record boundaries, BEEF-level trailing in v1 and v2",
+      "assumptions": [
+        "hand-computed consumed lengths asserted in generator (TX_CRAFT=54 bytes)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J04-01..13 exactly, RESULT ok, exit 0 (13/13)",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J04-01 want=CONTROL_WRONG got=TxOk version=3 in=1 out=1 locktime=0', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J05",
       "title": "Dependency order, missing parent and a valid shared ancestor.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0062.md",
+          "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+          "lines": "74",
+          "requirements": [
+            "BRC-0062-R010"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0062.md",
+          "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+          "lines": "183-191",
+          "requirements": [
+            "BRC-0062-R016"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0096.md",
+          "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
+          "lines": "69",
+          "requirements": [
+            "BRC-0096-R007"
+          ]
+        }
+      ],
+      "symbol": "Graph.graph_verify",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [graph2] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J05.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "12 scenarios: valid/forward/missing chains, shared ancestor (A:0+A:1), diamond, missing middle, forward-ref despite known set, child-before-txid-only",
+      "assumptions": [
+        "roots are BUMP-anchored coinbase-shaped txs or known-terminated (Nil-input roots are rejected BadTransaction by valid_transaction; probed in scratch before freezing)",
+        "prefix rule: inputs resolve only against earlier records or the omitted-known set (beef_validate.bend)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J05-01..12 exactly, RESULT ok, exit 0 (12/12)",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J05-01 want=CONTROL_WRONG got=GraphOk records=2 anchored=1 agreement=0 status=GraphVerified', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J06",
       "title": "Duplicate records and conflicting spends of the same outpoint.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0062.md",
+          "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+          "lines": "183-191",
+          "requirements": [
+            "BRC-0062-R016"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0096.md",
+          "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
+          "lines": "65-67",
+          "requirements": [
+            "BRC-0096-R006"
+          ]
+        }
+      ],
+      "symbol": "Graph.graph_verify",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [graph2] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J06.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "12 scenarios: duplicate raw/txid-only/mixed records, cross-tx and same-tx conflicting spends, bumped-first-spender conflict, non-conflicting sibling neighbor",
       "assumptions": [],
-      "observed": null,
-      "control": null
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J06-01..12 exactly, RESULT ok, exit 0 (12/12)",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J06-01 want=CONTROL_WRONG got=Fail:JGraph/DuplicateTxid', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J07",
       "title": "Parent exists but vout is out of range or refers to a different output.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0062.md",
+          "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+          "lines": "183-191",
+          "requirements": [
+            "BRC-0062-R016"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0095.md",
+          "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+          "lines": "54-56",
+          "requirements": [
+            "BRC-0095-R007"
+          ]
+        }
+      ],
+      "symbol": "Graph.graph_verify + Atomic.verify_atomic (closure range check)",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [graph2,atomic] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J07.jsonl",
+      "scenarios": 11,
+      "distinct_inputs": 11,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "11 scenarios: vout==n_outputs, u32max vout, vout0/vout1 in-range, txid-only parent vout unchecked, missing-parent precedence, atomic closure range",
+      "assumptions": [
+        "graph/atomic package lanes bind vout range only; script/amount identity of the referred output is out of scope for these lanes (beef_validate.bend scope notes), so an in-range different output (A:1) is accepted",
+        "txid-only sources carry no output data so their vout is not range-checkable (documented in beef_validate.bend)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J07-01..11 exactly, RESULT ok, exit 0 (11/11)",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J07-01 want=CONTROL_WRONG got=Fail:JGraph/OutOfRangeVout', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J08",
       "title": "TXID-only records with matching, absent and mismatched external knowledge.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0096.md",
+          "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
+          "lines": "63-67",
+          "requirements": [
+            "BRC-0096-R005",
+            "BRC-0096-R006"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0095.md",
+          "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+          "lines": "54-56",
+          "requirements": [
+            "BRC-0095-R007"
+          ]
+        }
+      ],
+      "symbol": "Graph.graph_verify (+ BeefWire known set) + Atomic.verify_atomic",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [graph2,atomic] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J08.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "12 scenarios: txid-only matching/absent/mismatched known, omitted-parent agreement, included-parent not counted, atomic agreement vs absent",
+      "assumptions": [
+        "BRC-96 lines 15-19,65-67 'agreed upon/implicitly valid' is modelled as an explicit caller-supplied known set for standalone verification (beef_validate/beef_wire documented policy); absent or mismatched agreement rejects MissingDependency",
+        "known txids are in internal (wire) byte order"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J08-01..12 exactly, RESULT ok, exit 0 (12/12)",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J08-01 want=CONTROL_WRONG got=GraphOk records=2 anchored=0 agreement=1 status=GraphKnownAssumed', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J09",
       "title": "Atomic prefix, 32-byte subject, embedded version and malformed boundaries.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0095.md",
+          "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+          "lines": "29-37",
+          "requirements": [
+            "BRC-0095-R001",
+            "BRC-0095-R002",
+            "BRC-0095-R003"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0095.md",
+          "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+          "lines": "75-80",
+          "requirements": [
+            "BRC-0095-R003"
+          ]
+        }
+      ],
+      "symbol": "Atomic.atomic_parse via Atomic.verify_atomic (+ BeefWire inner deserialize_checked/deserialize_v2_checked)",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [atomic] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J09.jsonl",
+      "scenarios": 13,
+      "distinct_inputs": 13,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "13 scenarios: v1/v2 inner valid, bad prefix, 0/3/35/36-byte truncations, inner bad version/rawtx/trailing/bad-format, absent and byte-reversed subjects",
+      "assumptions": [
+        "embedded body may be BEEF v1 or v2 (BRC-95 breakdown illustrates v1; Bend atomic_parse accepts both \u2014 recorded interop choice)",
+        "subject txid is 32 bytes in internal byte order"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J09-01..13 exactly, RESULT ok, exit 0 (13/13)",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J09-01 want=CONTROL_WRONG got=AtomicOk records=2 anchored=1 agreement=0 status=AtomicVerified subject=3dc2e263dc098f27b0d3c22fe5c3fc6bcf9fceaaaabb2e2862567bc5b50b7c17', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J10",
       "title": "Missing, altered or unrelated subject versus a valid ancestor closure.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0095.md",
+          "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+          "lines": "41-45",
+          "requirements": [
+            "BRC-0095-R004"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0095.md",
+          "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+          "lines": "51-69",
+          "requirements": [
+            "BRC-0095-R005",
+            "BRC-0095-R006"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0095.md",
+          "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+          "lines": "54-56",
+          "requirements": [
+            "BRC-0095-R007"
+          ]
+        }
+      ],
+      "symbol": "Atomic.verify_atomic",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [atomic] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J10.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "12 scenarios: valid closure, missing/altered/ancestor subjects, unrelated and descendant extras, missing ancestor with/without known cover, diamond, reversed order, duplicate record",
+      "assumptions": [
+        "closure terminates at BUMP-verified ancestors (BRC-95 line 55 cutoff as implemented); omitted known ancestor sets agreement flag but counts 0 agreements (row W3-J10-07)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J10-01..12 exactly, RESULT ok, exit 0 (12/12)",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J10-01 want=CONTROL_WRONG got=AtomicOk records=2 anchored=1 agreement=0 status=AtomicVerified subject=3dc2e263dc098f27b0d3c22fe5c3fc6bcf9fceaaaabb2e2862567bc5b50b7c17', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J11",
       "title": "Valid proof for the wrong transaction or a mismatched proof index.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0062.md",
+          "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+          "lines": "178-182",
+          "requirements": [
+            "BRC-0062-R014"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0062.md",
+          "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+          "lines": "181-190",
+          "requirements": [
+            "BRC-0062-R015"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0095.md",
+          "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+          "lines": "58-60",
+          "requirements": [
+            "BRC-0095-R008"
+          ]
+        }
+      ],
+      "symbol": "Graph.graph_verify (graph_bump_mode/bump_has_txid) + Atomic.verify_atomic",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [graph2,atomic] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J11.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "12 scenarios: correct/wrong-tx/swapped proofs, index 5-of-1, unmarked flag-01 leaf (no wire hash per BRC-74), root mismatch, broken link, untrusted-anchor outcome, atomic wrappers",
+      "assumptions": [
+        "synthetic headers use easy PoW target 0x207fffff: they exercise linkage/root/anchor logic only and establish no real chain trust",
+        "flag-01 BUMP leaf carries no hash bytes (BRC-74 wire rule)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J11-01..12 exactly, RESULT ok, exit 0 (12/12)",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J11-01 want=CONTROL_WRONG got=GraphOk records=2 anchored=1 agreement=0 status=GraphVerified', RESULT fail; unmutated row PASS"
     },
     {
       "id": "W3-J12",
       "title": "An extra unrelated record accepted by a general package versus Atomic restrictions. Compare the same graph under both APIs.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0096.md",
+          "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
+          "lines": "21-57",
+          "requirements": [
+            "BRC-0096-R008"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0095.md",
+          "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
+          "lines": "41-45",
+          "requirements": [
+            "BRC-0095-R004"
+          ]
+        }
+      ],
+      "symbol": "Graph.graph_verify vs Atomic.verify_atomic (same graphs both APIs)",
+      "route": "conformance/core-sweep-3/J/j_driver.mjs lanes [graph2,atomic] over conformance/core-sweep-3/J/j_runner.bend (thin conversion-only runner forwarding to production symbols; spv_package lane rejected: it cannot express explicit known sets or graph/atomic status and collapses wire errors)",
+      "fixture": "conformance/core-sweep-3/J/W3-J12.jsonl",
+      "scenarios": 12,
+      "distinct_inputs": 12,
+      "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
+      "bounds": "12 scenarios (6 same-graph API pairs): extra mined root, extra known root, conflicting companion, valid chain, terminated chain, diamond",
+      "assumptions": [
+        "general BEEF has no single-subject restriction (BRC-96 multi-root); Atomic restricts records to the subject closure (BRC-95)"
+      ],
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J12-01..12 exactly, RESULT ok, exit 0 (12/12)",
+      "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J12-01 want=CONTROL_WRONG got=GraphOk records=3 anchored=2 agreement=0 status=GraphVerified', RESULT fail; unmutated row PASS"
     }
   ]
 }
