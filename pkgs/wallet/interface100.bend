@@ -4061,6 +4061,23 @@ def opt_hex_list(+opt: Maybe<&2, +List<String>>) -> +List<+List<U32>>:
     case Some{xs}:
       decode_hex_list(xs)
 
+# TXIDHexString values (sendWith) are in display order; held txids are in
+# wire order. Reverse only at the sendWith matching site, never in the
+# generic hex decoding above (scripts and other hex stay as written).
+def decode_txid_list(+xs: +List<String>) -> +List<+List<U32>>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case h <> t:
+      Con{List.reverse(&2, U32, decode_hex_or_empty(Common.hex_decode(h))), decode_txid_list(t)}
+
+def opt_txid_list(+opt: Maybe<&2, +List<String>>) -> +List<+List<U32>>:
+  match opt:
+    case None{}:
+      Nil{}
+    case Some{xs}:
+      decode_txid_list(xs)
+
 def map_spends(+xs: +List<SpendsEntry>) -> +List<Actions100.InputSpend>:
   match xs:
     case Nil{}:
@@ -4135,7 +4152,7 @@ def create_opts_sendwith(+opt: Maybe<&2, CreateActionOptions>) -> +List<+List<U3
     case None{}:
       Nil{}
     case Some{CreateActionOptions{_, _, _, _, _, _, _, sw, _}}:
-      opt_hex_list(sw)
+      opt_txid_list(sw)
 
 def sign_opts_nosend(+opt: Maybe<&2, SignActionOptions>) -> Bool:
   match opt:
@@ -4149,7 +4166,7 @@ def sign_opts_sendwith(+opt: Maybe<&2, SignActionOptions>) -> +List<+List<U32>>:
     case None{}:
       Nil{}
     case Some{SignActionOptions{_, _, _, sw}}:
-      opt_hex_list(sw)
+      opt_txid_list(sw)
 
 def u32_dec_digit(+d: U32) -> Char:
   Chr{U32.add(48, d)}
@@ -5084,8 +5101,15 @@ def execute_engine_with_host(+ctx: WalletEngineContext, +req: Request, host: Hos
 # A method-specific decision must use the actual validated arguments.
 # The host supplies an authenticated, normalized origin, per-origin drafts
 # and an outer per-call decision (including privileged/identity access).
+# Privileged crypto/certificate requests use the Privileged scope: grouped
+# (standing) grants never cover privileged usage (BRC-0073 line 57;
+# BRC-0116 lines 689, 782, 784), so their decision is taken with the grant
+# list emptied and only a fresh one-off approval event (or level-0/status
+# path in decide_request) can authorize; otherwise it prompts, and
+# seekPermission=false suppresses that prompt into a denial.
 type RequestScope is Data:
   Scoped{op: WP.OperationScope}
+  Privileged{op: WP.OperationScope}
   HostDecision{}
   InvalidScope{}
 
@@ -5149,7 +5173,7 @@ def list_outputs_scope_basket.pick(is_bal: Bool, +basket: String) -> +List<U32>:
 def list_outputs_scope_basket(+basket: String) -> +List<U32>:
   list_outputs_scope_basket.pick(str_starts_with(basket, "balance "), basket)
 
-def policy_scope(ctx: WalletEngineContext, req: Request) -> RequestScope:
+def policy_scope.scoped(ctx: WalletEngineContext, req: Request) -> RequestScope:
   match ctx:
     case WalletEngineContext{_, _, st, _, _, pending, _, _, _}:
       match req:
@@ -5183,6 +5207,29 @@ def policy_scope(ctx: WalletEngineContext, req: Request) -> RequestScope:
         case _:
           HostDecision{}
 
+# Privileged-key routing requests (request_privileged) plus the two other
+# scoped crypto/certificate requests carrying a privileged flag.
+def request_policy_privileged(req: Request) -> Bool:
+  match req:
+    case ReqRevealSpecificKeyLinkage{RevealSpecificKeyLinkageArgs{_, _, _, _, p, _}}: bool_is_true(p)
+    case ReqProveCertificate{ProveCertificateArgs{_, _, _, p, _}}: bool_is_true(p)
+    case _: request_privileged(req)
+
+def policy_scope.privileged_scoped(scope: RequestScope) -> RequestScope:
+  match scope:
+    case Scoped{op}: Privileged{op}
+    case Privileged{op}: Privileged{op}
+    case HostDecision{}: HostDecision{}
+    case InvalidScope{}: InvalidScope{}
+
+def policy_scope.privileged(is_priv: Bool, scope: RequestScope) -> RequestScope:
+  match is_priv:
+    case True{}: policy_scope.privileged_scoped(scope)
+    case False{}: scope
+
+def policy_scope(ctx: WalletEngineContext, +req: Request) -> RequestScope:
+  policy_scope.privileged(request_policy_privileged(req), policy_scope.scoped(ctx, req))
+
 type PolicyOutcome is Data:
   PolicyOutcome{decision: WP.WalletDecision, outcome: EngineOutcome, spent_ledger: +List<WP.OriginatorSpend>}
 
@@ -5204,10 +5251,17 @@ def policy_dispatch_with_host(ctx: WalletEngineContext, req: Request, policy: WP
 def policy_dispatch(ctx: WalletEngineContext, req: Request, policy: WP.RequestPolicy, scope: RequestScope, +decision: WP.WalletDecision) -> PolicyOutcome:
   policy_dispatch_with_host(ctx, req, policy, scope, decision, no_host_adapter())
 
+def policy_without_grants(policy: WP.RequestPolicy) -> WP.RequestPolicy:
+  match policy:
+    case WP.RequestPolicy{origin, _, events, now, registry, ledger, ids}:
+      WP.RequestPolicy{origin, Nil{}, events, now, registry, ledger, ids}
+
 def policy_decision(outer: WP.WalletDecision, policy: WP.RequestPolicy, method: Methods.Method, scope: RequestScope) -> WP.WalletDecision:
   match outer scope:
     case WP.PermitAuthorized{_} Scoped{op}:
       WP.decide_request(policy, method, op)
+    case WP.PermitAuthorized{_} Privileged{op}:
+      WP.decide_request(policy_without_grants(policy), method, op)
     case WP.PermitAuthorized{reason} HostDecision{}:
       WP.PermitAuthorized{reason}
     case WP.PermitAuthorized{_} InvalidScope{}:

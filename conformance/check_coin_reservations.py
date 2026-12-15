@@ -19,7 +19,12 @@ METHODS = {
     "verify-sig": "VerifySignature", "specific_linkage": "RevealSpecificKeyLinkage",
 }
 DENY = "PermitAuthorized/error:ERR_NOT_PERMITTED"
-PASS_THROUGH = "PermitAuthorized/unsupported"  # specific linkage without host reply
+# Privileged methods are never authorized by standing grants (BRC-0073 L57;
+# BRC-0116 privileged inclusion rules): seek=false templates deny, and the
+# specific-linkage template (no seek field) prompts for a one-off decision.
+PRIV_DENY = "PermitDenied/error:ERR_PERMISSION_DENIED"
+PASS_THROUGH = "PermitPromptRequired/error:ERR_PERMISSION_REQUIRED"
+PRIVILEGED_METHODS = {"sign", "encrypt", "decrypt", "create_hmac", "verify_hmac"}
 
 
 def cases():
@@ -40,7 +45,14 @@ def cases():
             row = json.loads(line)
             templates[row["id"]] = row
 
-    def build(tag, method, name, level=2, expected=DENY, privileged=False):
+    def build(tag, method, name, level=2, expected=None, privileged=False):
+        if expected is None:
+            if method == "specific_linkage":
+                expected = PASS_THROUGH
+            elif method in PRIVILEGED_METHODS:
+                expected = PRIV_DENY
+            else:
+                expected = DENY
         key = ("engine-host-privileged-secondary-key-getpub" if privileged else
                "engine-policy-brc44-pay-alias-l2-" + method)
         row = copy.deepcopy(templates[key])
@@ -64,6 +76,7 @@ def cases():
                 row = build(tag + "-recipe", method, name)
                 args = row["input"]["args"]
                 args.update(privileged={"$": "None"}, privilegedReason={"$": "None"})
+                row["expected"] = {"value": DENY}  # privileged cleared: operation-layer refusal
                 payment = req == "BRC-0213-R055"
                 key = "0123456789abcdef0123456789abcdef" if payment else "1"
                 args["keyID"] = {"$": "Some", "value": key} if method == "get-pub" else key

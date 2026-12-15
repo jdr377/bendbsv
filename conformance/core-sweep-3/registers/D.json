@@ -470,7 +470,7 @@
     {
       "id": "W3-D12",
       "title": "Duplicate and reordered grants, mismatched scopes and evidence of unintended privilege escalation. Label any unspecified precedence.",
-      "status": "RED",
+      "status": "GREEN",
       "pins": [
         {
           "path": "ReferenceRepos/BRCs/wallet/0116.md",
@@ -509,7 +509,7 @@
         "anyone-token widening and duplicate-event/grant precedence: pinned text silent, labelled unspecified in-row; fail-closed exact-scope expectation per 0116 782",
         "privileged row: OperationScope/RequestPolicy elide the privileged flag (audit 0073 R006, 0116 R028) - two distinct required outcomes (privileged vs ordinary) collapse to the same policy input apart from the interface-level flag that policy_scope ignores"
       ],
-      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D12.jsonl -> PASS 15/16 ids w3d12-01..14,16; FAIL w3d12-15 want=PermitDenied/error:ERR_PERMISSION_DENIED got=PermitAuthorized/unsupported; RESULT fail exit 1 (RED preserved, oracle intact; HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935)",
+      "observed": "node conformance/interface100_driver.mjs .scratch/conformance_runner-esm-6243a7337502ccb8.mjs conformance/core-sweep-3/D/W3-D12.jsonl -> PASS 15/16 ids w3d12-01..14,16; FAIL w3d12-15 want=PermitDenied/error:ERR_PERMISSION_DENIED got=PermitAuthorized/unsupported; RESULT fail exit 1 (RED preserved, oracle intact; HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935) Post-repair: Post-repair (integrator): privileged requests are no longer authorized by standing grants (BRC-0073 line 57; BRC-0116 lines 689, 782, 784 — privileged never in grouped flows); decision falls through respect_seek (Denied when seek=false, PromptRequired otherwise). Affected accepted expectations updated; refusal preserved everywhere. D12 now 16/16.",
       "control": "mutation control anchor w3d12-01 field expected.value [PermitAuthorized/pubkey:03f50877769f0b9236b34d530a1c177e96aebe3a840abc145534f00362fd5985fd -> PermitDenied/pubkey:03f50877769f0b9236b34d530a1c177e96aebe3a840abc145534f00362fd5985fd] in scratch copy -> FAIL w3d12-01 want=PermitDenied/pubkey:03f50877769f0b9236b34d530a1c177e96aebe3a840abc145534f00362fd5985fd got=PermitAuthorized/pubkey:03f50877769f0b9236b34d530a1c177e96aebe3a840abc145534f00362fd5985fd; RESULT fail exit 1 (exact ID/field)"
     }
   ]
