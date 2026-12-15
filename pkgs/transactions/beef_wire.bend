@@ -577,8 +577,8 @@ def check_records.go(+xs: +List<BeefTxBytes>, +bumps_len: Nat, +acc: +List<BeefT
       match step:
         case Fail{e}:
           Fail{e}
-        case Done{_}:
-          Done{List.reverse(&2, BeefTxBytes, acc)}
+        case Done{rec}:
+          Done{List.reverse(&2, BeefTxBytes, rec <> acc)}
     case Con{h, t}:
       match step:
         case Fail{e}:
@@ -1183,8 +1183,8 @@ def check_v2_records.go(+xs: +List<BeefV2Record>, +bumps_len: Nat, +acc: +List<B
       match step:
         case Fail{e}:
           Fail{e}
-        case Done{_}:
-          Done{List.reverse(&2, BeefV2Record, acc)}
+        case Done{rec}:
+          Done{List.reverse(&2, BeefV2Record, rec <> acc)}
     case Con{h, t}:
       match step:
         case Fail{e}:
@@ -1259,8 +1259,8 @@ def check_known_records.go(+xs: +List<BeefV2Record>, +known: +List<+List<U32>>, 
       match step:
         case Fail{e}:
           Fail{e}
-        case Done{_}:
-          Done{List.reverse(&2, BeefV2Record, acc)}
+        case Done{rec}:
+          Done{List.reverse(&2, BeefV2Record, rec <> acc)}
     case Con{h, t}:
       match step:
         case Fail{e}:

@@ -44,7 +44,7 @@
     {
       "id": "W3-J02",
       "title": "v1 proof presence field and valid versus invalid BUMP index.",
-      "status": "RED",
+      "status": "GREEN",
       "pins": [
         {
           "path": "ReferenceRepos/BRCs/transactions/0062.md",
@@ -73,7 +73,7 @@
       "assumptions": [
         "check_bump_indices returns the same BeefV1 on success (contract in beef_wire.bend comments); same accumulator pattern in check_v2_records/check_known_records read from source but not exercised as witnesses here"
       ],
-      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); 11/12 PASS; RED witness W3-J02-11: want=OkCheck bumps=2 txs=1 idx=0 got=OkCheck bumps=2 txs=0 idx= (check_records drops the final record from the returned beef); all other rows PASS, RESULT fail, exit 1",
+      "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); 11/12 PASS; RED witness W3-J02-11: want=OkCheck bumps=2 txs=1 idx=0 got=OkCheck bumps=2 txs=0 idx= (check_records drops the final record from the returned beef); all other rows PASS, RESULT fail, exit 1 Post-repair (integrator): beef_wire check_records terminal case preserves final record (same fix in check_v2_records/check_known_records); W3-J02 12/12, wire 118/118, atomic 28/28.",
       "control": "Scratch first-row mutation expected.value=CONTROL_WRONG: exit 1, single line 'FAIL W3-J02-01 want=CONTROL_WRONG got=Ok bumps=0 txs=1 idx=-', RESULT fail; unmutated row PASS"
     },
     {
@@ -340,7 +340,7 @@
       "expectation_source": "Independent Python stdlib generator conformance/core-sweep-3/J/generate_fixtures.py (own tx serialization + SHA-256d txids, hand-computed framing/counts/consumption, deterministic easy-target headers); expectations frozen before any Bend run, generator never calls Bend",
       "bounds": "13 scenarios: v1/v2 inner valid, bad prefix, 0/3/35/36-byte truncations, inner bad version/rawtx/trailing/bad-format, absent and byte-reversed subjects",
       "assumptions": [
-        "embedded body may be BEEF v1 or v2 (BRC-95 breakdown illustrates v1; Bend atomic_parse accepts both \u2014 recorded interop choice)",
+        "embedded body may be BEEF v1 or v2 (BRC-95 breakdown illustrates v1; Bend atomic_parse accepts both — recorded interop choice)",
         "subject txid is 32 bytes in internal byte order"
       ],
       "observed": "HEAD b1eded9c4c3b66b7578c5f4e3d3bdc6ffedde935; j_runner.bend passes bend --check-only, compiled to .scratch/W3J/j_art.mjs via scripts/run_bounded.py defaults (exit 0, no --prepare-artifact call); PASS W3-J09-01..13 exactly, RESULT ok, exit 0 (13/13)",
