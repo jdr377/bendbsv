@@ -98,10 +98,20 @@ python3 scripts/check_capability_evidence.py
 # Full verification gate (proof groups, module checks, conformance & CLI suites)
 pwsh -NoProfile -File scripts/verify.ps1
 
+# Optional diagnostic run. Collect failures across independent stages.
+pwsh -NoProfile -File scripts/verify.ps1 -ProofsFirst -KeepGoing
+
 # Optional: Lean 4 BendTT kernel qualification (single group or full corpus)
 pwsh -NoProfile -File scripts/kernel_check.ps1 -Group 124
 pwsh -NoProfile -File scripts/kernel_check.ps1 -Fuel 1600000000
 ```
+
+By default a failure stops the gate. With `-KeepGoing` (alias `-ContinueOnFailure`)
+a failed stage stops at the failed check and later stages still run. Dependent
+checks and remaining suites in that stage may be skipped. A failed run exits
+nonzero and never prints the success marker. The console lists failed stages.
+Filter `.scratch/gate-progress.jsonl` for `stage_failure` events to see the stage,
+source line and message. Copy the log before starting another run.
 
 > All runners enforce default memory and swap safety guards (`scripts/run_bounded.py`: 512 MiB `VmSwap` fuse, automatic RSS caps) to prevent swap thrash. Do not override `--mem-mb`, `--max-rss-mb`, or `--timeout` unless debugging a specific bound.
 
