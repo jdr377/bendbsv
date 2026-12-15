@@ -55,12 +55,19 @@ vectors, never search over HMAC preimages.
 
 ## Results at integration
 
-138 GREEN · 1 RED · 3 BLOCKED · 1 SPEC_CONFLICT · 1 HOST_ONLY.
-1,636 scenario rows contain 1,515 distinct canonical whole-case
-inputs (61 duplicate groups are mostly shared pre-build inputs across
-G cards and published anchors reused as cross-links; 10 inputs are
-also baseline witnesses). Baselines retained separately: 282 pilot +
-sweep-2 rows (281 distinct) and 91 coin-reservation cases.
+Wave 3 (at `114a8b8`): 138 GREEN · 1 RED · 3 BLOCKED · 1 SPEC_CONFLICT ·
+1 HOST_ONLY over 1,636 scenarios.
+
+Wave 4 (decisions in `planning/brc-reviews/EMBER-SWEEP-4.md`, base
+`e02541b`): all six outstanding decisions implemented. E06, F09, G04,
+G12 and K08 are GREEN for their pure scope (host bounds in the
+registers); J03 remains SPEC_CONFLICT by design — its executable
+table-order profile passes and the BRC-96 source contradiction is
+retained. 57 additive scenarios were appended (historical rows and
+expectations byte-identical); the strict combined command therefore
+exits nonzero only for the retained J03 disposition, listed
+separately. Baselines retained separately: 282 pilot + sweep-2 rows
+(281 distinct) and 91 coin-reservation cases.
 
 Targeted repairs landed in this wave (each with baseline RED preserved
 in the per-track commits):
@@ -96,35 +103,61 @@ law groups). `check_capability_evidence.py` and
 `brc_review_queue.py` pass (fingerprints/links refreshed for the
 touched fixture and law insertions). No kernel (`--verdict`) claim.
 
-## Outstanding decisions (suite incomplete until resolved)
+## Wave-4 decisions (EMBER-SWEEP-4)
 
-- **W3-E06 RED** — both-present unlockingScript+Length accepted when
-  consistent. Pins (0100.md:669, 681) imply length-is-for-later but
-  state no explicit MUST-reject-both at the JSON layer. Needs a spec
-  clarification or an explicit local-policy decision; no repair was
-  made to an unstated MUST.
-- **W3-F09 BLOCKED** — legacy `ActionHistory` has no reference field;
-  reference-absent actions collapse distinct required outcomes.
-  Needs a type decision (host-supplied reference vs. Bend type change).
-- **W3-G04/G12 BLOCKED** — supersession (`issued_at`/`nonce`/current
-  pointer) and reservation/`seq` ledger transitions are not
-  representable in `PolicyRecord`/`LedgerState` today. A production
-  pre-sign caller mapping builder reports to `FeeKnowledge` also
-  remains host/integrator work.
-- **W3-J03 SPEC_CONFLICT** — BRC-96 line 58 table cell contradicts
-  rows 59–60 order; fixtures encode the table reading explicitly.
-- **W3-K08 HOST_ONLY** — confirmation-depth sufficiency is caller
-  policy with no pure-Bend input in either runner; synthetic headers
-  prove supplied-view binding only, never real chain trust.
-- **W3-C07 tension** (GREEN under recorded interpretation) — BRC-100
-  R029 root-linkage reading vs. BRC-44's narrower MUST; Bend adopts
-  unconditional refusal, fixtures encode that with the tension noted.
+- **W3-G12 GREEN (pure scope)** — `reserve_autonomous_spend` in
+  `spend_policy.bend` is the only path that both debits and yields a
+  signable reservation: it derives `max_fee` from the verified envelope
+  internally, runs the full pre-build pipeline plus the §5.3 five
+  checks, allocates a monotonic `seq` only on allowance, and returns
+  the original ledger unchanged on any refusal. `signing_authorization`
+  gates signing on seq + exact txid (changed transaction refused).
+  Commit/rollback are seq-keyed and idempotent; rollback re-credits
+  only that reservation's debit and removes only its window/destination
+  entries. Reachable from `library.bend` v2 as `Library.SpendPolicy`;
+  no autonomous production wallet caller exists in-tree, so host lock,
+  durability, clock, coin holding and broadcast remain host obligations
+  (see register G12). Historical sentinel rows pass from actual state.
+- **W3-G04 GREEN (pure scope)** — `policy_revision_supersession`
+  compares `issued_at` then canonical lowercase-hex nonce, refuses
+  stale/replay/conflicting/different-key/invalid-signature, and returns
+  the proposed effective revision. Durable current-revision storage and
+  atomic adoption are host obligations; restart witnesses use supplied
+  snapshots only.
+- **W3-F09 GREEN (pure scope)** — labels-requested list projection
+  signals whole-result `ERR_MISSING_REFERENCE` when any returned row
+  lacks a supplied stable reference (legacy or Meta None/empty); no
+  rows dropped, no reference invented, labels-disabled legacy domain
+  unchanged. Host storage of the reference issued at create/sign time
+  remains the storage contract (consumer bridge noted in register F09).
+- **W3-E06 GREEN** — both-present `unlockingScript` +
+  `unlockingScriptLength` rejected in `action_input_checked` as an
+  explicit **local interoperability policy** (not a pinned JSON MUST);
+  recorded compatibility change for consistent-duplicate callers.
+- **W3-J03 SPEC_CONFLICT (retained)** — executable profile:
+  `01 || CompactSize(bumpIndex) || rawTx` (BRC-96 rows 59–60), 17/17
+  including exact-consumption, index boundaries and reserialization.
+  The line-58 contradiction is retained; no second parse implemented.
+- **W3-K08 GREEN (pure scope)** — caller-selected confirmation
+  threshold is now a pure input: `HeaderChain.confirmations_verdict`
+  compares checked inclusive depth against it with a distinct
+  future-height verdict (local policy). Authenticated canonical tip and
+  subject-ancestry evidence remain host-supplied inputs; no chain-trust
+  claim.
+- **D12 review (acceptance)** — standing-grant block traced to
+  `policy_without_grants` in the Privileged branch; fresh-approval
+  witnesses `w3d12-17..20` separate admission
+  (PromptRequired/Denied) from the downstream authorised operation
+  guard. The premise-restated quantified law
+  `bsv_plan_wallet_brc100_privileged_decision_ignores_standing_grants`
+  is landed; the grants-independence form remains unprovable in
+  reflexivity form and was not stated.
 
-Related Beads checked via the Beads CLI remain CLOSED
-(`bsv-plan-brc42-real`, `bsv-plan-brc43-real`,
-`bsv-plan-cat-substrates`, `bsv-plan-wallet-methods`); no new bead
-was filed per row — repairs above are grouped by root cause in
-commits. Tested revision is printed by the runner (`INFO
-tested-revision`) and recorded in the receipt; sweep base was
-`891a3cd`, I1 schema at `b1eded9`. `verify.ps1` was deliberately not
-run (user gate).
+Laws added (ledger in `planning/LEGACY-LAW-SCOPE.md`, 2026-12-16):
+E06 exclusivity ×5 (labelled local policy), F09 supplied-reference
+predicate ×6, D12 premise law ×1, G supersession/lifecycle closed
+vectors ×6, K08 depth ×3 — all with `{==}` proofs; affected proof
+groups pass. No existing law was corrected, weakened, moved or
+retired. Proof evidence is check-level only, never kernel
+`--verdict`. `verify.ps1` was deliberately not run (user gate);
+nothing was pushed.
