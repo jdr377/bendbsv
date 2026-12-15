@@ -1,0 +1,159 @@
+{
+  "vectors": [
+    {
+      "expected": {
+        "address": "1PyWzkfKrq1kakvLTeaCdAL8y8UJAcZAqU",
+        "status": "ok"
+      },
+      "hash_hex": "fc0319ac35bd66511bae0015e937d159c6bf7ccd",
+      "id": "d05-encode-pinned-mainnet",
+      "network": "mainnet",
+      "op": "encode"
+    },
+    {
+      "expected": {
+        "address": "mineSVDRCrSg2gzBRsY4Swb5QHFgdnGkis",
+        "status": "ok"
+      },
+      "hash_hex": "23e020e37b8e28958329b329d4d3604131b26306",
+      "id": "d05-encode-pinned-testnet",
+      "network": "testnet",
+      "op": "encode"
+    },
+    {
+      "expected": {
+        "address": "1111111111111111111114oLvT2",
+        "status": "ok"
+      },
+      "hash_hex": "0000000000000000000000000000000000000000",
+      "id": "d05-encode-allzero-mainnet",
+      "network": "mainnet",
+      "op": "encode"
+    },
+    {
+      "expected": {
+        "status": "bad-argument"
+      },
+      "hash_hex": "fc0319ac35bd66511bae0015e937d159c6bf7c",
+      "id": "d05-encode-hash-19",
+      "network": "mainnet",
+      "op": "encode"
+    },
+    {
+      "address": "1PyWzkfKrq1kakvLTeaCdAL8y8UJAcZAqU",
+      "expected": {
+        "hash_hex": "fc0319ac35bd66511bae0015e937d159c6bf7ccd",
+        "network": "mainnet",
+        "script_hex": "76a914fc0319ac35bd66511bae0015e937d159c6bf7ccd88ac",
+        "status": "ok"
+      },
+      "id": "d05-decode-pinned-mainnet",
+      "network": "mainnet",
+      "op": "decode"
+    },
+    {
+      "address": "mineSVDRCrSg2gzBRsY4Swb5QHFgdnGkis",
+      "expected": {
+        "hash_hex": "23e020e37b8e28958329b329d4d3604131b26306",
+        "network": "testnet",
+        "script_hex": "76a91423e020e37b8e28958329b329d4d3604131b2630688ac",
+        "status": "ok"
+      },
+      "id": "d05-decode-detect-testnet",
+      "network": null,
+      "op": "decode"
+    },
+    {
+      "address": "1PyWzkfKrq1kakvLTeaCdAL8y8UJAcZAqT",
+      "expected": {
+        "status": "address-bad-checksum"
+      },
+      "id": "d05-decode-checksum",
+      "network": null,
+      "op": "decode"
+    },
+    {
+      "address": "3QfXvJ9mQjL8fvcmakEo3nh57em1e1Hf9G",
+      "expected": {
+        "status": "address-wrong-version"
+      },
+      "id": "d05-decode-wrong-version",
+      "network": null,
+      "op": "decode"
+    },
+    {
+      "address": "1PyWzkfKrq1kakvLTeaCdAL8y8UJAcZAqU",
+      "expected": {
+        "status": "address-network-mismatch"
+      },
+      "id": "d05-decode-network-mismatch",
+      "network": "testnet",
+      "op": "decode"
+    },
+    {
+      "address": "1PyWz0fKrq1kakvLTeaCdAL8y8UJAcZAqU",
+      "expected": {
+        "status": "invalid-format"
+      },
+      "id": "d05-decode-excluded-char",
+      "network": null,
+      "op": "decode"
+    },
+    {
+      "address": "111111111111111111111111111111111111",
+      "expected": {
+        "status": "too-long"
+      },
+      "id": "d05-decode-too-long",
+      "network": null,
+      "op": "decode"
+    },
+    {
+      "address": "16Cu7Hgx2KahgpZUX45MJi5nkyyQvVNCz",
+      "expected": {
+        "status": "invalid-format"
+      },
+      "id": "d05-decode-short-payload",
+      "network": null,
+      "op": "decode"
+    },
+    {
+      "expected": {
+        "address": "1PyWzkfKrq1kakvLTeaCdAL8y8UJAcZAqU",
+        "status": "ok"
+      },
+      "id": "d05-script-to-address-mainnet",
+      "network": "mainnet",
+      "op": "script_to_address",
+      "script_hex": "76a914fc0319ac35bd66511bae0015e937d159c6bf7ccd88ac"
+    },
+    {
+      "expected": {
+        "address": "n4VUHokJfrT1MsPxBDYaT5YTq8511wZuuG",
+        "status": "ok"
+      },
+      "id": "d05-script-to-address-testnet",
+      "network": "testnet",
+      "op": "script_to_address",
+      "script_hex": "76a914fc0319ac35bd66511bae0015e937d159c6bf7ccd88ac"
+    },
+    {
+      "expected": {
+        "status": "script-invalid"
+      },
+      "id": "d05-script-near-miss",
+      "network": "mainnet",
+      "op": "script_to_address",
+      "script_hex": "76a94c14fc0319ac35bd66511bae0015e937d159c6bf7ccd88ac"
+    },
+    {
+      "expected": {
+        "status": "script-invalid"
+      },
+      "id": "d05-script-truncated",
+      "network": "mainnet",
+      "op": "script_to_address",
+      "script_hex": "76a914fc0319ac35bd66511bae0015e937d159c6bf7ccd88"
+    }
+  ]
+}
