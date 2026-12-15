@@ -1239,10 +1239,17 @@ def fixture_bump_parse(r: Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>) -> 
 def fixture_bump(+bytes: +List<U32>) -> BumpWire.Bump:
   fixture_bump_parse(BumpWire.parse_bump(bytes))
 
+def bump_bytes_ok.go(r: Result<&2, &2, BumpWire.BumpError, +List<U32>>, +expected: +List<U32>) -> Bool:
+  match r:
+    case Done{bs}:
+      bytes_eq(bs, expected, True{})
+    case Fail{e}:
+      False{}
+
 def bump_bytes_ok(r: Result<&2, &2, BumpOpsError, BumpWire.Bump>, +expected: +List<U32>) -> Bool:
   match r:
     case Done{b}:
-      bytes_eq(BumpWire.encode_bump(b), expected, True{})
+      bump_bytes_ok.go(BumpWire.encode_bump(b), expected)
     case Fail{e}:
       False{}
 

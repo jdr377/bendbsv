@@ -582,10 +582,17 @@ def bump_validate_lane(+id: String, +input_hex: String, +ekind: String, evalue: 
     case None{}:
       verdict_go(id, False{}, "bad-input-hex")
 
+def bump_combine_out3(r: Result<&2, &2, BumpWire.BumpError, +List<U32>>, +id: String, +ekind: String, evalue: String) -> (String & Bool):
+  match r:
+    case Done{bs}:
+      expect_success_hex(id, hex_str_go(bs, SNil{}), ekind, evalue)
+    case Fail{_}:
+      expect_error(id, "BumpEncodeError", ekind, evalue)
+
 def bump_combine_out2(r: Result<&2, &2, BumpOps.BumpOpsError, BumpWire.Bump>, +id: String, +ekind: String, evalue: String) -> (String & Bool):
   match r:
     case Done{b}:
-      expect_success_hex(id, hex_str_go(BumpWire.encode_bump(b), SNil{}), ekind, evalue)
+      bump_combine_out3(BumpWire.encode_bump(b), id, ekind, evalue)
     case Fail{e}:
       expect_error(id, bump_ops_err_name(e), ekind, evalue)
 

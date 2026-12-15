@@ -533,7 +533,11 @@ def encode_bump_bumps(+xs: +List<BumpWire.Bump>) -> +List<U32>:
     case Nil{}:
       Nil{}
     case Con{h, t}:
-      List.append(&2, U32, BumpWire.encode_bump(h), encode_bump_bumps(t))
+      # W6-E delimited hunk (Track F owns BEEF serializer rejection): the
+      # trusted serializer is used here because serialize() is a total
+      # function over records that parse/validation produced; unvalidated
+      # hand-built records must go through BumpWire.encode_bump (checked).
+      List.append(&2, U32, BumpWire.encode_bump_trusted(h), encode_bump_bumps(t))
 
 def u64_from_nat_lo(n: Nat) -> U64.U64:
   U64.U64{U32.from_nat(n), 0}

@@ -225,13 +225,13 @@ def e03():
     row("E03", "W6-E03-parse-unsorted-normalized", "fromjson",
         [json.dumps(unsorted, separators=(",", ":"))], "ok:" + wire,
         "levels sorted at parse (mirrors binary parse_bump sort_level)")
-    upper = js.upper().replace("\"BLOCKHEIGHT\"", "\"blockHeight\"").replace("\"PATH\"", "\"path\"").replace("\"OFFSET\"", "\"offset\"").replace("\"HASH\"", "\"hash\"").replace("TRUE", "true")
+    upper = js.upper().replace("\"BLOCKHEIGHT\"", "\"blockHeight\"").replace("\"PATH\"", "\"path\"").replace("\"OFFSET\"", "\"offset\"").replace("\"HASH\"", "\"hash\"").replace("\"TXID\"", "\"txid\"").replace("\"DUPLICATE\"", "\"duplicate\"").replace("TRUE", "true")
     row("E03", "W6-E03-parse-uppercase-hex", "fromjson", [upper], "ok:" + wire,
         "uppercase hex digits accepted in hash strings")
     explicit_false = json.dumps({"blockHeight": 813706, "path": [
         [{"offset": 0, "txid": True, "hash": h(tx[0])}, {"offset": 1, "txid": False, "hash": h(tx[1])},
          {"offset": 2, "txid": True, "hash": h(tx[2])}, {"offset": 3, "duplicate": True}],
-        [{"offset": 0, "hash": h(lv[1][0])}, {"offset": 1, "duplicate": True}]]}, separators=(",", ":"))
+        [{"offset": 0, "hash": h(lv[1][0])}, {"offset": 1, "duplicate": False, "hash": h(lv[1][1])}]]}, separators=(",", ":"))
     row("E03", "W6-E03-parse-explicit-false", "fromjson", [explicit_false], "ok:" + wire,
         "explicit false txid accepted as absent (spec: txid included if true)")
     row("E03", "W6-E03-rt-canonical", "fromjson-rt", [js], "ok:" + js,

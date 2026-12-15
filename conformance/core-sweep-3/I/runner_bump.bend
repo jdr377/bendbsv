@@ -102,6 +102,10 @@ def bw_name(e: BW.BumpError) -> String:
       "Trailing"
     case BW.Unsupported{}:
       "Unsupported"
+    case BW.BadJson{}:
+      "BadJson"
+    case BW.BadOrder{}:
+      "BadOrder"
 
 def bv_name(e: BV.BumpValidateError) -> String:
   match e:
@@ -139,17 +143,24 @@ def bo_name(e: BO.BumpOpsError) -> String:
     case BO.TargetNotFound{}:
       "TargetNotFound"
 
+def encode_str(r: Result<&2, &2, BW.BumpError, +List<U32>>) -> String:
+  match r:
+    case Done{bs}:
+      to_hex(bs)
+    case Fail{e}:
+      "Wire:" ++ bw_name(e)
+
 def ops_str(r: Result<&2, &2, BO.BumpOpsError, BW.Bump>) -> String:
   match r:
     case Done{b}:
-      to_hex(BW.encode_bump(b))
+      encode_str(BW.encode_bump(b))
     case Fail{e}:
       "Ops:" ++ bo_name(e)
 
 def parse_out(r: Result<&2, &2, BW.BumpError, BW.Bump>) -> String:
   match r:
     case Done{b}:
-      to_hex(BW.encode_bump(b))
+      encode_str(BW.encode_bump(b))
     case Fail{e}:
       "Wire:" ++ bw_name(e)
 

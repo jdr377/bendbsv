@@ -36,9 +36,7 @@ import ../../../pkgs/merkle/bump_ops.bend as BO
 #   | "failwire:<BumpError>" | "fail:<BumpValidateError>" (root lane)
 #   | "failops:<BumpOpsError>".
 #
-# RED-STUB: fromjson* lanes call json_to_bump_stub below, which always
-# fails with Unsupported. The fix commit replaces the stub body with the
-# real BW.json_to_bump entry; fixture expectations do not change.
+# fromjson* lanes call the real BW.json_to_bump entry (W6-E fix lane).
 
 def strip_lf(+s: String) -> String:
   match s:
@@ -109,6 +107,10 @@ def bw_name(+e: BW.BumpError) -> String:
       "Trailing"
     case BW.Unsupported{}:
       "Unsupported"
+    case BW.BadJson{}:
+      "BadJson"
+    case BW.BadOrder{}:
+      "BadOrder"
 
 def bv_name(+e: BV.BumpValidateError) -> String:
   match e:
@@ -341,10 +343,24 @@ def bump_of_desc_go(mbh: Maybe<U64.U64>, mth: Maybe<U32>, ml0: Maybe<+List<BW.Le
     case _ _ _:
       None{}
 
+def join_comma_go(+segs: +List<String>, +acc: String) -> String:
+  match segs:
+    case Nil{}:
+      acc
+    case seg <> rest:
+      join_comma_go(rest, acc ++ "," ++ seg)
+
+def join_comma(+segs: +List<String>) -> String:
+  match segs:
+    case Nil{}:
+      ""
+    case seg <> rest:
+      join_comma_go(rest, seg)
+
 def bump_of_desc_head.go(+parts: +List<String>, +tail: +List<String>) -> Maybe<BW.Bump>:
   match parts:
-    case bh <> th <> lvl0 <> Nil{}:
-      bump_of_desc_go(u64_of_desc(bh), dec_u32(th), level_of_desc(lvl0), tail)
+    case bh <> th <> rsegs:
+      bump_of_desc_go(u64_of_desc(bh), dec_u32(th), level_of_desc(join_comma(rsegs)), tail)
     case _:
       None{}
 
@@ -361,17 +377,22 @@ def bump_of_desc.go(+parts: +List<String>) -> Maybe<BW.Bump>:
 def bump_of_desc(+s: String) -> Maybe<BW.Bump>:
   bump_of_desc.go(split_semi(s))
 
-# ---- RED stub for the not-yet-existing JSON parser (fix commit replaces) ----
+# ---- JSON parser entry ----
 
-def json_to_bump_stub(+s: String) -> Result<&2, &2, BW.BumpError, BW.Bump>:
-  match s:
-    case _:
-      Fail{BW.Unsupported{}}
+def json_parse(+s: String) -> Result<&2, &2, BW.BumpError, BW.Bump>:
+  BW.json_to_bump(s)
 
 # ---- capability outcomes ----
 
+def enc_str_bump.go(r: Result<&2, &2, BW.BumpError, +List<U32>>) -> String:
+  match r:
+    case Done{bs}:
+      "ok:" ++ to_hex(bs)
+    case Fail{e}:
+      "fail:" ++ bw_name(e)
+
 def enc_str_bump(b: BW.Bump) -> String:
-  "ok:" ++ to_hex(BW.encode_bump(b))
+  enc_str_bump.go(BW.encode_bump(b))
 
 def enc_str.go(m: Maybe<BW.Bump>) -> String:
   match m:
@@ -403,12 +424,12 @@ def tojson_str(+desc: String) -> String:
 def fromjson_str.go(r: Result<&2, &2, BW.BumpError, BW.Bump>) -> String:
   match r:
     case Done{b}:
-      "ok:" ++ to_hex(BW.encode_bump(b))
+      enc_str_bump(b)
     case Fail{e}:
       "fail:" ++ bw_name(e)
 
 def fromjson_str(+text: String) -> String:
-  fromjson_str.go(json_to_bump_stub(text))
+  fromjson_str.go(json_parse(text))
 
 def fromjson_rt_str.go(r: Result<&2, &2, BW.BumpError, BW.Bump>) -> String:
   match r:
@@ -418,7 +439,7 @@ def fromjson_rt_str.go(r: Result<&2, &2, BW.BumpError, BW.Bump>) -> String:
       "fail:" ++ bw_name(e)
 
 def fromjson_rt_str(+text: String) -> String:
-  fromjson_rt_str.go(json_to_bump_stub(text))
+  fromjson_rt_str.go(json_parse(text))
 
 def root_outcome(r: Result<&2, &2, BV.BumpValidateError, BV.ValidateOk>) -> String:
   match r:
@@ -452,7 +473,7 @@ def fromjson_root_str.go(r: Result<&2, &2, BW.BumpError, BW.Bump>) -> String:
       "fail:" ++ bw_name(e)
 
 def fromjson_root_str(+text: String) -> String:
-  fromjson_root_str.go(json_to_bump_stub(text))
+  fromjson_root_str.go(json_parse(text))
 
 def ops_root_outcome(r: Result<&2, &2, BO.BumpOpsError, BW.Bump>) -> String:
   match r:
@@ -520,7 +541,7 @@ def combine_root_str(+a: String, +b: String) -> String:
 def combine_self_ops(r: Result<&2, &2, BO.BumpOpsError, BW.Bump>) -> String:
   match r:
     case Done{b}:
-      "ok:" ++ to_hex(BW.encode_bump(b))
+      enc_str_bump(b)
     case Fail{e}:
       "failops:" ++ bo_name(e)
 
@@ -541,10 +562,17 @@ def combine_self_str.go(m: Maybe<+List<U32>>) -> String:
 def combine_self_str(+wire: String) -> String:
   combine_self_str.go(hex_to_bytes(wire))
 
+def combine_reparse_enc.go(r: Result<&2, &2, BW.BumpError, +List<U32>>) -> String:
+  match r:
+    case Done{bs}:
+      root_str_parse(BW.parse_bump(bs))
+    case Fail{e}:
+      "fail:" ++ bw_name(e)
+
 def combine_reparse_ops(r: Result<&2, &2, BO.BumpOpsError, BW.Bump>) -> String:
   match r:
     case Done{b}:
-      root_str_parse(BW.parse_bump(BW.encode_bump(b)))
+      combine_reparse_enc.go(BW.encode_bump(b))
     case Fail{e}:
       "failops:" ++ bo_name(e)
 
