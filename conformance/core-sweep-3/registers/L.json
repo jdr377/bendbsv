@@ -1,199 +1,462 @@
 {
   "track": "L",
-  "entry": null,
-  "driver": null,
+  "entry": "conformance/spv_package_runner.bend",
+  "driver": "conformance/spv_package_driver.mjs",
   "cards": [
     {
       "id": "W3-L01",
       "title": "Valid offline signed payment with exact expected destination and amount.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "17-19",
+          "requirements": [
+            "BRC-0067-R003",
+            "BRC-0067-R004"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "32-34",
+          "requirements": [
+            "BRC-0009-R011",
+            "BRC-0009-R012",
+            "BRC-0009-R013"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L01.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L01.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; positive anchors pay exact merchant script/amounts 12345/6000/19999/7777/42/9001/15000 with fees 655/1/1000, atomic+beef lanes",
+      "bounds": "8 rows: 6 atomic exact-payment rows (amounts 42..19999, fees 1..14000) + 2 beef-mode rows; all payment profile, default terms, minimum_tx_fee=1",
+      "assumptions": [
+        "trusted anchor/header2000 and Script policy (budget200, chronicle off, low-s) supplied by driver rows; no network/clock/entropy in lane",
+        "merchant expectation is the supplied expected_outputs input (BRC-9 step12 invoice), not a BRC-67 constant"
+      ],
+      "observed": "PASS w3-l01-exact-12345-fee655..beef-mode-15000-fee1000 (8/8), RESULT ok, exit 0",
+      "control": "scratch mutation: expected.txid of w3-l01-exact-12345-fee655 first hex digit flipped -> FAIL w3-l01-exact-12345-fee655 {txid:a53c5288...,subject_fee:655,total_fee:655} exit 1, other 7 PASS, RESULT fail"
     },
     {
       "id": "W3-L02",
       "title": "Matching value to a different script and matching script with insufficient value.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "17-19",
+          "requirements": [
+            "BRC-0067-R003",
+            "BRC-0067-R004"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "34",
+          "requirements": [
+            "BRC-0009-R013"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L02.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L02.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; script-mismatch vs amount-short derived by per-output scan classification (script exact bytes; amount short iff script present but <requested)",
+      "bounds": "8 rows: wrong-script6000, short5999, exact6000 anchor, overpay6001, 1-sat, missing-second, two-present, index1 anchor",
+      "assumptions": [
+        "requested amount in this lane is a MINIMUM (>=) per production verify_payment_outputs semantics, not exact-amount merchant policy; overpay row freezes that reading (exactness would be local merchant policy, unrepresented here)"
+      ],
+      "observed": "PASS 8/8 RESULT ok exit 0 (first frozen run caught a generator sum slip 20999>20000 in two-expected-both-present -> InsufficientInputValue; construction corrected to 4999 change by Python arithmetic re-derivation, fee1, then PASS)",
+      "control": "scratch mutation: expected.error of w3-l02-right-value-wrong-script += '-mutated' -> FAIL w3-l02-right-value-wrong-script {error:PaymentScriptMismatch/0} exit 1, other 7 PASS, RESULT fail"
     },
     {
       "id": "W3-L03",
       "title": "Exact output index versus the correct payment at another index.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "17-24",
+          "requirements": [
+            "BRC-0067-R003",
+            "BRC-0067-R004",
+            "BRC-0067-R005",
+            "BRC-0067-R006"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "34",
+          "requirements": [
+            "BRC-0009-R013"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L03.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L03.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; froze any-index reading BEFORE Bend: ExpectedOutput has no index field (spv_package.bend:62-63), BRC-9 step12 requires only that tx CONTAIN requested scripts/amounts, BRC-67 lists no output index",
+      "bounds": "8 rows: merchant at index0/1/2-of-4, short-decoy-before-exact, duplicate-expectation with one output, duplicate with two outputs, only-short, merchant index1 as second expected",
+      "assumptions": [
+        "exact-index binding (BRC-29 internalize style) is NOT part of BRC-67/BRC-9 payment lane; if a merchant requires an index it is local policy outside ExpectedOutput representation"
+      ],
+      "observed": "PASS 8/8 RESULT ok exit 0 - correct payment at another index fulfills in this lane, as frozen",
+      "control": "scratch mutation: expected.txid of w3-l03-merchant-index0 flipped -> FAIL w3-l03-merchant-index0 {txid:e03f1ef9...,subject_fee:1,total_fee:1} exit 1, other 7 PASS, RESULT fail"
     },
     {
       "id": "W3-L04",
       "title": "Multiple outputs and change must not satisfy the wrong receipt terms.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "19,23",
+          "requirements": [
+            "BRC-0067-R004",
+            "BRC-0067-R006"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "30,34",
+          "requirements": [
+            "BRC-0009-R009",
+            "BRC-0009-R013"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L04.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L04.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; no-aggregation derived from distinct-output consumption: each expectation consumes one output, change script/amount never tops up merchant script",
+      "bounds": "8 rows: change-cannot-top-up13900, correct-terms anchor, split3000+3000 vs single6000, split vs two expectations, wrong locktime/sequence/count terms, three-output wrong second term",
+      "assumptions": [
+        "payment_terms and expected_outputs are merchant-supplied terms (local), distinct from BRC-67 steps1-3 protocol validity which the same bytes satisfy under correct terms"
+      ],
+      "observed": "PASS 8/8 RESULT ok exit 0 (first run: three-outputs row froze PaymentScriptMismatch/1 but other-script is present at 7000<9000, so independent scan derivation is AmountShort/1 - expectation corrected on Python re-derivation, input unchanged)",
+      "control": "scratch mutation: expected.error of w3-l04-change-does-not-top-up-merchant += '-mutated' -> FAIL w3-l04-change-does-not-top-up-merchant {error:PaymentAmountShort/0} exit 1, other 7 PASS, RESULT fail"
     },
     {
       "id": "W3-L05",
       "title": "Positive, zero and negative input-minus-output difference against the specific BRC-67 rule.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "19,32-36",
+          "requirements": [
+            "BRC-0067-R004",
+            "BRC-0067-R008"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "29,35",
+          "requirements": [
+            "BRC-0009-R008",
+            "BRC-0009-R014"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_receipt/verify_beef_receipt (runner verify_receipt) -> verify_receipt_records/verify_unmined -> check_receipt_subject (subject fee>0 + PaymentTerms) + verify_payment lane on last 2 rows",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L05.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L05.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; BRC-67 step2 strict > (0067.md:19,35) vs BRC-9 step7 legacy >= (0009.md:29) frozen separately; minimum_tx_fee=0 rows isolate protocol strictness from the LOCAL floor (BRC-9 step13 host fee model)",
+      "bounds": "10 rows: fees +500/+1/0/-1 at floor0, zero@floor1, +1@floor2, +500= floor500, +499<floor500, zero/+1 payment lane",
+      "assumptions": [
+        "LEGACY DEVIATION: BRC-9 step7 >= would accept the zero-fee rows; BRC-67 strict > rejects them - recorded, not harmonised",
+        "minimum_tx_fee is an absolute local floor supplied per row, never a BRC-67 number; FeeBelowPolicy precedes subject-positivity in production order"
+      ],
+      "observed": "PASS 10/10 RESULT ok exit 0: +1 passes, 0 -> SubjectFeeNotPositive at floor0 / FeeBelowPolicy at floor1, -1 -> InsufficientInputValue",
+      "control": "scratch mutation: expected.txid of w3-l05-pos500-receipt-min0 flipped -> FAIL w3-l05-pos500-receipt-min0 {txid:73546fbe...,subject_fee:500,total_fee:500} exit 1, other 9 PASS, RESULT fail"
     },
     {
       "id": "W3-L06",
       "title": "Parent amount or script altered after signing, keeping the requested payment fixed.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "17,21,28,40",
+          "requirements": [
+            "BRC-0067-R003",
+            "BRC-0067-R005",
+            "BRC-0067-R007",
+            "BRC-0067-R010"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "32-33",
+          "requirements": [
+            "BRC-0009-R011",
+            "BRC-0009-R012"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L06.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L06.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; two alteration classes derived in Python: (a) BUMP still commits original parent txid -> BumpMissingTxid (0067 step3), (b) BUMP updated to altered parent with subject prevout naming altered txid but signed over original (20000,sender) source -> BIP-143 amount mismatch ScriptInvalid",
+      "bounds": "8 rows: anchor, amount19999/20001/script/swapped parents at original BUMP, amount19999/20001 at updated BUMP, re-signed-over-altered-parent permitted neighbour",
+      "assumptions": [
+        "requested payment (merchant6000) held fixed across alterations; altered-parent rows supply their own mined header/view for the updated-BUMP cases"
+      ],
+      "observed": "PASS 8/8 RESULT ok exit 0 (first run exposed generator outpoint error: subject prevout must name altered parent txid or resolution correctly fails MissingParentOutput; construction corrected so prevout names altered parent while signature remains over original source, outputs sum19998 keeps fee>=1 vs both altered parents)",
+      "control": "scratch mutation: expected.txid of w3-l06-anchor-original-parent flipped -> FAIL w3-l06-anchor-original-parent {txid:e03f1ef9...,subject_fee:1,total_fee:1} exit 1, other 7 PASS, RESULT fail"
     },
     {
       "id": "W3-L07",
       "title": "Valid signature, changed signed preimage and corrupted signature under the same policy.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "17,28",
+          "requirements": [
+            "BRC-0067-R003",
+            "BRC-0067-R007"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "32-33",
+          "requirements": [
+            "BRC-0009-R011",
+            "BRC-0009-R012"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L07.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L07.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; BIP-143 preimage commits to version, all prevouts/sequences, this input locking+amount, hash_outputs and locktime - each mutation class flips exactly one committed field",
+      "bounds": "8 rows at identical policy (minimum1, default terms): valid anchor, sig byte8 corrupt, sig byte20 corrupt, outputs changed, change changed, locktime changed, freshly-signed-different-outputs neighbour, beef-mode valid",
+      "assumptions": [
+        "changed-output row keeps fee=1 (compensating change) so the local floor passes and the script failure is the observable decision, per production check order (values/floor before scripts)"
+      ],
+      "observed": "PASS 8/8 RESULT ok exit 0 (first run: uncompensated 6001 change made fee0 -> FeeBelowPolicy correctly precedes scripts; construction rebalanced in Python to fee1, expectation ScriptInvalid unchanged)",
+      "control": "scratch mutation: expected.txid of w3-l07-valid-sig-anchor flipped -> FAIL w3-l07-valid-sig-anchor {txid:e03f1ef9...,subject_fee:1,total_fee:1} exit 1, other 7 PASS, RESULT fail"
     },
     {
       "id": "W3-L08",
       "title": "Final versus non-final sequence and height-based locktime boundaries.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "23,49",
+          "requirements": [
+            "BRC-0067-R006",
+            "BRC-0067-R012"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "30-31",
+          "requirements": [
+            "BRC-0009-R009",
+            "BRC-0009-R010"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L08.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L08.jsonl",
+      "scenarios": 10,
+      "distinct_inputs": 10,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; consensus finality (locktime0 OR all-final => final without context; else strict locktime<height) kept separate from BRC-67 step4 PaymentTerms equality (locktime==expected, ordered sequences==expected/all-final) per 0067.md:23,49 and 0009.md:30-31",
+      "bounds": "10 rows: lt0 final/nonfinal-seq exact+default terms, lt1000@height1001/1000/no-context, lt1000 all-final exact+default, lt999@1000 pass, lt1001@1000 reject; supplied clocks height1000/1001",
+      "assumptions": [
+        "authenticated finality height is a supplied host input per row (policy.finality); UnspecifiedFinality with a non-final subject fails closed MissingFinalityContext",
+        "BRC-9 step9 literal future-locktime wording is realised as consensus finality + exact terms, not verbatim (see BRC-0009-R010 partial semantics)"
+      ],
+      "observed": "PASS 10/10 RESULT ok exit 0: equality at height cutoff rejects NonFinal, 999<1000 passes, terms mismatch rejects even when final",
+      "control": "scratch mutation: expected.txid of w3-l08-lt0-final-default-pass flipped -> FAIL w3-l08-lt0-final-default-pass {txid:e03f1ef9...,subject_fee:1,total_fee:1} exit 1, other 9 PASS, RESULT fail"
     },
     {
       "id": "W3-L09",
       "title": "Time-based locktime around the defined threshold with a supplied clock.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "23,49",
+          "requirements": [
+            "BRC-0067-R006",
+            "BRC-0067-R012"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "30-31",
+          "requirements": [
+            "BRC-0009-R009",
+            "BRC-0009-R010"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L09.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L09.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; threshold 500000000 (0067.md:49 nuanced condition): locktime>=500000000 compares strictly to supplied median_time_past, below compares to supplied height - branch witnesses use contradictory height/median supplies so the selected branch is observable",
+      "bounds": "8 rows: 500000100@mtp101 pass/=mtp reject, exactly500000000@mtp+1 pass/=mtp reject, 499999999 with huge-median/small-height reject and small-median/huge-height pass, time-branch ignores huge height, no-context reject",
+      "assumptions": [
+        "median_time_past is the supplied clock input frozen in each row (policy.finality), never wall-clock; heights/median values are synthetic supplied values"
+      ],
+      "observed": "PASS 8/8 RESULT ok exit 0: threshold-inclusive time branch and strict-< median equality both as frozen",
+      "control": "scratch mutation: expected.txid of w3-l09-time-500000100-mtp101-pass flipped -> FAIL w3-l09-time-500000100-mtp101-pass {txid:5dc06a3c...,subject_fee:1,total_fee:1} exit 1, other 7 PASS, RESULT fail"
     },
     {
       "id": "W3-L10",
       "title": "All parents mined versus one unmined parent requiring recursive verification.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "21,40",
+          "requirements": [
+            "BRC-0067-R005",
+            "BRC-0067-R009",
+            "BRC-0067-R010"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "28",
+          "requirements": [
+            "BRC-0009-R007"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L10.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L10.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; 0067.md:40 both cases constructed: parents directly BUMP-anchored vs ancestry followed through unmined M (fee5000) to mined FUND, subject/total fees recomputed in Python (subject1000 total6000 recursive)",
+      "bounds": "8 rows: direct-mined parent, recursive unmined parent pass, unmined-parent bad sig, txid-only parent (beef), corrupt BUMP sibling, multi-input both-mined, multi-input recursive+mined, recursive-branch bad sig with mined branch valid",
+      "assumptions": [
+        "card read literally: PARENTS (inputs' ancestors) mined vs unmined; subject remains the unmined offline payment of the receipt profile. A mined SUBJECT (inclusion-only) is a different production profile (verify_atomic_payment_with_mined / internalize_default, allow_mined) NOT exported by spv_package_runner.bend, so ConfirmedPaymentFulfilled is unreachable via this driver lane - recorded as lane limitation, no fixture claims it",
+        "trusted header2000 supplied; BUMP sibling/root binding checked at exact height"
+      ],
+      "observed": "PASS 8/8 RESULT ok exit 0: recursive replay of unmined parent enforced (bad parent sig fails despite valid subject/mined branch)",
+      "control": "scratch mutation: expected.txid of w3-l10-all-parents-mined-direct flipped -> FAIL w3-l10-all-parents-mined-direct {txid:890c94d4...,subject_fee:1,total_fee:1} exit 1, other 7 PASS, RESULT fail"
     },
     {
       "id": "W3-L11",
       "title": "Failure in one branch of a multi-input payment, with the other branch valid.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "17,28",
+          "requirements": [
+            "BRC-0067-R003",
+            "BRC-0067-R007"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "32-33",
+          "requirements": [
+            "BRC-0009-R011",
+            "BRC-0009-R012"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L11.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L11.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; two-input subject (FUND:0 20000 by31 + FUND:1 9000 by41); per-input script indices from Python construction; BIP-143 hash_sequence commits to ALL sequences in every preimage (derived in Python, not from Bend output)",
+      "bounds": "8 rows: both-valid fee4000, branch0 corrupt, branch1 corrupt, swapped-order valid, output changed after both sign, branch1 sequence changed (fails at input0 via hash_sequence), branch1 parent altered at original BUMP, both-valid fee1",
+      "assumptions": [
+        "both parent outputs are in the same mined FUND record; branch identity is input index in the subject"
+      ],
+      "observed": "PASS 8/8 RESULT ok exit 0 (first run froze branch1-sequence as ScriptInvalid/1; Python BIP-143 re-derivation shows hash_sequence binds input0 too, so /0 is correct - expectation corrected by derivation, input unchanged)",
+      "control": "scratch mutation: expected.txid of w3-l11-both-branches-valid flipped -> FAIL w3-l11-both-branches-valid {txid:56091a99...,subject_fee:4000,total_fee:4000} exit 1, other 7 PASS, RESULT fail"
     },
     {
       "id": "W3-L12",
       "title": "A valid package that fails merchant receipt terms versus a valid receipt. Ensure the two decisions are observable separately.",
-      "status": "PENDING",
-      "pins": [],
-      "symbol": null,
-      "route": null,
-      "fixture": null,
-      "scenarios": 0,
-      "distinct_inputs": 0,
-      "expectation_source": null,
-      "bounds": null,
-      "assumptions": [],
-      "observed": null,
-      "control": null
+      "status": "GREEN",
+      "pins": [
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0067.md",
+          "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+          "lines": "15-24",
+          "requirements": [
+            "BRC-0067-R003",
+            "BRC-0067-R004",
+            "BRC-0067-R005",
+            "BRC-0067-R006",
+            "BRC-0067-R013"
+          ]
+        },
+        {
+          "path": "ReferenceRepos/BRCs/transactions/0009.md",
+          "sha256": "cf082f98bc99ac65754a51ca2aa5e17580c3bebf5af6ef4f1b2ee2755b8280e2",
+          "lines": "34-35",
+          "requirements": [
+            "BRC-0009-R013",
+            "BRC-0009-R014"
+          ]
+        }
+      ],
+      "symbol": "Package.verify_atomic_payment/verify_beef_payment (runner verify_payment) -> verify_receipt_records/verify_unmined (finality+conservation+fee floor+Script) -> check_receipt_subject (subject fee>0 + PaymentTerms) -> verify_payment_outputs (distinct script-exact, amount>=requested); receipt rows via Package.verify_atomic_receipt/verify_beef_receipt (runner verify_receipt) -> verify_receipt_records/verify_unmined -> check_receipt_subject (subject fee>0 + PaymentTerms)",
+      "route": "node conformance/spv_package_driver.mjs .scratch/conformance_runner-esm-2a64bf4974427612.mjs conformance/core-sweep-3/L/W3-L12.jsonl (pre-prepared artifact over conformance/spv_package_runner.bend; profiles brc9-payment/brc67-receipt/generic-package)",
+      "fixture": "conformance/core-sweep-3/L/W3-L12.jsonl",
+      "scenarios": 8,
+      "distinct_inputs": 8,
+      "expectation_source": "Independent Python stdlib oracle in conformance/core-sweep-3/L/generate_L.py (secp256k1 RFC6979 BIP-143 signing, BEEFv2/Atomic encoding, BUMP fold, PoW header mining; NEW keys sender31/merchant37/other41, funding 20000+9000 at height2000 - distinct from check.py 5000@1000 vectors, which were used only as construction-method anchors, labelled reused in generator docstring); txid/fees recomputed from constructed bytes; error literals derived from pinned BRC-67/BRC-9 text before any Bend run; SAME bytes (merchant7777, fee1) driven through receipt (no output terms), payment (merchant terms) and generic-package (no terms) profiles so protocol validity vs merchant terms are separately observable row-by-row",
+      "bounds": "8 rows on identical bytes/policy: receipt pass, payment pass, payment short7778, payment wrong script, payment wrong locktime term, receipt wrong locktime term, generic pass, payment extra missing output",
+      "assumptions": [
+        "merchant terms (expected_outputs, non-default payment_terms) are local supplied inputs; BRC-9 step13/step12 host-fee/invoice choices are not protocol constants",
+        "legacy BRC-9 envelope/mAPI steps (0009.md:17-19,23-27) are historical per its Status Note (BRC-0009-R001/R002/R005/R006) and are not claimed by any row; modern BEEF/Atomic+BUMP lane used instead"
+      ],
+      "observed": "PASS 8/8 RESULT ok exit 0: receipt-valid and generic-package pass on bytes where payment rows fail merchant amount/script/locktime terms",
+      "control": "scratch mutation: expected.txid of w3-l12-receipt-valid flipped -> FAIL w3-l12-receipt-valid {txid:30608582...,subject_fee:1,total_fee:1} exit 1, other 7 PASS, RESULT fail"
     }
   ]
 }
