@@ -499,8 +499,15 @@ def br38_pk_fields.step2(v2: Bool, +table: String) -> (String & String & U32):
     case False{}:
       br38_pk_fields.step3(String.eq(table, "outputBaskets"), table)
 
+def br38_pk_fields.step0(v0: Bool, +table: String) -> (String & String & U32):
+  match v0:
+    case True{}:
+      ("provenTxId", "", 0)
+    case False{}:
+      br38_pk_fields.step2(String.eq(table, "provenTxReqs"), table)
+
 def br38_pk_fields(+table: String) -> (String & String & U32):
-  br38_pk_fields.step2(String.eq(table, "provenTxReqs"), table)
+  br38_pk_fields.step0(String.eq(table, "provenTxs"), table)
 
 def br38_table_names() -> +List<String>:
   ["provenTxs", "provenTxReqs", "outputBaskets", "transactions", "commissions", "outputs", "outputTags", "outputTagMaps", "txLabels", "txLabelMaps", "certificates", "certificateFields", "syncStates"]
@@ -1196,8 +1203,8 @@ def br38_schema_proven_tx_reqs() -> +List<Br38FieldSpec>:
    br38_spec("notified", KBool{}, PAny{}),
    br38_spec("txid", KStr{}, PAny{}),
    br38_spec("batch", KStr{}, PAny{}),
-   br38_spec("history", KHistory{}, PReq{}),
-   br38_spec("notify", KNotify{}, PReq{}),
+   br38_spec("history", KHistory{}, PAny{}),
+   br38_spec("notify", KNotify{}, PAny{}),
    br38_spec("rawTx", KB64{}, PAny{}),
    br38_spec("inputBEEF", KB64{}, PAny{})]
 
@@ -1329,7 +1336,7 @@ def br38_schema_sync_states() -> +List<Br38FieldSpec>:
    br38_spec("status", KStr{}, PAny{}),
    br38_spec("init", KBool{}, PAny{}),
    br38_spec("refNum", KStr{}, PAny{}),
-   br38_spec("syncMap", KSyncMap{}, PReq{}),
+   br38_spec("syncMap", KSyncMap{}, PAny{}),
    br38_spec("when", KTs{}, PAny{}),
    br38_spec("satoshis", KInt{}, PAny{}),
    br38_spec("errorLocal", KErrLocal{}, POpt{}),
@@ -1972,12 +1979,100 @@ def br38_check_document_rows(+members: +List<Sessions.PacketMember>, +tables: +L
       br38_check_named_row.go(members, "user", Done{Unit{}})),
     TablesNames{br38_table_names()}, tables)
 
+# --- SS9 foreign-key edge closure (all seven minimum edges) ---
+
+type Br38Edge is Data:
+  Br38Edge{src: String, field: String, dst: String}
+
+def br38_fk_edges() -> +List<Br38Edge>:
+  [Br38Edge{"outputs", "transactionId", "transactions"},
+   Br38Edge{"commissions", "transactionId", "transactions"},
+   Br38Edge{"txLabelMaps", "transactionId", "transactions"},
+   Br38Edge{"txLabelMaps", "txLabelId", "txLabels"},
+   Br38Edge{"outputTagMaps", "outputId", "outputs"},
+   Br38Edge{"outputTagMaps", "outputTagId", "outputTags"},
+   Br38Edge{"certificateFields", "certificateId", "certificates"}]
+
+type Br38FkFieldStage is Data:
+  FkfStart{}
+  FkfMembers{r: Maybe<&2, +List<Sessions.PacketMember>>}
+  FkfField{r: Maybe<&2, Br38Int>}
+  FkfIn{ok: Bool}
+
+def br38_fk_field_rows.loop(fuel: Nat, stage: Br38FkFieldStage, +rows: +List<Sessions.PacketJson>, +field: String, +ids: +List<Br38Pk>) -> Result<&2, &2, Br38Error, Unit>:
+  match fuel stage:
+    case 0n _:
+      Fail{BadDocument{}}
+    case 1n+p FkfStart{}:
+      match rows:
+        case Nil{}:
+          Done{Unit{}}
+        case h <> t:
+          br38_fk_field_rows.loop(p, FkfMembers{br38_members_of(h)}, t, field, ids)
+    case 1n+p FkfMembers{r}:
+      match r:
+        case None{}:
+          Fail{BadDocument{}}
+        case Some{+members}:
+          br38_fk_field_rows.loop(p, FkfField{br38_field_int(members, field)}, rows, field, ids)
+    case 1n+p FkfField{r}:
+      match r:
+        case None{}:
+          Fail{DanglingReference{}}
+        case Some{Br38Int{neg, mag}}:
+          br38_fk_field_rows.loop(p, FkfIn{br38_fk_in(ids, neg, mag)}, rows, field, ids)
+    case 1n+p FkfIn{ok}:
+      match ok:
+        case True{}:
+          br38_fk_field_rows.loop(p, FkfStart{}, rows, field, ids)
+        case False{}:
+          Fail{DanglingReference{}}
+
+def br38_edge_check.array(a: Maybe<&2, +List<Sessions.PacketJson>>, +field: String, +ids: +List<Br38Pk>) -> Result<&2, &2, Br38Error, Unit>:
+  match a:
+    case None{}:
+      Fail{MissingTable{}}
+    case Some{+rows}:
+      br38_fk_field_rows.loop(1000000n, FkfStart{}, rows, field, ids)
+
+def br38_edge_check.rows(m: Maybe<&2, Sessions.PacketJson>, +field: String, +ids: +List<Br38Pk>) -> Result<&2, &2, Br38Error, Unit>:
+  match m:
+    case None{}:
+      Fail{MissingTable{}}
+    case Some{v}:
+      br38_edge_check.array(br38_array_of(v), field, ids)
+
+def br38_edge_check.one(r: Result<&2, &2, Br38Error, +List<Br38Pk>>, +tables: +List<Sessions.PacketMember>, +field: String, +src: String) -> Result<&2, &2, Br38Error, Unit>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+ids}:
+      br38_edge_check.rows(br38_member(tables, src), field, ids)
+
+def br38_edge_check.go(+tables: +List<Sessions.PacketMember>, +edge: Br38Edge) -> Result<&2, &2, Br38Error, Unit>:
+  match edge:
+    case Br38Edge{+src, +field, +dst}:
+      br38_edge_check.one(br38_table_pks(tables, dst), tables, field, src)
+
+def br38_edge_check.all(+tables: +List<Sessions.PacketMember>, +edges: +List<Br38Edge>, r: Result<&2, &2, Br38Error, Unit>) -> Result<&2, &2, Br38Error, Unit>:
+  match edges r:
+    case Nil{} _:
+      r
+    case h <> t Fail{e}:
+      Fail{e}
+    case h <> t Done{_}:
+      br38_edge_check.all(tables, t, br38_edge_check.go(tables, h))
+
+def br38_edge_check(+tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
+  br38_edge_check.all(tables, br38_fk_edges(), Done{Unit{}})
+
+
 def br38_validate.pipeline12.go(r: Result<&2, &2, Br38Error, +List<Br38Pk>>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
   match r:
     case Fail{e}:
       Fail{e}
-    case Done{+txids}:
-      br38_fk_check(tables, txids)
+    case Done{_}:
+      br38_edge_check(tables)
 
 def br38_validate.pipeline12(+tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
   br38_validate.pipeline12.go(br38_table_pks(tables, "transactions"), tables)
@@ -2227,7 +2322,7 @@ def br38_sort_tables.loop(fuel: Nat, r: Result<&2, &2, Br38Error, Sessions.Packe
     case 1n+p Done{+sorted}:
       match names:
         case Nil{}:
-          Done{tables}
+          Done{br38_replace_member(tables, h, sorted)}
         case nh <> nt:
           +next_tables = br38_replace_member(tables, h, sorted)
           br38_sort_tables.loop(p, br38_sort_table(next_tables, nh), nt, next_tables, nh)
