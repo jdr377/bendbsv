@@ -1554,7 +1554,7 @@ def br38_b64_step.eq(is_eq: Bool, pos: Nat, pad: Bool, p1: U32, p2: U32, p3: U32
         case 1n:
           Br38B64State{0n, pad, c, p1, p3, True{}}
         case 2n:
-          Br38B64State{0n, True{}, c, p1, p3, bad}
+          Br38B64State{3n, True{}, c, p1, p3, bad}
         case _:
           Br38B64State{0n, True{}, c, p1, p3, bad}
     case False{}:
@@ -1568,9 +1568,9 @@ def br38_b64_step(+st: Br38B64State, +c: U32) -> Br38B64State:
 def br38_b64_finish.pad2(is_pad2: Bool, last: U32) -> Bool:
   match is_pad2:
     case True{}:
-      U32.is_eq(U32.mod(last, 16), 0)
+      U32.is_eq(U32.mod(br38_b64_val(last), 16), 0)
     case False{}:
-      U32.is_eq(U32.mod(last, 4), 0)
+      U32.is_eq(U32.mod(br38_b64_val(last), 4), 0)
 
 def br38_b64_finish.pad(is_pad: Bool, p2: U32, last: U32) -> Bool:
   match is_pad:
