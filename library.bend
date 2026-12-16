@@ -334,3 +334,51 @@ def hd_neuter(parent: HdProfile.ExtendedKey) -> Result<&2, &2, Hd.HdError, HdPro
 
 def hd_derive_child(parent: HdProfile.ExtendedKey, index: U32) -> Result<&2, &2, Hd.HdError, HdProfile.ExtendedKey>:
   Hd.derive_child(parent, index)
+
+# BRC-155 receive discovery (capability 1010): flat wrappers over the pure
+# ReceiveDiscovery transitions. Persistence, scanning, internalize and
+# clocks remain host-adapter obligations (see the capability note).
+def receive_discovery_counter(state: ReceiveDiscovery.ReceiptState) -> U64.U64:
+  ReceiveDiscovery.counter(state)
+
+def receive_discovery_allocate(state: ReceiveDiscovery.ReceiptState) -> ReceiveDiscovery.AllocateOutcome:
+  ReceiveDiscovery.allocate_next(state)
+
+def receive_discovery_can_discover(state: ReceiveDiscovery.ReceiptState, +index: U64.U64, +op: +List<U32>) -> Bool:
+  ReceiveDiscovery.can_discover(state, index, op)
+
+def receive_discovery_discover(+state: ReceiveDiscovery.ReceiptState, +index: U64.U64, +op: +List<U32>, result: ReceiveDiscovery.Ingestion) -> ReceiveDiscovery.ReceiptState:
+  ReceiveDiscovery.discover(state, index, op, result)
+
+def receive_discovery_unsee(state: ReceiveDiscovery.ReceiptState, index: U64.U64, +op: +List<U32>) -> ReceiveDiscovery.ReceiptState:
+  ReceiveDiscovery.unsee(state, index, op)
+
+def receive_discovery_adopt_receipt(saved: Bool, +candidate: ReceiveDiscovery.ReceiptState, +live: ReceiveDiscovery.ReceiptState) -> ReceiveDiscovery.ReceiptState:
+  ReceiveDiscovery.adopt_receipt(saved, candidate, live)
+
+def receive_discovery_adopt_delivery(saved: Bool, +candidate: ReceiveDiscovery.DiscoverySourceState, +live: ReceiveDiscovery.DiscoverySourceState) -> ReceiveDiscovery.DiscoverySourceState:
+  ReceiveDiscovery.adopt_delivery(saved, candidate, live)
+
+def receive_discovery_decide_str(+event: ReceiveDiscovery.DeliveredEvent, +state: ReceiveDiscovery.DiscoverySourceState) -> String:
+  ReceiveDiscovery.decide_delivery_str(ReceiveDiscovery.decide_delivery(event, state))
+
+def receive_discovery_finish(+event: ReceiveDiscovery.DeliveredEvent, +state: ReceiveDiscovery.DiscoverySourceState, result: ReceiveDiscovery.Ingestion) -> ReceiveDiscovery.DiscoverySourceState:
+  ReceiveDiscovery.finish_delivery(event, state, result)
+
+def receive_discovery_commit(decision: ReceiveDiscovery.DeliveryDecision, +state: ReceiveDiscovery.DiscoverySourceState) -> ReceiveDiscovery.DiscoverySourceState:
+  ReceiveDiscovery.commit_delivery(decision, state)
+
+def example_receive_discovery_counter() -> U64.U64:
+  ReceiveDiscovery.counter(ReceiveDiscovery.ReceiptState{U64.U64{3, 0}, Nil{}})
+
+def example_receive_discovery_allocate() -> ReceiveDiscovery.AllocateOutcome:
+  ReceiveDiscovery.allocate_next(ReceiveDiscovery.ReceiptState{U64.U64{3, 0}, Nil{}})
+
+def example_receive_discovery_discover() -> ReceiveDiscovery.ReceiptState:
+  ReceiveDiscovery.discover(ReceiveDiscovery.ReceiptState{U64.U64{3, 0}, Con{ReceiveDiscovery.ReceiptEntry{U64.U64{0, 0}, True{}, Nil{}}, Nil{}}}, U64.U64{0, 0}, [97, 46, 48], ReceiveDiscovery.InternalizedDurably{})
+
+def example_receive_discovery_adopt() -> ReceiveDiscovery.ReceiptState:
+  ReceiveDiscovery.adopt_receipt(True{}, ReceiveDiscovery.ReceiptState{U64.U64{3, 0}, Nil{}}, ReceiveDiscovery.ReceiptState{U64.U64{3, 0}, Nil{}})
+
+def example_receive_discovery_recover() -> Maybe<&2, ReceiveDiscovery.ReceiptState>:
+  ReceiveDiscovery.recover_full(ReceiveDiscovery.ReceiptState{U64.U64{0, 0}, Nil{}}, False{}, U64.U64{2, 0}, 2n)
