@@ -1,0 +1,3868 @@
+{
+ "pin": {
+  "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+  "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+  "sections": "BRC-38 §2-§7",
+  "verified_against": "planning/brc-coverage.json entry number 38"
+ },
+ "optionality_classes": {
+  "required": "MUST be present for the document to carry the named semantics: SS4 header triple/timestamps/singletons/tables, the sourceStorage settings row, SS7 primary-key and SS9 foreign-key components, and the SS5.3 values whose shape SS7 states MUST conform.",
+  "optional-omitted": "Explicitly optional in the pin; absent means omitted, never JSON null (SS5.4).",
+  "any": "Shown in the SS7 form and type-checked/preserved when present; SS5.4 allows omission when the source dataset lacks it.",
+  "exemplified": "Shown only in a SS7 example. The pin states no normative inner shape."
+ },
+ "sync_map_entities": [
+  {
+   "name": "provenTx",
+   "line": 480
+  },
+  {
+   "name": "outputBasket",
+   "line": 481
+  },
+  {
+   "name": "transaction",
+   "line": 482
+  },
+  {
+   "name": "provenTxReq",
+   "line": 483
+  },
+  {
+   "name": "txLabel",
+   "line": 484
+  },
+  {
+   "name": "txLabelMap",
+   "line": 485
+  },
+  {
+   "name": "output",
+   "line": 486
+  },
+  {
+   "name": "outputTag",
+   "line": 487
+  },
+  {
+   "name": "outputTagMap",
+   "line": 488
+  },
+  {
+   "name": "certificate",
+   "line": 489
+  },
+  {
+   "name": "certificateField",
+   "line": 490
+  },
+  {
+   "name": "commission",
+   "line": 491
+  }
+ ],
+ "entries": [
+  {
+   "table": "document",
+   "field": "brc",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "integer, MUST equal 38",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 71,
+     "what": "top-level form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R005"
+   ]
+  },
+  {
+   "table": "document",
+   "field": "title",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "string, MUST equal 'User Wallet Data Format'",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 72,
+     "what": "top-level form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R005"
+   ]
+  },
+  {
+   "table": "document",
+   "field": "formatVersion",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "integer, MUST equal 1",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 73,
+     "what": "top-level form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R005"
+   ]
+  },
+  {
+   "table": "document",
+   "field": "exportedAt",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 74,
+     "what": "top-level form"
+    },
+    {
+     "section": "§5.1",
+     "line": 119,
+     "what": "timestamp form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006",
+    "BRC-0038-R007"
+   ]
+  },
+  {
+   "table": "document",
+   "field": "sourceStorage",
+   "kind": "object",
+   "decoder": "PacketObject -> members",
+   "encoder": "JSON object",
+   "json_type": "object",
+   "width": "object",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 75,
+     "what": "top-level form"
+    },
+    {
+     "section": "§4",
+     "line": 111,
+     "what": "MUST contain settings row"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006"
+   ]
+  },
+  {
+   "table": "document",
+   "field": "user",
+   "kind": "object",
+   "decoder": "PacketObject -> members",
+   "encoder": "JSON object",
+   "json_type": "object",
+   "width": "object",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 84,
+     "what": "top-level form"
+    },
+    {
+     "section": "§4",
+     "line": 112,
+     "what": "exactly one user row"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006"
+   ]
+  },
+  {
+   "table": "document",
+   "field": "tables",
+   "kind": "object",
+   "decoder": "PacketObject -> members",
+   "encoder": "JSON object",
+   "json_type": "object",
+   "width": "object",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 87,
+     "what": "top-level form"
+    },
+    {
+     "section": "§4",
+     "line": 113,
+     "what": "every array even if empty"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006"
+   ]
+  },
+  {
+   "table": "sourceStorage",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 76,
+     "what": "settings row"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006",
+    "BRC-0038-R007"
+   ]
+  },
+  {
+   "table": "sourceStorage",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 77,
+     "what": "settings row"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006",
+    "BRC-0038-R007"
+   ]
+  },
+  {
+   "table": "sourceStorage",
+   "field": "storageIdentityKey",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 78,
+     "what": "settings row"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006"
+   ],
+   "note": "hex placeholder in the pin; no hex grammar mandated"
+  },
+  {
+   "table": "sourceStorage",
+   "field": "storageName",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 79,
+     "what": "settings row"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006"
+   ]
+  },
+  {
+   "table": "sourceStorage",
+   "field": "chain",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 80,
+     "what": "settings row"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006"
+   ]
+  },
+  {
+   "table": "sourceStorage",
+   "field": "dbtype",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 81,
+     "what": "settings row"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006"
+   ]
+  },
+  {
+   "table": "sourceStorage",
+   "field": "maxOutputScript",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§4",
+     "line": 82,
+     "what": "settings row"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R006"
+   ]
+  },
+  {
+   "table": "user",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.1",
+     "line": 228,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "user",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.1",
+     "line": 229,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "user",
+   "field": "userId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.1",
+     "line": 230,
+     "what": "row form"
+    },
+    {
+     "section": "§9",
+     "line": 541,
+     "what": "userId agreement"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015",
+    "BRC-0038-R021"
+   ],
+   "note": "singleton identity; required reading from SS9 agreement and the SS6.1 singleton rule"
+  },
+  {
+   "table": "user",
+   "field": "identityKey",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.1",
+     "line": 231,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "user",
+   "field": "activeStorage",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.1",
+     "line": 232,
+     "what": "row form"
+    },
+    {
+     "section": "§9",
+     "line": 551,
+     "what": "preserve exactly"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015",
+    "BRC-0038-R023"
+   ],
+   "note": "hex placeholder; MUST be preserved even when != sourceStorage.storageIdentityKey (SS9)"
+  },
+  {
+   "table": "provenTxs",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.2",
+     "line": 240,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxs",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.2",
+     "line": 241,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxs",
+   "field": "provenTxId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.2",
+     "line": 242,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 521,
+     "what": "sort key"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015",
+    "BRC-0038-R020"
+   ]
+  },
+  {
+   "table": "provenTxs",
+   "field": "txid",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.2",
+     "line": 243,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "provenTxs",
+   "field": "height",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.2",
+     "line": 244,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxs",
+   "field": "index",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.2",
+     "line": 245,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxs",
+   "field": "merklePath",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§5.2",
+     "line": 135,
+     "what": "binary field list"
+    },
+    {
+     "section": "§7.2",
+     "line": 246,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R008",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxs",
+   "field": "rawTx",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§5.2",
+     "line": 136,
+     "what": "binary field list"
+    },
+    {
+     "section": "§7.2",
+     "line": 247,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R008",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxs",
+   "field": "blockHash",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.2",
+     "line": 248,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "provenTxs",
+   "field": "merkleRoot",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.2",
+     "line": 249,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 257,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 258,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "provenTxReqId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 259,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 522,
+     "what": "sort key"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015",
+    "BRC-0038-R020"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "provenTxId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 260,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ],
+   "note": "optional unresolved reference: SS9 does not require provenTx closure"
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "status",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 261,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015",
+    "BRC-0038-R022"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "attempts",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 262,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "notified",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 263,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "txid",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 264,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "batch",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 265,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "history",
+   "kind": "history",
+   "decoder": "PacketObject -> {notes: [{when: timestamp, what: string}]}",
+   "encoder": "decoded JSON object; never an embedded JSON string",
+   "json_type": "object",
+   "width": "object {notes: array}",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§5.3",
+     "line": 148,
+     "what": "structured field list"
+    },
+    {
+     "section": "§7.3",
+     "line": 266,
+     "what": "row form"
+    },
+    {
+     "section": "§7.3",
+     "line": 277,
+     "what": "MUST conform shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "notify",
+   "kind": "notify",
+   "decoder": "PacketObject -> {transactionIds: [integer]}",
+   "encoder": "decoded JSON object; never an embedded JSON string",
+   "json_type": "object",
+   "width": "object {transactionIds: array<integer>}",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§5.3",
+     "line": 149,
+     "what": "structured field list"
+    },
+    {
+     "section": "§7.3",
+     "line": 269,
+     "what": "row form"
+    },
+    {
+     "section": "§7.3",
+     "line": 290,
+     "what": "MUST conform shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "rawTx",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§5.2",
+     "line": 137,
+     "what": "binary field list"
+    },
+    {
+     "section": "§7.3",
+     "line": 272,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R008",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "inputBEEF",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§5.2",
+     "line": 138,
+     "what": "binary field list"
+    },
+    {
+     "section": "§7.3",
+     "line": 273,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R008",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "history.notes",
+   "kind": "array",
+   "decoder": "PacketArray -> elements",
+   "encoder": "JSON array",
+   "json_type": "array",
+   "width": "array",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 281,
+     "what": "history shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "history.notes[].when",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 283,
+     "what": "history shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R009"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "history.notes[].what",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 284,
+     "what": "history shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009"
+   ]
+  },
+  {
+   "table": "provenTxReqs",
+   "field": "notify.transactionIds",
+   "kind": "array<int>",
+   "decoder": "PacketArray -> [PacketInteger]",
+   "encoder": "JSON array of integers",
+   "json_type": "array",
+   "width": "array<integer>",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.3",
+     "line": 294,
+     "what": "notify shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009"
+   ]
+  },
+  {
+   "table": "outputBaskets",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.4",
+     "line": 302,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputBaskets",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.4",
+     "line": 303,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputBaskets",
+   "field": "basketId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.4",
+     "line": 304,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 523,
+     "what": "sort key"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R020"
+   ]
+  },
+  {
+   "table": "outputBaskets",
+   "field": "userId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.4",
+     "line": 305,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "outputBaskets",
+   "field": "name",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.4",
+     "line": 306,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputBaskets",
+   "field": "numberOfDesiredUTXOs",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.4",
+     "line": 307,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputBaskets",
+   "field": "minimumDesiredUTXOValue",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.4",
+     "line": 308,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputBaskets",
+   "field": "isDeleted",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.4",
+     "line": 309,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R022"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 317,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 318,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "transactionId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 319,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 524,
+     "what": "sort key"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R020"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "userId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 320,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "provenTxId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 321,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ],
+   "note": "optional unresolved reference: SS9 does not require provenTx closure"
+  },
+  {
+   "table": "transactions",
+   "field": "status",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 322,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R022"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "reference",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 323,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ],
+   "note": "base64 shown in SS7 but NOT listed in SS5.2 (pin ambiguity)"
+  },
+  {
+   "table": "transactions",
+   "field": "isOutgoing",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 324,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "satoshis",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 325,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "description",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 326,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "version",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 327,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "lockTime",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 328,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "txid",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.5",
+     "line": 329,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "transactions",
+   "field": "inputBEEF",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§5.2",
+     "line": 139,
+     "what": "binary field list"
+    },
+    {
+     "section": "§7.5",
+     "line": 330,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R008",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "transactions",
+   "field": "rawTx",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§5.2",
+     "line": 140,
+     "what": "binary field list"
+    },
+    {
+     "section": "§7.5",
+     "line": 331,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R008",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "commissions",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.6",
+     "line": 339,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "commissions",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.6",
+     "line": 340,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "commissions",
+   "field": "commissionId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.6",
+     "line": 341,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 525,
+     "what": "sort key"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R020"
+   ]
+  },
+  {
+   "table": "commissions",
+   "field": "userId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.6",
+     "line": 342,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "commissions",
+   "field": "transactionId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.6",
+     "line": 343,
+     "what": "row form"
+    },
+    {
+     "section": "§9",
+     "line": 544,
+     "what": "FK MUST resolve"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "commissions",
+   "field": "satoshis",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.6",
+     "line": 344,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "commissions",
+   "field": "keyOffset",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.6",
+     "line": 345,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "commissions",
+   "field": "isRedeemed",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.6",
+     "line": 346,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "commissions",
+   "field": "lockingScript",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§5.2",
+     "line": 133,
+     "what": "binary field list"
+    },
+    {
+     "section": "§7.6",
+     "line": 347,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R008",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 355,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 356,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "outputId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 357,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 526,
+     "what": "sort key"
+    },
+    {
+     "section": "§9",
+     "line": 548,
+     "what": "map target"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R020",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "userId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 358,
+     "what": "row form"
+    },
+    {
+     "section": "§9",
+     "line": 542,
+     "what": "userId agreement"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "transactionId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 359,
+     "what": "row form"
+    },
+    {
+     "section": "§9",
+     "line": 543,
+     "what": "FK MUST resolve"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "basketId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 360,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ],
+   "note": "SS9 does not require basket closure (optional unresolved reference)"
+  },
+  {
+   "table": "outputs",
+   "field": "spendable",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 361,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "change",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 362,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "outputDescription",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 363,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "vout",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 364,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "satoshis",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 365,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "providedBy",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 366,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "purpose",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 367,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "type",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 368,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "txid",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 369,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "outputs",
+   "field": "senderIdentityKey",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 370,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "outputs",
+   "field": "derivationPrefix",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 371,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ],
+   "note": "base64 shown in SS7 but NOT listed in SS5.2 (pin ambiguity)"
+  },
+  {
+   "table": "outputs",
+   "field": "derivationSuffix",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 372,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ],
+   "note": "base64 shown in SS7 but NOT listed in SS5.2 (pin ambiguity)"
+  },
+  {
+   "table": "outputs",
+   "field": "customInstructions",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 373,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "spentBy",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 374,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ],
+   "note": "optional unresolved reference (may name a non-exported output)"
+  },
+  {
+   "table": "outputs",
+   "field": "sequenceNumber",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 375,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "spendingDescription",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 376,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "scriptLength",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 377,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "scriptOffset",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.7",
+     "line": 378,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputs",
+   "field": "lockingScript",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§5.2",
+     "line": 134,
+     "what": "binary field list"
+    },
+    {
+     "section": "§7.7",
+     "line": 379,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R008",
+    "BRC-0038-R016"
+   ]
+  },
+  {
+   "table": "outputTags",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.8",
+     "line": 387,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R017"
+   ]
+  },
+  {
+   "table": "outputTags",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.8",
+     "line": 388,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R017"
+   ]
+  },
+  {
+   "table": "outputTags",
+   "field": "outputTagId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.8",
+     "line": 389,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 527,
+     "what": "sort key"
+    },
+    {
+     "section": "§9",
+     "line": 547,
+     "what": "map target"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R020",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "outputTags",
+   "field": "userId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.8",
+     "line": 390,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "outputTags",
+   "field": "tag",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.8",
+     "line": 391,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017"
+   ]
+  },
+  {
+   "table": "outputTags",
+   "field": "isDeleted",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.8",
+     "line": 392,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R022"
+   ]
+  },
+  {
+   "table": "outputTagMaps",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.9",
+     "line": 400,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R017"
+   ]
+  },
+  {
+   "table": "outputTagMaps",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.9",
+     "line": 401,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R017"
+   ]
+  },
+  {
+   "table": "outputTagMaps",
+   "field": "outputTagId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.9",
+     "line": 402,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 528,
+     "what": "sort key 2"
+    },
+    {
+     "section": "§9",
+     "line": 547,
+     "what": "FK MUST resolve"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R020",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "outputTagMaps",
+   "field": "outputId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.9",
+     "line": 403,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 528,
+     "what": "sort key 1"
+    },
+    {
+     "section": "§9",
+     "line": 548,
+     "what": "FK MUST resolve"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R020",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "outputTagMaps",
+   "field": "isDeleted",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.9",
+     "line": 404,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R022"
+   ]
+  },
+  {
+   "table": "txLabels",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.10",
+     "line": 412,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R017"
+   ]
+  },
+  {
+   "table": "txLabels",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.10",
+     "line": 413,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R017"
+   ]
+  },
+  {
+   "table": "txLabels",
+   "field": "txLabelId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.10",
+     "line": 414,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 529,
+     "what": "sort key"
+    },
+    {
+     "section": "§9",
+     "line": 545,
+     "what": "map target"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R020",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "txLabels",
+   "field": "userId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.10",
+     "line": 415,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "txLabels",
+   "field": "label",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.10",
+     "line": 416,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017"
+   ]
+  },
+  {
+   "table": "txLabels",
+   "field": "isDeleted",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.10",
+     "line": 417,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R022"
+   ]
+  },
+  {
+   "table": "txLabelMaps",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.11",
+     "line": 425,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R017"
+   ]
+  },
+  {
+   "table": "txLabelMaps",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.11",
+     "line": 426,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R017"
+   ]
+  },
+  {
+   "table": "txLabelMaps",
+   "field": "txLabelId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.11",
+     "line": 427,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 530,
+     "what": "sort key 2"
+    },
+    {
+     "section": "§9",
+     "line": 545,
+     "what": "FK MUST resolve"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R020",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "txLabelMaps",
+   "field": "transactionId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.11",
+     "line": 428,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 530,
+     "what": "sort key 1"
+    },
+    {
+     "section": "§9",
+     "line": 546,
+     "what": "FK MUST resolve"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R020",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "txLabelMaps",
+   "field": "isDeleted",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.11",
+     "line": 429,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R017",
+    "BRC-0038-R022"
+   ]
+  },
+  {
+   "table": "certificates",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 437,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R018"
+   ]
+  },
+  {
+   "table": "certificates",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 438,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R018"
+   ]
+  },
+  {
+   "table": "certificates",
+   "field": "certificateId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 439,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 531,
+     "what": "sort key"
+    },
+    {
+     "section": "§9",
+     "line": 549,
+     "what": "field parent"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018",
+    "BRC-0038-R020",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "certificates",
+   "field": "userId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 440,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "certificates",
+   "field": "type",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 441,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018"
+   ],
+   "note": "base64 shown in SS7 but NOT listed in SS5.2 (pin ambiguity)"
+  },
+  {
+   "table": "certificates",
+   "field": "serialNumber",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 442,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018"
+   ],
+   "note": "base64 shown in SS7 but NOT listed in SS5.2 (pin ambiguity)"
+  },
+  {
+   "table": "certificates",
+   "field": "certifier",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 443,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "certificates",
+   "field": "subject",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 444,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "certificates",
+   "field": "verifier",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 445,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "certificates",
+   "field": "revocationOutpoint",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 446,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018"
+   ],
+   "note": "'<txid>.<vout>' shown; no grammar mandated"
+  },
+  {
+   "table": "certificates",
+   "field": "signature",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 447,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "certificates",
+   "field": "isDeleted",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.12",
+     "line": 448,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018",
+    "BRC-0038-R022"
+   ]
+  },
+  {
+   "table": "certificateFields",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.13",
+     "line": 456,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R018"
+   ]
+  },
+  {
+   "table": "certificateFields",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.13",
+     "line": 457,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R018"
+   ]
+  },
+  {
+   "table": "certificateFields",
+   "field": "userId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.13",
+     "line": 458,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "certificateFields",
+   "field": "certificateId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.13",
+     "line": 459,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 532,
+     "what": "sort key 1"
+    },
+    {
+     "section": "§9",
+     "line": 549,
+     "what": "FK MUST resolve"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018",
+    "BRC-0038-R020",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "certificateFields",
+   "field": "fieldName",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.13",
+     "line": 460,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 532,
+     "what": "sort key 2"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018",
+    "BRC-0038-R020"
+   ]
+  },
+  {
+   "table": "certificateFields",
+   "field": "fieldValue",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.13",
+     "line": 461,
+     "what": "rowform"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018"
+   ]
+  },
+  {
+   "table": "certificateFields",
+   "field": "masterKey",
+   "kind": "base64",
+   "decoder": "PacketString -> standard padded base64 -> bytes",
+   "encoder": "standard base64 with padding",
+   "json_type": "string",
+   "width": "RFC 4648 standard alphabet, padded, no whitespace (SS5.2)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.13",
+     "line": 462,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R018"
+   ],
+   "note": "base64 shown in SS7 but NOT listed in SS5.2 (pin ambiguity)"
+  },
+  {
+   "table": "syncStates",
+   "field": "created_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 470,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "updated_at",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 471,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "syncStateId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 472,
+     "what": "row form"
+    },
+    {
+     "section": "§8",
+     "line": 533,
+     "what": "sort key"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019",
+    "BRC-0038-R020"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "userId",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 473,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019",
+    "BRC-0038-R021"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "storageIdentityKey",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 474,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019"
+   ],
+   "note": "hex placeholder; no hex grammar mandated"
+  },
+  {
+   "table": "syncStates",
+   "field": "storageName",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 475,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "status",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 476,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019",
+    "BRC-0038-R022"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "init",
+   "kind": "bool",
+   "decoder": "PacketBoolean -> Bool",
+   "encoder": "true | false",
+   "json_type": "boolean",
+   "width": "JSON boolean",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 477,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "refNum",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 478,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "syncMap",
+   "kind": "syncMap",
+   "decoder": "PacketObject -> object",
+   "encoder": "decoded JSON object; never an embedded JSON string",
+   "json_type": "object",
+   "width": "object (inner shape exemplified only)",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§5.3",
+     "line": 150,
+     "what": "structured field list"
+    },
+    {
+     "section": "§7.14",
+     "line": 479,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "when",
+   "kind": "timestamp",
+   "decoder": "PacketString -> BRC-38 SS5.1 form (fixed windows + calendar)",
+   "encoder": "exact YYYY-MM-DDTHH:MM:SS.sssZ, Z only (no offsets)",
+   "json_type": "string",
+   "width": "24 code points: YYYY-MM-DDTHH:MM:SS.sssZ",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 493,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R007",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "satoshis",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "any",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 494,
+     "what": "row form"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "errorLocal",
+   "kind": "error",
+   "decoder": "PacketObject -> {code, description, stack?}",
+   "encoder": "decoded JSON object; never an embedded JSON string",
+   "json_type": "object",
+   "width": "object {code: string, description: string, stack?: string}",
+   "optionality": "optional-omitted",
+   "citations": [
+    {
+     "section": "§5.3",
+     "line": 151,
+     "what": "structured field list"
+    },
+    {
+     "section": "§7.14",
+     "line": 495,
+     "what": "row form"
+    },
+    {
+     "section": "§5.3",
+     "line": 159,
+     "what": "object or omitted"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "errorOther",
+   "kind": "error",
+   "decoder": "PacketObject -> {code, description, stack?}",
+   "encoder": "decoded JSON object; never an embedded JSON string",
+   "json_type": "object",
+   "width": "object {code: string, description: string, stack?: string}",
+   "optionality": "optional-omitted",
+   "citations": [
+    {
+     "section": "§5.3",
+     "line": 152,
+     "what": "structured field list"
+    },
+    {
+     "section": "§7.14",
+     "line": 500,
+     "what": "row form"
+    },
+    {
+     "section": "§5.3",
+     "line": 160,
+     "what": "object or omitted"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "syncMap[].entityName",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "exemplified",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 480,
+     "what": "syncMap example"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019"
+   ],
+   "note": "inner syncMap shape is exemplified, not mandated"
+  },
+  {
+   "table": "syncStates",
+   "field": "syncMap[].idMap",
+   "kind": "object",
+   "decoder": "PacketObject -> members",
+   "encoder": "JSON object",
+   "json_type": "object",
+   "width": "object",
+   "optionality": "exemplified",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 480,
+     "what": "syncMap example"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019"
+   ],
+   "note": "idMap contents are not specified"
+  },
+  {
+   "table": "syncStates",
+   "field": "syncMap[].count",
+   "kind": "int",
+   "decoder": "PacketInteger -> Br38Int{negative, magnitude:U64}",
+   "encoder": "decimal magnitude; '-' only when negative and non-zero",
+   "json_type": "integer",
+   "width": "signed integer, |n| <= 2^53-1 (local parser bound; the pin states no per-field range)",
+   "optionality": "exemplified",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 480,
+     "what": "syncMap example"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "errorLocal.code",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 511,
+     "what": "error shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "errorLocal.description",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 512,
+     "what": "error shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "errorLocal.stack",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "optional-omitted",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 513,
+     "what": "error shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "errorOther.code",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 511,
+     "what": "error shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "errorOther.description",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "required",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 512,
+     "what": "error shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "table": "syncStates",
+   "field": "errorOther.stack",
+   "kind": "string",
+   "decoder": "PacketString -> String",
+   "encoder": "JSON string (RFC 8785 escapes)",
+   "json_type": "string",
+   "width": "UTF-8 string; the pin mandates no alphabet or length",
+   "optionality": "optional-omitted",
+   "citations": [
+    {
+     "section": "§7.14",
+     "line": 513,
+     "what": "error shape"
+    }
+   ],
+   "requirements": [
+    "BRC-0038-R009",
+    "BRC-0038-R019"
+   ]
+  }
+ ],
+ "ambiguities": [
+  {
+   "id": "AMB-01",
+   "topic": "which fields are optional",
+   "detail": "SS5.4 says a field absent in the source is omitted, but the pin never states which SS7 fields are mandatory. Only history/notify (shape MUST conform), errorLocal/errorOther (explicitly object-or-omitted), primary keys (needed for SS8 identity) and SS9 foreign keys are classifiable; every other row field is recorded as 'any' (present = type-checked and preserved).",
+   "requirement_ids": [
+    "BRC-0038-R010"
+   ]
+  },
+  {
+   "id": "AMB-02",
+   "topic": "no hex grammar mandated",
+   "detail": "SS7 shows hex placeholders for txid, identityKey, certifier, subject, verifier, signature, masterKey-adjacent values, storageIdentityKey and others, but no clause mandates hexadecimal syntax or length. Only SS5.2 mandates base64, and only for its listed fields; the oracle therefore accepts any string.",
+   "requirement_ids": [
+    "BRC-0038-R008",
+    "BRC-0038-R015"
+   ]
+  },
+  {
+   "id": "AMB-03",
+   "topic": "syncMap inner shape only exemplified",
+   "detail": "SS7.14 shows 12 entity entries of {entityName, idMap, count} but SS5.3 says only that syncMap is an object. The oracle enforces object-ness at the top and records the inner shape as 'exemplified', not mandated.",
+   "requirement_ids": [
+    "BRC-0038-R009",
+    "BRC-0038-R019"
+   ]
+  },
+  {
+   "id": "AMB-04",
+   "topic": "base64 field set wider in SS7 than SS5.2",
+   "detail": "SS5.2 lists eight binary fields, but SS7 also shows base64 text for transactions.reference, outputs.derivationPrefix/derivationSuffix, certificate.type/serialNumber and certificateFields.masterKey. The inventory records the SS7 ones as 'base64 shown in SS7, not listed in SS5.2'.",
+   "requirement_ids": [
+    "BRC-0038-R008",
+    "BRC-0038-R016",
+    "BRC-0038-R018"
+   ]
+  },
+  {
+   "id": "AMB-05",
+   "topic": "calendar validity of timestamps",
+   "detail": "SS5.1 mandates the exact form YYYY-MM-DDTHH:MM:SS.sssZ and UTC. It does not say whether impossible dates (2026-02-30) are invalid. The oracle treats UTC as a real calendar and rejects them; this is a reading, not literal pin text.",
+   "requirement_ids": [
+    "BRC-0038-R007"
+   ]
+  },
+  {
+   "id": "AMB-06",
+   "topic": "unknown members",
+   "detail": "The pin does not close the top-level object or the row objects. Only the tables map is constrained (the 13 arrays; SS6.5 excludes monitor_events). The oracle accepts unknown top-level/row members and rejects unknown tables members.",
+   "requirement_ids": [
+    "BRC-0038-R006",
+    "BRC-0038-R014"
+   ]
+  },
+  {
+   "id": "AMB-07",
+   "topic": "empty base64 vs omitted",
+   "detail": "RFC 4648 defines the empty string as the encoding of zero bytes, and the pin does not distinguish an empty binary value from an omitted field. The oracle accepts the empty string; the inventory does not classify it as omission.",
+   "requirement_ids": [
+    "BRC-0038-R008"
+   ]
+  },
+  {
+   "id": "AMB-08",
+   "topic": "history/notify exact shape",
+   "detail": "SS7.3 says history MUST conform to {notes:[{when, what}]} and notify to {transactionIds:[...]}. Whether extra members are allowed is unstated; the oracle accepts them (the shown shape is treated as a lower bound).",
+   "requirement_ids": [
+    "BRC-0038-R009"
+   ]
+  },
+  {
+   "id": "AMB-09",
+   "topic": "error tag assignment is local",
+   "detail": "The BRC text names no machine tags. The Wave 9 tag set is an interface decision; gen_fixtures.py documents the mapping it uses (parse/BadDocument, header/BadExportHeader, exportedAt/BadTimestamp, row shape and value grammar/WrongType, required row key/MissingKey, identity/DuplicateIdentity, order/UnsortedTable, references/DanglingReference, secrets/SecretLikeField, userId/UserMismatch, tables/MissingTable and UnknownTable).",
+   "requirement_ids": [
+    "BRC-0038-R002"
+   ]
+  }
+ ]
+}
