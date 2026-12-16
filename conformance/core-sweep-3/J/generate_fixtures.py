@@ -451,8 +451,14 @@ add(c, "atomic-subject-reversed-order", "atomic", atomic(TXID_M[::-1], beef2([BU
     fail("MissingSubject"), S95_HEAD, VIEW_FULL)
 add(c, "atomic-3bytes-truncated", "atomic", b"\x01\x01\x01", fail("Truncated"), S95_HEAD, VIEW_EMPTY)
 add(c, "atomic-empty-truncated", "atomic", b"", fail("Truncated"), S95_HEAD, VIEW_EMPTY)
+# Sweep 8 S01 decision: BRC-95 pin (sha256 fd78fbab... in brc-coverage.json)
+# names only MissingSubject/UnrelatedTransactions; trailing attribution is
+# local policy. Parse lane unwraps wire Trailing to Atomic Trailing{}
+# (atomic_beef.bend atomic_error_of_wire), pinned by law
+# w6f_beef_atomic_parse_trailing and Wave-6 F03-07/CLI-F03. Inner/Trailing
+# is the typed-serializer lane only (F02-11, atomic_serialize.inner).
 add(c, "atomic-inner-trailing", "atomic", atomic(TXID_M, beef2([], [R(None, TX_M)]) + b"\x00"),
-    fail("Inner/Trailing"), S95_HEAD, VIEW_EMPTY)
+    fail("Trailing"), S95_HEAD, VIEW_EMPTY)
 add(c, "atomic-inner-bad-format", "atomic",
     atomic(TXID_M, bytes.fromhex("0200beef") + b"\x00\x01\x03" + TX_MIN), fail("Inner/BadFormatFlag"), S95_HEAD, VIEW_EMPTY)
 
