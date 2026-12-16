@@ -733,6 +733,16 @@ bendbsv_status bendbsv_wallet_relinquish_output(const char *wallet_worker,
                                                const uint8_t *basket, size_t basket_len,
                                                const uint8_t outpoint[36],
                                                uint8_t *out, size_t out_cap, size_t *out_len);
+/* internalize spec payload (one field of bendbsv_wallet_internalize_action):
+   u16le count, then per output:
+     u32le outputIndex | u8 tag (0 wallet-payment, 1 basket-insertion)
+     wallet-payment:   u16le prefixLen, prefix UTF-8 | u16le suffixLen, suffix UTF-8
+                       | u16le senderLen (33), sender SEC compressed
+     basket-insertion: u16le basketLen, basket | u8 0|1 [u16le ciLen, ci]
+                       | u16le nTags, per tag u16le len, tag
+   The prefix/suffix are the exact UTF-8 text used in the BRC-29 key ID
+   "<prefix> <suffix>"; never base64-decode them (BRC-29:121). The JS reference
+   encoder is adapters/consumer/wallet.mjs encodeInternalizeSpecs. */
 bendbsv_status bendbsv_wallet_internalize_action(const char *wallet_worker,
                                                  const uint8_t *state_wst1, size_t state_len,
                                                  const uint8_t *atomic_beef, size_t atomic_len,
