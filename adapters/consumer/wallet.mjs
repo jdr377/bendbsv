@@ -773,6 +773,48 @@ function receiveStateResult(r) {
   } catch { return runtimeFailed(); }
 }
 
+// RCV1 wire marshalling for the BRC-155 receipt lane (ops 57-60, 63-65):
+// magic "RCV1" | u64le next_index | u16le n_entries | per entry:
+// u64le index | u8 active | u16le n_seen | per seen: u16le len + bytes.
+// This mirrors the exact-end codec in wallet_bridge.bend and makes no
+// protocol decision: the host projects its metadata into the blob, calls
+// the pure Bend operation and applies the returned projection.
+export function receiptStateBytes({ nextIndex, entries } = {}) {
+  if (!isU64(nextIndex) || !Array.isArray(entries) || entries.length > 0xffff) return null;
+  const w = new Writer();
+  w.raw(new Uint8Array([82, 67, 86, 49]));
+  w.u64(nextIndex);
+  w.u16(entries.length);
+  for (const entry of entries) {
+    if (!entry || !isU64(entry.index) || typeof entry.active !== 'boolean' ||
+        !Array.isArray(entry.seen) || entry.seen.length > 0xffff ||
+        entry.seen.some((point) => !isBytes(point) || point.length > 0xffff)) return null;
+    w.u64(entry.index);
+    w.u8(entry.active ? 1 : 0);
+    w.blobs(entry.seen);
+  }
+  return w.finish();
+}
+
+export function decodeReceiptState(bytes) {
+  const r = new Reader(bytes);
+  const magic = r.exact(4);
+  if (magic[0] !== 82 || magic[1] !== 67 || magic[2] !== 86 || magic[3] !== 49) {
+    throw new Error('invalid RCV1 header');
+  }
+  const nextIndex = r.u64();
+  const count = r.u16();
+  const entries = [];
+  for (let i = 0; i < count; ++i) {
+    const index = r.u64();
+    const tag = r.u8();
+    if (tag > 1) throw new Error('invalid RCV1 active flag');
+    entries.push({ index, active: tag === 1, seen: r.blobs() });
+  }
+  if (!r.done()) throw new Error('trailing RCV1 bytes');
+  return { nextIndex, entries };
+}
+
 export function receiveDiscover({ state, index, outpoint, ingestion } = {}) {
   if (!isBytes(state) || !isU64(index) || !isBytes(outpoint) ||
       !(ingestion === 0 || ingestion === 1 || ingestion === 2)) return failed(1);

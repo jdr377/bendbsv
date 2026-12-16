@@ -133,6 +133,13 @@ if (phase === 'phase1' || phase === 'mutant') {
   check('s10-ext-16-restart-discover', disc.status === 'ok' && !eq(disc.state, rcv));
   const un = wallet.receiveUnsee({ state: disc.state, index: 0n, outpoint: outpoint0 });
   check('s10-ext-17-unsee-removes-mark', un.status === 'ok' && eq(un.state, rcv));
+  // The JS receipt-state codec must round-trip the exact RCV1 bytes the pure
+  // Bend ops produced, and must reject a trailing byte.
+  const decoded = wallet.decodeReceiptState(rcv);
+  check('s10-ext-18-rcv1-codec-roundtrip', eq(wallet.receiptStateBytes(decoded), rcv));
+  let trailingRejected = false;
+  try { wallet.decodeReceiptState(Uint8Array.from([...rcv, 0])); } catch { trailingRejected = true; }
+  check('s10-ext-19-rcv1-codec-trailing-rejected', trailingRejected);
   console.log(`restart cursor advanced; rcv entries active; unsee restored the pre-discover blob`);
 } else {
   console.error('unknown phase:', phase);

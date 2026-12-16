@@ -14,7 +14,11 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ("pkgs", "adapters/consumer", "scripts/build-manifest.json", "toolchain")
-TESTS = {"reconciler": "RECONCILER_OK", "recoverable_flow": "RECOVERABLE_FLOW_OK"}
+TESTS = {
+    "reconciler": "RECONCILER_OK",
+    "recoverable_flow": "RECOVERABLE_FLOW_OK",
+    "receive_bridge": "RECEIVE_BRIDGE_OK",
+}
 
 
 def git(repo, *args):
@@ -57,7 +61,11 @@ def main():
     p.add_argument("--test", choices=TESTS)
     p.add_argument("--fixture-patch", action="store_true",
                    help="apply the two Sweep 11 test corrections only to the temporary copy")
+    p.add_argument("--integration-patch", action="store_true",
+                   help="apply the retained Sweep 11 receive-bridge patch to the temporary copy")
     args = p.parse_args()
+    if args.test == "receive_bridge" and not args.integration_patch:
+        raise SystemExit("--test receive_bridge requires --integration-patch")
     wallet = args.wallet.resolve()
     sha = git(wallet, "rev-parse", "HEAD")
     print("Wallet snapshot", sha, "core checkout", git(ROOT, "rev-parse", "HEAD"), flush=True)
@@ -74,10 +82,17 @@ def main():
             patch = ROOT / "planning/brc-reviews/sweep11-wallet-fixtures.patch"
             print("TEST FIXTURES PATCHED IN TEMP ONLY", hashlib.sha256(patch.read_bytes()).hexdigest(), flush=True)
             subprocess.run(["git", "apply", str(patch)], cwd=dest, check=True)
+        if args.integration_patch:
+            patch = ROOT / "conformance/core-wave-11/wallet-receive-bridge.patch"
+            print("INTEGRATION PATCH APPLIED IN TEMP ONLY", hashlib.sha256(patch.read_bytes()).hexdigest(), flush=True)
+            subprocess.run(["git", "apply", str(patch)], cwd=dest, check=True)
         copy_package(args.build, json.loads(args.manifest.read_text(encoding="utf8")),
                      dest / "node_modules/@bendbsv/core")
         failed = []
-        for name in ([args.test] if args.test else TESTS):
+        tests = [args.test] if args.test else [
+            name for name in TESTS if args.integration_patch or name != "receive_bridge"
+        ]
+        for name in tests:
             result = subprocess.run(["node", f"test/test_{name}.mjs"], cwd=dest,
                                     text=True, stdout=subprocess.PIPE)
             lines = result.stdout.splitlines()

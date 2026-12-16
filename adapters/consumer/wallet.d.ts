@@ -381,6 +381,23 @@ export declare function receiveRecover(request: {
   counter: bigint;
   count: number;
 }): WalletResult<{ recovered: true; state: Uint8Array } | { recovered: false }>;
+
+/** RCV1 receipt-state marshalling (pure wire codec; decisions stay in Bend).
+ * `receiptStateBytes` returns null on invalid structured input;
+ * `decodeReceiptState` throws on malformed/truncated/trailing bytes. */
+export interface ReceiptEntry {
+  index: bigint;
+  active: boolean;
+  seen: Uint8Array[];
+}
+export declare function receiptStateBytes(request: {
+  nextIndex: bigint;
+  entries: ReceiptEntry[];
+}): Uint8Array | null;
+export declare function decodeReceiptState(bytes: Uint8Array): {
+  nextIndex: bigint;
+  entries: ReceiptEntry[];
+};
 export declare function listActions(request: {
   permission: 'authorized' | 'prompt-required' | 'denied';
   labels?: string[];
