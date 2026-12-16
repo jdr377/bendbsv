@@ -542,6 +542,23 @@ def encode_bump_bumps(+xs: +List<BumpWire.Bump>) -> +List<U32>:
 def u64_from_nat_lo(n: Nat) -> U64.U64:
   U64.U64{U32.from_nat(n), 0}
 
+# Count-fits-U32 gate for the checked serializers (local policy): a Nat
+# count above 4294967295 would silently wrap in u64_from_nat_lo (and hence
+# in bump_index_bytes) via U32.from_nat. Scalar comparison only: the
+# argument is List.length of an existing list, never a newly allocated
+# list, so this never allocates anything proportional to a protocol max.
+# The 2^32-1 / 2^32 boundary is pinned by closed scalar laws proposed in
+# conformance/core-wave-10/wire/PROPOSED_LAWS_APPEND.bend.
+def count_fits_u32(n: Nat) -> Bool:
+  Nat.is_le(n, 4294967295n)
+
+def count_gate(ok: Bool) -> Result<&2, &2, BeefWireError, Unit>:
+  match ok:
+    case True{}:
+      Done{Unit{}}
+    case False{}:
+      Fail{TooLong{}}
+
 # Syntax-only BEEF V1 encoder (total, no validation — mirrors encode_v2):
 # version | varint nBUMPs | BUMPs | varint nTransactions |
 # per-record rawtx + presence byte [+ varint index]. Hand-built typed
@@ -1422,13 +1439,35 @@ def check_bump_indices_v2(beef: BeefV2) -> Result<&2, &2, BeefWireError, BeefV2>
     case BeefV2{+bumps, +txs}:
       check_bump_indices_v2.go(check_v2_records(txs, List.length(&2, BumpWire.Bump, bumps)), bumps)
 
+def v2_count_gate.txs(r: Result<&2, &2, BeefWireError, Unit>, +txs: +List<BeefV2Record>) -> Result<&2, &2, BeefWireError, Unit>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      count_gate(count_fits_u32(List.length(&2, BeefV2Record, txs)))
+
+def v2_count_gate(beef: BeefV2) -> Result<&2, &2, BeefWireError, Unit>:
+  match beef:
+    case BeefV2{+bumps, +txs}:
+      v2_count_gate.txs(count_gate(count_fits_u32(List.length(&2, BumpWire.Bump, bumps))), txs)
+
+def serialize_v2.gate(+beef: BeefV2, r: Result<&2, &2, BeefWireError, Unit>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      serialize_v2.checked(beef, check_bump_indices_v2(beef))
+
 # Serializes a BEEF V2 stream: version | varint nBUMPs | BUMPs |
 # varint nTransactions | per record: format byte [+ varint bumpIndex] [+ rawtx | txid].
 # A txid-only record emits exactly its format byte and the carried 32-byte
 # txid; no source output values exist to invent or emit. Every record and
 # BUMP is validated before any bytes are returned (see section header).
+# Counts are gated first (TooLong{} when nBUMPs/nTransactions exceed
+# 2^32-1): every BumpAt index is already range-checked against the BUMPs
+# length, so once that length fits U32 every emitted index fits too.
 def serialize_v2(+beef: BeefV2) -> Result<&2, &2, BeefWireError, +List<U32>>:
-  serialize_v2.checked(beef, check_bump_indices_v2(beef))
+  serialize_v2.gate(beef, v2_count_gate(beef))
 
 # --- checked BEEF V1 serializer (mirrors serialize_v2; BRC-62 has no
 # txid-only record, so the record check is rawtx representability via
@@ -1484,12 +1523,33 @@ def serialize_v1.checked(+beef: BeefV1, r: Result<&2, &2, BeefWireError, BeefV1>
         case BeefV1{+bumps, +txs}:
           serialize_v1.bumps(beef, bumps, txs, ser_bumps(bumps))
 
+def v1_count_gate.txs(r: Result<&2, &2, BeefWireError, Unit>, +txs: +List<BeefTxBytes>) -> Result<&2, &2, BeefWireError, Unit>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      count_gate(count_fits_u32(List.length(&2, BeefTxBytes, txs)))
+
+def v1_count_gate(beef: BeefV1) -> Result<&2, &2, BeefWireError, Unit>:
+  match beef:
+    case BeefV1{+bumps, +txs}:
+      v1_count_gate.txs(count_gate(count_fits_u32(List.length(&2, BumpWire.Bump, bumps))), txs)
+
+def serialize_v1.gate(+beef: BeefV1, r: Result<&2, &2, BeefWireError, Unit>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      serialize_v1.checked(beef, check_bump_indices(beef))
+
 # Serializes a BEEF V1 stream (BRC-62): every BUMP is checked for
 # representability, every bump index must reference the BUMPs array, and
 # every raw transaction must reparse from its own encoding; no bytes are
 # returned on any failure. Only then is the syntax encoder's output emitted.
+# Counts are gated first (TooLong{} when nBUMPs/nTransactions exceed
+# 2^32-1), exactly as in serialize_v2 above.
 def serialize_v1(+beef: BeefV1) -> Result<&2, &2, BeefWireError, +List<U32>>:
-  serialize_v1.checked(beef, check_bump_indices(beef))
+  serialize_v1.gate(beef, v1_count_gate(beef))
 
 # ==========================================================================
 # Known-transaction trust set (explicit caller-owned; standalone verification)
@@ -1659,6 +1719,36 @@ def minimal_v2_txid_roundtrip.go(r: Result<&2, &2, BeefWireError, BeefV2>) -> Bo
 
 def minimal_v2_txid_roundtrip_ok() -> Bool:
   minimal_v2_txid_roundtrip.go(deserialize_v2_checked(minimal_v2_txid()))
+
+# Quantified txid-only round-trip predicate (bsv-av1e.34): a singleton
+# txid-only V2 package round-trips through the checked V2 serializer and
+# the checked V2 parser iff the carried txid is a well-formed 32-byte hash
+# (exactly 32 elements, every element a byte). This is the production
+# helper only; the quantified law w6f_beef_ser_txidonly_roundtrip_iff is
+# proposed for LAWS.bend landing in
+# conformance/core-wave-10/wire/PROPOSED_LAWS_APPEND.bend, with proofs in
+# PROPOSED_PROOFS_APPEND.bend (coordinator-owned). No general V1/V2 inverse
+# is claimed here: raw/BUMP record round-trips remain open.
+def txidonly32_roundtrip_ok.done(r: Result<&2, &2, BeefWireError, BeefV2>, +xs: +List<U32>) -> Bool:
+  match r:
+    case Fail{_}:
+      False{}
+    case Done{beef}:
+      match beef:
+        case BeefV2{Nil{}, Con{TxidOnlyV2{ys}, Nil{}}}:
+          list_eq(ys, xs, True{})
+        case _:
+          False{}
+
+def txidonly32_roundtrip_ok.go(+xs: +List<U32>, r: Result<&2, &2, BeefWireError, +List<U32>>) -> Bool:
+  match r:
+    case Fail{_}:
+      False{}
+    case Done{+bs}:
+      txidonly32_roundtrip_ok.done(deserialize_v2_checked(bs), xs)
+
+def txidonly32_roundtrip_ok(+xs: +List<U32>) -> Bool:
+  txidonly32_roundtrip_ok.go(xs, serialize_v2(BeefV2{Nil{}, Con{TxidOnlyV2{xs}, Nil{}}}))
 
 def single_leaf.leaf_ok(leaf: BumpWire.Leaf, leaf_off: U32) -> Bool:
   match leaf:

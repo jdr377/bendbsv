@@ -974,7 +974,7 @@ def sign_action.applied(tx_res: Result<&2, &2, ActionError, Tx.TransactionBytes>
     case Done{+signed_tx}:
       sign_action.verified(SpvPackage.verify_unmined(signed_tx, sources, policy), state, ref, signed_tx, reserved, new_outputs, no_send, send_with)
 
-def sign_action.chain_gate(conflict: Bool, valid: Bool, state: WalletState, ref: +List<U32>, tx: Tx.TransactionBytes, spends: +List<InputSpend>, sources: +List<Value.SourceOutput>, reserved: +List<Prevout.Outpoint>, outputs: +List<DraftOutputSpec>, policy: SpvPackage.PackagePolicy, no_send: Bool, send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, SignOutcome>:
+def sign_action.chain_gate(conflict: Bool, valid: Bool, +state: WalletState, ref: +List<U32>, +tx: Tx.TransactionBytes, spends: +List<InputSpend>, sources: +List<Value.SourceOutput>, reserved: +List<Prevout.Outpoint>, outputs: +List<DraftOutputSpec>, policy: SpvPackage.PackagePolicy, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, SignOutcome>:
   match conflict valid:
     case True{} _:
       Fail{OutpointNotSpendable{}}
@@ -982,6 +982,19 @@ def sign_action.chain_gate(conflict: Bool, valid: Bool, state: WalletState, ref:
       Fail{InvalidSendWith{}}
     case False{} True{}:
       sign_action.applied(apply_spends(tx, spends), state, ref, sources, reserved, outputs, policy, no_send, send_with)
+
+# T07 (bsv-j64p.265): re-check at signing that the reserved set still equals
+# the outpoints serialized in the draft transaction about to be signed. The
+# createAction finalize gate (reserved_matches_draft) already refuses a
+# mismatched pair at reservation time; this re-check closes the sign route
+# for a Draft value assembled any other way, so the transaction actually
+# committed by signing is the transaction whose inputs were reserved.
+def sign_action.reserved_gate(ok: Bool, +state: WalletState, ref: +List<U32>, +tx: Tx.TransactionBytes, spends: +List<InputSpend>, sources: +List<Value.SourceOutput>, reserved: +List<Prevout.Outpoint>, new_outputs: +List<DraftOutputSpec>, policy: SpvPackage.PackagePolicy, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, SignOutcome>:
+  match ok:
+    case False{}:
+      Fail{OutpointNotSpendable{}}
+    case True{}:
+      sign_action.chain_gate(draft_conflicts_with_chain(state, tx), draft_publication_valid(state, tx, no_send, send_with), state, ref, tx, spends, sources, reserved, new_outputs, policy, no_send, send_with)
 
 def sign_action.found(+state: WalletState, +ref: +List<U32>, +spends: +List<InputSpend>, +policy: SpvPackage.PackagePolicy, +no_send: Bool, +send_with: +List<+List<U32>>, +d: Draft) -> Result<&2, &2, ActionError, SignOutcome>:
   match d:
@@ -992,7 +1005,7 @@ def sign_action.found(+state: WalletState, +ref: +List<U32>, +spends: +List<Inpu
         case Signed{}:
           Fail{InvalidTransition{}}
         case Pending{}:
-          sign_action.chain_gate(draft_conflicts_with_chain(state, tx), draft_publication_valid(state, tx, no_send, send_with), state, ref, tx, spends, sources, reserved, new_outputs, policy, no_send, send_with)
+          sign_action.reserved_gate(reserved_matches_draft(tx, reserved), state, ref, tx, spends, sources, reserved, new_outputs, policy, no_send, send_with)
 
 def sign_action.lookup(+state: WalletState, +ref: +List<U32>, +spends: +List<InputSpend>, +policy: SpvPackage.PackagePolicy, +no_send: Bool, +send_with: +List<+List<U32>>, +md: Maybe<&2, Draft>) -> Result<&2, &2, ActionError, SignOutcome>:
   match md:

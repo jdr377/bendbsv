@@ -584,6 +584,13 @@ def level_has_dup.go(+xs: +List<Leaf>, +prev: U64.U64, seen: Bool, acc: Bool) ->
     case Leaf{+offset, _, _} <> rest:
       level_has_dup.go(rest, offset, True{}, dup_step.go(U64.cmp_u64(prev, offset), acc, seen))
 
+# True domain (bsv-av1e.33): duplicate detection is over adjacent offset
+# pairs. A repeated offset in a non-ascending level still rejects, as
+# BadOrder{} via level_order_err below; DuplicateOffset{} is selected
+# exactly when an adjacent pair compares EQ. Parser lanes sort each
+# level before this check (read_leaves.finish), where adjacent EQ is
+# exactly "some offset occurs twice". Quantified reject laws are proposed
+# in conformance/core-wave-10/wire/PROPOSED_LAWS_APPEND.bend.
 def level_has_dup(+xs: +List<Leaf>) -> Bool:
   match xs:
     case Nil{}:

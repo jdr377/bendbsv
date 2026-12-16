@@ -423,10 +423,23 @@ def atomic_parse.version(+inner: +List<U32>, +subject: +List<U32>, is_v1: Bool) 
 def atomic_parse.subject(+inner: +List<U32>, +subject: +List<U32>) -> Result<&2, &2, AtomicError, AtomicParts>:
   atomic_parse.version(inner, subject, list_eq(take_bytes(4n, inner), [1, 0, 190, 239], True{}))
 
+# Parse-side subject byte domain (mirrors atomic_serialize below): a
+# 32-element subject carrying a non-byte word rejects as BadPrefix{}.
+# Reachable only from typed callers (hex-decoded bytes are always < 256);
+# hex inputs are unaffected. The Atomic-level Trailing{} arm stays
+# reachable via atomic_error_of_wire and atomic_serialize.subject_len.
+def atomic_parse.subject_ok(+inner: +List<U32>, +subject: +List<U32>, ok: Bool) -> Result<&2, &2, AtomicError, AtomicParts>:
+  match ok:
+    case True{}:
+      atomic_parse.subject(inner, subject)
+    case False{}:
+      Fail{BadPrefix{}}
+
 def atomic_parse.split.go(+bs: +List<U32>, ok: Bool) -> Result<&2, &2, AtomicError, AtomicParts>:
   match ok:
     case True{}:
-      atomic_parse.subject(Validated.drop_n(36n, bs), take_bytes(32n, Validated.drop_n(4n, bs)))
+      +subject = take_bytes(32n, Validated.drop_n(4n, bs))
+      atomic_parse.subject_ok(Validated.drop_n(36n, bs), subject, Validated.bytes_ok(subject))
     case False{}:
       Fail{BadPrefix{}}
 
@@ -450,7 +463,9 @@ def atomic_parse(+bs: +List<U32>) -> Result<&2, &2, AtomicError, AtomicParts>:
 # (Truncated{} below, Trailing{} above, BadPrefix{} for a non-byte word)
 # and the inner package must pass the checked V2 serializer; no bytes are
 # returned on any failure. This guards typed callers that bypass the
-# wire parser (and the C/JS host boundary checks) entirely.
+# wire parser (and the C/JS host boundary checks) entirely. The inner
+# V2 count-fits-U32 gate (BeefWire.serialize_v2) applies transitively to
+# nBUMPs/nTransactions, so no separate Atomic count check is needed.
 def atomic_serialize.inner(+subject_txid: +List<U32>, +inner: BeefWire.BeefV2, r: Result<&2, &2, BeefWire.BeefWireError, +List<U32>>) -> Result<&2, &2, AtomicError, +List<U32>>:
   match r:
     case Fail{e}:

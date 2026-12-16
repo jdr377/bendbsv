@@ -3074,6 +3074,22 @@ def reserve_autonomous_spend.decide(+request: SpendRequest, +knowledge: FeeKnowl
 # supplied record must still equal the global projection (W5-02 binding);
 # only the dest_caps fields of the effective record differ, and both values
 # are derived from the verified envelope, never from the caller.
+# Present-cap invariant (W9 N05, tractable core; quantified law not written):
+# for rows from a verified envelope whose dest_caps projection succeeded
+# (envelope_policy_record present, so every row is well-formed), dests any
+# list, and every row [dest, cap] with dest present in dests,
+# present_dest_caps_of(envelope, dests) = Some{m} with m <= cap; and it is
+# None iff no row's dest is present. Proof by induction on rows: the fold
+# accumulator starts None (vacuous); present_dest_caps.next lowers it only
+# via envelope_dest_caps_min_acc, i.e. u64_min(acc, amount) <= amount and
+# <= any earlier bound, and leaves it unchanged for absent dests; the Nil
+# case returns the accumulator. Exact unresolved theorem (for LAWS.bend,
+# coordinator-owned): forall rows dests, let m = present_dest_caps.go(rows,
+# dests, None); (forall row in rows, wellformed(row) /\ present(row.dest,
+# dests) -> m = Some{c} /\ c <= row.cap) /\ (m = None <-> no present row).
+# The production reserve path is the only caller; the direct
+# decide_spend_post_build_envelope helper retains the global-min projection
+# (tighten-only), because SpendRequest carries no destination list.
 def present_dest_caps.next(acc: Maybe<&2, U64.U64>, +amount: U64.U64, present: Bool) -> Maybe<&2, U64.U64>:
   match present:
     case False{}:
@@ -3171,6 +3187,126 @@ def reserve_outcome_str(+o: ReserveOutcome) -> String:
 def draft_commitment(+draft_bytes: +List<U32>) -> +List<U32>:
   Hash.sha256(draft_bytes)
 
+# --------------------------------------------------------------------------
+# T07/T08 (bsv-j64p.265, W9 N04/N05): reserve-path draft correspondence.
+#
+# Reservation.reserved_inputs feeds the overlap guard (W5-04), the payout/
+# destinations feed checks 4-10, and draft_commitment binds the signed
+# transaction at signing time. All three must describe the SAME committed
+# draft bytes: the bytes are parsed once here (checked BRC-12 parser, already
+# imported as Tx) and the parsed inputs/outputs are compared, in order,
+# against the builder-reported inputs and the typed-output facts. Order is
+# part of the committed bytes (a reordered input list is a different draft
+# with a different commitment), so correspondence is ordered, matching
+# Actions100.outpoints_match at the createAction boundary. A malformed draft
+# (parse failure, trailing bytes, non-minimal compactsize) refuses before any
+# commitment is stored; same-value substitution, altered vout, duplicate,
+# omission and extra inputs all fail the ordered comparison (a draft that
+# itself repeats an outpoint is then refused by the W5-04 duplicate gate).
+# The fee report (FeeKnowledge) is NOT derivable from draft bytes alone (that
+# needs prior-output amounts, which this entry never receives); it stays a
+# builder attestation bounded by the signed max_fee in S5.3 -- see the host
+# trust notes at reserve_draft_spend.
+# --------------------------------------------------------------------------
+
+type DraftCorrespondence is Data:
+  DraftMatches{}
+  DraftInputsMismatch{}
+  DraftOutputsMismatch{}
+
+def draft_outpoints.go(+inputs: +List<Tx.TxInBytes>, +acc: +List<Prevout.Outpoint>) -> +List<Prevout.Outpoint>:
+  match inputs:
+    case Nil{}:
+      List.reverse(&2, Prevout.Outpoint, acc)
+    case Tx.TxInBytes{prevout, _, _} <> rest:
+      draft_outpoints.go(rest, Con{prevout, acc})
+
+def inputs_correspond(+draft: +List<Prevout.Outpoint>, +reported: +List<Prevout.Outpoint>) -> Bool:
+  match draft reported:
+    case Nil{} Nil{}:
+      True{}
+    case Con{+d, dt} Con{+r, rt}:
+      andb(outpoint_eq(d, r), inputs_correspond(dt, rt))
+    case _ _:
+      False{}
+
+def string_lists_eq.go(+a: +List<String>, +b: +List<String>, eq: Bool) -> Bool:
+  match a b eq:
+    case Nil{} Nil{} e:
+      e
+    case Con{+x, xs} Con{+y, ys} e:
+      string_lists_eq.go(xs, ys, andb(e, String.eq(x, y)))
+    case _ _ _:
+      False{}
+
+def string_lists_eq(+a: +List<String>, +b: +List<String>) -> Bool:
+  string_lists_eq.go(a, b, True{})
+
+def policy_facts_eq(+a: PolicyOutputFacts, +b: PolicyOutputFacts) -> Bool:
+  match a b:
+    case PolicyOutputFacts{pa, da} PolicyOutputFacts{pb, db}:
+      andb(u64_eq(pa, pb), string_lists_eq(da, db))
+
+# push extends the accumulator only when the amount decoded (head) is Some;
+# the match stays on parameters (a match cannot scrutinize a computed value).
+def draft_policy_outputs.push(r: Maybe<&1, U64.U64>, +script: +List<U32>, +acc: Maybe<&2, +List<PolicyOutput>>) -> Maybe<&2, +List<PolicyOutput>>:
+  match r:
+    case None{}:
+      None{}
+    case Some{v}:
+      match acc:
+        case None{}:
+          None{}
+        case Some{xs}:
+          Some{Con{PolicyOutput{PolicyRawScript{script}, v}, xs}}
+
+# Recursion always descends on the tail of outs (structural decrease), decoding
+# the head into the accumulator in the same step.
+def draft_policy_outputs.go(+outs: +List<Tx.TxOutBytes>, +acc: Maybe<&2, +List<PolicyOutput>>, head: Maybe<&2, U64.U64>) -> Maybe<&2, +List<PolicyOutput>>:
+  match outs acc head:
+    case Nil{} Some{xs} None{}:
+      Some{List.reverse(&2, PolicyOutput, xs)}
+    case (Tx.TxOutBytes{+sats, +script} <> rest) Some{xs} None{}:
+      draft_policy_outputs.go(rest, draft_policy_outputs.push(U64.from_le_bytes(sats), script, Some{xs}), None{})
+    case _ _ _:
+      None{}
+
+def draft_outputs_match.parsed(parsed: Result<&2, &2, PolicyOutputError, PolicyOutputFacts>, +facts: PolicyOutputFacts) -> Bool:
+  match parsed:
+    case Fail{_}:
+      False{}
+    case Done{dfacts}:
+      policy_facts_eq(dfacts, facts)
+
+def draft_outputs_match.parsed_list(r: Maybe<&2, +List<PolicyOutput>>, +facts: PolicyOutputFacts) -> Bool:
+  match r:
+    case None{}:
+      False{}
+    case Some{plist}:
+      draft_outputs_match.parsed(parse_policy_outputs(plist), facts)
+
+def draft_outputs_match(+outs: +List<Tx.TxOutBytes>, +facts: PolicyOutputFacts) -> Bool:
+  draft_outputs_match.parsed_list(draft_policy_outputs.go(outs, Some{[]}, None{}), facts)
+
+def draft_correspondence.out(ok: Bool) -> DraftCorrespondence:
+  match ok:
+    case False{}:
+      DraftOutputsMismatch{}
+    case True{}:
+      DraftMatches{}
+
+def draft_correspondence.check(ok_in: Bool, +outs: +List<Tx.TxOutBytes>, +facts: PolicyOutputFacts) -> DraftCorrespondence:
+  match ok_in:
+    case False{}:
+      DraftInputsMismatch{}
+    case True{}:
+      draft_correspondence.out(draft_outputs_match(outs, facts))
+
+def draft_correspondence(+tx: Tx.TransactionBytes, +facts: PolicyOutputFacts, +reported: +List<Prevout.Outpoint>) -> DraftCorrespondence:
+  match tx:
+    case Tx.TransactionBytes{_, +ins, +outs, _}:
+      draft_correspondence.check(inputs_correspond(draft_outpoints.go(ins, Nil{}), reported), outs, facts)
+
 def signing_authorization.txid_eq(+r: Reservation, +presented: +List<U32>, +same: Bool) -> SigningEffect:
   match same:
     case True{}:
@@ -3240,13 +3376,56 @@ def signing_authorization.frozen_gate(+entries: +List<Reservation>, +seq: U64.U6
 # lookup/status/commitment. now/expiry/candidate/durable are host-supplied
 # current inputs, as at reserve time; a denied attempt is pure (no signing
 # effect) and the reservation remains rollback-releasable by seq.
+#
+# T10 (bsv-j64p.265, W9 N07) post-sign replay/rollback ownership. This gate is
+# a pure query: calling it twice on the same snapshot permits twice, and it
+# does not consume the reservation. Single-use signing cannot be enforced by
+# pure Bend alone; it is the explicit host handshake below (modelled in code
+# by adopt_signed_reservation* after commit_reservation):
+#   1. reserve_draft_spend, then durably save the returned ledger.
+#   2. signing_authorization_draft (pure check; presented bytes must parse
+#      and hash to the stored commitment). Repeatable only while Pending and
+#      only ever for the identical committed bytes.
+#   3. adopt_signed_reservation*: re-runs the gate and, only on permission,
+#      settles (consumes) the reservation in the returned ledger. The host
+#      MUST durably save that ledger BEFORE releasing the signed transaction
+#      anywhere (signing output, broadcast, any other process). Adoption is
+#      the single durable terminal point: afterwards the gate answers
+#      already-settled and rollback answers already-settled, so neither a
+#      replayed sign nor a post-sign rollback can proceed.
+#   4. Release/broadcast the retained signed bytes. If broadcast is uncertain
+#      (0181.md SS7), NEVER roll back: retry broadcast of the retained bytes
+#      and reconcile against chain state; rollback is reserved for
+#      pre-adoption, pre-release failures (SS7 full undo pre-broadcast).
+#   5. A crash before the adoption save loses adoption but the signed bytes
+#      were never released, so the host discards them and restarts from the
+#      reserved snapshot; a crash after the adoption save keeps the settled
+#      ledger and the retained bytes, and broadcast is retried, never
+#      re-signed from a stale snapshot.
+# The envelope-bound adoption variant derives expiry_epoch and the revision
+# candidate from the verified envelope itself, so no caller-selected expiry
+# or candidate can bypass checks 2-3. Revoked bearer tokens and the
+# one-envelope-one-ledger rule (SS9) remain host duties: the gate takes no
+# token input and cannot see a second ledger; the host must re-resolve the
+# token and must hold the single ledger durably before calling.
 def signing_authorization(+ledger: LifecycleLedger, +seq: U64.U64, +presented_txid: +List<U32>, +now: U64.U64, +expiry_epoch: U64.U64, +candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision) -> SigningEffect:
   match ledger:
     case LifecycleLedger{LedgerState{frozen, _, _, _, _, _, _, _}, _, entries}:
       signing_authorization.frozen_gate(entries, seq, presented_txid, now, expiry_epoch, candidate, durable, frozen)
 
+# T07: the draft presented at signing must be the same parseable transaction
+# that reserve_draft_spend parsed and committed: hash and parse consume the
+# identical draft_bytes. Malformed presented bytes refuse as a changed
+# transaction, never as a commitment-only match.
+def signing_authorization_draft.checked(parsed: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, +ledger: LifecycleLedger, +seq: U64.U64, +draft_bytes: +List<U32>, +now: U64.U64, +expiry_epoch: U64.U64, +candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision) -> SigningEffect:
+  match parsed:
+    case Fail{_}:
+      ChangedTransactionRefused{}
+    case Done{_}:
+      signing_authorization(ledger, seq, draft_commitment(draft_bytes), now, expiry_epoch, candidate, durable)
+
 def signing_authorization_draft(+ledger: LifecycleLedger, +seq: U64.U64, +draft_bytes: +List<U32>, +now: U64.U64, +expiry_epoch: U64.U64, +candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision) -> SigningEffect:
-  signing_authorization(ledger, seq, draft_commitment(draft_bytes), now, expiry_epoch, candidate, durable)
+  signing_authorization_draft.checked(Tx.deserialize_checked(draft_bytes), ledger, seq, draft_bytes, now, expiry_epoch, candidate, durable)
 
 def signing_effect_str(+e: SigningEffect) -> String:
   match e:
@@ -3303,6 +3482,48 @@ def commit_effect_str(+e: CommitEffect) -> String:
       "commit:not-pending"
     case CommitUnknown{}:
       "commit:unknown"
+
+# T10 adoption handshake (see the contract at signing_authorization above).
+# Adoption composes the pure signing gate with commit_reservation: permitted
+# -> settled under the same seq (single-use); refused -> ledger unchanged
+# with the signing refusal carried through. It deliberately reuses Settled{}
+# rather than a new Signed{} ReservationStatus arm, so no public sum type
+# changes; the host-visible distinction is time-ordered (adoption save before
+# any release of the signed transaction), not a new pure state.
+type AdoptionEffect is Data:
+  Adopted{seq: U64.U64}
+  AdoptionRefused{effect: SigningEffect}
+
+def adopt_signed_reservation.settled(pair: (LifecycleLedger & CommitEffect), +seq: U64.U64) -> (LifecycleLedger & AdoptionEffect):
+  match pair seq:
+    case (ledger, CommitSettled{}) s:
+      (ledger, Adopted{s})
+    case (ledger, CommitAlreadySettled{}) _:
+      (ledger, AdoptionRefused{SignAlreadySettled{}})
+    case (ledger, CommitNotPending{}) _:
+      (ledger, AdoptionRefused{SignNotPending{}})
+    case (ledger, CommitUnknown{}) _:
+      (ledger, AdoptionRefused{SignUnknownReservation{}})
+
+def adopt_signed_reservation.commit(+ledger: LifecycleLedger, +seq: U64.U64, +effect: SigningEffect) -> (LifecycleLedger & AdoptionEffect):
+  match effect:
+    case SignPermitted{_}:
+      adopt_signed_reservation.settled(commit_reservation(ledger, seq), seq)
+    case _:
+      (ledger, AdoptionRefused{effect})
+
+def adopt_signed_reservation(+ledger: LifecycleLedger, +seq: U64.U64, +presented_txid: +List<U32>, +now: U64.U64, +expiry_epoch: U64.U64, +candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision) -> (LifecycleLedger & AdoptionEffect):
+  adopt_signed_reservation.commit(ledger, seq, signing_authorization(ledger, seq, presented_txid, now, expiry_epoch, candidate, durable))
+
+def adopt_signed_reservation_draft(+ledger: LifecycleLedger, +seq: U64.U64, +draft_bytes: +List<U32>, +now: U64.U64, +expiry_epoch: U64.U64, +candidate: Maybe<&2, PolicyRevision>, +durable: DurableRevision) -> (LifecycleLedger & AdoptionEffect):
+  adopt_signed_reservation.commit(ledger, seq, signing_authorization_draft(ledger, seq, draft_bytes, now, expiry_epoch, candidate, durable))
+
+def adoption_effect_str(+e: AdoptionEffect) -> String:
+  match e:
+    case Adopted{_}:
+      "adopt:adopted"
+    case AdoptionRefused{effect}:
+      "adopt:refused:" ++ signing_effect_str(effect)
 
 def rollback_reservation.finish(+frozen: Bool, +frozen_reason: String, +period_spent: U64.U64, +spent_total: U64.U64, +actions: U64.U64, +distinct: U64.U64, +period_new: U64.U64, +burst: U64.U64, +seq: U64.U64, +next_seq: U64.U64, +entries: +List<Reservation>, +debit: U64.U64) -> (LifecycleLedger & RollbackEffect):
   +new_state : LedgerState = LedgerState{frozen, frozen_reason, period_spent, spent_total, actions, distinct, period_new, burst}
@@ -3442,12 +3663,23 @@ def rollback_effect_str(+e: RollbackEffect) -> String:
 # allocation).
 #
 # Host obligations / trust assumptions (not represented in this pure type):
-#   * draft_bytes are the exact unsigned draft bytes; the host attests the
-#     supplied outputs and inputs correspond to that same draft (payout and
-#     destinations are parsed here from the typed outputs, not by re-parsing
-#     draft_bytes, and inputs are the builder-reported outpoint list).
-#   * origin is the bearer-resolved agent_id supplied by the host;
-#     knowledge is the builder's fee report for that draft.
+#   * T07/T08: draft_bytes are parsed in derive and the parsed inputs/outputs
+#     must correspond exactly (ordered) to the builder-reported inputs and to
+#     the typed-output facts parsed here; draft_commitment in request_stage
+#     hashes the identical draft_bytes variable, so no second caller-selected
+#     transaction can be reserved or signed. What remains host-attested:
+#     (a) knowledge, the builder's fee report for that draft -- a fee is
+#     sum(prior outputs) - payout, and this entry receives prior outpoints
+#     only, never their amounts, so a builder reporting KnownFee{0} for a
+#     fee-bearing draft is bounded only by the signed max_fee check (SS5.3)
+#     and by the host, never by a derived quantity here; (b) the amounts and
+#     locking scripts of the prior outputs themselves (resolved at
+#     createAction/sign time from verified BEEF sources in the wallet engine,
+#     which recomputes the fee via SpvPackage.verify_unmined -- that path,
+#     not this ledger entry, is where a derived fee exists); (c) that the
+#     typed outputs handed to parse_policy_outputs were decoded from the
+#     caller's createAction request without substitution before this call.
+#   * origin is the bearer-resolved agent_id supplied by the host.
 #   * account bytes are U64.to_le_bytes(account_id); the host's durable
 #     PolicyRevision account_id must use this same encoding.
 #   * DurableRevisionEmpty may be asserted only for a genuine first install;
@@ -3591,10 +3823,26 @@ def reserve_draft_spend.request_stage(+envelope: VerifiedPolicyEnvelope, +policy
     case _ _ _:
       reserve_draft_spend.refuse("signed policy envelope incomplete", ledger)
 
+def reserve_draft_spend.derive_checked(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +facts: PolicyOutputFacts, +draft_bytes: +List<U32>, +inputs: +List<Prevout.Outpoint>, +origin: +List<U32>, +now: U64.U64, +knowledge: FeeKnowledge, +ledger: LifecycleLedger, +entries: +List<Reservation>, +next_seq: U64.U64, correspondence: DraftCorrespondence) -> ReserveOutcome:
+  match correspondence:
+    case DraftInputsMismatch{}:
+      reserve_draft_spend.refuse("draft inputs do not match draft bytes", ledger)
+    case DraftOutputsMismatch{}:
+      reserve_draft_spend.refuse("draft outputs do not match draft bytes", ledger)
+    case DraftMatches{}:
+      reserve_draft_spend.request_stage(envelope, policy, draft_bytes, inputs, origin, now, knowledge, ledger, entries, next_seq, envelope_origin_bytes(envelope), envelope_dest_allowlist_texts(envelope), envelope_dest_cap_keys(envelope), facts)
+
+def reserve_draft_spend.derive_parsed(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +facts: PolicyOutputFacts, +draft_bytes: +List<U32>, +inputs: +List<Prevout.Outpoint>, +origin: +List<U32>, +now: U64.U64, +knowledge: FeeKnowledge, +ledger: LifecycleLedger, +entries: +List<Reservation>, +next_seq: U64.U64, parsed: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>) -> ReserveOutcome:
+  match parsed:
+    case Fail{_}:
+      reserve_draft_spend.refuse("invalid draft transaction", ledger)
+    case Done{+parsed_tx}:
+      reserve_draft_spend.derive_checked(envelope, policy, facts, draft_bytes, inputs, origin, now, knowledge, ledger, entries, next_seq, draft_correspondence(parsed_tx, facts, inputs))
+
 def reserve_draft_spend.derive(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +facts: PolicyOutputFacts, +draft_bytes: +List<U32>, +inputs: +List<Prevout.Outpoint>, +origin: +List<U32>, +now: U64.U64, +knowledge: FeeKnowledge, +ledger: LifecycleLedger) -> ReserveOutcome:
   match ledger:
     case LifecycleLedger{_, next_seq, entries}:
-      reserve_draft_spend.request_stage(envelope, policy, draft_bytes, inputs, origin, now, knowledge, ledger, entries, next_seq, envelope_origin_bytes(envelope), envelope_dest_allowlist_texts(envelope), envelope_dest_cap_keys(envelope), facts)
+      reserve_draft_spend.derive_parsed(envelope, policy, facts, draft_bytes, inputs, origin, now, knowledge, ledger, entries, next_seq, Tx.deserialize_checked(draft_bytes))
 
 def reserve_draft_spend.gate(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +facts: PolicyOutputFacts, +draft_bytes: +List<U32>, +inputs: +List<Prevout.Outpoint>, +origin: +List<U32>, +now: U64.U64, +knowledge: FeeKnowledge, +ledger: LifecycleLedger, +relation: EnvelopeAuthorityRelation, allows: Bool) -> ReserveOutcome:
   match allows:
@@ -3613,3 +3861,19 @@ def reserve_draft_spend.parsed(+envelope: VerifiedPolicyEnvelope, +policy: Polic
 
 def reserve_draft_spend(+envelope: VerifiedPolicyEnvelope, +policy: PolicyRecord, +outputs: +List<PolicyOutput>, +draft_bytes: +List<U32>, +inputs: +List<Prevout.Outpoint>, +origin: +List<U32>, +now: U64.U64, +knowledge: FeeKnowledge, +durable: DurableRevision, +ledger: LifecycleLedger) -> ReserveOutcome:
   reserve_draft_spend.parsed(envelope, policy, draft_bytes, inputs, origin, now, knowledge, durable, ledger, parse_policy_outputs(outputs))
+
+# T10 envelope-bound adoption: expiry_epoch and the revision candidate are
+# derived from the verified envelope (payload expiry_epoch field and
+# envelope_revision_candidate), and the presented draft must parse and hash
+# to the stored commitment -- no caller-selected expiry, candidate, or digest
+# reaches the gate. A missing expiry field refuses as authority-unavailable
+# (fail closed, like an incomplete envelope at reserve time).
+def adopt_signed_reservation_envelope.expiry(+ledger: LifecycleLedger, +seq: U64.U64, +draft_bytes: +List<U32>, +now: U64.U64, +envelope: VerifiedPolicyEnvelope, +durable: DurableRevision, expiry_m: Maybe<&2, U64.U64>) -> (LifecycleLedger & AdoptionEffect):
+  match expiry_m:
+    case None{}:
+      (ledger, AdoptionRefused{SignAuthorityUnavailable{}})
+    case Some{expiry}:
+      adopt_signed_reservation_draft(ledger, seq, draft_bytes, now, expiry, envelope_revision_candidate(envelope), durable)
+
+def adopt_signed_reservation_envelope(+ledger: LifecycleLedger, +seq: U64.U64, +draft_bytes: +List<U32>, +now: U64.U64, +envelope: VerifiedPolicyEnvelope, +durable: DurableRevision) -> (LifecycleLedger & AdoptionEffect):
+  adopt_signed_reservation_envelope.expiry(ledger, seq, draft_bytes, now, envelope, durable, envelope_number_field.go(envelope_payload_of(envelope), "expiry_epoch"))

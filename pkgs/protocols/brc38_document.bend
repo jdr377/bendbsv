@@ -20,11 +20,13 @@ import ./hd.bend as HdProfile
 # Canonical export SS8-sorts every table by primary key, then renders the
 # generic PacketJson (UTF-16 member order, RFC-8785-style escapes).
 #
-# Explicit limits: SS6.4 provenTxReqs txid closure, SS10 import ID remapping,
-# the SS6 export-selection closure and deep SS5.3 syncMap shape are NOT checked
-# here; BRC-38 carries no MAC, so
-# value tampering inside structurally valid rows is undetectable by design
-# (fixture w8-s16-d09 pins exactly that). These are follow-on slices.
+# SS6 export selection (select_export / select_export_from_source_bytes) and
+# the SS10 import plan (import_plan_document, plan only: the host atomic
+# apply is not Bend code) are implemented at the end of this module.
+# Remaining explicit limits: the deep SS5.3 syncMap inner shape is NOT
+# checked (object-ness only, as the pin exemplifies it); BRC-38 carries no
+# MAC, so value tampering inside structurally valid rows is undetectable by
+# design (fixture w8-s16-d09 pins exactly that).
 # =============================================================================
 
 type Br38Error is Data:
@@ -727,16 +729,16 @@ def br38_rev_pks(+xs: +List<Br38Pk>) -> +List<Br38Pk>:
 # --- userId agreement (SS6.2/SS9) ---
 
 def br38_uid_tables() -> +List<String>:
-  ["transactions", "outputs", "commissions", "outputBaskets", "outputTags", "txLabels", "certificates", "syncStates", "provenTxs", "provenTxReqs"]
+  ["transactions", "outputs", "commissions", "outputBaskets", "outputTags", "txLabels", "certificates", "certificateFields", "syncStates", "provenTxs", "provenTxReqs"]
 
-type Br38UidStage is Data:
+type Br38UidReqStage is Data:
   UidStart{}
   UidMembers{r: Maybe<&2, +List<Sessions.PacketMember>>}
   UidValue{r: Maybe<&2, Sessions.PacketJson>}
   UidInt{r: Maybe<&2, Br38Int>}
   UidEq{eq: Bool}
 
-def br38_check_uid_rows.loop(fuel: Nat, stage: Br38UidStage, +rows: +List<Sessions.PacketJson>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_check_uid_rows.loop(fuel: Nat, stage: Br38UidReqStage, +rows: +List<Sessions.PacketJson>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   match fuel stage:
     case 0n _:
       Fail{BadDocument{}}
@@ -771,24 +773,24 @@ def br38_check_uid_rows.loop(fuel: Nat, stage: Br38UidStage, +rows: +List<Sessio
         case False{}:
           Fail{UserMismatch{}}
 
-def br38_check_uid_rows.go(+rows: +List<Sessions.PacketJson>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_check_uid_rows.go(+rows: +List<Sessions.PacketJson>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   br38_check_uid_rows.loop(1000000n, UidStart{}, rows, uid_neg, uid_mag)
 
-def br38_check_uid_table.go(r: Maybe<&2, +List<Sessions.PacketJson>>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_check_uid_table.go(r: Maybe<&2, +List<Sessions.PacketJson>>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   match r:
     case None{}:
       Fail{MissingTable{}}
     case Some{+rows}:
       br38_check_uid_rows.go(rows, uid_neg, uid_mag)
 
-def br38_check_uid_table.member(r: Maybe<&2, Sessions.PacketJson>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_check_uid_table.member(r: Maybe<&2, Sessions.PacketJson>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   match r:
     case None{}:
       Fail{MissingTable{}}
     case Some{v}:
       br38_check_uid_table.go(br38_array_of(v), uid_neg, uid_mag)
 
-def br38_check_uid_table(+tables: +List<Sessions.PacketMember>, +name: String, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_check_uid_table(+tables: +List<Sessions.PacketMember>, +name: String, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   br38_check_uid_table.member(br38_member(tables, name), uid_neg, uid_mag)
 
 def br38_check_uid_tables.go(fuel: Nat, +names: +List<String>, +uid_neg: Bool, +uid_mag: U64.U64, r: Result<&2, &2, Br38Error, Unit>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
@@ -802,8 +804,83 @@ def br38_check_uid_tables.go(fuel: Nat, +names: +List<String>, +uid_neg: Bool, +
     case 1n+p h <> t Done{_}:
       br38_check_uid_tables.go(p, t, uid_neg, uid_mag, br38_check_uid_table(tables, h, uid_neg, uid_mag), tables)
 
-def br38_check_uid_tables(+tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_check_uid_tables(+tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   br38_check_uid_tables.go(1000000n, br38_uid_tables(), uid_neg, uid_mag, Done{Unit{}}, tables)
+
+# SS9 required userId (transactions/outputs only): SS9 lines 541-542 name
+# exactly these two MUSTs. Absent userId there is UserMismatch, not
+# MissingKey: the row schema keeps userId at PAny so the typed layer does
+# not pre-empt this SS9 stage (validate pipeline order: typed rows, SS8
+# order, then this check, then the if-present uid loop above). Precondition:
+# rows already passed the typed layer, so a non-integer here is unreachable
+# in the validate pipeline and None means absent. certificateFields gets
+# only the if-present equality above (SS6.2 owner filter at selection;
+# SS9's minimum list has no certificateField.userId edge).
+type Br38UidReqRowsStage is Data:
+  ReqRows{r: Maybe<&2, +List<Sessions.PacketMember>>}
+  ReqField{r: Maybe<&2, Br38Int>}
+  ReqEq{eq: Bool}
+
+def br38_uid_required_rows.loop(fuel: Nat, stage: Br38UidReqRowsStage, +rows: +List<Sessions.PacketJson>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+  match fuel stage:
+    case 0n _:
+      Fail{BadDocument{}}
+    case 1n+p ReqRows{r}:
+      match r:
+        case None{}:
+          Fail{BadDocument{}}
+        case Some{+ms}:
+          br38_uid_required_rows.loop(p, ReqField{br38_field_int(ms, "userId")}, rows, uid_neg, uid_mag)
+    case 1n+p ReqField{r}:
+      match r:
+        case None{}:
+          Fail{UserMismatch{}}
+        case Some{Br38Int{rneg, rmag}}:
+          br38_uid_required_rows.loop(p, ReqEq{br38_int_eq(uid_neg, uid_mag, rneg, rmag)}, rows, uid_neg, uid_mag)
+    case 1n+p ReqEq{eq}:
+      match eq:
+        case True{}:
+          match rows:
+            case Nil{}:
+              Done{Unit{}}
+            case h <> t:
+              br38_uid_required_rows.loop(p, ReqRows{br38_members_of(h)}, t, uid_neg, uid_mag)
+        case False{}:
+          Fail{UserMismatch{}}
+
+def br38_uid_required_rows.go(+rows: +List<Sessions.PacketJson>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+  match rows:
+    case Nil{}:
+      Done{Unit{}}
+    case h <> t:
+      br38_uid_required_rows.loop(1000000n, ReqRows{br38_members_of(h)}, t, uid_neg, uid_mag)
+
+def br38_uid_required_table.go(r: Maybe<&2, +List<Sessions.PacketJson>>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+  match r:
+    case None{}:
+      Fail{MissingTable{}}
+    case Some{+rows}:
+      br38_uid_required_rows.go(rows, uid_neg, uid_mag)
+
+def br38_uid_required_table.member(r: Maybe<&2, Sessions.PacketJson>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+  match r:
+    case None{}:
+      Fail{MissingTable{}}
+    case Some{v}:
+      br38_uid_required_table.go(br38_array_of(v), uid_neg, uid_mag)
+
+def br38_uid_required_table(+tables: +List<Sessions.PacketMember>, +name: String, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+  br38_uid_required_table.member(br38_member(tables, name), uid_neg, uid_mag)
+
+def br38_uid_required_tables.second(r: Result<&2, &2, Br38Error, Unit>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      br38_uid_required_table(tables, "outputs", uid_neg, uid_mag)
+
+def br38_uid_required_tables(+tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+  br38_uid_required_tables.second(br38_uid_required_table(tables, "transactions", uid_neg, uid_mag), tables, uid_neg, uid_mag)
 
 # --- foreign-key closure ---
 
@@ -966,19 +1043,30 @@ def br38_source_storage_ok.member(r: Maybe<&2, Sessions.PacketJson>) -> Result<&
 def br38_source_storage_ok(+members: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
   br38_source_storage_ok.member(br38_member(members, "sourceStorage"))
 
+# Singleton stage (SS4/SS7.1), decided before the typed row layer: an absent
+# userId member is a missing singleton key (BadDocument), while a present
+# non-integer userId (SS7.1 shows an integer; explicit null included) is a
+# type defect (WrongType). Absent user / non-object user stays BadDocument.
 def br38_user_of.int(r: Maybe<&2, Br38Int>) -> Result<&2, &2, Br38Error, Br38Int>:
   match r:
     case None{}:
-      Fail{BadDocument{}}
+      Fail{WrongType{}}
     case Some{uid}:
       Done{uid}
+
+def br38_user_of.value(r: Maybe<&2, Sessions.PacketJson>) -> Result<&2, &2, Br38Error, Br38Int>:
+  match r:
+    case None{}:
+      Fail{BadDocument{}}
+    case Some{v}:
+      br38_user_of.int(br38_int_of(v))
 
 def br38_user_of.members(r: Maybe<&2, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, Br38Int>:
   match r:
     case None{}:
       Fail{BadDocument{}}
     case Some{+user}:
-      br38_user_of.int(br38_field_int(user, "userId"))
+      br38_user_of.value(br38_member(user, "userId"))
 
 def br38_user_of.member(r: Maybe<&2, Sessions.PacketJson>) -> Result<&2, &2, Br38Error, Br38Int>:
   match r:
@@ -1129,7 +1217,14 @@ def br38_table_pks(+tables: +List<Sessions.PacketMember>, +name: String) -> Resu
 #   PReq = required in a portable row: primary-key/ordering components, FK
 #          fields checked by SS9, and the SS5.3 fields whose shape the pin
 #          states MUST conform.
-#   POpt = explicitly optional in the pin (SS5.4: omitted, never null).
+#   POpt = explicitly optional in the pin (SS5.3 errorLocal/errorOther
+#          "object or omitted"; SS5.4: omitted, never null).
+#   history/notify/syncMap are PReq, not PAny: SS5.3 gives their portable
+#   form as "object" with no "or omitted" (unlike the two error fields) and
+#   SS7.3 states history/notify MUST conform. SS5.4 is the exporter's
+#   encoding rule for absent source values; it does not make an
+#   SS5.3-required object optional in a portable row. Absent => MissingKey;
+#   present null / wrong shape => WrongType via the kind check.
 #   PAny = field shown in the SS7 form. Absent is accepted because SS5.4
 #          permits omission when the source lacks it; a present value is
 #          still type-checked and preserved exactly.
@@ -1203,8 +1298,8 @@ def br38_schema_proven_tx_reqs() -> +List<Br38FieldSpec>:
    br38_spec("notified", KBool{}, PAny{}),
    br38_spec("txid", KStr{}, PAny{}),
    br38_spec("batch", KStr{}, PAny{}),
-   br38_spec("history", KHistory{}, PAny{}),
-   br38_spec("notify", KNotify{}, PAny{}),
+   br38_spec("history", KHistory{}, PReq{}),
+   br38_spec("notify", KNotify{}, PReq{}),
    br38_spec("rawTx", KB64{}, PAny{}),
    br38_spec("inputBEEF", KB64{}, PAny{})]
 
@@ -1336,7 +1431,7 @@ def br38_schema_sync_states() -> +List<Br38FieldSpec>:
    br38_spec("status", KStr{}, PAny{}),
    br38_spec("init", KBool{}, PAny{}),
    br38_spec("refNum", KStr{}, PAny{}),
-   br38_spec("syncMap", KSyncMap{}, PAny{}),
+   br38_spec("syncMap", KSyncMap{}, PReq{}),
    br38_spec("when", KTs{}, PAny{}),
    br38_spec("satoshis", KInt{}, PAny{}),
    br38_spec("errorLocal", KErrLocal{}, POpt{}),
@@ -2077,77 +2172,84 @@ def br38_validate.pipeline12.go(r: Result<&2, &2, Br38Error, +List<Br38Pk>>, +ta
 def br38_validate.pipeline12(+tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
   br38_validate.pipeline12.go(br38_table_pks(tables, "transactions"), tables)
 
-def br38_validate.pipeline11.go(r: Result<&2, &2, Br38Error, Unit>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline11.then(r: Result<&2, &2, Br38Error, Unit>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
   match r:
     case Fail{e}:
       Fail{e}
     case Done{_}:
       br38_validate.pipeline12(tables)
 
-def br38_validate.pipeline11(+tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
-  br38_validate.pipeline11.go(br38_check_uid_tables(tables, uid_neg, uid_mag), tables)
+def br38_validate.pipeline11.go(r: Result<&2, &2, Br38Error, Unit>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      br38_validate.pipeline11.then(br38_check_uid_tables(tables, uid_neg, uid_mag), tables)
 
-def br38_validate.pipeline10.go(r: Result<&2, &2, Br38Error, Unit>, +tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline11(+tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+  br38_validate.pipeline11.go(br38_uid_required_tables(tables, uid_neg, uid_mag), tables, uid_neg, uid_mag)
+
+def br38_validate.pipeline10.go(r: Result<&2, &2, Br38Error, Unit>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   match r:
     case Fail{e}:
       Fail{e}
     case Done{_}:
       br38_validate.pipeline11(tables, uid_neg, uid_mag)
 
-def br38_validate.pipeline10(+tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline10(+tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   br38_validate.pipeline10.go(br38_check_all_tables(tables), tables, uid_neg, uid_mag)
 
-def br38_validate.walk_secrets_go(ok: Bool, +tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.walk_secrets_go(ok: Bool, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   match ok:
     case True{}:
       br38_validate.pipeline10(tables, uid_neg, uid_mag)
     case False{}:
       Fail{SecretLikeField{}}
 
-def br38_validate.pipeline9(+members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline9(+members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   br38_validate.walk_secrets_go(br38_walk_secrets(Sessions.PacketObject{members}), tables, uid_neg, uid_mag)
 
-def br38_validate.walk_ts_go(ok: Bool, +members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.walk_ts_go(ok: Bool, +members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   match ok:
     case True{}:
       br38_validate.pipeline9(members, tables, uid_neg, uid_mag)
     case False{}:
       Fail{BadTimestamp{}}
 
-def br38_validate.pipeline8(+members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline8(+members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   br38_validate.walk_ts_go(br38_walk_ts.root(Sessions.PacketObject{members}), members, tables, uid_neg, uid_mag)
 
-def br38_validate.pipeline7.go(r: Result<&2, &2, Br38Error, Unit>, +members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline7.go(r: Result<&2, &2, Br38Error, Unit>, +members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   match r:
     case Fail{e}:
       Fail{e}
     case Done{_}:
       br38_validate.pipeline8(members, tables, uid_neg, uid_mag)
 
-def br38_validate.pipeline7(+members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline7(+members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   br38_validate.pipeline7.go(br38_no_unknown(tables), members, tables, uid_neg, uid_mag)
 
-def br38_validate.pipeline6.go(r: Result<&2, &2, Br38Error, Unit>, +members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline6.go(r: Result<&2, &2, Br38Error, Unit>, +members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   match r:
     case Fail{e}:
       Fail{e}
     case Done{_}:
       br38_validate.pipeline7(members, tables, uid_neg, uid_mag)
 
-def br38_validate.pipeline6(+members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline6(+members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Unit>:
   br38_validate.pipeline6.go(br38_tables_present(tables), members, tables, uid_neg, uid_mag)
 
-def br38_validate.pipeline5.go(r: Result<&2, &2, Br38Error, Unit>, +tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64, +members: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline5.go(r: Result<&2, &2, Br38Error, Unit>, +tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64, +members: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
   match r:
     case Fail{e}:
       Fail{e}
     case Done{_}:
       br38_validate.pipeline6(members, tables, uid_neg, uid_mag)
 
-def br38_validate.pipeline5(+tables: +List<Sessions.PacketMember>, uid_neg: Bool, +uid_mag: U64.U64, +members: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline5(+tables: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64, +members: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
   br38_validate.pipeline5.go(br38_check_document_rows(members, tables), tables, uid_neg, uid_mag, members)
 
-def br38_validate.pipeline4.tables(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>, uid_neg: Bool, +uid_mag: U64.U64, +members: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
+def br38_validate.pipeline4.tables(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>, +uid_neg: Bool, +uid_mag: U64.U64, +members: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Unit>:
   match r:
     case Fail{e}:
       Fail{e}
@@ -2361,31 +2463,24 @@ def br38_canonical_go(r: Result<&2, &2, Sessions.PacketJsonError, +List<Sessions
 def canonical_document(+bytes: +List<U32>) -> Result<&2, &2, Br38Error, String>:
   br38_canonical_go(Sessions.packet_json_body_utf8(Sessions.PacketBrc38{}, Common.utf8_decode(bytes)))
 
-# --- validated canonical export: typed rows checked in the same parse ---
+# --- validated canonical export: full validation, then SS8 sort + render ---
+# Strict acceptance (full validate_document precedence: header, exportedAt,
+# sourceStorage, user, typed rows, table presence/closure, timestamp and
+# secret walks, SS8 order/duplicates, SS9 userId, SS9 foreign keys) runs
+# first; only a Done document is sorted and rendered. Plain
+# canonical_document remains the separate sort-without-strict-acceptance
+# path: SS8 sorting an unsorted input is export canonicalization, never
+# acceptance of that input.
 
-def br38_validated_canonical_go.checked(r: Result<&2, &2, Br38Error, Unit>, +members: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, String>:
+def br38_validated_canonical_bytes.go(r: Result<&2, &2, Br38Error, Unit>, +bytes: +List<U32>) -> Result<&2, &2, Br38Error, String>:
   match r:
     case Fail{e}:
       Fail{e}
     case Done{_}:
-      br38_canonical_go.sorted(br38_sort_tables(tables), members)
-
-def br38_validated_canonical_go.tables(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>, +members: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, String>:
-  match r:
-    case Fail{e}:
-      Fail{e}
-    case Done{+tables}:
-      br38_validated_canonical_go.checked(br38_check_document_rows(members, tables), members, tables)
-
-def br38_validated_canonical_go(r: Result<&2, &2, Sessions.PacketJsonError, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, String>:
-  match r:
-    case Fail{_}:
-      Fail{BadDocument{}}
-    case Done{+members}:
-      br38_validated_canonical_go.tables(br38_tables_of(members), members)
+      canonical_document(bytes)
 
 def validated_canonical_document(+bytes: +List<U32>) -> Result<&2, &2, Br38Error, String>:
-  br38_validated_canonical_go(Sessions.packet_json_body_utf8(Sessions.PacketBrc38{}, Common.utf8_decode(bytes)))
+  br38_validated_canonical_bytes.go(validate_document(bytes), bytes)
 
 # --- BRC-39 import boundary (N37): open under a supplied Argon2id key, then
 # validate the authenticated BRC-38 plaintext before any host commit point.
@@ -2413,5 +2508,777 @@ def open_brc38_go(r: Result<&2, &2, Om.EnvelopeOpenError, +List<U32>>) -> Result
 
 def open_brc38_and_validate(+bytes: +List<U32>, +key: +List<U32>) -> Result<&2, &2, Br38ImportError, Unit>:
   open_brc38_go(Om.open_envelope(bytes, key))
+
+# =============================================================================
+# SS6 export selection over a supplied source snapshot, SS10 import plan.
+# Pinned SS6.1 lines 170-175, SS6.2 177-190, SS6.3 191-202, SS6.4 203-211,
+# SS6.5 212-219; SS10 lines 553-571.
+# Source snapshot (host-supplied pure data; no IO, clock, entropy, database):
+# an object with the 13 BRC-38 table arrays (raw rows for every owner), a
+# "users" array and a "settings" object. Other keys, including the
+# storage-global "monitorEvents", are never copied: the output tables object
+# is built from exactly the 13 names, so SS6.5 exclusion holds by
+# construction. Layering stays separate: selection here is SS6 only; SS8
+# ordering is applied by the canonical/render paths and SS9 integrity by
+# validate_document on the result, so a cross-owner map row selected under
+# SS6.3 fails loudly at SS9 instead of being silently pruned here.
+# =============================================================================
+
+def br38_str_in.go(+xs: +List<String>, +s: String, eq: Bool) -> Bool:
+  match xs eq:
+    case _ True{}:
+      True{}
+    case Nil{} _:
+      False{}
+    case h <> t False{}:
+      br38_str_in.go(t, s, String.eq(h, s))
+
+def br38_str_in(+xs: +List<String>, +s: String) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case h <> t:
+      br38_str_in.go(t, s, String.eq(h, s))
+
+def br38_rows_at.array(r: Maybe<&2, +List<Sessions.PacketJson>>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>:
+  match r:
+    case None{}:
+      Fail{MissingTable{}}
+    case Some{+rows}:
+      Done{rows}
+
+def br38_rows_at.member(r: Maybe<&2, Sessions.PacketJson>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>:
+  match r:
+    case None{}:
+      Fail{MissingTable{}}
+    case Some{v}:
+      br38_rows_at.array(br38_array_of(v))
+
+def br38_rows_at(+tables: +List<Sessions.PacketMember>, +name: String) -> Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>:
+  br38_rows_at.member(br38_member(tables, name))
+
+def br38_rev_members.go(+xs: +List<Sessions.PacketMember>, +acc: +List<Sessions.PacketMember>) -> +List<Sessions.PacketMember>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      br38_rev_members.go(t, Con{h, acc})
+
+def br38_rev_members(+xs: +List<Sessions.PacketMember>) -> +List<Sessions.PacketMember>:
+  br38_rev_members.go(xs, Nil{})
+
+def br38_put.join(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>, +k: String, +orig: Sessions.PacketJson) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+rest}:
+      Done{Con{Sessions.PacketMember{k, orig}, rest}}
+
+def br38_put.go(+members: +List<Sessions.PacketMember>, +name: String, +value: Sessions.PacketJson, eq: Bool) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match members eq:
+    case Nil{} _:
+      Fail{MissingTable{}}
+    case Sessions.PacketMember{+k, _} <> t True{}:
+      Done{Con{Sessions.PacketMember{k, value}, t}}
+    case Sessions.PacketMember{+k, +orig} <> +t False{}:
+      br38_put.join(br38_put.go(t, name, value, br38_member_matches(t, name)), k, orig)
+
+def br38_replace_rows(+tables: +List<Sessions.PacketMember>, +name: String, +rows: +List<Sessions.PacketJson>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  br38_put.go(tables, name, Sessions.PacketArray{rows}, br38_member_matches(tables, name))
+
+def br38_collect_int.field(f: Maybe<&2, Br38Int>, +acc: +List<Br38Pk>) -> +List<Br38Pk>:
+  match f:
+    case None{}:
+      acc
+    case Some{Br38Int{neg, mag}}:
+      Con{Br38Pk{neg, mag, False{}, U64.U64{0, 0}, False{}, "", False{}}, acc}
+
+def br38_collect_int.step(ms: Maybe<&2, +List<Sessions.PacketMember>>, +field: String, +acc: +List<Br38Pk>) -> +List<Br38Pk>:
+  match ms:
+    case None{}:
+      acc
+    case Some{+m}:
+      br38_collect_int.field(br38_field_int(m, field), acc)
+
+def br38_collect_int.go(+rows: +List<Sessions.PacketJson>, +field: String, +acc: +List<Br38Pk>) -> +List<Br38Pk>:
+  match rows:
+    case Nil{}:
+      acc
+    case h <> t:
+      br38_collect_int.go(t, field, br38_collect_int.step(br38_members_of(h), field, acc))
+
+def br38_collect_int(+rows: +List<Sessions.PacketJson>, +field: String) -> +List<Br38Pk>:
+  br38_collect_int.go(rows, field, Nil{})
+
+def br38_collect_str.field(f: Maybe<&2, String>, +acc: +List<String>) -> +List<String>:
+  match f:
+    case None{}:
+      acc
+    case Some{s}:
+      Con{s, acc}
+
+def br38_collect_str.step(ms: Maybe<&2, +List<Sessions.PacketMember>>, +field: String, +acc: +List<String>) -> +List<String>:
+  match ms:
+    case None{}:
+      acc
+    case Some{+m}:
+      br38_collect_str.field(br38_field_str(m, field), acc)
+
+def br38_collect_str.go(+rows: +List<Sessions.PacketJson>, +field: String, +acc: +List<String>) -> +List<String>:
+  match rows:
+    case Nil{}:
+      acc
+    case h <> t:
+      br38_collect_str.go(t, field, br38_collect_str.step(br38_members_of(h), field, acc))
+
+def br38_collect_str(+rows: +List<Sessions.PacketJson>, +field: String) -> +List<String>:
+  br38_collect_str.go(rows, field, Nil{})
+
+def br38_collect_table.rows(r: Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>, +field: String) -> Result<&2, &2, Br38Error, +List<Br38Pk>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+rows}:
+      Done{br38_collect_int(rows, field)}
+
+def br38_collect_table(+tables: +List<Sessions.PacketMember>, +table: String, +field: String) -> Result<&2, &2, Br38Error, +List<Br38Pk>>:
+  br38_collect_table.rows(br38_rows_at(tables, table), field)
+
+def br38_txid_strings.rows(r: Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>) -> +List<String>:
+  match r:
+    case Fail{_}:
+      Nil{}
+    case Done{+rows}:
+      br38_collect_str(rows, "txid")
+
+def br38_txid_strings(+tables: +List<Sessions.PacketMember>) -> +List<String>:
+  br38_txid_strings.rows(br38_rows_at(tables, "transactions"))
+
+type Br38UnionStage is Data:
+  UnionStart{}
+  UnionHead{h: Br38Pk, found: Bool}
+
+# Stage loop: each head is checked against the accumulator as it stands when
+# reached (later heads see earlier insertions, so duplicates stay deduped) and
+# the accumulator order matches the original prepend recursion exactly.
+def br38_union.loop(fuel: Nat, stage: Br38UnionStage, +xs: +List<Br38Pk>, +acc: +List<Br38Pk>) -> +List<Br38Pk>:
+  match fuel stage:
+    case 0n _:
+      acc
+    case 1n+p UnionStart{}:
+      match xs:
+        case Nil{}:
+          acc
+        case h <> t:
+          br38_union.loop(p, UnionHead{h, br38_pk_in(acc, h)}, t, acc)
+    case 1n+p UnionHead{h, found}:
+      match found:
+        case True{}:
+          br38_union.loop(p, UnionStart{}, xs, acc)
+        case False{}:
+          br38_union.loop(p, UnionStart{}, xs, Con{h, acc})
+
+def br38_union.go(+xs: +List<Br38Pk>, +acc: +List<Br38Pk>) -> +List<Br38Pk>:
+  br38_union.loop(1000000n, UnionStart{}, xs, acc)
+
+def br38_union(+a: +List<Br38Pk>, +b: +List<Br38Pk>) -> +List<Br38Pk>:
+  br38_union.go(a, b)
+
+def br38_refs_not_in.join(found: Bool, recursed: +List<Br38Pk>, +h: Br38Pk) -> +List<Br38Pk>:
+  match found:
+    case True{}:
+      recursed
+    case False{}:
+      Con{h, recursed}
+
+def br38_refs_not_in.go(+refs: +List<Br38Pk>, +proof_ids: +List<Br38Pk>) -> +List<Br38Pk>:
+  match refs:
+    case Nil{}:
+      Nil{}
+    case +h <> t:
+      br38_refs_not_in.join(br38_pk_in(proof_ids, h), br38_refs_not_in.go(t, proof_ids), h)
+
+def br38_missing_proof_refs.proofs(r: Result<&2, &2, Br38Error, +List<Br38Pk>>, +refs: +List<Br38Pk>) -> Result<&2, &2, Br38Error, +List<Br38Pk>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+ids}:
+      Done{br38_refs_not_in.go(refs, ids)}
+
+def br38_missing_proof_refs.reqs(r: Result<&2, &2, Br38Error, +List<Br38Pk>>, +tables: +List<Sessions.PacketMember>, +txrefs: +List<Br38Pk>) -> Result<&2, &2, Br38Error, +List<Br38Pk>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+reqrefs}:
+      br38_missing_proof_refs.proofs(br38_collect_table(tables, "provenTxs", "provenTxId"), br38_union(txrefs, reqrefs))
+
+def br38_missing_proof_refs.txs(r: Result<&2, &2, Br38Error, +List<Br38Pk>>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Br38Pk>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+txrefs}:
+      br38_missing_proof_refs.reqs(br38_collect_table(tables, "provenTxReqs", "provenTxId"), tables, txrefs)
+
+def br38_missing_proof_refs(+tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Br38Pk>>:
+  br38_missing_proof_refs.txs(br38_collect_table(tables, "transactions", "provenTxId"), tables)
+
+def br38_require_proofs_present.list(+missing: +List<Br38Pk>) -> Result<&2, &2, Br38Error, Unit>:
+  match missing:
+    case Nil{}:
+      Done{Unit{}}
+    case _ <> _:
+      Fail{DanglingReference{}}
+
+def br38_map_row_ok.field(r: Maybe<&2, Br38Int>, +ids: +List<Br38Pk>) -> Bool:
+  match r:
+    case None{}:
+      False{}
+    case Some{Br38Int{neg, mag}}:
+      br38_fk_in(ids, neg, mag)
+
+def br38_map_row_ok.ms(ms: Maybe<&2, +List<Sessions.PacketMember>>, +field: String, +ids: +List<Br38Pk>) -> Bool:
+  match ms:
+    case None{}:
+      False{}
+    case Some{+m}:
+      br38_map_row_ok.field(br38_field_int(m, field), ids)
+
+def br38_map_row_ok(+row: Sessions.PacketJson, +field: String, +ids: +List<Br38Pk>) -> Bool:
+  br38_map_row_ok.ms(br38_members_of(row), field, ids)
+
+def br38_filter_map.join(ok: Bool, recursed: +List<Sessions.PacketJson>, +h: Sessions.PacketJson) -> +List<Sessions.PacketJson>:
+  match ok:
+    case True{}:
+      Con{h, recursed}
+    case False{}:
+      recursed
+
+def br38_filter_map.go(+rows: +List<Sessions.PacketJson>, +field: String, +ids: +List<Br38Pk>) -> +List<Sessions.PacketJson>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case +h <> t:
+      br38_filter_map.join(br38_map_row_ok(h, field, ids), br38_filter_map.go(t, field, ids), h)
+
+def br38_filter_map(+rows: +List<Sessions.PacketJson>, +field: String, +ids: +List<Br38Pk>) -> +List<Sessions.PacketJson>:
+  br38_filter_map.go(rows, field, ids)
+
+def br38_req_row_ok.txid(r: Maybe<&2, String>, +txids: +List<String>) -> Bool:
+  match r:
+    case None{}:
+      False{}
+    case Some{txid}:
+      br38_str_in(txids, txid)
+
+def br38_req_row_ok.ms(ms: Maybe<&2, +List<Sessions.PacketMember>>, +txids: +List<String>) -> Bool:
+  match ms:
+    case None{}:
+      False{}
+    case Some{+m}:
+      br38_req_row_ok.txid(br38_field_str(m, "txid"), txids)
+
+def br38_req_row_ok(+row: Sessions.PacketJson, +txids: +List<String>) -> Bool:
+  br38_req_row_ok.ms(br38_members_of(row), txids)
+
+def br38_filter_req.join(ok: Bool, recursed: +List<Sessions.PacketJson>, +h: Sessions.PacketJson) -> +List<Sessions.PacketJson>:
+  match ok:
+    case True{}:
+      Con{h, recursed}
+    case False{}:
+      recursed
+
+def br38_filter_req.go(+rows: +List<Sessions.PacketJson>, +txids: +List<String>) -> +List<Sessions.PacketJson>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case +h <> t:
+      br38_filter_req.join(br38_req_row_ok(h, txids), br38_filter_req.go(t, txids), h)
+
+def br38_filter_req(+rows: +List<Sessions.PacketJson>, +txids: +List<String>) -> +List<Sessions.PacketJson>:
+  br38_filter_req.go(rows, txids)
+
+def br38_user_tables() -> +List<String>:
+  ["outputBaskets", "transactions", "commissions", "outputs", "outputTags", "txLabels", "certificates", "certificateFields", "syncStates"]
+
+def br38_row_uid_ok.uid(r: Maybe<&2, Br38Int>, +uid_neg: Bool, +uid_mag: U64.U64) -> Bool:
+  match r:
+    case None{}:
+      False{}
+    case Some{Br38Int{rneg, rmag}}:
+      br38_int_eq(uid_neg, uid_mag, rneg, rmag)
+
+def br38_row_uid_ok.ms(ms: Maybe<&2, +List<Sessions.PacketMember>>, +uid_neg: Bool, +uid_mag: U64.U64) -> Bool:
+  match ms:
+    case None{}:
+      False{}
+    case Some{+members}:
+      br38_row_uid_ok.uid(br38_field_int(members, "userId"), uid_neg, uid_mag)
+
+def br38_row_uid_ok(+row: Sessions.PacketJson, +uid_neg: Bool, +uid_mag: U64.U64) -> Bool:
+  br38_row_uid_ok.ms(br38_members_of(row), uid_neg, uid_mag)
+
+def br38_filter_uid.join(ok: Bool, recursed: +List<Sessions.PacketJson>, +h: Sessions.PacketJson) -> +List<Sessions.PacketJson>:
+  match ok:
+    case True{}:
+      Con{h, recursed}
+    case False{}:
+      recursed
+
+def br38_filter_uid.go(+rows: +List<Sessions.PacketJson>, +uid_neg: Bool, +uid_mag: U64.U64) -> +List<Sessions.PacketJson>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case +h <> t:
+      br38_filter_uid.join(br38_row_uid_ok(h, uid_neg, uid_mag), br38_filter_uid.go(t, uid_neg, uid_mag), h)
+
+def br38_filter_uid(+rows: +List<Sessions.PacketJson>, +uid_neg: Bool, +uid_mag: U64.U64) -> +List<Sessions.PacketJson>:
+  br38_filter_uid.go(rows, uid_neg, uid_mag)
+
+type Br38SelectStage is Data:
+  SelectRows{}
+  SelectRowsDone{r: Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>, n: String}
+
+# Stage loop with an accumulator (final list reversed at the end). The table
+# lookup result travels inside the stage, so every match stays on parameters.
+def br38_select_owned.loop(fuel: Nat, stage: Br38SelectStage, +names: +List<String>, +uid_neg: Bool, +uid_mag: U64.U64, +source: +List<Sessions.PacketMember>, +acc: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match fuel stage:
+    case 0n _:
+      Fail{BadDocument{}}
+    case 1n+p SelectRows{}:
+      match names:
+        case Nil{}:
+          Done{List.reverse(&2, Sessions.PacketMember, acc)}
+        case n <> nt:
+          br38_select_owned.loop(p, SelectRowsDone{br38_rows_at(source, n), n}, nt, uid_neg, uid_mag, source, acc)
+    case 1n+p SelectRowsDone{r, n}:
+      match r:
+        case Fail{e}:
+          Fail{e}
+        case Done{+rows}:
+          br38_select_owned.loop(p, SelectRows{}, Nil{}, uid_neg, uid_mag, source, Con{Sessions.PacketMember{n, Sessions.PacketArray{br38_filter_uid(rows, uid_neg, uid_mag)}}, acc})
+
+def br38_select_owned.go(+names: +List<String>, +uid_neg: Bool, +uid_mag: U64.U64, +source: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  br38_select_owned.loop(1000000n, SelectRows{}, names, uid_neg, uid_mag, source, Nil{})
+
+def br38_select_owned(+source: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  br38_select_owned.go(br38_user_tables(), uid_neg, uid_mag, source)
+
+def br38_one_row.go(+rows: +List<Sessions.PacketJson>) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  match rows:
+    case Nil{}:
+      Fail{MissingKey{}}
+    case h <> t:
+      match t:
+        case Nil{}:
+          Done{h}
+        case _ <> _:
+          Fail{DuplicateIdentity{}}
+
+def br38_select_user.rows(r: Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+rows}:
+      br38_one_row.go(br38_filter_uid(rows, uid_neg, uid_mag))
+
+def br38_select_user(+source: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  br38_select_user.rows(br38_rows_at(source, "users"), uid_neg, uid_mag)
+
+def br38_settings_known(+k: String) -> Bool:
+  String.eq(k, "created_at") || String.eq(k, "updated_at") || String.eq(k, "storageIdentityKey")
+    || String.eq(k, "storageName") || String.eq(k, "chain") || String.eq(k, "dbtype")
+    || String.eq(k, "maxOutputScript")
+
+def br38_project_settings.finish(ok: Bool, +acc: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match ok:
+    case True{}:
+      Done{acc}
+    case False{}:
+      Fail{MissingKey{}}
+
+type Br38SettingsStage is Data:
+  SettingsRows{}
+  SettingsKnown{k: String, v: Sessions.PacketJson, known: Bool}
+
+def br38_project_settings.loop(fuel: Nat, stage: Br38SettingsStage, +settings: +List<Sessions.PacketMember>, count: U32, +acc: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match fuel stage:
+    case 0n _:
+      Fail{MissingKey{}}
+    case 1n+p SettingsRows{}:
+      match settings:
+        case Nil{}:
+          br38_project_settings.finish(U32.is_eq(count, 7), acc)
+        case Sessions.PacketMember{+k, +v} <> t:
+          br38_project_settings.loop(p, SettingsKnown{k, v, br38_settings_known(k)}, t, count, acc)
+    case 1n+p SettingsKnown{k, v, known}:
+      match known:
+        case True{}:
+          br38_project_settings.loop(p, SettingsRows{}, settings, U32.add(count, 1), Con{Sessions.PacketMember{k, v}, acc})
+        case False{}:
+          br38_project_settings.loop(p, SettingsRows{}, settings, count, acc)
+
+def br38_project_settings.go(+settings: +List<Sessions.PacketMember>, count: U32, +acc: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  br38_project_settings.loop(1000000n, SettingsRows{}, settings, count, acc)
+
+def br38_project_settings.done(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+projected}:
+      Done{br38_rev_members(projected)}
+
+def br38_project_settings(+settings: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  br38_project_settings.done(br38_project_settings.go(settings, 0, Nil{}))
+
+def br38_source_settings.projected(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+projected}:
+      Done{Sessions.PacketObject{projected}}
+
+def br38_source_settings.members(r: Maybe<&2, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  match r:
+    case None{}:
+      Fail{BadDocument{}}
+    case Some{+settings}:
+      br38_source_settings.projected(br38_project_settings(settings))
+
+def br38_source_settings.member(r: Maybe<&2, Sessions.PacketJson>) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  match r:
+    case None{}:
+      Fail{BadDocument{}}
+    case Some{v}:
+      br38_source_settings.members(br38_members_of(v))
+
+def br38_source_settings(+source: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  br38_source_settings.member(br38_member(source, "settings"))
+
+# join prepends the taken member to the already-built tail; acc is a
+# final-order prefix (the only caller passes Nil{}).
+def br38_take_tables.join(one: Maybe<&2, Sessions.PacketJson>, recursed: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>, +n: String) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match one:
+    case None{}:
+      Fail{MissingTable{}}
+    case Some{v}:
+      match recursed:
+        case Fail{e}:
+          Fail{e}
+        case Done{+xs}:
+          Done{Con{Sessions.PacketMember{n, v}, xs}}
+
+def br38_take_tables.go(+names: +List<String>, +source: +List<Sessions.PacketMember>, +acc: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match names:
+    case Nil{}:
+      Done{acc}
+    case +n <> nt:
+      br38_take_tables.join(br38_member(source, n), br38_take_tables.go(nt, source, acc), n)
+
+def br38_take_tables.done(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+acc}:
+      Done{acc}
+
+def br38_take_tables(+source: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  br38_take_tables.done(br38_take_tables.go(br38_table_names(), source, Nil{}))
+
+type Br38InstallStage is Data:
+  InstallRows{}
+  InstallPut{r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>}
+
+def br38_install.loop(fuel: Nat, stage: Br38InstallStage, +selected: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match fuel stage:
+    case 0n _:
+      Fail{BadDocument{}}
+    case 1n+p InstallRows{}:
+      match selected:
+        case Nil{}:
+          Done{tables}
+        case Sessions.PacketMember{+k, +v} <> t:
+          br38_install.loop(p, InstallPut{br38_put.go(tables, k, v, br38_member_matches(tables, k))}, t, tables)
+    case 1n+p InstallPut{r}:
+      match r:
+        case Fail{e}:
+          Fail{e}
+        case Done{+t2}:
+          br38_install.loop(p, InstallRows{}, Nil{}, t2)
+
+def br38_install.go(+selected: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  br38_install.loop(1000000n, InstallRows{}, selected, tables)
+
+def br38_install.result(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+selected}:
+      br38_install.go(selected, tables)
+
+def br38_select_proofs.checked(r: Result<&2, &2, Br38Error, Unit>, +tables: +List<Sessions.PacketMember>, +refs: +List<Br38Pk>, +proof_rows: +List<Sessions.PacketJson>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      br38_replace_rows(tables, "provenTxs", br38_filter_map(proof_rows, "provenTxId", refs))
+
+def br38_select_proofs.assemble(+tables: +List<Sessions.PacketMember>, +refs: +List<Br38Pk>, +proof_rows: +List<Sessions.PacketJson>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  br38_select_proofs.checked(br38_require_proofs_present.list(br38_refs_not_in.go(refs, br38_collect_int(proof_rows, "provenTxId"))), tables, refs, proof_rows)
+
+def br38_select_proofs.proof_rows(r: Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>, +tables: +List<Sessions.PacketMember>, +refs: +List<Br38Pk>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+rows}:
+      br38_select_proofs.assemble(tables, refs, rows)
+
+def br38_select_proofs.proof_reqs(r: Result<&2, &2, Br38Error, +List<Br38Pk>>, +tables: +List<Sessions.PacketMember>, +txrefs: +List<Br38Pk>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+reqrefs}:
+      br38_select_proofs.proof_rows(br38_rows_at(tables, "provenTxs"), tables, br38_union(txrefs, reqrefs))
+
+def br38_select_proofs.proof_txs(r: Result<&2, &2, Br38Error, +List<Br38Pk>>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+txrefs}:
+      br38_select_proofs.proof_reqs(br38_collect_table(tables, "provenTxReqs", "provenTxId"), tables, txrefs)
+
+def br38_select_proofs.proofs(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+tables}:
+      br38_select_proofs.proof_txs(br38_collect_table(tables, "transactions", "provenTxId"), tables)
+
+def br38_select_proofs.req_rows(r: Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+rows}:
+      br38_replace_rows(tables, "provenTxReqs", br38_filter_req(rows, br38_txid_strings(tables)))
+
+def br38_select_proofs.reqs(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+tables}:
+      br38_select_proofs.req_rows(br38_rows_at(tables, "provenTxReqs"), tables)
+
+def br38_select_proofs.label_rows(r: Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>, +tables: +List<Sessions.PacketMember>, +ids: +List<Br38Pk>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+rows}:
+      br38_replace_rows(tables, "txLabelMaps", br38_filter_map(rows, "txLabelId", ids))
+
+def br38_select_proofs.label_ids(r: Result<&2, &2, Br38Error, +List<Br38Pk>>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+ids}:
+      br38_select_proofs.label_rows(br38_rows_at(tables, "txLabelMaps"), tables, ids)
+
+def br38_select_proofs.label(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+tables}:
+      br38_select_proofs.label_ids(br38_collect_table(tables, "txLabels", "txLabelId"), tables)
+
+def br38_select_proofs.tag_rows(r: Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>, +tables: +List<Sessions.PacketMember>, +ids: +List<Br38Pk>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+rows}:
+      br38_replace_rows(tables, "outputTagMaps", br38_filter_map(rows, "outputTagId", ids))
+
+def br38_select_proofs.tag_ids(r: Result<&2, &2, Br38Error, +List<Br38Pk>>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+ids}:
+      br38_select_proofs.tag_rows(br38_rows_at(tables, "outputTagMaps"), tables, ids)
+
+def br38_select_proofs.tag(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+tables}:
+      br38_select_proofs.tag_ids(br38_collect_table(tables, "outputTags", "outputTagId"), tables)
+
+def br38_select_proofs(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
+  br38_select_proofs.proofs(br38_select_proofs.reqs(br38_select_proofs.label(br38_select_proofs.tag(r))))
+
+def br38_select_export.members(+tables: +List<Sessions.PacketMember>, +user: Sessions.PacketJson, +settings: Sessions.PacketJson) -> Sessions.PacketJson:
+  Sessions.PacketObject{[Sessions.PacketMember{"tables", Sessions.PacketObject{tables}}, Sessions.PacketMember{"user", user}, Sessions.PacketMember{"sourceStorage", settings}]}
+
+def br38_select_export.closed(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>, +user: Sessions.PacketJson, +settings: Sessions.PacketJson) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+tables}:
+      Done{br38_select_export.members(tables, user, settings)}
+
+def br38_select_export.tables(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>, +source: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64, +user: Sessions.PacketJson, +settings: Sessions.PacketJson) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+base_tables}:
+      br38_select_export.closed(br38_select_proofs(br38_install.result(br38_select_owned(source, uid_neg, uid_mag), base_tables)), user, settings)
+
+def br38_select_export.settings(r: Result<&2, &2, Br38Error, Sessions.PacketJson>, +source: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64, +user: Sessions.PacketJson) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+settings}:
+      br38_select_export.tables(br38_take_tables(source), source, uid_neg, uid_mag, user, settings)
+
+def br38_select_export.user(r: Result<&2, &2, Br38Error, Sessions.PacketJson>, +source: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+user}:
+      br38_select_export.settings(br38_source_settings(source), source, uid_neg, uid_mag, user)
+
+def br38_select_export(+source: +List<Sessions.PacketMember>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, Sessions.PacketJson>:
+  br38_select_export.user(br38_select_user(source, uid_neg, uid_mag), source, uid_neg, uid_mag)
+
+def br38_select_export_bytes.tables(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>, +members: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, String>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+tables}:
+      br38_canonical_go.sorted(br38_sort_tables(tables), members)
+
+def br38_select_export_bytes.value(+v: Sessions.PacketJson) -> Result<&2, &2, Br38Error, String>:
+  match v:
+    case Sessions.PacketObject{+members}:
+      br38_select_export_bytes.tables(br38_tables_of(members), members)
+    case _:
+      Fail{BadDocument{}}
+
+def br38_select_export_bytes.selected(r: Result<&2, &2, Br38Error, Sessions.PacketJson>) -> Result<&2, &2, Br38Error, String>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{v}:
+      br38_select_export_bytes.value(v)
+
+def select_export_from_source_bytes.members(r: Result<&2, &2, Sessions.PacketJsonError, +List<Sessions.PacketMember>>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, String>:
+  match r:
+    case Fail{_}:
+      Fail{BadDocument{}}
+    case Done{+members}:
+      br38_select_export_bytes.selected(br38_select_export(members, uid_neg, uid_mag))
+
+def select_export_from_source_bytes(+bytes: +List<U32>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Br38Error, String>:
+  select_export_from_source_bytes.members(Sessions.packet_json_body_utf8(Sessions.PacketBrc38{}, Common.utf8_decode(bytes)), uid_neg, uid_mag)
+
+# --- SS10 import plan: pure, validate-first, rows verbatim (IDs preserved;
+# no remapping, no implicit activation). The host applies a Done plan
+# atomically; a Fail carries no ops, so late corruption discovered by the
+# validate stage yields no partial adoption. Plan order is dependency
+# order (parents before children); within a table, document order is kept.
+
+type Br38ImportOp is Data:
+  Br38ImportOp{table: String, row: Sessions.PacketJson}
+
+def br38_import_order() -> +List<String>:
+  ["certificates", "txLabels", "outputTags", "outputBaskets", "provenTxs", "transactions", "provenTxReqs", "commissions", "outputs", "outputTagMaps", "txLabelMaps", "certificateFields", "syncStates"]
+
+def br38_rev_ops.go(+xs: +List<Br38ImportOp>, +acc: +List<Br38ImportOp>) -> +List<Br38ImportOp>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      br38_rev_ops.go(t, Con{h, acc})
+
+def br38_rev_ops(+xs: +List<Br38ImportOp>) -> +List<Br38ImportOp>:
+  br38_rev_ops.go(xs, Nil{})
+
+def br38_ops_for.go(+table: String, +rows: +List<Sessions.PacketJson>, +acc: +List<Br38ImportOp>) -> +List<Br38ImportOp>:
+  match rows:
+    case Nil{}:
+      acc
+    case h <> t:
+      br38_ops_for.go(table, t, Con{Br38ImportOp{table, h}, acc})
+
+type Br38PlanStage is Data:
+  PlanRows{}
+  PlanRowsDone{r: Result<&2, &2, Br38Error, +List<Sessions.PacketJson>>, n: String}
+
+def br38_plan_tables.loop(fuel: Nat, stage: Br38PlanStage, +tables: +List<Sessions.PacketMember>, +names: +List<String>, +acc: +List<Br38ImportOp>) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  match fuel stage:
+    case 0n _:
+      Fail{BadDocument{}}
+    case 1n+p PlanRows{}:
+      match names:
+        case Nil{}:
+          Done{br38_rev_ops.go(acc, Nil{})}
+        case n <> nt:
+          br38_plan_tables.loop(p, PlanRowsDone{br38_rows_at(tables, n), n}, tables, nt, acc)
+    case 1n+p PlanRowsDone{r, n}:
+      match r:
+        case Fail{e}:
+          Fail{e}
+        case Done{+rows}:
+          br38_plan_tables.loop(p, PlanRows{}, tables, names, br38_ops_for.go(n, rows, acc))
+
+def br38_plan_tables.go(+tables: +List<Sessions.PacketMember>, +names: +List<String>, +acc: +List<Br38ImportOp>) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  br38_plan_tables.loop(1000000n, PlanRows{}, tables, names, acc)
+
+def br38_import_plan.ops(r: Result<&2, &2, Br38Error, +List<Br38ImportOp>>, +user_row: Sessions.PacketJson, +settings_row: Sessions.PacketJson) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+ops}:
+      Done{Con{Br38ImportOp{"user", user_row}, Con{Br38ImportOp{"sourceStorage", settings_row}, ops}}}
+
+def br38_import_plan.go(+tables: +List<Sessions.PacketMember>, +user_row: Sessions.PacketJson, +settings_row: Sessions.PacketJson) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  br38_import_plan.ops(br38_plan_tables.go(tables, br38_import_order(), Nil{}), user_row, settings_row)
+
+def br38_import_plan.tables(r: Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>, +user_row: Sessions.PacketJson, +settings_row: Sessions.PacketJson) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+tables}:
+      br38_import_plan.go(tables, user_row, settings_row)
+
+def br38_import_plan.settings(r: Maybe<&2, Sessions.PacketJson>, +document: +List<Sessions.PacketMember>, +user_row: Sessions.PacketJson) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  match r:
+    case None{}:
+      Fail{MissingKey{}}
+    case Some{+settings_row}:
+      br38_import_plan.tables(br38_tables_of(document), user_row, settings_row)
+
+def br38_import_plan.user(r: Maybe<&2, Sessions.PacketJson>, +document: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  match r:
+    case None{}:
+      Fail{MissingKey{}}
+    case Some{+user_row}:
+      br38_import_plan.settings(br38_member(document, "sourceStorage"), document, user_row)
+
+def br38_import_plan(+document: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  br38_import_plan.user(br38_member(document, "user"), document)
+
+def br38_import_plan_bytes.validated(r: Result<&2, &2, Br38Error, Unit>, +document: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      br38_import_plan(document)
+
+def br38_import_plan_bytes.parsed(r: Result<&2, &2, Sessions.PacketJsonError, +List<Sessions.PacketMember>>) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  match r:
+    case Fail{_}:
+      Fail{BadDocument{}}
+    case Done{+members}:
+      br38_import_plan_bytes.validated(br38_validate.pipeline(members), members)
+
+def import_plan_document(+bytes: +List<U32>) -> Result<&2, &2, Br38Error, +List<Br38ImportOp>>:
+  br38_import_plan_bytes.parsed(Sessions.packet_json_body_utf8(Sessions.PacketBrc38{}, Common.utf8_decode(bytes)))
 
 

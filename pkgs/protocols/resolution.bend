@@ -1791,6 +1791,22 @@ def chirp_uri_ok_go(m: Maybe<&2, String>) -> Result<&2, &2, ResolutionError, Res
 def chirp_uri_ok(+s: String) -> Result<&2, &2, ResolutionError, ResolutionOk>:
   chirp_uri_ok_go(chirp_uri_id(s))
 
+def chirp_uri_decision.result(r: Result<&2, &2, ResolutionError, ResolutionOk>) -> String:
+  match r:
+    case Done{_}:
+      "ok"
+    case Fail{_}:
+      "rejected:chirp-uri"
+
+def chirp_uri_decision(+s: String) -> String:
+  # String decision entry (mirrors PayIdentifiers.peerpay_uri_decision and
+  # Idisc.brc202_did_key_decision) for the public library/consumer boundary:
+  # "ok" exactly when chirp_uri_ok succeeds, else "rejected:chirp-uri".
+  # The parser itself is unchanged: only lowercase `chirp://`/`chirp:` schemes
+  # are accepted (BRC-167 producers MUST emit lowercase; uppercase-scheme
+  # canonicalisation is not performed here).
+  chirp_uri_decision.result(chirp_uri_ok(s))
+
 def chirp_to_uhrp_url_go(m: Maybe<&2, String>) -> Maybe<&2, String>:
   match m:
     case None{}:

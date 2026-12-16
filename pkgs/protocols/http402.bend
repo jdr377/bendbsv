@@ -1024,3 +1024,204 @@ def verify_p2pkh402_signed_payment(+req: P2pkhRequirements, +rawtx: +List<U32>, 
     case P2pkhRequirements{sch, net, +amt, ast, pay_to, mto, P2pkhExtra{ch, un, iid, +scr_hex, exp, pfk, surl}}:
       +ok = String.eq(p2pkh_requirements_decision(P2pkhRequirements{sch, net, amt, ast, pay_to, mto, P2pkhExtra{ch, un, iid, scr_hex, exp, pfk, surl}}), "accepted") && Common.bytes_ok(rawtx) && Common.bytes_ok(receipt_sig_der) && Common.sec_pubkey_ok(payer_pub)
       verify_p2pkh402_signed_payment.gate(ok, amt, scr_hex, rawtx, receipt_sig_der, payer_pub)
+
+# ==============================================================================
+# Settlement staging (Sweep 10 T26, bsv-h1wa.10; design: core-wave-9
+# http402/FINDINGS.md N35.2): bind challenge, destination, amount, paid
+# request and settlement evidence; distinguish preflight, verified and
+# durably settled. Host inputs: deterministic clock, chain view, wallet
+# result and durable-store result. No HTTP here. The stage functions compose
+# the verifiers above (simple402_time_fresh; the caller's verification result
+# over verify_simple402_payment / verify_p2pkh402_payment, which own sender,
+# destination, under/overpayment and, for the BRC-166 base profile, the
+# absence of any detached signature); they do not re-verify cryptography.
+# BRC-120 (x402) remains opaque local shape evidence and has no stage here.
+# ==============================================================================
+
+type Http402RequestBytes is Data:
+  Http402RequestBytes{method: +List<U32>, url: +List<U32>, body: +List<U32>}
+
+# BRC-121 §4 / BRC-166 §5.5: the paid retry repeats method, URL and body.
+# Headers are adapter-normalized (the paid request adds payment headers).
+def http402_request_bound(+a: Http402RequestBytes, +b: Http402RequestBytes) -> Bool:
+  match a b:
+    case Http402RequestBytes{+ma, +ua, +ba} Http402RequestBytes{+mb, +ub, +bb}:
+      andb(Common.bytes_eq(ma, mb), andb(Common.bytes_eq(ua, ub), Common.bytes_eq(ba, bb)))
+
+def p2pkh_extra_of(+r: P2pkhRequirements) -> P2pkhExtra:
+  match r:
+    case P2pkhRequirements{_, _, _, _, _, _, extra}:
+      extra
+
+def p2pkh_invoice_of(+e: P2pkhExtra) -> String:
+  match e:
+    case P2pkhExtra{_, _, invoice_id, _, _, _, _}:
+      invoice_id
+
+def p2pkh_expires_of(+e: P2pkhExtra) -> String:
+  match e:
+    case P2pkhExtra{_, _, _, _, expires_at, _, _}:
+      expires_at
+
+def p2pkh_kind_of(+e: P2pkhExtra) -> String:
+  match e:
+    case P2pkhExtra{_, _, _, _, _, payload_format_kind, _}:
+      payload_format_kind
+
+def pay_to_of(+r: P2pkhRequirements) -> String:
+  match r:
+    case P2pkhRequirements{_, _, _, _, pay_to, _, _}:
+      pay_to
+
+def asset_of(+r: P2pkhRequirements) -> String:
+  match r:
+    case P2pkhRequirements{_, _, _, asset, _, _, _}:
+      asset
+
+# BRC-166 §5.5: the payload's `accepted` must be the offer the origin issued
+# for this invoice, not a self-consistent cheaper one. Optional/advisory
+# fields (maxTimeoutSeconds, submitUrl, perCallSats) are excluded.
+def p2pkh_offer_bound(+issued: P2pkhRequirements, +accepted: P2pkhRequirements) -> Bool:
+  +ei = p2pkh_extra_of(issued)
+  +ea = p2pkh_extra_of(accepted)
+  +locking = bytes_eq_ci(PayIdent.string_cps(extra_locking_script(ei)), PayIdent.string_cps(extra_locking_script(ea)))
+  String.eq(scheme_of(issued), scheme_of(accepted)) && String.eq(network_of(issued), network_of(accepted)) && String.eq(amount_of(issued), amount_of(accepted)) && String.eq(asset_of(issued), asset_of(accepted)) && String.eq(pay_to_of(issued), pay_to_of(accepted)) && String.eq(p2pkh_invoice_of(ei), p2pkh_invoice_of(ea)) && locking && String.eq(p2pkh_expires_of(ei), p2pkh_expires_of(ea)) && String.eq(p2pkh_kind_of(ei), p2pkh_kind_of(ea))
+
+# BRC-166 §5.3/§5.6 step 5: expiry decides acceptance of NEW payment;
+# expires_at_ms is the host's epoch-ms parse of the pinned RFC 3339 string.
+def p2pkh_not_expired.cmp(c: Cmp) -> Bool:
+  match c:
+    case LT{}:
+      True{}
+    case _:
+      False{}
+
+def p2pkh_not_expired(+now_ms: U64.U64, +expires_at_ms: U64.U64) -> Bool:
+  p2pkh_not_expired.cmp(U64.cmp_u64(now_ms, expires_at_ms))
+
+type Http402Wallet is Data:
+  Http402WalletRejected{}
+  Http402WalletAccepted{is_merge: Bool}
+
+type Http402Durable is Data:
+  Http402SaveFailed{}
+  Http402SavedNew{}
+  Http402SavedSettled{txid: +List<U32>}
+
+type Http402Broadcast is Data:
+  Http402BroadcastRejected{}
+  Http402BroadcastUnavailable{}
+  Http402BroadcastAccepted{}
+
+type Http402Stage is Data:
+  Http402Refused{reason: String}
+  Http402Preflight{decision: String}
+  Http402Verified{paid_sats: U64.U64}
+  Http402Settled{paid_sats: U64.U64, served_from_record: Bool}
+
+# BRC-121: stateless by pin. isMerge replay always refuses (§5 step 5);
+# a lost response is not made idempotent by this module (that is the pin's
+# design; BRC-121 §7 tells the client not to auto-retry).
+def simple402_settle_stage.gates(rb: Bool, cp: Bool, tf: Bool,
+    +orig: Http402RequestBytes, +paid_req: Http402RequestBytes,
+    +now_ms: U64.U64, +time: String,
+    verification: Maybe<Result<&2, &2, Common.Diagnostic, U64.U64>>,
+    wallet: Maybe<Http402Wallet>, durable: Maybe<Http402Durable>) -> Http402Stage:
+  match rb cp tf:
+    case False{} _ _: Http402Refused{"request-mismatch"}
+    case _ False{} _: Http402Refused{"missing-chain-evidence"}
+    case _ _ False{}: Http402Refused{"stale-time"}
+    case True{} True{} True{}:
+      match verification:
+        case None{}: Http402Preflight{"accepted"}
+        case Some{Fail{_}}: Http402Refused{"verification-failed"}
+        case Some{Done{paid}}:
+          match wallet:
+            case None{}: Http402Verified{paid}
+            case Some{Http402WalletRejected{}}: Http402Refused{"wallet-rejected"}
+            case Some{Http402WalletAccepted{is_merge}}:
+              match is_merge:
+                case True{}: Http402Refused{"replay"}
+                case False{}:
+                  match durable:
+                    case None{}: Http402Verified{paid}
+                    case Some{Http402SaveFailed{}}: Http402Verified{paid}
+                    case Some{Http402SavedNew{}}: Http402Settled{paid, False{}}
+                    case Some{Http402SavedSettled{_}}: Http402Settled{paid, True{}}
+
+def simple402_settle_stage.accepted(ok: Bool, preflight: String, +orig: Http402RequestBytes, +paid_req: Http402RequestBytes,
+    chain_present: Bool, +now_ms: U64.U64, +time: String,
+    verification: Maybe<Result<&2, &2, Common.Diagnostic, U64.U64>>,
+    wallet: Maybe<Http402Wallet>, durable: Maybe<Http402Durable>) -> Http402Stage:
+  match ok:
+    case False{}: Http402Refused{preflight}
+    case True{}:
+      simple402_settle_stage.gates(http402_request_bound(orig, paid_req), chain_present, simple402_time_fresh(now_ms, time),
+        orig, paid_req, now_ms, time, verification, wallet, durable)
+
+def simple402_settle_stage(+preflight: String, +orig: Http402RequestBytes, +paid_req: Http402RequestBytes,
+    chain_present: Bool, +now_ms: U64.U64, +time: String,
+    verification: Maybe<Result<&2, &2, Common.Diagnostic, U64.U64>>,
+    wallet: Maybe<Http402Wallet>, durable: Maybe<Http402Durable>) -> Http402Stage:
+  simple402_settle_stage.accepted(String.eq(preflight, "accepted"), preflight, orig, paid_req, chain_present, now_ms, time, verification, wallet, durable)
+
+# BRC-166: idempotent settled-invoice re-serve (§5.6 step 4) runs before
+# expiry; a failed save or unreachable broadcaster leaves the request Verified
+# (retryable), never Settled. The resource is not served before settlement.
+def p2pkh_settle_stage.fresh(not_expired: Bool,
+    verification: Maybe<Result<&2, &2, Common.Diagnostic, U64.U64>>,
+    broadcast: Maybe<Http402Broadcast>, durable: Maybe<Http402Durable>) -> Http402Stage:
+  match not_expired:
+    case False{}: Http402Refused{"invoice-expired"}
+    case True{}:
+      match verification:
+        case None{}: Http402Preflight{"accepted"}
+        case Some{Fail{_}}: Http402Refused{"verification-failed"}
+        case Some{Done{paid}}:
+          match broadcast:
+            case None{}: Http402Verified{paid}
+            case Some{Http402BroadcastRejected{}}: Http402Refused{"broadcast-rejected"}
+            case Some{Http402BroadcastUnavailable{}}: Http402Verified{paid}
+            case Some{Http402BroadcastAccepted{}}:
+              match durable:
+                case Some{Http402SavedNew{}}: Http402Settled{paid, False{}}
+                case Some{Http402SavedSettled{_}}: Http402Settled{paid, True{}}
+                case _: Http402Verified{paid}
+
+def p2pkh_settle_stage.settled_check(durable: Maybe<Http402Durable>,
+    verification: Maybe<Result<&2, &2, Common.Diagnostic, U64.U64>>,
+    broadcast: Maybe<Http402Broadcast>, +now_ms: U64.U64, +expires_at_ms: U64.U64) -> Http402Stage:
+  match durable:
+    case Some{Http402SavedSettled{_}}:
+      match verification:
+        case Some{Done{paid}}: Http402Settled{paid, True{}}
+        case _: Http402Refused{"record-without-payment"}
+    case d:
+      p2pkh_settle_stage.fresh(p2pkh_not_expired(now_ms, expires_at_ms), verification, broadcast, d)
+
+def p2pkh_settle_stage.bound(ob: Bool, rb: Bool, +orig: Http402RequestBytes, +paid_req: Http402RequestBytes,
+    +now_ms: U64.U64, +expires_at_ms: U64.U64,
+    verification: Maybe<Result<&2, &2, Common.Diagnostic, U64.U64>>,
+    broadcast: Maybe<Http402Broadcast>, durable: Maybe<Http402Durable>) -> Http402Stage:
+  match ob rb:
+    case False{} _: Http402Refused{"offer-mismatch"}
+    case _ False{}: Http402Refused{"request-mismatch"}
+    case True{} True{}:
+      p2pkh_settle_stage.settled_check(durable, verification, broadcast, now_ms, expires_at_ms)
+
+def p2pkh_settle_stage.accepted(ok: Bool, preflight: String, offer_bound: Bool, +orig: Http402RequestBytes, +paid_req: Http402RequestBytes,
+    +now_ms: U64.U64, +expires_at_ms: U64.U64,
+    verification: Maybe<Result<&2, &2, Common.Diagnostic, U64.U64>>,
+    broadcast: Maybe<Http402Broadcast>, durable: Maybe<Http402Durable>) -> Http402Stage:
+  match ok:
+    case False{}: Http402Refused{preflight}
+    case True{}:
+      p2pkh_settle_stage.bound(offer_bound, http402_request_bound(orig, paid_req), orig, paid_req,
+        now_ms, expires_at_ms, verification, broadcast, durable)
+
+def p2pkh_settle_stage(+preflight: String, offer_bound: Bool, +orig: Http402RequestBytes, +paid_req: Http402RequestBytes,
+    +now_ms: U64.U64, +expires_at_ms: U64.U64,
+    verification: Maybe<Result<&2, &2, Common.Diagnostic, U64.U64>>,
+    broadcast: Maybe<Http402Broadcast>, durable: Maybe<Http402Durable>) -> Http402Stage:
+  p2pkh_settle_stage.accepted(String.eq(preflight, "accepted"), preflight, offer_bound, orig, paid_req,
+    now_ms, expires_at_ms, verification, broadcast, durable)

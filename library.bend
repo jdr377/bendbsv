@@ -398,6 +398,13 @@ def receive_discovery_deep_resurrect(+state: ReceiveDiscovery.ReceiptState, +ind
 def receive_discovery_recover_full(+state: ReceiveDiscovery.ReceiptState, force: Bool, +counter: U64.U64, +n: Nat) -> Maybe<&2, ReceiveDiscovery.ReceiptState>:
   ReceiveDiscovery.recover_full(state, force, counter, n)
 
+# Sweep 10 T16: prune staleness + gap-scan stop rule over host clock/scan facts.
+def receive_discovery_is_stale(+created_at: U64.U64, +expires_at: Maybe<&2, U64.U64>, +now: U64.U64, +prune_age_ms: U64.U64) -> Bool:
+  ReceiveDiscovery.is_stale(created_at, expires_at, now, prune_age_ms)
+
+def receive_discovery_gap_scan(+funded: +List<Bool>, gap_limit: Nat) -> +List<U64.U64>:
+  ReceiveDiscovery.gap_scan(funded, gap_limit)
+
 
 # BRC-38/39 portable wallet document exposure (Sweep 9 N29, library half).
 # The C/JS consumer operations remain a separate tracked gap: the generated

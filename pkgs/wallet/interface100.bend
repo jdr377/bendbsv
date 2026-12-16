@@ -27,6 +27,7 @@ import ../protocols/permissions.bend as Perms
 import ./queries100.bend as WQ
 import ./action_package100.bend as ActionPackage100
 import ./actions100.bend as Actions100
+import ../protocols/wallet_assets.bend as Assets
 
 # ==============================================================================
 # BRC-100: Unified, Vendor-Neutral, Unchanging and Open BSV Wallet-to-Application
@@ -4352,6 +4353,215 @@ def defer_create(tx: TxBytes.TransactionBytes, opts: Maybe<&2, CreateActionOptio
     case _ Some{CreateActionOptions{Some{False{}}, _, _, _, _, _, _, _, _}}: True{}
     case TxBytes.TransactionBytes{_, inputs, _, _} _: Bool.not(draft_ready(inputs))
 
+# --------------------------------------------------------------------------
+# T09 (bsv-j64p.265, W9 N06) BRC-214 profile gate for createAction/signAction.
+#
+# Pinned rules wired here (ReferenceRepos/BRCs/wallet/0214.md; profile table
+# and parse in pkgs/protocols/wallet_assets.bend):
+#   * rule 2 (line 100): a grant in one profile gives nothing in another --
+#     an asset-profile spend is therefore never scored as an ordinary
+#     payment SpendOp (see policy_scope below: per-action profile inputs map
+#     to Privileged{SpendOp}, whose standing grants are emptied and only a
+#     fresh one-off approval can authorize; rule 4, line 102).
+#   * rule 6 (line 104): a request naming/moving more than one asset profile
+#     is refused, not partly executed (ProfileCrossing).
+#   * rule 7 (line 105) boundary, honestly scoped: profile evidence available
+#     to this pure engine is the tracked-output basket of each reserved
+#     input (Actions100.TrackedOutput.basket, the wallet's own record per
+#     rule 1). Inputs with no tracked row, or a non-profile basket, are
+#     ProfileOrdinary here and keep today's behaviour; inventing a profile
+#     for source-only inputs would need a new host-supplied per-input profile
+#     fact (shared-context change, coordinator-owned; see NOTES.md).
+#   * Move support in THIS engine (SS2 table, lines 89-93): 1sat moves via
+#     createAction labelled `p 1sat input id <key>` (per-action, supported);
+#     bntft/bntnft/iptft/iptnft move via wallet methods only (BRC-255/253,
+#     not implemented here), so createAction over their inputs is
+#     ProfileUnsupported -- distinguished from the BRC-213 reserved coin
+#     protocols (reserved_coin_request, crypto methods only, unchanged) and
+#     from valid ordinary bsv payments, which proceed exactly as before.
+#   * Views: listOutputs over a profile basket keeps the exact-basket
+#     BasketOp grant (rule 5 separate views); no blanket denial is added.
+# --------------------------------------------------------------------------
+
+type ProfileGate is Data:
+  ProfileOrdinary{}
+  ProfilePerAction{profile: Assets.AssetProfile}
+  ProfileUnsupported{profile: Assets.AssetProfile}
+  ProfileCrossing{}
+
+def profile_gate_name(+g: ProfileGate) -> String:
+  match g:
+    case ProfileOrdinary{}:
+      "ordinary"
+    case ProfilePerAction{p}:
+      Assets.profile_id_str(p)
+    case ProfileUnsupported{p}:
+      Assets.profile_id_str(p)
+    case ProfileCrossing{}:
+      "crossing"
+
+def profile_gate_tag(+g: ProfileGate) -> U32:
+  match g:
+    case ProfileOrdinary{}:
+      0
+    case ProfilePerAction{_}:
+      1
+    case ProfileUnsupported{_}:
+      2
+    case ProfileCrossing{}:
+      3
+
+def profile_is_ordinary(+g: ProfileGate) -> Bool:
+  match g:
+    case ProfileOrdinary{}:
+      True{}
+    case _:
+      False{}
+
+def profile_is_crossing(+g: ProfileGate) -> Bool:
+  match g:
+    case ProfileCrossing{}:
+      True{}
+    case _:
+      False{}
+
+def profile_gate_eq(+a: ProfileGate, +b: ProfileGate) -> Bool:
+  U32.is_eq(profile_gate_tag(a), profile_gate_tag(b)) && str_eq_fast(profile_gate_name(a), profile_gate_name(b))
+
+def profile_gate_of(+p: Assets.AssetProfile) -> ProfileGate:
+  match p:
+    case Assets.Profile1Sat{}:
+      ProfilePerAction{Assets.Profile1Sat{}}
+    case Assets.ProfileBntft{}:
+      ProfileUnsupported{Assets.ProfileBntft{}}
+    case Assets.ProfileBntnft{}:
+      ProfileUnsupported{Assets.ProfileBntnft{}}
+    case Assets.ProfileIptft{}:
+      ProfileUnsupported{Assets.ProfileIptft{}}
+    case Assets.ProfileIptnft{}:
+      ProfileUnsupported{Assets.ProfileIptnft{}}
+    case _:
+      ProfileOrdinary{}
+
+def basket_is_1sat(+s: String) -> Bool:
+  (str_starts_with(s, "p 1sat ") || str_eq_fast(s, "p 1sat"))
+
+def basket_is_bntft(+s: String) -> Bool:
+  (str_starts_with(s, "p bntft ") || str_eq_fast(s, "p bntft"))
+
+def basket_is_bntnft(+s: String) -> Bool:
+  (str_starts_with(s, "p bntnft ") || str_eq_fast(s, "p bntnft"))
+
+def basket_is_iptft(+s: String) -> Bool:
+  (str_starts_with(s, "p iptft ") || str_eq_fast(s, "p iptft"))
+
+def basket_is_iptnft(+s: String) -> Bool:
+  (str_starts_with(s, "p iptnft ") || str_eq_fast(s, "p iptnft"))
+
+def basket_profile.pick(is_1sat: Bool, is_bntft: Bool, is_bntnft: Bool, is_iptft: Bool, is_iptnft: Bool) -> Assets.AssetProfile:
+  match is_1sat is_bntft is_bntnft is_iptft is_iptnft:
+    case True{} _ _ _ _:
+      Assets.parse_profile(Assets.profile_one_sat())
+    case _ True{} _ _ _:
+      Assets.parse_profile(Assets.profile_bntft())
+    case _ _ True{} _ _:
+      Assets.parse_profile(Assets.profile_bntnft())
+    case _ _ _ True{} _:
+      Assets.parse_profile(Assets.profile_iptft())
+    case _ _ _ _ True{}:
+      Assets.parse_profile(Assets.profile_iptnft())
+    case _ _ _ _ _:
+      Assets.ProfileUnknown{}
+
+def basket_profile(+s: String) -> Assets.AssetProfile:
+  basket_profile.pick(basket_is_1sat(s), basket_is_bntft(s), basket_is_bntnft(s), basket_is_iptft(s), basket_is_iptnft(s))
+
+def basket_profile_bytes.dec(r: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> Assets.AssetProfile:
+  match r:
+    case Fail{_}:
+      Assets.ProfileUnknown{}
+    case Done{cps}:
+      basket_profile(codepoints_to_string(cps))
+
+def basket_profile_bytes(+bs: +List<U32>) -> Assets.AssetProfile:
+  basket_profile_bytes.dec(Common.utf8_decode(bs))
+
+def tracked_one_gate.pick(eq: Bool, basket: Maybe<&2, +List<U32>>) -> Maybe<&2, ProfileGate>:
+  match eq basket:
+    case True{} Some{+bs}:
+      Some{profile_gate_of(basket_profile_bytes(bs))}
+    case _ _:
+      None{}
+
+def tracked_one_gate(+o: Actions100.TrackedOutput, +op: Prevout.Outpoint) -> Maybe<&2, ProfileGate>:
+  match o:
+    case Actions100.TrackedOutput{oop, _, _, basket, _, _, _}:
+      tracked_one_gate.pick(Actions100.outpoint_eq(oop, op), basket)
+
+def tracked_profile_gate.join(r: Maybe<&2, ProfileGate>, next: Maybe<&2, ProfileGate>) -> Maybe<&2, ProfileGate>:
+  match r:
+    case None{}:
+      next
+    case Some{g}:
+      Some{g}
+
+def tracked_profile_gate.go(+outputs: +List<Actions100.TrackedOutput>, +op: Prevout.Outpoint) -> Maybe<&2, ProfileGate>:
+  match outputs:
+    case Nil{}:
+      None{}
+    case +o <> rest:
+      tracked_profile_gate.join(tracked_one_gate(o, op), tracked_profile_gate.go(rest, op))
+
+def tracked_profile_gate(+outputs: +List<Actions100.TrackedOutput>, +op: Prevout.Outpoint) -> Maybe<&2, ProfileGate>:
+  tracked_profile_gate.go(outputs, op)
+
+def inputs_profile_gate.eq_pick(eq: Bool, +acc: ProfileGate, +g: ProfileGate) -> ProfileGate:
+  match eq:
+    case True{}:
+      acc
+    case False{}:
+      ProfileCrossing{}
+
+def inputs_profile_gate.combine2.pick(ca: Bool, cg: Bool, oa: Bool, og: Bool, +acc: ProfileGate, +g: ProfileGate) -> ProfileGate:
+  match ca cg oa og:
+    case True{} _ _ _:
+      ProfileCrossing{}
+    case _ True{} _ _:
+      ProfileCrossing{}
+    case _ _ True{} True{}:
+      ProfileOrdinary{}
+    case _ _ True{} False{}:
+      g
+    case _ _ False{} True{}:
+      acc
+    case _ _ False{} False{}:
+      inputs_profile_gate.eq_pick(profile_gate_eq(acc, g), acc, g)
+
+def inputs_profile_gate.combine2(+acc: ProfileGate, +g: ProfileGate) -> ProfileGate:
+  inputs_profile_gate.combine2.pick(profile_is_crossing(acc), profile_is_crossing(g), profile_is_ordinary(acc), profile_is_ordinary(g), acc, g)
+
+def inputs_profile_gate.combine(+acc: ProfileGate, one: Maybe<&2, ProfileGate>) -> ProfileGate:
+  match one:
+    case None{}:
+      acc
+    case Some{g}:
+      inputs_profile_gate.combine2(acc, g)
+
+def inputs_profile_gate.go(+outputs: +List<Actions100.TrackedOutput>, +ops: +List<Prevout.Outpoint>, +acc: ProfileGate) -> ProfileGate:
+  match ops:
+    case Nil{}:
+      acc
+    case +op <> rest:
+      inputs_profile_gate.go(outputs, rest, inputs_profile_gate.combine(acc, tracked_profile_gate(outputs, op)))
+
+def inputs_profile_gate(+outputs: +List<Actions100.TrackedOutput>, +ops: +List<Prevout.Outpoint>) -> ProfileGate:
+  inputs_profile_gate.go(outputs, ops, ProfileOrdinary{})
+
+def inputs_profile_gate_of_state(+st: Actions100.WalletState, +ops: +List<Prevout.Outpoint>) -> ProfileGate:
+  match st:
+    case Actions100.WalletState{_, _, outputs, _}:
+      inputs_profile_gate(outputs, ops)
+
 def signable_result(st: Actions100.WalletState, st2: Actions100.WalletState, events: +List<Actions100.AdapterEvent>, reference: String, valid: Bool, packet: Maybe<&2, +List<U32>>) -> EngineOutcome:
   match valid packet:
     case True{} Some{bytes}:
@@ -4367,6 +4577,15 @@ def exec_create_action.res(st: Actions100.WalletState, +tx: TxBytes.TransactionB
     case False{} Done{Actions100.CreateOutcome{+st2, Actions100.CreateResult{ref, _}}}:
       signed_result(st, view, policy, parents, True{}, create_only(opts), Actions100.sign_action(st2, ref, [], policy, create_opts_nosend(opts), create_opts_sendwith(opts)))
 
+def exec_create_action.profiled(+st: Actions100.WalletState, +gate: ProfileGate, +ref: +List<U32>, +draft_tx: TxBytes.TransactionBytes, +sources: +List<TxValidate.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outs: +List<Actions100.DraftOutputSpec>, +view: Spv.ChainView, +policy: SpvPackage.PackagePolicy, +input_beef: Maybe<&2, +List<U32>>, +opts: Maybe<&2, CreateActionOptions>, defer: Bool) -> EngineOutcome:
+  match gate:
+    case ProfileUnsupported{_}:
+      engine_err(st, "ERR_ASSET_PROFILE", "asset profile move is not a createAction in this engine")
+    case ProfileCrossing{}:
+      engine_err(st, "ERR_ASSET_PROFILE", "inputs span multiple asset profiles")
+    case _:
+      exec_create_action.res(st, draft_tx, view, policy, input_beef, opts, defer, Actions100.create_action(st, ref, draft_tx, sources, reserved, new_outs, input_beef, view, policy, create_opts_nosend(opts), create_opts_sendwith(opts)))
+
 def exec_create_action.matched(+ctx: WalletEngineContext, +args: CreateActionArgs) -> EngineOutcome:
   match ctx:
     case WalletEngineContext{_, _, +st, +view, +policy, +draft_opt, _, _, _}:
@@ -4378,8 +4597,7 @@ def exec_create_action.matched(+ctx: WalletEngineContext, +args: CreateActionArg
         case Some{ActionDraftContext{ref, +draft_tx, sources, reserved, new_outs}}:
           match args:
             case CreateActionArgs{_, +input_beef, ins, _, _, _, _, +opts}:
-              exec_create_action.res(st, draft_tx, view, policy, input_beef, opts, defer_inputs(ins) || defer_create(draft_tx, opts),
-                Actions100.create_action(st, ref, draft_tx, sources, reserved, new_outs, input_beef, view, policy, create_opts_nosend(opts), create_opts_sendwith(opts)))
+              exec_create_action.profiled(st, inputs_profile_gate_of_state(st, reserved), ref, draft_tx, sources, reserved, new_outs, view, policy, input_beef, opts, defer_inputs(ins) || defer_create(draft_tx, opts))
 
 def exec_create_action.gate(ok: Bool, +ctx: WalletEngineContext, args: CreateActionArgs) -> EngineOutcome:
   match ok ctx:
@@ -4394,15 +4612,36 @@ def exec_create_action(+ctx: WalletEngineContext, +args: CreateActionArgs) -> En
       exec_create_action.gate(draft_matches(args, tx), ctx, args)
     case _: exec_create_action.matched(ctx, args)
 
-def exec_sign_action.ref(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, +args: SignActionArgs, +st: Actions100.WalletState, +policy: SpvPackage.PackagePolicy, view: Spv.ChainView, parents: Maybe<&2, +List<U32>>) -> EngineOutcome:
-  match r:
-    case Fail{_}:
-      engine_err(st, "ERR_INVALID_REF", "signAction reference failed base64 decoding")
-    case Done{ref_bs}:
+def sign_profile_gate.draft(draft: Maybe<&2, Actions100.Draft>, +outputs: +List<Actions100.TrackedOutput>) -> ProfileGate:
+  match draft:
+    case Some{Actions100.Draft{_, _, _, reserved, _, _}}:
+      inputs_profile_gate(outputs, reserved)
+    case _:
+      ProfileOrdinary{}
+
+def sign_profile_gate(+st: Actions100.WalletState, +ref: +List<U32>) -> ProfileGate:
+  match st:
+    case Actions100.WalletState{drafts, _, outputs, _}:
+      sign_profile_gate.draft(Actions100.find_draft(drafts, ref), outputs)
+
+def exec_sign_action.profiled(+gate: ProfileGate, +args: SignActionArgs, +st: Actions100.WalletState, +policy: SpvPackage.PackagePolicy, view: Spv.ChainView, parents: Maybe<&2, +List<U32>>, +ref_bs: +List<U32>) -> EngineOutcome:
+  match gate:
+    case ProfileUnsupported{_}:
+      engine_err(st, "ERR_ASSET_PROFILE", "asset profile move is not a createAction in this engine")
+    case ProfileCrossing{}:
+      engine_err(st, "ERR_ASSET_PROFILE", "inputs span multiple asset profiles")
+    case _:
       match args:
         case SignActionArgs{+spends, _, +opts}:
           signed_result(st, view, policy, parents, False{}, sign_only(opts),
             Actions100.sign_action(st, ref_bs, map_spends(spends), policy, sign_opts_nosend(opts), sign_opts_sendwith(opts)))
+
+def exec_sign_action.ref(r: Result<&2, &2, Common.Diagnostic, +List<U32>>, +args: SignActionArgs, +st: Actions100.WalletState, +policy: SpvPackage.PackagePolicy, view: Spv.ChainView, parents: Maybe<&2, +List<U32>>) -> EngineOutcome:
+  match r:
+    case Fail{_}:
+      engine_err(st, "ERR_INVALID_REF", "signAction reference failed base64 decoding")
+    case Done{+ref_bs}:
+      exec_sign_action.profiled(sign_profile_gate(st, ref_bs), args, st, policy, view, parents, ref_bs)
 
 def exec_sign_action(+args: SignActionArgs, +st: Actions100.WalletState, +policy: SpvPackage.PackagePolicy, view: Spv.ChainView, parents: Maybe<&2, +List<U32>>) -> EngineOutcome:
   match args:
@@ -5159,6 +5398,7 @@ type RequestScope is Data:
   Privileged{op: WP.OperationScope}
   HostDecision{}
   InvalidScope{}
+  ProfileRefused{}
 
 def policy_peer(cp: Maybe<&2, Counterparty>, fallback: Perms.Counterparty) -> Perms.Counterparty:
   match cp:
@@ -5194,23 +5434,52 @@ def policy_draft(tx: TxBytes.TransactionBytes, sources: +List<TxValidate.SourceO
     case TxBytes.TransactionBytes{_, inputs, _, _}:
       policy_sources(TxValidate.resolve_inputs(inputs, sources))
 
-def policy_sign(draft: Maybe<&2, Actions100.Draft>) -> RequestScope:
+# T09/BRC-214 scope mapping for spend actions: ordinary (bsv/payment) inputs
+# keep Scoped{SpendOp} (a SpendingToken may authorize within budget);
+# per-action asset-profile inputs (1sat) become Privileged{SpendOp} (standing
+# payment grants emptied, fresh one-off approval only -- rules 2/3/4);
+# unsupported-move or cross-profile inputs/ProfileRefused (rules 6, SS2 Move).
+def policy_create.scope(+gate: ProfileGate, +op: WP.OperationScope) -> RequestScope:
+  match gate:
+    case ProfileOrdinary{}:
+      Scoped{op}
+    case ProfilePerAction{_}:
+      Privileged{op}
+    case _:
+      ProfileRefused{}
+
+def policy_create.picked(r: RequestScope, +outputs: +List<Actions100.TrackedOutput>, +reserved: +List<Prevout.Outpoint>) -> RequestScope:
+  match r:
+    case Scoped{+op}:
+      policy_create.scope(inputs_profile_gate(outputs, reserved), op)
+    case other:
+      other
+
+def policy_create.draft(+outputs: +List<Actions100.TrackedOutput>, tx: TxBytes.TransactionBytes, sources: +List<TxValidate.SourceOutput>, +reserved: +List<Prevout.Outpoint>) -> RequestScope:
+  policy_create.picked(policy_draft(tx, sources), outputs, reserved)
+
+def policy_sign(+outputs: +List<Actions100.TrackedOutput>, draft: Maybe<&2, Actions100.Draft>) -> RequestScope:
   match draft:
-    case Some{Actions100.Draft{_, tx, sources, _, _, Actions100.Pending{}}}:
-      policy_draft(tx, sources)
+    case Some{Actions100.Draft{_, tx, sources, reserved, _, Actions100.Pending{}}}:
+      policy_create.draft(outputs, tx, sources, reserved)
     case _: InvalidScope{}
 
 def policy_reference(state: Actions100.WalletState, ref: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> RequestScope:
   match state ref:
-    case Actions100.WalletState{drafts, _, _, _} Done{bytes}:
-      policy_sign(Actions100.find_draft(drafts, bytes))
+    case Actions100.WalletState{drafts, _, outputs, _} Done{bytes}:
+      policy_sign(outputs, Actions100.find_draft(drafts, bytes))
     case _ _: InvalidScope{}
 
-def policy_create(pending: Maybe<&2, ActionDraftContext>) -> RequestScope:
+def policy_create(+outputs: +List<Actions100.TrackedOutput>, pending: Maybe<&2, ActionDraftContext>) -> RequestScope:
   match pending:
-    case Some{ActionDraftContext{_, tx, sources, _, _}}:
-      policy_draft(tx, sources)
+    case Some{ActionDraftContext{_, tx, sources, reserved, _}}:
+      policy_create.draft(outputs, tx, sources, reserved)
     case _: InvalidScope{}
+
+def policy_create.outputs(+st: Actions100.WalletState, pending: Maybe<&2, ActionDraftContext>) -> RequestScope:
+  match st:
+    case Actions100.WalletState{_, _, outputs, _}:
+      policy_create(outputs, pending)
 
 def list_outputs_scope_basket.pick(is_bal: Bool, +basket: String) -> +List<U32>:
   match is_bal:
@@ -5248,7 +5517,7 @@ def policy_scope.scoped(ctx: WalletEngineContext, req: Request) -> RequestScope:
           Scoped{WP.CertificateOp{decode_hex_or_empty(Common.b64_decode(ct)), decode_hex_or_empty(Common.hex_decode(verifier)), str_list_to_utf8(fields)}}
         case ReqProveCertificate{_}: InvalidScope{}
         case ReqCreateAction{_}:
-          policy_create(pending)
+          policy_create.outputs(st, pending)
         case ReqSignAction{SignActionArgs{_, ref, _}}:
           policy_reference(st, Common.b64_decode(ref))
         case _:
@@ -5268,6 +5537,7 @@ def policy_scope.privileged_scoped(scope: RequestScope) -> RequestScope:
     case Privileged{op}: Privileged{op}
     case HostDecision{}: HostDecision{}
     case InvalidScope{}: InvalidScope{}
+    case ProfileRefused{}: ProfileRefused{}
 
 def policy_scope.privileged(is_priv: Bool, scope: RequestScope) -> RequestScope:
   match is_priv:
@@ -5309,6 +5579,8 @@ def policy_decision(outer: WP.WalletDecision, policy: WP.RequestPolicy, method: 
       WP.decide_request(policy, method, op)
     case WP.PermitAuthorized{_} Privileged{op}:
       WP.decide_request(policy_without_grants(policy), method, op)
+    case WP.PermitAuthorized{_} ProfileRefused{}:
+      WP.PermitDenied{"asset profile refused"}
     case WP.PermitAuthorized{reason} HostDecision{}:
       WP.PermitAuthorized{reason}
     case WP.PermitAuthorized{_} InvalidScope{}:
