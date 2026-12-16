@@ -45,7 +45,12 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_WALLET_LIST_ACTIONS:
         case OP_WALLET_LIST_OUTPUTS:
         case OP_WALLET_RECEIVE_ALLOCATE: return count == 1;
+        case OP_WALLET_RECEIVE_DECIDE: return count == 2;
+        case OP_WALLET_RECEIVE_FINISH: return count == 3;
         case OP_WALLET_RECEIVE_DISCOVER: return count == 4;
+        case OP_WALLET_RECEIVE_PRUNE:
+        case OP_WALLET_RECEIVE_DEEP_RESURRECT:
+        case OP_WALLET_RECEIVE_RECOVER: return count == 4;
         case OP_WALLET_RECEIVE_ADOPT:
         case OP_WALLET_RECEIVE_UNSEE: return count == 3;
         case OP_WALLET_BALANCE_BREAKDOWN: return count == 2;
@@ -248,6 +253,22 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
     if (op == OP_WALLET_RECEIVE_UNSEE)
         return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len == 8
             && fields[2].len <= BENDBSV_MAX_DATA_BYTES;
+    if (op == OP_WALLET_RECEIVE_DECIDE)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len <= BENDBSV_MAX_REPLY_BYTES;
+    if (op == OP_WALLET_RECEIVE_FINISH)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len <= BENDBSV_MAX_REPLY_BYTES
+            && fields[2].len == 1 && fields[2].bytes[0] <= 2;
+    if (op == OP_WALLET_RECEIVE_PRUNE)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len <= BENDBSV_MAX_REPLY_BYTES
+            && fields[2].len <= BENDBSV_MAX_REPLY_BYTES
+            && fields[3].len == 1 && fields[3].bytes[0] <= 2;
+    if (op == OP_WALLET_RECEIVE_DEEP_RESURRECT)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len == 8
+            && fields[2].len == 1 && fields[2].bytes[0] <= 1
+            && fields[3].len == 1 && fields[3].bytes[0] <= 2;
+    if (op == OP_WALLET_RECEIVE_RECOVER)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len == 1 && fields[1].bytes[0] <= 1
+            && fields[2].len == 8 && fields[3].len == 4;
     const size_t base = sparse_base(op);
     if (base) {
         if (fields[0].len > BENDBSV_MAX_REPLY_BYTES) return false;

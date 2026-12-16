@@ -1,0 +1,39 @@
+# Sweep 10 opcode registry (T02, coordinator-owned)
+
+One registry for every consumer operation number. Producers and consumers must
+agree exactly; a duplicate number or a mismatched dispatch constant fails
+`check_opcode_registry.py`. Reserved numbers are recorded here but must NOT
+appear in any producer/consumer surface until their lane lands (no advertising
+unimplemented operations). Existing public numbers are never renumbered.
+
+| Op | Name | Surface | Status |
+|---|---|---|---|
+| 1–30 | consumer raw/receipt/crypto/header ops | `consumer.mjs`, `bridge.bend` | shipped (unchanged) |
+| 31 | OP_HTTP402 | — | RESERVED (T27, worker-f patch; not advertised) |
+| 32–36 | BRC43/BRC77/BRC78 | wallet | shipped (unchanged) |
+| 37–56 | wallet actions/queries/wire100/cert | wallet | shipped (unchanged) |
+| 57 | OP_WALLET_RECEIVE_DISCOVER | wallet RCV1 | shipped (unchanged) |
+| 58 | OP_WALLET_RECEIVE_ADOPT | wallet RCV1 | shipped (unchanged) |
+| 59 | OP_WALLET_RECEIVE_ALLOCATE | wallet RCV1 | shipped (unchanged) |
+| 60 | OP_WALLET_RECEIVE_UNSEE | wallet RCV1 | shipped (unchanged) |
+| 61 | OP_WALLET_RECEIVE_DECIDE | wallet DSV1/EVT1 (`receiveDecide`) | implemented Sweep 10 T15 |
+| 62 | OP_WALLET_RECEIVE_FINISH | wallet DSV1/EVT1 (`receiveFinish`) | implemented Sweep 10 T15 |
+| 63 | OP_WALLET_RECEIVE_PRUNE | wallet RCV1 (`receivePrune`) | implemented Sweep 10 T16 |
+| 64 | OP_WALLET_RECEIVE_DEEP_RESURRECT | wallet RCV1 (`receiveDeepResurrect`) | implemented Sweep 10 T16 |
+| 65 | OP_WALLET_RECEIVE_RECOVER | wallet RCV1 (`receiveRecover`) | implemented Sweep 10 T16 |
+| 66 | OP_PAY_IDENT | — | RESERVED (T18 PeerPay/DID; W9 proposal 61 superseded) |
+| 67 | OP_CHIRP_URI | — | RESERVED (T19 CHIRP; W9 proposal 62 superseded) |
+| 68 | OP_WALLET_DOCUMENT | — | RESERVED (T23 BRC-38 document; W9 proposal 63 superseded) |
+
+Collision history: W9 `consumer/N21-N23-FINDINGS.md` proposed 61–65 for receive
+decide/finish/prune/deep/recover; W9 `peerpay/proposed-consumer-patch.md`
+separately proposed 61–63 for PayIdent/CHIRP/WalletDocument. Both must not be
+pasted. This registry keeps 61–65 for receive (first proposed, demo-critical)
+and moves the peerpay family to 66–68. HTTP402 keeps the W9-proposed free
+slot 31. Operation numbers, suboperations (e.g. OP_HD/OP_SCRIPT style) and
+typed status codes are separate namespaces.
+
+Consistency surfaces checked by `check_opcode_registry.py`:
+`adapters/consumer/protocol.h` enum, `wallet_bridge.bend` dispatch constants,
+`wallet.mjs` constants, `wallet_worker.c` valid_count cases, `host.c`
+`execute_raw` op uses, `bendbsv.h` symbols, `capabilities.json` opcodes/symbols.

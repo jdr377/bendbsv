@@ -3740,8 +3740,313 @@ def op_receive_unsee(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
+# ==============================================================================
+# OP_WALLET_RECEIVE_* extensions (61-65, BRC-155, Sweep 10 T15-T16). Ops 57-60
+# above are unchanged. Delivery lane: DSV1 state + EVT1 event. Receipt lane:
+# prune / deep-resurrect / full-range recover. Exact-end decoders; malformed
+# input is bridge status [1] with no usable output. Host persists candidates
+# atomically (CAS/fsync host duties) and adopts only after a successful save.
+# ==============================================================================
+
+# DSV1 = magic "DSV1" | u16le source_len | source | u64le generation |
+#        u64le next_cursor | u16le n_seen | per seen: u16le len + bytes.
+def encode_discovery_source(st: Rcv.DiscoverySourceState) -> +List<U32>:
+  match st:
+    case Rcv.DiscoverySourceState{+source_id, +generation, +next_cursor, +seen}:
+      app([68, 83, 86, 49], app(enc_blob(source_id), app(U64.to_le_bytes(generation), app(U64.to_le_bytes(next_cursor), enc_blobs(seen)))))
+
+type ReadDiscoverySource is Data:
+  ReadDiscoverySource{source_id: +List<U32>, generation: U64.U64, next_cursor: U64.U64, seen: +List<+List<U32>>, rest: +List<U32>}
+
+def read_discovery_source.seen(+source_id: +List<U32>, +generation: U64.U64, +next_cursor: U64.U64, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadDiscoverySource>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBlobs{items, rest}}:
+      Some{ReadDiscoverySource{source_id, generation, next_cursor, items, rest}}
+
+def read_discovery_source.count(+source_id: +List<U32>, +generation: U64.U64, +next_cursor: U64.U64, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadDiscoverySource>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{val, rest}}:
+      read_discovery_source.seen(source_id, generation, next_cursor, read_blobs(U32.to_nat(val), rest))
+
+def read_discovery_source.cursor(+source_id: +List<U32>, +generation: U64.U64, r: Maybe<&2, ReadU64>) -> Maybe<&2, ReadDiscoverySource>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{val, rest}}:
+      read_discovery_source.count(source_id, generation, val, read_u16(rest))
+
+def read_discovery_source.generation(+source_id: +List<U32>, r: Maybe<&2, ReadU64>) -> Maybe<&2, ReadDiscoverySource>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{val, rest}}:
+      read_discovery_source.cursor(source_id, val, read_u64(rest))
+
+def read_discovery_source.source(r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadDiscoverySource>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{val, rest}}:
+      read_discovery_source.generation(val, read_u64(rest))
+
+def decode_discovery_source.done(r: Maybe<&2, ReadDiscoverySource>) -> Maybe<&2, Rcv.DiscoverySourceState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadDiscoverySource{source_id, generation, next_cursor, seen, rest}}:
+      match rest:
+        case Nil{}:
+          Some{Rcv.DiscoverySourceState{source_id, generation, next_cursor, seen}}
+        case _ <> _:
+          None{}
+
+def decode_discovery_source.magic(ok: Bool, +rest: +List<U32>) -> Maybe<&2, Rcv.DiscoverySourceState>:
+  match ok:
+    case True{}:
+      decode_discovery_source.done(read_discovery_source.source(read_blob(rest)))
+    case False{}:
+      None{}
+
+def decode_discovery_source(+bs: +List<U32>) -> Maybe<&2, Rcv.DiscoverySourceState>:
+  match bs:
+    case a <> b <> c <> d <> rest:
+      decode_discovery_source.magic(U32.is_eq(a, 68) && U32.is_eq(b, 83) && U32.is_eq(c, 86) && U32.is_eq(d, 49), rest)
+    case _:
+      None{}
+
+# EVT1 = u16le source_len | source | u64le generation | u64le cursor |
+#        u16le outpoint_len | outpoint | u64le satoshis (opaque to decide/finish).
+def encode_delivered_event(ev: Rcv.DeliveredEvent) -> +List<U32>:
+  match ev:
+    case Rcv.DeliveredEvent{+source_id, +generation, +cursor, +outpoint, +satoshis}:
+      app(enc_blob(source_id), app(U64.to_le_bytes(generation), app(U64.to_le_bytes(cursor), app(enc_blob(outpoint), U64.to_le_bytes(satoshis)))))
+
+type ReadDeliveredEvent is Data:
+  ReadDeliveredEvent{source_id: +List<U32>, generation: U64.U64, cursor: U64.U64, outpoint: +List<U32>, satoshis: U64.U64, rest: +List<U32>}
+
+def read_delivered_event.sats(+source_id: +List<U32>, +generation: U64.U64, +cursor: U64.U64, +outpoint: +List<U32>, r: Maybe<&2, ReadU64>) -> Maybe<&2, ReadDeliveredEvent>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{val, rest}}:
+      Some{ReadDeliveredEvent{source_id, generation, cursor, outpoint, val, rest}}
+
+def read_delivered_event.outpoint(+source_id: +List<U32>, +generation: U64.U64, +cursor: U64.U64, r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadDeliveredEvent>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{val, rest}}:
+      read_delivered_event.sats(source_id, generation, cursor, val, read_u64(rest))
+
+def read_delivered_event.cursor(+source_id: +List<U32>, +generation: U64.U64, r: Maybe<&2, ReadU64>) -> Maybe<&2, ReadDeliveredEvent>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{val, rest}}:
+      read_delivered_event.outpoint(source_id, generation, val, read_blob(rest))
+
+def read_delivered_event.generation(+source_id: +List<U32>, r: Maybe<&2, ReadU64>) -> Maybe<&2, ReadDeliveredEvent>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{val, rest}}:
+      read_delivered_event.cursor(source_id, val, read_u64(rest))
+
+def read_delivered_event.source(r: Maybe<&2, ReadBytes>) -> Maybe<&2, ReadDeliveredEvent>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBytes{val, rest}}:
+      read_delivered_event.generation(val, read_u64(rest))
+
+def decode_delivered_event.done(r: Maybe<&2, ReadDeliveredEvent>) -> Maybe<&2, Rcv.DeliveredEvent>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadDeliveredEvent{source_id, generation, cursor, outpoint, satoshis, rest}}:
+      match rest:
+        case Nil{}:
+          Some{Rcv.DeliveredEvent{source_id, generation, cursor, outpoint, satoshis}}
+        case _ <> _:
+          None{}
+
+def decode_delivered_event(+bs: +List<U32>) -> Maybe<&2, Rcv.DeliveredEvent>:
+  decode_delivered_event.done(read_delivered_event.source(read_blob(bs)))
+
+# Decision bytes: [0] accept, [1] skip duplicate, [2, reason]
+# reason 0 malformed, 1 source mismatch, 2 old generation,
+# 3 unknown generation, 4 behind cursor.
+def failure_tag(+e: Rcv.DeliveryFailure) -> U32:
+  match e:
+    case Rcv.MalformedEvent{}: 0
+    case Rcv.SourceMismatch{}: 1
+    case Rcv.OldGeneration{}: 2
+    case Rcv.UnknownGeneration{}: 3
+    case Rcv.BehindCursor{}: 4
+
+def decision_bytes(+d: Rcv.DeliveryDecision) -> +List<U32>:
+  match d:
+    case Rcv.Accept{_}: [0]
+    case Rcv.SkipDuplicate{}: [1]
+    case Rcv.RejectEvent{reason}: [2, failure_tag(reason)]
+
+def op_receive_decide.run(st: Maybe<&2, Rcv.DiscoverySourceState>, ev: Maybe<&2, Rcv.DeliveredEvent>) -> +List<U32>:
+  match st ev:
+    case Some{state} Some{event}:
+      ok_bytes(decision_bytes(Rcv.decide_delivery(event, state)))
+    case _ _:
+      [1]
+
+def op_receive_decide(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state_b, event_b]:
+      op_receive_decide.run(decode_discovery_source(state_b), decode_delivered_event(event_b))
+    case _:
+      [1]
+
+def op_receive_finish.run(st: Maybe<&2, Rcv.DiscoverySourceState>, ev: Maybe<&2, Rcv.DeliveredEvent>, ing: Maybe<&2, Rcv.Ingestion>) -> +List<U32>:
+  match st ev ing:
+    case Some{state} Some{event} Some{result}:
+      ok_bytes(enc_blob(encode_discovery_source(Rcv.finish_delivery(event, state, result))))
+    case _ _ _:
+      [1]
+
+def op_receive_finish(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state_b, event_b, ing_b]:
+      op_receive_finish.run(decode_discovery_source(state_b), decode_delivered_event(event_b), ingestion_of(ing_b))
+    case _:
+      [1]
+
+def read_flags.flag(is0: Bool, is1: Bool) -> Maybe<&2, Bool>:
+  match is0 is1:
+    case True{} _:
+      Some{False{}}
+    case _ True{}:
+      Some{True{}}
+    case _ _:
+      None{}
+
+# join prepends the decoded flag to the already-decoded tail; acc is a
+# final-order prefix (callers pass Nil{}), so no reverse pass is needed.
+def read_flags.join(flag: Maybe<&2, Bool>, recursed: Maybe<&2, +List<Bool>>) -> Maybe<&2, +List<Bool>>:
+  match flag:
+    case None{}:
+      None{}
+    case Some{v}:
+      match recursed:
+        case None{}:
+          None{}
+        case Some{xs}:
+          Some{Con{v, xs}}
+
+def read_flags.go(+xs: +List<U32>, +acc: +List<Bool>) -> Maybe<&2, +List<Bool>>:
+  match xs:
+    case Nil{}:
+      Some{acc}
+    case +b <> t:
+      read_flags.join(read_flags.flag(U32.is_eq(b, 0), U32.is_eq(b, 1)), read_flags.go(t, acc))
+
+def read_flags(+xs: +List<U32>) -> Maybe<&2, +List<Bool>>:
+  read_flags.go(xs, Nil{})
+
+def op_receive_prune.run(st: Maybe<&2, Rcv.ReceiptState>, stale: Maybe<&2, +List<Bool>>, funded: Maybe<&2, +List<Bool>>, ing: Maybe<&2, Rcv.Ingestion>) -> +List<U32>:
+  match st stale funded ing:
+    case Some{state} Some{sf} Some{ff} Some{result}:
+      ok_bytes(enc_blob(encode_receipt_state(Rcv.prune_state(state, sf, ff, result))))
+    case _ _ _ _:
+      [1]
+
+def op_receive_prune(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state_b, stale_b, funded_b, ing_b]:
+      op_receive_prune.run(decode_receipt_state(state_b), read_flags(stale_b), read_flags(funded_b), ingestion_of(ing_b))
+    case _:
+      [1]
+
+def bool_of.step(is0: Bool, is1: Bool) -> Maybe<&2, Bool>:
+  match is0 is1:
+    case True{} _: Some{False{}}
+    case _ True{}: Some{True{}}
+    case _ _: None{}
+
+def bool_of(+bs: +List<U32>) -> Maybe<&2, Bool>:
+  match bs:
+    case [v]:
+      bool_of.step(U32.is_eq(v, 0), U32.is_eq(v, 1))
+    case _:
+      None{}
+
+def op_receive_deep.run(st: Maybe<&2, Rcv.ReceiptState>, index: Maybe<&2, U64.U64>, funded: Maybe<&2, Bool>, ing: Maybe<&2, Rcv.Ingestion>) -> +List<U32>:
+  match st index funded ing:
+    case Some{state} Some{idx} Some{f} Some{result}:
+      ok_bytes(enc_blob(encode_receipt_state(Rcv.deep_resurrect(state, idx, f, result))))
+    case _ _ _ _:
+      [1]
+
+def op_receive_deep(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state_b, index_b, funded_b, ing_b]:
+      op_receive_deep.run(decode_receipt_state(state_b), read_exact_u64(index_b), bool_of(funded_b), ingestion_of(ing_b))
+    case _:
+      [1]
+
+def read_exact_u32.done(value: U32, +rest: +List<U32>) -> Maybe<&2, U32>:
+  match rest:
+    case Nil{}: Some{value}
+    case _ <> _: None{}
+
+def read_exact_u32.head(r: Maybe<&2, ReadU32>) -> Maybe<&2, U32>:
+  match r:
+    case None{}: None{}
+    case Some{ReadU32{val, rest}}: read_exact_u32.done(val, rest)
+
+def read_exact_u32(+bs: +List<U32>) -> Maybe<&2, U32>:
+  read_exact_u32.head(read_u32(bs))
+
+def op_receive_recover.outcome(r: Maybe<&2, Rcv.ReceiptState>) -> +List<U32>:
+  match r:
+    case Some{state}:
+      ok_bytes(app([1], enc_blob(encode_receipt_state(state))))
+    case None{}:
+      ok_bytes([0])
+
+def op_receive_recover.run(st: Maybe<&2, Rcv.ReceiptState>, force: Maybe<&2, Bool>, counter: Maybe<&2, U64.U64>, n: Maybe<&2, Nat>) -> +List<U32>:
+  match st force counter n:
+    case Some{state} Some{f} Some{c} Some{count}:
+      op_receive_recover.outcome(Rcv.recover_full(state, f, c, count))
+    case _ _ _ _:
+      [1]
+
+def nat_of_u32(r: Maybe<&2, U32>) -> Maybe<&2, Nat>:
+  match r:
+    case None{}: None{}
+    case Some{v}: Some{U32.to_nat(v)}
+
+def op_receive_recover.force(f: Maybe<&2, Bool>, +state_b: +List<U32>, +counter_b: +List<U32>, +count_b: +List<U32>) -> +List<U32>:
+  match f:
+    case None{}: [1]
+    case Some{forced}:
+      op_receive_recover.run(decode_receipt_state(state_b), Some{forced}, read_exact_u64(counter_b), nat_of_u32(read_exact_u32(count_b)))
+
+def op_receive_recover(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state_b, force_b, counter_b, count_b]:
+      op_receive_recover.force(bool_of(force_b), state_b, counter_b, count_b)
+    case _:
+      [1]
+
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 61] <> args: op_receive_decide(args)
+    case [66, 83, 86, 62] <> args: op_receive_finish(args)
+    case [66, 83, 86, 63] <> args: op_receive_prune(args)
+    case [66, 83, 86, 64] <> args: op_receive_deep(args)
+    case [66, 83, 86, 65] <> args: op_receive_recover(args)
     case [66, 83, 86, 57] <> args: op_receive_discover(args)
     case [66, 83, 86, 58] <> args: op_receive_adopt(args)
     case [66, 83, 86, 59] <> args: op_receive_allocate(args)

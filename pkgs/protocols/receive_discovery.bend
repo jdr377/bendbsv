@@ -650,6 +650,45 @@ def adopt_delivery(saved: Bool, +candidate: DiscoverySourceState, +live: Discove
     case False{}:
       live
 
+# BRC-155 prune staleness over host-supplied clock facts (Sweep 10 T16).
+# Strict at both boundaries: "older than pruneAgeMs" (now > created+age)
+# and "past expiresAt" (now > expiresAt). Equality is not stale; the pin
+# does not say whether equality at expiresAt counts as past, so the host
+# policy (which supplies now/pruneAgeMs) decides the boundary inputs.
+def is_stale(+created_at: U64.U64, +expires_at: Maybe<&2, U64.U64>, +now: U64.U64, +prune_age_ms: U64.U64) -> Bool:
+  match expires_at:
+    case Some{exp}:
+      or_bool(u64_gt(now, exp), u64_gt(now, u64_add_or_max_h(created_at, prune_age_ms)))
+    case None{}:
+      u64_gt(now, u64_add_or_max_h(created_at, prune_age_ms))
+
+# BRC-155 gap-scan fallback stop rule over host-supplied funded flags for
+# consecutive indices starting at 0. The host performs the real scan and
+# SPV internalize; this only implements collection + stop after gap_limit
+# consecutive unfunded indices. A gap_limit of 0 stops immediately (host
+# tuning parameter; document >= 1). Scanner host port stays external.
+def gap_scan.go(+funded: +List<Bool>, stopped: Bool, +gap_limit: Nat, +gap: Nat, +idx: U64.U64, +found: +List<U64.U64>) -> +List<U64.U64>:
+  match funded:
+    case Nil{}:
+      List.reverse(&2, U64.U64, found)
+    case f <> rest:
+      match f:
+        case True{}:
+          match stopped:
+            case True{}:
+              List.reverse(&2, U64.U64, found)
+            case False{}:
+              gap_scan.go(rest, Nat.is_ge(0n, gap_limit), gap_limit, 0n, u64_add_or_max_h(idx, U64.U64{1, 0}), Con{idx, found})
+        case False{}:
+          match stopped:
+            case True{}:
+              List.reverse(&2, U64.U64, found)
+            case False{}:
+              gap_scan.go(rest, Nat.is_ge((1n + gap : Nat), gap_limit), gap_limit, (1n + gap : Nat), u64_add_or_max_h(idx, U64.U64{1, 0}), found)
+
+def gap_scan(+funded: +List<Bool>, +gap_limit: Nat) -> +List<U64.U64>:
+  gap_scan.go(funded, Nat.is_ge(0n, gap_limit), gap_limit, 0n, U64.U64{0, 0}, Nil{})
+
 # ==============================================================================
 # Host ports (network scanning, internalize, durable persistence, clock)
 # ==============================================================================

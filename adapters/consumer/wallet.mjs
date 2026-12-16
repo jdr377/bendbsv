@@ -41,6 +41,11 @@ const OP_WALLET_RECEIVE_DISCOVER = 57;
 const OP_WALLET_RECEIVE_ADOPT = 58;
 const OP_WALLET_RECEIVE_ALLOCATE = 59;
 const OP_WALLET_RECEIVE_UNSEE = 60;
+const OP_WALLET_RECEIVE_DECIDE = 61;
+const OP_WALLET_RECEIVE_FINISH = 62;
+const OP_WALLET_RECEIVE_PRUNE = 63;
+const OP_WALLET_RECEIVE_DEEP_RESURRECT = 64;
+const OP_WALLET_RECEIVE_RECOVER = 65;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -804,6 +809,90 @@ export function receiveUnsee({ state, index, outpoint } = {}) {
   if (state.length > MAX_DATA_BYTES || outpoint.length > MAX_DATA_BYTES) return failed(17);
   return receiveStateResult(callWallet(OP_WALLET_RECEIVE_UNSEE,
     [state, u64Bytes(index), outpoint]));
+}
+
+// BRC-155 delivery lane (ops 61-62, Sweep 10 T15) and receipt extensions
+// (ops 63-65, T16). DSV1/EVT1 encoders below are wire marshalling only; all
+// admission/finish/prune/recover decisions are the pure Bend transitions.
+// Persist each candidate blob atomically (host CAS/fsync duty), then adopt;
+// a failed or withheld save leaves the live blob unchanged so the retry
+// recomputes from it and credits exactly once.
+export function discoverySourceBytes({ sourceId, generation, nextCursor, seenOutpoints = [] } = {}) {
+  if (!isBytes(sourceId) || !isU64(generation) || !isU64(nextCursor) ||
+      !Array.isArray(seenOutpoints) || seenOutpoints.some((b) => !isBytes(b))) return null;
+  const w = new Writer();
+  w.raw(new Uint8Array([68, 83, 86, 49])); // "DSV1"
+  w.blob(sourceId); w.u64(generation); w.u64(nextCursor); w.blobs(seenOutpoints);
+  return w.finish();
+}
+
+export function deliveredEventBytes({ sourceId, generation, cursor, outpoint, satoshis } = {}) {
+  if (!isBytes(sourceId) || !isU64(generation) || !isU64(cursor) ||
+      !isBytes(outpoint) || !isU64(satoshis)) return null;
+  const w = new Writer();
+  w.blob(sourceId); w.u64(generation); w.u64(cursor); w.blob(outpoint); w.u64(satoshis);
+  return w.finish();
+}
+
+const deliveryReasons = ['malformed-event', 'source-mismatch', 'old-generation', 'unknown-generation', 'behind-cursor'];
+
+export function receiveDecide({ state, event } = {}) {
+  if (!isBytes(state) || !isBytes(event)) return failed(1);
+  if (state.length > MAX_DATA_BYTES || event.length > MAX_DATA_BYTES) return failed(17);
+  const r = callWallet(OP_WALLET_RECEIVE_DECIDE, [state, event]);
+  if (!r.ok) return r.res;
+  try {
+    const rd = new Reader(r.payload);
+    const tag = rd.u8();
+    if (tag === 0) return rd.done() ? { status: 'ok', decision: 'accept' } : runtimeFailed();
+    if (tag === 1) return rd.done() ? { status: 'ok', decision: 'skip-duplicate' } : runtimeFailed();
+    if (tag !== 2) return runtimeFailed();
+    const reason = deliveryReasons[rd.u8()];
+    return reason && rd.done() ? { status: 'ok', decision: 'reject', reason } : runtimeFailed();
+  } catch { return runtimeFailed(); }
+}
+
+export function receiveFinish({ state, event, ingestion } = {}) {
+  if (!isBytes(state) || !isBytes(event) ||
+      !(ingestion === 0 || ingestion === 1 || ingestion === 2)) return failed(1);
+  if (state.length > MAX_DATA_BYTES || event.length > MAX_DATA_BYTES) return failed(17);
+  return receiveStateResult(callWallet(OP_WALLET_RECEIVE_FINISH,
+    [state, event, new Uint8Array([ingestion])]));
+}
+
+const flagsBytes = (v) => isBytes(v) && [...v].every((b) => b === 0 || b === 1);
+
+export function receivePrune({ state, staleFlags, fundedFlags, ingestion } = {}) {
+  if (!isBytes(state) || !flagsBytes(staleFlags) || !flagsBytes(fundedFlags) ||
+      !(ingestion === 0 || ingestion === 1 || ingestion === 2)) return failed(1);
+  if (state.length > MAX_DATA_BYTES) return failed(17);
+  return receiveStateResult(callWallet(OP_WALLET_RECEIVE_PRUNE,
+    [state, staleFlags, fundedFlags, new Uint8Array([ingestion])]));
+}
+
+export function receiveDeepResurrect({ state, index, funded, ingestion } = {}) {
+  if (!isBytes(state) || !isU64(index) || typeof funded !== 'boolean' ||
+      !(ingestion === 0 || ingestion === 1 || ingestion === 2)) return failed(1);
+  if (state.length > MAX_DATA_BYTES) return failed(17);
+  return receiveStateResult(callWallet(OP_WALLET_RECEIVE_DEEP_RESURRECT,
+    [state, u64Bytes(index), new Uint8Array([funded ? 1 : 0]), new Uint8Array([ingestion])]));
+}
+
+export function receiveRecover({ state, force, counter, count } = {}) {
+  if (!isBytes(state) || typeof force !== 'boolean' || !isU64(counter) || !isU32(count)) return failed(1);
+  if (state.length > MAX_DATA_BYTES) return failed(17);
+  const w = new Writer(); w.u32(count);
+  const r = callWallet(OP_WALLET_RECEIVE_RECOVER,
+    [state, new Uint8Array([force ? 1 : 0]), u64Bytes(counter), w.finish()]);
+  if (!r.ok) return r.res;
+  try {
+    const rd = new Reader(r.payload);
+    const disc = rd.u8();
+    if (disc === 0) return rd.done() ? { status: 'ok', recovered: false } : runtimeFailed();
+    if (disc !== 1) return runtimeFailed();
+    const next = rd.blob();
+    return rd.done() ? { status: 'ok', recovered: true, state: next } : runtimeFailed();
+  } catch { return runtimeFailed(); }
 }
 
 // The host owns the authorized history snapshot. Bend selects its IDs.

@@ -334,6 +334,53 @@ export declare function receiveUnsee(request: {
   index: bigint;
   outpoint: Uint8Array;
 }): WalletResult<{ state: Uint8Array }>;
+
+/** DSV1/EVT1 wire marshalling for the BRC-155 delivery lane (ops 61-62).
+ * Returns null on invalid structured input. Decisions stay in Bend. */
+export declare function discoverySourceBytes(request: {
+  sourceId: Uint8Array;
+  generation: bigint;
+  nextCursor: bigint;
+  seenOutpoints?: Uint8Array[];
+}): Uint8Array | null;
+export declare function deliveredEventBytes(request: {
+  sourceId: Uint8Array;
+  generation: bigint;
+  cursor: bigint;
+  outpoint: Uint8Array;
+  satoshis: bigint;
+}): Uint8Array | null;
+export type ReceiveDecision =
+  | { status: 'ok'; decision: 'accept' }
+  | { status: 'ok'; decision: 'skip-duplicate' }
+  | { status: 'ok'; decision: 'reject'; reason: 'malformed-event' | 'source-mismatch' | 'old-generation' | 'unknown-generation' | 'behind-cursor' };
+export declare function receiveDecide(request: {
+  state: Uint8Array;
+  event: Uint8Array;
+}): ReceiveDecision | { status: string };
+export declare function receiveFinish(request: {
+  state: Uint8Array;
+  event: Uint8Array;
+  ingestion: ReceiveIngestion;
+}): WalletResult<{ state: Uint8Array }>;
+export declare function receivePrune(request: {
+  state: Uint8Array;
+  staleFlags: Uint8Array;
+  fundedFlags: Uint8Array;
+  ingestion: ReceiveIngestion;
+}): WalletResult<{ state: Uint8Array }>;
+export declare function receiveDeepResurrect(request: {
+  state: Uint8Array;
+  index: bigint;
+  funded: boolean;
+  ingestion: ReceiveIngestion;
+}): WalletResult<{ state: Uint8Array }>;
+export declare function receiveRecover(request: {
+  state: Uint8Array;
+  force: boolean;
+  counter: bigint;
+  count: number;
+}): WalletResult<{ recovered: true; state: Uint8Array } | { recovered: false }>;
 export declare function listActions(request: {
   permission: 'authorized' | 'prompt-required' | 'denied';
   labels?: string[];

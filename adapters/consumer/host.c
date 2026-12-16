@@ -2169,6 +2169,83 @@ static bendbsv_status impl_wallet_receive_unsee(exec_target t,
     return execute_raw(t, OP_WALLET_RECEIVE_UNSEE, fields, 3, (size_t)-1, out, out_cap, out_len);
 }
 
+/* Sweep 10 T15-T16 delivery/receipt extensions (61-65): pure Bend decisions
+ * over DSV1/EVT1/RCV1 blobs. Host marshals and persists only; no protocol
+ * rules in C. Replies mirror JS: decide=[tag(,reason)], finish/prune/deep=
+ * enc_blob(state), recover=[0] refused or [1] enc_blob(state). */
+static bendbsv_status impl_wallet_receive_decide(exec_target t,
+                                                 const uint8_t *state, size_t state_len,
+                                                 const uint8_t *event, size_t event_len,
+                                                 uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(state, state_len) || !valid_buf(event, event_len) ||
+        (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (state_len > BENDBSV_MAX_REPLY_BYTES || event_len > BENDBSV_MAX_REPLY_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    field fields[2] = {{state, state_len}, {event, event_len}};
+    return execute_raw(t, OP_WALLET_RECEIVE_DECIDE, fields, 2, (size_t)-1, out, out_cap, out_len);
+}
+
+static bendbsv_status impl_wallet_receive_finish(exec_target t,
+                                                 const uint8_t *state, size_t state_len,
+                                                 const uint8_t *event, size_t event_len,
+                                                 uint8_t ingestion,
+                                                 uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(state, state_len) || !valid_buf(event, event_len) ||
+        ingestion > 2 || (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (state_len > BENDBSV_MAX_REPLY_BYTES || event_len > BENDBSV_MAX_REPLY_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    field fields[3] = {{state, state_len}, {event, event_len}, {&ingestion, 1}};
+    return execute_raw(t, OP_WALLET_RECEIVE_FINISH, fields, 3, (size_t)-1, out, out_cap, out_len);
+}
+
+static bendbsv_status impl_wallet_receive_prune(exec_target t,
+                                                const uint8_t *state, size_t state_len,
+                                                const uint8_t *stale, size_t stale_len,
+                                                const uint8_t *funded, size_t funded_len,
+                                                uint8_t ingestion,
+                                                uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(state, state_len) || !valid_buf(stale, stale_len) ||
+        !valid_buf(funded, funded_len) || ingestion > 2 ||
+        (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (state_len > BENDBSV_MAX_REPLY_BYTES || stale_len > BENDBSV_MAX_REPLY_BYTES ||
+        funded_len > BENDBSV_MAX_REPLY_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    field fields[4] = {{state, state_len}, {stale, stale_len}, {funded, funded_len}, {&ingestion, 1}};
+    return execute_raw(t, OP_WALLET_RECEIVE_PRUNE, fields, 4, (size_t)-1, out, out_cap, out_len);
+}
+
+static bendbsv_status impl_wallet_receive_deep_resurrect(exec_target t,
+                                                         const uint8_t *state, size_t state_len,
+                                                         uint64_t index,
+                                                         int funded,
+                                                         uint8_t ingestion,
+                                                         uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(state, state_len) ||
+        (funded != 0 && funded != 1) || ingestion > 2 ||
+        (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (state_len > BENDBSV_MAX_REPLY_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    uint8_t f = (uint8_t)funded;
+    uint8_t idx[8];
+    le(idx, 8, index);
+    field fields[4] = {{state, state_len}, {idx, 8}, {&f, 1}, {&ingestion, 1}};
+    return execute_raw(t, OP_WALLET_RECEIVE_DEEP_RESURRECT, fields, 4, (size_t)-1, out, out_cap, out_len);
+}
+
+static bendbsv_status impl_wallet_receive_recover(exec_target t,
+                                                  const uint8_t *state, size_t state_len,
+                                                  int force,
+                                                  uint64_t counter,
+                                                  uint32_t count,
+                                                  uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(state, state_len) ||
+        (force != 0 && force != 1) || (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (state_len > BENDBSV_MAX_REPLY_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    uint8_t f = (uint8_t)force;
+    uint8_t ctr[8];
+    le(ctr, 8, counter);
+    uint8_t n[4];
+    le(n, 4, count);
+    field fields[4] = {{state, state_len}, {&f, 1}, {ctr, 8}, {n, 4}};
+    return execute_raw(t, OP_WALLET_RECEIVE_RECOVER, fields, 4, (size_t)-1, out, out_cap, out_len);
+}
+
 static bendbsv_status impl_wallet_wire100_request(exec_target t,
                                                   const uint8_t *frame, size_t frame_len,
                                                   uint8_t *call_code_out,
@@ -2477,6 +2554,16 @@ bendbsv_status bendbsv_wallet_receive_allocate(const char *w, const uint8_t *sta
 { return impl_wallet_receive_allocate(oneshot(w), state, slen, out, cap, len); }
 bendbsv_status bendbsv_wallet_receive_unsee(const char *w, const uint8_t *state, size_t slen, uint64_t index, const uint8_t *outpoint, size_t olen_, uint8_t *out, size_t cap, size_t *len)
 { return impl_wallet_receive_unsee(oneshot(w), state, slen, index, outpoint, olen_, out, cap, len); }
+bendbsv_status bendbsv_wallet_receive_decide(const char *w, const uint8_t *state, size_t slen, const uint8_t *event, size_t elen, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_receive_decide(oneshot(w), state, slen, event, elen, out, cap, len); }
+bendbsv_status bendbsv_wallet_receive_finish(const char *w, const uint8_t *state, size_t slen, const uint8_t *event, size_t elen, uint8_t ingestion, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_receive_finish(oneshot(w), state, slen, event, elen, ingestion, out, cap, len); }
+bendbsv_status bendbsv_wallet_receive_prune(const char *w, const uint8_t *state, size_t slen, const uint8_t *stale, size_t stale_len, const uint8_t *funded, size_t funded_len, uint8_t ingestion, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_receive_prune(oneshot(w), state, slen, stale, stale_len, funded, funded_len, ingestion, out, cap, len); }
+bendbsv_status bendbsv_wallet_receive_deep_resurrect(const char *w, const uint8_t *state, size_t slen, uint64_t index, int funded, uint8_t ingestion, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_receive_deep_resurrect(oneshot(w), state, slen, index, funded, ingestion, out, cap, len); }
+bendbsv_status bendbsv_wallet_receive_recover(const char *w, const uint8_t *state, size_t slen, int force, uint64_t counter, uint32_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_receive_recover(oneshot(w), state, slen, force, counter, count, out, cap, len); }
 bendbsv_status bendbsv_wallet_wire100_request(const char *w, const uint8_t *frame, size_t flen, uint8_t *code, char *orig, size_t ocap, size_t *olen, uint8_t *canon, size_t ccap, size_t *clen)
 { return impl_wallet_wire100_request(oneshot(w), frame, flen, code, orig, ocap, olen, canon, ccap, clen); }
 bendbsv_status bendbsv_wallet_wire100_response(const char *w, uint8_t code, uint8_t flags, const uint8_t *frame, size_t flen, uint8_t *err, uint8_t *canon, size_t ccap, size_t *clen)
@@ -2702,6 +2789,16 @@ bendbsv_status bendbsv_session_wallet_receive_allocate(bendbsv_session *s, const
 { return impl_wallet_receive_allocate(sess_t(s), state, slen, out, cap, len); }
 bendbsv_status bendbsv_session_wallet_receive_unsee(bendbsv_session *s, const uint8_t *state, size_t slen, uint64_t index, const uint8_t *outpoint, size_t olen_, uint8_t *out, size_t cap, size_t *len)
 { return impl_wallet_receive_unsee(sess_t(s), state, slen, index, outpoint, olen_, out, cap, len); }
+bendbsv_status bendbsv_session_wallet_receive_decide(bendbsv_session *s, const uint8_t *state, size_t slen, const uint8_t *event, size_t elen, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_receive_decide(sess_t(s), state, slen, event, elen, out, cap, len); }
+bendbsv_status bendbsv_session_wallet_receive_finish(bendbsv_session *s, const uint8_t *state, size_t slen, const uint8_t *event, size_t elen, uint8_t ingestion, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_receive_finish(sess_t(s), state, slen, event, elen, ingestion, out, cap, len); }
+bendbsv_status bendbsv_session_wallet_receive_prune(bendbsv_session *s, const uint8_t *state, size_t slen, const uint8_t *stale, size_t stale_len, const uint8_t *funded, size_t funded_len, uint8_t ingestion, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_receive_prune(sess_t(s), state, slen, stale, stale_len, funded, funded_len, ingestion, out, cap, len); }
+bendbsv_status bendbsv_session_wallet_receive_deep_resurrect(bendbsv_session *s, const uint8_t *state, size_t slen, uint64_t index, int funded, uint8_t ingestion, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_receive_deep_resurrect(sess_t(s), state, slen, index, funded, ingestion, out, cap, len); }
+bendbsv_status bendbsv_session_wallet_receive_recover(bendbsv_session *s, const uint8_t *state, size_t slen, int force, uint64_t counter, uint32_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_wallet_receive_recover(sess_t(s), state, slen, force, counter, count, out, cap, len); }
 bendbsv_status bendbsv_session_wallet_wire100_request(bendbsv_session *s, const uint8_t *frame, size_t flen, uint8_t *code, char *orig, size_t ocap, size_t *olen, uint8_t *canon, size_t ccap, size_t *clen)
 { return impl_wallet_wire100_request(sess_t(s), frame, flen, code, orig, ocap, olen, canon, ccap, clen); }
 bendbsv_status bendbsv_session_wallet_wire100_response(bendbsv_session *s, uint8_t code, uint8_t flags, const uint8_t *frame, size_t flen, uint8_t *err, uint8_t *canon, size_t ccap, size_t *clen)

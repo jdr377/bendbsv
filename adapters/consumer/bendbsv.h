@@ -802,6 +802,44 @@ bendbsv_status bendbsv_wallet_receive_unsee(const char *wallet_worker,
                                            uint64_t index,
                                            const uint8_t *outpoint, size_t outpoint_len,
                                            uint8_t *out, size_t out_cap, size_t *out_len);
+/* Sweep 10 T15-T16 (ops 61-65, BRC-155 delivery + receipt extensions).
+ * decide: state=DSV1 blob, event=EVT1 blob; reply payload [0] accept |
+ * [1] skip-duplicate | [2,reason] (0 malformed,1 source,2 old-gen,
+ * 3 unknown-gen,4 behind-cursor). finish: payload enc_blob(next DSV1);
+ * supply ingestion=2 only after durable internalize, else state is
+ * unchanged and the delivery stays retryable. prune: stale/funded are
+ * one byte (0/1) per RCV1 entry, positional; payload enc_blob(next RCV1).
+ * deep_resurrect: index u64, funded 0/1; payload enc_blob(next RCV1).
+ * recover: force 0/1, counter u64 (= count, single-word bound), count u32;
+ * payload [0] refused or [1] enc_blob(rebuilt RCV1). Malformed/truncated/
+ * trailing input yields a failure status with no usable output. */
+bendbsv_status bendbsv_wallet_receive_decide(const char *wallet_worker,
+                                           const uint8_t *state, size_t state_len,
+                                           const uint8_t *event, size_t event_len,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_receive_finish(const char *wallet_worker,
+                                           const uint8_t *state, size_t state_len,
+                                           const uint8_t *event, size_t event_len,
+                                           uint8_t ingestion,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_receive_prune(const char *wallet_worker,
+                                           const uint8_t *state, size_t state_len,
+                                           const uint8_t *stale, size_t stale_len,
+                                           const uint8_t *funded, size_t funded_len,
+                                           uint8_t ingestion,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_receive_deep_resurrect(const char *wallet_worker,
+                                           const uint8_t *state, size_t state_len,
+                                           uint64_t index,
+                                           int funded,
+                                           uint8_t ingestion,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_receive_recover(const char *wallet_worker,
+                                           const uint8_t *state, size_t state_len,
+                                           int force,
+                                           uint64_t counter,
+                                           uint32_t count,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
 
 enum {
     BENDBSV_WIRE100_EXT_SPENDABLE = 1,
@@ -1264,6 +1302,33 @@ bendbsv_status bendbsv_session_wallet_receive_unsee(bendbsv_session *session,
                                                    const uint8_t *state, size_t state_len,
                                                    uint64_t index,
                                                    const uint8_t *outpoint, size_t outpoint_len,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_receive_decide(bendbsv_session *session,
+                                                   const uint8_t *state, size_t state_len,
+                                                   const uint8_t *event, size_t event_len,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_receive_finish(bendbsv_session *session,
+                                                   const uint8_t *state, size_t state_len,
+                                                   const uint8_t *event, size_t event_len,
+                                                   uint8_t ingestion,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_receive_prune(bendbsv_session *session,
+                                                   const uint8_t *state, size_t state_len,
+                                                   const uint8_t *stale, size_t stale_len,
+                                                   const uint8_t *funded, size_t funded_len,
+                                                   uint8_t ingestion,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_receive_deep_resurrect(bendbsv_session *session,
+                                                   const uint8_t *state, size_t state_len,
+                                                   uint64_t index,
+                                                   int funded,
+                                                   uint8_t ingestion,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_receive_recover(bendbsv_session *session,
+                                                   const uint8_t *state, size_t state_len,
+                                                   int force,
+                                                   uint64_t counter,
+                                                   uint32_t count,
                                                    uint8_t *out, size_t out_cap, size_t *out_len);
 bendbsv_status bendbsv_session_wallet_wire100_request(bendbsv_session *session,
                                                       const uint8_t *frame, size_t frame_len,

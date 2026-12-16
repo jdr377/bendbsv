@@ -65,7 +65,16 @@ enum {
     OP_WALLET_RECEIVE_DISCOVER = 57,
     OP_WALLET_RECEIVE_ADOPT = 58,
     OP_WALLET_RECEIVE_ALLOCATE = 59,
-    OP_WALLET_RECEIVE_UNSEE = 60
+    OP_WALLET_RECEIVE_UNSEE = 60,
+    /* Sweep 10 T02 allocation (see conformance/core-wave-10/OPCODE_REGISTRY.md):
+       61-65 receive decide/finish/prune/deep-resurrect/recover (implemented);
+       31 HTTP402, 66 PayIdent, 67 CHIRP-URI, 68 WalletDocument are RESERVED
+       but not advertised until their lanes land. Do not renumber existing ops. */
+    OP_WALLET_RECEIVE_DECIDE = 61,
+    OP_WALLET_RECEIVE_FINISH = 62,
+    OP_WALLET_RECEIVE_PRUNE = 63,
+    OP_WALLET_RECEIVE_DEEP_RESURRECT = 64,
+    OP_WALLET_RECEIVE_RECOVER = 65
 };
 
 enum {
@@ -132,7 +141,7 @@ static inline int valid_op(uint8_t op) {
 }
 
 static inline int valid_wallet_op(uint8_t op) {
-    return op >= OP_BRC43 && op <= OP_WALLET_RECEIVE_UNSEE;
+    return op >= OP_BRC43 && op <= OP_WALLET_RECEIVE_RECOVER;
 }
 
 static inline int domain_status(uint8_t op, uint8_t code) {
