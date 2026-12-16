@@ -69,6 +69,15 @@ import ./pkgs/protocols/overlay_core.bend as Ovc
 import ./pkgs/protocols/overlay_sync.bend as Osy
 import ./pkgs/protocols/bsv21_validate.bend as Bsv21Validate
 import ./pkgs/protocols/onecolor.bend as OneColor
+import ./pkgs/protocols/overlay_sessions.bend as Sessions
+import ./pkgs/transactions/atomic_beef.bend as AtomicBeef
+import ./pkgs/merkle/tsc_wire.bend as TscWire
+import ./pkgs/transactions/validate.bend as TValidate
+import ./pkgs/protocols/certificates_real.bend as CertificatesReal
+import ./pkgs/protocols/onboarding.bend as Onboarding
+import ./pkgs/protocols/outpoint_metadata.bend as OutpointMetadata
+import ./pkgs/protocols/live_services.bend as Live
+import ./pkgs/protocols/key_protocols.bend as Kp
 import ./pkgs/protocols/resolution.bend as Resolution
 import ./pkgs/protocols/auth_real.bend as AuthReal
 import ./pkgs/crypto/key_linkage.bend as KeyLink
