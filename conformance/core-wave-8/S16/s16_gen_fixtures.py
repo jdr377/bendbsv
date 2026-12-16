@@ -9,7 +9,13 @@ the committed s16_fixtures.jsonl.
 
 Usage:
   python3 -B s16_gen_fixtures.py                     # write s16_fixtures.jsonl
+  python3 -B s16_gen_fixtures.py --check [PATH]      # read-only compare (default: tracked file)
   python3 -B s16_gen_fixtures.py --alter <ID> <out>  # one expected flipped (negative control)
+
+--check never writes: it regenerates the fixture bytes in memory and compares
+them byte-for-byte with the tracked s16_fixtures.jsonl (or PATH). A one-byte
+difference exits 1 with the first differing line. Unknown flags are rejected
+instead of falling through to the write path.
 """
 import copy
 import hashlib
@@ -43,7 +49,33 @@ def hx(b: bytes) -> str:
     return b.hex()
 
 
+def parse_args(argv):
+    """Strict CLI: no arguments = write; --check [PATH] = read-only; --alter ID OUT."""
+    if not argv:
+        return ("write", None, None)
+    if argv[0] == "--check":
+        if len(argv) == 1:
+            return ("check", None, None)
+        if len(argv) == 2 and not argv[1].startswith("--"):
+            return ("check", None, Path(argv[1]))
+    if len(argv) == 3 and argv[0] == "--alter":
+        return ("alter", argv[1], Path(argv[2]))
+    raise SystemExit(
+        "s16_gen_fixtures: unknown arguments %r\n"
+        "usage: s16_gen_fixtures.py [--check [PATH] | --alter <ID> <out>]" % (argv,)
+    )
+
+
 def main():
+    mode, alter_id, alter_out, check_path = (None, None, None, None)
+    parsed = parse_args(sys.argv[1:])
+    if parsed[0] == "check":
+        mode, check_path = "check", parsed[2]
+    elif parsed[0] == "alter":
+        mode, alter_id, alter_out = parsed
+    else:
+        mode = "write"
+
     # ---- J01: UTF-16 key order discriminator (oracle _key_order, RFC 8785 s3.2.3)
     d = {"\ufffd": 5, "\U00010000": 4, "z": 26, "a": 2, "\xe9": 3, "Z": 1}
     # canon order must be Z a é 𐀀 � ; python codepoint sort puts � before 𐀀
@@ -276,25 +308,47 @@ def main():
         status="FREEZE")
 
     out = HERE / "s16_fixtures.jsonl"
-    alter_id, alter_out = None, None
-    if len(sys.argv) == 4 and sys.argv[1] == "--alter":
-        alter_id, alter_out = sys.argv[2], Path(sys.argv[3])
     text_lines = []
+    ids = set()
     for r in ROWS:
+        ids.add(r["id"])
         if r["id"] == alter_id:
             r = copy.deepcopy(r)
             r["expected"]["value"] = r["expected"]["value"] + "-ALTERED"
         text_lines.append(json.dumps(r, ensure_ascii=False))
     payload = ("\n".join(text_lines) + "\n").encode("utf-8")
-    if alter_out is not None:
+    if mode == "alter":
+        if alter_id not in ids:
+            raise SystemExit(f"s16_gen_fixtures: --alter ID {alter_id!r} not found")
         alter_out.write_bytes(payload)
         print(f"altered {alter_id} -> {alter_out}")
+    elif mode == "check":
+        target = check_path if check_path is not None else out
+        if not target.exists():
+            print(f"s16_gen_fixtures --check: MISSING {target}")
+            return 2
+        actual = target.read_bytes()
+        if actual != payload:
+            want_lines = payload.split(b"\n")
+            got_lines = actual.split(b"\n")
+            print(f"s16_gen_fixtures --check: MISMATCH {target} "
+                  f"(generated {len(payload)} B / tracked {len(actual)} B)")
+            for n, (w, g) in enumerate(zip(want_lines, got_lines), 1):
+                if w != g:
+                    print(f"  first differing line {n}:")
+                    print(f"    generated: {w.decode('utf-8', 'replace')[:300]}")
+                    print(f"    tracked  : {g.decode('utf-8', 'replace')[:300]}")
+                    break
+            else:
+                print(f"  tracked file has {len(got_lines) - len(want_lines)} extra/missing trailing line(s)")
+            return 1
+        print(f"s16_gen_fixtures --check: OK {len(ROWS)} rows, {len(payload)} bytes, "
+              f"sha256={hashlib.sha256(payload).hexdigest()}")
     else:
         out.write_bytes(payload)
         print(f"wrote {len(ROWS)} rows -> {out}")
     # oracle-derived sanity (must hold for every run)
-    ids = [r["id"] for r in ROWS]
-    assert len(ids) == len(set(ids)), "duplicate fixture ids"
+    assert len(ids) == len(ROWS), "duplicate fixture ids"
     for t in TABLES:
         pass
     return 0
