@@ -37,7 +37,8 @@ def lane_spend():
     print(out, end="")
     ok &= code == 0 and "RESULT ok" in out
     code2, out2 = run(["node", str(HERE / "check_wave6_a_spend.mjs")], {"W6A_MUTATE": "1"})
-    print(out2, end="")
+    for line in out2.splitlines():
+        print("CONTROL " + line if line.startswith("RESULT") else line)
     mutant_ok = code2 != 0 and "FAIL a03-destcaps-b-500-permitted" in out2
     print(f"{'PASS' if mutant_ok else 'FAIL'} a03-altered-expectation-control")
     ok &= mutant_ok
@@ -206,7 +207,8 @@ def lane_iface():
         mutant["expected"]["value"] = "PermitAuthorized/unsupported"
         path.write_text(json.dumps(mutant) + "\n", encoding="utf8")
         code2, out2 = run(["node", "conformance/interface100_driver.mjs", artifact, str(path)])
-        print(out2, end="")
+        for line in out2.splitlines():
+            print("CONTROL " + line if line.startswith("RESULT") else line)
         want_fail = f"FAIL {mutant['id']} want=PermitAuthorized/unsupported got="
         mutant_ok = code2 == 1 and out2.splitlines()[0].startswith(want_fail)
         print(f"{'PASS' if mutant_ok else 'FAIL'} a01-altered-expectation-control")

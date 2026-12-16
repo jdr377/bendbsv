@@ -1070,6 +1070,9 @@ def run_track_h() -> int:
         control=control_info, marker=ok_all,
         marker_line="RESULT ok" if ok_all else None,
         prepare_calls=prepare_calls)
+    # Bind every per-package record to this lane run (same basis as run_track).
+    for pkg, r in pkg_receipts.items():
+        r["lane_run_id"] = lane["lane_run_id"]
     _write_lane_and_packages(track, lane, pkg_receipts)
     print(f"track H: exit={aggregate_exit} ({'400s fence' if aggregate_exit == 124 else 'see receipts H.json + H01..H06.json'})")
     return aggregate_exit
