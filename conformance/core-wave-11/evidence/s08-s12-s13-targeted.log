@@ -1,0 +1,12 @@
+s08-js-normal exit=0
+s08-js-mutant-premature exit=1
+s08-js-mutant-balance exit=1
+s12-js exit=0
+s13-js-normal exit=0
+s13-js-mutant exit=1
+s08-c-compile exit=0
+s08-c exit=1
+s13-c-compile exit=0
+s13-c exit=1
+work=.scratch/wallet11/i07.dG9HC1NQ
+exit=0

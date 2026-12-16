@@ -1,0 +1,11 @@
+PASS receive-projection-rcv1-roundtrip
+PASS receive-projection-rcv1-malformed
+PASS receive-projection-rcv1-structured-invalid
+PASS receive-projection-projection-preexisting-store
+PASS receive-projection-projection-fractional-counter
+PASS receive-projection-projection-missing-created-at
+PASS receive-projection-stale-boundary-strict
+PASS receive-projection-absent-scan-evidence
+PASS receive-projection-positional-flags
+PASS receive-projection-positional-flags-reversed-registry
+RECEIVE_PROJECTION_OK
