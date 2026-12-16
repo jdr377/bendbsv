@@ -68,3 +68,11 @@ whose evidence is in this register commit, the parent SHA is named in the eviden
 ## Deadline / resource events
 
 - N01: none (all probes/jobs under the fence).
+- Worker-d left a Python child materializing a >2^32-entry list (~16 GB RSS, host swapping) outside the Bend harness; the coordinator killed it (PID 29296) and the worker kept the bounded symbolic form. No Bend computation was involved, so the fuel/`run_bounded` failsafes did not apply.
+
+## Progress log
+
+- 2026-12-16 N01: baseline doctor/deadline/evidence/S16 PASS; `s16_gen_fixtures.py --check` added with strict flags and a one-byte mismatch control; committed `e962528`.
+- 2026-12-16 N08/N09-N15/N16 slice: typed BRC-38 row layer landed in `pkgs/protocols/brc38_document.bend` (per-table field specs with kind + presence classes, strict RFC 4648 base64, SS5.3 history/notify/syncMap/error shapes, required-field pass, integrated at pipeline5) plus `validated_canonical_document`; `bend --check-only` PASS, S16 driver 59/59 `RESULT ok`; Wave 9 runner `conformance/core-wave-9/brc38/brc38_runner.bend` check PASS. Fixtures/inventory delegated to worker-b.
+- Worker-a (N02-N07), worker-d (N21-N23), worker-g (N30-N33) reports received; worker-b (N08-N15), worker-c (N17-N20), worker-e (N24-N25) in flight. Their files are uncommitted until reviewed.
+

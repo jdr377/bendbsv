@@ -204,6 +204,8 @@ def s16_br38_tag(e: Br38.Br38Error) -> String:
       "SecretLikeField"
     case Br38.UserMismatch{}:
       "UserMismatch"
+    case Br38.WrongType{}:
+      "WrongType"
 
 def s16_validate_brc38_go(r: Result<&2, &2, Br38.Br38Error, Unit>) -> String:
   match r:
