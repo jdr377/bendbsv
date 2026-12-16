@@ -384,6 +384,21 @@ def example_receive_discovery_adopt() -> ReceiveDiscovery.ReceiptState:
 def example_receive_discovery_recover() -> Maybe<&2, ReceiveDiscovery.ReceiptState>:
   ReceiveDiscovery.recover_full(ReceiveDiscovery.ReceiptState{U64.U64{0, 0}, Nil{}}, False{}, U64.U64{2, 0}, 2n)
 
+# BRC-155 prune / deep-scan / recovery decisions at the flat library boundary
+# (Sweep 9 N22). The host supplies staleness/funding facts and durable ingestion.
+def receive_discovery_prune(+state: ReceiveDiscovery.ReceiptState, +stale_flags: +List<Bool>, +funded_flags: +List<Bool>, result: ReceiveDiscovery.Ingestion) -> ReceiveDiscovery.ReceiptState:
+  ReceiveDiscovery.prune_state(state, stale_flags, funded_flags, result)
+
+def receive_discovery_deep_scan_range(+state: ReceiveDiscovery.ReceiptState) -> +List<ReceiveDiscovery.ReceiptEntry>:
+  ReceiveDiscovery.deep_scan_range(state)
+
+def receive_discovery_deep_resurrect(+state: ReceiveDiscovery.ReceiptState, +index: U64.U64, funded: Bool, result: ReceiveDiscovery.Ingestion) -> ReceiveDiscovery.ReceiptState:
+  ReceiveDiscovery.deep_resurrect(state, index, funded, result)
+
+def receive_discovery_recover_full(+state: ReceiveDiscovery.ReceiptState, force: Bool, +counter: U64.U64, +n: Nat) -> Maybe<&2, ReceiveDiscovery.ReceiptState>:
+  ReceiveDiscovery.recover_full(state, force, counter, n)
+
+
 # BRC-38/39 portable wallet document exposure (Sweep 9 N29, library half).
 # The C/JS consumer operations remain a separate tracked gap: the generated
 # bridge does not dispatch BRC-38 document validation yet.
