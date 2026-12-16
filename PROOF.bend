@@ -23,6 +23,7 @@ import ./pkgs/crypto/ecdsa_proofs.bend as EcdsaProofs
 import ./pkgs/crypto/scalar256.bend as Scalar
 import ./pkgs/crypto/scalar256_proofs.bend as ScalarProofs
 import ./pkgs/transactions/tx_bytes.bend as TBytes
+import ./pkgs/transactions/tx_frame_proofs.bend as TxFProofs
 import ./pkgs/primitives/validated.bend as Validated
 import ./pkgs/primitives/validated_proofs.bend as ByteProofs
 import ./pkgs/primitives/u64.bend as U64
@@ -326,6 +327,12 @@ def Laws.bsv_tx_bytes_deserialize_trailing():
 
 def Laws.bsv_tx_bytes_deserialize_truncated():
   {==}
+
+def Laws.bsv_w6c_brc12_frame_header_44(txid, n, htxid):
+  TxFProofs.frame_header_44(txid, n, htxid)
+
+def Laws.bsv_w6c_brc12_frame_encode_length(tx, htxid):
+  TxFProofs.encode_frame_len(tx, htxid)
 
 # PROOF: Secp256k1 limb field (bsv-crypto.2).
 def Laws.bsv_secp256k1_limb_identity_left(x, y, z):

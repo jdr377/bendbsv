@@ -77,6 +77,17 @@ import ./pkgs/crypto/hd.bend as Hd
 import ./pkgs/protocols/asm.bend as Asm
 import ./pkgs/protocols/outpoint_metadata.bend as OutpointMetadata
 import ./pkgs/protocols/spend_policy.bend as SpendPolicy
+# Wave 7 exposure (EMBER-SWEEP-7 P05/P06/P13/P14): modules whose pure layers
+# were already implemented and fixture-covered in Wave 6 tracks B/C/D/G and
+# the recovery/airgap lanes, now reachable from the v2 public surface.
+import ./pkgs/transactions/tx_frame.bend as TxFrame
+import ./pkgs/script/address.bend as Address
+import ./pkgs/protocols/recovery.bend as Recovery
+import ./pkgs/protocols/airgap.bend as Airgap
+import ./pkgs/protocols/receive_discovery.bend as ReceiveDiscovery
+import ./pkgs/protocols/pay_identifiers.bend as PayIdentifiers
+import ./pkgs/protocols/resolution.bend as Resolution
+import ./pkgs/protocols/proof_tokens.bend as ProofTokens
 
 
 # ==============================================================================
@@ -171,7 +182,13 @@ def capabilities() -> +List<Capability>:
     Capability{1005, 62, "BEEF (BRC-62/95/96)", Scope{1, 1, 2, 0}, True{}, "BeefWire, BeefValidate, BeefOps, SpvPackage: checked V1/V2 envelopes, graph validation, and SPV/Script spend verification"},
     Capability{1006, 95, "Atomic BEEF (BRC-95)", Scope{1, 1, 2, 0}, True{}, "AtomicBeef and SpvPackage.verify_atomic_spv; anchored view yields Verified only through caller-trusted anchor"},
     Capability{1007, 96, "BEEF V2 txid-only extension (BRC-96)", Scope{1, 1, 2, 0}, True{}, "BeefWire and BeefValidate V2 txid-only records ride BEEF V2"},
-    Capability{1008, 100, "BRC-100 wallet interface, validation, and pure engine", Scope{1, 1, 1, 0}, True{}, "Interface100, MethodTypes, Actions, Queries100, Permissions; real BRC-2/3/29/43/46/73/98/99/100/112 execution with explicit adapter boundaries"}
+    Capability{1008, 100, "BRC-100 wallet interface, validation, and pure engine", Scope{1, 1, 1, 0}, True{}, "Interface100, MethodTypes, Actions, Queries100, Permissions; real BRC-2/3/29/43/46/73/98/99/100/112 execution with explicit adapter boundaries"},
+    Capability{37, 16, "P2PKH Base58Check address conversion (BRC-16)", Scope{1, 1, 2, 0}, True{}, "Address; mainnet/testnet version bytes, checked 4-byte checksum, leading-zero handling, network-requested decode, and script-to-address extraction; proof is executed fixtures (conformance/core-wave-6/D), address validity is not key ownership or Script execution"},
+    Capability{38, 140, "Threshold shares and mnemonic recovery (BRC-140/157)", Scope{1, 1, 2, 0}, True{}, "Recovery; Fp Shamir split/reconstruct with HMAC coordinates and integrity tag, plus BRC-157 entropy/mnemonic recovery over the pinned profile; proof is executed fixtures, tamper detection only as far as the format authenticates"},
+    Capability{39, 225, "TKQR1 animated-QR air-gap transport (BRC-225)", Scope{1, 1, 2, 0}, True{}, "Airgap; canonical decimal sequence/total fields (10/100/101/110), lowercase tkqr1 tag, checked chunks, and partial-to-complete collector reassembly; camera and QR rendering remain host boundaries, a frame tag is not authentication"},
+    Capability{1009, 12, "BRC-12 transaction frame codec (44-byte header)", Scope{1, 1, 2, 0}, True{}, "TxFrame over TxBytes; magic/protocol-version/frame-version/reserved checks, big-endian declared-length binding with local 16 MiB resource cap, internal-order TXID recomputation, exact and stream consumption modes; distinct from raw payload decoding (capability 1001) and multicast frames"},
+    Capability{1010, 155, "Pull-based receive discovery state transitions (BRC-155)", Scope{1, 1, 2, 0}, True{}, "ReceiveDiscovery; pure adopt/unsee/allocate/prune/deep-scan/recover transitions with save-then-adopt gating; durable persistence and atomicity remain host-storage obligations"},
+    Capability{1011, 125, "Identifier parsers: PeerPay, CHIRP, indexing destination (BRC-125/167/117)", Scope{1, 1, 1, 0}, True{}, "PayIdentifiers, Resolution, ProofTokens, Interface100; compressed-key curve checks, CHIRP Base58Check/prefix rejection, exact 20-byte destination, and BRC-56 minimal shared-key encoding (bsv_w6b laws)"}
   ]
 
 def capability_code(h: Capability) -> U32:
@@ -216,6 +233,15 @@ def example_unsupported_beef() -> LibraryDiagnostic:
 def example_tx_txid() -> Result<&2, &2, TxBytes.TxWireError, TxBytes.TransactionBytes>:
   # the checked entry: truncated bytes take the structured-error lane, never the success lane
   TxBytes.deserialize_checked([0, 0, 0, 0])
+
+def example_tx_frame_decode() -> Result<&2, &2, TxFrame.TxFrameError, TxFrame.TxFrame>:
+  TxFrame.decode_frame_exact([])
+
+def example_p2pkh_address_decode() -> Result<&2, &2, Address.AddressError, Address.DecodedAddress>:
+  Address.decode_p2pkh_address("")
+
+def example_recovery_reconstruct() -> Result<&2, &2, Recovery.ShareError, +List<U32>>:
+  Recovery.reconstruct_shares([])
 
 def example_baskets_normalize() -> String:
   Amounts.normalize_brc46_name("  Savings  ")

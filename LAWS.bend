@@ -54,6 +54,7 @@ import ./pkgs/crypto/hmac.bend as Hmac
 import ./pkgs/crypto/scalar256.bend as Scalar
 import ./pkgs/crypto/scalar256_proofs.bend as ScalarProofs
 import ./pkgs/transactions/tx_bytes.bend as TBytes
+import ./pkgs/transactions/tx_frame.bend as TxF
 import ./pkgs/primitives/validated.bend as Validated
 import ./pkgs/primitives/u64.bend as U64
 import ./pkgs/primitives/cursor.bend as Cursor
@@ -553,6 +554,22 @@ law bsv_tx_bytes_deserialize_trailing:
 # LAW: truncated input is rejected
 law bsv_tx_bytes_deserialize_truncated:
   {TBytes.deserialize(Nil{}) == None{} : Maybe<TBytes.TransactionBytes>}
+
+# LAW: the emitted BRC-12 frame header is exactly 44 bytes for a 32-byte TXID
+# (Wave 6 Track C, bsv-av1e.29; proof lifted from tx_frame_proofs.bend).
+law bsv_w6c_brc12_frame_header_44:
+  for +txid: +List<U32>
+  for n: U32
+  for htxid: {List.length(&2, U32, txid) == 32n : Nat}
+  {List.length(&2, U32, TxF.frame_header(txid, n)) == 44n : Nat}
+
+# LAW: encode_frame length is the 44-byte header plus the serialized payload,
+# under the explicit premise that the computed TXID has length 32.
+law bsv_w6c_brc12_frame_encode_length:
+  for +tx: TBytes.TransactionBytes
+  for htxid: {List.length(&2, U32, Hash.hash256(TBytes.serialize(tx))) == 32n : Nat}
+  {List.length(&2, U32, TxF.encode_frame(tx)) ==
+   Nat.add(44n, List.length(&2, U32, TBytes.serialize(tx))) : Nat}
 
 # =============================================================================
 # Secp256k1 limb field (bsv-crypto.2): structural identity laws only; heavy
