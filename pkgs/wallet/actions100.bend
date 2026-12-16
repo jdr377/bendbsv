@@ -316,6 +316,22 @@ def tx_input_outpoints(+inputs: +List<Tx.TxInBytes>) -> +List<Prevout.Outpoint>:
     case Tx.TxInBytes{prevout, _, _} <> rest:
       Con{prevout, tx_input_outpoints(rest)}
 
+# N04/A03: the reserved set drives overlap guards and output reservation while
+# the draft transaction decides what is actually spent; they must agree.
+def outpoints_match(+a: +List<Prevout.Outpoint>, +b: +List<Prevout.Outpoint>) -> Bool:
+  match a b:
+    case Nil{} Nil{}:
+      True{}
+    case Con{+x, xs} Con{+y, ys}:
+      outpoint_eq(x, y) && outpoints_match(xs, ys)
+    case _ _:
+      False{}
+
+def reserved_matches_draft(+draft_tx: Tx.TransactionBytes, +reserved: +List<Prevout.Outpoint>) -> Bool:
+  match draft_tx:
+    case Tx.TransactionBytes{_, +inputs, _, _}:
+      outpoints_match(tx_input_outpoints(inputs), reserved)
+
 def tracked_outpoint_of(+o: TrackedOutput) -> Prevout.Outpoint:
   match o:
     case TrackedOutput{op, _, _, _, _, _, _}:
@@ -745,10 +761,17 @@ def create_action.send_with_gate(sw_ok: Bool, +state: WalletState, +ref: +List<U
         case WalletState{+drafts, +released, _, _}:
           create_action.dup_ref_gate(or_bool(drafts_has_ref(drafts, ref), mem_ref(released, ref)), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
 
+def create_action.core.gate(ok: Bool, +state: WalletState, +ref: +List<U32>, +draft_tx: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outputs: +List<DraftOutputSpec>, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
+  match ok:
+    case False{}:
+      Fail{OutpointNotSpendable{}}
+    case True{}:
+      match state:
+        case WalletState{_, _, _, +no_send_txids}:
+          create_action.send_with_gate(send_with_valid(no_send, send_with, no_send_txids), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
+
 def create_action.core(+state: WalletState, +ref: +List<U32>, +draft_tx: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outputs: +List<DraftOutputSpec>, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
-  match state:
-    case WalletState{_, _, _, +no_send_txids}:
-      create_action.send_with_gate(send_with_valid(no_send, send_with, no_send_txids), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
+  create_action.core.gate(reserved_matches_draft(draft_tx, reserved), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
 
 def create_action.beef_checked(spv_res: Result<&2, &2, SpvPackage.PackageError, SpvPackage.PackageResult>, +beef_sources: +List<Value.SourceOutput>, +state: WalletState, +ref: +List<U32>, +draft_tx: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outputs: +List<DraftOutputSpec>, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
   match spv_res:
