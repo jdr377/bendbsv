@@ -40,6 +40,7 @@ const EXPORT_FOR = {
   validate_brc38: 'w9_validate',
   canonical_brc38: 'w9_canonical',
   validated_canonical_brc38: 'w9_validated_canonical',
+  open_validate_brc38: 'w9_open_validate',
 }
 
 const runRow = (fx) => {
@@ -51,6 +52,9 @@ const runRow = (fx) => {
     throw e
   }
   const inp = fx.input || {}
+  if (fx.capability === 'open_validate_brc38') {
+    return asString(lib[expName](cons(hexToBytes(inp.bytes_hex)), cons(hexToBytes(inp.key_hex))))
+  }
   return asString(lib[expName](cons(hexToBytes(inp.bytes_hex))))
 }
 

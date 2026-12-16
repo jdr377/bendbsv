@@ -2292,3 +2292,31 @@ def br38_validated_canonical_go(r: Result<&2, &2, Sessions.PacketJsonError, +Lis
 def validated_canonical_document(+bytes: +List<U32>) -> Result<&2, &2, Br38Error, String>:
   br38_validated_canonical_go(Sessions.packet_json_body_utf8(Sessions.PacketBrc38{}, Common.utf8_decode(bytes)))
 
+# --- BRC-39 import boundary (N37): open under a supplied Argon2id key, then
+# validate the authenticated BRC-38 plaintext before any host commit point.
+# NFC normalization and Argon2id derivation stay host duties (Om's port is
+# Unavailable); this composition proves parse -> derive(host) -> GCM ->
+# BRC-38 validate -> commit-decision ordering in pure code.
+
+type Br38ImportError is Data:
+  ImportEnvelope{error: Om.EnvelopeOpenError}
+  ImportDocument{error: Br38Error}
+
+def br38_import_validate(r: Result<&2, &2, Br38Error, Unit>) -> Result<&2, &2, Br38ImportError, Unit>:
+  match r:
+    case Fail{error}:
+      Fail{ImportDocument{error}}
+    case Done{_}:
+      Done{Unit{}}
+
+def open_brc38_go(r: Result<&2, &2, Om.EnvelopeOpenError, +List<U32>>) -> Result<&2, &2, Br38ImportError, Unit>:
+  match r:
+    case Fail{error}:
+      Fail{ImportEnvelope{error}}
+    case Done{+plaintext}:
+      br38_import_validate(validate_document(plaintext))
+
+def open_brc38_and_validate(+bytes: +List<U32>, +key: +List<U32>) -> Result<&2, &2, Br38ImportError, Unit>:
+  open_brc38_go(Om.open_envelope(bytes, key))
+
+
