@@ -91,7 +91,7 @@ export function certificatesCases(bend, { list, items }) {
 
   const typeId = sha256(Buffer.from('certs-type-kyc-v1'))
   const serial = sha256(Buffer.from('certs-serial-001'))
-  const revTxid = Buffer.alloc(32, 0x00)
+  const revTxid = sha256(Buffer.from('brc52-revocation-outpoint'))
 
   // Real BRC-52/53 field encryption with revelation key K_f
   const kfBeta = sha256(Buffer.from('certs-kf-beta'))
@@ -135,9 +135,18 @@ export function certificatesCases(bend, { list, items }) {
   const reorderedCert = mkCert([['alpha', alphaEncB64], ['beta', betaEncB64]], sig)
   const tamperedCert = mkCert(signedFields, badSig)
 
-  const trustedPolicy = { $: 'TrustPolicy', trusted_certifiers: list([list(certifierPub)]), revoked_serials: list([]) }
-  const untrustedPolicy = { $: 'TrustPolicy', trusted_certifiers: list([list(otherPub)]), revoked_serials: list([]) }
-  const revokedPolicy = { $: 'TrustPolicy', trusted_certifiers: list([list(certifierPub)]), revoked_serials: list([list(serial)]) }
+  const policy = (issuer, state, vout = 0) => ({
+    $: 'OutpointTrustPolicy', trusted_certifiers: list([list(issuer)]),
+    revocation: {
+      $: 'RevocationView', allow_disabled_types: list([]),
+      observations: list([{ $: 'RevocationObservation', txid: list(revTxid), vout, state: { $: state } }]),
+    },
+  })
+  const trustedPolicy = policy(certifierPub, 'OutpointUnspent')
+  const untrustedPolicy = policy(otherPub, 'OutpointUnspent')
+  const revokedPolicy = policy(certifierPub, 'OutpointSpent')
+  const wrongVoutPolicy = policy(certifierPub, 'OutpointUnspent', 1)
+  const serialOnlyPolicy = { $: 'TrustPolicy', trusted_certifiers: list([list(certifierPub)]), revoked_serials: list([]) }
 
   const validProofReq = { $: 'ProofRequest', fields_to_reveal: list([list(Buffer.from('beta', 'utf8'))]), verifier: list(verifierPub) }
   const offCurveProofReq = { $: 'ProofRequest', fields_to_reveal: list([list(Buffer.from('beta', 'utf8'))]), verifier: list(offCurvePub) }
@@ -156,10 +165,12 @@ export function certificatesCases(bend, { list, items }) {
     ['cert-signature-reordered-fields-rejected', unwrap(bend.verify_certificate_signature(reorderedCert), () => 'ok'), 'BadSignature'],
     ['cert-signature-tampered-rejected', unwrap(bend.verify_certificate_signature(tamperedCert), () => 'ok'), 'BadSignature'],
 
-    // 3. Signature + supplied trust/revocation policy (4 cases)
+    // 3. Signature + supplied trust/revocation policy (6 cases)
     ['cert-policy-trusted-valid', unwrap(bend.verify_certificate_trusted(validCert)(trustedPolicy), () => 'ok'), 'ok'],
     ['cert-policy-untrusted-rejected', unwrap(bend.verify_certificate_trusted(validCert)(untrustedPolicy), () => 'ok'), 'BadIdentityKey'],
     ['cert-policy-revoked-rejected', unwrap(bend.verify_certificate_trusted(validCert)(revokedPolicy), () => 'ok'), 'BadRevocation'],
+    ['cert-policy-wrong-vout', unwrap(bend.verify_certificate_trusted(validCert)(wrongVoutPolicy), () => 'ok'), 'MissingDependency'],
+    ['cert-policy-serial-only', unwrap(bend.verify_certificate_trusted(validCert)(serialOnlyPolicy), () => 'ok'), 'MissingDependency'],
     ['cert-policy-bad-sig-precedes-trust', unwrap(bend.verify_certificate_trusted(tamperedCert)(trustedPolicy), () => 'ok'), 'BadSignature'],
 
     // 4. Real BRC-52/53 keyring & field decryption (5 cases)

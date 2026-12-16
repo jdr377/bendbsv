@@ -129,6 +129,6 @@ export function fundingCases(bend, { list, items, u64 }) {
     ['funding-untrusted-proof', verify({ anchor: null }), 'FundingProofFailed/UntrustedAnchor'],
     ['funding-invalid-unmined-spend', verify({ tx: badSpend }), 'FundingProofFailed/ScriptInvalid'],
     ['funding-nonbyte-beef', verify({ beef: [256, ...valid.v2.subarray(1)] }), 'FundingRecordInvalid/BadBeef'],
-    ['funding-trailing-data', verify({ beef: [...valid.v2, 0] }), 'FundingProofFailed/AtomicFailure/Inner/Trailing'],
+    ['funding-trailing-data', verify({ beef: [...valid.v2, 0] }), 'FundingProofFailed/AtomicFailure/Trailing'],
   ]
 }

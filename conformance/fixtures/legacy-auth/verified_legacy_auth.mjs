@@ -178,24 +178,31 @@ export function legacyAuthCases(bend, { list, items }) {
   const serialBob = sha256(Buffer.from('brc31-cert-serial-bob'))
   const serialAlice = sha256(Buffer.from('brc31-cert-serial-alice'))
   const serialRevoked = sha256(Buffer.from('brc31-cert-serial-revoked'))
-  const revTxid = Buffer.alloc(32, 0x00)
+  const revTxid = sha256(Buffer.from('brc31-revocation-outpoints'))
   const encField = Buffer.from('authrite-enc-value-1', 'utf8').toString('base64')
 
   const bobCert = buildBrc52Cert(certifierPriv, bobPub, certType, serialBob, revTxid, 0, [['first_name', encField]], { list })
   const aliceCert = buildBrc52Cert(certifierPriv, alicePub, certType, serialAlice, revTxid, 0, [['first_name', encField]], { list })
   const carolCert = buildBrc52Cert(certifierPriv, carolPub, certType, serialAlice, revTxid, 0, [['first_name', encField]], { list })
   const untrustedCert = buildBrc52Cert(untrustedCertPriv, bobPub, certType, serialBob, revTxid, 0, [['first_name', encField]], { list })
-  const revokedCert = buildBrc52Cert(certifierPriv, bobPub, certType, serialRevoked, revTxid, 0, [['first_name', encField]], { list })
+  const revokedCert = buildBrc52Cert(certifierPriv, bobPub, certType, serialRevoked, revTxid, 1, [['first_name', encField]], { list })
 
   const badSigCert = {
     ...bobCert.cert,
     signature: list(Buffer.concat([bobCert.sig.subarray(0, bobCert.sig.length - 1), Buffer.of(bobCert.sig[bobCert.sig.length - 1] ^ 0x01)])),
   }
 
+  // Synthetic chain view for the two signed outpoints. Serial numbers are not revocation evidence.
+  const observation = (vout, state) => ({
+    $: 'RevocationObservation', txid: list(revTxid), vout, state: { $: state },
+  })
   const trustPolicy = {
-    $: 'TrustPolicy',
+    $: 'OutpointTrustPolicy',
     trusted_certifiers: list([list(certifierPub)]),
-    revoked_serials: list([list(serialRevoked)]),
+    revocation: {
+      $: 'RevocationView', allow_disabled_types: list([]),
+      observations: list([observation(0, 'OutpointUnspent'), observation(1, 'OutpointSpent')]),
+    },
   }
 
   const nonBytePriv = [256, ...alicePriv.subarray(1)]
@@ -414,7 +421,7 @@ export function legacyAuthCases(bend, { list, items }) {
       'BadCertificateList',
     ],
     [
-      'brc31-cert-revoked-serial-rejected',
+      'brc31-cert-spent-outpoint-rejected',
       unwrap(
         bend.verify_initial_response_with_certificates('0.1')('initialResponse')(bobPubHex)(bobNonce)(nodeInitSigHex)(list(alicePriv))(aliceNonce)(list([revokedCert.cert]))(trustPolicy),
         r => bytesHex(r.sender_identity_key),

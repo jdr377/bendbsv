@@ -62,6 +62,7 @@ import ./pkgs/protocols/labels.bend as Lbls
 import ./pkgs/protocols/spend_policy.bend as Spd
 import ./pkgs/protocols/asset_permissions.bend as AP
 import ./pkgs/wallet/permissions.bend as WP
+import ./pkgs/wallet/permissions_proofs.bend as WalletPermProofs
 import ./pkgs/protocols/wallet_assets.bend as WA
 import ./pkgs/protocols/actions.bend as Act
 import ./pkgs/protocols/receive_discovery.bend as Rcv
@@ -5228,17 +5229,6 @@ def Laws.bsv_plan_wallet_brc100_permissions_wrong_originator_event_ignored(ev_or
     req_method,
     req_op)
 
-def hit2_of_mismatch_perm(+e: WP.ApprovalEvent, +orig: +List<U32>, +method: MethodTypes.Method, +op: WP.OperationScope, hit: Maybe<&2, Bool>, eq_m: {WP.bytes_eq(WP.e_originator(e), orig) == False{} : Bool}) -> {WP.fresh_event_hit2(e, orig, method, op, hit) == hit : Maybe<&2, Bool>}:
-  match hit:
-    case Some{v}:
-      {==}
-    case None{}:
-      Equal.cong(Bool, Maybe<&2, Bool>,
-        b => WP.fresh_event_origin(e, b, method, op),
-        WP.bytes_eq(WP.e_originator(e), orig),
-        False{},
-        eq_m)
-
 def Laws.bsv_plan_wallet_brc100_permissions_find_event_step_ignores_other(e, t, orig, method, op, hit, m, eq_m, ih):
   match m:
     case False{}:
@@ -5251,7 +5241,7 @@ def Laws.bsv_plan_wallet_brc100_permissions_find_event_step_ignores_other(e, t, 
           h => WP.find_event.go(WP.filter_events_for_originator(t, orig), orig, method, op, h),
           WP.fresh_event_hit2(e, orig, method, op, hit),
           hit,
-          hit2_of_mismatch_perm(e, orig, method, op, hit, eq_m)))
+          WalletPermProofs.hit2_of_mismatch_perm(e, orig, method, op, hit, eq_m)))
     case True{}:
       ih
 

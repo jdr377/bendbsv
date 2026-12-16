@@ -191,8 +191,9 @@ const suites = {
       'cert-signature-reordered-fields-rejected',
       'cert-reveal-verifier-decrypt-valid',
       'cert-binary-roundtrip-valid',
+      'cert-policy-wrong-vout',
     ],
-    count: 18,
+    count: 20,
   },
   auth: {
     cases: authCases,

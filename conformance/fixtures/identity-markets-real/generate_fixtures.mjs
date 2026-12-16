@@ -480,7 +480,8 @@ add('pt-id-det-certs-mismatch', 'pt_id_det_certs',
   'BRC-115 mismatched sender certificate hash rejected')
 
 const ptWork = Buffer.alloc(32, 0x81)
-const ptDest = Buffer.from('1DestAddress')
+// BRC-117 mint(dest, ...) takes the 20-byte P2PKH payload.
+const ptDest = createHash('ripemd160').update(sha256(CERT_PUB)).digest()
 const ptNonce = Buffer.from([1, 2, 3, 4])
 const ptIdxDigest = sha256(Buffer.concat([ptWork, ptDest, ptNonce]))
 const ptIdxSig = signEcdsaDer(ptIdxDigest, CERT_PRIV)
@@ -489,6 +490,14 @@ add('pt-indexing-attest-valid', 'pt_indexing',
   [ptWork, ptDest, ptNonce, u32le(1), CERT_PUB, ptIdxSig],
   'valid',
   'BRC-117 indexing attestation DER ECDSA valid')
+
+// A correct signature cannot make a text placeholder a valid destination.
+const ptShortDest = Buffer.from('1DestAddress')
+const ptShortSig = signEcdsaDer(sha256(Buffer.concat([ptWork, ptShortDest, ptNonce])), CERT_PRIV)
+add('pt-indexing-attest-short-dest', 'pt_indexing',
+  [ptWork, ptShortDest, ptNonce, u32le(1), CERT_PUB, ptShortSig],
+  'invalid',
+  'BRC-117 rejects a signed 12-byte destination')
 
 add('pt-indexing-attest-forged', 'pt_indexing',
   [ptWork, ptDest, ptNonce, u32le(1), CERT_PUB, flipLastByte(ptIdxSig)],

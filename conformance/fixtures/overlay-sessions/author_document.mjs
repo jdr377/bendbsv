@@ -156,7 +156,7 @@ export function authorDocumentCases(bend, { list, items, u64 }) {
     ['document-finalization-operation-id', finalize({ request: { operationId: 'short' } }), 'InvalidDocumentFinalizeRequest'],
     ['document-finalization-wrong-txid', finalize({ request: { txid: wrong } }), 'DocumentFinalizeSubjectMismatch'],
     ['document-finalization-missing-anchor', finalize({ anchor: null }), 'DocumentFinalizePackageFailed/LookupPackageFailed/UntrustedAnchor'],
-    ['document-finalization-trailing-beef', finalize({ request: { beef: damagedBeef } }), 'DocumentFinalizePackageFailed/LookupPackageFailed/AtomicFailure/Inner/Trailing'],
+    ['document-finalization-trailing-beef', finalize({ request: { beef: damagedBeef } }), 'DocumentFinalizePackageFailed/LookupPackageFailed/AtomicFailure/Trailing'],
     ['document-finalization-exact-commitment', bend.document_commitment_matches(list([output(1, commitment)]), key(finalization.proposalId)), true],
     ['document-finalization-commitment-value', bend.document_commitment_matches(list([output(2, commitment)]), key(finalization.proposalId)), false],
     ['document-finalization-nonminimal-push', bend.document_commitment_matches(list([output(1, [0, 106, 0x4c, ...commitment.slice(2)])]), key(finalization.proposalId)), false],
