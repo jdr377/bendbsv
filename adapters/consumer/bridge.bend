@@ -620,6 +620,220 @@ def op_hd.bytes(r: Result<&2, &2, Hd.HdError, +List<U32>>) -> +List<U32>:
     case Fail{_}:
       [29]
 
+# --- OP_HD subops 7-11 (BRC-140/157 recovery; Sweep 8 S11) -----------------
+# Status discipline (unchanged): [0]+payload ok, [1] bad argument shape,
+# [17] ShareResourceLimit only, [29] every other domain failure with no
+# payload (no secret echo). Field layouts mirror the Bend signatures.
+
+def hd_exact(n: Nat, +xs: +List<U32>) -> Bool:
+  Nat.is_eq(List.length(&2, U32, xs), n)
+
+def hd_u16le(+f: +List<U32>) -> Maybe<&2, Nat>:
+  match f:
+    case [lo, hi]:
+      Some{U32.to_nat(U64.reasm_word(lo, hi, 0, 0))}
+    case _:
+      None{}
+
+def hd_width_valid(+w: U32) -> Bool:
+  U32.is_eq(w, 0) || U32.is_eq(w, 16) || U32.is_eq(w, 20) || U32.is_eq(w, 24) || U32.is_eq(w, 28) || U32.is_eq(w, 32)
+
+def hd_width.check(z: Bool, a: Bool, b: Bool, c: Bool, d: Bool, e: Bool) -> Maybe<&2, Nat>:
+  match z a b c d e:
+    case True{} _ _ _ _ _:
+      None{}
+    case _ True{} _ _ _ _:
+      Some{16n}
+    case _ _ True{} _ _ _:
+      Some{20n}
+    case _ _ _ True{} _ _:
+      Some{24n}
+    case _ _ _ _ True{} _:
+      Some{28n}
+    case _ _ _ _ _ True{}:
+      Some{32n}
+    case _ _ _ _ _ _:
+      None{}
+
+def hd_width(+w: U32) -> Maybe<&2, Nat>:
+  hd_width.check(U32.is_eq(w, 0), U32.is_eq(w, 16), U32.is_eq(w, 20), U32.is_eq(w, 24), U32.is_eq(w, 28), U32.is_eq(w, 32))
+
+def hd_rev_blocks.go(xs: +List<+List<U32>>, acc: +List<+List<U32>>) -> +List<+List<U32>>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      hd_rev_blocks.go(t, h <> acc)
+
+def hd_chunks.finish(zero: Bool, +acc: +List<+List<U32>>) -> Maybe<&2, +List<+List<U32>>>:
+  match zero:
+    case True{}:
+      Some{hd_rev_blocks.go(acc, [])}
+    case False{}:
+      None{}
+
+def hd_chunks.go(+tape: +List<U32>, +count: U32, +cur: +List<U32>, +acc: +List<+List<U32>>, last: Bool) -> Maybe<&2, +List<+List<U32>>>:
+  match tape:
+    case Nil{}:
+      hd_chunks.finish(U32.is_eq(count, 0), acc)
+    case h <> t:
+      match last:
+        case True{}:
+          hd_chunks.go(t, 0, Nil{}, Con{rev_bytes(h <> cur), acc}, False{})
+        case False{}:
+          hd_chunks.go(t, U32.add(count, 1), h <> cur, acc, U32.is_eq(count, 30))
+
+def hd_chunks(+tape: +List<U32>) -> Maybe<&2, +List<+List<U32>>>:
+  hd_chunks.go(tape, 0, Nil{}, Nil{}, False{})
+
+def hd_share_strings.go(+xs: +List<+List<U32>>, +acc: +List<String>) -> +List<String>:
+  match xs:
+    case Nil{}:
+      rev_strings.go(acc, [])
+    case h <> t:
+      hd_share_strings.go(t, Con{bytes_to_string(h), acc})
+
+def hd_share_strings(+xs: +List<+List<U32>>) -> +List<String>:
+  hd_share_strings.go(xs, Nil{})
+
+def hd_join_shares.go(+xs: +List<String>, +acc: +List<U32>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      match t:
+        case Nil{}:
+          List.append(&2, U32, acc, HdProfile.codepoints(h))
+        case _ <> _:
+          hd_join_shares.go(t, List.append(&2, U32, acc, List.append(&2, U32, HdProfile.codepoints(h), [10])))
+
+def hd_join_shares(+xs: +List<String>) -> +List<U32>:
+  hd_join_shares.go(xs, [])
+
+def op_hd.share_list(r: Result<&2, &2, Recovery.ShareError, +List<String>>) -> +List<U32>:
+  match r:
+    case Done{shares}:
+      ok_bytes(hd_join_shares(shares))
+    case Fail{Recovery.ShareResourceLimit{}}:
+      [17]
+    case Fail{_}:
+      [29]
+
+def op_hd.share_bytes(r: Result<&2, &2, Recovery.ShareError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{bs}:
+      ok_bytes(bs)
+    case Fail{Recovery.ShareResourceLimit{}}:
+      [17]
+    case Fail{_}:
+      [29]
+
+def op_hd.rec_bytes(r: Result<&2, &2, Recovery.RecoveryError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{bs}:
+      ok_bytes(bs)
+    case Fail{_}:
+      [29]
+
+def op_hd.rec_words(r: Result<&2, &2, Recovery.RecoveryError, +List<String>>) -> +List<U32>:
+  match r:
+    case Done{ws}:
+      ok_bytes(HdProfile.codepoints(Hd.mnemonic_sentence(ws)))
+    case Fail{_}:
+      [29]
+
+def op_hd.split.go(+key: +List<U32>, +seed: +List<U32>, n: Nat, m: Nat, blocks: +List<+List<U32>>) -> +List<U32>:
+  op_hd.share_list(Recovery.split_shares(key, n, m, seed, blocks))
+
+def op_hd.split.gate(kok: Bool, sok: Bool, nr: Maybe<&2, Nat>, mr: Maybe<&2, Nat>, br: Maybe<&2, +List<+List<U32>>>, +key: +List<U32>, +seed: +List<U32>) -> +List<U32>:
+  match kok sok nr mr br:
+    case True{} True{} Some{n} Some{m} Some{blocks}:
+      op_hd.split.go(key, seed, n, m, blocks)
+    case _ _ _ _ _:
+      [1]
+
+def op_hd.split(+key: +List<U32>, +nf: +List<U32>, +mf: +List<U32>, +seed: +List<U32>, +tape: +List<U32>) -> +List<U32>:
+  op_hd.split.gate(hd_exact(32n, key), hd_exact(64n, seed), hd_u16le(nf), hd_u16le(mf), hd_chunks(tape), key, seed)
+
+def op_hd.reconstruct(+fields: +List<+List<U32>>) -> +List<U32>:
+  match fields:
+    case Nil{}:
+      [1]
+    case _ <> _:
+      op_hd.share_bytes(Recovery.reconstruct_shares(hd_share_strings(fields)))
+
+def op_hd.rec_entropy.go(r: Result<&2, &2, Recovery.RecoveryError, Recovery.RecoveryEntropy>) -> +List<U32>:
+  match r:
+    case Done{Recovery.RecoveryEntropy{+entropy, _}}:
+      ok_bytes(entropy)
+    case Fail{_}:
+      [29]
+
+def op_hd.rec_entropy.call(+tag: +List<U32>, +key: +List<U32>, width: Maybe<&2, Nat>) -> +List<U32>:
+  op_hd.rec_entropy.go(Recovery.recover_entropy(bytes_to_string(tag), key, width))
+
+def op_hd.recover_entropy.gate(tok: Bool, kok: Bool, wok: Bool, +tag: +List<U32>, +key: +List<U32>, +w: U32) -> +List<U32>:
+  match tok kok wok:
+    case True{} True{} True{}:
+      op_hd.rec_entropy.call(tag, key, hd_width(w))
+    case _ _ _:
+      [1]
+
+def op_hd.recover_entropy(+tag: +List<U32>, +key: +List<U32>, +w: U32) -> +List<U32>:
+  op_hd.recover_entropy.gate(hd_exact(8n, tag), hd_exact(32n, key), hd_width_valid(w), tag, key, w)
+
+def op_hd.recover_mnemonic.gate(tok: Bool, kok: Bool, wok: Bool, +tag: +List<U32>, +key: +List<U32>, +w: U32) -> +List<U32>:
+  match tok kok wok:
+    case True{} True{} True{}:
+      op_hd.rec_words(Recovery.recover_mnemonic(bytes_to_string(tag), key, hd_width(w)))
+    case _ _ _:
+      [1]
+
+def op_hd.recover_mnemonic(+tag: +List<U32>, +key: +List<U32>, +w: U32) -> +List<U32>:
+  op_hd.recover_mnemonic.gate(hd_exact(8n, tag), hd_exact(32n, key), hd_width_valid(w), tag, key, w)
+
+def op_hd.s11.seed(r: Result<&2, &2, Hd.HdError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{bs}:
+      ok_bytes(bs)
+    case Fail{_}:
+      [29]
+
+def op_hd.s11.words(r: Result<&2, &2, Recovery.RecoveryError, +List<String>>, +pass: +List<U32>) -> +List<U32>:
+  match r:
+    case Done{ws}:
+      op_hd.s11.seed(Hd.seed_from_mnemonic_nfkd(ws, pass))
+    case Fail{_}:
+      [29]
+
+def op_hd.s11.entropy(+key: +List<U32>, width: Maybe<&2, Nat>, +pass: +List<U32>, r: Result<&2, &2, Recovery.ShareError, String>) -> +List<U32>:
+  match r:
+    case Done{tag}:
+      op_hd.s11.words(Recovery.recover_mnemonic(tag, key, width), pass)
+    case Fail{Recovery.ShareResourceLimit{}}:
+      [17]
+    case Fail{_}:
+      [29]
+
+def op_hd.s11.recon(width: Maybe<&2, Nat>, +pass: +List<U32>, r: Result<&2, &2, Recovery.ShareError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{+key}:
+      op_hd.s11.entropy(key, width, pass, Recovery.key_tag(key))
+    case Fail{Recovery.ShareResourceLimit{}}:
+      [17]
+    case Fail{_}:
+      [29]
+
+def op_hd.shares_seed.gate(wok: Bool, +w: U32, +pass: +List<U32>, +fields: +List<+List<U32>>) -> +List<U32>:
+  match wok fields:
+    case True{} Con{_, _}:
+      op_hd.s11.recon(hd_width(w), pass, Recovery.reconstruct_shares(hd_share_strings(fields)))
+    case _ _:
+      [1]
+
+def op_hd.shares_seed(+w: U32, +pass: +List<U32>, +fields: +List<+List<U32>>) -> +List<U32>:
+  op_hd.shares_seed.gate(hd_width_valid(w), w, pass, fields)
+
 def op_hd.one(s0: Bool, s2: Bool, s3: Bool, a: +List<U32>) -> +List<U32>:
   match s0 s2 s3:
     case True{} _ _:
@@ -652,15 +866,98 @@ def op_hd.recovery(validated: Result<&2, &2, Recovery.RecoveryError, Recovery.Re
     case Fail{_}: [29]
     case Done{_}: op_hd.bytes(Hd.seed_from_mnemonic_nfkd(words, passphrase))
 
+def op_hd.gate6(+a: +List<U32>, +b: +List<U32>) -> +List<U32>:
+  +words = split_spaces(a)
+  op_hd.recovery(Recovery.import_mnemonic(words), words, b)
+
+def op_hd.dispatch_tail(s8: Bool, s11: Bool, +h: +List<U32>, +tail: +List<+List<U32>>, +rest: +List<+List<U32>>) -> +List<U32>:
+  match s8 s11:
+    case _ True{}:
+      match h:
+        case [w]:
+          match tail:
+            case pass <> shares:
+              op_hd.shares_seed(w, pass, shares)
+            case _:
+              [1]
+        case _:
+          [1]
+    case True{} _:
+      op_hd.reconstruct(rest)
+    case _ _:
+      [1]
+
+def op_hd.dispatch_var1(+s8: Bool, +s0: Bool, +s2: Bool, +s3: Bool, +a: +List<U32>) -> +List<U32>:
+  match s8:
+    case True{}:
+      op_hd.reconstruct(Con{a, Nil{}})
+    case False{}:
+      op_hd.one(s0, s2, s3, a)
+
+def op_hd.dispatch_var2(+s8: Bool, +s6: Bool, +s1: Bool, +s4: Bool, +s5: Bool, +a: +List<U32>, +b: +List<U32>) -> +List<U32>:
+  match s8 s6:
+    case True{} _:
+      op_hd.reconstruct(Con{a, Con{b, Nil{}}})
+    case _ True{}:
+      op_hd.gate6(a, b)
+    case _ _:
+      op_hd.two(s1, s4, s5, a, b)
+
+def op_hd.dispatch_var3(+s8: Bool, +s9: Bool, +s10: Bool, +a: +List<U32>, +b: +List<U32>, +w: U32) -> +List<U32>:
+  match s8 s9 s10:
+    case True{} _ _:
+      op_hd.reconstruct(Con{a, Con{b, Con{[w], Nil{}}}})
+    case _ True{} _:
+      op_hd.recover_entropy(a, b, w)
+    case _ _ True{}:
+      op_hd.recover_mnemonic(a, b, w)
+    case _ _ _:
+      [1]
+
+def op_hd.dispatch_var5(+s7: Bool, +s8: Bool, +s11: Bool, +key: +List<U32>, +nf: +List<U32>, +mf: +List<U32>, +seed: +List<U32>, +tape: +List<U32>, +rest: +List<+List<U32>>) -> +List<U32>:
+  match s7 s8 s11:
+    case True{} _ _:
+      op_hd.split(key, nf, mf, seed, tape)
+    case _ True{} _:
+      op_hd.reconstruct(rest)
+    case _ _ True{}:
+      match rest:
+        case _ <> tail:
+          op_hd.dispatch_tail(s8, s11, key, tail, rest)
+        case _:
+          [1]
+    case _ _ _:
+      [1]
+
+def op_hd.dispatch_var(+s7: Bool, +s8: Bool, +s9: Bool, +s10: Bool, +s11: Bool, +s6: Bool, +s0: Bool, +s2: Bool, +s3: Bool, +s1: Bool, +s4: Bool, +s5: Bool, +rest: +List<+List<U32>>) -> +List<U32>:
+  match rest:
+    case [a]:
+      op_hd.dispatch_var1(s8, s0, s2, s3, a)
+    case [a, b]:
+      op_hd.dispatch_var2(s8, s6, s1, s4, s5, a, b)
+    case [a, b, [w]]:
+      op_hd.dispatch_var3(s8, s9, s10, a, b, w)
+    case [key, nf, mf, seed, tape]:
+      op_hd.dispatch_var5(s7, s8, s11, key, nf, mf, seed, tape, rest)
+    case h <> tail:
+      op_hd.dispatch_tail(s8, s11, h, tail, rest)
+    case _:
+      [1]
+
+def op_hd.dispatch(+s: U32, +rest: +List<+List<U32>>) -> +List<U32>:
+  op_hd.dispatch_var(U32.is_eq(s, 7), U32.is_eq(s, 8), U32.is_eq(s, 9), U32.is_eq(s, 10), U32.is_eq(s, 11), U32.is_eq(s, 6), U32.is_eq(s, 0), U32.is_eq(s, 2), U32.is_eq(s, 3), U32.is_eq(s, 1), U32.is_eq(s, 4), U32.is_eq(s, 5), rest)
+
+def op_hd.dispatch_field(+f: +List<U32>, +rest: +List<+List<U32>>) -> +List<U32>:
+  match f:
+    case [s]:
+      op_hd.dispatch(s, rest)
+    case _:
+      [1]
+
 def op_hd(args: +List<+List<U32>>) -> +List<U32>:
   match args:
-    case [[+subop], a]:
-      op_hd.one(U32.is_eq(subop, 0), U32.is_eq(subop, 2), U32.is_eq(subop, 3), a)
-    case [[6], a, b]:
-      +words = split_spaces(a)
-      op_hd.recovery(Recovery.import_mnemonic(words), words, b)
-    case [[+subop], a, b]:
-      op_hd.two(U32.is_eq(subop, 1), U32.is_eq(subop, 4), U32.is_eq(subop, 5), a, b)
+    case h <> rest:
+      op_hd.dispatch_field(h, rest)
     case _:
       [1]
 

@@ -1285,6 +1285,100 @@ static bendbsv_status impl_brc75_key_from_mnemonic(exec_target t,
     return execute_raw(t, OP_HD, fields, 3, 32, key_out, 32, NULL);
 }
 
+/* BRC-140/157 recovery shares (OP_HD subops 7-11). Secrets are passed as
+ * (ptr,len) pairs only and never logged; failures carry no payload. */
+typedef struct { const uint8_t *data; size_t len; } share_field;
+
+static int recovery_width_byte(int width, uint8_t *out) {
+    if (width == -1) { *out = 0; return 1; }
+    if (width == 16 || width == 20 || width == 24 || width == 28 || width == 32) { *out = (uint8_t)width; return 1; }
+    return 0;
+}
+
+static bendbsv_status impl_split_recovery_shares(exec_target t,
+                                                  const uint8_t *key, size_t key_len,
+                                                  uint32_t n, uint32_t m,
+                                                  const uint8_t *seed, size_t seed_len,
+                                                  const uint8_t *tape, size_t tape_len,
+                                                  uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(key, key_len) || !valid_buf(seed, seed_len) ||
+        !valid_buf(tape, tape_len) || key_len != 32 || seed_len != 64 ||
+        tape_len == 0 || tape_len % 32 != 0 || n > 0xffff || m > 0xffff ||
+        (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (m > 256 || tape_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    uint8_t sub = 7;
+    uint8_t nf[2], mf[2];
+    le(nf, 2, n);
+    le(mf, 2, m);
+    field fields[6] = {{&sub, 1}, {key, key_len}, {nf, 2}, {mf, 2}, {seed, seed_len}, {tape, tape_len}};
+    return execute_raw(t, OP_HD, fields, 6, (size_t)-1, out, out_cap, out_len);
+}
+
+static bendbsv_status impl_reconstruct_recovery_shares(exec_target t,
+                                                       const share_field *shares, size_t count,
+                                                       uint8_t key_out[32]) {
+    if (!valid_target(t) || !shares || count == 0 || !key_out) return BENDBSV_BAD_ARGUMENT;
+    if (count > 256) return BENDBSV_RESOURCE_LIMIT;
+    for (size_t i = 0; i < count; ++i) {
+        if (!valid_buf(shares[i].data, shares[i].len)) return BENDBSV_BAD_ARGUMENT;
+        if (shares[i].len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    }
+    uint8_t sub = 8;
+    field fields[257];
+    fields[0] = (field){&sub, 1};
+    for (size_t i = 0; i < count; ++i) fields[i + 1] = (field){shares[i].data, shares[i].len};
+    return execute_raw(t, OP_HD, fields, count + 1, 32, key_out, 32, NULL);
+}
+
+static bendbsv_status impl_recover_entropy_mnemonic(exec_target t, uint8_t sub,
+                                                    const char *tag,
+                                                    const uint8_t *key, size_t key_len,
+                                                    int width,
+                                                    uint8_t *out, size_t out_cap, size_t *out_len) {
+    uint8_t wb = 0;
+    if (!valid_target(t) || !tag || !valid_buf(key, key_len) || key_len != 32 ||
+        !recovery_width_byte(width, &wb) || (!out && out_cap > 0)) return BENDBSV_BAD_ARGUMENT;
+    if (strlen(tag) != 8) return BENDBSV_BAD_ARGUMENT;
+    field fields[4] = {{&sub, 1}, {(const uint8_t *)tag, 8}, {key, key_len}, {&wb, 1}};
+    return execute_raw(t, OP_HD, fields, 4, (size_t)-1, out, out_cap, out_len);
+}
+
+static bendbsv_status impl_recover_mnemonic_cstr(exec_target t,
+                                                 const char *tag,
+                                                 const uint8_t *key, size_t key_len,
+                                                 int width,
+                                                 char *out, size_t out_cap, size_t *out_len) {
+    uint8_t wb = 0;
+    if (!valid_target(t) || !tag || !valid_buf(key, key_len) || key_len != 32 ||
+        !recovery_width_byte(width, &wb) || !out) return BENDBSV_BAD_ARGUMENT;
+    if (strlen(tag) != 8) return BENDBSV_BAD_ARGUMENT;
+    uint8_t sub = 10;
+    field fields[4] = {{&sub, 1}, {(const uint8_t *)tag, 8}, {key, key_len}, {&wb, 1}};
+    return execute_cstr(t, OP_HD, fields, 4, out, out_cap, out_len);
+}
+
+static bendbsv_status impl_seed_from_recovery_shares(exec_target t,
+                                                     const share_field *shares, size_t count,
+                                                     int width,
+                                                     const uint8_t *passphrase, size_t passphrase_len,
+                                                     uint8_t seed_out[64]) {
+    uint8_t wb = 0;
+    if (!valid_target(t) || !shares || count == 0 || !valid_buf(passphrase, passphrase_len) ||
+        !recovery_width_byte(width, &wb) || !seed_out) return BENDBSV_BAD_ARGUMENT;
+    if (count > 256 || passphrase_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    for (size_t i = 0; i < count; ++i) {
+        if (!valid_buf(shares[i].data, shares[i].len)) return BENDBSV_BAD_ARGUMENT;
+        if (shares[i].len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    }
+    uint8_t sub = 11;
+    field fields[259];
+    fields[0] = (field){&sub, 1};
+    fields[1] = (field){&wb, 1};
+    fields[2] = (field){passphrase, passphrase_len};
+    for (size_t i = 0; i < count; ++i) fields[i + 3] = (field){shares[i].data, shares[i].len};
+    return execute_raw(t, OP_HD, fields, count + 3, 64, seed_out, 64, NULL);
+}
+
 static bendbsv_status impl_p2pkh_lock_script(exec_target t,
                                              const uint8_t hash160[20],
                                              uint8_t script_out[25]) {
@@ -2237,6 +2331,16 @@ bendbsv_status bendbsv_brc157_seed_from_mnemonic(const char *w, const char *m, c
 { return impl_seed_from_mnemonic(oneshot(w), 6, m, pp, pplen, out); }
 bendbsv_status bendbsv_brc75_key_from_mnemonic(const char *w, const char *m, const uint8_t *pp, size_t pplen, uint8_t out[32])
 { return impl_brc75_key_from_mnemonic(oneshot(w), m, pp, pplen, out); }
+bendbsv_status bendbsv_split_recovery_shares(const char *w, const uint8_t *key, size_t klen, uint32_t n, uint32_t m, const uint8_t *seed, size_t slen, const uint8_t *tape, size_t tlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_split_recovery_shares(oneshot(w), key, klen, n, m, seed, slen, tape, tlen, out, cap, olen); }
+bendbsv_status bendbsv_reconstruct_recovery_shares(const char *w, const bendbsv_recovery_share *shares, size_t count, uint8_t key_out[32])
+{ return impl_reconstruct_recovery_shares(oneshot(w), (const share_field *)shares, count, key_out); }
+bendbsv_status bendbsv_recover_entropy(const char *w, const char *tag, const uint8_t *key, size_t klen, int width, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_recover_entropy_mnemonic(oneshot(w), 9, tag, key, klen, width, out, cap, olen); }
+bendbsv_status bendbsv_recover_mnemonic(const char *w, const char *tag, const uint8_t *key, size_t klen, int width, char *out, size_t cap, size_t *olen)
+{ return impl_recover_mnemonic_cstr(oneshot(w), tag, key, klen, width, out, cap, olen); }
+bendbsv_status bendbsv_seed_from_recovery_shares(const char *w, const bendbsv_recovery_share *shares, size_t count, int width, const uint8_t *pp, size_t pplen, uint8_t seed_out[64])
+{ return impl_seed_from_recovery_shares(oneshot(w), (const share_field *)shares, count, width, pp, pplen, seed_out); }
 bendbsv_status bendbsv_p2pkh_lock_script(const char *w, const uint8_t h160[20], uint8_t out[25])
 { return impl_p2pkh_lock_script(oneshot(w), h160, out); }
 bendbsv_status bendbsv_p2pkh_unlock_script(const char *w, const uint8_t *sig, size_t slen, uint8_t st, const uint8_t *pub, size_t plen, uint8_t *out, size_t cap, size_t *olen)
@@ -2452,6 +2556,16 @@ bendbsv_status bendbsv_session_brc157_seed_from_mnemonic(bendbsv_session *s, con
 { return impl_seed_from_mnemonic(sess_t(s), 6, m, pp, pplen, out); }
 bendbsv_status bendbsv_session_brc75_key_from_mnemonic(bendbsv_session *s, const char *m, const uint8_t *pp, size_t pplen, uint8_t out[32])
 { return impl_brc75_key_from_mnemonic(sess_t(s), m, pp, pplen, out); }
+bendbsv_status bendbsv_session_split_recovery_shares(bendbsv_session *s, const uint8_t *key, size_t klen, uint32_t n, uint32_t m, const uint8_t *seed, size_t slen, const uint8_t *tape, size_t tlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_split_recovery_shares(sess_t(s), key, klen, n, m, seed, slen, tape, tlen, out, cap, olen); }
+bendbsv_status bendbsv_session_reconstruct_recovery_shares(bendbsv_session *s, const bendbsv_recovery_share *shares, size_t count, uint8_t key_out[32])
+{ return impl_reconstruct_recovery_shares(sess_t(s), (const share_field *)shares, count, key_out); }
+bendbsv_status bendbsv_session_recover_entropy(bendbsv_session *s, const char *tag, const uint8_t *key, size_t klen, int width, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_recover_entropy_mnemonic(sess_t(s), 9, tag, key, klen, width, out, cap, olen); }
+bendbsv_status bendbsv_session_recover_mnemonic(bendbsv_session *s, const char *tag, const uint8_t *key, size_t klen, int width, char *out, size_t cap, size_t *olen)
+{ return impl_recover_mnemonic_cstr(sess_t(s), tag, key, klen, width, out, cap, olen); }
+bendbsv_status bendbsv_session_seed_from_recovery_shares(bendbsv_session *s, const bendbsv_recovery_share *shares, size_t count, int width, const uint8_t *pp, size_t pplen, uint8_t seed_out[64])
+{ return impl_seed_from_recovery_shares(sess_t(s), (const share_field *)shares, count, width, pp, pplen, seed_out); }
 bendbsv_status bendbsv_session_p2pkh_lock_script(bendbsv_session *s, const uint8_t h160[20], uint8_t out[25])
 { return impl_p2pkh_lock_script(sess_t(s), h160, out); }
 bendbsv_status bendbsv_session_p2pkh_unlock_script(bendbsv_session *s, const uint8_t *sig, size_t slen, uint8_t st, const uint8_t *pub, size_t plen, uint8_t *out, size_t cap, size_t *olen)

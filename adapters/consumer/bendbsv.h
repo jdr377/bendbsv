@@ -454,6 +454,43 @@ bendbsv_status bendbsv_brc75_key_from_mnemonic(const char *worker,
                                                size_t passphrase_len,
                                                uint8_t key_out[32]);
 
+/* BRC-140/157 recovery shares (OP_HD subops 7-11). Shares are explicit
+ * (ptr,len) pairs, never NUL-terminated strings. `width` is the recorded
+ * entropy width (16/20/24/28/32) or -1 for the fallback heuristic.
+ * Failures return a bare status with no secret payload. */
+typedef struct {
+    const uint8_t *data;
+    size_t len;
+} bendbsv_recovery_share;
+
+bendbsv_status bendbsv_split_recovery_shares(const char *worker,
+                                             const uint8_t *key, size_t key_len,
+                                             uint32_t n, uint32_t m,
+                                             const uint8_t *seed, size_t seed_len,
+                                             const uint8_t *tape, size_t tape_len,
+                                             uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_reconstruct_recovery_shares(const char *worker,
+                                                   const bendbsv_recovery_share *shares,
+                                                   size_t count,
+                                                   uint8_t key_out[32]);
+bendbsv_status bendbsv_recover_entropy(const char *worker,
+                                       const char *tag,
+                                       const uint8_t *key, size_t key_len,
+                                       int width,
+                                       uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_recover_mnemonic(const char *worker,
+                                        const char *tag,
+                                        const uint8_t *key, size_t key_len,
+                                        int width,
+                                        char *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_seed_from_recovery_shares(const char *worker,
+                                                 const bendbsv_recovery_share *shares,
+                                                 size_t count,
+                                                 int width,
+                                                 const uint8_t *passphrase,
+                                                 size_t passphrase_len,
+                                                 uint8_t seed_out[64]);
+
 /* --- BRC-16 P2PKH scripts & BRC-106 ASM --- */
 bendbsv_status bendbsv_p2pkh_lock_script(const char *worker,
                                          const uint8_t hash160[20],
@@ -957,6 +994,33 @@ bendbsv_status bendbsv_session_brc75_key_from_mnemonic(bendbsv_session *session,
                                                        const uint8_t *passphrase,
                                                        size_t passphrase_len,
                                                        uint8_t key_out[32]);
+bendbsv_status bendbsv_session_split_recovery_shares(bendbsv_session *session,
+                                             const uint8_t *key, size_t key_len,
+                                             uint32_t n, uint32_t m,
+                                             const uint8_t *seed, size_t seed_len,
+                                             const uint8_t *tape, size_t tape_len,
+                                             uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_reconstruct_recovery_shares(bendbsv_session *session,
+                                                   const bendbsv_recovery_share *shares,
+                                                   size_t count,
+                                                   uint8_t key_out[32]);
+bendbsv_status bendbsv_session_recover_entropy(bendbsv_session *session,
+                                       const char *tag,
+                                       const uint8_t *key, size_t key_len,
+                                       int width,
+                                       uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_recover_mnemonic(bendbsv_session *session,
+                                        const char *tag,
+                                        const uint8_t *key, size_t key_len,
+                                        int width,
+                                        char *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_seed_from_recovery_shares(bendbsv_session *session,
+                                                 const bendbsv_recovery_share *shares,
+                                                 size_t count,
+                                                 int width,
+                                                 const uint8_t *passphrase,
+                                                 size_t passphrase_len,
+                                                 uint8_t seed_out[64]);
 bendbsv_status bendbsv_session_p2pkh_lock_script(bendbsv_session *session,
                                                  const uint8_t hash160[20],
                                                  uint8_t script_out[25]);

@@ -616,6 +616,85 @@ export function brc75KeyFromMnemonic(mnemonic, passphrase = new Uint8Array(0)) {
   return r.ok ? { status: 'ok', privateKey: r.payload } : r.res;
 }
 
+/* --- BRC-140/157 recovery shares (OP_HD subops 7-11, Sweep 8 S12) ---
+ * Secrets (key, seed, tape, shares, recovered entropy/seed) are never
+ * logged or echoed on failure: failures return a bare status. The 8-hex
+ * integrity tag is a public checksum and the only safe recovery field. */
+function u16leBytes(v) { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, true); return b; }
+function recoverWidthByte(width) {
+  if (width === null || width === undefined) return 0;
+  return [16, 20, 24, 28, 32].includes(width) ? width : -1;
+}
+function shareFieldBytes(shares) {
+  if (!Array.isArray(shares)) return null;
+  const out = [];
+  for (const s of shares) {
+    const b = typeof s === 'string' ? utf8Enc.encode(s) : s;
+    if (!isBytes(b) || b.length > limits.dataBytes) return null;
+    out.push(b);
+  }
+  return out;
+}
+
+export function splitRecoveryShares({ key, n, m, seed, tape } = {}) {
+  if (!isBytes(key, 32) || !isBytes(seed, 64) || !isBytes(tape) || tape.length === 0 || tape.length % 32 !== 0
+      || !Number.isInteger(n) || !Number.isInteger(m) || n < 0 || m < 0 || n > 0xffff || m > 0xffff) return failed(1);
+  if (m > 256 || tape.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_HD, [new Uint8Array([7]), key, u16leBytes(n), u16leBytes(m), seed, tape]);
+  if (!r.ok) return r.res;
+  const shares = [];
+  let start = 0;
+  for (let i = 0; i <= r.payload.length; i++) {
+    if (i === r.payload.length || r.payload[i] === 10) {
+      const text = decodeUtf8(r.payload.slice(start, i));
+      if (text === null || text.length === 0) return runtimeFailed();
+      shares.push(text);
+      start = i + 1;
+    }
+  }
+  return { status: 'ok', shares };
+}
+
+export function reconstructRecoveryShares(shares) {
+  const fields = shareFieldBytes(shares);
+  if (fields === null || fields.length === 0) return failed(1);
+  if (fields.length > 256) return failed(17);
+  const r = callBridge(OP_HD, [new Uint8Array([8]), ...fields], 32);
+  return r.ok ? { status: 'ok', key: r.payload } : r.res;
+}
+
+function recoverCommon(operation, tag, key, width) {
+  const wb = recoverWidthByte(width);
+  if (typeof tag !== 'string' || tag.length !== 8 || !isBytes(key, 32) || wb < 0) return failed(1);
+  return { fields: [new Uint8Array([operation]), utf8Enc.encode(tag), key, new Uint8Array([wb])] };
+}
+
+export function recoverEntropy(tag, key, width = null) {
+  const c = recoverCommon(9, tag, key, width);
+  if (c.status) return c;
+  const r = callBridge(OP_HD, c.fields);
+  return r.ok ? { status: 'ok', entropy: r.payload } : r.res;
+}
+
+export function recoverMnemonic(tag, key, width = null) {
+  const c = recoverCommon(10, tag, key, width);
+  if (c.status) return c;
+  const r = callBridge(OP_HD, c.fields);
+  if (!r.ok) return r.res;
+  const mnemonic = decodeUtf8(r.payload);
+  return mnemonic !== null ? { status: 'ok', mnemonic } : runtimeFailed();
+}
+
+export function seedFromRecoveryShares({ shares, width = null, passphrase = new Uint8Array(0) } = {}) {
+  const pass = typeof passphrase === 'string' ? utf8Enc.encode(passphrase.normalize('NFKD')) : passphrase;
+  const wb = recoverWidthByte(width);
+  const fields = shareFieldBytes(shares);
+  if (!isBytes(pass) || wb < 0 || fields === null || fields.length === 0) return failed(1);
+  if (fields.length > 256 || pass.length > limits.dataBytes) return failed(17);
+  const r = callBridge(OP_HD, [new Uint8Array([11]), new Uint8Array([wb]), pass, ...fields], 64);
+  return r.ok ? { status: 'ok', seed: r.payload } : r.res;
+}
+
 /* --- BRC-16 P2PKH Scripts & BRC-106 ASM --- */
 
 export function p2pkhLockScript(pubKeyHash) {

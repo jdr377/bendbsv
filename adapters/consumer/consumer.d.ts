@@ -234,6 +234,26 @@ export declare function seedFromMnemonic(mnemonic: string, passphrase?: Uint8Arr
 export declare function brc157SeedFromMnemonic(mnemonic: string, passphrase?: Uint8Array | string): ConsumerResult<{ seed: Uint8Array }>;
 export declare function brc75KeyFromMnemonic(mnemonic: string, passphrase?: Uint8Array | string): ConsumerResult<{ privateKey: Uint8Array }>;
 
+/** BRC-140 threshold shares (OP_HD subop 7): splits a 32-byte secret key
+ * into m share strings with threshold n (2 <= n <= m <= 256), mirroring
+ * the Bend `split_shares(key, n, m, seed, blocks)` parameter order.
+ * `tape` is host entropy: a non-empty concatenation of 32-byte blocks
+ * consumed in order. */
+export declare function splitRecoveryShares(request: {
+  key: Uint8Array; n: number; m: number; seed: Uint8Array; tape: Uint8Array;
+}): ConsumerResult<{ shares: string[] }>;
+/** BRC-140 reconstruct (OP_HD subop 8): m distinct shares recover the key. */
+export declare function reconstructRecoveryShares(shares: Array<string | Uint8Array>): ConsumerResult<{ key: Uint8Array }>;
+/** BRC-157 entropy recovery (OP_HD subop 9): width null = recorded/fallback heuristic. */
+export declare function recoverEntropy(tag: string, key: Uint8Array, width?: number | null): ConsumerResult<{ entropy: Uint8Array }>;
+/** BRC-157 mnemonic recovery (OP_HD subop 10). */
+export declare function recoverMnemonic(tag: string, key: Uint8Array, width?: number | null): ConsumerResult<{ mnemonic: string }>;
+/** BRC-140+157 composition (OP_HD subop 11): shares -> key -> tag-checked
+ * entropy -> mnemonic -> 64-byte seed. Only the seed is returned. */
+export declare function seedFromRecoveryShares(request: {
+  shares: Array<string | Uint8Array>; width?: number | null; passphrase?: Uint8Array | string;
+}): ConsumerResult<{ seed: Uint8Array }>;
+
 export declare function p2pkhLockScript(pubKeyHash: Uint8Array): ConsumerResult<{ script: Uint8Array }>;
 export declare function p2pkhAddressEncode(pubKeyHash: Uint8Array, network?: 'mainnet' | 'testnet'): ConsumerResult<{ address: string }>;
 export declare function p2pkhAddressDecode(address: string, network?: 'mainnet' | 'testnet' | null): ConsumerResult<{ network: 'mainnet' | 'testnet'; pubKeyHash: Uint8Array; lockingScript: Uint8Array }>;

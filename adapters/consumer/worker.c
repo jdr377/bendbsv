@@ -29,7 +29,7 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_HMAC: return count == 2;
         case OP_GCM_ENC: return count == 4;
         case OP_GCM_DEC: return count == 5;
-        case OP_HD: return count == 2 || count == 3;
+        case OP_HD: return count >= 2 && count <= 257;
         case OP_SCRIPT: return count == 2 || count == 3 || count == 4;
         case OP_SIGHASH: return count == 4;
         case OP_BUILD_TX: return count >= BUILD_BASE_FIELDS;
@@ -167,7 +167,15 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
                fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len == 16 &&
                fields[4].len <= BENDBSV_MAX_DATA_BYTES;
     if (op == OP_HD) {
-        if (fields[0].len != 1 || fields[0].bytes[0] > 6) return false;
+        if (fields[0].len != 1 || fields[0].bytes[0] > 11) return false;
+        uint8_t sub = fields[0].bytes[0];
+        if ((sub == 0 || sub == 2 || sub == 3) && count != 2) return false;
+        if ((sub == 1 || sub == 4 || sub == 5 || sub == 6) && count != 3) return false;
+        if (sub == 7 && (count != 6 || fields[1].len != 32 || fields[2].len != 2 || fields[3].len != 2 ||
+                         fields[4].len != 64 || fields[5].len == 0 || fields[5].len % 32 != 0)) return false;
+        if (sub == 8 && count < 2) return false;
+        if ((sub == 9 || sub == 10) && (count != 4 || fields[1].len != 8 || fields[2].len != 32 || fields[3].len != 1)) return false;
+        if (sub == 11 && (count < 4 || fields[1].len != 1)) return false;
         for (size_t i = 1; i < count; ++i)
             if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
         return true;
