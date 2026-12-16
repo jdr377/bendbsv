@@ -7021,14 +7021,6 @@
             },
             {
               "type": "law",
-              "id": "bsv_plan_cat_inscriptions_grant_case_b_fixture",
-              "proof_ref": "PROOF.bend",
-              "scope": "vector",
-              "statement_bytes": 1922,
-              "statement_sha256": "9eea83555cf9f55043af4a8817d8356dee88ab4f6d2a2e6f89c56daab7aa7b4c"
-            },
-            {
-              "type": "law",
               "id": "bsv_plan_cat_inscriptions_grant_canonical_bytes_fixture",
               "proof_ref": "PROOF.bend",
               "scope": "vector",
@@ -11053,8 +11045,8 @@
               "type": "law",
               "id": "bsv_plan_cat_pay_identifiers_peerpay_uppercase_key_rejected",
               "scope": "validation",
-              "statement_sha256": "aea8f1851cda8c70984bea90d31386d8ae34c235cdee8250cad403ff43a43e06",
-              "statement_bytes": 275,
+              "statement_sha256": "9a8fbfe6e541455246afdda5a978d4fba52a49053136c33e2ddc676dc84d279e",
+              "statement_bytes": 586,
               "proof_ref": "PROOF.bend"
             }
           ]

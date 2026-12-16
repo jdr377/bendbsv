@@ -134,6 +134,34 @@ def grant_result_tag(r: Result<&2, &2, Insc.InscriptionError, Insc.Grant>) -> St
     case Fail{e}:
       result_tag(e)
 
+# Wave 7 P01: exact-payload grant comparison. grant_ok() is the independently
+# fixed Case B grant (copied field-for-field from the BRC-370 Case B law input);
+# every returned field must equal it, not merely the Done tag.
+def grant_bool_tag(ok: Bool) -> String:
+  match ok:
+    case True{}:
+      "ok"
+    case False{}:
+      "payload-mismatch"
+
+def grant_fields_ok(magic: String, v: U32, key_commitment: String, outpoint: String, owner: String, recipient: String, script_id: String, ts: String, sig: String, wrap: String) -> Bool:
+  String.eq(magic, "TKRG1") && U32.is_eq(v, 1) && String.eq(key_commitment, "759c4f37b144f98eabcd42bc03aea46cc4b26894e6cf7ca5ff5265b3fe788df7") && String.eq(outpoint, "abababababababababababababababababababababababababababababababab:0") && String.eq(owner, "0288b121a146a47c669a068f4393c5f31db931649b6781678775c2a88295dfcf5f") && String.eq(recipient, "025a802d3f17d2bfa777b5025e8c1a245863d2b446d8ab9476b7455f3a8299e356") && String.eq(script_id, "0e5d1c0f30460fb85e7a72c994284831167273d6274de8f538f80e65100eeaca") && String.eq(ts, "1730000000000") && String.eq(sig, "30440220798faf2dd6a77957f79566b9eb7df1b2ecee65293651ec4eec79feb00db0e761022041775713b4387d92fc85753d1a9db605084cfb12e8cf1d00b8244a885b7a1f0f") && String.eq(wrap, "QklFMQPG0+/I43vcAZMXpJOu0YJkE7oLxTwbzTehmPJBSRn6UaPXlgd06BKxPH3p5Vv7MA5YI8ba0g0halnKDXrT4lcSDMH+724CBWFByxROMAYQSUXP8dpoQO/46N1P/Nu8uD1bDQDjKLUcX/pAeZXO4fqx8pc+GtZTUZX/3m/odMJhaayMkoehse9kkrpl7MC8EPFn8io3RflNyFAktETeOd8y3+EPhdpHIQL8VJcAygMOfB0OF6LTkylWoA8Yjz4uFgw25RUwb41eH5D4SLzjxVDeyftVFFFTXH2FX3v4D7S9HA==")
+
+def grant_exact_tag(r: Result<&2, &2, Insc.InscriptionError, Insc.Grant>) -> String:
+  match r:
+    case Done{Insc.Grant{magic, v, key_commitment, outpoint, owner, recipient, script_id, ts, sig, wrap}}:
+      grant_bool_tag(grant_fields_ok(magic, v, key_commitment, outpoint, owner, recipient, script_id, ts, sig, wrap))
+    case Fail{e}:
+      result_tag(e)
+
+def grant_mismatch_control(r: Result<&2, &2, Insc.InscriptionError, Insc.Grant>, +want_ts: String) -> String:
+  match r:
+    case Done{Insc.Grant{magic, v, key_commitment, outpoint, owner, recipient, script_id, ts, sig, wrap}}:
+      grant_bool_tag(String.eq(magic, "TKRG1") && U32.is_eq(v, 1) && String.eq(key_commitment, "759c4f37b144f98eabcd42bc03aea46cc4b26894e6cf7ca5ff5265b3fe788df7") && String.eq(outpoint, "abababababababababababababababababababababababababababababababab:0") && String.eq(owner, "0288b121a146a47c669a068f4393c5f31db931649b6781678775c2a88295dfcf5f") && String.eq(recipient, "025a802d3f17d2bfa777b5025e8c1a245863d2b446d8ab9476b7455f3a8299e356") && String.eq(script_id, "0e5d1c0f30460fb85e7a72c994284831167273d6274de8f538f80e65100eeaca") && String.eq(ts, want_ts) && String.eq(sig, "30440220798faf2dd6a77957f79566b9eb7df1b2ecee65293651ec4eec79feb00db0e761022041775713b4387d92fc85753d1a9db605084cfb12e8cf1d00b8244a885b7a1f0f") && String.eq(wrap, "QklFMQPG0+/I43vcAZMXpJOu0YJkE7oLxTwbzTehmPJBSRn6UaPXlgd06BKxPH3p5Vv7MA5YI8ba0g0halnKDXrT4lcSDMH+724CBWFByxROMAYQSUXP8dpoQO/46N1P/Nu8uD1bDQDjKLUcX/pAeZXO4fqx8pc+GtZTUZX/3m/odMJhaayMkoehse9kkrpl7MC8EPFn8io3RflNyFAktETeOd8y3+EPhdpHIQL8VJcAygMOfB0OF6LTkylWoA8Yjz4uFgw25RUwb41eH5D4SLzjxVDeyftVFFFTXH2FX3v4D7S9HA=="))
+    case Fail{e}:
+      result_tag(e)
+
+
 def wrap_result_tag(r: Result<&2, &2, Insc.InscriptionError, Insc.Bie1Blob>) -> String:
   match r:
     case Done{_}:
@@ -205,6 +233,10 @@ def bad_outpoint_bytes() -> +List<U32>:
 def grant_ok() -> Insc.Grant:
   Insc.Grant{"TKRG1", 1, "759c4f37b144f98eabcd42bc03aea46cc4b26894e6cf7ca5ff5265b3fe788df7", "abababababababababababababababababababababababababababababababab:0", "0288b121a146a47c669a068f4393c5f31db931649b6781678775c2a88295dfcf5f", "025a802d3f17d2bfa777b5025e8c1a245863d2b446d8ab9476b7455f3a8299e356", "0e5d1c0f30460fb85e7a72c994284831167273d6274de8f538f80e65100eeaca", "1730000000000", "30440220798faf2dd6a77957f79566b9eb7df1b2ecee65293651ec4eec79feb00db0e761022041775713b4387d92fc85753d1a9db605084cfb12e8cf1d00b8244a885b7a1f0f", "QklFMQPG0+/I43vcAZMXpJOu0YJkE7oLxTwbzTehmPJBSRn6UaPXlgd06BKxPH3p5Vv7MA5YI8ba0g0halnKDXrT4lcSDMH+724CBWFByxROMAYQSUXP8dpoQO/46N1P/Nu8uD1bDQDjKLUcX/pAeZXO4fqx8pc+GtZTUZX/3m/odMJhaayMkoehse9kkrpl7MC8EPFn8io3RflNyFAktETeOd8y3+EPhdpHIQL8VJcAygMOfB0OF6LTkylWoA8Yjz4uFgw25RUwb41eH5D4SLzjxVDeyftVFFFTXH2FX3v4D7S9HA=="}
 
+def grant_case_b_verdict() -> String:
+  +r = Insc.grant_check(grant_ok())
+  grant_bool_tag(String.eq(grant_exact_tag(r), "ok") && String.eq(grant_mismatch_control(r, "1730000000001"), "payload-mismatch"))
+
 def grant_bad_magic() -> Insc.Grant:
   Insc.Grant{"TKRG0", 1, "759c4f37b144f98eabcd42bc03aea46cc4b26894e6cf7ca5ff5265b3fe788df7", "abababababababababababababababababababababababababababababababab:0", "0288b121a146a47c669a068f4393c5f31db931649b6781678775c2a88295dfcf5f", "025a802d3f17d2bfa777b5025e8c1a245863d2b446d8ab9476b7455f3a8299e356", "0e5d1c0f30460fb85e7a72c994284831167273d6274de8f538f80e65100eeaca", "1730000000000", "30440220798faf2dd6a77957f79566b9eb7df1b2ecee65293651ec4eec79feb00db0e761022041775713b4387d92fc85753d1a9db605084cfb12e8cf1d00b8244a885b7a1f0f", "QklFMQPG0+/I43vcAZMXpJOu0YJkE7oLxTwbzTehmPJBSRn6UaPXlgd06BKxPH3p5Vv7MA5YI8ba0g0halnKDXrT4lcSDMH+724CBWFByxROMAYQSUXP8dpoQO/46N1P/Nu8uD1bDQDjKLUcX/pAeZXO4fqx8pc+GtZTUZX/3m/odMJhaayMkoehse9kkrpl7MC8EPFn8io3RflNyFAktETeOd8y3+EPhdpHIQL8VJcAygMOfB0OF6LTkylWoA8Yjz4uFgw25RUwb41eH5D4SLzjxVDeyftVFFFTXH2FX3v4D7S9HA=="}
 
@@ -238,7 +270,7 @@ def pick_verdicts(+cap: String) -> String:
     case "insc-reveal-public-bad-outpoint":
       reveal_result_tag(Insc.reveal_public_check(bad_outpoint_bytes()))
     case "insc-grant-case-b-ok":
-      grant_result_tag(Insc.grant_check(grant_ok()))
+      grant_case_b_verdict()
     case "insc-grant-bad-magic":
       grant_result_tag(Insc.grant_check(grant_bad_magic()))
     case "insc-grant-bad-ts":

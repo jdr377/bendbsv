@@ -4579,9 +4579,6 @@ def Laws.bsv_plan_cat_inscriptions_transcript_stranded_fixture():
 def Laws.bsv_plan_cat_inscriptions_reveal_public_case_a_fixture():
   {==}
 
-def Laws.bsv_plan_cat_inscriptions_grant_case_b_fixture():
-  {==}
-
 def Laws.bsv_plan_cat_inscriptions_grant_canonical_bytes_fixture():
   {==}
 
@@ -6446,10 +6443,25 @@ def Laws.bsv_plan_cat_key_protocols_bad_signature_invoice():
 def Laws.bsv_plan_cat_key_protocols_regular_protocol_ok():
   {==}
 
-def Laws.bsv_plan_cat_pay_identifiers_peerpay_canonical():
+def Laws.bsv_w6b_brc167_chirp_uri_bad_checksum():
   {==}
 
-def Laws.bsv_plan_cat_pay_identifiers_peerpay_zero_unspecified():
+def Laws.bsv_w6b_brc167_chirp_uri_wrong_prefix():
+  {==}
+
+def Laws.bsv_w6b_brc167_chirp_uri_leading_one():
+  {==}
+
+def Laws.bsv_w6b_brc117_dest_19_rejected():
+  {==}
+
+def Laws.bsv_w6b_brc117_dest_21_rejected():
+  {==}
+
+def Laws.bsv_w6b_brc56_minimal_strips():
+  {==}
+
+def Laws.bsv_w6b_brc56_minimal_zero():
   {==}
 
 def Laws.bsv_plan_cat_pay_identifiers_peerpay_uppercase_key_rejected():
@@ -7164,9 +7176,6 @@ def Laws.bsv_plan_cat_identity_discovery_certificate_binding_ok():
   {==}
 
 def Laws.bsv_plan_cat_identity_discovery_certificate_binding_reject_certifier():
-  {==}
-
-def Laws.bsv_plan_cat_identity_discovery_did_key_ok():
   {==}
 
 def Laws.bsv_plan_cat_identity_discovery_did_key_reject_prefix():

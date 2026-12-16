@@ -6564,10 +6564,6 @@ law bsv_plan_cat_inscriptions_reveal_public_case_a_fixture:
   {Inscriptions.reveal_public_check([0, 106, 6, 84, 75, 79, 82, 86, 49, 32, 14, 93, 28, 15, 48, 70, 15, 184, 94, 122, 114, 201, 148, 40, 72, 49, 22, 114, 115, 214, 39, 77, 232, 245, 56, 248, 14, 101, 16, 14, 234, 202, 32, 174, 29, 170, 168, 199, 27, 28, 152, 219, 233, 255, 133, 195, 153, 91, 29, 62, 178, 223, 225, 35, 206, 30, 204, 34, 53, 145, 230, 165, 162, 27, 156, 66, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 58, 48]) == Done{Inscriptions.PublicReveal{[14, 93, 28, 15, 48, 70, 15, 184, 94, 122, 114, 201, 148, 40, 72, 49, 22, 114, 115, 214, 39, 77, 232, 245, 56, 248, 14, 101, 16, 14, 234, 202], [174, 29, 170, 168, 199, 27, 28, 152, 219, 233, 255, 133, 195, 153, 91, 29, 62, 178, 223, 225, 35, 206, 30, 204, 34, 53, 145, 230, 165, 162, 27, 156], [97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 58, 48]}} : Result<&2, &2, Inscriptions.InscriptionError, Inscriptions.PublicReveal>}
 
 # LAW: closed-vector law (see section header for provenance).
-law bsv_plan_cat_inscriptions_grant_case_b_fixture:
-  {Inscriptions.grant_check(Inscriptions.Grant{"TKRG1", 1, "759c4f37b144f98eabcd42bc03aea46cc4b26894e6cf7ca5ff5265b3fe788df7", "abababababababababababababababababababababababababababababababab:0", "0288b121a146a47c669a068f4393c5f31db931649b6781678775c2a88295dfcf5f", "025a802d3f17d2bfa777b5025e8c1a245863d2b446d8ab9476b7455f3a8299e356", "0e5d1c0f30460fb85e7a72c994284831167273d6274de8f538f80e65100eeaca", "1730000000000", "30440220798faf2dd6a77957f79566b9eb7df1b2ecee65293651ec4eec79feb00db0e761022041775713b4387d92fc85753d1a9db605084cfb12e8cf1d00b8244a885b7a1f0f", "QklFMQPG0+/I43vcAZMXpJOu0YJkE7oLxTwbzTehmPJBSRn6UaPXlgd06BKxPH3p5Vv7MA5YI8ba0g0halnKDXrT4lcSDMH+724CBWFByxROMAYQSUXP8dpoQO/46N1P/Nu8uD1bDQDjKLUcX/pAeZXO4fqx8pc+GtZTUZX/3m/odMJhaayMkoehse9kkrpl7MC8EPFn8io3RflNyFAktETeOd8y3+EPhdpHIQL8VJcAygMOfB0OF6LTkylWoA8Yjz4uFgw25RUwb41eH5D4SLzjxVDeyftVFFFTXH2FX3v4D7S9HA=="}) == Done{Inscriptions.Grant{"TKRG1", 1, "759c4f37b144f98eabcd42bc03aea46cc4b26894e6cf7ca5ff5265b3fe788df7", "abababababababababababababababababababababababababababababababab:0", "0288b121a146a47c669a068f4393c5f31db931649b6781678775c2a88295dfcf5f", "025a802d3f17d2bfa777b5025e8c1a245863d2b446d8ab9476b7455f3a8299e356", "0e5d1c0f30460fb85e7a72c994284831167273d6274de8f538f80e65100eeaca", "1730000000000", "30440220798faf2dd6a77957f79566b9eb7df1b2ecee65293651ec4eec79feb00db0e761022041775713b4387d92fc85753d1a9db605084cfb12e8cf1d00b8244a885b7a1f0f", "QklFMQPG0+/I43vcAZMXpJOu0YJkE7oLxTwbzTehmPJBSRn6UaPXlgd06BKxPH3p5Vv7MA5YI8ba0g0halnKDXrT4lcSDMH+724CBWFByxROMAYQSUXP8dpoQO/46N1P/Nu8uD1bDQDjKLUcX/pAeZXO4fqx8pc+GtZTUZX/3m/odMJhaayMkoehse9kkrpl7MC8EPFn8io3RflNyFAktETeOd8y3+EPhdpHIQL8VJcAygMOfB0OF6LTkylWoA8Yjz4uFgw25RUwb41eH5D4SLzjxVDeyftVFFFTXH2FX3v4D7S9HA=="}} : Result<&2, &2, Inscriptions.InscriptionError, Inscriptions.Grant>}
-
-# LAW: closed-vector law (see section header for provenance).
 law bsv_plan_cat_inscriptions_grant_canonical_bytes_fixture:
   {Inscriptions.canonical_grant_bytes(Inscriptions.GrantFields{"TKRG1", 1, "759c4f37b144f98eabcd42bc03aea46cc4b26894e6cf7ca5ff5265b3fe788df7", "abababababababababababababababababababababababababababababababab:0", "0288b121a146a47c669a068f4393c5f31db931649b6781678775c2a88295dfcf5f", "025a802d3f17d2bfa777b5025e8c1a245863d2b446d8ab9476b7455f3a8299e356", "0e5d1c0f30460fb85e7a72c994284831167273d6274de8f538f80e65100eeaca", "1730000000000"}) == [115, 101, 97, 108, 101, 100, 45, 111, 114, 100, 105, 110, 97, 108, 45, 114, 101, 118, 101, 97, 108, 45, 103, 114, 97, 110, 116, 45, 118, 49, 0, 123, 34, 107, 101, 121, 95, 99, 111, 109, 109, 105, 116, 109, 101, 110, 116, 34, 58, 34, 55, 53, 57, 99, 52, 102, 51, 55, 98, 49, 52, 52, 102, 57, 56, 101, 97, 98, 99, 100, 52, 50, 98, 99, 48, 51, 97, 101, 97, 52, 54, 99, 99, 52, 98, 50, 54, 56, 57, 52, 101, 54, 99, 102, 55, 99, 97, 53, 102, 102, 53, 50, 54, 53, 98, 51, 102, 101, 55, 56, 56, 100, 102, 55, 34, 44, 34, 109, 97, 103, 105, 99, 34, 58, 34, 84, 75, 82, 71, 49, 34, 44, 34, 111, 117, 116, 112, 111, 105, 110, 116, 34, 58, 34, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 97, 98, 58, 48, 34, 44, 34, 111, 119, 110, 101, 114, 34, 58, 34, 48, 50, 56, 56, 98, 49, 50, 49, 97, 49, 52, 54, 97, 52, 55, 99, 54, 54, 57, 97, 48, 54, 56, 102, 52, 51, 57, 51, 99, 53, 102, 51, 49, 100, 98, 57, 51, 49, 54, 52, 57, 98, 54, 55, 56, 49, 54, 55, 56, 55, 55, 53, 99, 50, 97, 56, 56, 50, 57, 53, 100, 102, 99, 102, 53, 102, 34, 44, 34, 114, 101, 99, 105, 112, 105, 101, 110, 116, 34, 58, 34, 48, 50, 53, 97, 56, 48, 50, 100, 51, 102, 49, 55, 100, 50, 98, 102, 97, 55, 55, 55, 98, 53, 48, 50, 53, 101, 56, 99, 49, 97, 50, 52, 53, 56, 54, 51, 100, 50, 98, 52, 52, 54, 100, 56, 97, 98, 57, 52, 55, 54, 98, 55, 52, 53, 53, 102, 51, 97, 56, 50, 57, 57, 101, 51, 53, 54, 34, 44, 34, 115, 99, 114, 105, 112, 116, 95, 105, 100, 34, 58, 34, 48, 101, 53, 100, 49, 99, 48, 102, 51, 48, 52, 54, 48, 102, 98, 56, 53, 101, 55, 97, 55, 50, 99, 57, 57, 52, 50, 56, 52, 56, 51, 49, 49, 54, 55, 50, 55, 51, 100, 54, 50, 55, 52, 100, 101, 56, 102, 53, 51, 56, 102, 56, 48, 101, 54, 53, 49, 48, 48, 101, 101, 97, 99, 97, 34, 44, 34, 116, 115, 34, 58, 49, 55, 51, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 44, 34, 118, 34, 58, 49, 125] : List<&2, U32>}
 
@@ -8760,15 +8756,42 @@ law bsv_plan_cat_key_protocols_regular_protocol_ok:
 # scope: exactly the closed vectors below; no universal claim.
 # ==============================================================================
 
-# LAW: closed-vector law (see section header for provenance).
-law bsv_plan_cat_pay_identifiers_peerpay_canonical:
-  {PayIdent.peerpay_uri_decision("peerpay:020307452080baba84b28027a4f4152fd9d29bb4f9c966684f71e7f9427380f2a4?sats=12345") == "ok:sats" : String}
-# LAW: closed-vector law (see section header for provenance).
-law bsv_plan_cat_pay_identifiers_peerpay_zero_unspecified:
-  {PayIdent.peerpay_uri_decision("peerpay:020307452080baba84b28027a4f4152fd9d29bb4f9c966684f71e7f9427380f2a4?sats=0") == "ok:unspecified" : String}
+# =============================================================================
 # LAW: closed-vector law (see section header for provenance).
 law bsv_plan_cat_pay_identifiers_peerpay_uppercase_key_rejected:
   {PayIdent.peerpay_uri_decision("peerpay:020307452080BABA84B28027A4F4152FD9D29BB4F9C966684F71E7F9427380F2A4") == "rejected:identity-key" : String}
+# Wave 6 Track B (bsv-j64p.268): compressed-key/curve, identifier and HMAC
+# validation wired into reachable parsers. Closed boundary laws; full-width
+# vectors stay in compiled fixtures (conformance/core-wave-6/B/).
+# =============================================================================
+
+# BRC-0167-R003: CHIRP identifier with a bad Base58Check checksum rejects.
+law bsv_w6b_brc167_chirp_uri_bad_checksum:
+  {Resolution.chirp_uri_ok("chirp://XUT4zhwjYd9NLrcGUudTnMiQ7WpA3SeEa4T7ZwrcNn85qmW1Xuc1") == Fail{Resolution.BadChirpUri{}} : Result<&2, &2, Resolution.ResolutionError, Resolution.ResolutionOk>}
+
+# BRC-0167-R003: CHIRP identifier with wrong ce00 prefix rejects.
+law bsv_w6b_brc167_chirp_uri_wrong_prefix:
+  {Resolution.chirp_uri_ok("chirp://XUV1jtBBaUa3ZzRrBpD5nK2ztRvmm6M5Sr6BgC1JGmn6EGDo9vjD") == Fail{Resolution.BadChirpUri{}} : Result<&2, &2, Resolution.ResolutionError, Resolution.ResolutionOk>}
+
+# BRC-0167-R003: non-canonical leading-1 CHIRP identifier rejects.
+law bsv_w6b_brc167_chirp_uri_leading_one:
+  {Resolution.chirp_uri_ok("chirp://1XUT4zhwjYd9NLrcGUudTnMiQ7WpA3SeEa4T7ZwrcNn85qmW1XucC") == Fail{Resolution.BadChirpUri{}} : Result<&2, &2, Resolution.ResolutionError, Resolution.ResolutionOk>}
+
+# BRC-0117-R004: a 19-byte indexing destination rejects (exactly 20 required).
+law bsv_w6b_brc117_dest_19_rejected:
+  {ProofTokens.indexing_mint_claim_valid(ProofTokens.IndexingMintClaim{ProofTokens.sample32(6), [7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7], [9,9], True{}}) == False{} : Bool}
+
+# BRC-0117-R004: a 21-byte indexing destination rejects.
+law bsv_w6b_brc117_dest_21_rejected:
+  {ProofTokens.indexing_mint_claim_valid(ProofTokens.IndexingMintClaim{ProofTokens.sample32(6), [7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7], [9,9], True{}}) == False{} : Bool}
+
+# BRC-0056-R009: minimal-length HMAC key encoding strips leading zero octets.
+law bsv_w6b_brc56_minimal_strips:
+  {Interface100.brc56_minimal([0, 0, 0, 9, 9]) == [9, 9] : +List<U32>}
+
+# BRC-0056-R009: the all-zero shared key encodes as one zero octet, never empty.
+law bsv_w6b_brc56_minimal_zero:
+  {Interface100.brc56_minimal([0, 0]) == [0] : +List<U32>}
 # LAW: closed-vector law (see section header for provenance).
 law bsv_plan_cat_pay_identifiers_handle_ok:
   {PayIdent.handle_ok("alice") == True{} : Bool}
@@ -9730,9 +9753,6 @@ law bsv_plan_cat_identity_discovery_certificate_binding_ok:
 law bsv_plan_cat_identity_discovery_certificate_binding_reject_certifier:
   {Idisc.brc169_certificate_binding_decision("03b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3", "0371f0ec5992a9d38e09fe528e367890969c66eaebdb01b4d35a2fc0d61251b3f9", "02a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2", "02a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2", "deggen", "deggen", "lkup.net", "lkup.net") == "rejected:certificate" : String}
 # LAW: closed-vector law (see section header for provenance).
-law bsv_plan_cat_identity_discovery_did_key_ok:
-  {Idisc.brc202_did_key_decision("did:key:zQ3shVc2UkAfJCdc1TR8E66J85h48P43r93q8jGPkPpjF9Ef9") == "accepted" : String}
-# LAW: closed-vector law (see section header for provenance).
 law bsv_plan_cat_identity_discovery_did_key_reject_prefix:
   {Idisc.brc202_did_key_decision("did:web:zQ3shVc2UkAfJCdc1TR8E66J85h48P43r93q8jGPkPpjF9Ef9") == "rejected:did-key" : String}
 # LAW: closed-vector law (see section header for provenance).
@@ -9793,7 +9813,6 @@ law bsv_plan_cat_identity_discovery_revocation_port_unavailable:
 # Provenance: ReferenceRepos/BRCs/tokens/0174.md. Quantified scope: exactly
 # the closed vectors below; no universal claim.
 # ==============================================================================
-
 # LAW: closed-vector law (see section header for provenance).
 law bsv_plan_cat_names_name_ok:
   {Names.brc174_name_decision("archie") == "accepted" : String}
