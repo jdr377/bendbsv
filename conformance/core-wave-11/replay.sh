@@ -16,6 +16,8 @@ manifest=$(mktemp)
 trap 'rm -f "$manifest"' EXIT
 tail -1 "$records" > "$manifest"
 
+bash scripts/agent_job.sh job -- python3 -B scripts/run_bounded.py --label native-i07 -- \
+  python3 -B conformance/core-wave-11/native_replay.py "$build" "$manifest"
 bash scripts/agent_job.sh job -- python3 -B scripts/check_wallet_snapshot.py \
   "$build" "$manifest" --fixture-patch --integration-patch
 bash scripts/agent_job.sh job -- python3 -B conformance/core-wave-10/demo.py \

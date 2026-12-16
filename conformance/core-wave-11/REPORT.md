@@ -1,5 +1,18 @@
 # Sweep 11 report - a working wallet workflow over the BRC-155 Bend decisions
 
+> Coordinator follow-up to bbe922f. The historical S08/S13 failures below
+> were caused by relative worker paths in both recorded argv lists. host.c
+> requires absolute paths. On the same clean 1824326 build, native_replay.py
+> reproduced both relative-path failures and passed all 9 S08 and 5 S13 C
+> checks with absolute paths. Final receipt bytes and recovery identity
+> matched JS. The expanded replay.sh also passed the patched sibling
+> reconciler, recoverable_flow, receive_bridge and receive_projection suites
+> and W10 C/JS demo. The sibling checkout remains unchanged at 0c2ba70.
+> I04 remains partial for the two-write crash window. I05 demonstrates
+> dependence on the prune result. The mutant fails before deepScan, so an
+> independent funded op 64 control is still needed. See
+> [Sweep 12](../../planning/brc-reviews/EMBER-SWEEP-12.md).
+
 Status: **offline integration demonstrated**. Live field observation and live
 spending: **NOT RUN**. Sibling checkout: **untouched** (isolated snapshot only).
 

@@ -18,6 +18,7 @@ TESTS = {
     "reconciler": "RECONCILER_OK",
     "recoverable_flow": "RECOVERABLE_FLOW_OK",
     "receive_bridge": "RECEIVE_BRIDGE_OK",
+    "receive_projection": "RECEIVE_PROJECTION_OK",
 }
 
 
@@ -64,8 +65,9 @@ def main():
     p.add_argument("--integration-patch", action="store_true",
                    help="apply the retained Sweep 11 receive-bridge patch to the temporary copy")
     args = p.parse_args()
-    if args.test == "receive_bridge" and not args.integration_patch:
-        raise SystemExit("--test receive_bridge requires --integration-patch")
+    integration_tests = {"receive_bridge", "receive_projection"}
+    if args.test in integration_tests and not args.integration_patch:
+        raise SystemExit(f"--test {args.test} requires --integration-patch")
     wallet = args.wallet.resolve()
     sha = git(wallet, "rev-parse", "HEAD")
     print("Wallet snapshot", sha, "core checkout", git(ROOT, "rev-parse", "HEAD"), flush=True)
@@ -90,13 +92,13 @@ def main():
                      dest / "node_modules/@bendbsv/core")
         failed = []
         tests = [args.test] if args.test else [
-            name for name in TESTS if args.integration_patch or name != "receive_bridge"
+            name for name in TESTS if args.integration_patch or name not in integration_tests
         ]
         for name in tests:
             result = subprocess.run(["node", f"test/test_{name}.mjs"], cwd=dest,
                                     text=True, stdout=subprocess.PIPE)
             lines = result.stdout.splitlines()
-            if result.returncode or not lines or not lines[-1].startswith(TESTS[name] + " "):
+            if result.returncode or not lines or lines[-1].split()[:1] != [TESTS[name]]:
                 failed.append(name)
                 print("FAIL", name, "exit", result.returncode, flush=True)
             else:
