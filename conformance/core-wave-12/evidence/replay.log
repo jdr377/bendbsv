@@ -1,0 +1,134 @@
+{"tool":"scripts/run_bounded.py","python_version":"3.12.3","platform":{"system":"Linux","release":"6.18.58.1-microsoft-standard-WSL2","machine":"x86_64"},"label":"native-i07","argv":["python3","-B","conformance/core-wave-11/native_replay.py",".scratch/wallet11/run.WjEcuSc6/build","/tmp/tmp.NVZZG1O8D6"],"cwd":"/mnt/e/bendbsv","child_pid":117806,"process_group_id":117806,"limits":{"timeout_seconds":0.0,"mem_bytes":68719476736,"max_rss_kb":12582912,"max_swap_kb":524288,"rlimit_core":0,"max_output_bytes":65536,"drain_grace_seconds":2.0},"env_overrides":[],"started_at_epoch":1797464637.223615,"wall_seconds":4.58841605798807,"user_seconds":3.581667,"sys_seconds":0.45666999999999996,"peak_rss_kb":112184,"timed_out":false,"killed_for_rss":false,"killed_for_swap":false,"group_rss_hwm_kb":134320,"group_swap_hwm_kb":0,"exit_code":0,"signal":null,"stdout":{"total_bytes":278,"retained_bytes":278,"truncated":false,"head":"PASS verified local JS package 1824326cef3686a911e21376dddf5515ebee06b8 c2917716ab6092e4cb9a2c8671e4fa23e8d0d91c876d15f24b535901b8e734c4\nPASS S08 relative rejected, absolute 9 checks, C/JS final equal\nPASS S13 relative rejected, absolute 5 checks, C/JS identity equal\nRESULT ok\n","tail":""},"stderr":{"total_bytes":0,"retained_bytes":0,"truncated":false,"head":"","tail":""},"process_group_alive":false,"exec_error":null}
+Wallet snapshot 0c2ba702319e7bc243fb93a7f182d04ce8af745b core checkout 2d458d03277940ea973912c4d4aa4c1829632525
+TEST FIXTURES PATCHED IN TEMP ONLY 7edf12250f85ffaf48740c8683064e071a9da70e4f178c4c419350d2c044344c
+INTEGRATION PATCH APPLIED IN TEMP ONLY 2a9a4ea6b83b5f1f44be61ea07593df214b605f16d0972f9ef9296e78dbac848
+SWEEP 12 PATCH APPLIED IN TEMP ONLY c300adb79f672655bf9ee290e88391af8fa54a3a82ed3b1db1637f73382a845e
+PASS verified local JS package 1824326cef3686a911e21376dddf5515ebee06b8 c2917716ab6092e4cb9a2c8671e4fa23e8d0d91c876d15f24b535901b8e734c4
+RECONCILER_OK lying_broadcaster=rejected forged_bump=rejected reorg_downgrade_repromote=ok abort_guards=ok crash_recovery=ok double_spend=ok browser_safe=ok continuous_poll=ok stream_wakeups=ok
+RECOVERABLE_FLOW_OK local=ok crash_restart=ok restore_spend_change=ok gap_scan=ok brc29=ok companion_hw=ok m4_mixed_funding=ok m4_spend_reorg=ok m4_distribution=ok m4_protected=ok brc177_two_phase=ok brc177_callers=ok brc177_publication=ok brc177_batch=ok brc177_backup=ok brc177_lifecycle=ok brc177_sync=ok brc177_batch_sync=ok brc177_fence=ok brc177_reclaim_reorg=ok brc177_cross_wallet=ok brc177_mixed_roots=ok brc177_signable_child=ok brc177_signable_delivery=ok brc177_color=ok brc155_discovery=ok browser_safe=ok
+RECEIVE_BRIDGE_OK controls=mutant,bypass,disabled rerun=real-only
+RECEIVE_PROJECTION_OK
+RECEIVE_CRASH_OK window=credit-before-adoption recovered-without-hint duplicate=single-credit
+RECEIVE_STORE_CONTRACT_OK
+BEND_RECEIVE_TRANSITIONS_OK
+RESULT ok (offline compatibility only)
+workdir /tmp/bendbsv-w10-demo-08r9r5c3
+PASS artifact-manifest-verified 23 entries
+$ node /mnt/e/bendbsv/conformance/core-wave-8/S09/receive_spend_example.mjs /mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/build/js/esm /tmp/bendbsv-w10-demo-08r9r5c3/s09-store normal
+PASS s09-01-allocate 
+PASS s09-02-internalize ok
+PASS s09-02b-txid 
+PASS s09-02c-discover-vout0 ok
+PASS s09-02c-discover-vout1 ok
+PASS s09-03-adopt 
+PASS s09-03-credit want pending=7000 got=7000
+PASS s09-04-duplicate-discover-noop 
+PASS s09-04-no-double-credit replay=bad-argument pending=7000
+PASS s09-05-derive-spend-key 
+PASS s09-05-create-spend ok
+PASS s09-06-sign-spend ok fee=500
+PASS s09-06-verify-spend 
+PASS s09-07-final-balance pending=4000
+RESULT ok
+PASS s09-receive-spend exit=0 (want 0)
+PASS s09-transcript-s09-03-credit want 'pending=7000'
+PASS s09-transcript-s09-06-sign-spend want 'fee=500'
+PASS s09-transcript-s09-07-final-balance want 'pending=4000'
+$ node /mnt/e/bendbsv/conformance/core-wave-8/S09/receive_spend_example.mjs /mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/build/js/esm /tmp/bendbsv-w10-demo-08r9r5c3/s09-mutant mutant-balance
+PASS s09-01-allocate 
+PASS s09-02-internalize ok
+PASS s09-02b-txid 
+PASS s09-02c-discover-vout0 ok
+PASS s09-02c-discover-vout1 ok
+PASS s09-03-adopt 
+FAIL s09-03-credit want pending=8000 got=7000
+PASS s09-04-duplicate-discover-noop 
+PASS s09-04-no-double-credit replay=bad-argument pending=7000
+PASS s09-05-derive-spend-key 
+PASS s09-05-create-spend ok
+PASS s09-06-sign-spend ok fee=500
+PASS s09-06-verify-spend 
+PASS s09-07-final-balance pending=4000
+RESULT fail
+PASS s09-mutant-control exit=1 (want 1)
+PASS s09-mutant-fails-on-exact-id
+$ node /mnt/e/bendbsv/conformance/core-wave-10/receive_ext_demo.mjs /mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/build/js/esm /tmp/bendbsv-w10-demo-08r9r5c3/ext-store phase1
+PASS s10-ext-01-allocate 
+PASS s10-ext-02-prune-retire 
+PASS s10-ext-02b-prune-funded-kept 
+PASS s10-ext-02c-prune-flag-mismatch-unchanged 
+PASS s10-ext-02d-prune-invalid-flag-rejected 
+PASS s10-ext-03-deep-no-ingest 
+PASS s10-ext-03b-deep-resurrect 
+PASS s10-ext-04-recover-refused 
+PASS s10-ext-04b-recover-counter-mismatch-refused 
+PASS s10-ext-04c-recover-forced 
+PASS s10-ext-05-decide-accept want decision=accept got accept
+PASS s10-ext-06-failed-ingestion-no-credit 
+PASS s10-ext-07-finish-advances 
+PASS s10-ext-08-withheld-save-retry-identical 
+PASS s10-ext-10-duplicate-skip 
+PASS s10-ext-11-old-generation-reject 
+PASS s10-ext-12-behind-cursor-reject 
+PASS s10-ext-13-trailing-rejected 
+final_dsv1=445356311300646973636f766572792d736f757263652d30310500000000000000650000000000000001002200a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a12e30
+final_rcv1=524356310200000000000000020000000000000000000100000100000000000000010000
+RESULT ok
+PASS s10-ext-phase1 exit=0 (want 0)
+$ node /mnt/e/bendbsv/conformance/core-wave-10/receive_ext_demo.mjs /mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/build/js/esm /tmp/bendbsv-w10-demo-08r9r5c3/ext-store phase2
+PASS s10-ext-14-restart-continues 
+PASS s10-ext-15-restart-recover 
+PASS s10-ext-16-restart-discover 
+PASS s10-ext-17-unsee-removes-mark 
+PASS s10-ext-18-rcv1-codec-roundtrip 
+PASS s10-ext-19-rcv1-codec-trailing-rejected 
+restart cursor advanced; rcv entries active; unsee restored the pre-discover blob
+RESULT ok
+PASS s10-ext-phase2-restart exit=0 (want 0)
+$ node /mnt/e/bendbsv/conformance/core-wave-10/receive_ext_demo.mjs /mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/build/js/esm /tmp/bendbsv-w10-demo-08r9r5c3/ext-mutant mutant
+PASS s10-ext-01-allocate 
+PASS s10-ext-02-prune-retire 
+PASS s10-ext-02b-prune-funded-kept 
+PASS s10-ext-02c-prune-flag-mismatch-unchanged 
+PASS s10-ext-02d-prune-invalid-flag-rejected 
+PASS s10-ext-03-deep-no-ingest 
+PASS s10-ext-03b-deep-resurrect 
+PASS s10-ext-04-recover-refused 
+PASS s10-ext-04b-recover-counter-mismatch-refused 
+PASS s10-ext-04c-recover-forced 
+FAIL s10-ext-05-decide-accept want decision=reject got accept
+PASS s10-ext-06-failed-ingestion-no-credit 
+PASS s10-ext-07-finish-advances 
+PASS s10-ext-08-withheld-save-retry-identical 
+PASS s10-ext-10-duplicate-skip 
+PASS s10-ext-11-old-generation-reject 
+PASS s10-ext-12-behind-cursor-reject 
+PASS s10-ext-13-trailing-rejected 
+final_dsv1=445356311300646973636f766572792d736f757263652d30310500000000000000650000000000000001002200a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a12e30
+final_rcv1=524356310200000000000000020000000000000000000100000100000000000000010000
+RESULT fail
+PASS s10-ext-mutant-control exit=1 (want 1)
+PASS s10-ext-mutant-fails-on-exact-id
+PASS c-caller-compiles
+$ /tmp/bendbsv-w10-demo-08r9r5c3/receive_ext_caller /mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/build/c/libexec/bendbsv-wallet-worker
+PASS s10-c-01-allocate0
+PASS s10-c-02-allocate1
+PASS s10-c-03-prune-retire
+PASS s10-c-04-deep-resurrect
+PASS s10-c-05-recover-refused
+PASS s10-c-06-recover-forced
+PASS s10-c-07-decide-accept
+PASS s10-c-08-failed-ingestion-no-credit
+PASS s10-c-09-finish-advances
+PASS s10-c-10-replay-behind-cursor
+PASS s10-c-11-duplicate-skip
+PASS s10-c-12-trailing-rejected-no-output
+final_dsv1=445356311300646973636f766572792d736f757263652d30310500000000000000650000000000000001002200a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a12e30
+final_rcv1=524356310200000000000000020000000000000000000100000100000000000000010000
+RESULT ok
+PASS c-caller-runs exit=0 (want 0)
+PASS c-js-dsv1-parity c=4453563113006469 js=4453563113006469
+PASS c-js-rcv1-parity c=5243563102000000 js=5243563102000000
+
+LIVE FIELD VALIDATION: NOT RUN (offline demo; no network, no real keys, no broadcasts)
+RESULT ok

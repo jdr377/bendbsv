@@ -19,7 +19,12 @@ TESTS = {
     "recoverable_flow": "RECOVERABLE_FLOW_OK",
     "receive_bridge": "RECEIVE_BRIDGE_OK",
     "receive_projection": "RECEIVE_PROJECTION_OK",
+    "receive_crash": "RECEIVE_CRASH_OK",
+    "receive_store_contract": "RECEIVE_STORE_CONTRACT_OK",
+    "bend_receive_transitions": "BEND_RECEIVE_TRANSITIONS_OK",
 }
+INTEGRATION_TESTS = {"receive_bridge", "receive_projection"}
+SWEEP12_TESTS = {"receive_crash", "receive_store_contract", "bend_receive_transitions"}
 
 
 def git(repo, *args):
@@ -64,10 +69,13 @@ def main():
                    help="apply the two Sweep 11 test corrections only to the temporary copy")
     p.add_argument("--integration-patch", action="store_true",
                    help="apply the retained Sweep 11 receive-bridge patch to the temporary copy")
+    p.add_argument("--sweep12-patch", action="store_true",
+                   help="apply the retained Sweep 12 receive-atomicity patch to the temporary copy")
     args = p.parse_args()
-    integration_tests = {"receive_bridge", "receive_projection"}
-    if args.test in integration_tests and not args.integration_patch:
+    if args.test in INTEGRATION_TESTS and not args.integration_patch:
         raise SystemExit(f"--test {args.test} requires --integration-patch")
+    if args.test in SWEEP12_TESTS and not args.sweep12_patch:
+        raise SystemExit(f"--test {args.test} requires --sweep12-patch")
     wallet = args.wallet.resolve()
     sha = git(wallet, "rev-parse", "HEAD")
     print("Wallet snapshot", sha, "core checkout", git(ROOT, "rev-parse", "HEAD"), flush=True)
@@ -88,11 +96,17 @@ def main():
             patch = ROOT / "conformance/core-wave-11/wallet-receive-bridge.patch"
             print("INTEGRATION PATCH APPLIED IN TEMP ONLY", hashlib.sha256(patch.read_bytes()).hexdigest(), flush=True)
             subprocess.run(["git", "apply", str(patch)], cwd=dest, check=True)
+        if args.sweep12_patch:
+            patch = ROOT / "conformance/core-wave-12/wallet-receive-atomicity.patch"
+            print("SWEEP 12 PATCH APPLIED IN TEMP ONLY", hashlib.sha256(patch.read_bytes()).hexdigest(), flush=True)
+            subprocess.run(["git", "apply", str(patch)], cwd=dest, check=True)
         copy_package(args.build, json.loads(args.manifest.read_text(encoding="utf8")),
                      dest / "node_modules/@bendbsv/core")
         failed = []
         tests = [args.test] if args.test else [
-            name for name in TESTS if args.integration_patch or name not in integration_tests
+            name for name in TESTS
+            if (args.integration_patch or name not in INTEGRATION_TESTS)
+            and (args.sweep12_patch or name not in SWEEP12_TESTS)
         ]
         for name in tests:
             result = subprocess.run(["node", f"test/test_{name}.mjs"], cwd=dest,
