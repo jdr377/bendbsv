@@ -2362,6 +2362,99 @@ law w6f_beef_ser_v1_minimal_ok:
 law w6f_beef_ser_v1_bad_bump_index:
   {BeefWireS.serialize_v1(BeefWireS.v1_bad_index_beef()) == Fail{BeefWireS.BadBumpIndex{}} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
 
+# LAW (Sweep 8 S14, bsv-av1e.33): a singleton leaf with flag byte 03 is
+# rejected by the checked BRC-74 encoder as BadFlag{} for every offset/hash.
+# Source: BRC-74 Flags table (only 00/01/02 defined) + LOCAL POLICY gate
+# (first-error order in bump_wire.bend header).
+law bsv_w6e_bump_encode_rejects_bad_flag3:
+  for +off: U64.U64
+  for +h: +List<U32>
+  {BumpWire.encode_bump(BumpWire.Bump{U64.U64{1000, 0}, 1, [[BumpWire.Leaf{off, 3, h}]]}) == Fail{BumpWire.BadFlag{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): a duplicate marker (flag 01) carrying any
+# hash bytes is rejected as BadHashLength{} for every offset/hash tail.
+# Source: BRC-74 Flags table (01 = nothing follows) + LOCAL POLICY gate.
+law bsv_w6e_bump_encode_rejects_flag1_with_hash:
+  for +off: U64.U64
+  for +x: U32
+  for +rest: +List<U32>
+  {BumpWire.encode_bump(BumpWire.Bump{U64.U64{1000, 0}, 1, [[BumpWire.Leaf{off, 1, x <> rest}]]}) == Fail{BumpWire.BadHashLength{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): treeHeight 0 is rejected as BadHeight{} for
+# every blockHeight. Source: BRC-74 Global table (height max 64; a level 0
+# must exist) + LOCAL POLICY gate.
+law bsv_w6e_bump_encode_rejects_bad_height_zero:
+  for +bh: U64.U64
+  {BumpWire.encode_bump(BumpWire.Bump{bh, 0, Nil{}}) == Fail{BumpWire.BadHeight{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): treeHeight 65 is rejected as BadHeight{}.
+# Source: BRC-74 Global table (tree height, max 64) + LOCAL POLICY gate.
+law bsv_w6e_bump_encode_rejects_bad_height_65:
+  for +bh: U64.U64
+  {BumpWire.encode_bump(BumpWire.Bump{bh, 65, [[BumpWire.Leaf{U64.U64{0, 0}, 2, [17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17]}]]}) == Fail{BumpWire.BadHeight{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): a level 0 with zero leaves is rejected as
+# EmptyLevelZero{} for every blockHeight. Source: BRC-74 Level encoding +
+# LOCAL POLICY gate.
+law bsv_w6e_bump_encode_rejects_empty_level0:
+  for +bh: U64.U64
+  {BumpWire.encode_bump(BumpWire.Bump{bh, 1, Con{Nil{}, Nil{}}}) == Fail{BumpWire.EmptyLevelZero{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): merging two empty level arrays is the
+# empty result (base case; non-empty self-merge idempotence is OPEN E05(2)).
+# Source: supporting mathematics for BumpOps.merge_levels recursion.
+law bsv_w6e_bump_merge_levels_nil:
+  {BumpOps.merge_levels(Nil{}, Nil{}) == Done{Nil{}} : Result<&2, &2, BumpOps.BumpOpsError, +List<+List<BumpWire.Leaf>>>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): checked encode never emits bytes when the
+# structural gate rejects: encode_shape(b)=Some{e} implies
+# encode_bump(b)=Fail{e}. Source: BRC-74 Binary Encoding tables + LOCAL
+# POLICY gate (encode_bump.go dispatch, bump_wire.bend:688-699).
+law bsv_w6e_bump_encode_fails_with_shape_error:
+  for +b: BumpWire.Bump
+  for +e: BumpWire.BumpError
+  for shape: {BumpWire.encode_shape(b) == Some{e} : Maybe<BumpWire.BumpError>}
+  {BumpWire.encode_bump(b) == Fail{e} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): checked JSON emission shares the same
+# gate: encode_shape(b)=Some{e} implies bump_to_json(b)=Fail{e}.
+# Source: BRC-74 JSON Encoding + LOCAL POLICY (bump_to_json.go2 dispatch).
+law bsv_w6e_bump_tojson_fails_with_shape_error:
+  for +b: BumpWire.Bump
+  for +e: BumpWire.BumpError
+  for shape: {BumpWire.encode_shape(b) == Some{e} : Maybe<BumpWire.BumpError>}
+  {BumpWire.bump_to_json(b) == Fail{e} : Result<&2, &2, BumpWire.BumpError, String>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): a singleton level pairs the node with
+# itself. Source: supporting mathematics for BRC-74 odd-level duplication
+# (pkgs/merkle/tree.bend pair_hashes; no 32-byte premise claimed).
+law bsv_w6e_tree_pair_hashes_singleton_dup:
+  for +x: +List<U32>
+  {Tree.pair_hashes([x]) == [Hash.hash256(List.append(&2, U32, x, x))] : +List<+List<U32>>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): a three-node level pairs (a,b) and
+# duplicates the odd tail c. Source: supporting mathematics (as above).
+law bsv_w6e_tree_pair_hashes_three:
+  for +a: +List<U32>
+  for +b: +List<U32>
+  for +c: +List<U32>
+  {Tree.pair_hashes([a, b, c]) == [Hash.hash256(List.append(&2, U32, a, b)), Hash.hash256(List.append(&2, U32, c, c))] : +List<+List<U32>>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): the width-3 sequential root duplicates
+# the odd tail c. Source: supporting mathematics (as above; the 32-byte
+# validate-fold form remains OPEN E05(1)).
+law bsv_w6e_tree_root_seq_three:
+  for +a: +List<U32>
+  for +b: +List<U32>
+  for +c: +List<U32>
+  {Tree.root_seq_of([a, b, c]) == Some{Hash.hash256(List.append(&2, U32, Hash.hash256(List.append(&2, U32, a, b)), Hash.hash256(List.append(&2, U32, c, c))))} : Maybe<+List<U32>>}
+
+# LAW (Sweep 8 S14, bsv-av1e.33): a singleton tree level pairs the tree
+# node with itself. Source: supporting mathematics (as above).
+law bsv_w6e_tree_pair_trees_singleton_dup:
+  for +x: Tree.MerkleTree
+  {Tree.pair_trees([x]) == [Tree.Node{x, x}] : +List<Tree.MerkleTree>}
+
 # LAW (wave 6, bsv-av1e.34): a typed Atomic subject shorter than 32 bytes
 # rejects as Truncated{} at the checked Atomic serializer.
 law w6f_beef_atomic_ser_subject_short:

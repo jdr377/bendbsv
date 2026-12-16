@@ -1479,6 +1479,42 @@ def Laws.w6f_beef_ser_v1_minimal_ok():
 def Laws.w6f_beef_ser_v1_bad_bump_index():
   {==}
 
+def Laws.bsv_w6e_bump_encode_rejects_bad_flag3(off, h):
+  {==}
+
+def Laws.bsv_w6e_bump_encode_rejects_flag1_with_hash(off, x, rest):
+  {==}
+
+def Laws.bsv_w6e_bump_encode_rejects_bad_height_zero(bh):
+  {==}
+
+def Laws.bsv_w6e_bump_encode_rejects_bad_height_65(bh):
+  {==}
+
+def Laws.bsv_w6e_bump_encode_rejects_empty_level0(bh):
+  {==}
+
+def Laws.bsv_w6e_bump_merge_levels_nil():
+  {==}
+
+def Laws.bsv_w6e_bump_encode_fails_with_shape_error(b, e, shape):
+  Equal.cong(Maybe<BumpWire.BumpError>, Result<&2, &2, BumpWire.BumpError, +List<U32>>, m => BumpWire.encode_bump.go(m, b), BumpWire.encode_shape(b), Some{e}, shape)
+
+def Laws.bsv_w6e_bump_tojson_fails_with_shape_error(b, e, shape):
+  Equal.cong(Maybe<BumpWire.BumpError>, Result<&2, &2, BumpWire.BumpError, String>, m => BumpWire.bump_to_json.go2(m, b), BumpWire.encode_shape(b), Some{e}, shape)
+
+def Laws.bsv_w6e_tree_pair_hashes_singleton_dup(x):
+  {==}
+
+def Laws.bsv_w6e_tree_pair_hashes_three(a, b, c):
+  {==}
+
+def Laws.bsv_w6e_tree_root_seq_three(a, b, c):
+  {==}
+
+def Laws.bsv_w6e_tree_pair_trees_singleton_dup(x):
+  {==}
+
 def Laws.w6f_beef_atomic_ser_subject_short():
   {==}
 
