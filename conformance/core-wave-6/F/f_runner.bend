@@ -41,6 +41,17 @@ def ser_wire2.go(r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV2>) -> 
 def ser_wire2(+bs: +List<U32>) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
   ser_wire2.go(BeefWire.deserialize_v2_checked(bs))
 
+# Checked V1 reserialization of a wire-parsed package (Sweep 8 S15).
+def ser_wire1.go(r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.BeefV1>) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{b}:
+      BeefWire.serialize_v1(b)
+
+def ser_wire1(+bs: +List<U32>) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
+  ser_wire1.go(BeefWire.deserialize_checked(bs))
+
 # --- typed-input serializer lanes (constructed inside Bend, bypassing wire) ---
 
 def minimal_tx() -> TBytes.TransactionBytes:
@@ -68,6 +79,13 @@ def ser_typed_bumpidx(index: Nat, bumps: Nat) -> Result<&2, &2, BeefWire.BeefWir
 def ser_typed_rawscript(+script_byte: U32) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
   +tx : TBytes.TransactionBytes = TBytes.TransactionBytes{1, Nil{}, Con{TBytes.TxOutBytes{[0, 0, 0, 0, 0, 0, 0, 0], Con{script_byte, Nil{}}}, Nil{}}, 0}
   BeefWire.serialize_v2(BeefWire.BeefV2{Nil{}, Con{BeefWire.RawBeefV2{tx, BeefWire.NoBump{}}, Nil{}}})
+
+def ser_typed_v1_bumpidx(index: Nat, bumps: Nat) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
+  BeefWire.serialize_v1(BeefWire.BeefV1{dummy_bumps.go(bumps, Nil{}), Con{BeefWire.BeefTxBytes{minimal_tx(), BeefWire.BumpAt{index}}, Nil{}}})
+
+def ser_typed_v1_rawscript(+script_byte: U32) -> Result<&2, &2, BeefWire.BeefWireError, +List<U32>>:
+  +tx : TBytes.TransactionBytes = TBytes.TransactionBytes{1, Nil{}, Con{TBytes.TxOutBytes{[0, 0, 0, 0, 0, 0, 0, 0], Con{script_byte, Nil{}}}, Nil{}}, 0}
+  BeefWire.serialize_v1(BeefWire.BeefV1{Nil{}, Con{BeefWire.BeefTxBytes{tx, BeefWire.NoBump{}}, Nil{}}})
 
 def txidonly_inner(kind: U32) -> BeefWire.BeefV2:
   match kind:

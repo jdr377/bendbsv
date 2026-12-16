@@ -140,6 +140,37 @@ add("F03", "typed_atomic", "Fail:BadPrefix", id="W6F-F03-04-typed-atomic-subject
 add("F02", "typed_atomic", "Fail:Inner/Trailing", id="W6F-F02-11-typed-atomic-inner-txid33-reject",
     subject_bytes=subj, inner_kind=2)
 
+# ---------------- F02: checked V1 serializer (Sweep 8 S15) -------------------
+# BRC-62 V1 has no txid-only record; the checked serializer validates BUMP
+# representability, bump-index range, and rawtx reparseability (mirrors the
+# V2 checked serializer), then emits the canonical syntax encoding.
+def wire1ser(rid, raw, expected, **kw):
+    add("F02", "wire1ser", expected, id=rid, bytes=hx(raw), **kw)
+
+wire1ser("W6F-F02-12-wire1-genuine-reser", V["v1_ok"],
+         f"Ok bumps=1 txs=2 idx=0,- hex={hx(V['v1_ok'])}")
+v1_min = pkg.beef_v1([], [(minimal_raw, None)])
+wire1ser("W6F-F02-13-wire1-minimal-reser", v1_min,
+         f"Ok bumps=0 txs=1 idx=- hex={hx(v1_min)}")
+v1_b0 = pkg.beef_v1([dummy_bump], [(minimal_raw, 0)])
+wire1ser("W6F-F02-14-wire1-bumpidx0-reser", v1_b0,
+         f"Ok bumps=1 txs=1 idx=0 hex={hx(v1_b0)}")
+# idx == bumps_len rejects in the checked serializer's index pass
+wire1ser("W6F-F02-15-wire1-idx-eq-len-reject",
+         pkg.beef_v1([dummy_bump], [(minimal_raw, 1)]), "Fail:BadBumpIndex")
+wire1ser("W6F-F02-16-wire1-trailing-reject", V["v1_ok"] + b"\x00", "Fail:Trailing")
+# header only: the nBUMPs CompactSize read is truncated (beef_wire maps
+# CompactSize.Truncated to BeefWireError.Truncated)
+wire1ser("W6F-F02-17-wire1-truncated-reject", bytes.fromhex("0100beef"), "Fail:Truncated")
+add("F02", "typed_v1_bumpidx", f"Ok hex={hx(v1_b0)}",
+    id="W6F-F02-18-typed-v1-idx0-len1-ok", index=0, bumps=1)
+add("F02", "typed_v1_bumpidx", "Fail:BadBumpIndex", id="W6F-F02-19-typed-v1-idx0-len0-reject",
+    index=0, bumps=0)
+add("F02", "typed_v1_bumpidx", "Fail:BadBumpIndex", id="W6F-F02-20-typed-v1-idx5-len1-reject",
+    index=5, bumps=1)
+add("F02", "typed_v1_rawscript", "Fail:BadFormatFlag", id="W6F-F02-21-typed-v1-raw-nonbyte-reject",
+    script_byte=256)
+
 # ---------------- F03: Atomic wire parse + verify ---------------------------
 add("F03", "atomic_parse", f"Ok subject={hx(V['txid_c'])} bumps=1 txs=2 idx=0,-",
     id="W6F-F03-05-atomic-v2-parse-ok", bytes=hx(V["atomic_v2_ok"]))

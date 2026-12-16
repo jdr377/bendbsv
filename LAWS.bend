@@ -2351,6 +2351,17 @@ law w6f_beef_ser_txidonly_33_trailing:
 law w6f_beef_ser_bad_bump_index:
   {BeefWireS.serialize_v2(BeefWireS.v2_bad_index_beef()) == Fail{BeefWireS.BadBumpIndex{}} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
 
+# LAW (Sweep 8 S15, bsv-av1e.34): the checked V1 serializer emits the exact
+# canonical BRC-62 bytes for the minimal typed package (no BUMPs, one raw
+# record without a bump).
+law w6f_beef_ser_v1_minimal_ok:
+  {BeefWireS.serialize_v1(BeefWireS.v1_minimal_beef()) == Done{BeefWireS.minimal_envelope(0)} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
+# LAW (Sweep 8 S15, bsv-av1e.34): a typed V1 BumpAt index addressing no BUMP
+# rejects at the checked V1 serializer as BadBumpIndex{} before any bytes.
+law w6f_beef_ser_v1_bad_bump_index:
+  {BeefWireS.serialize_v1(BeefWireS.v1_bad_index_beef()) == Fail{BeefWireS.BadBumpIndex{}} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
 # LAW (wave 6, bsv-av1e.34): a typed Atomic subject shorter than 32 bytes
 # rejects as Truncated{} at the checked Atomic serializer.
 law w6f_beef_atomic_ser_subject_short:

@@ -717,7 +717,7 @@ def beef_v1_roundtrip_out2(r: Result<&2, &2, BeefWire.BeefWireError, BeefWire.Be
     case Done{b}:
       match bs2:
         case Some{bs}:
-          bool_done(id, list_eq(BeefWire.serialize(b), bs, True{}), ekind, evalue)
+          bool_done(id, list_eq(BeefWire.encode_v1(b), bs, True{}), ekind, evalue)
         case None{}:
           verdict_go(id, False{}, "bad-input-hex-copy")
     case Fail{_}:

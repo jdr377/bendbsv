@@ -11,6 +11,7 @@
  *
  * Canonical outcomes (expected.value):
  *   wire2ser ok:  Ok bumps=N txs=N idx=... hex=<reserialized bytes>
+ *   wire1ser ok:  Ok bumps=N txs=N idx=... hex=<reserialized bytes> (S15)
  *   wire1 ok:     Ok bumps=N txs=N idx=...
  *   typed ok:     Ok hex=<serialized bytes>
  *   atomic_parse: Ok subject=<hex> bumps=N txs=N idx=...
@@ -70,9 +71,18 @@ function outcome(row) {
       if (p.$ !== 'Done') return fmtFail(p)
       return `Ok ${summarizeV2(p.value)} hex=${bytesHex(listToArray(r.value))}`
     }
+    case 'wire1ser': {
+      const r = lib.ser_wire1(byteList(row.bytes))
+      if (r.$ !== 'Done') return fmtFail(r)
+      const p = lib.wire1(byteList(row.bytes))
+      if (p.$ !== 'Done') return fmtFail(p)
+      return `Ok ${summarizeV1(p.value)} hex=${bytesHex(listToArray(r.value))}`
+    }
     case 'typed_txidonly': { const r = lib.ser_typed_txidonly(cons(row.txid_bytes)); return r.$ === 'Done' ? `Ok hex=${bytesHex(listToArray(r.value))}` : fmtFail(r) }
     case 'typed_bumpidx': { const r = lib.ser_typed_bumpidx(row.index, row.bumps); return r.$ === 'Done' ? `Ok hex=${bytesHex(listToArray(r.value))}` : fmtFail(r) }
     case 'typed_rawscript': { const r = lib.ser_typed_rawscript(row.script_byte); return r.$ === 'Done' ? `Ok hex=${bytesHex(listToArray(r.value))}` : fmtFail(r) }
+    case 'typed_v1_bumpidx': { const r = lib.ser_typed_v1_bumpidx(row.index, row.bumps); return r.$ === 'Done' ? `Ok hex=${bytesHex(listToArray(r.value))}` : fmtFail(r) }
+    case 'typed_v1_rawscript': { const r = lib.ser_typed_v1_rawscript(row.script_byte); return r.$ === 'Done' ? `Ok hex=${bytesHex(listToArray(r.value))}` : fmtFail(r) }
     case 'typed_atomic': { const r = lib.ser_typed_atomic(cons(row.subject_bytes), row.inner_kind); return r.$ === 'Done' ? `Ok hex=${bytesHex(listToArray(r.value))}` : fmtFail(r) }
     case 'atomic_parse': {
       const r = lib.atomic_parse_lane(byteList(row.bytes))

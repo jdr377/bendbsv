@@ -1473,6 +1473,12 @@ def Laws.w6f_beef_ser_txidonly_33_trailing():
 def Laws.w6f_beef_ser_bad_bump_index():
   {==}
 
+def Laws.w6f_beef_ser_v1_minimal_ok():
+  {==}
+
+def Laws.w6f_beef_ser_v1_bad_bump_index():
+  {==}
+
 def Laws.w6f_beef_atomic_ser_subject_short():
   {==}
 

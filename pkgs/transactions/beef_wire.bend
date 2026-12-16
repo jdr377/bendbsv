@@ -534,17 +534,21 @@ def encode_bump_bumps(+xs: +List<BumpWire.Bump>) -> +List<U32>:
       Nil{}
     case Con{h, t}:
       # W6-E delimited hunk (Track F owns BEEF serializer rejection): the
-      # trusted serializer is used here because serialize() is a total
-      # function over records that parse/validation produced; unvalidated
-      # hand-built records must go through BumpWire.encode_bump (checked).
+      # trusted serializer is used here because encode_v1() is a total
+      # syntax encoder over records that parse/validation produced; the
+      # checked entry point is serialize_v1 (below, next to serialize_v2).
       List.append(&2, U32, BumpWire.encode_bump_trusted(h), encode_bump_bumps(t))
 
 def u64_from_nat_lo(n: Nat) -> U64.U64:
   U64.U64{U32.from_nat(n), 0}
 
-# Serializes a BEEF V1 stream: version | varint nBUMPs | BUMPs |
-# varint nTransactions | per-record rawtx + presence byte [+ varint index].
-def serialize(beef: BeefV1) -> +List<U32>:
+# Syntax-only BEEF V1 encoder (total, no validation — mirrors encode_v2):
+# version | varint nBUMPs | BUMPs | varint nTransactions |
+# per-record rawtx + presence byte [+ varint index]. Hand-built typed
+# records that have not passed validation must go through the checked
+# serialize_v1 entry point (defined next to serialize_v2 below), which
+# validates and only then emits encode_v1 bytes.
+def encode_v1(beef: BeefV1) -> +List<U32>:
   match beef:
     case BeefV1{+bumps, +txs}:
       List.append(&2, U32, version_bytes(),
@@ -723,7 +727,7 @@ def list_eq(+xs: +List<U32>, +ys: +List<U32>, acc: Bool) -> Bool:
 def minimal_roundtrip.go(r: Result<&2, &2, BeefWireError, BeefV1>) -> Bool:
   match r:
     case Done{beef}:
-      list_eq(serialize(beef), minimal_envelope(0), True{})
+      list_eq(encode_v1(beef), minimal_envelope(0), True{})
     case Fail{_}:
       False{}
 
@@ -813,7 +817,7 @@ def fixture_shape_ok() -> Bool:
 def fixture_roundtrip.go(r: Result<&2, &2, BeefWireError, BeefV1>) -> Bool:
   match r:
     case Done{beef}:
-      list_eq(serialize(beef), brc62_fixture(), True{})
+      list_eq(encode_v1(beef), brc62_fixture(), True{})
     case Fail{_}:
       False{}
 
@@ -1426,6 +1430,67 @@ def check_bump_indices_v2(beef: BeefV2) -> Result<&2, &2, BeefWireError, BeefV2>
 def serialize_v2(+beef: BeefV2) -> Result<&2, &2, BeefWireError, +List<U32>>:
   serialize_v2.checked(beef, check_bump_indices_v2(beef))
 
+# --- checked BEEF V1 serializer (mirrors serialize_v2; BRC-62 has no
+# txid-only record, so the record check is rawtx representability via
+# ser_tx_bytes plus the bump-index range pass check_bump_indices) ---
+
+def ser_v1_tx(+rec: BeefTxBytes) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match rec:
+    case BeefTxBytes{+tx, _}:
+      ser_tx_bytes(tx)
+
+def ser_v1_records.go(+xs: +List<BeefTxBytes>, +acc: +List<+List<U32>>, +step: Result<&2, &2, BeefWireError, +List<U32>>) -> Result<&2, &2, BeefWireError, +List<+List<U32>>>:
+  match xs:
+    case Nil{}:
+      match step:
+        case Fail{e}:
+          Fail{e}
+        case Done{bs}:
+          Done{List.reverse(&2, +List<U32>, bs <> acc)}
+    case Con{h, t}:
+      match step:
+        case Fail{e}:
+          Fail{e}
+        case Done{bs}:
+          ser_v1_records.go(t, bs <> acc, ser_v1_tx(h))
+
+def ser_v1_records(+xs: +List<BeefTxBytes>) -> Result<&2, &2, BeefWireError, +List<+List<U32>>>:
+  match xs:
+    case Nil{}:
+      Done{Nil{}}
+    case Con{h, t}:
+      ser_v1_records.go(t, Nil{}, ser_v1_tx(h))
+
+def serialize_v1.records(+beef: BeefV1, r: Result<&2, &2, BeefWireError, +List<+List<U32>>>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      Done{encode_v1(beef)}
+
+def serialize_v1.bumps(+beef: BeefV1, +bumps: +List<BumpWire.Bump>, +txs: +List<BeefTxBytes>, r: Result<&2, &2, BeefWireError, +List<+List<U32>>>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{_}:
+      serialize_v1.records(beef, ser_v1_records(txs))
+
+def serialize_v1.checked(+beef: BeefV1, r: Result<&2, &2, BeefWireError, BeefV1>) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{checked}:
+      match checked:
+        case BeefV1{+bumps, +txs}:
+          serialize_v1.bumps(beef, bumps, txs, ser_bumps(bumps))
+
+# Serializes a BEEF V1 stream (BRC-62): every BUMP is checked for
+# representability, every bump index must reference the BUMPs array, and
+# every raw transaction must reparse from its own encoding; no bytes are
+# returned on any failure. Only then is the syntax encoder's output emitted.
+def serialize_v1(+beef: BeefV1) -> Result<&2, &2, BeefWireError, +List<U32>>:
+  serialize_v1.checked(beef, check_bump_indices(beef))
+
 # ==========================================================================
 # Known-transaction trust set (explicit caller-owned; standalone verification)
 # ==========================================================================
@@ -1549,6 +1614,12 @@ def v2_txid_beef() -> BeefV2:
 
 def v2_bad_index_beef() -> BeefV2:
   BeefV2{Nil{}, Con{RawBeefV2{TBytes.TransactionBytes{1, Nil{}, Nil{}, 0}, BumpAt{0n}}, Nil{}}}
+
+def v1_minimal_beef() -> BeefV1:
+  BeefV1{Nil{}, Con{BeefTxBytes{TBytes.TransactionBytes{1, Nil{}, Nil{}, 0}, NoBump{}}, Nil{}}}
+
+def v1_bad_index_beef() -> BeefV1:
+  BeefV1{Nil{}, Con{BeefTxBytes{TBytes.TransactionBytes{1, Nil{}, Nil{}, 0}, BumpAt{0n}}, Nil{}}}
 
 def v2_known_matching() -> +List<+List<U32>>:
   Con{minimal_v2_txid_bytes(), Nil{}}
