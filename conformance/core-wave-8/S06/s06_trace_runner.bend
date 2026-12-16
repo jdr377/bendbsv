@@ -8,9 +8,9 @@ import ../../../pkgs/primitives/u64.bend as U64
 # cap 1010), so compiling this proves a fresh caller can
 # drive the BRC-155 transitions through library.bend. Type annotations use
 # the direct pkgs import (Rcv) because Bend type names do not resolve
-# through the nested Library.ReceiveDiscovery path; every call still goes
-# through Library.ReceiveDiscovery.* so a missing library export fails
-# this compile. Every callee signature is copied from
+# through the nested Library.ReceiveDiscovery path; every call goes
+# through the flat Library.receive_discovery_* wrappers so a missing
+# library export fails this compile. Every callee signature is copied from
 # pkgs/protocols/receive_discovery.bend:
 #   counter:460 allocate_next:479 discover:415 unsee:422 adopt_receipt:639
 #   adopt_delivery:646 can_discover:379 decide_delivery:322
