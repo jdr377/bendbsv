@@ -37,6 +37,10 @@ const OP_WALLET_SIGNABLE = 52;
 const OP_WALLET_ACTION_BEEF = 53;
 const OP_WALLET_WIRE100 = 54;
 const OP_WALLET_RELINQUISH_OUTPUT = 55;
+const OP_WALLET_RECEIVE_DISCOVER = 57;
+const OP_WALLET_RECEIVE_ADOPT = 58;
+const OP_WALLET_RECEIVE_ALLOCATE = 59;
+const OP_WALLET_RECEIVE_UNSEE = 60;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -748,6 +752,58 @@ export function atomicSubject(atomicBeef) {
   if (atomicBeef.length > MAX_RECEIPT_BYTES) return failed(17);
   const r = callWallet(OP_WALLET_ATOMIC_SUBJECT, [atomicBeef]);
   return r.ok ? { status: 'ok', rawTx: r.payload } : r.res;
+}
+
+// BRC-155 receive transitions over RCV1 ReceiptState blobs (pure Bend).
+// ingestion: 0 verification-failed, 1 persistence-failed, 2 internalized
+// durably — supply 2 only after internalize succeeded. Persist each
+// candidate blob atomically with the wallet state + index metadata, then
+// adopt it; a failed save keeps the live blob and the retry recomputes.
+function receiveStateResult(r) {
+  if (!r.ok) return r.res;
+  try {
+    const rd = new Reader(r.payload);
+    const state = rd.blob();
+    return rd.done() ? { status: 'ok', state } : runtimeFailed();
+  } catch { return runtimeFailed(); }
+}
+
+export function receiveDiscover({ state, index, outpoint, ingestion } = {}) {
+  if (!isBytes(state) || !isU64(index) || !isBytes(outpoint) ||
+      !(ingestion === 0 || ingestion === 1 || ingestion === 2)) return failed(1);
+  if (state.length > MAX_DATA_BYTES || outpoint.length > MAX_DATA_BYTES) return failed(17);
+  return receiveStateResult(callWallet(OP_WALLET_RECEIVE_DISCOVER,
+    [state, u64Bytes(index), outpoint, new Uint8Array([ingestion])]));
+}
+
+export function receiveAdopt({ candidate, live, saved } = {}) {
+  if (!isBytes(candidate) || !isBytes(live) || typeof saved !== 'boolean') return failed(1);
+  if (candidate.length > MAX_DATA_BYTES || live.length > MAX_DATA_BYTES) return failed(17);
+  return receiveStateResult(callWallet(OP_WALLET_RECEIVE_ADOPT,
+    [candidate, live, new Uint8Array([saved ? 1 : 0])]));
+}
+
+export function receiveAllocate(state) {
+  if (!isBytes(state)) return failed(1);
+  if (state.length > MAX_DATA_BYTES) return failed(17);
+  const r = callWallet(OP_WALLET_RECEIVE_ALLOCATE, [state]);
+  if (!r.ok) return r.res;
+  try {
+    const rd = new Reader(r.payload);
+    const disc = rd.u8();
+    if (disc === 0) return rd.done() ? { status: 'ok', exhausted: true } : runtimeFailed();
+    if (disc !== 1) return runtimeFailed();
+    const index = rd.u64();
+    const next = rd.blob();
+    return rd.done() ? { status: 'ok', exhausted: false, index, state: next } : runtimeFailed();
+  } catch { return runtimeFailed(); }
+}
+
+export function receiveUnsee({ state, index, outpoint } = {}) {
+  if (!isBytes(state) || !isU64(index) || !isBytes(outpoint)) return failed(1);
+  if (state.length > MAX_DATA_BYTES || outpoint.length > MAX_DATA_BYTES) return failed(17);
+  return receiveStateResult(callWallet(OP_WALLET_RECEIVE_UNSEE,
+    [state, u64Bytes(index), outpoint]));
 }
 
 // The host owns the authorized history snapshot. Bend selects its IDs.

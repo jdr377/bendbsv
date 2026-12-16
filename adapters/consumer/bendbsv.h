@@ -729,6 +729,33 @@ bendbsv_status bendbsv_wallet_atomic_subject(const char *wallet_worker,
                                            const uint8_t *atomic_beef, size_t atomic_len,
                                            uint8_t *out, size_t out_cap, size_t *out_len);
 
+/* BRC-155 receive transitions over RCV1 ReceiptState blobs. ingestion:
+ * 0 = verification failed, 1 = persistence failed, 2 = internalized
+ * durably (host supplies 2 only after OP_WALLET_INTERNALIZE succeeds).
+ * Replies are ok_bytes(enc_blob(next_state)) except allocate, whose
+ * payload is [1] u64le(index) enc_blob(next_state) or [0] when exhausted.
+ * The host persists each candidate blob atomically with the wallet state
+ * and index metadata, then adopts it via bendbsv_wallet_receive_adopt. */
+bendbsv_status bendbsv_wallet_receive_discover(const char *wallet_worker,
+                                           const uint8_t *state, size_t state_len,
+                                           uint64_t index,
+                                           const uint8_t *outpoint, size_t outpoint_len,
+                                           uint8_t ingestion,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_receive_adopt(const char *wallet_worker,
+                                           const uint8_t *candidate, size_t candidate_len,
+                                           const uint8_t *live, size_t live_len,
+                                           int saved,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_receive_allocate(const char *wallet_worker,
+                                           const uint8_t *state, size_t state_len,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_wallet_receive_unsee(const char *wallet_worker,
+                                           const uint8_t *state, size_t state_len,
+                                           uint64_t index,
+                                           const uint8_t *outpoint, size_t outpoint_len,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
+
 enum {
     BENDBSV_WIRE100_EXT_SPENDABLE = 1,
     BENDBSV_WIRE100_BALANCE = 2
@@ -1144,6 +1171,25 @@ bendbsv_status bendbsv_session_wallet_list_actions(bendbsv_session *session,
                                                    uint8_t *out, size_t out_cap, size_t *out_len);
 bendbsv_status bendbsv_session_wallet_atomic_subject(bendbsv_session *session,
                                                    const uint8_t *atomic_beef, size_t atomic_len,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_receive_discover(bendbsv_session *session,
+                                                   const uint8_t *state, size_t state_len,
+                                                   uint64_t index,
+                                                   const uint8_t *outpoint, size_t outpoint_len,
+                                                   uint8_t ingestion,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_receive_adopt(bendbsv_session *session,
+                                                   const uint8_t *candidate, size_t candidate_len,
+                                                   const uint8_t *live, size_t live_len,
+                                                   int saved,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_receive_allocate(bendbsv_session *session,
+                                                   const uint8_t *state, size_t state_len,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_receive_unsee(bendbsv_session *session,
+                                                   const uint8_t *state, size_t state_len,
+                                                   uint64_t index,
+                                                   const uint8_t *outpoint, size_t outpoint_len,
                                                    uint8_t *out, size_t out_cap, size_t *out_len);
 bendbsv_status bendbsv_session_wallet_wire100_request(bendbsv_session *session,
                                                       const uint8_t *frame, size_t frame_len,

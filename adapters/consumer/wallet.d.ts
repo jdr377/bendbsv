@@ -311,6 +311,29 @@ export declare function actionBeef(request: {
 }): WalletResult<{ tx: Uint8Array }>;
 
 export declare function atomicSubject(atomicBeef: Uint8Array): WalletResult<{ rawTx: Uint8Array }>;
+
+/** BRC-155 ingestion evidence supplied by the host after internalize:
+ * 0 = verification failed, 1 = persistence failed, 2 = internalized durably. */
+export type ReceiveIngestion = 0 | 1 | 2;
+export declare function receiveDiscover(request: {
+  state: Uint8Array;
+  index: bigint;
+  outpoint: Uint8Array;
+  ingestion: ReceiveIngestion;
+}): WalletResult<{ state: Uint8Array }>;
+export declare function receiveAdopt(request: {
+  candidate: Uint8Array;
+  live: Uint8Array;
+  saved: boolean;
+}): WalletResult<{ state: Uint8Array }>;
+export declare function receiveAllocate(state: Uint8Array): WalletResult<
+  { exhausted: true } | { exhausted: false; index: bigint; state: Uint8Array }
+>;
+export declare function receiveUnsee(request: {
+  state: Uint8Array;
+  index: bigint;
+  outpoint: Uint8Array;
+}): WalletResult<{ state: Uint8Array }>;
 export declare function listActions(request: {
   permission: 'authorized' | 'prompt-required' | 'denied';
   labels?: string[];

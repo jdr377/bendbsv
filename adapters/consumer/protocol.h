@@ -61,7 +61,11 @@ enum {
     OP_WALLET_ACTION_BEEF = 53,
     OP_WALLET_WIRE100 = 54,
     OP_WALLET_RELINQUISH_OUTPUT = 55,
-    OP_WALLET_CERTIFICATE = 56
+    OP_WALLET_CERTIFICATE = 56,
+    OP_WALLET_RECEIVE_DISCOVER = 57,
+    OP_WALLET_RECEIVE_ADOPT = 58,
+    OP_WALLET_RECEIVE_ALLOCATE = 59,
+    OP_WALLET_RECEIVE_UNSEE = 60
 };
 
 enum {
@@ -128,7 +132,7 @@ static inline int valid_op(uint8_t op) {
 }
 
 static inline int valid_wallet_op(uint8_t op) {
-    return op >= OP_BRC43 && op <= OP_WALLET_CERTIFICATE;
+    return op >= OP_BRC43 && op <= OP_WALLET_RECEIVE_UNSEE;
 }
 
 static inline int domain_status(uint8_t op, uint8_t code) {

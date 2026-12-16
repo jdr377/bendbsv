@@ -26,6 +26,7 @@ import ../../pkgs/wallet/permissions.bend as WP
 import ../../pkgs/wallet/queries100.bend as WQ
 import ../../pkgs/wallet/actions100.bend as Actions
 import ../../pkgs/wallet/chain_state.bend as Chain
+import ../../pkgs/protocols/receive_discovery.bend as Rcv
 import ../../pkgs/wallet/nosend177.bend as NoSend
 import ../../pkgs/wallet/nosend_batch177.bend as Batch
 import ../../pkgs/wallet/nosend_tokens177.bend as Tokens
@@ -3468,8 +3469,283 @@ def op_relinquish_output(args: +List<+List<U32>>) -> +List<U32>:
       op_relinquish_output.run(decode_wallet_state(state), Common.utf8_decode(basket), read_outpoints(1n, point), basket)
     case _: [1]
 
+# ==============================================================================
+# OP_WALLET_RECEIVE_* (57-60, BRC-155): pure ReceiptState transitions.
+# Wire blob "RCV1": magic | u64le next_index | u16le n_entries |
+# per entry: u64le index | u8 active (0/1) | enc_blobs(seen outpoints).
+# Decoding is exact-end; any malformed/truncated/trailing blob is [1].
+# The host persists the candidate blob (with wallet state + metadata)
+# atomically and only then adopts it (OP 58); storage stays external.
+# ==============================================================================
+
+def count_entries.go(xs: +List<Rcv.ReceiptEntry>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      count_entries.go(t, U32.add(acc, 1))
+
+def enc_receipt_entries.body(xs: +List<Rcv.ReceiptEntry>) -> +List<U32>:
+  match xs:
+    case Nil{}:
+      []
+    case Rcv.ReceiptEntry{+index, active, +seen} <> t:
+      app(app(U64.to_le_bytes(index), [bool_byte(active)]), app(enc_blobs(seen), enc_receipt_entries.body(t)))
+
+def encode_receipt_state(st: Rcv.ReceiptState) -> +List<U32>:
+  match st:
+    case Rcv.ReceiptState{+next, +entries}:
+      app([82, 67, 86, 49], app(U64.to_le_bytes(next), app(u16_le(count_entries.go(entries, 0)), enc_receipt_entries.body(entries))))
+
+type ReadReceiptEntry is Data:
+  ReadReceiptEntry{entry: Rcv.ReceiptEntry, rest: +List<U32>}
+
+type ReadReceiptEntries is Data:
+  ReadReceiptEntries{rev: +List<Rcv.ReceiptEntry>, rest: +List<U32>}
+
+def rev_receipt_entries.go(xs: +List<Rcv.ReceiptEntry>, acc: +List<Rcv.ReceiptEntry>) -> +List<Rcv.ReceiptEntry>:
+  match xs:
+    case Nil{}:
+      acc
+    case h <> t:
+      rev_receipt_entries.go(t, h <> acc)
+
+def read_receipt_entry.active(+index: U64.U64, +seen: +List<+List<U32>>, +rest: +List<U32>, zero: Bool, one: Bool) -> Maybe<&2, ReadReceiptEntry>:
+  match zero one:
+    case True{} _:
+      Some{ReadReceiptEntry{Rcv.ReceiptEntry{index, False{}, seen}, rest}}
+    case _ True{}:
+      Some{ReadReceiptEntry{Rcv.ReceiptEntry{index, True{}, seen}, rest}}
+    case _ _:
+      None{}
+
+def read_receipt_entry.seen(+index: U64.U64, +act: U32, r: Maybe<&2, ReadBlobs>) -> Maybe<&2, ReadReceiptEntry>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadBlobs{items, rest}}:
+      read_receipt_entry.active(index, items, rest, U32.is_eq(act, 0), U32.is_eq(act, 1))
+
+def read_receipt_entry.count(+index: U64.U64, +act: U32, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadReceiptEntry>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{nseen, rest}}:
+      read_receipt_entry.seen(index, act, read_blobs(U32.to_nat(nseen), rest))
+
+def read_receipt_entry.act(+index: U64.U64, r: Maybe<&2, ReadU32>) -> Maybe<&2, ReadReceiptEntry>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{act, rest}}:
+      read_receipt_entry.count(index, act, read_u16(rest))
+
+def read_receipt_entry.head(r: Maybe<&2, ReadU64>) -> Maybe<&2, ReadReceiptEntry>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{index, rest}}:
+      read_receipt_entry.act(index, read_u8(rest))
+
+def read_receipt_entry(+xs: +List<U32>) -> Maybe<&2, ReadReceiptEntry>:
+  read_receipt_entry.head(read_u64(xs))
+
+def read_receipt_entries.push(rev: +List<Rcv.ReceiptEntry>, r: Maybe<&2, ReadReceiptEntry>) -> Maybe<&2, ReadReceiptEntries>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadReceiptEntry{entry, rest}}:
+      Some{ReadReceiptEntries{entry <> rev, rest}}
+
+def read_receipt_entries.step(m: Maybe<&2, ReadReceiptEntries>) -> Maybe<&2, ReadReceiptEntries>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadReceiptEntries{rev, xs}}:
+      read_receipt_entries.push(rev, read_receipt_entry(xs))
+
+def read_receipt_entries.finish(m: Maybe<&2, ReadReceiptEntries>) -> Maybe<&2, ReadReceiptEntries>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ReadReceiptEntries{rev, rest}}:
+      Some{ReadReceiptEntries{rev_receipt_entries.go(rev, []), rest}}
+
+def read_receipt_entries.loop(n: Nat, acc: Maybe<&2, ReadReceiptEntries>) -> Maybe<&2, ReadReceiptEntries>:
+  match n:
+    case 0n:
+      read_receipt_entries.finish(acc)
+    case 1n+k:
+      read_receipt_entries.loop(k, read_receipt_entries.step(acc))
+
+def read_receipt_entries(n: Nat, xs: +List<U32>) -> Maybe<&2, ReadReceiptEntries>:
+  read_receipt_entries.loop(n, Some{ReadReceiptEntries{[], xs}})
+
+def decode_receipt_state.done(+next: U64.U64, +entries: +List<Rcv.ReceiptEntry>, +rest: +List<U32>) -> Maybe<&2, Rcv.ReceiptState>:
+  match rest:
+    case Nil{}:
+      Some{Rcv.ReceiptState{next, entries}}
+    case _ <> _:
+      None{}
+
+def decode_receipt_state.count(+next: U64.U64, r: Maybe<&2, ReadReceiptEntries>) -> Maybe<&2, Rcv.ReceiptState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadReceiptEntries{entries, rest}}:
+      decode_receipt_state.done(next, entries, rest)
+
+def decode_receipt_state.head(+next: U64.U64, r: Maybe<&2, ReadU32>) -> Maybe<&2, Rcv.ReceiptState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{count, rest}}:
+      decode_receipt_state.count(next, read_receipt_entries(U32.to_nat(count), rest))
+
+def decode_receipt_state.body.head(r: Maybe<&2, ReadU64>) -> Maybe<&2, Rcv.ReceiptState>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{next, rest}}:
+      decode_receipt_state.head(next, read_u16(rest))
+
+def decode_receipt_state.body(+xs: +List<U32>) -> Maybe<&2, Rcv.ReceiptState>:
+  decode_receipt_state.body.head(read_u64(xs))
+
+def decode_receipt_state.magic(ok: Bool, +rest: +List<U32>) -> Maybe<&2, Rcv.ReceiptState>:
+  match ok:
+    case True{}:
+      decode_receipt_state.body(rest)
+    case False{}:
+      None{}
+
+def decode_receipt_state(+bs: +List<U32>) -> Maybe<&2, Rcv.ReceiptState>:
+  match bs:
+    case r <> s <> v1 <> one <> rest:
+      decode_receipt_state.magic(U32.is_eq(r, 82) && U32.is_eq(s, 67) && U32.is_eq(v1, 86) && U32.is_eq(one, 49), rest)
+    case _:
+      None{}
+
+def read_exact_u64.done(value: U64.U64, +rest: +List<U32>) -> Maybe<&2, U64.U64>:
+  match rest:
+    case Nil{}:
+      Some{value}
+    case _ <> _:
+      None{}
+
+def read_exact_u64.head(r: Maybe<&2, ReadU64>) -> Maybe<&2, U64.U64>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{value, rest}}:
+      read_exact_u64.done(value, rest)
+
+def read_exact_u64(+bs: +List<U32>) -> Maybe<&2, U64.U64>:
+  read_exact_u64.head(read_u64(bs))
+
+def ingestion_of.value(is0: Bool, is1: Bool, is2: Bool) -> Maybe<&2, Rcv.Ingestion>:
+  match is0 is1 is2:
+    case True{} _ _:
+      Some{Rcv.VerificationFailed{}}
+    case _ True{} _:
+      Some{Rcv.PersistenceFailed{}}
+    case _ _ True{}:
+      Some{Rcv.InternalizedDurably{}}
+    case _ _ _:
+      None{}
+
+def ingestion_of(+bs: +List<U32>) -> Maybe<&2, Rcv.Ingestion>:
+  match bs:
+    case [v]:
+      ingestion_of.value(U32.is_eq(v, 0), U32.is_eq(v, 1), U32.is_eq(v, 2))
+    case _:
+      None{}
+
+def op_receive_discover.run(st: Maybe<&2, Rcv.ReceiptState>, index: Maybe<&2, U64.U64>, +op: +List<U32>, ing: Maybe<&2, Rcv.Ingestion>) -> +List<U32>:
+  match st index ing:
+    case Some{state} Some{idx} Some{result}:
+      ok_bytes(enc_blob(encode_receipt_state(Rcv.discover(state, idx, op, result))))
+    case _ _ _:
+      [1]
+
+def op_receive_discover(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state_b, index_b, +op_b, ing_b]:
+      op_receive_discover.run(decode_receipt_state(state_b), read_exact_u64(index_b), op_b, ingestion_of(ing_b))
+    case _:
+      [1]
+
+def op_receive_adopt.saved(+cand: Rcv.ReceiptState, +live: Rcv.ReceiptState, is0: Bool, is1: Bool) -> +List<U32>:
+  match is0 is1:
+    case True{} _:
+      ok_bytes(enc_blob(encode_receipt_state(Rcv.adopt_receipt(False{}, cand, live))))
+    case _ True{}:
+      ok_bytes(enc_blob(encode_receipt_state(Rcv.adopt_receipt(True{}, cand, live))))
+    case _ _:
+      [1]
+
+def op_receive_adopt.dispatch(cand: Maybe<&2, Rcv.ReceiptState>, live: Maybe<&2, Rcv.ReceiptState>, +v: U32) -> +List<U32>:
+  match cand live:
+    case Some{c} Some{l}:
+      op_receive_adopt.saved(c, l, U32.is_eq(v, 0), U32.is_eq(v, 1))
+    case _ _:
+      [1]
+
+def op_receive_adopt.run(cand: Maybe<&2, Rcv.ReceiptState>, live: Maybe<&2, Rcv.ReceiptState>, +saved_b: +List<U32>) -> +List<U32>:
+  match saved_b:
+    case [v]:
+      op_receive_adopt.dispatch(cand, live, v)
+    case _:
+      [1]
+
+def op_receive_adopt(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [cand_b, live_b, +saved_b]:
+      op_receive_adopt.run(decode_receipt_state(cand_b), decode_receipt_state(live_b), saved_b)
+    case _:
+      [1]
+
+def op_receive_allocate.outcome(o: Rcv.AllocateOutcome) -> +List<U32>:
+  match o:
+    case Rcv.Allocated{+index, +next}:
+      ok_bytes(app([1], app(U64.to_le_bytes(index), enc_blob(encode_receipt_state(next)))))
+    case Rcv.IndexExhausted{}:
+      ok_bytes([0])
+
+def op_receive_allocate.run(st: Maybe<&2, Rcv.ReceiptState>) -> +List<U32>:
+  match st:
+    case None{}:
+      [1]
+    case Some{state}:
+      op_receive_allocate.outcome(Rcv.allocate_next(state))
+
+def op_receive_allocate(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state_b]:
+      op_receive_allocate.run(decode_receipt_state(state_b))
+    case _:
+      [1]
+
+def op_receive_unsee.run(st: Maybe<&2, Rcv.ReceiptState>, index: Maybe<&2, U64.U64>, +op: +List<U32>) -> +List<U32>:
+  match st index:
+    case Some{state} Some{idx}:
+      ok_bytes(enc_blob(encode_receipt_state(Rcv.unsee(state, idx, op))))
+    case _ _:
+      [1]
+
+def op_receive_unsee(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state_b, index_b, +op_b]:
+      op_receive_unsee.run(decode_receipt_state(state_b), read_exact_u64(index_b), op_b)
+    case _:
+      [1]
+
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 57] <> args: op_receive_discover(args)
+    case [66, 83, 86, 58] <> args: op_receive_adopt(args)
+    case [66, 83, 86, 59] <> args: op_receive_allocate(args)
+    case [66, 83, 86, 60] <> args: op_receive_unsee(args)
     case [66, 83, 86, 56] <> args: CertificateBridge.call(args)
     case [66, 83, 86, 55] <> args: op_relinquish_output(args)
     case [66, 83, 86, 54] <> args: op_wallet_wire100(args)

@@ -86,8 +86,8 @@
     "wallet": {
       "subpath": "./wallet",
       "worker": "libexec/bendbsv-wallet-worker",
-      "opcodes": [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 54, 55, 56],
-      "brcs": ["BRC-29", "BRC-43", "BRC-44", "BRC-46", "BRC-52", "BRC-67", "BRC-73", "BRC-77", "BRC-78", "BRC-95", "BRC-100", "BRC-207"],
+      "opcodes": [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 54, 55, 56, 57, 58, 59, 60],
+      "brcs": ["BRC-29", "BRC-43", "BRC-44", "BRC-46", "BRC-52", "BRC-67", "BRC-73", "BRC-77", "BRC-78", "BRC-95", "BRC-100", "BRC-155", "BRC-207"],
       "c_symbols": [
         "bendbsv_brc43_derive",
         "bendbsv_brc77_sign", "bendbsv_brc77_verify",
@@ -97,7 +97,9 @@
         "bendbsv_wallet_list_outputs", "bendbsv_wallet_create_action_at_heights", "bendbsv_wallet_internalize_action_at_heights",
         "bendbsv_wallet_observe_mined", "bendbsv_wallet_reconcile_chain", "bendbsv_wallet_balance_breakdown", "bendbsv_wallet_nosend", "bendbsv_wallet_color207",
         "bendbsv_wallet_wire100_request", "bendbsv_wallet_wire100_response",
-        "bendbsv_wallet_relinquish_output", "bendbsv_wallet_certificate"
+        "bendbsv_wallet_relinquish_output", "bendbsv_wallet_certificate",
+        "bendbsv_wallet_receive_discover", "bendbsv_wallet_receive_adopt",
+        "bendbsv_wallet_receive_allocate", "bendbsv_wallet_receive_unsee"
       ]
     }
   },

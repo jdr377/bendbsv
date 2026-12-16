@@ -43,7 +43,11 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_WALLET_PAGE_BEEF: return count >= 3 && count <= 3 + 3 * BENDBSV_MAX_HEADERS;
         case OP_WALLET_ATOMIC_SUBJECT:
         case OP_WALLET_LIST_ACTIONS:
-        case OP_WALLET_LIST_OUTPUTS: return count == 1;
+        case OP_WALLET_LIST_OUTPUTS:
+        case OP_WALLET_RECEIVE_ALLOCATE: return count == 1;
+        case OP_WALLET_RECEIVE_DISCOVER: return count == 4;
+        case OP_WALLET_RECEIVE_ADOPT:
+        case OP_WALLET_RECEIVE_UNSEE: return count == 3;
         case OP_WALLET_BALANCE_BREAKDOWN: return count == 2;
         case OP_WALLET_WIRE100: return count == 2;
         case OP_WALLET_NOSEND: return count >= 3 && count <= 20 + 3 * BENDBSV_MAX_HEADERS;
@@ -233,6 +237,17 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
             if (fields[i].len != 8 || fields[i + 1].len != 32 || fields[i + 2].len != 80) return false;
         return true;
     }
+    if (op == OP_WALLET_RECEIVE_ALLOCATE)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES;
+    if (op == OP_WALLET_RECEIVE_DISCOVER)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len == 8
+            && fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len == 1 && fields[3].bytes[0] <= 2;
+    if (op == OP_WALLET_RECEIVE_ADOPT)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len <= BENDBSV_MAX_REPLY_BYTES
+            && fields[2].len == 1 && fields[2].bytes[0] <= 1;
+    if (op == OP_WALLET_RECEIVE_UNSEE)
+        return fields[0].len <= BENDBSV_MAX_REPLY_BYTES && fields[1].len == 8
+            && fields[2].len <= BENDBSV_MAX_DATA_BYTES;
     const size_t base = sparse_base(op);
     if (base) {
         if (fields[0].len > BENDBSV_MAX_REPLY_BYTES) return false;
