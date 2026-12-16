@@ -76,6 +76,7 @@ import ./pkgs/protocols/hd.bend as HdProfile
 import ./pkgs/crypto/hd.bend as Hd
 import ./pkgs/protocols/asm.bend as Asm
 import ./pkgs/protocols/outpoint_metadata.bend as OutpointMetadata
+import ./pkgs/protocols/brc38_document.bend as Brc38Document
 import ./pkgs/protocols/spend_policy.bend as SpendPolicy
 # Wave 7 exposure (EMBER-SWEEP-7 P05/P06/P13/P14): modules whose pure layers
 # were already implemented and fixture-covered in Wave 6 tracks B/C/D/G and
@@ -382,3 +383,19 @@ def example_receive_discovery_adopt() -> ReceiveDiscovery.ReceiptState:
 
 def example_receive_discovery_recover() -> Maybe<&2, ReceiveDiscovery.ReceiptState>:
   ReceiveDiscovery.recover_full(ReceiveDiscovery.ReceiptState{U64.U64{0, 0}, Nil{}}, False{}, U64.U64{2, 0}, 2n)
+
+# BRC-38/39 portable wallet document exposure (Sweep 9 N29, library half).
+# The C/JS consumer operations remain a separate tracked gap: the generated
+# bridge does not dispatch BRC-38 document validation yet.
+def brc38_validate_document(+bytes: +List<U32>) -> Result<&2, &2, Brc38Document.Br38Error, Unit>:
+  Brc38Document.validate_document(bytes)
+
+def brc38_canonical_document(+bytes: +List<U32>) -> Result<&2, &2, Brc38Document.Br38Error, String>:
+  Brc38Document.canonical_document(bytes)
+
+def brc38_validated_canonical_document(+bytes: +List<U32>) -> Result<&2, &2, Brc38Document.Br38Error, String>:
+  Brc38Document.validated_canonical_document(bytes)
+
+def brc38_open_and_validate(+bytes: +List<U32>, +key: +List<U32>) -> Result<&2, &2, Brc38Document.Br38ImportError, Unit>:
+  Brc38Document.open_brc38_and_validate(bytes, key)
+
