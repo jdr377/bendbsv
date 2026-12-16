@@ -60,18 +60,17 @@ def main():
     s = 'a"b\\c/d\ne\rf\tg\bh\fi\x01j\x1fk\x7fl\xe9m\u2603'
     inp_txt = json.dumps({"v": s}, ensure_ascii=False)
     inp_txt = inp_txt.replace("c/d", "c\\/d")  # \/ is valid input escape, must vanish canonically
-    # ORACLE BUG (jcs_oracle.py:34-43): `o = ord(ch)` compared to '\n'/'\r'/'\t'
-    # (int vs str) is always False, so the oracle emits \u000a \u000d \u0009.
-    # RFC 8785 + ECMAScript JSON.stringify + Bend json_escape_control use
-    # the shorthands \n \r \t. Expected below is the RFC/Bend-correct form;
-    # coordinator must fix the oracle before using it as golden for LF/CR/TAB.
+    # ORACLE BUG FIXED (Sweep 8 S18 follow-up): jcs_oracle.py compared
+    # `o = ord(ch)` to '\n'/'\r'/'\t' (int vs str, always False) and emitted
+    # \u000a \u000d \u0009. Fixed to 0x0A/0x0D/0x09; oracle, RFC 8785 and Bend
+    # json_escape_control now agree on the shorthands. Assert parity.
     oracle_txt = canon({"v": s})
     rfc_txt = (oracle_txt.replace("\\u000a", "\\n")
                .replace("\\u000d", "\\r").replace("\\u0009", "\\t"))
-    assert oracle_txt != rfc_txt and "\\u000a" in oracle_txt
+    assert oracle_txt == rfc_txt
     row("w8-s16-j02-string-escaping", "jcs_canonical", 1,
         {"bytes_hex": hx(inp_txt.encode("utf-8"))},
-        "ok:" + rfc_txt, "jcs_oracle._escape (BUG: int/str compare at :38-43 emits \\u000a; RFC-corrected here)",
+        "ok:" + rfc_txt, "jcs_oracle._escape (fixed int/str compare; RFC 8785 shorthands)",
         'mandatory escapes only: \\" \\\\ \\b \\f \\n \\r \\t \\u00xx other C0; / literal; DEL+non-ASCII literal UTF-8')
 
     # ---- J03: duplicate keys (oracle _no_dupes; Bend packet_json_add_member EQ->Invalid)

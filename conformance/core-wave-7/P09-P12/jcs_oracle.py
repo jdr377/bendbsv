@@ -35,11 +35,11 @@ def _escape(s: str) -> str:
             out.append('\\b')
         elif o == 0x0C:
             out.append('\\f')
-        elif o == '\n':
+        elif o == 0x0A:
             out.append('\\n')
-        elif o == '\r':
+        elif o == 0x0D:
             out.append('\\r')
-        elif o == '\t':
+        elif o == 0x09:
             out.append('\\t')
         elif o < 0x20:
             out.append('\\u%04x' % o)
