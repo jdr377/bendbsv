@@ -29,7 +29,14 @@ Reserved-but-not-yet-implemented ops are NOT advertised in capabilities.json.
 | T23 | coordinator | bsv-j64p.266 | QUEUED | Op 68 WalletDocument bridge (receive demo now runnable). |
 | T24-T27 | worker-f edits integrated by coordinator | bsv-av1e.37 / bsv-h1wa.10 | PARTIAL | http402 staged decisions compile (`ALL PROOFS CHECK`) after coordinator repair; `conformance/core-wave-10/http402/{BRIDGE_PATCH_31.md,fixtures.jsonl}` and `recovery/RUNNER_PATCH.md` delivered. Missing: OP_HTTP402 bridge application/build/lane, HD recovery lane execution. |
 | T28-T29 | worker-b | bsv-av1e.33 | PARTIAL | bump_wire comment records the adjacent-pair domain; E07/E08 witnesses in `conformance/core-wave-10/wire/fixtures.jsonl`; OPEN-A/N33 law+proof text in PROPOSED_* files. Missing: law landing (serial queue), E07/E08 installation, proof-prefix runs. |
-| T30-T32 | coordinator | all 8 | ACTIVE | Fresh build executed in the T17 demo (manifest 41ce288e…; wallet.mjs 3152eaf1…, wallet_core 96ca64fd…, consumer_core 6c8d7fa8…, libbendbsv.a 06f16815…, wallet worker 21977200…). Remaining: controlled regression set, REPORT.md, bead reconciliation. |
+| T30 | coordinator | all 8 | PARTIAL | Fresh build from integrated source into a new scratch target inside the T17 demo: manifest 41ce288e…; wallet.mjs 3152eaf1…, wallet_core 96ca64fd…, consumer_core 6c8d7fa8…, libbendbsv.a 06f16815…, wallet worker 21977200…, worker 5ade5264…. Public C/JS exercised for the new receive ops + S09 baseline. Missing: S08/S12/S13 regressions and the isolated sibling package tests in this build. |
+| T31 | coordinator | all 8 | PARTIAL | Controlled subset on one revision (base 5333943 + working tree, then 57c525c+): F core/cli/retained, S16, interface100, actions100, receive-discovery, spend-policy, tracks B/E; module checks for every changed module; opcode registry self-test. Missing: Wave 6 A/C/D/G/H compiled lanes, Wave 3 execution-only, graph/capability validators after final edits. |
+| T32 | coordinator | all 8 | VERIFIED | `bd show` re-read all eight parents; one Sweep 10 note appended to each (no duplicates); 0 closed. REPORT.md + this register published with exact commands, expected/observed transcripts, and per-lane evidence. |
+
+## Progress log continuation
+- 2026-12-17 9c6150e: first runnable wallet demo RESULT ok (JS+C, restart, withheld save, mutants); opcode registry self-test PASS; committed.
+- 2026-12-17 57c525c: integrated wire/spend/brc38/CHIRP/http402 worker slices after coordinator compile repair; F core/cli/retained, S16, interface100, actions100, receive-discovery, spend-policy all PASS; tracks B/E structural valid.
+- 2026-12-17 report commit: 8 bead notes, 0 closures; REPORT.md published. No verify.ps1, no --verdict, no push.
 
 ## Progress log
 - T01 baseline replay PASS (normal ok / mutant exit1 on s09-03-credit) on cached Wave-9 build.
