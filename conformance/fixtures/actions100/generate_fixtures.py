@@ -343,6 +343,16 @@ def main():
         "createAction verifies real inputBEEF PoW + BUMP against trusted anchor",
         "BRC-100 / BRC-9 / BRC-62",
     )
+    # N04/A03: the reservation set must be the draft's actual inputs, never a
+    # separate builder report. Same valid BEEF/draft, one-bit-different reserved txid.
+    add(
+        "create-reject-reserved-not-in-draft",
+        "create-with-beef",
+        [ref1, draft1_tx, bytes([fund_txid[0] ^ 1]) + fund_txid[1:], u32(0), fund_beef, good_anchor, good_hdr],
+        "OutpointNotSpendable",
+        "reserved outpoint is not an input of the draft transaction",
+        "BRC-100 / BRC-181",
+    )
     add(
         "create-reject-untrusted-anchor",
         "create-with-beef",

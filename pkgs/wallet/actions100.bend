@@ -707,11 +707,18 @@ def extract_beef_bytes_sources(+bytes: +List<U32>) -> +List<Value.SourceOutput>:
 # createAction: real inputBEEF verification + reservation exclusion
 # ------------------------------------------------------------------------------
 
+def create_action.finalize.correspondence(ok: Bool, +state: WalletState, +ref: +List<U32>, +draft_tx: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outputs: +List<DraftOutputSpec>, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
+  match ok:
+    case False{}:
+      Fail{OutpointNotSpendable{}}
+    case True{}:
+      match state:
+        case WalletState{+drafts, +released, +outputs, +no_send_txids}:
+          +outputs2 = reserve_tracked_outputs(outputs, reserved, ref)
+          Done{CreateOutcome{WalletState{List.append(&2, Draft, drafts, [Draft{ref, draft_tx, sources, reserved, new_outputs, Pending{}}]), released, outputs2, no_send_txids}, CreateResult{ref, Nil{}}}}
+
 def create_action.finalize(+state: WalletState, +ref: +List<U32>, +draft_tx: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outputs: +List<DraftOutputSpec>, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
-  match state:
-    case WalletState{+drafts, +released, +outputs, +no_send_txids}:
-      +outputs2 = reserve_tracked_outputs(outputs, reserved, ref)
-      Done{CreateOutcome{WalletState{List.append(&2, Draft, drafts, [Draft{ref, draft_tx, sources, reserved, new_outputs, Pending{}}]), released, outputs2, no_send_txids}, CreateResult{ref, Nil{}}}}
+  create_action.finalize.correspondence(reserved_matches_draft(draft_tx, reserved), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
 
 def create_action.chain_gate(conflict: Bool, state: WalletState, ref: +List<U32>, tx: Tx.TransactionBytes, sources: +List<Value.SourceOutput>, reserved: +List<Prevout.Outpoint>, outputs: +List<DraftOutputSpec>, no_send: Bool, send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
   match conflict:
@@ -761,17 +768,10 @@ def create_action.send_with_gate(sw_ok: Bool, +state: WalletState, +ref: +List<U
         case WalletState{+drafts, +released, _, _}:
           create_action.dup_ref_gate(or_bool(drafts_has_ref(drafts, ref), mem_ref(released, ref)), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
 
-def create_action.core.gate(ok: Bool, +state: WalletState, +ref: +List<U32>, +draft_tx: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outputs: +List<DraftOutputSpec>, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
-  match ok:
-    case False{}:
-      Fail{OutpointNotSpendable{}}
-    case True{}:
-      match state:
-        case WalletState{_, _, _, +no_send_txids}:
-          create_action.send_with_gate(send_with_valid(no_send, send_with, no_send_txids), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
-
 def create_action.core(+state: WalletState, +ref: +List<U32>, +draft_tx: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outputs: +List<DraftOutputSpec>, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
-  create_action.core.gate(reserved_matches_draft(draft_tx, reserved), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
+  match state:
+    case WalletState{_, _, _, +no_send_txids}:
+      create_action.send_with_gate(send_with_valid(no_send, send_with, no_send_txids), state, ref, draft_tx, sources, reserved, new_outputs, no_send, send_with)
 
 def create_action.beef_checked(spv_res: Result<&2, &2, SpvPackage.PackageError, SpvPackage.PackageResult>, +beef_sources: +List<Value.SourceOutput>, +state: WalletState, +ref: +List<U32>, +draft_tx: Tx.TransactionBytes, +sources: +List<Value.SourceOutput>, +reserved: +List<Prevout.Outpoint>, +new_outputs: +List<DraftOutputSpec>, +no_send: Bool, +send_with: +List<+List<U32>>) -> Result<&2, &2, ActionError, CreateOutcome>:
   match spv_res:
