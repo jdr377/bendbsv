@@ -42,12 +42,10 @@ const natStr = (v) => {
   return String(v)
 }
 const tuple3 = (r) => {
+  // Bend (String & Nat & U32) compiles right-nested: Tuple(fst, Tuple(fst, snd))
+  if (r && r.$ === 'Tuple' && r.snd && r.snd.$ === 'Tuple') return [r.fst, r.snd.fst, r.snd.snd]
   if (Array.isArray(r)) return r
-  if (r && typeof r === 'object') {
-    const vals = Object.values(r).filter((x) => x !== undefined)
-    if (vals.length >= 3) return vals
-  }
-  throw new Error(`envelope_counting: unexpected tuple shape ${JSON.stringify(r)}`)
+  throw new Error(`envelope_counting: unexpectedly tuple shape ${JSON.stringify(r)}`)
 }
 const asString = (r) => {
   if (typeof r === 'string') return r

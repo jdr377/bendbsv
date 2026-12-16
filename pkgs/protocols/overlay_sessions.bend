@@ -4549,12 +4549,14 @@ type PacketJsonDialect is Data:
   PacketBrc192{}
   PacketBrc192Eviction{}
   PacketBrc211{}
+  PacketBrc38{}
 
 def packet_json_number(dialect: PacketJsonDialect, bytes: +List<U32>, negative: Bool) -> Result<&2, &2, PacketJsonError, PacketValueOut>:
   match dialect:
     case PacketBrc192{}: packet_decimal_start(bytes, negative)
     case PacketBrc192Eviction{}: packet_decimal_start(bytes, negative)
     case PacketBrc211{}: packet_json_start_integer(bytes, negative)
+    case PacketBrc38{}: packet_json_start_integer(bytes, negative)
     case PacketBrc145{}: packet_canary_start(bytes, negative)
 
 # BRC-199 BEEF strings may use the enclosing 1 MiB request budget.
@@ -4647,6 +4649,7 @@ def packet_json_key_admitted(dialect: PacketJsonDialect, key: String) -> Bool:
     case PacketBrc192{}: True{}
     case PacketBrc192Eviction{}: True{}
     case PacketBrc211{}: packet_json_ascii_key(key, True{})
+    case PacketBrc38{}: True{}
     case PacketBrc145{}: packet_json_ascii_key(key, True{})
 
 def packet_json_key_read(dialect: PacketJsonDialect, parsed: Result<&2, &2, PacketJsonError, PacketStringOut>, members: +List<PacketMember>, frames: +List<PacketReadFrame>, depth: Nat) -> PacketReadState:

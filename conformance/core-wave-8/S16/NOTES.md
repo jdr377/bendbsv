@@ -1,11 +1,22 @@
 # S16 — BRC-38 document/integrity in pure Bend + BRC-39 counting-KDF seam (Worker F, Sweep 8 batch 2)
 
-Status: **DESIGN + UNRUN sketches.** No `bend`/`agent_job` was run by this worker.
-Light Python (oracle/generator only) was run locally to derive fixtures; every
-Bend lane below is **UNRUN** until the coordinator executes §8. Files (only
-this directory was created): `NOTES.md`, `s16_runner.bend` (Phase-1 sketch),
-`driver.mjs` (sketch), `s16_gen_fixtures.py`, `s16_fixtures.jsonl` (59 rows,
-generated). No `pkgs/`, `LAWS.bend`, `PROOF.bend`, or shared files edited.
+Status: **EXECUTED by coordinator (2026-12-16).** Phase 1 + Phase 2 both run:
+**59/59 PASS, RESULT ok** (`.scratch/s8-s16-run6.log`, artifact source sha
+`a28e0c03…`). Phase 1 alone was 48 PASS with the 11 D-rows missing-export
+by design. Phase 2 landed `pkgs/protocols/brc38_document.bend` (validate +
+canonical, mirrors `brc38_oracle.py`) and the `PacketBrc38{}` strict-integer
+dialect in `overlay_sessions.bend` (J04 fraction/exponent now reject).
+Bugs found+fixed during execution: driver tuple shape (right-nested),
+`br38_pk_in.go` Nil-case shadowing eq=True (dup/FK false negatives),
+`br38_replace_member` value corruption, computed-scrutinee/forward-ref/
+termination restructuring throughout (param helpers + fuel stage loops,
+multicast precedent). Altered controls J01/E09 FAIL on intended IDs.
+Regression: `bridge.bend`, `overlay_sessions.bend`,
+`outpoint_metadata_contract_runner.bend` check-only PASS. Oracle reruns OK
+in WSL (the `\u000a` escape bug in `jcs_oracle.py` is fixed separately —
+see S18 follow-up in SUMMARY). Argon2id/NFC/sealer remain blocked.
+Files: `NOTES.md`, `s16_runner.bend`, `driver.mjs`, `s16_gen_fixtures.py`,
+`s16_fixtures.jsonl` (59 rows, regen byte-stable).
 
 ## 0. Pin verification (computed this session, read-only)
 
