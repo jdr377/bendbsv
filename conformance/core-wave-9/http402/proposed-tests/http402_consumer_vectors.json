@@ -1,0 +1,1207 @@
+{
+ "schema": "N36 proposed OP_HTTP402 consumer vectors; inputs are frozen H oracle rows and N35 stage vectors, never Bend output",
+ "preflight": [
+  {
+   "id": "n36-simple-preflight-ok",
+   "request": {
+    "sats": "1200",
+    "serverHex": "025ad43a22ac38d0bc1f8bacaabb323b5d634703b7a774c4268f6a09e4ddf79097",
+    "beefB64": "AQID",
+    "senderHex": "021111111111111111111111111111111111111111111111111111111111111111",
+    "nonce": "cHJvb2Y=",
+    "time": "1719500000000",
+    "vout": "0"
+   },
+   "expected": {
+    "decision": "accepted"
+   }
+  },
+  {
+   "id": "n36-simple-preflight-bad-sats",
+   "request": {
+    "sats": "12x",
+    "serverHex": "025ad43a22ac38d0bc1f8bacaabb323b5d634703b7a774c4268f6a09e4ddf79097",
+    "beefB64": "AQID",
+    "senderHex": "021111111111111111111111111111111111111111111111111111111111111111",
+    "nonce": "cHJvb2Y=",
+    "time": "1719500000000",
+    "vout": "0"
+   },
+   "expected": {
+    "decision": "rejected:sats"
+   }
+  },
+  {
+   "id": "n36-simple-preflight-bad-server",
+   "request": {
+    "sats": "1200",
+    "serverHex": "zz",
+    "beefB64": "AQID",
+    "senderHex": "021111111111111111111111111111111111111111111111111111111111111111",
+    "nonce": "cHJvb2Y=",
+    "time": "1719500000000",
+    "vout": "0"
+   },
+   "expected": {
+    "decision": "rejected:server"
+   }
+  },
+  {
+   "id": "n36-simple-preflight-bad-beef",
+   "request": {
+    "sats": "1200",
+    "serverHex": "025ad43a22ac38d0bc1f8bacaabb323b5d634703b7a774c4268f6a09e4ddf79097",
+    "beefB64": "###",
+    "senderHex": "021111111111111111111111111111111111111111111111111111111111111111",
+    "nonce": "cHJvb2Y=",
+    "time": "1719500000000",
+    "vout": "0"
+   },
+   "expected": {
+    "decision": "rejected:beef"
+   }
+  },
+  {
+   "id": "n36-simple-preflight-bad-nonce",
+   "request": {
+    "sats": "1200",
+    "serverHex": "025ad43a22ac38d0bc1f8bacaabb323b5d634703b7a774c4268f6a09e4ddf79097",
+    "beefB64": "AQID",
+    "senderHex": "021111111111111111111111111111111111111111111111111111111111111111",
+    "nonce": "###",
+    "time": "1719500000000",
+    "vout": "0"
+   },
+   "expected": {
+    "decision": "rejected:nonce"
+   }
+  },
+  {
+   "id": "n36-simple-preflight-bad-time",
+   "request": {
+    "sats": "1200",
+    "serverHex": "025ad43a22ac38d0bc1f8bacaabb323b5d634703b7a774c4268f6a09e4ddf79097",
+    "beefB64": "AQID",
+    "senderHex": "021111111111111111111111111111111111111111111111111111111111111111",
+    "nonce": "cHJvb2Y=",
+    "time": "x",
+    "vout": "0"
+   },
+   "expected": {
+    "decision": "rejected:time"
+   }
+  },
+  {
+   "id": "n36-simple-preflight-bad-vout",
+   "request": {
+    "sats": "1200",
+    "serverHex": "025ad43a22ac38d0bc1f8bacaabb323b5d634703b7a774c4268f6a09e4ddf79097",
+    "beefB64": "AQID",
+    "senderHex": "021111111111111111111111111111111111111111111111111111111111111111",
+    "nonce": "cHJvb2Y=",
+    "time": "1719500000000",
+    "vout": "x"
+   },
+   "expected": {
+    "decision": "rejected:vout"
+   }
+  }
+ ],
+ "p2pkh": [
+  {
+   "id": "n36-h03-p166-base-overpay-nosig",
+   "request": {
+    "scheme": "exact",
+    "network": "bsv:mainnet",
+    "amount": "2000",
+    "asset": "BSV",
+    "payTo": "1Dy8XGHcuyjsfSs2QpyEiP1w4cVNQaXHYn",
+    "maxTimeoutSeconds": 900,
+    "chain": "bsv",
+    "unit": "satoshi",
+    "invoiceId": "6f036062ef5f91f526faf7da",
+    "lockingScriptHex": "76a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac",
+    "expiresAt": "2026-12-31T23:59:59Z",
+    "payloadFormatKind": "p2pkh-rawtx",
+    "submitUrl": null,
+    "rawtx": "0100000001376c8e1c199d9642bccf8a7f00bff414521dfd2f3c04f2d95acac2eee70129d2000000006a47304402205f0569af736e6a01d47b8b4388d106680e0759e48f40f0b7b3db614b4b4cd2a5022069734d216dc5f7d87980b871cb5aaaf0a44d3a5c758abc78b63e51a4ca48b4de0121032c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991ffffffff01c4090000000000001976a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac00000000"
+   },
+   "expected": {
+    "status": "ok",
+    "paidSats": 2500
+   },
+   "source": "base overpay, no detached signature"
+  },
+  {
+   "id": "n36-h03-p166-base-exact-nosig",
+   "request": {
+    "scheme": "exact",
+    "network": "bsv:mainnet",
+    "amount": "2000",
+    "asset": "BSV",
+    "payTo": "1Dy8XGHcuyjsfSs2QpyEiP1w4cVNQaXHYn",
+    "maxTimeoutSeconds": 900,
+    "chain": "bsv",
+    "unit": "satoshi",
+    "invoiceId": "6f036062ef5f91f526faf7da",
+    "lockingScriptHex": "76a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac",
+    "expiresAt": "2026-12-31T23:59:59Z",
+    "payloadFormatKind": "p2pkh-rawtx",
+    "submitUrl": null,
+    "rawtx": "0100000001376c8e1c199d9642bccf8a7f00bff414521dfd2f3c04f2d95acac2eee70129d2000000006a47304402206145ef15c939f8ee8c79680ee695ccec3d2dcc69f7b0ef6fa548c22362472c09022069de91681fbd7ca300f6f01b249a68647d81e42c1733e4c9c2afbca77a96cdc70121032c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991ffffffff01d0070000000000001976a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac00000000"
+   },
+   "expected": {
+    "status": "ok",
+    "paidSats": 2000
+   },
+   "source": "base exact boundary"
+  },
+  {
+   "id": "n36-h02-p166-amount-mutated-underpay",
+   "request": {
+    "scheme": "exact",
+    "network": "bsv:mainnet",
+    "amount": "3000",
+    "asset": "BSV",
+    "payTo": "1Dy8XGHcuyjsfSs2QpyEiP1w4cVNQaXHYn",
+    "maxTimeoutSeconds": 900,
+    "chain": "bsv",
+    "unit": "satoshi",
+    "invoiceId": "6f036062ef5f91f526faf7da",
+    "lockingScriptHex": "76a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac",
+    "expiresAt": "2026-12-31T23:59:59Z",
+    "payloadFormatKind": "p2pkh-rawtx",
+    "submitUrl": null,
+    "rawtx": "0100000001376c8e1c199d9642bccf8a7f00bff414521dfd2f3c04f2d95acac2eee70129d2000000006a47304402205f0569af736e6a01d47b8b4388d106680e0759e48f40f0b7b3db614b4b4cd2a5022069734d216dc5f7d87980b871cb5aaaf0a44d3a5c758abc78b63e51a4ca48b4de0121032c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991ffffffff01c4090000000000001976a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac00000000"
+   },
+   "expected": {
+    "status": "invalid-receipt"
+   },
+   "source": "required amount above paid sum"
+  },
+  {
+   "id": "n36-h04-p166-malformed-truncated",
+   "request": {
+    "scheme": "exact",
+    "network": "bsv:mainnet",
+    "amount": "2000",
+    "asset": "BSV",
+    "payTo": "1Dy8XGHcuyjsfSs2QpyEiP1w4cVNQaXHYn",
+    "maxTimeoutSeconds": 900,
+    "chain": "bsv",
+    "unit": "satoshi",
+    "invoiceId": "6f036062ef5f91f526faf7da",
+    "lockingScriptHex": "76a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac",
+    "expiresAt": "2026-12-31T23:59:59Z",
+    "payloadFormatKind": "p2pkh-rawtx",
+    "submitUrl": null,
+    "rawtx": "0100000001376c8e1c199d9642bccf8a7f00bff414521dfd2f3c04f2d95acac2eee70129d2000000006a47304402205f0569af736e6a01d47b8b4388d106680e0759e48f40f0b7b3db614b4b4cd2a5022069734d216dc5f7d87980b871cb5aaaf0a44d3a5c758abc78b63e51a4ca48b4de0121032c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991ffffffff01c4090000000000001976a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88"
+   },
+   "expected": {
+    "status": "invalid-receipt"
+   },
+   "source": "truncated rawtx"
+  },
+  {
+   "id": "n36-h04-p166-malformed-trailing",
+   "request": {
+    "scheme": "exact",
+    "network": "bsv:mainnet",
+    "amount": "2000",
+    "asset": "BSV",
+    "payTo": "1Dy8XGHcuyjsfSs2QpyEiP1w4cVNQaXHYn",
+    "maxTimeoutSeconds": 900,
+    "chain": "bsv",
+    "unit": "satoshi",
+    "invoiceId": "6f036062ef5f91f526faf7da",
+    "lockingScriptHex": "76a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac",
+    "expiresAt": "2026-12-31T23:59:59Z",
+    "payloadFormatKind": "p2pkh-rawtx",
+    "submitUrl": null,
+    "rawtx": "0100000001376c8e1c199d9642bccf8a7f00bff414521dfd2f3c04f2d95acac2eee70129d2000000006a47304402205f0569af736e6a01d47b8b4388d106680e0759e48f40f0b7b3db614b4b4cd2a5022069734d216dc5f7d87980b871cb5aaaf0a44d3a5c758abc78b63e51a4ca48b4de0121032c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991ffffffff01c4090000000000001976a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac0000000000"
+   },
+   "expected": {
+    "status": "invalid-receipt"
+   },
+   "source": "trailing byte after exact parse"
+  },
+  {
+   "id": "n36-h04-p166-wrong-destination",
+   "request": {
+    "scheme": "exact",
+    "network": "bsv:mainnet",
+    "amount": "2000",
+    "asset": "BSV",
+    "payTo": "1Dy8XGHcuyjsfSs2QpyEiP1w4cVNQaXHYn",
+    "maxTimeoutSeconds": 900,
+    "chain": "bsv",
+    "unit": "satoshi",
+    "invoiceId": "6f036062ef5f91f526faf7da",
+    "lockingScriptHex": "76a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac",
+    "expiresAt": "2026-12-31T23:59:59Z",
+    "payloadFormatKind": "p2pkh-rawtx",
+    "submitUrl": null,
+    "rawtx": "0100000001376c8e1c199d9642bccf8a7f00bff414521dfd2f3c04f2d95acac2eee70129d2000000006a47304402202574a7cd55562613c79eb972925b20b5757b6b8556dfc4eab1b0ec650b3b1cbf022061c050151753fe6924fda8dd1980b7f56bb7da4dee61893d1ab12e3ac8f894ad0121032c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991ffffffff01c4090000000000001976a9143bc28d6d92d9073fb5e3adf481795eaf446bceed88ac00000000"
+   },
+   "expected": {
+    "status": "invalid-receipt"
+   },
+   "source": "internally valid tx pays another script"
+  },
+  {
+   "id": "n36-p2pkh-altered-script-control",
+   "request": {
+    "scheme": "exact",
+    "network": "bsv:mainnet",
+    "amount": "2000",
+    "asset": "BSV",
+    "payTo": "1Dy8XGHcuyjsfSs2QpyEiP1w4cVNQaXHYn",
+    "maxTimeoutSeconds": 900,
+    "chain": "bsv",
+    "unit": "satoshi",
+    "invoiceId": "6f036062ef5f91f526faf7da",
+    "lockingScriptHex": "76a9143bc28d6d92d9073fb5e3adf481795eaf446bceed88ac",
+    "expiresAt": "2026-12-31T23:59:59Z",
+    "payloadFormatKind": "p2pkh-rawtx",
+    "submitUrl": null,
+    "rawtx": "0100000001376c8e1c199d9642bccf8a7f00bff414521dfd2f3c04f2d95acac2eee70129d2000000006a47304402205f0569af736e6a01d47b8b4388d106680e0759e48f40f0b7b3db614b4b4cd2a5022069734d216dc5f7d87980b871cb5aaaf0a44d3a5c758abc78b63e51a4ca48b4de0121032c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991ffffffff01c4090000000000001976a914531260aa2a199e228c537dfa42c82bea2c7c1f4d88ac00000000"
+   },
+   "expected": {
+    "status": "invalid-receipt"
+   },
+   "source": "altered control: valid tx, wrong required script"
+  }
+ ],
+ "stage": [
+  {
+   "id": "n35-simple-preflight-bad-sats",
+   "request": {
+    "profile": "simple402",
+    "preflight": "rejected:sats",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1200,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:rejected:sats",
+   "expectedWireHex": "0072656a65637465643a73617473"
+  },
+  {
+   "id": "n35-simple-preflight-only",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "absent",
+    "paidSats": 1200,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "preflight:accepted",
+   "expectedWireHex": "016163636570746564"
+  },
+  {
+   "id": "n35-simple-request-swapped",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/2",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1200,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:request-mismatch",
+   "expectedWireHex": "00726571756573742d6d69736d61746368"
+  },
+  {
+   "id": "n35-simple-chain-missing",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": false,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1200,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:missing-chain-evidence",
+   "expectedWireHex": "006d697373696e672d636861696e2d65766964656e6365"
+  },
+  {
+   "id": "n35-simple-fresh-boundary-30000",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500030000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1200,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "verified:1200",
+   "expectedWireHex": "02b004000000000000"
+  },
+  {
+   "id": "n35-simple-stale-30001",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500030001,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1200,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:stale-time",
+   "expectedWireHex": "007374616c652d74696d65"
+  },
+  {
+   "id": "n35-simple-future-30001",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719499969999,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1200,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:stale-time",
+   "expectedWireHex": "007374616c652d74696d65"
+  },
+  {
+   "id": "n35-simple-underpay",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "failed",
+    "paidSats": 0,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:verification-failed",
+   "expectedWireHex": "00766572696669636174696f6e2d6661696c6564"
+  },
+  {
+   "id": "n35-simple-wrong-destination",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "failed",
+    "paidSats": 0,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:verification-failed",
+   "expectedWireHex": "00766572696669636174696f6e2d6661696c6564"
+  },
+  {
+   "id": "n35-simple-overpay-verified",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "verified:1500",
+   "expectedWireHex": "02dc05000000000000"
+  },
+  {
+   "id": "n35-simple-wallet-rejected",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1200,
+    "wallet": "rejected",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:wallet-rejected",
+   "expectedWireHex": "0077616c6c65742d72656a6563746564"
+  },
+  {
+   "id": "n35-simple-replay-ismerge",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1200,
+    "wallet": "accepted",
+    "walletIsMerge": true,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:replay",
+   "expectedWireHex": "007265706c6179"
+  },
+  {
+   "id": "n35-simple-failed-save-retry",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1200,
+    "wallet": "accepted",
+    "walletIsMerge": false,
+    "durable": "save-failed",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "verified:1200",
+   "expectedWireHex": "02b004000000000000"
+  },
+  {
+   "id": "n35-simple-settled-new",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1200,
+    "wallet": "accepted",
+    "walletIsMerge": false,
+    "durable": "saved-new",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "settled:1200:new",
+   "expectedWireHex": "03b00400000000000000"
+  },
+  {
+   "id": "n35-simple-overpay-settled",
+   "request": {
+    "profile": "simple402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 1719500000000,
+    "expiresAtMs": 0,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 1500,
+    "wallet": "accepted",
+    "walletIsMerge": false,
+    "durable": "saved-new",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "settled:1500:new",
+   "expectedWireHex": "03dc0500000000000000"
+  },
+  {
+   "id": "n35-p2pkh-preflight-bad-kind",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "rejected:payload-format",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "done",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:rejected:payload-format",
+   "expectedWireHex": "0072656a65637465643a7061796c6f61642d666f726d6174"
+  },
+  {
+   "id": "n35-p2pkh-offer-mismatch",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": false,
+    "verification": "done",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:offer-mismatch",
+   "expectedWireHex": "006f666665722d6d69736d61746368"
+  },
+  {
+   "id": "n35-p2pkh-request-swapped",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/2",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "done",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:request-mismatch",
+   "expectedWireHex": "00726571756573742d6d69736d61746368"
+  },
+  {
+   "id": "n35-p2pkh-preflight-only",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "absent",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "preflight:accepted",
+   "expectedWireHex": "016163636570746564"
+  },
+  {
+   "id": "n35-p2pkh-expired",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500000000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "done",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:invoice-expired",
+   "expectedWireHex": "00696e766f6963652d65787069726564"
+  },
+  {
+   "id": "n35-p2pkh-underpay",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "failed",
+    "paidSats": 0,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:verification-failed",
+   "expectedWireHex": "00766572696669636174696f6e2d6661696c6564"
+  },
+  {
+   "id": "n35-p2pkh-wrong-destination",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "failed",
+    "paidSats": 0,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "refused:verification-failed",
+   "expectedWireHex": "00766572696669636174696f6e2d6661696c6564"
+  },
+  {
+   "id": "n35-p2pkh-overpay-verified",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "done",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "absent"
+   },
+   "expected": "verified:2500",
+   "expectedWireHex": "02c409000000000000"
+  },
+  {
+   "id": "n35-p2pkh-broadcast-unavailable",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "done",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "unavailable"
+   },
+   "expected": "verified:2500",
+   "expectedWireHex": "02c409000000000000"
+  },
+  {
+   "id": "n35-p2pkh-broadcast-rejected",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "done",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "absent",
+    "durableTxid": "",
+    "broadcast": "rejected"
+   },
+   "expected": "refused:broadcast-rejected",
+   "expectedWireHex": "0062726f6164636173742d72656a6563746564"
+  },
+  {
+   "id": "n35-p2pkh-failed-save-retry",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "done",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "save-failed",
+    "durableTxid": "",
+    "broadcast": "accepted"
+   },
+   "expected": "verified:2500",
+   "expectedWireHex": "02c409000000000000"
+  },
+  {
+   "id": "n35-p2pkh-settled-new",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "done",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "saved-new",
+    "durableTxid": "",
+    "broadcast": "accepted"
+   },
+   "expected": "settled:2500:new",
+   "expectedWireHex": "03c40900000000000000"
+  },
+  {
+   "id": "n35-p2pkh-exact-boundary-settled",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "done",
+    "paidSats": 2000,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "saved-new",
+    "durableTxid": "",
+    "broadcast": "accepted"
+   },
+   "expected": "settled:2000:new",
+   "expectedWireHex": "03d00700000000000000"
+  },
+  {
+   "id": "n35-p2pkh-settled-record-expired-reserves",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500000000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "done",
+    "paidSats": 2500,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "saved-settled",
+    "durableTxid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "broadcast": "absent"
+   },
+   "expected": "settled:2500:from-record",
+   "expectedWireHex": "03c40900000000000001"
+  },
+  {
+   "id": "n35-p2pkh-record-without-payment",
+   "request": {
+    "profile": "p2pkh402",
+    "preflight": "accepted",
+    "original": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "paid": [
+     "GET",
+     "/p/1",
+     "body"
+    ],
+    "nowMs": 1719500000000,
+    "timeMs": 0,
+    "expiresAtMs": 1719500100000,
+    "chainPresent": true,
+    "offerBound": true,
+    "verification": "failed",
+    "paidSats": 0,
+    "wallet": "absent",
+    "walletIsMerge": false,
+    "durable": "saved-settled",
+    "durableTxid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "broadcast": "absent"
+   },
+   "expected": "refused:record-without-payment",
+   "expectedWireHex": "007265636f72642d776974686f75742d7061796d656e74"
+  }
+ ]
+}
