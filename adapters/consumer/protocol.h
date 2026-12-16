@@ -36,6 +36,7 @@ enum {
     OP_BRC36_CODEC = 27,
     OP_BRC36_VERIFY = 28,
     OP_TSC_VERIFY = 29,
+    OP_TX_FRAME = 30,
     OP_BRC43 = 32,
     OP_BRC77_SIGN = 33,
     OP_BRC77_VERIFY = 34,
@@ -123,7 +124,7 @@ static inline int frame_valid(const uint8_t *in, uint8_t op) {
 }
 
 static inline int valid_op(uint8_t op) {
-    return op >= RAW && op <= OP_TSC_VERIFY;
+    return op >= RAW && op <= OP_TX_FRAME;
 }
 
 static inline int valid_wallet_op(uint8_t op) {
@@ -155,6 +156,9 @@ static inline int domain_status(uint8_t op, uint8_t code) {
             || code == BENDBSV_UNTRUSTED_ANCHOR
             || code == BENDBSV_MISSING_DEPENDENCY
             || code == BENDBSV_INVALID_FORMAT;
+    if (op == OP_TX_FRAME)
+        return code == BENDBSV_INVALID_FORMAT
+            || (code >= BENDBSV_FRAME_BAD_MAGIC && code <= BENDBSV_FRAME_TRUNCATED_PAYLOAD);
     if (op >= OP_BEEF_MERGE && op <= OP_ATOMIC_ENCODE)
         return code == BENDBSV_INVALID_RECEIPT;
     if (op == OP_HASH || op == OP_HMAC)

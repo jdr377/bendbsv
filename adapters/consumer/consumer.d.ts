@@ -239,6 +239,9 @@ export declare function p2pkhAddressEncode(pubKeyHash: Uint8Array, network?: 'ma
 export declare function p2pkhAddressDecode(address: string, network?: 'mainnet' | 'testnet' | null): ConsumerResult<{ network: 'mainnet' | 'testnet'; pubKeyHash: Uint8Array; lockingScript: Uint8Array }>;
 export declare function p2pkhLockingScriptToAddress(script: Uint8Array, network?: 'mainnet' | 'testnet'): ConsumerResult<{ address: string }>;
 export declare function p2pkhUnlockScript(derSig: Uint8Array, sighashType: number, pubSec: Uint8Array): ConsumerResult<{ script: Uint8Array }>;
+export declare function txFrameDecodeExact(frame: Uint8Array): ConsumerResult<{ txid: Uint8Array; payload: Uint8Array; leftover: Uint8Array }>;
+export declare function txFrameDecodeStream(frame: Uint8Array): ConsumerResult<{ txid: Uint8Array; payload: Uint8Array; leftover: Uint8Array }>;
+export declare function txFrameEncodeRaw(rawTx: Uint8Array): ConsumerResult<{ frame: Uint8Array }>;
 export declare function asmEncode(script: Uint8Array): ConsumerResult<{ asm: string }>;
 export declare function asmDecode(asmText: string): ConsumerResult<{ script: Uint8Array }>;
 

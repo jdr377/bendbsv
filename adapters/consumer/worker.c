@@ -53,6 +53,7 @@ static bool valid_count(uint8_t op, size_t count) {
             return count >= TSC_VERIFY_FIELDS
                 && count <= TSC_VERIFY_FIELDS + SPARSE_HEADER_FIELDS * BENDBSV_MAX_HEADERS
                 && (count - TSC_VERIFY_FIELDS) % SPARSE_HEADER_FIELDS == 0;
+        case OP_TX_FRAME: return count == 2;
         default: return false;
     }
 }
@@ -184,6 +185,9 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
             if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
         return true;
     }
+    if (op == OP_TX_FRAME)
+        return fields[0].len == 1 && fields[0].bytes[0] <= 2 &&
+               fields[1].len <= BENDBSV_MAX_RAW_BYTES;
     if (op == OP_SIGHASH)
         return fields[0].len == 8 && fields[1].len == 8 &&
                fields[2].len <= BENDBSV_MAX_DATA_BYTES && fields[3].len <= BENDBSV_MAX_RAW_BYTES;

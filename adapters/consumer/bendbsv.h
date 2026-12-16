@@ -69,7 +69,14 @@ enum {
     /* BRC-16 Base58Check address conversion (W6-D). */
     BENDBSV_ADDRESS_BAD_CHECKSUM = 43,
     BENDBSV_ADDRESS_WRONG_VERSION = 44,
-    BENDBSV_ADDRESS_NETWORK_MISMATCH = 45
+    BENDBSV_ADDRESS_NETWORK_MISMATCH = 45,
+    /* BRC-12 transaction frame (OP 30, Wave 7 P05). */
+    BENDBSV_FRAME_BAD_MAGIC = 46,
+    BENDBSV_FRAME_BAD_VERSION = 47,
+    BENDBSV_FRAME_BAD_RESERVED = 48,
+    BENDBSV_FRAME_TXID_MISMATCH = 49,
+    BENDBSV_FRAME_TRUNCATED_HEADER = 50,
+    BENDBSV_FRAME_TRUNCATED_PAYLOAD = 51
 };
 
 enum { BENDBSV_BEEF = 0, BENDBSV_ATOMIC_BEEF = 1 };
@@ -478,6 +485,22 @@ bendbsv_status bendbsv_p2pkh_locking_script_to_address(const char *worker,
                                                       char *address_out,
                                                       size_t address_cap,
                                                       size_t *address_len);
+/* BRC-12 transaction frame (OP 30): decode success payload is
+ * txid(32) || payload_len_be(4) || leftover_len_be(4) || leftover || payload
+ * (exact mode: leftover empty); encode_raw success payload is the framed
+ * bytes. Frame-specific failures use BENDBSV_FRAME_* statuses. */
+bendbsv_status bendbsv_tx_frame_decode_exact(const char *worker,
+                                             const uint8_t *frame, size_t frame_len,
+                                             uint8_t *out, size_t out_cap,
+                                             size_t *out_len);
+bendbsv_status bendbsv_tx_frame_decode_stream(const char *worker,
+                                              const uint8_t *frame, size_t frame_len,
+                                              uint8_t *out, size_t out_cap,
+                                              size_t *out_len);
+bendbsv_status bendbsv_tx_frame_encode_raw(const char *worker,
+                                           const uint8_t *raw, size_t raw_len,
+                                           uint8_t *out, size_t out_cap,
+                                           size_t *out_len);
 bendbsv_status bendbsv_asm_encode(const char *worker,
                                   const uint8_t *script, size_t script_len,
                                   char *asm_out, size_t asm_cap,
@@ -937,6 +960,18 @@ bendbsv_status bendbsv_session_p2pkh_locking_script_to_address(
                                             char *address_out,
                                             size_t address_cap,
                                             size_t *address_len);
+bendbsv_status bendbsv_session_tx_frame_decode_exact(bendbsv_session *session,
+                                                     const uint8_t *frame, size_t frame_len,
+                                                     uint8_t *out, size_t out_cap,
+                                                     size_t *out_len);
+bendbsv_status bendbsv_session_tx_frame_decode_stream(bendbsv_session *session,
+                                                      const uint8_t *frame, size_t frame_len,
+                                                      uint8_t *out, size_t out_cap,
+                                                      size_t *out_len);
+bendbsv_status bendbsv_session_tx_frame_encode_raw(bendbsv_session *session,
+                                                   const uint8_t *raw, size_t raw_len,
+                                                   uint8_t *out, size_t out_cap,
+                                                   size_t *out_len);
 bendbsv_status bendbsv_session_asm_encode(bendbsv_session *session,
                                           const uint8_t *script, size_t script_len,
                                           char *asm_out, size_t asm_cap,

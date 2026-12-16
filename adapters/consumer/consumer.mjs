@@ -43,6 +43,8 @@ const statuses = [
   'outpoint-not-spendable', 'invalid-transition', 'brc29-mismatch', 'permission-denied',
   'wrong-recipient', 'invalid-difficulty', 'payment-script-mismatch', 'payment-amount-short',
   'missing-reference', 'address-bad-checksum', 'address-wrong-version', 'address-network-mismatch',
+  'frame-bad-magic', 'frame-bad-version', 'frame-bad-reserved', 'frame-txid-mismatch',
+  'frame-truncated-header', 'frame-truncated-payload',
 ];
 
 const OP_HASH = 3;
@@ -72,6 +74,7 @@ const OP_VERIFY_PAYMENT = 26;
 const OP_BRC36_CODEC = 27;
 const OP_BRC36_VERIFY = 28;
 const OP_TSC_VERIFY = 29;
+const OP_TX_FRAME = 30;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -134,6 +137,9 @@ function domainStatusAllowed(op, code) {
   }
   if (op === OP_TSC_VERIFY) {
     return (code >= 3 && code <= 6) || code === 9 || code === 10 || code === 16 || code === 29;
+  }
+  if (op === OP_TX_FRAME) {
+    return code === 29 || (code >= 46 && code <= 51);
   }
   if (op >= OP_BEEF_MERGE && op <= OP_ATOMIC_ENCODE) return code === 9;
   if (op === OP_HASH || op === OP_HMAC) return code === 2;
@@ -677,6 +683,41 @@ export function p2pkhLockingScriptToAddress(script, network = 'mainnet') {
   if (!r.ok) return r.res;
   const address = decodeUtf8(r.payload);
   return address !== null ? { status: 'ok', address } : runtimeFailed();
+}
+
+/* --- BRC-12 transaction frame (OP_TX_FRAME modes 0/1/2) --- */
+
+function txFrameDecode(mode, frame) {
+  if (!isBytes(frame)) return failed(1);
+  if (frame.length > limits.rawBytes) return failed(17);
+  const r = callBridge(OP_TX_FRAME, [new Uint8Array([mode]), frame]);
+  if (!r.ok) return r.res;
+  const p = r.payload;
+  if (p.length < 40) return runtimeFailed();
+  const plen = new DataView(p.buffer, p.byteOffset + 32, 4).getUint32(0, false);
+  const llen = new DataView(p.buffer, p.byteOffset + 36, 4).getUint32(0, false);
+  if (p.length !== 40 + llen + plen) return runtimeFailed();
+  return {
+    status: 'ok',
+    txid: p.slice(0, 32),
+    payload: p.slice(40 + llen),
+    leftover: p.slice(40, 40 + llen),
+  };
+}
+
+export function txFrameDecodeExact(frame) {
+  return txFrameDecode(0, frame);
+}
+
+export function txFrameDecodeStream(frame) {
+  return txFrameDecode(1, frame);
+}
+
+export function txFrameEncodeRaw(rawTx) {
+  if (!isBytes(rawTx)) return failed(1);
+  if (rawTx.length > limits.rawBytes) return failed(17);
+  const r = callBridge(OP_TX_FRAME, [new Uint8Array([2]), rawTx]);
+  return r.ok ? { status: 'ok', frame: r.payload } : r.res;
 }
 
 export function asmEncode(script) {

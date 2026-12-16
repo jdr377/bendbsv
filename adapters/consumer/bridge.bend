@@ -25,6 +25,7 @@ import ../../pkgs/transactions/tx_bytes.bend as Tx
 import ../../pkgs/transactions/beef_validate.bend as Graph
 import ../../pkgs/transactions/beef_wire.bend as BeefWire
 import ../../pkgs/transactions/atomic_beef.bend as Atomic
+import ../../pkgs/transactions/tx_frame.bend as TxFrame
 import ../../pkgs/transactions/beef_ops.bend as BeefOps
 import ../../pkgs/transactions/validate.bend as Value
 import ../../pkgs/merkle/spv.bend as Spv
@@ -1825,15 +1826,90 @@ def op_tsc_verify(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
-def dispatch_op.brc36(+op: U32, args: +List<+List<U32>>, b27: Bool, b28: Bool, b29: Bool) -> +List<U32>:
-  match b27 b28 b29:
+# OP 30 (Wave 7 P05): BRC-12 transaction frame. Modes: 0 decode-exact,
+# 1 decode-stream, 2 encode-raw. Decode success envelope:
+#   [0] ++ txid(32) ++ payload_len_be(4) ++ leftover_len_be(4) ++ leftover ++ payload
+# Encode success: [0] ++ framed bytes. Frame-specific statuses 46..51.
+def op_frame_err(e: TxFrame.TxFrameError) -> +List<U32>:
+  match e:
+    case TxFrame.BadMagic{}:
+      [46]
+    case TxFrame.BadFrameVersion{}:
+      [47]
+    case TxFrame.BadReserved{}:
+      [48]
+    case TxFrame.TxidMismatch{}:
+      [49]
+    case TxFrame.TruncatedHeader{}:
+      [50]
+    case TxFrame.TruncatedPayload{}:
+      [51]
+    case TxFrame.ResourceLimitExceeded{}:
+      [17]
+    case _:
+      [29]
+
+def op_frame_be(+bs: +List<U32>) -> +List<U32>:
+  Hash.put_u32_be(U32.from_nat(List.length(&2, U32, bs)))
+
+def op_frame_done(fr: TxFrame.TxFrame, +leftover: +List<U32>) -> +List<U32>:
+  match fr:
+    case TxFrame.TxFrame{_, +txid, +payload, _}:
+      0 <> List.append(&2, U32, txid,
+        List.append(&2, U32, op_frame_be(payload),
+          List.append(&2, U32, op_frame_be(leftover),
+            List.append(&2, U32, leftover, payload))))
+
+def op_frame_exact(r: Result<&2, &2, TxFrame.TxFrameError, TxFrame.TxFrame>) -> +List<U32>:
+  match r:
+    case Done{fr}:
+      op_frame_done(fr, [])
+    case Fail{e}:
+      op_frame_err(e)
+
+def op_frame_stream(r: Result<&2, &2, TxFrame.TxFrameError, TxFrame.TxFrameStream>) -> +List<U32>:
+  match r:
+    case Done{TxFrame.TxFrameStream{fr, +leftover}}:
+      op_frame_done(fr, leftover)
+    case Fail{e}:
+      op_frame_err(e)
+
+def op_frame_encode(r: Result<&2, &2, TxFrame.TxFrameError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{+framed}:
+      0 <> framed
+    case Fail{e}:
+      op_frame_err(e)
+
+def op_frame_pick(is0: Bool, is1: Bool, is2: Bool, +input: +List<U32>) -> +List<U32>:
+  match is0 is1 is2:
     case True{} _ _:
-      op_brc36_codec(args)
+      op_frame_exact(TxFrame.decode_frame_exact(input))
     case _ True{} _:
-      op_brc36_verify(args)
+      op_frame_stream(TxFrame.decode_frame_stream(input))
     case _ _ True{}:
-      op_tsc_verify(args)
+      op_frame_encode(TxFrame.encode_frame_raw(input))
     case _ _ _:
+      [1]
+
+def op_frame(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[+mode], +input]:
+      op_frame_pick(U32.is_eq(mode, 0), U32.is_eq(mode, 1), U32.is_eq(mode, 2), input)
+    case _:
+      [1]
+
+def dispatch_op.brc36(+op: U32, args: +List<+List<U32>>, b27: Bool, b28: Bool, b29: Bool, b30: Bool) -> +List<U32>:
+  match b27 b28 b29 b30:
+    case True{} _ _ _:
+      op_brc36_codec(args)
+    case _ True{} _ _:
+      op_brc36_verify(args)
+    case _ _ True{} _:
+      op_tsc_verify(args)
+    case _ _ _ True{}:
+      op_frame(args)
+    case _ _ _ _:
       dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
 
 def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: Bool, source_outputs: Bool, payment: Bool) -> +List<U32>:
@@ -1847,7 +1923,7 @@ def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: 
     case _ _ _ True{}:
       op_verify_payment(args)
     case _ _ _ _:
-      dispatch_op.brc36(op, args, U32.is_eq(op, 27), U32.is_eq(op, 28), U32.is_eq(op, 29))
+      dispatch_op.brc36(op, args, U32.is_eq(op, 27), U32.is_eq(op, 28), U32.is_eq(op, 29), U32.is_eq(op, 30))
 
 def dispatch_op(+op: U32, args: +List<+List<U32>>) -> +List<U32>:
   dispatch_op.extra(op, args, U32.is_eq(op, 23), U32.is_eq(op, 24), U32.is_eq(op, 25), U32.is_eq(op, 26))

@@ -1406,6 +1406,19 @@ static bendbsv_status impl_p2pkh_locking_script_to_address(
     return execute_cstr(t, OP_SCRIPT, fields, 3, address_out, address_cap, address_len);
 }
 
+/* Wave 7 P05 BRC-12 transaction frame (OP_TX_FRAME modes 0/1/2). */
+static bendbsv_status impl_tx_frame(exec_target t, uint8_t mode,
+                                    const uint8_t *input, size_t input_len,
+                                    uint8_t *out, size_t out_cap,
+                                    size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(input, input_len) || mode > 2 ||
+        (!out && out_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (input_len > BENDBSV_MAX_RAW_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    field fields[2] = {{&mode, 1}, {input, input_len}};
+    return execute_raw(t, OP_TX_FRAME, fields, 2, (size_t)-1, out, out_cap, out_len);
+}
+
 static bendbsv_status impl_sighash_digest(exec_target t,
                                           const uint8_t *raw_tx, size_t raw_len,
                                           uint32_t input_index,
@@ -2176,6 +2189,12 @@ bendbsv_status bendbsv_p2pkh_address_decode(const char *w, const char *addr, siz
 { return impl_p2pkh_address_decode(oneshot(w), addr, alen, net, hash_out, script_out, detected_out); }
 bendbsv_status bendbsv_p2pkh_locking_script_to_address(const char *w, uint8_t net, const uint8_t *sc, size_t slen, char *out, size_t cap, size_t *olen)
 { return impl_p2pkh_locking_script_to_address(oneshot(w), net, sc, slen, out, cap, olen); }
+bendbsv_status bendbsv_tx_frame_decode_exact(const char *w, const uint8_t *fr, size_t flen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_tx_frame(oneshot(w), 0, fr, flen, out, cap, olen); }
+bendbsv_status bendbsv_tx_frame_decode_stream(const char *w, const uint8_t *fr, size_t flen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_tx_frame(oneshot(w), 1, fr, flen, out, cap, olen); }
+bendbsv_status bendbsv_tx_frame_encode_raw(const char *w, const uint8_t *raw, size_t rlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_tx_frame(oneshot(w), 2, raw, rlen, out, cap, olen); }
 bendbsv_status bendbsv_asm_encode(const char *w, const uint8_t *sc, size_t slen, char *out, size_t cap, size_t *olen)
 { return impl_asm_encode(oneshot(w), sc, slen, out, cap, olen); }
 bendbsv_status bendbsv_asm_decode(const char *w, const char *txt, uint8_t *out, size_t cap, size_t *olen)
@@ -2377,6 +2396,12 @@ bendbsv_status bendbsv_session_p2pkh_address_decode(bendbsv_session *s, const ch
 { return impl_p2pkh_address_decode(sess_t(s), addr, alen, net, hash_out, script_out, detected_out); }
 bendbsv_status bendbsv_session_p2pkh_locking_script_to_address(bendbsv_session *s, uint8_t net, const uint8_t *sc, size_t slen, char *out, size_t cap, size_t *olen)
 { return impl_p2pkh_locking_script_to_address(sess_t(s), net, sc, slen, out, cap, olen); }
+bendbsv_status bendbsv_session_tx_frame_decode_exact(bendbsv_session *s, const uint8_t *fr, size_t flen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_tx_frame(sess_t(s), 0, fr, flen, out, cap, olen); }
+bendbsv_status bendbsv_session_tx_frame_decode_stream(bendbsv_session *s, const uint8_t *fr, size_t flen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_tx_frame(sess_t(s), 1, fr, flen, out, cap, olen); }
+bendbsv_status bendbsv_session_tx_frame_encode_raw(bendbsv_session *s, const uint8_t *raw, size_t rlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_tx_frame(sess_t(s), 2, raw, rlen, out, cap, olen); }
 bendbsv_status bendbsv_session_asm_encode(bendbsv_session *s, const uint8_t *sc, size_t slen, char *out, size_t cap, size_t *olen)
 { return impl_asm_encode(sess_t(s), sc, slen, out, cap, olen); }
 bendbsv_status bendbsv_session_asm_decode(bendbsv_session *s, const char *txt, uint8_t *out, size_t cap, size_t *olen)
