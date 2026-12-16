@@ -1,5 +1,12 @@
 # Ember Sweep 10 report — receive demo first, then integrate the pending implementations
 
+> Coordinator correction after 5ed6cb2. The original extension mutant printed a
+> failure without executing receiveDecide. Its reported negative-control pass
+> is withdrawn. The corrected runner changes the expected decision and checks
+> both complete ID sequences and the sole failure. The original positive C/JS
+> parity result stands. The examples use separate stores and do not establish
+> that the sibling wallet consumes these operations. See EMBER-SWEEP-11.md.
+
 Base at intake: `5333943` (coordinator update on `ecc3638` pre-sweep repair).
 Sibling wallet `E:\bendbsv-wallet` @ `0c2ba70` — clean, untouched (no copy made this sweep).
 All computational work ran in WSL through `scripts/agent_job.sh` (probe 120 s / job 600 s),

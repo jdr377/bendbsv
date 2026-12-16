@@ -11,7 +11,7 @@ pre-existing wallet data, sibling install or network is touched.
     python3 -B conformance/core-wave-10/demo.py --esm DIR --manifest FILE  # reuse verified artifacts
 
 Artifacts are reused only when FILE (the build JSON) matches DIR file hashes
-and the source tree status recorded in it. Exit 0 only when every lane passes.
+and the recorded clean revision has matching consumer inputs. Exit 0 only when every lane passes.
 """
 import argparse
 import hashlib
@@ -66,6 +66,26 @@ def capture(argv, label, timeout=120, expect=0):
     return proc.stdout if ok else None
 
 
+def altered_only(normal, mutant, expected_failure):
+    """Both runs must execute the same checks and differ at exactly one ID."""
+    if not normal or not mutant:
+        return False
+
+    def rows(text):
+        return [line.split(maxsplit=2)[:2] for line in text.splitlines()
+                if line.startswith(("PASS ", "FAIL "))]
+
+    baseline = rows(normal)
+    target = expected_failure.split()[1]
+    ids = [row[1] for row in baseline if len(row) == 2]
+    return (len(ids) == len(set(ids)) and target in ids
+            and baseline == [["PASS", name] for name in ids]
+            and rows(mutant) == [["FAIL" if name == target else "PASS", name] for name in ids]
+            and expected_failure in mutant.splitlines()
+            and normal.rstrip().endswith("RESULT ok")
+            and mutant.rstrip().endswith("RESULT fail"))
+
+
 def hexline(text, tag):
     if text is None:
         return None
@@ -89,7 +109,24 @@ def main():
             sys.exit("--esm requires --manifest from a build JSON (verify artifacts before reuse)")
         esm = args.esm.resolve()
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-        anchor = esm.parents[1] if esm.name == "esm" and esm.parent.name == "js" else esm
+        if esm.name != "esm" or esm.parent.name != "js":
+            sys.exit("expected --out build path ending in js/esm")
+        anchor = esm.parents[1]
+        required = {"js/esm/wallet.mjs", "js/esm/wallet_core.mjs", "js/esm/consumer.mjs",
+                    "js/esm/consumer_core.mjs"}
+        if not args.skip_c:
+            required.update({"c/include/bendbsv.h", "c/lib/libbendbsv.a",
+                             "c/libexec/bendbsv-wallet-worker"})
+        if manifest.get("source_status") != [] or not required.issubset(manifest["artifacts"]):
+            sys.exit("expected a clean --out build with all selected artifacts")
+        revision = manifest.get("revision", "")
+        if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
+            sys.exit("invalid manifest revision")
+        inputs = ["pkgs", "adapters/consumer", "scripts/build-manifest.json", "toolchain"]
+        if (subprocess.check_output(["git", "status", "--porcelain", "--", *inputs], cwd=ROOT)
+                or subprocess.run(["git", "diff", "--quiet", revision, "HEAD", "--", *inputs],
+                                  cwd=ROOT).returncode):
+            sys.exit("consumer inputs changed since build")
         bad = 0
         for rel, want in manifest["artifacts"].items():
             path = anchor / rel
@@ -100,7 +137,7 @@ def main():
         check(bad == 0, "artifact-manifest-verified", f"{len(manifest['artifacts'])} entries")
         if bad:
             sys.exit(1)
-        native = None
+        native = anchor / 'c'
     else:
         build_dir = work / "build"
         code = run([sys.executable, "-B", str(BUILD), "--out", str(build_dir)], "fresh-build", timeout=540)
@@ -118,10 +155,12 @@ def main():
         for ident, frag in want:
             line = next((l for l in out.splitlines() if l.startswith(f"PASS {ident} ")), "")
             check(frag in line, f"s09-transcript-{ident}", f"want {frag!r}")
+    baseline = out
     s09_mut = work / "s09-mutant"
     out = capture(["node", str(S09), str(esm), str(s09_mut), "mutant-balance"], "s09-mutant-control", expect=1)
     if out is not None:
-        check("FAIL s09-03-credit" in out, "s09-mutant-fails-on-exact-id")
+        check(altered_only(baseline, out, "FAIL s09-03-credit want pending=8000 got=7000"),
+              "s09-mutant-fails-on-exact-id")
 
     # --- new receive lanes: decide/finish/prune/deep/recover, withhold+retry ---
     store = work / "ext-store"
@@ -129,13 +168,12 @@ def main():
     p2 = capture(["node", str(EXT), str(esm), str(store), "phase2"], "s10-ext-phase2-restart")
     mut = capture(["node", str(EXT), str(esm), str(work / "ext-mutant"), "mutant"], "s10-ext-mutant-control", expect=1)
     if mut is not None:
-        check("FAIL s10-ext-05" in mut, "s10-ext-mutant-fails-on-exact-id")
+        check(altered_only(p1, mut, "FAIL s10-ext-05-decide-accept want decision=reject got accept"),
+              "s10-ext-mutant-fails-on-exact-id")
 
     # --- independent C caller against the same build ---
     if args.skip_c:
         notes.append("C caller: SKIPPED by --skip-c (not claimed)")
-    elif native is None:
-        notes.append("C caller: NOT RUN (reused --esm build has no native root; pass a fresh build to exercise C)")
     else:
         binary = work / "receive_ext_caller"
         cc = subprocess.run(["cc", "-std=c99", "-O1", "-Wall", "-Wextra", "-Werror",

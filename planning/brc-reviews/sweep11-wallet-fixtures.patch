@@ -1,0 +1,29 @@
+--- a/test/test_reconciler.mjs
++++ b/test/test_reconciler.mjs
+@@ -491,6 +491,8 @@
+   const snap0 = casStore.load();
+-  const draftCreated = walletCore.createAction({
++  const request = {
+     state: snap0.stateBytes,
+     reference: 'unsigned-ref-1',
+-    draftTx: PARENT_RAW_TX,
++    // Spend parent output 0 with an empty unlocking script. Return 4500 sats.
++    draftTx: concat(fromHex('0200000001'), PARENT_TXID,
++      fromHex('0000000000ffffffff01941100000000000019'), PARENT_SCRIPT, fromHex('00000000')),
+     inputBeef: INPUT_BEEF,
+@@ -500,3 +502,7 @@
+     newOutputs: [],
+-  });
++  };
++  // The parent itself spends a coinbase prevout, not the reserved output.
++  assert.equal(walletCore.createAction({ ...request, draftTx: PARENT_RAW_TX }).status,
++    'outpoint-not-spendable');
++  const draftCreated = walletCore.createAction(request);
+   assert.equal(draftCreated.status, 'ok');
+--- a/test/test_recoverable_flow.mjs
++++ b/test/test_recoverable_flow.mjs
+@@ -409,3 +409,3 @@
+     () => p2pkhAddressToLockingScript(testAddr, { network: 'mainnet' }),
+-    (e) => e instanceof WalletError && e.status === 'invalid-format',
++    (e) => e instanceof WalletError && e.status === 'address-network-mismatch',
+   );

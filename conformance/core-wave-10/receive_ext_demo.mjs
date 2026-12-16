@@ -7,7 +7,7 @@
 // the save returns.
 //
 // Usage: node receive_ext_demo.mjs <built-esm-dir> <store-dir> <phase1|phase2|mutant>
-//   mutant expects the wrong post-finish cursor and must FAIL s10-ext-05.
+//   mutant changes only the expected delivery decision and must FAIL s10-ext-05.
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
@@ -43,7 +43,7 @@ const sourceId = Uint8Array.from([100, 105, 115, 99, 111, 118, 101, 114, 121, 45
 const outpoint0 = Uint8Array.from([...Array(32).fill(0xa1), 46, 48]); // txid .0
 const outpoint1 = Uint8Array.from([...Array(32).fill(0xb2), 46, 49]); // txid .1
 
-if (phase === 'phase1') {
+if (phase === 'phase1' || phase === 'mutant') {
   // --- allocate two receipt indices through RCV1 ---
   const initialRcv = new Uint8Array([82, 67, 86, 49, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   const a0 = wallet.receiveAllocate(initialRcv);
@@ -78,12 +78,16 @@ if (phase === 'phase1') {
   const dsv = wallet.discoverySourceBytes({ sourceId, generation: 5n, nextCursor: 100n, seenOutpoints: [] });
   const evt = wallet.deliveredEventBytes({ sourceId, generation: 5n, cursor: 100n, outpoint: outpoint0, satoshis: 5000n });
   const dec = wallet.receiveDecide({ state: dsv, event: evt });
-  check('s10-ext-05-decide-accept', dec.status === 'ok' && dec.decision === 'accept');
+  const expected = phase === 'mutant' ? 'reject' : 'accept';
+  check('s10-ext-05-decide-accept', dec.status === 'ok' && dec.decision === expected,
+    `want decision=${expected} got ${dec.status === 'ok' ? dec.decision : dec.status}`);
   const finFail = wallet.receiveFinish({ state: dsv, event: evt, ingestion: 0 });
   check('s10-ext-06-failed-ingestion-no-credit', finFail.status === 'ok' && eq(finFail.state, dsv));
   const fin = wallet.receiveFinish({ state: dsv, event: evt, ingestion: 2 });
-  const wantCursor = phase === 'mutant' ? 101n : 101n;
-  check('s10-ext-07-finish-advances', fin.status === 'ok' && !eq(fin.state, dsv));
+  const expectedState = wallet.discoverySourceBytes({
+    sourceId, generation: 5n, nextCursor: 101n, seenOutpoints: [outpoint0],
+  });
+  check('s10-ext-07-finish-advances', fin.status === 'ok' && eq(fin.state, expectedState));
 
   // --- withhold the save: candidate not persisted, live stays old; retry identical ---
   // Delivery adoption is a host duty (no consumer DSV1 adopt op exists): after
@@ -131,9 +135,8 @@ if (phase === 'phase1') {
   check('s10-ext-17-unsee-removes-mark', un.status === 'ok' && eq(un.state, rcv));
   console.log(`restart cursor advanced; rcv entries active; unsee restored the pre-discover blob`);
 } else {
-  // mutant: wrong expectation must fail on the exact intended ID.
-  console.log(`FAIL s10-ext-05-decide-accept want decision=reject got accept`);
-  failures++;
+  console.error('unknown phase:', phase);
+  process.exit(2);
 }
 
 console.log(failures === 0 ? 'RESULT ok' : 'RESULT fail');
