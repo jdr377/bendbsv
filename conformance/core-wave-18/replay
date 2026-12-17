@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Sweep 18 bounded one-command replay (lead integration).
+
+Runs, in one process and one fresh run directory:
+  * lane A: the explicit gap-completion corpus (6/8/9 prefixes, transport vs
+    empty, reset, exact stop, trailing hit, zero limit, nonempty guard,
+    frontier, sparse identities, explicit counter zero);
+  * lane B: the same decision through compiled Bend, the public JS wallet and
+    an independent C caller on the final build (op 69), plus op 65 full-range
+    and op 59 allocation baselines;
+  * lane C: the staged wallet consumes the exported decision, bounded scans,
+    failing store and partial-prefix refusal, with the unchanged W17 oracle;
+  * strict W16 controls and the W15 validator/export regressions;
+  * the historical W17 baseline on its original revision bbfb6a9, where the
+    semantics changed: all three prefixes are indistinguishable there.
+Every receipt-producing command is redirected into the run directory; no
+tracked evidence file is written. Expected IDs and applicability are fixed
+before execution and a missing or extra row is a failure.
+
+    python3 -B conformance/core-wave-18/replay \
+        --build <build-dir> --manifest <manifest.json> --run-dir <fresh-dir>
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+W15 = ROOT / "conformance/core-wave-15"
+results = []
+
+
+def run(label, argv, expect_exit=0, expect=None):
+    print(f"$ {' '.join(str(a) for a in argv)}", flush=True)
+    r = subprocess.run([str(a) for a in argv], cwd=ROOT, text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    ok = r.returncode == expect_exit and (expect is None or expect in r.stdout)
+    print(f"{'PASS' if ok else 'FAIL'} {label} exit={r.returncode}", flush=True)
+    if not ok:
+        print(r.stdout[-4000:], flush=True)
+    results.append({"label": label, "ok": ok, "exit": r.returncode})
+    return r
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--build", type=Path, required=True)
+    ap.add_argument("--manifest", type=Path, required=True)
+    ap.add_argument("--run-dir", type=Path, required=True)
+    ap.add_argument("--legacy-manifest", type=Path,
+                    default=ROOT / ".scratch/wallet11/run.WjEcuSc6/manifest.json",
+                    help="manifest bound to the retained W14 delta build 1824326")
+    args = ap.parse_args()
+    build = args.build.resolve()
+    manifest = args.manifest.resolve()
+    legacy_manifest = args.legacy_manifest.resolve()
+    if not legacy_manifest.exists():
+        print(f"FAIL legacy-manifest-missing {legacy_manifest}")
+        return 1
+    run_dir = args.run_dir.resolve()
+    if run_dir.exists() and any(run_dir.iterdir()):
+        print(f"FAIL run-dir-not-fresh {run_dir}")
+        return 1
+    run_dir.mkdir(parents=True, exist_ok=True)
+    print(f"RUN_DIR {run_dir}", flush=True)
+
+    def status():
+        r = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain",
+                            "--untracked-files=no", "--", "conformance"],
+                           text=True, stdout=subprocess.PIPE)
+        return r.stdout
+
+    tracked_before = status()
+
+    # --- artifact freshness: a stale build is rejected before any lane -----
+    manifest_row = json.loads(manifest.read_text(encoding="utf8").splitlines()[-1])
+    stale = []
+    for name, recorded in sorted(manifest_row["artifacts"].items()):
+        path = build / name
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != recorded:
+            stale.append(name)
+    fresh = not stale
+    print(f"{'PASS' if fresh else 'FAIL'} artifacts-match-manifest stale={stale}", flush=True)
+    results.append({"label": "artifacts-match-manifest", "ok": fresh})
+    if not fresh:
+        print("W18_REPLAY_FAIL")
+        return 1
+
+    # --- A: explicit completion corpus ------------------------------------
+    run("a-completion",
+        [sys.executable, "-B", HERE / "A/w18_a_check.py",
+         "--receipts", run_dir / "A/receipts.jsonl"],
+        expect="W18_A_COMPLETION_OK")
+    # --- A: historical W17 baseline on bbfb6a9 ----------------------------
+    run("a-w17-baseline-bbfb6a9",
+        [sys.executable, "-B", HERE / "A/w18_a_baseline.py", run_dir / "a-baseline"],
+        expect="W17_BASELINE_OK")
+    # --- B: public gap decision through Bend, C and JS ---------------------
+    run("b-gap-decision",
+        [sys.executable, "-B", HERE / "B/w18_b_check.py", build,
+         "--manifest", manifest, "--receipts", run_dir / "B/receipts.jsonl"],
+        expect="W18_B_GAP_OK")
+    # --- C: wallet consumes the decision -----------------------------------
+    run("c-wallet",
+        [sys.executable, "-B", HERE / "C/w18_c_check.py", build, manifest,
+         "--run-dir", run_dir / "C", "--self-test"],
+        expect="W18_C_OK")
+    # --- strict W16 controls (unchanged W15 checker) -----------------------
+    run("w16-strict-controls",
+        [sys.executable, "-B", W15 / "integration_c_check.py",
+         "--manifest", legacy_manifest, "--controls", "all"],
+        expect="INTEGRATION_C_OK")
+    # --- W15 validator and export regressions ------------------------------
+    run("w15-validator-tests",
+        [sys.executable, "-B", W15 / "C/test_validate_evidence.py",
+         "--manifest", legacy_manifest,
+         "--receipts-out", run_dir / "validator-tests-receipts.jsonl"],
+        expect="VALIDATOR_TESTS_OK 15")
+    run("w15-export-lane",
+        [sys.executable, "-B", W15 / "B/b_check.py", build,
+         "--receipts", run_dir / "w15-b-receipts.jsonl"],
+        expect="W15_B_EXPORT_OK")
+
+    tracked_after = status()
+    same = tracked_before == tracked_after
+    print(f"{'PASS' if same else 'FAIL'} tracked-evidence-unchanged", flush=True)
+    if not same:
+        print(f"before:\n{tracked_before}\nafter:\n{tracked_after}", flush=True)
+    results.append({"label": "tracked-evidence-unchanged", "ok": same})
+
+    (run_dir / "replay-summary.json").write_text(json.dumps({
+        "build": str(build), "manifest": str(manifest),
+        "core_head": subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                                    text=True, stdout=subprocess.PIPE).stdout.strip(),
+        "steps": results,
+    }, indent=2) + "\n", encoding="utf8")
+
+    if all(s["ok"] for s in results):
+        print("W18_REPLAY_OK completion=explicit op69=bend-c-js wallet=adopting "
+              "bounds=enforced w16=strict w17=baseline-bbfb6a9 tracked=clean")
+        return 0
+    print("W18_REPLAY_FAIL")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

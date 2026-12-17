@@ -1,0 +1,46 @@
+{
+  "build": "/mnt/e/bendbsv/.scratch/w18/consumer-build",
+  "manifest": "/mnt/e/bendbsv/conformance/core-wave-18/run/build-1/manifest.json",
+  "core_head": "ea4876766c1b0643ea1a2bbc5985c447c3fb62d6",
+  "steps": [
+    {
+      "label": "a-completion",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "a-w17-baseline-bbfb6a9",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "b-gap-decision",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "c-wallet",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "w16-strict-controls",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "w15-validator-tests",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "w15-export-lane",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "tracked-evidence-unchanged",
+      "ok": true
+    }
+  ]
+}

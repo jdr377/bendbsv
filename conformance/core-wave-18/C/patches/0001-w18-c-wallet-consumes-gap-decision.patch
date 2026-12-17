@@ -1,0 +1,260 @@
+diff --git a/src/runtime/wallet_runtime.mjs b/src/runtime/wallet_runtime.mjs
+index 41ede50..33fa8ff 100644
+--- a/src/runtime/wallet_runtime.mjs
++++ b/src/runtime/wallet_runtime.mjs
+@@ -317,6 +317,20 @@ export class WalletError extends Error {
+   }
+ }
+ 
++// Hint-level failures: the indexer row or its proof cannot be used for this
++// address, but they do not invalidate the scan of the other addresses. Anything
++// else (CAS conflict, persistence I/O, invalid transition, permission) and any
++// non-WalletError is fatal to the recovery and is rethrown.
++const UNUSABLE_HINT_STATUSES = new Set([
++  'brc29-mismatch', 'wrong-recipient', 'bad-argument', 'invalid-receipt',
++  'untrusted-anchor', 'missing-dependency', 'unknown-reference',
++  'outpoint-not-spendable', 'unsupported', 'no-output', 'truncated',
++  'trailing', 'bad-byte', 'non-minimal', 'too-long',
++]);
++function unusableHint(error) {
++  return error?.name === 'WalletError' && UNUSABLE_HINT_STATUSES.has(error.status);
++}
++
+ function unwrap(result, context) {
+   if (!result || result.status !== 'ok') {
+     throw new WalletError(result?.status ?? 'runtime-failed', context);
+@@ -1952,7 +1966,10 @@ export class WalletRuntime {
+    * Recover spendable UTXOs and signing derivations from a fresh device using:
+    *  - deterministic BRC-155 full-range scan (0..highestIndex-1) when counters are provided
+    *    (either via `backup` or explicit `highestReceiveIndex`/`highestChangeIndex`),
+-   *  - best-effort gap-scan (stopping after `gapLimit` empty indices) when counters are absent,
++   *  - best-effort gap-scan driven by the exported Bend completion decision
++   *    (op 69 wallet.receiveGap) when counters are absent: only funded
++   *    identities are recovered and the scan stops after `gapLimit`
++   *    consecutive confirmed-empty indices, never on a failed lookup,
+    *  - plus every BRC-29 push payment recorded in `backup.brc29Payments`.
+    *
+    * Every candidate UTXO is spend-checked via `chainIndexer.getSpends` and SPV-verified
+@@ -1969,6 +1986,9 @@ export class WalletRuntime {
+     force = false,
+     onProgress,
+     onError,
++    gapDecision = null,
++    maxGapScanAddresses = 10000,
++    maxGapScanRetries = 3,
+     spvFlags = 25,
+     scriptWork = 4096,
+     origin = this.defaultOrigin,
+@@ -1980,8 +2000,10 @@ export class WalletRuntime {
+     const recvLimit = highestReceiveIndex ?? backup?.nextReceiveIndex ?? null;
+     const chgLimit = highestChangeIndex ?? backup?.nextChangeIndex ?? null;
+     if ([recvLimit, chgLimit].some((count) => count !== null && (!Number.isSafeInteger(count) || count < 0)) ||
+-        !Number.isSafeInteger(gapLimit) || gapLimit < 1) {
+-      throw new WalletError('bad-argument', 'recovery requires non-negative counters and a positive gap limit');
++        !Number.isSafeInteger(gapLimit) || gapLimit < 1 ||
++        !Number.isSafeInteger(maxGapScanAddresses) || maxGapScanAddresses < 1 ||
++        !Number.isSafeInteger(maxGapScanRetries) || maxGapScanRetries < 0) {
++      throw new WalletError('bad-argument', 'recovery requires non-negative counters, a positive gap limit and bounded scan options');
+     }
+ 
+     const snap0 = await this.store.load();
+@@ -2005,16 +2027,37 @@ export class WalletRuntime {
+       });
+     };
+ 
++    // One address scan. The returned observation feeds the gap decision:
++    //   empty       the lookup succeeded with no rows;
++    //   activity    the lookup succeeded with rows - an untrusted hint, even
++    //               when every row is spent, already tracked or unusable;
++    //   unavailable the lookup failed - unknown, never a confirmed empty.
++    // Credit is separate: rows never credit by themselves, and only a durable
++    // internalize adds a seen mark. Hint-level proof/ownership failures are
++    // isolated with onError; store or persistence failures and unknown errors
++    // are rethrown so a broken store can never look like a successful scan.
+     const scanAndAbsorb = async ({ address, deriv }) => {
+-      const utxos = await chainIndexer.getUtxosByScriptHash(address);
+-      if (!Array.isArray(utxos) || utxos.length === 0) return { foundAny: false };
++      let utxos;
++      try {
++        utxos = await chainIndexer.getUtxosByScriptHash(address);
++      } catch (error) {
++        return { observation: 'unavailable', error };
++      }
++      if (!Array.isArray(utxos)) {
++        return { observation: 'unavailable', error: new Error('indexer returned a non-array') };
++      }
++      if (utxos.length === 0) return { observation: 'empty' };
+ 
+       let spentSet = new Set();
+       if (typeof chainIndexer.getSpends === 'function') {
+-        const spends = await chainIndexer.getSpends(
+-          utxos.map((u) => ({ txidHex: u.txidHex, vout: u.vout })),
+-        );
+-        spentSet = new Set(spends.filter((s) => s && s.spent).map((s) => outpointKey(s.txidHex, s.vout)));
++        try {
++          const spends = await chainIndexer.getSpends(
++            utxos.map((u) => ({ txidHex: u.txidHex, vout: u.vout })),
++          );
++          spentSet = new Set(spends.filter((s) => s && s.spent).map((s) => outpointKey(s.txidHex, s.vout)));
++        } catch (error) {
++          return { observation: 'unavailable', error };
++        }
+       }
+ 
+       const tracked = await alreadyTracked();
+@@ -2031,11 +2074,20 @@ export class WalletRuntime {
+             proofSource.getRawTx(u.txidHex),
+             proofSource.getMerklePath(u.txidHex),
+           ]);
+-          if (!(rawTx instanceof Uint8Array) || rawTx.length === 0) continue;
+-          if (!mp || !(mp.bumpBytes instanceof Uint8Array) || mp.bumpBytes.length === 0) continue;
++          if (!(rawTx instanceof Uint8Array) || rawTx.length === 0) {
++            await notifyDiscovery(onError, { address, outpoint: opKey, error: 'proof-unavailable: raw transaction' });
++            continue;
++          }
++          if (!mp || !(mp.bumpBytes instanceof Uint8Array) || mp.bumpBytes.length === 0) {
++            await notifyDiscovery(onError, { address, outpoint: opKey, error: 'proof-unavailable: merkle path' });
++            continue;
++          }
+ 
+           const hashed = consumer.hash256(rawTx);
+-          if (hashed.status !== 'ok' || toHex(hashed.digest) !== u.txidHex.toLowerCase()) continue;
++          if (hashed.status !== 'ok' || toHex(hashed.digest) !== u.txidHex.toLowerCase()) {
++            await notifyDiscovery(onError, { address, outpoint: opKey, error: 'proof-mismatch: txid' });
++            continue;
++          }
+ 
+           const atomicBeef = buildMinedAtomicBeef({
+             txid: hexToBytes(u.txidHex),
+@@ -2043,9 +2095,15 @@ export class WalletRuntime {
+             bumpBytes: mp.bumpBytes,
+           });
+           const height = readFirstBumpHeightFromBeef(atomicBeef);
+-          if (height === null) continue;
++          if (height === null) {
++            await notifyDiscovery(onError, { address, outpoint: opKey, error: 'proof-unavailable: bump height' });
++            continue;
++          }
+           const spvAnchor = await headerStore.getSpvAnchorForHeight(height);
+-          if (!spvAnchor) continue;
++          if (!spvAnchor) {
++            await notifyDiscovery(onError, { address, outpoint: opKey, error: 'spv-anchor-unavailable' });
++            continue;
++          }
+ 
+           const spvOptions = {
+             mode: 'atomic',
+@@ -2080,8 +2138,7 @@ export class WalletRuntime {
+             address,
+           });
+         } catch (error) {
+-          // An untrusted hint that fails ownership/SPV is isolated, never
+-          // allowed to abort the whole recovery.
++          if (!unusableHint(error)) throw error;
+           await notifyDiscovery(onError, {
+             address,
+             outpoint: opKey,
+@@ -2089,28 +2146,92 @@ export class WalletRuntime {
+           });
+         }
+       }
+-      return { foundAny: true };
++      return { observation: 'activity' };
+     };
+ 
++    // BRC-155 line 71 counter-less path. The stop rule is the exported Bend
++    // transition (op 69 wallet.receiveGap), not a host counter: each scanned
++    // address contributes one observation and the decision says whether to
++    // continue, publish or refuse. The returned GAP1 progress is the exact
++    // resumable cursor, so the prefix is never rescanned. A partial scan can
++    // never publish: only a 'recovered' decision returns entries, and the
++    // registry rebuild runs after this function returns.
+     const scanIndexedRole = async (role, explicitCount) => {
+       const hits = [];
+-      let emptyRun = 0;
+       let i = 0;
+-      while (explicitCount != null ? i < explicitCount : emptyRun < gapLimit) {
++      let gap = null;
++      if (explicitCount == null) {
++        const snap = await this.store.load();
++        const cur = readRegistryFromMetadata(snap.metadata, this._registryDefaults());
++        const entries = role === 'receive' ? cur.receiveEntries : cur.changeEntries;
++        const next = role === 'receive' ? cur.nextReceiveIndex : cur.nextChangeIndex;
++        const encoder = new TextEncoder();
++        const stateBytes = wallet.receiptStateBytes({
++          nextIndex: BigInt(next),
++          entries: entries.map((e) => ({
++            index: BigInt(e.index),
++            active: e.status !== 'pruned',
++            seen: (Array.isArray(e.seen) ? e.seen : []).map((s) => encoder.encode(s)),
++          })),
++        });
++        if (stateBytes === null) {
++          throw new WalletError('invalid-transition', 'cannot encode receipt state for gap recovery');
++        }
++        gap = { progress: new Uint8Array(), stateBytes, frontier: next, retries: 0 };
++      }
++      while (explicitCount != null ? i < explicitCount : true) {
++        if (explicitCount == null && i >= maxGapScanAddresses) {
++          throw new WalletError('resource-limit',
++            `gap scan exceeded ${maxGapScanAddresses} addresses without completing`);
++        }
+         const derived = this._deriveIndexedAddress(role, i);
+         await notifyDiscovery(onProgress, { role, index: i, address: derived.address });
+         if (role === 'receive') scannedReceive += 1;
+         else scannedChange += 1;
+-        const { foundAny } = await scanAndAbsorb({ address: derived.address, deriv: derived.deriv });
+-        if (foundAny) {
+-          emptyRun = 0;
+-          hits.push(i);
+-        } else {
+-          emptyRun += 1;
++        const outcome = await scanAndAbsorb({ address: derived.address, deriv: derived.deriv });
++        if (explicitCount != null) {
++          // A counter-supplied recovery claims the exact range 0..N-1: a failed
++          // lookup cannot be recorded as if the address had been scanned.
++          if (outcome.observation === 'unavailable') {
++            throw outcome.error instanceof Error
++              ? outcome.error : new WalletError('missing-dependency', 'scan unavailable');
++          }
++          if (outcome.observation !== 'empty') hits.push(i);
++          i += 1;
++          continue;
++        }
++        if (outcome.observation === 'unavailable') {
++          await notifyDiscovery(onError, { address: derived.address, error: `scan-unavailable: ${String(outcome.error?.message ?? outcome.error)}` });
+         }
+-        i += 1;
++        const reply = (gapDecision ?? ((request) => wallet.receiveGap(request)))({
++          state: gap.stateBytes,
++          force,
++          progress: gap.progress,
++          gapLimit,
++          observations: wallet.gapObservationBytes([outcome.observation]),
++          frontier: BigInt(Math.max(gap.frontier, i + 1)),
++        });
++        if (reply.status !== 'ok') {
++          throw new WalletError('invalid-transition', `gap decision failed: ${reply.status}`);
++        }
++        if (reply.decision === 'recovered') {
++          const recovered = wallet.decodeReceiptState(reply.state);
++          return { scanned: i + 1, hits: recovered.entries.map((e) => Number(e.index)) };
++        }
++        if (reply.decision === 'refused') {
++          throw new WalletError('invalid-transition', 'gap recovery refused by the Bend decision');
++        }
++        const progress = wallet.decodeGapProgress(reply.progress);
++        const advanced = Number(progress.cursor) > i;
++        gap.retries = advanced ? 0 : gap.retries + 1;
++        if (gap.retries > maxGapScanRetries) {
++          throw new WalletError('missing-dependency',
++            `gap scan made no progress after ${maxGapScanRetries} retries at index ${i}`);
++        }
++        gap.progress = reply.progress;
++        gap.frontier = Math.max(gap.frontier, i + 1);
++        i = Number(progress.cursor);
+       }
+-
+       return { scanned: i, hits };
+     };
+ 
