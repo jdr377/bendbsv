@@ -63,6 +63,16 @@ def list_len_u32.go(xs: +List<U32>, acc: U32) -> U32:
 def list_len_u32(xs: +List<U32>) -> U32:
   list_len_u32.go(xs, 0)
 
+def list_len_u64.go(xs: +List<U64.U64>, acc: U32) -> U32:
+  match xs:
+    case Nil{}:
+      acc
+    case _ <> t:
+      list_len_u64.go(t, U32.add(acc, 1))
+
+def list_len_u64(xs: +List<U64.U64>) -> U32:
+  list_len_u64.go(xs, 0)
+
 def enc_blob(+bs: +List<U32>) -> +List<U32>:
   app(u16_le(list_len_u32(bs)), bs)
 
@@ -4174,10 +4184,10 @@ def enc_gap_hits(+hits: +List<U64.U64>) -> +List<U32>:
       app(U64.to_le_bytes(h), enc_gap_hits(rest))
 
 def enc_gap_progress.stopped(+stop: U64.U64, +hits: +List<U64.U64>) -> +List<U32>:
-  app([71, 65, 80, 49, 1], app(U64.to_le_bytes(stop), app(u16_le(0), app(u16_le(0), app(u16_le(U32.from_nat(List.length(&2, U64.U64, hits))), enc_gap_hits(hits))))))
+  app([71, 65, 80, 49, 1], app(U64.to_le_bytes(stop), app(u16_le(0), app(u16_le(0), app(u16_le(list_len_u64(hits)), enc_gap_hits(hits))))))
 
 def enc_gap_progress.scanning(+next: U64.U64, +misses: Nat, +gap_limit: Nat, +hits: +List<U64.U64>) -> +List<U32>:
-  app([71, 65, 80, 49, 0], app(U64.to_le_bytes(next), app(u16_le(U32.from_nat(misses)), app(u16_le(U32.from_nat(gap_limit)), app(u16_le(U32.from_nat(List.length(&2, U64.U64, hits))), enc_gap_hits(hits))))))
+  app([71, 65, 80, 49, 0], app(U64.to_le_bytes(next), app(u16_le(U32.from_nat(misses)), app(u16_le(U32.from_nat(gap_limit)), app(u16_le(list_len_u64(hits)), enc_gap_hits(hits))))))
 
 def enc_gap_progress(+p: Rcv.GapProgress) -> +List<U32>:
   match p:
@@ -4252,22 +4262,67 @@ def op_receive_gap.reply_scanning(representable: Bool, +next: U64.U64, +misses: 
 # the u16 blob length nor the u16 hit count can wrap on a resumed chunk.
 def op_receive_gap.incomplete_scanning(+next: U64.U64, +misses: Nat, +gap_limit: Nat, +hits: +List<U64.U64>) -> +List<U32>:
   op_receive_gap.reply_scanning(
-    Nat.is_le(Nat.add(19n, Nat.mul(8n, List.length(&2, U64.U64, hits))), 65021n),
+    U32.is_le(U32.add(19, U32.mul(8, list_len_u64(hits))), 65021),
     next, misses, gap_limit, hits)
+
+def op_receive_gap.reply_stopped(representable: Bool, +stop: U64.U64, +hits: +List<U64.U64>) -> +List<U32>:
+  match representable:
+    case True{}:
+      app([0, 0], enc_blob(enc_gap_progress.stopped(stop, hits)))
+    case False{}:
+      [1]
+
+def op_receive_gap.incomplete_stopped(+stop: U64.U64, +hits: +List<U64.U64>) -> +List<U32>:
+  op_receive_gap.reply_stopped(
+    U32.is_le(U32.add(19, U32.mul(8, list_len_u64(hits))), 65021),
+    stop, hits)
 
 def op_receive_gap.incomplete(+progress: Rcv.GapProgress) -> +List<U32>:
   match progress:
     case Rcv.GapScanning{+next, misses, +hits, gap_limit}:
       op_receive_gap.incomplete_scanning(next, misses, gap_limit, hits)
     case Rcv.GapStopped{+stop, +hits}:
-      app([0, 0], enc_blob(enc_gap_progress.stopped(stop, hits)))
+      op_receive_gap.incomplete_stopped(stop, hits)
+
+# A recovered RCV1 grows by one 11-byte entry per collected hit, so the same
+# u16 reply budget applies here, not only to resumable progress. The length is
+# computed structurally (never by walking the encoded bytes, which can exceed
+# the JS call stack) and each summand is a tail-recursive fold.
+def seen_len.go(+seen: +List<+List<U32>>, acc: U32) -> U32:
+  match seen:
+    case Nil{}:
+      acc
+    case +h <> t:
+      seen_len.go(t, U32.add(acc, U32.add(2, list_len_u32(h))))
+
+def receipt_entries_len.go(+entries: +List<Rcv.ReceiptEntry>, acc: U32) -> U32:
+  match entries:
+    case Nil{}:
+      acc
+    case Rcv.ReceiptEntry{_, _, +seen} <> rest:
+      receipt_entries_len.go(rest, U32.add(acc, U32.add(11, seen_len.go(seen, 0))))
+
+def receipt_state_len(+state: Rcv.ReceiptState) -> U32:
+  match state:
+    case Rcv.ReceiptState{_, +entries}:
+      U32.add(14, receipt_entries_len.go(entries, 0))
+
+def op_receive_gap.reply_state(representable: Bool, +state: Rcv.ReceiptState) -> +List<U32>:
+  match representable:
+    case True{}:
+      app([0, 1], enc_blob(encode_receipt_state(state)))
+    case False{}:
+      [1]
+
+def op_receive_gap.recovered(+state: Rcv.ReceiptState) -> +List<U32>:
+  op_receive_gap.reply_state(U32.is_le(receipt_state_len(state), 65021), state)
 
 def op_receive_gap.outcome(d: Rcv.GapDecision) -> +List<U32>:
   match d:
     case Rcv.GapIncomplete{progress}:
       op_receive_gap.incomplete(progress)
     case Rcv.GapRecovered{state}:
-      app([0, 1], enc_blob(encode_receipt_state(state)))
+      op_receive_gap.recovered(state)
     case Rcv.GapRefused{}:
       [0, 2]
 
