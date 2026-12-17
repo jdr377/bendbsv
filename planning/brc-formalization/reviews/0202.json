@@ -466,39 +466,146 @@
    ]
   },
   "nature": [
-   "FORMALIZABLE"
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
   ],
-  "implementation_status": "CONTRADICTION",
+  "implementation_status": "IMPLEMENTED",
   "evidence": [
    {
     "classification": "IMPLEMENTATION_INSPECTED",
     "path": "pkgs/protocols/identity_discovery.bend",
-    "symbol": "brc202_did_key_decision",
-    "lines": [
-     1269,
-     1274
-    ],
-    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "symbol": "def brc202_did_key_decision",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "a52faa6d514d4003b2ed7dc44a8669b01254f985387bf55c7a8f20a6d088998c",
     "execution_status": "source_inspection_only",
-    "scope": "brc202_did_key_decision (1269-1274) checks only: str_take(9)==\"did:key:z\", body length exactly 48 (1265), and base58btc alphabet via b58_ok (1239-1253). It never base58-decodes, never checks e7 01, never validates the point (Common.sec_compressed_ok unused), never re-encodes. Header (54-60) admits all of these are ports.",
-    "limitations": "The screen does correctly reject whitespace/percent/padding/path/query/fragment characters (outside alphabet or length) and wrong case/method - but acceptance is unsound: any 48-char base58btc body passes, including '111...1' (48 ones decode to zero bytes, not 35 bytes e701||P) and the generator DID with its first body char mutated Q->R."
+    "scope": "Decision for this secp256k1 subset only.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
    },
    {
-    "classification": "TEST_PRESENT_UNCONFIRMED",
-    "path": "LAWS.bend",
-    "symbol": "bsv_plan_cat_identity_discovery_did_key_ok",
-    "lines": [
-     9552,
-     9559
-    ],
-    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "def brc202.did_bytes_pick",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "acdfb6ac9e8e6a0fae92d7b8feb4d4b57e6820cbd9e714af8a62c21544df719e",
     "execution_status": "source_inspection_only",
-    "scope": "Closed laws (9552-9559): generator DID accepted; did:web and '0'-containing bodies rejected. No negative law for wrong multicodec, noncanonical encoding or invalid point - the exact classes the BRC requires rejecting.",
-    "limitations": "Closed-vector laws only (one input each); fixture lanes in identity-discovery generator (198-204) mirror the same subset."
+    "scope": "Checks multicodec, length and SEC point.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "def brc202.did_rest_pick",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "7449ffb8182a1a400369c0361478885f73bc1c758e62a17d3cf5c531d24c44b1",
+    "execution_status": "source_inspection_only",
+    "scope": "Requires equal re-encoding.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/common.bend",
+    "symbol": "def sec_pubkey_ok",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "b482ca2a9bdc04942979a1cd747eef066943e52dcd44bbdf1c18b684b8deae05",
+    "execution_status": "source_inspection_only",
+    "scope": "Requires successful SEC decoding, including curve membership.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-valid-generator",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "7aa458e29b12a189e213971ee2463cb66cae730da1a0c6578cf4ae9df69c0058",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-valid-odd",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "dfc0527c84c0768dd2501f13128e0fbc7937ab9559960a74510f92f6f4d236e6",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-all-ones",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "68a3d4e96a5304b6e06339937f154945d021b5185786ff87cc35e4d27e6a80aa",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-wrong-multicodec",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "139623031389bfb7d768fb0ff6936b445ee46eb2dccb75767244f574ce76154d",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-nonresidue",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "a77828590798a5ff885f1a6c83d80b7d4bcc6db00e0b76808b5e5811a42abac8",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-noncanonical-leading1",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "c451da91365e811a5fef4847d841ad0e8fe9010a9807368556d827696e6ff32b",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-fragment-as-did",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "d541194fa271a04b956c0cd39b512ad7f53ee1812865399efc07608573ab45b7",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/protocols/identity_discovery.bend",
+    "symbol": "def did_decode_availability",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "55c2c044257b247d389d2da3786f568a5191549f5f4a0697a0d65e1f4cf234f9",
+    "execution_status": "source_inspection_only",
+    "scope": "Still returns IdentityDiscoveryUnavailable for the decode port.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
    }
   ],
   "surfaces": {
-   "bend": "PARTIAL",
+   "bend": "AVAILABLE",
    "library": "MISSING",
    "cli": "MISSING",
    "c": "MISSING",
@@ -508,18 +615,18 @@
   },
   "assumptions": [],
   "host_responsibilities": [
-   "Replace the screen with a real canonical base58btc decode + e701/35-byte check + secp256k1 point validation + re-encode equality before any 'accepted' result."
+   "Keep DID URL dereferencing separate and do not declare unsupported codecs globally invalid."
   ],
   "counterexample": {
-   "description": "Static trace of brc202.did_prefix_pick (1244-1274): input did:key:z + 48x'1' passes String.eq prefix, str_at_least/str_len_check_le 48, and b58_ok (49 in 49..57), returning \"accepted\"; decoded bytes are all zero - not e701||P, wrong length, invalid point. Same for generator DID with first body char Q->R. Code inspection proves it; no such input is rejected anywhere else in-tree.",
-   "status": "static_contradiction"
+   "status": "historical_repaired",
+   "description": "The previous alphabet screen accepted the all-ones input. The compiled predicate now rejects it."
   },
-  "verdict": "VIOLATED",
-  "rationale": "Static contradiction: by inspection of 1262-1274, did:key:z followed by 48 '1' characters (or the generator vector with Q->R) satisfies prefix+length+alphabet and returns \"accepted\", although it does not decode to 35 bytes e701||valid-P and re-encoding cannot reproduce it. The module's 'structural subset' disclaimer does not cure a decision function whose positive answer means acceptance of a non-DID; no other decoder exists in-tree.",
+  "verdict": "SATISFIED",
+  "rationale": "The decision now checks the exact prefix, decodes base58btc, requires e701 and a 33-byte point, and compares the re-encoding. The former all-ones acceptance is gone. This covers the subset acceptance predicate only. It does not export a resolved DID document or distinguish other supported ecosystems.",
   "confidence": "HIGH",
-  "risk": "Any consumer trusting 'accepted' resolves attacker-chosen strings as identities, including off-curve or wrong-multicodec keys.",
+  "risk": "Conflating an acceptance decision with a decoded identity can misbind keys.",
   "recommended_verification": [
-   "Implement canonical base58btc decode (reuse hd.bend radix machinery without checksum), e701/35-byte and Common.sec_compressed_ok point checks, re-encode equality; add negative lanes for wrong multicodec, noncanonical leading-'1' forms and off-curve P."
+   "Challenge whitespace, percent escapes, padding, queries and appended paths at a consuming resolver."
   ],
   "related_brcs": [
    32,
@@ -527,7 +634,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.184"
+   "bsv-j64p.184",
+   "bsv-j64p.268"
   ]
  },
  {
@@ -1434,39 +1542,36 @@
    ]
   },
   "nature": [
-   "FORMALIZABLE"
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
   ],
-  "implementation_status": "PARTIAL",
+  "implementation_status": "HOST_CONTRACT",
   "evidence": [
-   {
-    "classification": "TEST_PRESENT_UNCONFIRMED",
-    "path": "LAWS.bend",
-    "symbol": "bsv_plan_cat_identity_discovery_did_key_ok",
-    "lines": [
-     9552,
-     9555
-    ],
-    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
-    "execution_status": "source_inspection_only",
-    "scope": "The generator DID (zQ3shVc2...F9Ef9) is used only as a closed-vector law input (9552-9553) and fixture (generator-ok), i.e. test use as the BRC intends; no production identity derives from it in-tree.",
-    "limitations": "Test-vector use is conforming; but the same unsound screen would also 'accept' it as a live identity (R007) - the MUST NOT binds production use, which does not exist."
-   },
    {
     "classification": "IMPLEMENTATION_INSPECTED",
     "path": "pkgs/protocols/identity_discovery.bend",
-    "symbol": "brc202_did_key_decision",
-    "lines": [
-     1269,
-     1274
-    ],
-    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "symbol": "def brc202_did_key_decision",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "a52faa6d514d4003b2ed7dc44a8669b01254f985387bf55c7a8f20a6d088998c",
     "execution_status": "source_inspection_only",
-    "scope": "No production caller feeds the generator value (or any DID) as an identity; only LAWS/runner call the decision.",
-    "limitations": "Absence of production use, not an enforced guard."
+    "scope": "Decision for this secp256k1 subset only.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-valid-generator",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "7aa458e29b12a189e213971ee2463cb66cae730da1a0c6578cf4ae9df69c0058",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
    }
   ],
   "surfaces": {
-   "bend": "PARTIAL",
+   "bend": "HOST_REQUIRED",
    "library": "MISSING",
    "cli": "MISSING",
    "c": "MISSING",
@@ -1475,24 +1580,27 @@
    "js_wallet": "MISSING"
   },
   "assumptions": [],
-  "host_responsibilities": [],
+  "host_responsibilities": [
+   "Keep known-scalar test identities out of production enrollment."
+  ],
   "counterexample": {
-   "description": "No distinguishing counterexample established; assessed by source inspection only.",
-   "status": "not_applicable"
+   "status": "hypothetical",
+   "description": "Enroll the published example via a production provisioning policy and ensure it cannot become the active identity."
   },
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Generator key appears solely in tests; no shipped code uses it as a production identity, though no guard prevents a future caller from doing so via the unsound screen.",
+  "verdict": "INDETERMINATE",
+  "rationale": "Accepting the published generator as a valid public point is required for the example. The prohibition governs production identity selection. A successful decoder fixture says nothing about provisioning. No evidence of production use or a provisioning safeguard was established.",
   "confidence": "HIGH",
   "risk": "Shipping the known-scalar generator identity compromises every DID derived from it.",
   "recommended_verification": [
-   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+   "Enroll the published example via a production provisioning policy and ensure it cannot become the active identity."
   ],
   "related_brcs": [
    32
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.184"
+   "bsv-j64p.184",
+   "bsv-j64p.268"
   ]
  },
  {
@@ -1510,35 +1618,65 @@
    ]
   },
   "nature": [
-   "FORMALIZABLE"
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
   ],
   "implementation_status": "PARTIAL",
   "evidence": [
    {
-    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "classification": "IMPLEMENTATION_INSPECTED",
     "path": "pkgs/protocols/identity_discovery.bend",
-    "symbol": "brc202_did_key_decision",
-    "lines": [
-     1269,
-     1274
-    ],
-    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "symbol": "def brc202_did_key_decision",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "a52faa6d514d4003b2ed7dc44a8669b01254f985387bf55c7a8f20a6d088998c",
     "execution_status": "source_inspection_only",
-    "scope": "Fixture lanes (identity-discovery generator 198-204) cover: generator-ok, wrong-method, '0'-alphabet, fragment, short, case rejections. Against the BRC table: encode/decode vector is screen-only (no bytes ever decoded/encoded), document/key-change/substituted-document/revocation rows have no implementation to test, and noncanonical-base58 rejection fails statically per R007 (48-char noncanonical bodies accepted). No support-role declaration or test-report mechanism exists in-tree.",
-    "limitations": "Inspected, not executed; even if run, lanes would pass while the BRC's noncanonical/multicodec/point rows fail by construction."
+    "scope": "Decision for this secp256k1 subset only.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
    },
    {
     "classification": "IMPLEMENTATION_INSPECTED",
     "path": "pkgs/protocols/identity_discovery.bend",
-    "symbol": "did_decode_availability",
-    "lines": [
-     1673,
-     1674
-    ],
-    "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+    "symbol": "def did_decode_availability",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "55c2c044257b247d389d2da3786f568a5191549f5f4a0697a0d65e1f4cf234f9",
     "execution_status": "source_inspection_only",
-    "scope": "The honest port (1673-1674) is the closest thing to a support declaration: decode/resolution unsupported. No revision/role/profile report is emitted anywhere.",
-    "limitations": "Declaration-by-port only; consumers cannot machine-read supported roles."
+    "scope": "Still returns IdentityDiscoveryUnavailable for the decode port.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-wrong-size-34",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "2bdf0f885054a38b8c81f6e6b1526c8ed7de28bc7b06ccdf16a9a3928f3c4d72",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-wrong-multicodec",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "139623031389bfb7d768fb0ff6936b445ee46eb2dccb75767244f574ce76154d",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/core-wave-6/B/fixtures.jsonl",
+    "symbol": "w6b-b01-did-noncanonical-leading1",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "c451da91365e811a5fef4847d841ad0e8fe9010a9807368556d827696e6ff32b",
+    "execution_status": "executed_this_audit",
+    "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
    }
   ],
   "surfaces": {
@@ -1552,25 +1690,26 @@
   },
   "assumptions": [],
   "host_responsibilities": [
-   "Publish a support-role declaration (encode/decode/resolve/represent/dereference) with revision+profile in any test report; pass every applicable table row before claiming conformance."
+   "Declare supported operations and run the applicable conformance matrix."
   ],
   "counterexample": {
-   "description": "Hypothetical-by-inspection: running the BRC's noncanonical-base58 row (e.g. leading-'1' mutated 48-char body) against brc202_did_key_decision returns accepted, failing the row; recorded as hypothetical here because no conformance run was executed in this audit (static proof is carried under R007).",
-   "status": "hypothetical"
+   "status": "hypothetical",
+   "description": "Demand decoded key bytes and an exact capabilities declaration before advertising decoder support."
   },
   "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "A subset of rejection lanes exists and decode is honestly ported, but the declaration/report duties are unimplemented and the noncanonical/multicodec/point test rows would fail against the current screen.",
-  "confidence": "MEDIUM",
-  "risk": "Subset lanes passing creates false conformance confidence for the full table.",
+  "rationale": "The acceptance predicate passes malformed encoding and point controls. The decode port still reports unavailable. No returned identity key or complete conformance declaration follows from a validator decision.",
+  "confidence": "HIGH",
+  "risk": "Callers may assume resolution or key extraction from a validator alone.",
   "recommended_verification": [
-   "Wire the Bend validator into library.bend and a production caller, then add a quantified law or executed fixture for this clause."
+   "Demand decoded key bytes and an exact capabilities declaration before advertising decoder support."
   ],
   "related_brcs": [
    52
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.184"
+   "bsv-j64p.184",
+   "bsv-j64p.268"
   ]
  },
  {

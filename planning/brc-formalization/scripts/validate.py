@@ -2,7 +2,7 @@
 """Structural validation for planning/brc-formalization. Does not prove semantic completeness."""
 import argparse, hashlib, json, re, sys
 from pathlib import Path
-from collections import Counter
+from functools import lru_cache
 
 ROOT = Path(__file__).resolve().parents[3]
 AUD = ROOT / "planning" / "brc-formalization"
@@ -18,6 +18,45 @@ CONF = {"HIGH","MEDIUM","LOW"}
 EXEC = {"executed_this_audit","retained_record","prior_review","source_inspection_only","stale","unknown"}
 CX = {"static_contradiction","reproducible_failure","hypothetical","historical_repaired","not_applicable","unknown"}
 
+def evidence_path(reference):
+    # Original audit records used drive-qualified paths, including one backslash path.
+    path = reference.replace(chr(92), "/")
+    for prefix, base in (("E:/bendbsv-wallet/", ROOT.parent / "bendbsv-wallet"),
+                         ("E:/bendbsv/", ROOT)):
+        if path.startswith(prefix):
+            return base / path[len(prefix):]
+    return ROOT / path
+
+
+@lru_cache(maxsize=128)
+def contents(path):
+    return path.read_text(encoding="utf8", errors="replace")
+
+
+def binding(path, symbol):
+    """Bind a reviewed declaration or exact fixture ID. Excludes line positions."""
+    text = contents(path)
+    if path.suffix == ".jsonl":
+        matches = [row for row in map(json.loads, text.splitlines()) if row.get("id") == symbol]
+        if len(matches) != 1:
+            raise ValueError(f"expected exactly one case {symbol}, got {len(matches)}")
+        data = json.dumps(matches[0], sort_keys=True, separators=(",", ":"))
+    elif path.suffix == ".bend":
+        # Hash the declaration and indented body. Preserve strings and indentation.
+        matches = re.findall(r"^" + re.escape(symbol) + r"(?=[(: ])[^\n]*(?:\n(?:[ \t][^\n]*|(?=\n)))*",
+                             text, flags=re.M)
+        if len(matches) != 1:
+            raise ValueError(f"expected exactly one declaration {symbol}, got {len(matches)}")
+        data = matches[0].rstrip()
+    else:
+        # JS methods may close over module helpers. Bind the complete file.
+        if symbol not in text:
+            raise ValueError(f"missing symbol {symbol}")
+        data = text
+    return hashlib.sha256(data.encode("utf8")).hexdigest()
+
+
+@lru_cache(maxsize=512)
 def line_count(p: Path):
     try: return len(p.read_text(encoding="utf-8", errors="ignore").splitlines())
     except Exception: return 0
@@ -44,9 +83,6 @@ def main():
         inv_nums = {x["number"] for x in inv.get("documents", [])}
         if inv_nums != set(by_num): errors.append("INVENTORY.json numbers differ from brc-coverage.json")
     # per-BRC assessments
-    cap_text = ""
-    cap_path = ROOT / "planning" / "capability-evidence.json"
-    if cap_path.exists(): cap_text = cap_path.read_text(encoding="utf-8", errors="ignore")
     seen_ids = set()
     bead_map = {}
     assign_path = AUD / "assignments.json"
@@ -113,15 +149,21 @@ def main():
                 if e.get("classification") == "EXECUTABLE" and e.get("execution_status") not in ("executed_this_audit","retained_record"): err("EXECUTABLE requires executed_this_audit or retained_record")
                 ep, sym = e.get("path",""), e.get("symbol","")
                 if ep:
-                    p = ROOT / ep
+                    p = evidence_path(ep)
                     if not p.exists(): err(f"evidence path missing {ep}")
                     else:
                         eln = e.get("lines", [])
                         if eln and len(eln)==2 and all(isinstance(x,int) for x in eln):
                             if not (1 <= eln[0] <= eln[1] <= max(line_count(p),1)): err(f"evidence lines {eln} outside {ep}")
-                        if sym:
-                            txt = p.read_text(encoding="utf-8", errors="ignore")
-                            if sym not in txt and sym not in cap_text: err(f"evidence symbol '{sym}' not found in {ep} nor capability-evidence.json")
+                        if "binding_sha256" in e:
+                            try:
+                                if not sym or binding(p, sym) != e["binding_sha256"]:
+                                    err(f"stale binding {ep} {sym}, reassess before renewal")
+                            except ValueError as exc:
+                                err(f"{ep} {exc}")
+                        elif sym:
+                            txt = contents(p)
+                            if sym not in txt: err(f"evidence symbol {sym!r} not found in {ep}")
                 elif e.get("classification") in ("PROVED","KERNEL_VERIFIED","IMPLEMENTATION_INSPECTED"):
                     err(f"{e.get('classification')} requires evidence path")
             # beads: record should mention its audit bead if known

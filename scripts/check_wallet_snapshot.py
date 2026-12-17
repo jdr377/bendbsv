@@ -64,7 +64,7 @@ def main():
     p.add_argument("build", type=Path)
     p.add_argument("manifest", type=Path, help="JSON emitted by adapters/consumer/build.py --out")
     p.add_argument("--wallet", type=Path, default=ROOT.parent / "bendbsv-wallet")
-    p.add_argument("--test", choices=TESTS)
+    p.add_argument("--test", choices=[*TESTS, "wave6_approval"])
     p.add_argument("--fixture-patch", action="store_true",
                    help="apply the two Sweep 11 test corrections only to the temporary copy")
     p.add_argument("--integration-patch", action="store_true",
@@ -72,6 +72,8 @@ def main():
     p.add_argument("--sweep12-patch", action="store_true",
                    help="apply the retained Sweep 12 receive-atomicity patch to the temporary copy")
     args = p.parse_args()
+    if args.test == "wave6_approval" and (args.fixture_patch or args.integration_patch or args.sweep12_patch):
+        raise SystemExit("approval control requires unpatched wallet sources")
     if args.test in INTEGRATION_TESTS and not args.integration_patch:
         raise SystemExit(f"--test {args.test} requires --integration-patch")
     if args.test in SWEEP12_TESTS and not args.sweep12_patch:
@@ -112,6 +114,32 @@ def main():
             result = subprocess.run(["node", f"test/test_{name}.mjs"], cwd=dest,
                                     text=True, stdout=subprocess.PIPE)
             lines = result.stdout.splitlines()
+            if name == "wave6_approval":
+                expected = [
+                    "absent-provider-protected-op-denied", "absent-provider-gate-denied",
+                    "explicit-approval-permits", "explicit-refusal-denied",
+                    "provider-error-denied-as-permission", "no-seek-never-prompts",
+                    "public-operations-preserved-without-provider",
+                ]
+                print(result.stdout, end="")
+                require(result.returncode == 0 and lines == [
+                    *("PASS a01-" + case for case in expected), "RESULT ok"
+                ], "approval case set or verdict")
+                # Reintroduce implicit consent only in the extracted archive.
+                runtime = dest / "src/runtime/wallet_runtime.mjs"
+                source = runtime.read_text(encoding="utf8")
+                default = "approval ?? { authorize: async () => 'denied' }"
+                require(source.count(default) == 1, "review the default-approval mutant")
+                runtime.write_text(source.replace(default, default.replace("denied", "authorized")), encoding="utf8")
+                mutant = subprocess.run(["node", "test/test_wave6_approval.mjs"], cwd=dest,
+                                        text=True, stdout=subprocess.PIPE)
+                rows = mutant.stdout.splitlines()
+                ids = [line.split()[1] for line in rows if line.startswith("FAIL ")]
+                require(mutant.returncode == 1 and rows and rows[-1] == "RESULT fail (2 failures)"
+                        and ids == ["a01-" + case for case in expected[:2]]
+                        and rows[2:-1] == lines[2:-1], "unexpected approval mutant result: " + mutant.stdout)
+                print("Rejected implicit approval:", *ids)
+                continue
             if result.returncode or not lines or lines[-1].split()[:1] != [TESTS[name]]:
                 failed.append(name)
                 print("FAIL", name, "exit", result.returncode, flush=True)

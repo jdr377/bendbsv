@@ -1046,26 +1046,113 @@
     },
     "nature": [
       "FORMALIZABLE",
-      "COMPUTATIONALLY_EXPENSIVE"
+      "COMPUTATIONALLY_EXPENSIVE",
+      "HOST_DEPENDENT"
     ],
-    "implementation_status": "CONTRADICTION",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/protocols/inscriptions.bend",
-        "symbol": "def is_compressed_sec(+bs: +List<U32>)",
-        "lines": [
-          880,
-          882
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "symbol": "def grant_check",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "696dc677ca96c4c4e035c9a10d7a79b214ecbae454be7edebc614b1ff34d1cff",
         "execution_status": "source_inspection_only",
-        "scope": "is_compressed_sec_gate requires only length 33 and prefix 02/03 (sec_prefix_ok 552-557); grant_owner_ok is literally grant_recipient_ok (989-990). No x<p check, no curve-equation/residue check, no Sec.decode_sec_pubkey call exists on the grant path.",
-        "limitations": "Module header honestly scopes this as '33-byte compressed SEC shapes' with the key-release port owning authentication, but grant_check's Done outcome is the 4.2 gate a caller would rely on, and off-curve keys pass it (subject to hex/DER/wrap shape)."
+        "scope": "Typed grant entrypoint.",
+        "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def grant_owner_ok",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "ebfc69844d7be137a2cddc52739ca38015099e00b73179a082efbf6b4cdf5d0b",
+        "execution_status": "source_inspection_only",
+        "scope": "Delegates to recipient validation.",
+        "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def grant_recipient_ok.go",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "c16b8e84e5a8c3453725baf30032c48f5282d1b0ceb335929b7c88129bb96c2c",
+        "execution_status": "source_inspection_only",
+        "scope": "Decoding success still requires compressed SEC validation.",
+        "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/common.bend",
+        "symbol": "def sec_pubkey_ok",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "b482ca2a9bdc04942979a1cd747eef066943e52dcd44bbdf1c18b684b8deae05",
+        "execution_status": "source_inspection_only",
+        "scope": "Requires successful SEC decoding, including curve membership.",
+        "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/core-wave-6/B/fixtures.jsonl",
+        "symbol": "w6b-b02-grant-both-odd",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "5f6a0704840c927081d39628a97483e7332c2e7c79537e9f5e62f54f76649e32",
+        "execution_status": "executed_this_audit",
+        "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+        "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/core-wave-6/B/fixtures.jsonl",
+        "symbol": "w6b-b02-grant-owner-x-ge-p",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "efc4f734d9302e837d0baf14672abad3780cd38e9a1d91a76d073456a0675e2e",
+        "execution_status": "executed_this_audit",
+        "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+        "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/core-wave-6/B/fixtures.jsonl",
+        "symbol": "w6b-b02-grant-recipient-x-ge-p",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "73cd2a98e6f8fc15e71d2e0ba8580033d400dc9fa577365b28450991846c1190",
+        "execution_status": "executed_this_audit",
+        "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+        "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/core-wave-6/B/fixtures.jsonl",
+        "symbol": "w6b-b02-grant-owner-nonresidue",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "a9ba67eb339db42683028b16a754a46026bf05c819a31cadbdff2fb8faebd017",
+        "execution_status": "executed_this_audit",
+        "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+        "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/core-wave-6/B/fixtures.jsonl",
+        "symbol": "w6b-b02-grant-recipient-nonresidue-odd",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "b8a384e57ca19af2ac4b596b15ff4528065eb35a8de00d47bd98d32317823c6f",
+        "execution_status": "executed_this_audit",
+        "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+        "limitations": "Offline case on the cited surface only. No general proof or live deployment."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
+      "bend": "AVAILABLE",
       "library": "PARTIAL",
       "cli": "MISSING",
       "c": "MISSING",
@@ -1073,22 +1160,20 @@
       "native_wallet": "MISSING",
       "js_wallet": "MISSING"
     },
-    "assumptions": [
-      "Hex decoding to 33 bytes (Bend); curve membership requires point decompression."
-    ],
+    "assumptions": [],
     "host_responsibilities": [
-      "Recipient host must decompress/validate owner and recipient points before trusting a grant; Bend's shape check is not a substitute."
+      "Reject malformed JSON before constructing a grant. Never unwrap without the full grant checks."
     ],
     "counterexample": {
-      "description": "grant_check returns Done{Grant} for owner=02||ff*32 (x>=p, not a curve point) provided the remaining fields are well-shaped, because the only key predicate is prefix+length (inscriptions.bend:552-557,772-777,880-882,989-990). Proved by inspection of the exact predicate chain; not executed (Bend runs excluded by allocation).",
-      "status": "static_contradiction"
+      "status": "historical_repaired",
+      "description": "The former prefix-only gate accepted off-curve coordinates. Each role now rejects them independently."
     },
-    "verdict": "VIOLATED",
-    "rationale": "4.2 lists on-curve validity among the conditions that must hold 'before any further processing'. The production gate positively accepts off-curve keys: acceptance of a forbidden input class by the very predicate meant to reject it is a static contradiction, distinct from mere absence of a signer/reader elsewhere. Downstream ECDSA verification against a non-point 'owner' is undefined behaviour for any host trusting grant_check Done.",
+    "verdict": "SATISFIED",
+    "rationale": "Both grant roles reach the same compressed SEC decoder. Independent invalid-owner and invalid-recipient cases reject, with valid odd keys accepted. This verdict covers only the typed point gate in section 4.2. JSON field typing, signatures and actual grant use require separate evidence.",
     "confidence": "HIGH",
-    "risk": "High if any consumer treats grant_check Done as '4.2 passed': signature verification and BIE1 unwrap would then operate on attacker-chosen non-points (invalid-curve surface).",
+    "risk": "A valid curve point says nothing about authority to issue the grant.",
     "recommended_verification": [
-      "Replace/augment is_compressed_sec on the grant path with Sec.decode_sec_pubkey (curve membership) for owner and recipient; negative fixtures: x>=p, non-residue x, 04-prefix and 33-byte off-curve keys."
+      "Drive both off-curve substitutions through a grant consumer and verify no unwrap attempt."
     ],
     "related_brcs": [
       2,
@@ -1096,7 +1181,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.264"
+      "bsv-j64p.264",
+      "bsv-j64p.268"
     ]
   },
   {
@@ -1597,28 +1683,35 @@
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/protocols/inscriptions.bend",
-        "symbol": "def grant_check(+g: Grant)",
-        "lines": [
-          1360,
-          1363
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "symbol": "def grant_check",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "696dc677ca96c4c4e035c9a10d7a79b214ecbae454be7edebc614b1ff34d1cff",
         "execution_status": "source_inspection_only",
-        "scope": "Step 1 exists at shape level: grant_check performs the 4.2 field/shape/DER-framing/BIE1-shape gate (R013, with R014 on-curve violation), and canonical_grant_bytes emits the exact bytes a signature check would hash (R015).",
-        "limitations": "Steps 2-7 absent: no ECDSA verification (R016), no wrap opening (R018), no commitment-vs-signed comparison (and 4.1's definition is ambiguous, R011), no chain outpoint read or SHA-256(script)==script_id, no inscription-parse-at-outpoint composition, no GCM decrypt/tag step. key_release_port_availability() is Unavailable{}."
+        "scope": "Typed structural check only.",
+        "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
       },
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/protocols/inscriptions.bend",
-        "symbol": "def envelope_check(+bs: +List<U32>)",
-        "lines": [
-          1239,
-          1240
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Generic envelope parsing exists for the 'parse the inscription' step if a host supplies the genesis script bytes.",
-        "limitations": "No outpoint resolution/hash binding exists; parsing attacker-supplied script bytes alone proves nothing about the named outpoint."
+        "classification": "EXECUTABLE",
+        "path": "conformance/core-wave-6/B/fixtures.jsonl",
+        "symbol": "w6b-b02-grant-valid-published",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "95bb121280edf3f6e563d1b42ff5b83b0674d1f77c63e775d8d3c8aaae4398db",
+        "execution_status": "executed_this_audit",
+        "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+        "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/core-wave-6/B/fixtures.jsonl",
+        "symbol": "w6b-b02-grant-recipient-nonresidue-odd",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "b8a384e57ca19af2ac4b596b15ff4528065eb35a8de00d47bd98d32317823c6f",
+        "execution_status": "executed_this_audit",
+        "scope": "Independent frozen oracle compared with compiled Bend at the typed protocol entrypoint.",
+        "limitations": "Offline case on the cited surface only. No general proof or live deployment."
       }
     ],
     "surfaces": {
@@ -1630,22 +1723,20 @@
       "native_wallet": "MISSING",
       "js_wallet": "MISSING"
     },
-    "assumptions": [
-      "Host supplies chain access for the named outpoint (scriptPubKey bytes) and the recipient private key; those are acceptance inputs, not trust in an indexer beyond chain data itself."
-    ],
+    "assumptions": [],
     "host_responsibilities": [
-      "Recipient host must execute the full ordered chain and reject at the first failure; must confirm owner identity out-of-band when identity matters (spec Security: owner field is self-asserted)."
+      "Authenticate the signed fields, unwrap and check key commitment, then bind the fetched output before use."
     ],
     "counterexample": {
-      "description": "Hypothetical: a forged grant with valid shapes, framing-valid DER and a wrap carrying a substituted key passes every Bend check that exists today (grant_check Done, canonical bytes emit) because sig verification, wrap opening and commitment comparison are absent; accepting it would decrypt attacker-chosen content under a 'verified' grant. No recipient consumer exists in-tree to exhibit the acceptance, hence not VIOLATED.",
-      "status": "hypothetical"
+      "status": "hypothetical",
+      "description": "Supply a well-formed signature from another grant. A reader must reject before unwrap."
     },
-    "verdict": "INDETERMINATE",
-    "rationale": "Only the pre-signature shape gate and canonical emission exist; every cryptographic and chain step that distinguishes a genuine grant from a well-shaped forgery is missing, and one gate sub-check (on-curve) is positively wrong (R014). The ordered acceptance rules are formalizable as one Bend composition once the crypto ports land; today the composite recipient obligation is largely unimplemented, scored INDETERMINATE rather than VIOLATED because no consumer performs the faulty acceptance.",
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Grant validation now checks curve membership. A successful structural check alone cannot authenticate the owner, recover the content key or establish the chain commitment.",
     "confidence": "HIGH",
     "risk": "Critical in prospect: grants are bearer-like signed objects; a shape-only verifier is a forgery oracle's best friend.",
     "recommended_verification": [
-      "End-to-end recipient verification in Bend with Case B+C+sealed-vector fixture (lines 226-294) and negatives: bad sig, wrong domain, re-aimed recipient, substituted wrap key, wrong script_id at outpoint, no inscription, bad GCM tag."
+      "Supply a well-formed signature from another grant. A reader must reject before unwrap."
     ],
     "related_brcs": [
       369,
@@ -1655,7 +1746,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.264"
+      "bsv-j64p.264",
+      "bsv-j64p.268"
     ]
   },
   {

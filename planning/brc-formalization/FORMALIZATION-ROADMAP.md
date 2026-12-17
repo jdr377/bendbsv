@@ -1,5 +1,7 @@
 # Formalization roadmap (coordinator synthesis — read with COVERAGE.md/GAPS.md)
 
+> **Historical intake at 9354719.** Figures and defect descriptions below predate repairs. Use [the active work order](../CORE-ASSURANCE.md), local Beads and the [updated inventory](README.md#resync-checkpoint) for current decisions.
+
 Audit complete: 250/250 documents, 5,335 requirements, strict `validate.py` passes
 (0 errors, 0 warnings). This roadmap orders *follow-up implementation/proof work*
 by consequence of failure × reachability × confidence, then frequency × complexity.

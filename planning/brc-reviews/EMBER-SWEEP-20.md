@@ -1,5 +1,7 @@
 # Sweep 20 | Codec proof pilot | On hold until owner starts it
 
+Bead `bsv-av1e.46` is parked at intake. Owner release and the coordinator's exact theorem and mutation contract are prerequisites.
+
 ## Prompt A
 
 **Goal.** Find out whether Bend can prove a production variable-length codec at reasonable cost. Follow [core assurance](../CORE-ASSURANCE.md#proof-adequacy) and [AGENTS.md](../../AGENTS.md).

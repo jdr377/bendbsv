@@ -77,7 +77,7 @@
    "status": "hypothetical"
   },
   "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Bend enforces per-originator binding exactly (scope_matches requires bytes_eq(token_originator, requesting_originator); ApprovalEvent and OriginatorSpend are likewise origin-filtered, with quantified ignore-other-originator laws inspected for the wallet evaluator). Authenticity/normalization is entirely host/transport duty (interface100 comment: host supplies authenticated, normalized origin), and the live JS runtime default-approval flaw is recorded under R038, so overall partial.",
+  "rationale": "Bend enforces per-originator binding exactly (scope_matches requires bytes_eq(token_originator, requesting_originator); ApprovalEvent and OriginatorSpend are likewise origin-filtered, with quantified ignore-other-originator laws inspected for the wallet evaluator). Authenticity/normalization is entirely host/transport duty (interface100 comment: host supplies authenticated, normalized origin). See the updated R038 for the repaired JS default and outstanding policy checks.",
   "confidence": "HIGH",
   "risk": "An unauthenticated bare-wire host collapses all origin scoping to a claim string.",
   "recommended_verification": [
@@ -2020,7 +2020,7 @@
    "status": "hypothetical"
   },
   "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "This is the best-implemented clause in Bend: validation precedes policy, scopes derive from actual arguments/drafts, reserved/empty-origin guard, canonical grants/events/ledger decision, PACT conjunction, denial-dominant resource composition, ERR_PERMISSION_DENIED gating, zero state mutation on error (prior-review driver record at older revision; fixtures present here, unexecuted). Normalization/admin-authenticity and category policy remain host inputs, and the JS runtime default-approval contradiction is recorded separately under R038.",
+  "rationale": "This is the best-implemented clause in Bend: validation precedes policy, scopes derive from actual arguments/drafts, reserved/empty-origin guard, canonical grants/events/ledger decision, PACT conjunction, denial-dominant resource composition, ERR_PERMISSION_DENIED gating, zero state mutation on error (prior-review driver record at older revision; fixtures present here, unexecuted). Normalization/admin-authenticity and category policy remain host inputs. See the updated R038 for the repaired JS default and outstanding policy checks.",
   "confidence": "HIGH",
   "risk": "Pre-execution gating is the security boundary; traced Bend path is fail-closed, host inputs are the residual trust.",
   "recommended_verification": [
@@ -2676,48 +2676,65 @@
    ]
   },
   "nature": [
-   "FORMALIZABLE"
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
   ],
   "implementation_status": "PARTIAL",
   "evidence": [
    {
     "classification": "IMPLEMENTATION_INSPECTED",
     "path": "pkgs/wallet/interface100.bend",
-    "symbol": "def execute_engine.gate",
-    "lines": [
-     5011,
-     5015
-    ],
-    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "symbol": "def execute_engine_with_host.gate",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "3b6af2b2c1f3836211aa8cbac8e456ed7d40b73cf0e6d4618283afad83946588",
     "execution_status": "source_inspection_only",
-    "scope": "Policy denial returns ERR_PERMISSION_DENIED outcome without dispatch (host variant at 5002-5009 sampled via search).",
-    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+    "scope": "Only PermitAuthorized dispatches. Denial keeps the input state and emits ERR_PERMISSION_DENIED. Prompt has a different code.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
    },
    {
     "classification": "IMPLEMENTATION_INSPECTED",
-    "path": "pkgs/wallet/permissions.bend",
-    "symbol": "def decide_wallet_with_events",
-    "lines": [
-     946,
-     955
-    ],
-    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "symbol": "async _requireApproval(request)",
+    "lines": [],
+    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "binding_sha256": "ecea429e1898338b63b4fa143ca8fff59b06a0274b37b2ece2a6288e66982760",
     "execution_status": "source_inspection_only",
-    "scope": "Explicit denial event -> PermitDenied; no matching grant/event -> PromptRequired (never implicit grant in wallet evaluator).",
-    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+    "scope": "Missing policy defaults to denied. Exceptions and non-authorized replies at this gate raise permission-denied.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
    },
    {
-    "classification": "IMPLEMENTATION_INSPECTED",
-    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
-    "symbol": "authorize: () => 'authorized'",
-    "lines": [
-     337,
-     362
-    ],
-    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
-    "execution_status": "source_inspection_only",
-    "scope": "WalletRuntime constructor parameter approval=null defaults to unconditional authorize; _requireApproval (464-470) accepts that decision for payment/query/internalize/signing paths. Shipped recipes pass createApprovalPolicy, direct construction does not fail closed.",
-    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+    "classification": "EXECUTABLE",
+    "path": "../bendbsv-wallet/test/test_wave6_approval.mjs",
+    "symbol": "a01-explicit-refusal-denied",
+    "lines": [],
+    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "binding_sha256": "020d2fe3b774eb11f1340f485edf72fb99ab16a34b5c13e4a52502a79887bc5b",
+    "execution_status": "executed_this_audit",
+    "scope": "Committed JS wallet with hash-checked core 04f4256 in an isolated archive. Installed core fails the allow control.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "../bendbsv-wallet/test/test_wave6_approval.mjs",
+    "symbol": "a01-provider-error-denied-as-permission",
+    "lines": [],
+    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "binding_sha256": "020d2fe3b774eb11f1340f485edf72fb99ab16a34b5c13e4a52502a79887bc5b",
+    "execution_status": "executed_this_audit",
+    "scope": "Committed JS wallet with hash-checked core 04f4256 in an isolated archive. Installed core fails the allow control.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "../bendbsv-wallet/test/test_wave6_approval.mjs",
+    "symbol": "a01-explicit-approval-permits",
+    "lines": [],
+    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "binding_sha256": "020d2fe3b774eb11f1340f485edf72fb99ab16a34b5c13e4a52502a79887bc5b",
+    "execution_status": "executed_this_audit",
+    "scope": "Committed JS wallet with hash-checked core 04f4256 in an isolated archive. Installed core fails the allow control.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
    }
   ],
   "surfaces": {
@@ -2731,25 +2748,26 @@
   },
   "assumptions": [],
   "host_responsibilities": [
-   "Host owns prompt UI, user decision capture, and serialization of concurrent decisions; Bend returns PromptRequired decisions and never prompts itself."
+   "Capture explicit decisions and propagate the specified denial to the requesting application."
   ],
   "counterexample": {
-   "description": "Denial bypass on the JS wallet surface: WalletRuntime's default approval (wallet_runtime.mjs:360) converts what should be prompt/deny into authorized without any user decision - see R038 VIOLATED record for the never-implicit-grant clause; Bend path itself has no fallback (prompt/deny both leave state unchanged, engine gate).",
-   "status": "hypothetical"
+   "status": "hypothetical",
+   "description": "Deny a real listOutputs call and a spend at the application boundary. Assert exact code, unchanged state and no fallback."
   },
   "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Bend denial semantics are deterministic and fail-closed (denial-dominant composition, seek=false turns prompt into denial, errors preserve state). The verdict stays PARTIAL rather than VIOLATED here because the contradicted surface is isolated and fully recorded under R038's never-implicitly-granted clause; cross-surface consistency is still incomplete.",
+  "rationale": "The engine separates refusal from a pending prompt. createReceiveAddress refused a denial and a throwing provider, and succeeded with explicit approval on a matched build. The JS runtime status alone does not establish the application-facing error code on every operation.",
   "confidence": "HIGH",
   "risk": "Silent fallback after denial converts refusal into consent under fatigue/retry pressure.",
   "recommended_verification": [
-   "Denial-determinism tests per surface (Bend dispatch, JS runtime with/without approval policy, native approval timeout)."
+   "Deny a real listOutputs call and a spend at the application boundary. Assert exact code, unchanged state and no fallback."
   ],
   "related_brcs": [
    100
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.106"
+   "bsv-j64p.106",
+   "bsv-j64p.265"
   ]
  },
  {
@@ -3154,76 +3172,55 @@
    "FORMALIZABLE",
    "HOST_DEPENDENT"
   ],
-  "implementation_status": "CONTRADICTION",
+  "implementation_status": "PARTIAL",
   "evidence": [
    {
     "classification": "IMPLEMENTATION_INSPECTED",
-    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
-    "symbol": "authorize: () => 'authorized'",
-    "lines": [
-     337,
-     362
-    ],
-    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
-    "execution_status": "source_inspection_only",
-    "scope": "WalletRuntime constructor parameter approval=null defaults to unconditional authorize; _requireApproval (464-470) accepts that decision for payment/query/internalize/signing paths. Shipped recipes pass createApprovalPolicy, direct construction does not fail closed.",
-    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
-   },
-   {
-    "classification": "IMPLEMENTATION_INSPECTED",
-    "path": "E:/bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+    "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
     "symbol": "async _requireApproval(request)",
-    "lines": [
-     464,
-     470
-    ],
-    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+    "lines": [],
+    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "binding_sha256": "ecea429e1898338b63b4fa143ca8fff59b06a0274b37b2ece2a6288e66982760",
     "execution_status": "source_inspection_only",
-    "scope": "_requireApproval accepts the default authorize decision, gating createPayment/signing/list/internalize paths (call sites sampled at 893-2342).",
-    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+    "scope": "Missing policy defaults to denied. Exceptions and non-authorized replies at this gate raise permission-denied.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
    },
    {
-    "classification": "IMPLEMENTATION_INSPECTED",
-    "path": "E:/bendbsv-wallet/index.mjs",
-    "symbol": "WalletRuntime",
-    "lines": [
-     1,
-     1
-    ],
-    "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
-    "execution_status": "source_inspection_only",
-    "scope": "WalletRuntime is publicly exported from wallet index.mjs (and browser.mjs:1), so direct construction without approval is a supported production entrypoint.",
-    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+    "classification": "EXECUTABLE",
+    "path": "../bendbsv-wallet/test/test_wave6_approval.mjs",
+    "symbol": "a01-absent-provider-protected-op-denied",
+    "lines": [],
+    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "binding_sha256": "020d2fe3b774eb11f1340f485edf72fb99ab16a34b5c13e4a52502a79887bc5b",
+    "execution_status": "executed_this_audit",
+    "scope": "Committed JS wallet with hash-checked core 04f4256 in an isolated archive. Installed core fails the allow control.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "../bendbsv-wallet/test/test_wave6_approval.mjs",
+    "symbol": "a01-no-seek-never-prompts",
+    "lines": [],
+    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "binding_sha256": "020d2fe3b774eb11f1340f485edf72fb99ab16a34b5c13e4a52502a79887bc5b",
+    "execution_status": "executed_this_audit",
+    "scope": "Committed JS wallet with hash-checked core 04f4256 in an isolated archive. Installed core fails the allow control.",
+    "limitations": "Offline case on the cited surface only. No general proof or live deployment."
    },
    {
     "classification": "IMPLEMENTATION_INSPECTED",
     "path": "pkgs/protocols/permissions.bend",
     "symbol": "def admin_reserved_request",
-    "lines": [
-     412,
-     421
-    ],
-    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "lines": [],
+    "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+    "binding_sha256": "3bacf5002cc587d26ba2e8d4bb35db6dde4fbb96bea7c034ccb4253b1ec0d945",
     "execution_status": "source_inspection_only",
-    "scope": "Bend reserved-namespace invariant: admin/p-prefixed protocols and baskets plus 'default' basket denied pre-seeking in standalone evaluator; wallet evaluator resource_reserved (permissions.bend:1068-1074) covers admin baskets/protocols/default.",
-    "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
-   },
-   {
-    "classification": "IMPLEMENTATION_INSPECTED",
-    "path": "LAWS.bend",
-    "symbol": "bsv_av1e_brc116_default_basket_reserved",
-    "lines": [
-     16214,
-     16216
-    ],
-    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
-    "execution_status": "source_inspection_only",
-    "scope": "Quantified law inspected: default basket denied for every underlying decision.",
-    "limitations": "Law statement inspected in LAWS.bend; paired PROOF.bend definitions presence spot-checked only, proofs not re-run this audit, so not claimed PROVED/KERNEL_VERIFIED."
+    "scope": "Reserved namespace predicate only.",
+    "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
    }
   ],
   "surfaces": {
-   "bend": "AVAILABLE",
+   "bend": "PARTIAL",
    "library": "AVAILABLE",
    "cli": "NOT_APPLICABLE",
    "c": "PARTIAL",
@@ -3233,18 +3230,18 @@
   },
   "assumptions": [],
   "host_responsibilities": [
-   "WalletRuntime hosts must always pass an approval policy (recipes do via createApprovalPolicy); the constructor default should fail closed (deny) instead of authorize - recorded as the required fix, no code changed in this audit."
+   "Bind decisions to the user and origin, revoke promptly, isolate encrypted state and constrain manifest retrieval and infrastructure exceptions."
   ],
   "counterexample": {
-   "description": "Static contradiction (JS wallet surface): new WalletRuntime({store, keys, chain}) with approval omitted sets this.approval = {authorize: () => 'authorized'} (wallet_runtime.mjs:360), so _requireApproval (464-470) authorizes payment creation/signing, internalize, list and message paths with no user decision and no origin check - a direct violation of 'Permissions MUST never be implicitly granted / all decisions MUST be user-driven' for any host using the publicly exported class directly (index.mjs:1). Shipped recipes (browser_extension/companion_signer/node_desktop) pass createApprovalPolicy and are not affected; Bend engine path is not affected.",
-   "status": "static_contradiction"
+   "status": "historical_repaired",
+   "description": "Previous default authorized an absent provider. The same protected call now rejects while explicit approval succeeds in the staged control."
   },
-  "verdict": "VIOLATED",
-  "rationale": "Grouped clause: most invariants are Bend-enforced (reserved admin/p/default namespaces, per-origin isolation, revoked-immediate, 66-hex counterparties via interface100 validation, certifier-key shape via certificate validation sampled under R015/R022), manifest/token-encryption items are host duties (R003/R028/R037). One clause is statically contradicted on a reachable JS-wallet production entrypoint: implicit authorization by default. Static inspection of the constructor + gate + export proves the bypass without execution; shipped recipes mitigate but do not remove the fail-open default from the public class.",
-  "confidence": "HIGH",
-  "risk": "Direct-construction JS hosts get a fully permissive wallet - total permission-layer bypass for payments and reads.",
+  "verdict": "PARTIALLY_SATISFIED",
+  "rationale": "The constructor no longer grants by omission. That resolves the demonstrated bypass only. A supplied policy can return authorized without proving a user decision. Origin isolation, revocation, whitelist, manifest, key, token and namespace controls require separate checks.",
+  "confidence": "MEDIUM",
+  "risk": "A permissive provider can still invent consent or reuse a revoked decision.",
   "recommended_verification": [
-   "Fix constructor default to deny/fail-closed and add regression test: WalletRuntime without approval rejects _requireApproval-gated ops; re-audit recipes (unaffected)."
+   "Replay a revoked grant and a second origin, then test non-origin manifest paths and protected token access."
   ],
   "related_brcs": [
    43,
@@ -3253,7 +3250,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.106"
+   "bsv-j64p.106",
+   "bsv-j64p.265"
   ]
  },
  {

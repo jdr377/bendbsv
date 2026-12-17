@@ -29,6 +29,7 @@
           "classification": {"enum": ["PROVED", "KERNEL_VERIFIED", "EXECUTABLE", "BOUNDARY_CHECKED", "INTEROPERABILITY_TESTED", "IMPLEMENTATION_INSPECTED", "TEST_PRESENT_UNCONFIRMED", "INSUFFICIENT_EVIDENCE", "NO_EVIDENCE"]},
           "path": {"type": "string"},
           "symbol": {"type": "string"},
+          "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
           "lines": {"type": "array", "items": {"type": ["integer", "null"]}},
           "revision": {"type": ["string", "null"]},
           "execution_status": {"enum": ["executed_this_audit", "retained_record", "prior_review", "source_inspection_only", "stale", "unknown"]},

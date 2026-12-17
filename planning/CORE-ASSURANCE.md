@@ -1,6 +1,14 @@
 # BendBSV core assurance plan
 
-Coordinator review of core dcbc110 and sibling 0c2ba70, 18 December 2026. This is a proposed work order, subject to [AGENTS.md](../AGENTS.md). [Next assignment](brc-reviews/EMBER-SWEEP-20.md).
+This is the active work order under [AGENTS.md](../AGENTS.md). Beads records live status. **Paused after the 18 December resync.** No implementation is active. The owner must release the [held assignment](brc-reviews/EMBER-SWEEP-20.md) before dispatch.
+
+## Resync checkpoint
+
+[Evidence and offline replay](brc-formalization/README.md#resync-checkpoint) use core 5e45b40 and sibling 0c2ba70. The 15 broken references prompted a semantic review of 30 records. Three more references were masked by a global substring fallback. Read the current JSON evidence before relying on older prose. The installed wallet still fails the affirmative approval control. Staging the same source with 04f4256 clears it.
+
+Local priority order is bsv-av1e.46, bsv-av1e.45, then bsv-j64p.265. The 12 original layer, plan and guidance epics are historical containers with all child issues disposed. Three programme epics remain open for traceability. Desktop, catalogue, recovery and other unfinished streams are deferred. Preserve the individual acceptance gaps. Review the queue with `bd list --status in_progress`, `bd ready --limit 3` and `bd list --status deferred --limit 0`.
+
+Before releasing the pilot, record the precise production signatures and mutation in its Bead. Stop for a decision at either outcome. No automatic follow-on or wallet installation.
 
 ## Product and release decision
 
@@ -45,7 +53,7 @@ Do not reward proof length or counts. For each priority clause write down the do
 
 | Order | Owner | Finish line |
 |---|---|---|
-| P0.1 | Codec lead | One production primitive with reusable proofs, or the smallest reproducible obstruction. [Held pilot](brc-reviews/EMBER-SWEEP-20.md). |
+| P0.1 | Codec lead, bsv-av1e.46 | One production primitive with reusable proofs, or the smallest reproducible obstruction. [Held pilot](brc-reviews/EMBER-SWEEP-20.md). |
 | P0.2 | Wallet integration lead | [Installed offline acceptance](#installed-wallet) under bsv-av1e.45. |
 | P1 | Authorization lead | BRC-100 request, approval scope and spend intent preserved through signing. Start from bsv-j64p.265. |
 | Review queue | Coordinator | BRC-42/43 key identity, BRC-12 lengths and sighash, then BRC-74/62 proof binding. Reuse prior evidence. File repairs only for demonstrated gaps. |
@@ -72,7 +80,7 @@ For every assignment follow [AGENTS.md](../AGENTS.md). Run Bend in WSL with the 
 
 - Version the oracle, inputs, test IDs, negative controls, one command and a compact receipt. Keep raw iterations, build products and logs in a fresh ignored directory. A replay must accept explicit paths or build from a clean checkout without yesterday's scratch tree. Preserve failed counterexamples as minimal fixtures. Prior reports remain historical evidence. Remove old logs only after mapping references and reproducing replacements.
 - Derive expected cases before execution. Fail strict runs for missing, stale, duplicate, orphaned, filtered or mismatched results. Store per-surface outcomes, original requirement IDs, pin, manifest and input hashes. An unavailable surface is a gap. Separate missing evidence from failure. Do not calculate project conformance from issue closures.
-- The current capability binding check passes. It verifies references. The [formalization inventory](brc-formalization/README.md) is a snapshot from 9354719, with 15 previously reported stale references to re-adjudicate. The separate legacy law-evidence snapshot contains 2,827 entries and the old generator has obsolete backend and kernel tables. Its classification diagnostics are tooling debt. Do not overwrite the ledger to suppress them. Repair the tables or retire that report through a reviewed migration, then refresh changed requirement rows using actual replay evidence.
+- The current capability binding check passes. It verifies references. The [formalization inventory](brc-formalization/README.md) began at 9354719 and contains dated reassessments. Validation checks references and selected bindings. Unreviewed rows retain their historical evidence tier. The separate legacy law-evidence snapshot contains 2,827 entries and the old generator has obsolete backend and kernel tables. Its classification diagnostics are tooling debt. Do not overwrite the ledger to suppress them. Repair the tables or retire that report through a reviewed migration, then refresh changed requirement rows using actual replay evidence.
 - Use implementation agents for narrowly specified encoders, test cases and independent callers. Reserve human or independent review for clause interpretation, theorem adequacy, trust boundaries and authorization decisions. Self-audit must repair achievable omissions. A separate reviewer must challenge the expected result before closing a high-impact claim.
 
 

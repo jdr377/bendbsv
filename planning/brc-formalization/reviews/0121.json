@@ -28,23 +28,27 @@
     "requirement": "All protocol headers use the x-bsv- prefix: x-bsv-sats (required satoshis) and x-bsv-server (compressed hex server identity key) server-to-client; x-bsv-beef (base64 BRC-95 BEEF), x-bsv-sender (compressed hex client identity key), x-bsv-nonce (base64 BRC-29 derivation prefix), x-bsv-time (Unix ms decimal derivation-suffix source) and x-bsv-vout (zero-based decimal output index) client-to-server.",
     "normative_strength": "MUST",
     "source": {"path": "ReferenceRepos/BRCs/payments/0121.md", "sha256": "da3ef88472137d6e66ed5f5262857b964ea43b4a43a5202e690b4c43d817038f", "section": "1. Header Namespace", "lines": [30, 42]},
-    "nature": ["FORMALIZABLE"],
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "type Simple402Challenge is Data:", "lines": [72, 77], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Simple402Challenge{sats,server} and Simple402Paid{beef,sender,nonce,time,vout} mirror the seven headers; challenge check requires decimal sats and identity-key-hex server (591-594), paid check requires base64 beef/nonce, identity-hex sender, decimal time/vout (657-681).", "limitations": "Typed records only: no HTTP header parsing/serialisation in Bend, and header key binding (priv/pub vs hex) is absent (see R011)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "BEEF payload checked as canonical", "lines": [25, 28], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Module header records the intended mapping of x-bsv-sats/x-bsv-server and the five client headers to the typed records.", "limitations": "Comment is documentation, not a checked transport."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "type Simple402Challenge", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "65fe91d11310a72822343b4e4f664b14eb3efc6610477f9ac3682f3811a8157c", "execution_status": "source_inspection_only", "scope": "Server fields.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "type Simple402Paid", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "c260756b093a9719fca09fa349c1b0c1a519ec7cccff59b4ee623fc6210a9746", "execution_status": "source_inspection_only", "scope": "Client fields.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_simple402_payment.gate", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "9a5714ac3243ed2405ca68262be3844556c4694b63ccc479cdbbf2405b127f74", "execution_status": "source_inspection_only", "scope": "Binds supplied keys to the typed sender and server.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H02.jsonl", "symbol": "h02-simple-wrong-sender-hex", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "2319734be46696e5bb7c32063f1c3cebb13a1600cd2aeb6411e412795b019656", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H02.jsonl", "symbol": "h02-simple-wrong-server-privarg", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "b53da41ac3aa881b4a1a8c457c58595d4fe43fbb2d666de9d63ba10ab264988c", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H04.jsonl", "symbol": "h04-simple-malformed-beef-transport", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "45e4b13f24607099a20f7b017e202771794983ab9423abd3b9eb99c8ad17e6de", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Header names are case-insensitive per HTTP; Bend records assume the host has extracted exact values."],
-    "host_responsibilities": ["Parse/emit the exact x-bsv-* headers with the specified encodings; bind header identity keys to the keys actually used (see R011)."],
-    "counterexample": {"description": "Hypothetical: a host feeding records directly bypasses header-name/encoding mistakes undetectably; no HTTP surface exists in-tree to catch them.", "status": "hypothetical"},
+    "assumptions": [],
+    "host_responsibilities": ["Parse and emit the exact x-bsv headers."],
+    "counterexample": {"status": "hypothetical", "description": "Swap server and sender headers in a captured request and require refusal before credit."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The seven-header namespace is faithfully typed and shape-checked, but only as supplied records in a module absent from library.bend, with no HTTP transport and no key-to-header binding.",
+    "rationale": "The two challenge and five paid fields are represented. Verification now binds the advertised keys and rejects mismatches. Typed records do not test HTTP names, direction or duplicate handling.",
     "confidence": "HIGH",
     "risk": "Medium: header/encoding errors are host-invisible to Bend records.",
-    "recommended_verification": ["Header-level fixtures (raw HTTP -> records) once a middleware exists; bind server/sender keys (R011)."],
+    "recommended_verification": ["Swap server and sender headers in a captured request and require refusal before credit."],
     "related_brcs": [29, 42, 95],
-    "beads": ["bsv-j64p", "bsv-j64p.111"]
+    "beads": ["bsv-j64p", "bsv-j64p.111", "bsv-h1wa.10"]
   },
   {
     "brc": 121,
@@ -79,19 +83,19 @@
     "nature": ["HOST_DEPENDENT"],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "No network, no wallet, no SPV", "lines": [53, 56], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "The module expressly performs no network/HTTP work; repo search found no Access-Control-Expose-Headers emission for x-bsv-sats on any surface.", "limitations": "Absence scoped to searched trees (pkgs, library, adapters, wallets, cli)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "type Simple402Challenge", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "65fe91d11310a72822343b4e4f664b14eb3efc6610477f9ac3682f3811a8157c", "execution_status": "source_inspection_only", "scope": "Boundary of the available model. No CORS fields or origin response here.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."}
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Non-browser clients do not need the exposure header; SHOULD-level only."],
-    "host_responsibilities": ["Expose x-bsv-sats and x-bsv-server via Access-Control-Expose-Headers on 402 responses for browser clients."],
-    "counterexample": {"description": "Hypothetical: a browser client unable to read x-bsv-sats due to missing exposure simply cannot pay; server-side loss only, no security effect.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "No implementation of the CORS exposure exists in-tree; it is a SHOULD-level host duty, so the scoped verdict is partial (unimplemented host obligation) rather than a violation.",
-    "confidence": "MEDIUM",
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Expose x-bsv-sats and x-bsv-server to cross-origin browser clients."],
+    "counterexample": {"status": "hypothetical", "description": "Assert both headers are readable by a cross-origin client."},
+    "verdict": "INDETERMINATE",
+    "rationale": "The challenge supplies the two values but exposes no browser response policy. No exercised server emits the recommended CORS header. Absence of a host leaves this SHOULD unresolved.",
+    "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Add CORS exposure to any future 402 middleware fixture alongside R003."],
+    "recommended_verification": ["Assert both headers are readable by a cross-origin client."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.111"]
+    "beads": ["bsv-j64p", "bsv-j64p.111", "bsv-h1wa.10"]
   },
   {
     "brc": 121,
@@ -102,20 +106,21 @@
     "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_remittance.bend", "symbol": "def derive_brc29_payment_pubkey(", "lines": [380, 382], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "derive_brc29_payment_pubkey builds keyID '<prefix> <suffix>' (373) under protocol 3241645161d8 Level2 and derives via BRC-43/42 — the primitive a conforming client needs, given a base64(time) suffix argument.", "limitations": "No client construction flow (read headers, generate prefix/time, base64-encode suffix) exists in Bend/wallets; the verifier's raw-time use is R011."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_simple402_payment.vout_hi", "lines": [801, 808], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "The only in-tree caller passes the raw decimal time string as suffix (804-806), so the client-side primitive is never exercised with base64(time) in-tree.", "limitations": "Client-side absence plus server-side divergence; see R011 for the static contradiction."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def simple402_time_suffix", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "27f62b5b145fc26df1fe6c59f4f4dccf2eb23fc0a678a6e760ca6444709dec93", "execution_status": "source_inspection_only", "scope": "Base64 helper for the verifier.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H01.jsonl", "symbol": "h01-simple-valid-b64time", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "f37981174a35fa3d5c3fe68c0f99d88ecc8821f62e36a89ab39d4c69a55e3796", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H01.jsonl", "symbol": "h01-simple-rawtime-derived-reject", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "a4dc89f382edba070cd66e3d3e5ae18beb48550c5c197b83271528617c40249c", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Clock and prefix generation are client/host duties; Bend owns the derivation primitive."],
-    "host_responsibilities": ["Generate a fresh BRC-29 prefix, take current ms time, base64-encode it as suffix, and derive the recipient key before constructing the payment."],
-    "counterexample": {"description": "Hypothetical: a spec-conforming client deriving with base64(time) produces a P2PKH the in-tree verifier (raw time) will not match — developed as static evidence in R011.", "status": "hypothetical"},
+    "assumptions": [],
+    "host_responsibilities": ["Construct the invoice from fresh nonce and time and derive the output."],
+    "counterexample": {"status": "hypothetical", "description": "Compare a client-produced invoice and output with the independent derivation."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The BRC-42/29 derivation primitive exists and is correct given a base64(time) suffix, but no client implements the construction steps in-tree and the sole verifier caller feeds raw time, so end-to-end client conformance is unproven.",
+    "rationale": "The server-side known-answer vectors now distinguish the correct base64 suffix from raw and double encoding. That does not establish that a client generates the nonce, timestamp and exact invoice.",
     "confidence": "HIGH",
-    "risk": "High for interop with the in-tree verifier (see R011).",
-    "recommended_verification": ["Fix R011, then compile a full client-construction fixture (headers -> derived P2PKH -> BEEF -> verifier accept)."],
+    "risk": "Client and verifier invoice derivations may diverge.",
+    "recommended_verification": ["Compare a client-produced invoice and output with the independent derivation."],
     "related_brcs": [29, 42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.111"]
+    "beads": ["bsv-j64p", "bsv-j64p.111", "bsv-h1wa.10"]
   },
   {
     "brc": 121,
@@ -171,21 +176,22 @@
     "normative_strength": "MUST",
     "source": {"path": "ReferenceRepos/BRCs/payments/0121.md", "sha256": "da3ef88472137d6e66ed5f5262857b964ea43b4a43a5202e690b4c43d817038f", "section": "4. Client: Paid Request", "lines": [83, 83]},
     "nature": ["HOST_DEPENDENT"],
-    "implementation_status": "HOST_CONTRACT",
+    "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "type Simple402Paid is Data:", "lines": [76, 77], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Simple402Paid carries only the five payment headers; there is no original-request record or identity comparison anywhere in http402.bend.", "limitations": "Identity of method/URL/headers/body is entirely host HTTP behaviour; neither wallet tree contains a 402 client/fetch wrapper (searched x-bsv-sats/simple402)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def http402_request_bound", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "08e8824b951c189174a60750a82f08b7ffe1cc3198a38b9e0252590a5bd96d14", "execution_status": "source_inspection_only", "scope": "Compares method, URL and body byte lists. Other headers are outside this record.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def simple402_settle_stage", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "13151e136f450d633f3e5200f4e387a4318857f8eb7e4c0472bd4f671ef30772", "execution_status": "source_inspection_only", "scope": "Takes original and paid request records.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."}
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["The fetch/middleware layer preserves the original request bytes apart from added payment headers."],
-    "host_responsibilities": ["Retransmit method/URL/headers/body byte-identically apart from the five added payment headers."],
-    "counterexample": {"description": "Hypothetical: a client altering the body on retransmit pays for a different resource than challenged; Bend records cannot detect it since no original request is represented.", "status": "hypothetical"},
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Preserve all original request headers as well as the three byte fields."],
+    "counterexample": {"status": "hypothetical", "description": "Change just Authorization on the second request and check the client preserves or rejects it."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The identity MUST is a pure host-transport obligation with no representation or check in Bend and no client in-tree; only the host-contract boundary is established.",
+    "rationale": "The equality helper covers method, URL and body. It cannot detect a changed non-payment header, which this clause also protects.",
     "confidence": "HIGH",
     "risk": "Medium: resource-substitution risk sits wholly in unimplemented client middleware.",
-    "recommended_verification": ["Fetch-wrapper test asserting byte-identity apart from added headers, including body and non-payment headers."],
+    "recommended_verification": ["Change just Authorization on the second request and check the client preserves or rejects it."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.111"]
+    "beads": ["bsv-j64p", "bsv-j64p.111", "bsv-h1wa.10"]
   },
   {
     "brc": 121,
@@ -220,20 +226,22 @@
     "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_simple402_payment(", "lines": [826, 830], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "verify_simple402_payment signature (server_priv, sender_pub, challenge, paid, ChainView, PackagePolicy) contains no clock/now input and no +-30s comparison; time is only decimal-shape-checked (paid decision) and used as derivation suffix.", "limitations": "A host could freshness-check before calling; Bend neither supplies nor constrains that check, and no host server exists in-tree to do so."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def simple402_paid_decision.time", "lines": [596, 601], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "simple402_paid_decision.time checks decimal_ok(time) only — digits, no range, no freshness window.", "limitations": "Decimal shape is necessary but far from sufficient for the 30s MUST."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def simple402_time_fresh.le_diff", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "6a3e94d92b273983fc3dbc971a39825e63e7ed96baa30253b0b111c806c6bee6", "execution_status": "source_inspection_only", "scope": "Absolute millisecond difference is bounded inclusively at 30000.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H04.jsonl", "symbol": "h04-simple-fresh-boundary", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "2844a8bf9cb086f0988452c380232e03677baccb7d5898589bb4f973b0e1a21e", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H04.jsonl", "symbol": "h04-simple-stale", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "0eac86f237d6f30c436ca81263d03c206532c40b2cd4d33a4121b2aec7444bd6", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H04.jsonl", "symbol": "h04-simple-future", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "d94771feb75513633ecb5d8799404b75ed212c7358689916d730461e78f6efdc", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Server clock is a host input; the 30s window itself is deterministic given (now, time)."],
-    "host_responsibilities": ["Supply trusted current time, reject non-numeric or >30s-skewed x-bsv-time with 402 before internalization."],
-    "counterexample": {"description": "Hypothetical: a captured paid request replayed an hour later passes verify_simple402_payment unchanged (no clock input exists to reject it); only an unimplemented host pre-check would stop it, so this is not claimed as VIOLATED.", "status": "hypothetical"},
+    "assumptions": [],
+    "host_responsibilities": ["Supply a trusted clock and issue 402 on failure."],
+    "counterexample": {"status": "hypothetical", "description": "Test invalid decimal and both signs of 30000 and 30001 ms through a server."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Numeric shape is checked, but the 30-second freshness MUST has no Bend implementation and no host server in-tree to discharge it; conservatively partial (host contract), not violated, because a host pre-check remains possible.",
+    "rationale": "The verifier checks both directions of clock skew. Boundary, stale and future vectors distinguish this from decimal syntax alone. HTTP 402 delivery remains untested.",
     "confidence": "HIGH",
-    "risk": "High: delayed replay relies entirely on unwritten host code plus R012's missing isMerge.",
-    "recommended_verification": ["Add (now_ms, time_ms) window check to the verifier or a typed host port with boundary fixtures at exactly +-30s/+-31s."],
+    "risk": "A stale host clock can admit replay or reject fresh payments.",
+    "recommended_verification": ["Test invalid decimal and both signs of 30000 and 30001 ms through a server."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.111"]
+    "beads": ["bsv-j64p", "bsv-j64p.111", "bsv-h1wa.10"]
   },
   {
     "brc": 121,
@@ -242,23 +250,28 @@
     "normative_strength": "MUST",
     "source": {"path": "ReferenceRepos/BRCs/payments/0121.md", "sha256": "da3ef88472137d6e66ed5f5262857b964ea43b4a43a5202e690b4c43d817038f", "section": "5. Server: Payment Validation", "lines": [92, 96]},
     "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-    "implementation_status": "CONTRADICTION",
+    "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_simple402_payment.vout_hi", "lines": [801, 808], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "vout_hi derives the expected pubkey via PrivRem.derive_brc29_payment_pubkey(server_priv, sender_pub, nonce, time, True), passing the raw decimal time string (validated decimal-only at 596-601) as the derivation suffix; no base64 encoding of time occurs on this path (search: no b64_encode call in http402.bend).", "limitations": "Inspection-proved: the paid-decision gate requires decimal time, so a host cannot smuggle base64(time) through the typed record either."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_remittance.bend", "symbol": "def derive_brc29_payment_pubkey.gate", "lines": [368, 378], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "derive_brc29_payment_pubkey.gate concatenates '<prefix> <suffix>' verbatim (373) as the BRC-43 keyID, so raw-vs-base64 suffix yields a different derived pubkey and P2PKH script.", "limitations": "The primitive is correct given correct inputs; the caller supplies the wrong suffix form."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/payments-swaps-real/fixtures.jsonl", "symbol": "http402-simple-valid", "lines": [9, 9], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "unknown", "scope": "The 'valid' lane feeds time arg hex 31373030303030303030 = ASCII '1700000000' (raw decimal) and expects ok, i.e. the fixture oracle encodes the raw-time convention, not base64('1700000000').", "limitations": "Fixture present but not executed this audit; its expected value was inspected, not run."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def simple402_time_suffix.go", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "604b466a23d190fab4bc0363a8b08fe794f7d85132f58960014e6bb3e80126f7", "execution_status": "source_inspection_only", "scope": "Base64-encodes the supplied bytes.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_simple402_payment.vout_hi", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "eb76ba204c62cbe4ec398133a918c756175fa2addb2572e40173e262b3714556", "execution_status": "source_inspection_only", "scope": "Uses the derived suffix after the index check.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H01.jsonl", "symbol": "h01-simple-valid-b64time", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "f37981174a35fa3d5c3fe68c0f99d88ecc8821f62e36a89ab39d4c69a55e3796", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H01.jsonl", "symbol": "h01-simple-rawtime-derived-reject", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "a4dc89f382edba070cd66e3d3e5ae18beb48550c5c197b83271528617c40249c", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H01.jsonl", "symbol": "h01-simple-doubleb64-derived-reject", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "11dbb70415405f4df8aac3acfc3bd7b814aebc4e4c930d12566dd2ccf738508d", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_simple402_payment.gate", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "9a5714ac3243ed2405ca68262be3844556c4694b63ccc479cdbbf2405b127f74", "execution_status": "source_inspection_only", "scope": "Binds supplied keys to the typed sender and server.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H02.jsonl", "symbol": "h02-simple-wrong-sender-hex", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "2319734be46696e5bb7c32063f1c3cebb13a1600cd2aeb6411e412795b019656", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H02.jsonl", "symbol": "h02-simple-wrong-server-privarg", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "b53da41ac3aa881b4a1a8c457c58595d4fe43fbb2d666de9d63ba10ab264988c", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Bend's verify_simple402_payment substitutes for internalizeAction verification (Atomic BEEF SPV + script/amount at vout, 796-799); the wallet-internalize/isMerge half is R012."],
-    "host_responsibilities": ["Internalize with remittance derivationSuffix = base64(raw x-bsv-time), derivationPrefix = x-bsv-nonce, senderIdentityKey = x-bsv-sender, at x-bsv-vout."],
-    "counterexample": {"description": "Static contradiction: a spec-conforming client derives its P2PKH with suffix base64(decimal-time) (BRC-121 lines 66-67,95), but verify_simple402_payment derives the expected key with the raw decimal string (http402.bend:804-806,820-830) and the paid gate forbids non-decimal time, so conforming payments verify against the wrong script and only non-conforming raw-time clients pass (fixture lane 9 encodes raw '1700000000'). Additionally server_priv/sender_pub are never bound to the x-bsv-server/x-bsv-sender hex headers (only shape checks at 829).", "status": "static_contradiction"},
-    "verdict": "VIOLATED",
-    "rationale": "The sole in-tree BRC-121 verifier actively derives with the wrong suffix encoding — the opposite of the pinned base64(time) rule — and no host workaround exists within its typed API (decimal-only time gate). Its 'valid' fixture proves the raw convention. Key-to-header binding is also absent. Internalisation itself is a host port (payment_execute_availability unavailable), but the derivation contradiction is Bend-internal and inspection-proved.",
+    "assumptions": [],
+    "host_responsibilities": ["Submit the decoded transaction, wallet payment protocol, remittance and output index to the wallet."],
+    "counterexample": {"status": "historical_repaired", "description": "The old verifier selected a raw decimal suffix. The raw-derived payment now fails while the base64-derived payment passes."},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The suffix is padded base64 of the original time bytes and keys are bound. Passing the expected output and SPV checks does not demonstrate a wallet internalizeAction call with that remittance.",
     "confidence": "HIGH",
-    "risk": "High: spec-conforming 402 clients (@bsv/402-pay per BRC-121 Implementations) are rejected; only clients mimicking Bend's bug are accepted — an interop-breaking inversion.",
-    "recommended_verification": ["Base64-encode the decimal time string before derive_brc29_payment_pubkey (or pass the encoded suffix through the record), bind server_priv->x-bsv-server and sender_pub->x-bsv-sender, regenerate payments-swaps-real fixtures with a spec-conforming oracle, and add a wrong-suffix negative lane."],
+    "risk": "The wallet must receive exactly the remittance whose output was verified.",
+    "recommended_verification": ["Capture actual internalizeAction arguments and compare all remittance bytes and the output index."],
     "related_brcs": [29, 42, 95],
-    "beads": ["bsv-j64p", "bsv-j64p.111"]
+    "beads": ["bsv-j64p", "bsv-j64p.111", "bsv-h1wa.10", "bsv-j64p.267"]
   },
   {
     "brc": 121,
@@ -267,22 +280,22 @@
     "normative_strength": "MUST",
     "source": {"path": "ReferenceRepos/BRCs/payments/0121.md", "sha256": "da3ef88472137d6e66ed5f5262857b964ea43b4a43a5202e690b4c43d817038f", "section": "5. Server: Payment Validation", "lines": [97, 97]},
     "nature": ["HOST_DEPENDENT"],
-    "implementation_status": "HOST_CONTRACT",
+    "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def payment_execute_availability()", "lines": [164, 167], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Payment execution (broadcast/internalizeAction) is a typed port returning Http402Unavailable{}; no isMerge concept exists in http402.bend, the consumer adapters, or either wallet (repo search: isMerge appears only in docs/fixtures).", "limitations": "The settlement_decision grant consumes caller-supplied EvidenceVerified (739-740), so replay evidence would have to be fabricated by the caller today."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def simple402_settlement_decision(", "lines": [739, 740], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Settlement grants on matching-profile EvidenceVerified supplied by the caller; nothing derives that evidence from a wallet merge result.", "limitations": "Closed law simple402_settlement_grant (LAWS.bend:8705-8706) pins one supplied-evidence case only."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def simple402_settle_stage.gates", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "5ff1194843a91c7562ff11f4ecb84e6f55124202031741399c555d1b6ebee3b9", "execution_status": "source_inspection_only", "scope": "Request, chain, timestamp, verification, wallet merge and durable result are distinct gates.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H04.jsonl", "symbol": "h04-simple-replay-ismerge", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "507855371f49f3ab949bdcbb4a8c94543c6d953f87ed2a66621fd911977ca839", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."}
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Wallet internalizeAction reports merge/duplicate status to the host; Bend's consumer internalize result carries no isMerge field (searched)."],
-    "host_responsibilities": ["Call wallet internalizeAction, surface isMerge, and reject with 402 when true."],
-    "counterexample": {"description": "Hypothetical: immediate replay of identical headers within the 30s window relies solely on isMerge; with no isMerge signal anywhere in-tree, a host built only on Bend primitives cannot implement this MUST — treated as host-contract gap, not VIOLATED, since no shipped server exists to replay against.", "status": "hypothetical"},
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Report the actual internalization result and respond 402 on merge."],
+    "counterexample": {"status": "hypothetical", "description": "Replay the same payment with a fresh timestamp against a durable store."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Replay-via-isMerge is entirely a host/wallet duty today: Bend models execution as unavailable and settlement over supplied evidence, leaving both replay mechanisms (freshness R010, isMerge here) without an in-tree implementation.",
+    "rationale": "A supplied merge flag is now refused. The test demonstrates rejection of that input, without establishing that the wallet truthfully reports a duplicate or the origin returns 402.",
     "confidence": "HIGH",
-    "risk": "High: stateless replay protection is claimed by the protocol but unevidenced in code.",
-    "recommended_verification": ["Expose merge status from consumer internalizeAction (typed result), gate settlement on isMerge==false in a host-port contract fixture."],
+    "risk": "A false merge flag from a wallet can admit replay.",
+    "recommended_verification": ["Replay the same payment with a fresh timestamp against a durable store."],
     "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.111"]
+    "beads": ["bsv-j64p", "bsv-j64p.111", "bsv-h1wa.10"]
   },
   {
     "brc": 121,
@@ -293,20 +306,20 @@
     "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def simple402_settlement_decision.status", "lines": [293, 298], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "settlement_decision.status maps verified evidence to 'granted' else 'unsettled' — the Bend half of serve-vs-402, gated on profile+shape+caller evidence (718-740).", "limitations": "HTTP 200/402 mapping and resource serving are host duties; 'granted' follows supplied EvidenceVerified, which Bend never produces (see R012)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/private_remittance.bend", "symbol": "def verify_atomic_p2pkh_output(", "lines": [462, 463], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Failure half is real inside the verifier: Atomic BEEF SPV failure, missing subject tx, wrong script or amount below sats at vout all fail closed (440-463).", "limitations": "Subject to R011 suffix contradiction (valid spec payments fail here for the wrong reason)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def simple402_settle_stage.gates", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "5ff1194843a91c7562ff11f4ecb84e6f55124202031741399c555d1b6ebee3b9", "execution_status": "source_inspection_only", "scope": "Request, chain, timestamp, verification, wallet merge and durable result are distinct gates.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H04.jsonl", "symbol": "h04-simple-untrusted-anchor", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "74e6cd9c519a5d78e11797988a689bdb10c42d33a0a389695a6f15ebc75e9e26", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Host maps granted->200+resource, unsettled/rejected->402 empty of content."],
-    "host_responsibilities": ["Serve content only on granted+isMerge-false; answer 402 on every verification/internalization failure."],
-    "counterexample": {"description": "Hypothetical: a host treating 'granted' over caller-forged EvidenceVerified as sufficient would serve unpaid resources; Bend cannot authenticate that evidence.", "status": "hypothetical"},
+    "assumptions": [],
+    "host_responsibilities": ["Only serve after successful non-merge internalization and map failure to HTTP 402."],
+    "counterexample": {"status": "hypothetical", "description": "Inject failed wallet ingestion and failed save and require no service."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The fail-closed verification core (SPV, script, amount@vout) and the granted/unsettled decision exist, but HTTP serving and evidence production are host duties, and R011's suffix bug inverts the valid lane for spec clients.",
+    "rationale": "The stage distinguishes verified from settled and rejects wallet refusal or merge. A save failure cannot be counted as successful service. HTTP responses remain outside this code.",
     "confidence": "HIGH",
-    "risk": "High until R011 is fixed; otherwise medium (host mapping).",
-    "recommended_verification": ["End-to-end middleware fixture: valid spec payment -> 200 content; each failure class -> 402 without content."],
+    "risk": "Mapping preflight success to service can release a resource without credit.",
+    "recommended_verification": ["Inject failed wallet ingestion and failed save and require no service."],
     "related_brcs": [95],
-    "beads": ["bsv-j64p", "bsv-j64p.111"]
+    "beads": ["bsv-j64p", "bsv-j64p.111", "bsv-h1wa.10"]
   },
   {
     "brc": 121,
@@ -317,19 +330,20 @@
     "nature": ["HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_simple402_payment(", "lines": [826, 830], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "The verifier is a pure function of (keys, records, ChainView, policy) with no state parameter or store — statelessness holds vacuously for the pure core.", "limitations": "Vacuous without a server: a host could still add per-client state around it; conversely wallet internalizeAction itself is stateful (merge detection), which the protocol relies on — wallet state is not 'per-client payment state' in the prohibited sense."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def simple402_settle_stage.gates", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "5ff1194843a91c7562ff11f4ecb84e6f55124202031741399c555d1b6ebee3b9", "execution_status": "source_inspection_only", "scope": "Request, chain, timestamp, verification, wallet merge and durable result are distinct gates.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H04.jsonl", "symbol": "h04-simple-replay-ismerge", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "507855371f49f3ab949bdcbb4a8c94543c6d953f87ed2a66621fd911977ca839", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Wallet-owned UTXO/merge state is infrastructure, not prohibited per-client session state."],
-    "host_responsibilities": ["Authorize each request independently from its headers; keep no per-client paid-status sessions."],
-    "counterexample": {"description": "Hypothetical: a host caching 'paid' per sender/IP would violate statelessness while passing all Bend checks; no server exists in-tree to violate or comply.", "status": "hypothetical"},
+    "assumptions": [],
+    "host_responsibilities": ["Operate without per-client payment state. Wallet transaction history still supplies merge evidence."],
+    "counterexample": {"status": "hypothetical", "description": "Restart the origin without client state and challenge a replay against the same wallet."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The pure verifier is stateless by construction, but there is no server whose state discipline can be assessed, and both named replay mechanisms it relies on are unimplemented (R010/R012).",
-    "confidence": "MEDIUM",
+    "rationale": "The pure verifier takes time and replay evidence per call. The actual HTTP origin could still rely on a client cache and is unobserved.",
+    "confidence": "HIGH",
     "risk": "Medium.",
-    "recommended_verification": ["Middleware test: same paid headers from a fresh connection/server restart behave per freshness+isMerge only."],
+    "recommended_verification": ["Restart the origin without client state and challenge a replay against the same wallet."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.111"]
+    "beads": ["bsv-j64p", "bsv-j64p.111", "bsv-h1wa.10"]
   },
   {
     "brc": 121,

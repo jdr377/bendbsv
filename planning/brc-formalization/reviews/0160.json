@@ -1733,29 +1733,58 @@
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/protocols/inscriptions.bend",
-        "symbol": "def verify_author(",
-        "lines": [
-          1627,
-          1628
-        ],
-        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "path": "pkgs/protocols/ordinal_validate.bend",
+        "symbol": "def checked_inscription.parent",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "233c090a70c6eea073b71b6d21ee86b31e5071ddc623b7ccbb8656928ab48dd4",
         "execution_status": "source_inspection_only",
-        "scope": "Author authentication (BRC-217) is a separate entrypoint from envelope_check; module header (64-67 in inscriptions.bend) states no content-authenticity or ancestry claim for BRC-160 envelopes.",
-        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+        "scope": "Requires the spend before verifying authorship.",
+        "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
       },
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/protocols/ordinal_validate.bend",
-        "symbol": "def checked_inscription.parent(",
-        "lines": [
-          604,
-          609
-        ],
-        "revision": "38de0f8d6af4a02f56e5abeb8900c0f9f5da89d8",
+        "symbol": "def inscription_parent_spent",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "4ad3df45e72bf08145c0b0ff7871111278dd000d001f34ec183c020ab6db3902",
         "execution_status": "source_inspection_only",
-        "scope": "Parent link is rejected (ParentNotSpent) before any author check when the claimed parent is not spent in the mint tx, implementing 'field 3 alone is not proof' on the rejection side.",
-        "limitations": "Source inspection only this audit; no fixture, proof or kernel run executed, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry."
+        "scope": "Checks input outpoints.",
+        "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/inscriptions.bend",
+        "symbol": "def verify_author",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "f6e1c2dc60f5ee15780995c483ccc7c08a8f0adbf67ac12d4314cae40d185cae",
+        "execution_status": "source_inspection_only",
+        "scope": "The caller supplies script bytes only. No ancestry, time or outpoint can be authenticated here.",
+        "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/ordinal-provenance/runtime_fixtures.jsonl",
+        "symbol": "parent-outpoint-missing",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "69e90fb42bb7dd3f5727aa82f810420fd33c81faa8efa8362d19784ad93ce011",
+        "execution_status": "executed_this_audit",
+        "scope": "Native ordinal runner over synthetic scripts or transaction inputs.",
+        "limitations": "Offline case on the cited surface only. No general proof or live deployment."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/fixtures/ordinal-provenance/runtime_fixtures.jsonl",
+        "symbol": "path-wrong-prevout",
+        "lines": [],
+        "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605",
+        "binding_sha256": "f5911dd4aee77cf9c69d53303bb82c681204701ec5094d2a3eab758d2feea4e5",
+        "execution_status": "executed_this_audit",
+        "scope": "Native ordinal runner over synthetic scripts or transaction inputs.",
+        "limitations": "Offline case on the cited surface only. No general proof or live deployment."
       }
     ],
     "surfaces": {
@@ -1769,20 +1798,18 @@
     },
     "assumptions": [],
     "host_responsibilities": [
-      "Supply the transaction and its resolved source outputs from an authenticated/validated transaction view; Bend checks shapes, amounts and linkage it is given, not chain inclusion.",
-      "Applications must not present envelope presence as current-token descent, parentage, or content selection without BRC-159 ancestry and the same-tx spend."
+      "Select the intended envelope, check chain and script validity, and budget storage."
     ],
     "counterexample": {
-      "description": "Hypothetical: an attacker copies a victim's envelope bytes (including a forged field-3 parent outpoint) into their own 1-sat output where the forged parent is not an input - correctly rejected ParentNotSpent by the joined path; but a pure envelope_check-only consumer that displays parent fields without the spend check would show fake parentage, which is why the joined check must be the documented gate.",
-      "status": "hypothetical"
+      "status": "hypothetical",
+      "description": "Present an identical envelope on an unrelated chain of outputs. Require ancestry verification before treating it as the same token."
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The code honours the security boundaries (envelope != authenticity, parent field != proof, no size policy invented), but these are negative guarantees; positive parentage/authenticity requires the BRC-217-gated joined path (R011/R016) and host script validation.",
-    "confidence": "MEDIUM",
+    "rationale": "A parsed envelope supplies content. The separate output path checks a claimed parent against transaction inputs. ParentNotSpent and a broken ancestry path exercise different gates. Neither authorship nor the envelope identifies a current descendant.",
+    "confidence": "HIGH",
     "risk": "Consumers composing only envelope_check may over-claim authenticity/parentage/display content - the exact hazards the pinned section warns about.",
     "recommended_verification": [
-      "Document envelope_check vs verify_inscribed_output vs verify_author trust levels at each public entrypoint.",
-      "Add forged-parent (field3 present, not spent, no transcript) negative fixture through the pure-160 path once split."
+      "Present an identical envelope on an unrelated chain of outputs. Require ancestry verification before treating it as the same token."
     ],
     "related_brcs": [
       36,

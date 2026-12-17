@@ -8,20 +8,21 @@
     "nature": ["INTEROPERABILITY_CHOICE", "HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "type P2pkhPayload is Data:", "lines": [89, 90], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "P2pkhPayload{locking_script_hex, rawtx} models exactly the no-wallet-ecosystem payload: no BEEF, identity key or derivation fields are representable, and EvidenceP2pkh402 (tag 3, profile_tag 268-275) keeps this profile distinct.", "limitations": "Typed records only in a pkgs module absent from library.bend; no payer client, origin server or broadcaster exists in-tree to realise the profile end to end (see R009/R013/R014)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "No network, no wallet, no SPV", "lines": [53, 56], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Module disclaimer expressly scopes the boundary to pure decisions over supplied records: no network, wallet, SPV or mempool execution, broadcast is an unavailable adapter.", "limitations": "The disclaimer is honest scoping, but it also means the defining end-to-end properties (sign-and-send payer, origin-facilitator broadcast) are unimplemented host duties."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_p2pkh402_payment", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "38c02094f7cfcdf952e1b8c8a532905dad17e8b8e451f76dc17fdc95070eece3", "execution_status": "source_inspection_only", "scope": "Takes requirements and raw transaction bytes. No payer identity or detached signature.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H03.jsonl", "symbol": "h03-p166-base-exact-nosig", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "ac18d22ca5225eb1e24ba165210db5d3328fa32c2c32d95e849d1b22facb077d", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H03.jsonl", "symbol": "h03-p166-base-overpay-nosig", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "cc9478141500c3371dabbf1db586427e408200478af433d9fe65284345fa455b", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Record-level modelling is assessed as the Bend half of the profile; HTTP/client/server behaviour is host-side."],
-    "host_responsibilities": ["Provide a payer able to sign a raw P2PKH transaction without a wallet stack, and an origin that verifies locally and broadcasts as facilitator."],
-    "counterexample": {"description": "Hypothetical: a host treating the supplied-evidence settlement grant as end-to-end settlement would skip payer signing discipline and broadcast entirely; Bend cannot detect either omission.", "status": "hypothetical"},
+    "assumptions": [],
+    "host_responsibilities": ["Issue invoice addresses, build and sign transactions, broadcast and expose public settlement evidence."],
+    "counterexample": {"status": "hypothetical", "description": "Confirm a supplied invoice script and transaction from an independent chain view, without a payer identity."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The record and evidence model faithfully encodes the plain-P2PKH, no-ecosystem profile and keeps it distinct, but signing, transport and broadcast — the properties that define the profile — have no in-tree implementation, and the signed verifier undermines the no-identity floor (R013).",
+    "rationale": "A base payment now succeeds with a raw transaction and requirements alone. The optional detached signature is a separate local profile. Neither construction, public chain lookup nor collection follows from the local amount result.",
     "confidence": "HIGH",
     "risk": "Medium: the profile is easy to mis-scope as done because the record layer is complete while every moving part is external.",
-    "recommended_verification": ["End-to-end fixture against a reference origin shape: rawtx-only payer (no wallet calls) -> origin verify/broadcast -> 200, once a host harness exists."],
+    "recommended_verification": ["Confirm a supplied invoice script and transaction from an independent chain view, without a payer identity."],
     "related_brcs": [105, 120, 121],
-    "beads": ["bsv-j64p", "bsv-j64p.151"]
+    "beads": ["bsv-j64p", "bsv-j64p.151", "bsv-h1wa.10"]
   },
   {
     "brc": 166,
@@ -200,20 +201,23 @@
     "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "type P2pkhPaymentPayload is Data:", "lines": [92, 93], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "P2pkhPaymentPayload{x402_version, accepted, payload} and P2pkhPayload{locking_script_hex, rawtx} (89-93) mirror the wire payload exactly, including the absence of any identity/BEEF fields; p2pkh_payment_decision gates version==2 (749-766) and the output sum (R012).", "limitations": "No HTTP retransmission, header emission, base64/JSON coding or transaction construction exists in-tree, and identical-request preservation is unrepresented (no original-request record). The SHOULD NOT broadcast restraint is likewise unimplementable/uncheckable here."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "No network, no wallet, no SPV", "lines": [53, 56], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Module disclaimer confirms no wallet/network client exists in this module; searches of library.bend, cli/, adapters/ and both wallet trees found no PAYMENT-SIGNATURE/p2pkh-rawtx handling.", "limitations": "Absence scoped to searched trees at the audited revisions."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def http402_request_bound", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "08e8824b951c189174a60750a82f08b7ffe1cc3198a38b9e0252590a5bd96d14", "execution_status": "source_inspection_only", "scope": "Compares method, URL and body byte lists. Other headers are outside this record.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def p2pkh_offer_bound", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "9e1ed0b50d20d924e7c6a20fae909adb2540d7aa8dd0357ba9ac30474ed9c414", "execution_status": "source_inspection_only", "scope": "Compares selected offer fields, excluding optional fields.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def p2pkh_settle_stage", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "dda27f4466bca13f92804c0e3e6f43b29d170a9a805a6b7fb5b41970f8c3ceb0", "execution_status": "source_inspection_only", "scope": "Accepts an offer-bound Boolean from its caller.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H03.jsonl", "symbol": "h03-p166-shape-script-mismatch", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "4cb36e01af0cb764f7e12e62d716459bea30415c8b4a032be2312a04bd8ba43c", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H03.jsonl", "symbol": "h03-p166-base-overpay-nosig", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "cc9478141500c3371dabbf1db586427e408200478af433d9fe65284345fa455b", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Host HTTP middleware preserves the original request apart from the added header, and host wallet/signing code builds the rawtx."],
-    "host_responsibilities": ["Retransmit method/URL/body identically with only PAYMENT-SIGNATURE added; build a fully signed rawtx paying >= amount to the script; do not broadcast it oneself."],
-    "counterexample": {"description": "Hypothetical: a client mutating the body on retransmit pays for a different resource than challenged; server-side resource matching (R011) is the spec's defence and is also unimplemented in Bend.", "status": "hypothetical"},
+    "assumptions": [],
+    "host_responsibilities": ["Construct and sign the payment, preserve the request and add only PAYMENT-SIGNATURE. Leave broadcast to the origin."],
+    "counterexample": {"status": "hypothetical", "description": "Change only one original header and test with a client transport spy."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The payload record shape and its version/sum gates are implemented over supplied records, but retransmission identity, header transport, transaction construction and the no-self-broadcast restraint are host/client duties with no in-tree client.",
+    "rationale": "Bend compares supplied method, URL and body, plus selected invoice fields. The raw transaction and script checks run separately. No tested client constructs the exact header, preserves the other headers or refrains from broadcasting.",
     "confidence": "HIGH",
     "risk": "Medium: resource-substitution and double-broadcast risks sit wholly in unimplemented client middleware.",
-    "recommended_verification": ["Fetch-wrapper fixture asserting byte-identical retransmission apart from PAYMENT-SIGNATURE, plus a rawtx-construction fixture from a generic signer (no wallet-ecosystem calls)."],
+    "recommended_verification": ["Change only one original header and test with a client transport spy."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.151"]
+    "beads": ["bsv-j64p", "bsv-j64p.151", "bsv-h1wa.10"]
   },
   {
     "brc": 166,
@@ -246,22 +250,22 @@
     "normative_strength": "MUST",
     "source": {"path": "ReferenceRepos/BRCs/payments/0166.md", "sha256": "3f575c28bd2bc71ba943a3f6d7f3f795bab5ecf40f570e1e25f2877f8b81c386", "section": "5.6 Verification and settlement (steps 2-5)", "lines": [314, 328]},
     "nature": ["HOST_DEPENDENT"],
-    "implementation_status": "HOST_CONTRACT",
+    "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def p2pkh_settlement_decision(", "lines": [787, 788], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "p2pkh_settlement_decision(payload, evidence) has no invoice store, requested-resource, settled-flag or clock inputs; P2pkhPaymentPayload (92-93) carries no resource field, so steps 2-5 and their mandated ordering cannot be expressed, let alone enforced, by any Bend 166 function.", "limitations": "A host could implement the state machine around the Bend sum check, but Bend neither supplies nor constrains invoice resolution, resource binding, settled short-circuit order or expiry comparison, and no server exists in-tree."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def p2pkh_settlement_decision.profile(", "lines": [775, 780], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Settlement chains only profile-tag -> payment decision -> caller-supplied evidence status; there is no errorReason vocabulary (invoice_not_found/resource_mismatch/invoice_expired do not occur in the module).", "limitations": "Grant follows host-asserted EvidenceVerified, which Bend never produces; the security-critical ordering of step 3 before step 4 is entirely host discipline."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def p2pkh_settle_stage.bound", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "830c66c7ee7db63f75106ee9bd3eea4e0b13b518539f3401588d73f24aaedb7f", "execution_status": "source_inspection_only", "scope": "Checks binding before the settled shortcut.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def p2pkh_settle_stage.settled_check", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "2d3204b0b207079f124ced80b469915670c272e6b73a036eda2b3829aac1cb7f", "execution_status": "source_inspection_only", "scope": "SavedSettled plus missing verification yields record-without-payment.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."}
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Invoice state, resource registry and trusted clock are origin-host state; Bend owns only payload shape and output-sum checks."],
-    "host_responsibilities": ["Resolve invoices, enforce resource match before the settled shortcut, re-serve settled invoices regardless of expiry, reject expired unsettled invoices, and emit the specified 402 errorReasons."],
-    "counterexample": {"description": "Hypothetical: presenting a settled cheap-resource invoice at an expensive endpoint passes every Bend decision unchanged (no resource input exists to reject it); only an unwritten host ordering check prevents cross-resource substitution.", "status": "hypothetical"},
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Resolve the original invoice and supply authenticated stored payment evidence, independent of any new attempt."],
+    "counterexample": {"status": "hypothetical", "description": "Replay an expired settled invoice for the correct resource with no new payment check. Change only the resource and require refusal."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Steps 2-5 — including the spec's explicitly security-critical resource-before-idempotency ordering — have no Bend representation whatsoever; they are origin state-machine duties. Conservatively partial (host contract), not violated, because no shipped server exists to commit the substitution and a host ordering check remains possible.",
-    "confidence": "HIGH",
-    "risk": "High: cross-resource replay and expired-invoice acceptance rely entirely on unwritten host code; the Bend settlement signature makes the omission easy to miss.",
-    "recommended_verification": ["Type the invoice state machine (resolve/resource/settled/expired as explicit inputs with mandated order) or a host-port contract fixture: settled-A-at-B rejected, settled-before-expiry re-served, expired-unsettled rejected."],
+    "rationale": "The stage checks supplied request and offer equality before the settled shortcut, then expiry for new payments. Its settled branch still expects a supplied successful verification. The record alone cannot resolve the resource or show that a retry never needs new transaction validation.",
+    "confidence": "MEDIUM",
+    "risk": "Unbound stored invoice data can authorize the wrong resource.",
+    "recommended_verification": ["Replay an expired settled invoice for the correct resource with no new payment check. Change only the resource and require refusal."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.151"]
+    "beads": ["bsv-j64p", "bsv-j64p.151", "bsv-h1wa.10"]
   },
   {
     "brc": 166,
@@ -269,50 +273,56 @@
     "requirement": "Verification step 6: parse the transaction and sum the satoshis paid to lockingScriptHex; if less than amount, reject with 402 insufficient_funds reporting both figures; overpayment MUST be accepted; a malformed/unparseable payload is a 400 (step 1), not a 402.",
     "normative_strength": "MUST",
     "source": {"path": "ReferenceRepos/BRCs/payments/0166.md", "sha256": "3f575c28bd2bc71ba943a3f6d7f3f795bab5ecf40f570e1e25f2877f8b81c386", "section": "5.6 Verification and settlement (step 6)", "lines": [329, 332]},
-    "nature": ["FORMALIZABLE"],
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def tx_paid_sum(", "lines": [612, 613], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "tx_paid_sum hex-decodes rawtx and target script, parses the transaction and sums sat64 over outputs whose script equals the target (outputs_paid.go 485-492); amount_ok (571-572 via 226-235) accepts iff parsed amount (sats_digits status 1, checked U64) <= paid sum, so overpayment is accepted and underpayment/insufficient is rejected:insufficient-funds; the signed verifier path sums with checked U64 addition (832-843, 856-859).", "limitations": "Shape-layer parsing uses TxBytes.parse_prefix (360-365): a prefix parse suffices, so trailing bytes after locktime are tolerated there (the signed path's deserialize_checked is exact-remainder). No both-figures report and no 400-vs-402 status mapping exist; input signature validity is not checked by either path (see R013/R014)."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/http402/contract_fixtures.jsonl", "symbol": "p2pkh-payment-insufficient", "lines": [25, 27], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "unknown", "scope": "Lanes p2pkh-payment-ok (100000 paid >= 1000 asked), p2pkh-payment-insufficient and p2pkh-payment-wrong-script pin the sum semantics including overpayment acceptance.", "limitations": "Present but not executed this audit; fixture rawtx is an unsigned dummy (empty scriptSig), exercising arithmetic only."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_cat_http402_p2pkh_payment_ok:", "lines": [8711, 8712], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed-vector law pins one accepted payment (amount 1000, paid 100000 to the challenge script); section header (8684-8692) scopes it to exactly the closed vectors with no universal claim.", "limitations": "Single closed input, name is not scope; not executed this audit and no quantified sum law exists for the 166 payment decision."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_p2pkh402_payment", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "38c02094f7cfcdf952e1b8c8a532905dad17e8b8e451f76dc17fdc95070eece3", "execution_status": "source_inspection_only", "scope": "Takes requirements and raw transaction bytes. No payer identity or detached signature.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_p2pkh402_payment.parsed", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "1a6dbd44290dee680dd8307e1150f951b3910face3da5f791207d2d9ab13e8a8", "execution_status": "source_inspection_only", "scope": "Uses the checked output sum.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H03.jsonl", "symbol": "h03-p166-base-exact-nosig", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "ac18d22ca5225eb1e24ba165210db5d3328fa32c2c32d95e849d1b22facb077d", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H03.jsonl", "symbol": "h03-p166-base-overpay-nosig", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "cc9478141500c3371dabbf1db586427e408200478af433d9fe65284345fa455b", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H02.jsonl", "symbol": "h02-p166-amount-mutated-underpay", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "5f1ed64332db573a2aeaf0eb58e8f58eeea2d5325ec178f290f62771242472b1", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H04.jsonl", "symbol": "h04-p166-malformed-trailing", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "729389fd838c2c24e10537b915104a06d4a9fd5ed0dcab4329acaa60a5805e34", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H04.jsonl", "symbol": "h04-p166-wrong-destination", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "0545567ca01024d70f5f9f487305d034ff5f168f944599023c90264d89d40fb9", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Host supplies decoded records and maps Bend rejection strings to HTTP status/errorReason, including reporting required vs paid figures."],
-    "host_responsibilities": ["Parse the rawtx, sum outputs to the invoice script, reject underpayment with both figures, accept overpayment, and map malformed payloads to 400 distinct from 402."],
-    "counterexample": {"description": "Hypothetical: rawtx hex with trailing garbage after locktime is accepted by the shape decision (parse_prefix Some) though it is not a valid transaction encoding; only the signed path's deserialize_checked or a host broadcast would reject it.", "status": "hypothetical"},
+    "assumptions": [],
+    "host_responsibilities": ["Return the specified HTTP failure with expected and actual amounts."],
+    "counterexample": {"status": "hypothetical", "description": "Split the required amount across two matching outputs, then reduce one by a single satoshi."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The output-sum core of step 6 is genuinely implemented with checked U64 arithmetic and correct over/underpayment semantics in both decision paths, but exact transaction validation, both-figures reporting and 400/402 mapping are incomplete or host-side, and neither path validates input signatures (delegated to broadcast, R014).",
+    "rationale": "The checked amount path parses raw bytes and sums matching outputs. Exact and excess amounts pass. Wrong destination, underpayment and trailing bytes fail. HTTP error reporting and multi-output boundary coverage remain open.",
     "confidence": "HIGH",
-    "risk": "Medium: sum correctness is the one fully real check; trailing-data tolerance and unsigned-input acceptance matter only if a host serves before broadcast (R014/R017).",
-    "recommended_verification": ["Use deserialize_checked (exact remainder) in the shape payment decision, return (required, paid) in the rejection value, and add trailing-bytes and malformed-amount negative lanes."],
+    "risk": "An amount match alone does not establish spend validity.",
+    "recommended_verification": ["Split the required amount across two matching outputs, then reduce one by a single satoshi."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.151"]
+    "beads": ["bsv-j64p", "bsv-j64p.151", "bsv-h1wa.10"]
   },
   {
     "brc": 166,
     "requirement_id": "BRC-0166-R013",
-    "requirement": "The verification applied to a PAYMENT-SIGNATURE must be the section 5.5/5.6 verification of the wire payload itself: the fully signed raw transaction is parsed, outputs to lockingScriptHex are summed against amount, and validity is arbitrated by network broadcast (steps 6-7) — the 166 payload and verification steps contain no payer identity key and no separate signature over the raw transaction.",
+    "requirement": "Verify the base PAYMENT-SIGNATURE payload by parsing its signed raw transaction, summing matching outputs against the required amount, and letting the network arbitrate validity on broadcast. No payer identity or detached signature is required.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/payments/0166.md", "sha256": "3f575c28bd2bc71ba943a3f6d7f3f795bab5ecf40f570e1e25f2877f8b81c386", "section": "5.5 The paying request (payload definition)", "lines": [285, 298]},
-    "nature": ["FORMALIZABLE"],
-    "implementation_status": "CONTRADICTION",
+    "source": {"path": "ReferenceRepos/BRCs/payments/0166.md", "sha256": "3f575c28bd2bc71ba943a3f6d7f3f795bab5ecf40f570e1e25f2877f8b81c386", "section": "5.5 Paying request and 5.6 verification steps 6-8", "lines": [274, 342]},
+    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_p2pkh402_signed_payment(", "lines": [880, 884], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "verify_p2pkh402_signed_payment(req, rawtx, payer_pub, receipt_sig_der) demands two inputs that exist nowhere in the 166 wire payload: a payer public key and a separate DER receipt signature; its only in-tree caller is the payments-swaps-real conformance runner (fixture_http402_p2pkh, payments_swaps_real_runner.bend:149-155).", "limitations": "Inspection-proved: P2pkhPayload{locking_script_hex, rawtx} (89-90) cannot carry either field, and section 9.4/section 3 give the payer no identity key for the origin to check against."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_p2pkh402_signed_payment.cmp(", "lines": [851, 854], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "After the (correct) output-sum comparison, .cmp requires Common.verify_der_ecdsa(sha256(sha256(rawtx)), sig_der, payer_pub) — an ECDSA signature over double-SHA256 of the raw transaction bytes, a digest no BSV transaction-input signature uses (input sigs cover sighash preimages) and no 166 step mentions.", "limitations": "The check does not validate any input scriptSig/sighash either, so it is orthogonal to transaction validity in both directions."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "conformance/fixtures/payments-swaps-real/generate_fixtures.mjs", "symbol": "signEcdsaDer(sha256d(p2pkhRaw), SENDER_PRIV)", "lines": [263, 269], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "The fixture generator invents p2pkhSig = sign(sha256d(rawtx)) with a separate SENDER_PRIV and passes pubkey+sig as extra args 4-5 beyond the wire payload; the lane is labelled BRC-166 P2PKH-valid (ok) and its forged-sig twin expects rejection.", "limitations": "Fixture rawtx itself carries only a 1-byte dummy scriptSig (0x51, verified by decoding lane 11 hex): the expected-ok lane therefore proves an unsigned transaction passes this verifier given the invented external signature."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/payments-swaps-real/fixtures.jsonl", "symbol": "http402-p2pkh-valid", "lines": [11, 12], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "unknown", "scope": "Lanes http402-p2pkh-valid (expects ok:000009c4) and http402-p2pkh-forged-sig (expects err:Invalid) encode the off-wire signature convention as the BRC-166 oracle.", "limitations": "Present but not executed this audit; the oracle itself is the contradiction, independent of execution."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_p2pkh402_payment", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "38c02094f7cfcdf952e1b8c8a532905dad17e8b8e451f76dc17fdc95070eece3", "execution_status": "source_inspection_only", "scope": "Takes requirements and raw transaction bytes. No payer identity or detached signature.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_p2pkh402_signed_payment", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "519bdb1903ce0f9415c2982bb93581eb4c24b4d6d95132f179a0e0885643e5bc", "execution_status": "source_inspection_only", "scope": "Distinct extension with a supplied key and signature.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H03.jsonl", "symbol": "h03-p166-base-exact-nosig", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "ac18d22ca5225eb1e24ba165210db5d3328fa32c2c32d95e849d1b22facb077d", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H03.jsonl", "symbol": "h03-p166-base-overpay-nosig", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "cc9478141500c3371dabbf1db586427e408200478af433d9fe65284345fa455b", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H03.jsonl", "symbol": "h03-p166-signed-altered", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "03fb4a55c2a4032299b2319db19c8cbf5e795e0936fe6376a294a1e700dbc683", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def p2pkh_settle_stage.fresh", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "4001ae3c232b57d0b27dcc72498141fcb8ba736d7429f3debdbed7ac7036cdc2", "execution_status": "source_inspection_only", "scope": "A successful precheck is distinct from a broadcast result and durable settlement.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["The shape decision p2pkh_payment_decision (R012) is the wire-faithful path; this requirement assesses verify_p2pkh402_signed_payment, presented in-code as the real BRC-166 verification (module heading 791-793) and wired as the compiled-fixture oracle."],
-    "host_responsibilities": ["Verify the payload as specified (parse, sum, broadcast-arbitrated validity); never require off-wire payer signatures or identity keys the protocol deliberately omits."],
-    "counterexample": {"description": "Static contradiction: a spec-conforming PAYMENT-SIGNATURE {lockingScriptHex, fully signed rawtx} has nowhere to carry receipt_sig_der/payer_pub and its input signatures are sighash signatures, not sha256d(rawtx) signatures, so verify_p2pkh402_signed_payment rejects it; conversely the fixture's unsigned dummy-scriptSig rawtx passes given a separately invented DER signature over sha256d(rawtx). The gate is inverted relative to transaction validity.", "status": "static_contradiction"},
-    "verdict": "VIOLATED",
-    "rationale": "Independently verified on BRC-166's own terms (agreeing with the BRC-121 review's residual note): the only Bend function that performs checked parsing plus any signature check demands an off-wire DER signature over double-SHA256(rawtx) and a payer pubkey that the 166 payload, payer model (no identity key) and verification steps (1-8) do not contain. It rejects conforming payments and accepts unsigned ones. This is not the optional section 9.1 signed receipt either: that would be an origin signature binding invoice->address->transaction, not a payer signature over the rawtx. The wire-faithful shape decision exists (R012) but checks no signatures at all, delegating validity to broadcast (R014).",
+    "assumptions": [],
+    "host_responsibilities": ["Resolve the invoice and bind the exact transaction to a real broadcast result before durable acceptance."],
+    "counterexample": {"status": "historical_repaired", "description": "Previously only the checked signature route demanded an extra payer signature. The base exact and overpay cases now pass without it."},
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The base verifier accepts the pinned payload without a detached payer signature. Its amount result is a precheck. It does not validate input spends, bind broadcast evidence to these exact bytes or prove settlement. The local signed extension is separate.",
     "confidence": "HIGH",
-    "risk": "High: any host adopting this verifier as the BRC-166 gate breaks interoperability with spec-conforming payers (including the section 6/10 reference flows) while gaining no actual transaction-validity assurance.",
-    "recommended_verification": ["Remove the off-wire ECDSA requirement from the 166 verifier (or relocate it behind an explicitly optional, separately-named receipt profile with origin signing), verify input signatures via sighash/script execution where local verification is desired, and regenerate payments-swaps-real lanes with a spec-oracle pair: fully-signed rawtx accepted by wire fields alone, unsigned rawtx rejected."],
+    "risk": "An unsigned or rejected spend can still pass a script and amount precheck.",
+    "recommended_verification": ["Use two transactions paying the same script. Evidence for one must never settle the other."],
     "related_brcs": [121],
-    "beads": ["bsv-j64p", "bsv-j64p.151"]
+    "beads": ["bsv-j64p", "bsv-j64p.151", "bsv-h1wa.10", "bsv-j64p.267"]
   },
   {
     "brc": 166,
@@ -321,22 +331,22 @@
     "normative_strength": "MUST",
     "source": {"path": "ReferenceRepos/BRCs/payments/0166.md", "sha256": "3f575c28bd2bc71ba943a3f6d7f3f795bab5ecf40f570e1e25f2877f8b81c386", "section": "5.6 Verification and settlement (step 7)", "lines": [333, 341]},
     "nature": ["HOST_DEPENDENT"],
-    "implementation_status": "HOST_CONTRACT",
+    "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def payment_execute_availability()", "lines": [166, 167], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Payment execution is a typed port permanently returning Http402Unavailable{}; no broadcast, mempool-knowledge, network-rejection or broadcaster-unreachable distinction exists in the module (errorReason/retryable vocabulary absent).", "limitations": "Settlement grants consume caller-supplied EvidenceVerified, so broadcast evidence today must be fabricated by the caller; the already-known/results taxonomy of step 7 is unrepresentable."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_cat_http402_payment_execute_unavailable:", "lines": [8717, 8718], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed law pins payment_execute_availability() == Http402Unavailable{} — availability reporting is honest, execution is absent.", "limitations": "Single closed vector; proves unavailability only, not any broadcast semantics."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def p2pkh_settle_stage.fresh", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "4001ae3c232b57d0b27dcc72498141fcb8ba736d7429f3debdbed7ac7036cdc2", "execution_status": "source_inspection_only", "scope": "A successful precheck is distinct from a broadcast result and durable settlement.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "type Http402Broadcast", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "e64711cc0a955f5f217b736131dbad5ebe2513dcaa1edaf649763942ea5b03ff", "execution_status": "source_inspection_only", "scope": "Three external outcomes.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."}
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Broadcaster/network access is an origin adapter; mempool acceptance is the network's validity arbitration the spec relies on."],
-    "host_responsibilities": ["Broadcast before serving, treat already-known as success, map network rejection to 402 broadcast_rejected/retryable:false and unreachable broadcaster to 500 broadcast_unavailable/retryable:true."],
-    "counterexample": {"description": "Hypothetical: a host serving on shape-accepted output sum without broadcasting grants free resources for unsigned or double-spent transactions that the network would reject; Bend grants over supplied evidence cannot prevent this.", "status": "hypothetical"},
+    "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Broadcast the exact checked transaction. Normalize already-known to success and distinguish rejection from outage."],
+    "counterexample": {"status": "hypothetical", "description": "Inject already-known, definitive rejection and outage and compare response code, retryability and durable state."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Broadcast — the step that makes a rawtx payment real and arbitrates its signature validity — is modelled only as permanently unavailable, with none of step 7's result taxonomy representable. Entirely a host contract today; partial rather than violated because no shipped origin serves against it.",
+    "rationale": "The fresh stage separates rejection, unavailability and acceptance. Unavailability leaves Verified, never Settled. There is no distinct already-known input or exercised broadcast adapter, so normalization and retryable status remain host obligations.",
     "confidence": "HIGH",
     "risk": "High if a host serves on Bend grant without broadcast: unsigned/double-spent rawtxs pass the in-tree checks (R012/R013).",
-    "recommended_verification": ["Typed broadcast port with three-valued result (accepted/already-known, network-rejected, unreachable) gating settlement, plus contract fixtures for each mapping including retryable flags."],
+    "recommended_verification": ["Inject already-known, definitive rejection and outage and compare response code, retryability and durable state."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.151"]
+    "beads": ["bsv-j64p", "bsv-j64p.151", "bsv-h1wa.10"]
   },
   {
     "brc": 166,
@@ -459,24 +469,24 @@
     "brc": 166,
     "requirement_id": "BRC-0166-R020",
     "requirement": "Origin hygiene: receiving (invoice) secrets SHOULD be held separately from any hot wallet used for other spending; challenge issuance SHOULD be rate-limited, but a request carrying payment MUST NOT be rate-limited ahead of settling it (refusing a paid request leaves the payer holding a broadcast transaction and nothing to show).",
-    "normative_strength": "SHOULD",
+    "normative_strength": "MUST_NOT",
     "source": {"path": "ReferenceRepos/BRCs/payments/0166.md", "sha256": "3f575c28bd2bc71ba943a3f6d7f3f795bab5ecf40f570e1e25f2877f8b81c386", "section": "8. Security considerations (key separation, rate limiting)", "lines": [483, 489]},
     "nature": ["HOST_DEPENDENT"],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "No network, no wallet, no SPV", "lines": [53, 56], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "No origin server, key custody, invoice derivation or rate limiting exists in-tree (module disclaimer; searches of library/cli/adapters/wallets found no 402 server code), so both SHOULD duties and the MUST NOT rate-limit-paid-request rule are unimplemented host obligations.", "limitations": "Absence scoped to searched trees at audited revisions; SHOULD-level item, hence partial rather than violated."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def p2pkh_settle_stage", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "dda27f4466bca13f92804c0e3e6f43b29d170a9a805a6b7fb5b41970f8c3ceb0", "execution_status": "source_inspection_only", "scope": "Boundary only. No key custody or rate-limit inputs.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."}
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Key separation and rate limiting are deployment properties of an origin host, not pure-function properties."],
-    "host_responsibilities": ["Separate receiving secrets from spending hot wallets, rate-limit challenge issuance, and never throttle a payment-carrying request before settlement."],
-    "counterexample": {"description": "Hypothetical: a global rate limiter rejecting a paid retry leaves the payer broadcast-and-unserved (section 8's stated harm); no in-tree server exists to commit or prevent it.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Neither SHOULD duty nor the embedded MUST NOT has any implementation or representation in-tree; this is unimplemented host hygiene, assessed partial because the normative weight is SHOULD-level and no origin ships in-tree to violate it.",
-    "confidence": "MEDIUM",
+    "surfaces": {"bend": "HOST_REQUIRED", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": [],
+    "host_responsibilities": ["Separate receiving keys, throttle challenge issuance and route paid requests to settlement before limiting."],
+    "counterexample": {"status": "hypothetical", "description": "Exhaust challenge quota and present a paid request. Observe settlement still runs first."},
+    "verdict": "INDETERMINATE",
+    "rationale": "No origin key isolation or limiter was established. This combines two SHOULDs with a MUST NOT. Rejecting a paid request before settlement due to a challenge quota would violate the mandatory prohibition. No origin execution supports either verdict.",
+    "confidence": "HIGH",
     "risk": "Medium for real deployments (commingled keys corrupt UTXO selection/books; throttled paid requests strand payer funds).",
-    "recommended_verification": ["Deployment checklist/host-contract fixture: paid requests bypass challenge rate limits; receiving keys in a separate custody domain attested by configuration, not code."],
+    "recommended_verification": ["Exhaust challenge quota and present a paid request. Observe settlement still runs first."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.151"]
+    "beads": ["bsv-j64p", "bsv-j64p.151", "bsv-h1wa.10"]
   },
   {
     "brc": 166,
@@ -487,19 +497,21 @@
     "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def tx_paid_sum(", "lines": [612, 613], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "The checkable half exists: tx_paid_sum/outputs_paid verify, over a supplied rawtx, that outputs to the challenge script sum to >= amount (R012) — exactly the payment-confirmation a third party with the broadcast rawtx can perform.", "limitations": "No chain-data lookup, txid computation or explorer adapter exists in-tree, so confirmation from public chain data alone is a host function; the uncheckable binding half has no representation, and verify_p2pkh402_signed_payment's payer signature (R013) is not the optional origin signed receipt this section describes."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_p2pkh402_payment", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "38c02094f7cfcdf952e1b8c8a532905dad17e8b8e451f76dc17fdc95070eece3", "execution_status": "source_inspection_only", "scope": "Takes requirements and raw transaction bytes. No payer identity or detached signature.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "EXECUTABLE", "path": "conformance/core-wave-6/H/W6-H03.jsonl", "symbol": "h03-p166-base-exact-nosig", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "ac18d22ca5225eb1e24ba165210db5d3328fa32c2c32d95e849d1b22facb077d", "execution_status": "executed_this_audit", "scope": "Compiled HTTP payment runner over supplied records, without HTTP transport.", "limitations": "Offline case on the cited surface only. No general proof or live deployment."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_p2pkh402_signed_payment", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "519bdb1903ce0f9415c2982bb93581eb4c24b4d6d95132f179a0e0885643e5bc", "execution_status": "source_inspection_only", "scope": "Uses a payer key, outside the base payment profile.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Third-party verification needs only the public broadcast transaction plus the challenge; binding trust in the origin is reputational by design."],
-    "host_responsibilities": ["Publish challenges and settlement txids so third parties can re-run the sum check; if offering the optional binding extension, sign as origin over invoice+address+transaction, clearly marked optional."],
-    "counterexample": {"description": "Hypothetical: a third party restricted to in-tree Bend surfaces cannot fetch chain data or compute a txid receipt, so public verifiability is unrealised in-tree despite the correct sum core.", "status": "hypothetical"},
+    "assumptions": [],
+    "host_responsibilities": ["Obtain authenticated chain data, and obtain origin evidence separately when invoice binding matters."],
+    "counterexample": {"status": "hypothetical", "description": "Substitute an invoice ID with the same script. Do not infer invoice authorship from an amount check."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The formalizable payment-check half is implemented (output sum over supplied rawtx); chain-data confirmation, binding non-verifiability handling and the optional origin-signed receipt are absent or (in the signed verifier) wrongly modelled as a payer signature. Partial, with the boundary itself honestly disclosed by the spec.",
-    "confidence": "MEDIUM",
+    "rationale": "A supplied transaction can be checked against a script and amount. This does not prove inclusion or an invoice-to-address binding. The optional local payer signature is unrelated to an origin-signed receipt.",
+    "confidence": "HIGH",
     "risk": "Medium: overstating verifiability (treating origin-asserted address binding as cryptographic) is the section 9.1 trap; Bend records do not themselves overstate it except via R013 naming.",
-    "recommended_verification": ["Fixture: given only (challenge, broadcast rawtx) a third-party checker accepts/rejects by sum alone; keep any signed-receipt extension origin-signed and unrequired."],
+    "recommended_verification": ["Substitute an invoice ID with the same script. Do not infer invoice authorship from an amount check."],
     "related_brcs": [105, 121],
-    "beads": ["bsv-j64p", "bsv-j64p.151"]
+    "beads": ["bsv-j64p", "bsv-j64p.151", "bsv-h1wa.10"]
   },
   {
     "brc": 166,
@@ -510,18 +522,20 @@
     "nature": ["HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "No network, no wallet, no SPV", "lines": [53, 56], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Bend's model matches the disclosures: bare rawtx with no SPV/ancestry check (disclaimer 53-56), no senderIdentityKey/payer-identity field in P2pkhPayload/P2pkhPaymentPayload (89-93), and invoice state entirely external (no store in any signature).", "limitations": "Matching disclosures is not implementing the mitigations: 0-conf policy declaration (R016), broadcaster liveness handling (R014) and invoice persistence/pruning (R011) remain host duties."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def verify_p2pkh402_payment", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "38c02094f7cfcdf952e1b8c8a532905dad17e8b8e451f76dc17fdc95070eece3", "execution_status": "source_inspection_only", "scope": "Takes requirements and raw transaction bytes. No payer identity or detached signature.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "def p2pkh_settle_stage.fresh", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "4001ae3c232b57d0b27dcc72498141fcb8ba736d7429f3debdbed7ac7036cdc2", "execution_status": "source_inspection_only", "scope": "A successful precheck is distinct from a broadcast result and durable settlement.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http402.bend", "symbol": "type Http402Durable", "lines": [], "revision": "5e45b401f8f7d366f1813b6f0d41e8cfa80e5605", "binding_sha256": "184dec39769ed4de5233732e7a3accd920d77cac0f24be2d1ee0e072e17a1702", "execution_status": "source_inspection_only", "scope": "Only a supplied persistence result.", "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Limitations are properties of the scheme design, disclosed for implementers choosing between BRC-166 and BRC-121/105; they are not eliminable obligations."],
-    "host_responsibilities": ["Choose amounts consistent with 0-conf risk, tolerate broadcaster dependency, accept no payer identity, and persist/prune short-lived invoices."],
-    "counterexample": {"description": "Not applicable as a violation: these are disclosed design limitations with no normative duty to eliminate them; residual risk is deployment misuse (large payments at 0-conf) rather than code contradiction.", "status": "not_applicable"},
+    "assumptions": [],
+    "host_responsibilities": ["Retain and prune invoices, disclose zero-confirmation risk and handle broadcaster outages."],
+    "counterexample": {"status": "hypothetical", "description": "Restart the origin after settlement and check retention, pruning and service during an outage."},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Bend's model faithfully reflects the disclosed limitations (no SPV, no identity, external state, no confirmation policy), but reflecting a limitation is not discharging its host-side handling, which remains unimplemented. Partial; no contradiction with the disclosures was found.",
+    "rationale": "The profile uses no identity or SPV argument and relies on external invoice and broadcast evidence. Mempool acceptance is a zero-confirmation assumption. No retention, pruning or reorg policy was exercised.",
     "confidence": "HIGH",
     "risk": "Medium if misused for large payments (0-conf clawback, section 9.2); low within the stated sub-cent/micro-payment niche.",
-    "recommended_verification": ["Keep capability wording scoped to micro-payments at 0-conf; deployment guidance fixture for amount ceilings is host policy, not a Bend law."],
+    "recommended_verification": ["Restart the origin after settlement and check retention, pruning and service during an outage."],
     "related_brcs": [105, 121],
-    "beads": ["bsv-j64p", "bsv-j64p.151"]
+    "beads": ["bsv-j64p", "bsv-j64p.151", "bsv-h1wa.10"]
   }
 ]

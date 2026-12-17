@@ -20,6 +20,25 @@ entropy, and trusted chain data are host adapter inputs, never library code.
   - [`planning/LEGACY-LAW-SCOPE.md`](./planning/LEGACY-LAW-SCOPE.md): law-change procedure and ledger.
   - [`planning/law-triage/README.md`](./planning/law-triage/README.md): per-law triage dispositions.
 
+### Work order and delegation
+
+- [CORE-ASSURANCE.md](planning/CORE-ASSURANCE.md) owns current priorities,
+  holds and exit criteria. Beads records live state. Earlier roadmaps and
+  closed epics preserve history. A ready issue does not lift an owner hold.
+- Assign one accountable Bead per active workstream. Default to one active
+  stream, at most two with independent ownership. Park paused work with
+  its remaining criterion. Close against the original scope with evidence.
+  Keep deployment gaps visible separately. Issue counts cannot measure conformance.
+- Before delegation the coordinator records the pinned clause or local rule,
+  consuming path, exact theorem signature and premises when applicable,
+  distinguishing mutation, expected failure and stopping condition. A blocked
+  proof needs a minimal reproducer. A change of claim needs review.
+- Run the unmodified control first. Challenge a high-impact change with a
+  type-correct mutant in a disposable copy and identify the exact failing
+  assertion or theorem. A timeout or unrelated failure is inconclusive.
+  The implementer repairs achievable omissions. An independent reviewer
+  challenges the contract and evidence before accepting a high-impact claim.
+
 ## 2. Compatibility & Change Policy
 
 1. **Compatibility commitments:**
@@ -103,6 +122,15 @@ Record these four tiers separately, and claim only what has been verified:
 
 - Keep runnable evidence and fixtures outside `.scratch/`.
 - A hex string in a source file is not an executed test.
+
+Use one authoritative pure Bend codec per shared wire format. Keep transport
+framing separate. Exercise bytes through the production path and independent
+callers. Any second parser needs an explicit reason and differential tests
+for canonical and malformed inputs.
+
+Retain one replay command, compact results, revision and input bindings,
+fixtures and minimal counterexamples. Keep raw iteration logs and builds in
+ignored directories. Identify installed, staged and live results separately.
 
 ## 5. Verification
 

@@ -106,15 +106,13 @@
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "../bendbsv-wallet/src/runtime/certificate_runtime.mjs",
-        "symbol": "requirement",
-        "lines": [
-          13,
-          18
-        ],
-        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "symbol": "const sec = hex =>",
+        "lines": [],
+        "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+        "binding_sha256": "eb4b4546fa934a73a606027efea72f2ed21c2c9f741cb8b71b65d49f437b6eca",
         "execution_status": "source_inspection_only",
-        "scope": "JS wallet sec() shape-checks identity keys before custody calls.",
-        "limitations": "Regex shape only at this layer; on-curve enforcement comes from the Bend custody core it calls."
+        "scope": "The wallet screens prefix and hex length before decoding. This is neither curve membership nor evidence of origin.",
+        "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
       }
     ],
     "surfaces": {
