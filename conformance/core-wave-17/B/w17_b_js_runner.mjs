@@ -41,6 +41,18 @@ for (const c of corpus.cases) {
     result = r.status !== 'ok' ? { result: 'error', status: r.status }
       : r.exhausted ? { result: 'exhausted' }
         : { index: r.index.toString(), state: fromBytes(r.state) };
+  } else if (c.kind === 'bridge_bad') {
+    const good = toBytes(namedState(c));
+    const bad = c.suffix_hex
+      ? Uint8Array.from([...good, ...Buffer.from(c.suffix_hex, 'hex')])
+      : good.slice(0, good.length - c.truncate);
+    let decodeThrew = false;
+    try { wallet.decodeReceiptState(bad); } catch { decodeThrew = true; }
+    const alloc = wallet.receiveAllocate(bad);
+    const accepted = !decodeThrew || alloc.status === 'ok';
+    result = accepted
+      ? { result: 'ACCEPTED', decode_threw: decodeThrew, allocate_status: alloc.status }
+      : { result: 'rejected' };
   } else if (c.kind === 'recover') {
     const r = wallet.receiveRecover({
       state: toBytes(namedState(c)), force: c.force,

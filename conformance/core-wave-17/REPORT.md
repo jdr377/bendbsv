@@ -93,7 +93,7 @@ On a real regtest-style chain (real Bend-verified headers and BRC-74 BUMPs):
   allocation is index 3.
 
 Before the W17 repair the same run aborted with `brc29-mismatch` on the
-unrelated output (`run/A-check-7/before-w16-only.log`), which is retained.
+unrelated output (`run/replay-4/A/before-w16-only.log`), which is retained.
 
 Indexer contract note: `src/interfaces.d.ts` declares
 `getUtxosByScriptHash(scriptHashHex)`, while the wallet passes a P2PKH
@@ -127,7 +127,7 @@ materialized and `recover_full` is untouched.
 
 `B/w17_b_check.py` runs `B/recovery-corpus.json` on compiled Bend (12 cases),
 public JS op 59/65 plus RCV1 (4), and an independent C caller (3): fixed
-denominator 19, cohort guards reject a missing or extra case before result
+denominator 23 (Bend 12, JS 6, C 5), cohort guards reject a missing or extra case before result
 selection, and per-surface sensitivity controls require a mutated expectation
 to be rejected. Covered: absent vs explicit zero, sparse `0/2/5` with gap 3
 stopping before a hit at 9, explicit 6 with the same hits, none funded,
@@ -176,7 +176,7 @@ not edited.
 
 | Check | Result |
 |---|---|
-| W17 replay (`run/replay-3`) | `W17_REPLAY_OK lanes=a,b,legacy oracle=address-keyed recovery=sparse controls=exact tracked=clean` |
+| W17 replay (`run/replay-4`) | `W17_REPLAY_OK lanes=a,b,legacy oracle=address-keyed recovery=sparse controls=exact tracked=clean` |
 | W16 strict controls + 10 negative controls | `INTEGRATION_C_OK actual=strict-exact altered=rejected-exact denominator=fixed` |
 | Prior validator tests | `VALIDATOR_TESTS_OK 15` (against the W14-bound manifest `1824326`) |
 | W15 C/JS export lane | `W15_B_EXPORT_OK` |
@@ -194,7 +194,7 @@ python3 -B conformance/core-wave-17/replay \
   --build /mnt/e/bendbsv/.scratch/w17/consumer-build \
   --manifest /mnt/e/bendbsv/conformance/core-wave-17/run/build-2/manifest.json \
   --legacy-manifest /mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/manifest.json \
-  --run-dir /mnt/e/bendbsv/conformance/core-wave-17/run/replay-3
+  --run-dir /mnt/e/bendbsv/conformance/core-wave-17/run/replay-4
 ```
 
 The legacy control is bound to the retained W14 delta's build `1824326`; the
@@ -220,6 +220,45 @@ No existing law was changed. Added: none. Corrected: none. Strengthened:
 none. Moved to fixtures: none. Retired: none. The new pure recovery helpers
 follow the precedent of `gap_scan` and `recover_full`, which have compiled
 corpus evidence and no quantified law; the W17 corpus is that evidence.
+
+## Audit (Prompt B)
+
+Submission SHA at audit start: `f2d14b1` (code), evidence HEAD `3c84c58`.
+The audit stayed in context and reproduced each decisive claim from a fresh
+staged archive before accepting it.
+
+| Claim | Independent reproduction | Outcome |
+|---|---|---|
+| A wrong scan destination is invisible to the W16 test | `A/repro_blind_spot.sh`: baseline and `'wrong-address'` both exit 0 with the same marker | reproduced |
+| The new oracle fails on the exact intended IDs | five mutants compared by exact failing-ID set (`run/replay-4/A/mutant-*.log`) | reproduced |
+| A proof-backed deposit survives when the mock never reads progress | scenario 2 supplies no `onProgress` at all; the receive:2 deposit is still credited once | reproduced |
+| Absent vs explicit 6 | gap: entries `0,2,5`, frontier 6; explicit 6: entries `0..5`, frontier 6; restart sees each; allocation is 6 in both | reproduced |
+| Sparse state is not renumbered or reused | RCV1 roundtrip and op 59 on `{6,[0,2,5]}` -> index 6, entries `[0,2,5,6]` | reproduced |
+| A bad bridge reply cannot be ignored while green | trailing-byte and truncated RCV1 rejected by the JS codec/op 59 and the C op 59 caller | reproduced |
+| Second-role failure leaves no rebuild commit | version `0->0` (fresh), `2->2` (existing metadata); only the credit commit survives (`0->1`) | reproduced |
+| Force/allocation race | version `6->8`, allocated index 6 preserved, frontier 7, entries `0,1,6` | reproduced |
+| Wrong expectation or removed receipt cannot raise the score or shrink the denominator | W16 strict integration, 10 controls, every one `denominator_unchanged=True` (`run/w16-strict-1/strict.log`) | reproduced |
+
+Defects found and repaired during the audit (not described and left standing):
+
+1. The registry merge dereferenced `seen` on legacy change entries that never
+   carried it, aborting `test_recoverable_flow.mjs`; every entry is now
+   normalized to the full schema.
+2. `internalizeDeposit` threw on an existing entry without `seen`, which the
+   new per-hint isolation turned into a silently skipped credit; the credit
+   path now creates or updates the entry and its seen mark.
+
+Claim hygiene: the frontier is labelled policy, op 65 is labelled full-range
+only, and no suite marker is equated with case evidence. Every W17 receipt is
+from this sweep; W16/W15 results are labelled historical or re-run separately.
+Host duties still untested here: caller-owned `onProgress`/`onError`
+throttling, the proof source, header store, and CAS store atomicity.
+
+Final exact outcomes: `W17_REPLAY_OK` (`run/replay-4`); full offline sibling
+npm scope green (six suite markers); W16 strict controls
+`INTEGRATION_C_OK`; native S08/S13 `RESULT ok`. Remaining blockers: no C/JS op
+for gap recovery; power loss, cross-device and multi-writer stores;
+installed/live field evidence.
 
 ## First unmet criteria
 

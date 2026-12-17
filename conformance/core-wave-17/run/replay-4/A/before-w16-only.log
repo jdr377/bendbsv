@@ -47,6 +47,10 @@ FAIL gap-discover-scans-recovered-entries Expected values to be strictly deep-eq
   ]
 
 PASS gap-next-allocation
+PASS full6-scans-exact-counter
+PASS full6-entries-contiguous entries=0,1,2,3,4,5 next=6
+PASS full6-restart
+PASS full6-next-allocation
 file:///mnt/e/bendbsv/.scratch/w17/A/check-stage/src/runtime/wallet_runtime.mjs:322
     throw new WalletError(result?.status ?? 'runtime-failed', context);
           ^
@@ -57,7 +61,7 @@ WalletError: brc29-mismatch: internalizeAction
     at async scanAndAbsorb (file:///mnt/e/bendbsv/.scratch/w17/A/check-stage/src/runtime/wallet_runtime.mjs:2021:30)
     at async scanIndexedRole (file:///mnt/e/bendbsv/.scratch/w17/A/check-stage/src/runtime/wallet_runtime.mjs:2053:30)
     at async WalletRuntime.recoverFromChain (file:///mnt/e/bendbsv/.scratch/w17/A/check-stage/src/runtime/wallet_runtime.mjs:2127:5)
-    at async file:///mnt/e/bendbsv/.scratch/w17/A/check-stage/test/w17_a_address_oracle.mjs:422:20 {
+    at async file:///mnt/e/bendbsv/.scratch/w17/A/check-stage/test/w17_a_address_oracle.mjs:458:20 {
   status: 'brc29-mismatch'
 }
 

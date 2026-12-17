@@ -15,7 +15,7 @@
 | W17-A2 | Oracle keyed by the actual lookup input | VERIFIED | `A/w17_a_address_oracle.mjs`: fixed unique vectors re-derived independently; indexer never reads progress/call count/value | - |
 | W17-A3 | Ordered lookups, role, index, unique destinations | VERIFIED | Expected receive `0..8` then change `0..2`; every address unique | - |
 | W17-A4 | Progress validated separately | VERIFIED | Progress immediately before every lookup, address/role/index cross-checked; throwing callback does not abort | - |
-| W17-A5 | Exact mutant failures | VERIFIED | constant destination, index swap, receive/change confusion, progress-after-lookup, progress-wrong-address (`A/w17_a_check.py`, `run/A-check-7`) | - |
+| W17-A5 | Exact mutant failures | VERIFIED | constant destination, index swap, receive/change confusion, progress-after-lookup, progress-wrong-address (`A/w17_a_check.py`, `run/replay-4/A`) | - |
 | W17-A6 | Proof-backed deposit credited once | VERIFIED | Real mined deposit at receive 2: one output, 7000 sats, seen mark, restart, no double credit, next allocation 3 | - |
 | W17-A7 | Hint without proof / unrelated output / duplicate | VERIFIED | No-proof hint skipped; unrelated mined output isolated (`brc29-mismatch`) without abort; duplicate row credited once. Before-state aborted, retained | - |
 
@@ -28,7 +28,7 @@
 | W17-B3 | Missing deterministic logic in pure Bend | VERIFIED | `recover_gap`, `recover_gap_scan` in `pkgs/protocols/receive_discovery.bend`; `bend --check-only` passes | No new quantified law (same as `gap_scan`/`recover_full`); compiled corpus is the evidence |
 | W17-B4 | Library export | VERIFIED | `library.bend` exports both decisions; `bend library.bend --check-only` passes; graph 101 modules OK | - |
 | W17-B5 | Distinguishing corpus | VERIFIED | `B/recovery-corpus.json`: absent vs explicit zero, sparse `0/2/5` gap 3, stop before hit 9, explicit 6, none funded, forced/refused, frontier reuse, duplicate/reordered, next index, sparse roundtrip, late discover | - |
-| W17-B6 | Per-surface execution with fixed denominator | VERIFIED | `B/w17_b_check.py` on `run/B-check-4`: Bend 12, JS 4, C 3 = 19; cohort guards; sensitivity controls | Gap decision has no C/JS op (op 65 is full-range only) |
+| W17-B6 | Per-surface execution with fixed denominator | VERIFIED | `B/w17_b_check.py` on `run/replay-4/b-receipts.jsonl`: Bend 12, JS 6, C 5 = 23; cohort guards; sensitivity controls | Gap decision has no C/JS op (op 65 is full-range only) |
 
 ## C - wallet adoption and interrupted restore
 
@@ -47,7 +47,7 @@
 
 | ID | Outcome | Status | Evidence |
 |---|---|---|---|
-| W17-L1 | One bounded replay | VERIFIED | `W17_REPLAY_OK lanes=a,b,legacy oracle=address-keyed recovery=sparse controls=exact tracked=clean` (`run/replay-3`) |
+| W17-L1 | One bounded replay | VERIFIED | `W17_REPLAY_OK lanes=a,b,legacy oracle=address-keyed recovery=sparse controls=exact tracked=clean` (`run/replay-4`) |
 | W17-L2 | W16 strict controls | VERIFIED | `INTEGRATION_C_OK actual=strict-exact altered=rejected-exact denominator=fixed` (10 negative controls) |
 | W17-L3 | Prior validator tests | VERIFIED | `VALIDATOR_TESTS_OK 15` against the retained `1824326` manifest |
 | W17-L4 | W15 C/JS export lane | VERIFIED | `W15_B_EXPORT_OK` |
@@ -65,6 +65,14 @@
 | W17-PB3 | Second role failure and force/allocation race | VERIFIED | A scenarios 3/4 with version checks |
 | W17-PB4 | Missing case / wrong expectation rejected before selection | VERIFIED | B cohort guards (missing/extra) and mutated-expectation controls; A exact-ID comparison |
 | W17-PB5 | Claims match surfaces | VERIFIED | No suite marker equated with case evidence; op 65 gap stated; no law claimed |
+| W17-PB6 | Bad bridge reply cannot be ignored | VERIFIED | Trailing-byte and truncated RCV1 rejected by the JS codec/op 59 and the C caller (`run/replay-4/b-receipts.jsonl`) |
+| W17-PB7 | Version tables at each boundary | VERIFIED | `0->0` fresh interrupted, `2->2` existing interrupted, `0->1` credit commit only, `6->8` race with allocated index 6 preserved and frontier 7 |
+| W17-PB8 | No score increase or denominator shrink | VERIFIED | W16 strict controls: 10/10 rejected with `denominator_unchanged=True` (`run/w16-strict-1/strict.log`) |
+
+Audit repairs made in the wallet patch: legacy change entries without
+`seen` are normalized instead of dereferenced; a credited outpoint now
+creates or updates its entry and seen mark instead of being dropped by the
+later projection.
 
 ## First unmet criteria
 

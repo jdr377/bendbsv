@@ -393,6 +393,42 @@ try {
     }
   }
 
+  // ===== scenario 1b: explicit counter 6 with the same funded hits ======
+  if (MODE === 'all') {
+    const store = new FileCasStore(path.join(dir, 'full6.cas.json'));
+    const runtime = makeRuntime(store, new MemoryHeaderStore());
+    const events = [];
+    const funded = new Map([
+      [V('receive', 0), [{ txidHex: 'aa'.repeat(32), vout: 0 }]],
+      [V('receive', 2), [{ txidHex: 'bb'.repeat(32), vout: 1 }]],
+      [V('receive', 5), [{ txidHex: 'cc'.repeat(32), vout: 2 }]],
+    ]);
+    await runtime.recoverFromChain({
+      chainIndexer: oracleIndexer(funded, events),
+      proofSource: { async getRawTx() { return null; }, async getMerklePath() { return null; } },
+      headerStore: new MemoryHeaderStore(),
+      highestReceiveIndex: 6, highestChangeIndex: 0,
+    });
+    check('full6-scans-exact-counter',
+      () => assert.deepEqual(ordered(events), [0, 1, 2, 3, 4, 5].map((i) => V('receive', i))));
+    const reg = await runtime.getDerivationRegistry();
+    check('full6-entries-contiguous', () => {
+      assert.deepEqual(reg.receiveEntries.map((e) => e.index), [0, 1, 2, 3, 4, 5]);
+      assert.equal(reg.nextReceiveIndex, 6);
+    }, `entries=${reg.receiveEntries.map((e) => e.index).join(',')} next=${reg.nextReceiveIndex}`);
+    const restarted = makeRuntime(new FileCasStore(path.join(dir, 'full6.cas.json')), new MemoryHeaderStore());
+    const afterRestart = await restarted.getDerivationRegistry();
+    check('full6-restart', () => {
+      assert.deepEqual(afterRestart.receiveEntries.map((e) => e.index), [0, 1, 2, 3, 4, 5]);
+      assert.equal(afterRestart.nextReceiveIndex, 6);
+    });
+    const allocated = await restarted.createReceiveAddress({});
+    check('full6-next-allocation', () => {
+      assert.equal(allocated.index, 6);
+      assert.equal(allocated.address, V('receive', 6));
+    });
+  }
+
   // ============ scenario 2: proof-backed deposit and hint discipline =====
   if (MODE === 'all') {
     const sim = createSimChain();
@@ -528,7 +564,7 @@ try {
         assert.equal(reg.nextChangeIndex, 0);
         assert.equal(interruptedSnap.version, versionBefore, 'no registry commit during the interrupted run');
         assert.deepEqual(Object.keys(reg.scriptDerivations ?? {}), [], 'no derivation records');
-      });
+      }, `version=${versionBefore}->${interruptedSnap.version} entries=0 derivs=0`);
       const funded = new Map([
         [V('receive', 0), [{ txidHex: 'aa'.repeat(32), vout: 0 }]],
         [V('receive', 2), [{ txidHex: 'bb'.repeat(32), vout: 1 }]],
@@ -569,7 +605,7 @@ try {
         assert.deepEqual(after.receiveEntries.map((e) => e.index), before.receiveEntries.map((e) => e.index));
         assert.equal(after.nextReceiveIndex, before.nextReceiveIndex);
         assert.equal(versionAfter, versionBefore, 'no forced rebuild commit');
-      });
+      }, `version=${versionBefore}->${versionAfter} next=${before.nextReceiveIndex}`);
     }
 
     // (c) a durable credit is an idempotent external effect: it survives the
@@ -584,6 +620,7 @@ try {
       await headerStore.syncFrom(sim.peer.headerSync);
       const store = new FileCasStore(path.join(dir, 'restore-c.cas.json'));
       const runtime = makeRuntime(store, headerStore);
+      const versionBefore = (await store.load()).version;
       const funded = new Map([[V('receive', 2), [{ txidHex: mined.txidHex, vout: 0 }]]]);
       let failed = null;
       try {
@@ -596,12 +633,13 @@ try {
       check('restore-credit-interrupted-rejects', () => assert.ok(failed));
       const interrupted = await runtime.getDerivationRegistry();
       const interruptedBalance = await runtime.getBalance();
+      const versionInterrupted = (await store.load()).version;
       check('restore-credit-seen-preserved', () => {
         assert.equal(interruptedBalance, 7000n);
         const entry = interrupted.receiveEntries.find((e) => e.index === 2);
         assert.ok(entry, 'credited entry exists');
         assert.deepEqual(entry.seen, [`${mined.txidHex}.0`]);
-      });
+      }, `version=${versionBefore}->${versionInterrupted} (credit commit only) entries=${interrupted.receiveEntries.map((e) => e.index).join(',')}`);
       await runtime.recoverFromChain({
         chainIndexer: oracleIndexer(funded, []),
         proofSource: sim.peer.proofSource, headerStore,
@@ -612,7 +650,7 @@ try {
       check('restore-credit-retry-no-duplicate', () => {
         assert.equal(retriedBalance, 7000n);
         assert.deepEqual(retried.receiveEntries.find((e) => e.index === 2).seen, [`${mined.txidHex}.0`]);
-      });
+      }, `balance=${retriedBalance} entries=${retried.receiveEntries.map((e) => e.index).join(',')}`);
     }
   }
 
@@ -648,7 +686,7 @@ try {
       assert.deepEqual(reg.receiveEntries.map((e) => e.index), [0, 1, 6]);
       assert.equal(new Set(reg.receiveEntries.map((e) => e.index)).size, reg.receiveEntries.length);
       assert.ok(versionAfter > versionBefore, `version ${versionBefore} -> ${versionAfter}`);
-    });
+    }, `version=${versionBefore}->${versionAfter} allocated=${allocated?.index} next=${reg.nextReceiveIndex} entries=${reg.receiveEntries.map((e) => e.index).join(',')}`);
   }
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

@@ -101,7 +101,19 @@ counter path is unchanged and remains full-range.
 absent vs explicit zero; sparse `0/2/5` with gap 3 stopping before a hit at 9;
 explicit 6 with the same hits; none funded; forced vs refused non-empty;
 frontier reuse refused; duplicate and reordered index lists refused; the next
-unused index; sparse RCV1 roundtrip; and late discovery on a full-range
-restore. `w17_b_check.py` runs it on the compiled Bend decision, the public
-JS codec/allocation, and an independent C caller, with a fixed denominator
-and exact per-surface sensitivity controls.
+unused index; sparse RCV1 roundtrip; late discovery on a full-range restore;
+and malformed RCV1 replies (trailing byte, truncated) rejected by both the JS
+codec/op 59 and the C caller. `w17_b_check.py` runs it on the compiled Bend
+decision, the public JS codec/allocation, and an independent C caller, with a
+fixed denominator and exact per-surface sensitivity controls.
+
+## Hint semantics (separate from credit)
+
+The wallet's funding fact is "the indexer returned at least one row for this
+address". That is an untrusted hint, not SPV evidence: spent-only or
+already-tracked rows still reset the consecutive-empty run, and no row ever
+credits funds by itself. A row credits only after ownership matching and
+Bend SPV internalization. `hasHistory` is not surfaced by the current
+indexer shape, so using returned rows as activity is a documented local
+choice; a host that wants history-based gap resets must supply it.
+

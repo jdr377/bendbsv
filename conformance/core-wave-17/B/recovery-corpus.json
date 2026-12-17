@@ -180,6 +180,26 @@
       "why": "RCV1 carries sparse entries with their original indices; representation is not renumbered."
     },
     {
+      "id": "w17-b-bridge-trailing-byte",
+      "requirement_id": "BRC-0155-R014",
+      "kind": "bridge_bad",
+      "state": "sparse-0-2-5",
+      "suffix_hex": "00",
+      "lanes": ["js", "c"],
+      "expected": {"result": "rejected"},
+      "why": "Exact-end decoding: a trailing byte must be rejected by both the reader and the allocate operation, never ignored while the test stays green."
+    },
+    {
+      "id": "w17-b-bridge-truncated",
+      "requirement_id": "BRC-0155-R014",
+      "kind": "bridge_bad",
+      "state": "sparse-0-2-5",
+      "truncate": 1,
+      "lanes": ["js", "c"],
+      "expected": {"result": "rejected"},
+      "why": "A truncated RCV1 blob must be rejected, not partially decoded."
+    },
+    {
       "id": "w17-b-late-discover-full-range",
       "requirement_id": "BRC-0155-R008",
       "kind": "compose",

@@ -1,0 +1,23 @@
+COHORT expected=40 bend=12 js=14 c=14 source=pinned-corpus+explicit-lanes
+[positive] exit=0 verdict=EVIDENCE_OK entries=2 receipts=40
+PASS integration-positive exact=EVIDENCE_OK entries=2 receipts=40
+[pre-selection-actual] exit=1 verdict=EVIDENCE_FAIL failures=1 expected=40 executed=40 passed=39 failed=1 unknown=0
+PASS control-pre-selection-actual exit=1 reason=receipt-actual-x14-bend-b-alloc-existing denominator_unchanged=True
+PASS control-post-selection-actual exit=1 reason=receipt-actual-x14-bend-b-alloc-empty denominator_unchanged=True
+[removed-first] exit=1 verdict=EVIDENCE_FAIL failures=1 expected=40 executed=39 passed=39 failed=0 unknown=1
+PASS control-removed-first exit=1 reason=receipt-missing-x14-bend-b-alloc-empty denominator_unchanged=True
+[removed-last] exit=1 verdict=EVIDENCE_FAIL failures=1 expected=40 executed=39 passed=39 failed=0 unknown=1
+PASS control-removed-last exit=1 reason=receipt-missing-x14-c-b-recover-invalid-state denominator_unchanged=True
+[all-removed] exit=1 verdict=EVIDENCE_FAIL failures=41 expected=40 executed=0 passed=0 failed=0 unknown=40
+PASS control-all-removed exit=1 reason=strict-receipts-required denominator_unchanged=True
+[requirement-absent] exit=1 verdict=EVIDENCE_FAIL failures=23 expected=40 executed=17 passed=17 failed=0 unknown=23
+PASS control-requirement-absent exit=1 reason=receipt-missing-x14-bend-b-recover-forced denominator_unchanged=True
+[typed-error-mismatch] exit=1 verdict=EVIDENCE_FAIL failures=1 expected=40 executed=40 passed=39 failed=1 unknown=0
+PASS control-typed-error-mismatch exit=1 reason=receipt-actual-x14-js-b-alloc-invalid denominator_unchanged=True
+[swapped-surface] exit=1 verdict=EVIDENCE_FAIL failures=2 expected=40 executed=39 passed=39 failed=0 unknown=1
+PASS control-swapped-surface exit=1 reason=receipt-missing-x14-bend-b-alloc-empty denominator_unchanged=True
+[wrong-manifest] exit=1 verdict=EVIDENCE_FAIL failures=1 expected=40 executed=40 passed=40 failed=0 unknown=0
+PASS control-wrong-manifest exit=1 reason=build-revision-correspondence denominator_unchanged=True
+[copied-prior-run] exit=1 verdict=EVIDENCE_FAIL failures=2 expected=40 executed=40 passed=39 failed=1 unknown=0
+PASS control-copied-prior-run exit=1 reason=receipt-revision-core-x14-bend-b-alloc-empty denominator_unchanged=True
+INTEGRATION_C_OK actual=strict-exact altered=rejected-exact denominator=fixed

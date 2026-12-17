@@ -192,7 +192,13 @@ def main():
                 if "c" not in (case.get("lanes") or []):
                     continue
                 state_hex = encode_state(corpus["states"][case["state"]]).hex()
-                if case["kind"] == "allocate":
+                if case["kind"] == "bridge_bad":
+                    if case.get("suffix_hex"):
+                        state_hex += case["suffix_hex"]
+                    else:
+                        state_hex = state_hex[:-2 * case["truncate"]]
+                    argv = [str(binary), str(worker), "alloc", state_hex]
+                elif case["kind"] == "allocate":
                     argv = [str(binary), str(worker), "alloc", state_hex]
                 else:
                     argv = [str(binary), str(worker), "recover", state_hex,
@@ -201,8 +207,14 @@ def main():
                 if r.returncode != 0:
                     failures.append(f"c-invoke-{case['id']}")
                     continue
-                c_results[case["id"]] = (normalize_c_alloc(r.stdout) if case["kind"] == "allocate"
-                                         else normalize_c_recover(r.stdout))
+                if case["kind"] == "bridge_bad":
+                    status = int(dict(l.split(" ", 1) for l in r.stdout.splitlines()
+                                      if " " in l).get("STATUS", "-1"))
+                    c_results[case["id"]] = ({"result": "rejected"} if status != 0
+                                             else {"result": "ACCEPTED", "status": status})
+                else:
+                    c_results[case["id"]] = (normalize_c_alloc(r.stdout) if case["kind"] == "allocate"
+                                             else normalize_c_recover(r.stdout))
 
     lanes = {"bend": pure, "js": js, "c": c_results}
     expected_pairs = 0
