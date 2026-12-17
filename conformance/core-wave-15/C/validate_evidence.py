@@ -154,12 +154,14 @@ def main():
     entries = delta["entries"]
     ids = [e["requirement_id"] for e in entries]
     emit("PASS" if len(ids) == len(set(ids)) else "FAIL", "delta-ids-unique", str(ids))
-    inventory_path = args.inventory or root / "planning/brc-formalization/REQUIREMENTS.jsonl"
-    if inventory_path.exists():
-        inventory = {json.loads(l)["requirement_id"]
-                     for l in inventory_path.read_text(encoding="utf8").splitlines() if l.strip()}
-        bad = [i for i in ids if i not in inventory]
-        emit("PASS" if not bad else "FAIL", "delta-ids-in-inventory", str(bad))
+    if args.inventory:
+        inventory = {row["requirement_id"] for row in read_jsonl(args.inventory)}
+    else:
+        reviews = root / "planning/brc-formalization/reviews"
+        inventory = {row["requirement_id"] for path in reviews.glob("*.json")
+                     for row in json.loads(path.read_bytes())}
+    bad = [i for i in ids if i not in inventory]
+    emit("PASS" if inventory and not bad else "FAIL", "delta-ids-in-inventory", str(bad))
 
     # ---- pin --------------------------------------------------------------
     pin = delta["pin"]

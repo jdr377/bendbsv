@@ -7,7 +7,7 @@
 > check_store_interleaving.py probe reproduced two acknowledged version-1
 > commits from version 0 with only one metadata change surviving. The
 > original stale-version test does not establish simultaneous-writer safety.
-> See [Sweep 13](../../planning/brc-reviews/EMBER-SWEEP-13.md).
+> See [Sweep 13](../core-wave-13/REPORT.md).
 
 Base: core `2d458d0` (clean), sibling wallet `0c2ba70` (clean, untouched).
 Deliverable: a retained follow-on patch (`wallet-receive-atomicity.patch`)

@@ -49,8 +49,7 @@ The adapter dropped the disagreeing row, so the validator saw a consistent
 subset and the denominator silently shrank 36 -> 35 while the run exited 0.
 The pre-fix control that alters a receipt **after** selection was already
 rejected; both behaviours are retained in
-`run/replay-1/baseline-false-success.txt` (first capture) and
-`run/replay-3/baseline-false-success.txt` (final frozen replay).
+`run/replay-4/baseline-false-success.txt`.
 
 ### Repair (after)
 
@@ -206,8 +205,7 @@ without it correctly fails `pin-hash-file`). The final run took 378 s with zero
 swap and exit 0. Every receipt-producing command is redirected into the run
 directory; the replay verifies that tracked conformance evidence is unchanged
 (`PASS tracked-evidence-unchanged`). `run/replay-4` is the final frozen
-snapshot; `run/replay-1`, `run/replay-2` (the corrected before-state) and
-`run/replay-3` are kept as the earlier comparison points.
+snapshot. See `run/replay-2/replay-summary.json` for the earlier failure.
 
 ## Self-audit (Prompt B)
 

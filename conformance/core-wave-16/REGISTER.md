@@ -10,7 +10,7 @@
 
 | ID | Outcome | Status | Evidence | Remaining |
 |---|---|---|---|---|
-| W16-A1 | Failing baseline retained exactly | VERIFIED | Historical `integration_c_check_8fdd612.py` on disposable B receipts with `next_index=999` before selection: `EVIDENCE_OK entries=2 receipts=35` and exit 0 (`A/baseline-false-success.txt` via `run/replay-1/`) | Historical script is retained read-only; it is not the active path |
+| W16-A1 | Failing baseline retained exactly | VERIFIED | Historical `integration_c_check_8fdd612.py` on disposable B receipts with `next_index=999` before selection: `EVIDENCE_OK entries=2 receipts=35` and exit 0 (`A/baseline-false-success.txt` also in `run/replay-4/`) | Historical script is retained read-only; it is not the active path |
 | W16-A2 | Fixed cohort derived before results | VERIFIED | Corpus + explicit `lanes`: 14 cases, Bend 12, JS 14, C 14 = 40; malformed errors specified per surface | Derivation lives in the adapter code |
 | W16-A3 | Strict validator: exact set, no shrinking denominator | VERIFIED | `--strict`: missing/unexpected/duplicate/typed mismatch/stale revision/bad bind all fail; counts printed on errors; unknown != inapplicable | Correspondence needs the source-hash manifest |
 | W16-A4 | Integration passes manifest explicitly, exact verdict | VERIFIED | `--manifest` required; `.scratch` default removed; exact-line verdict parsing | - |

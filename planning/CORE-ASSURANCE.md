@@ -41,13 +41,32 @@ Of the closed statements, 2,104 have the same name and parsed proposition as a c
 
 Do not reward proof length or counts. For each priority clause write down the domain, failure consequences and one plausible wrong implementation. Ask whether the theorem excludes it and whether the compiled caller detects it. Keep cheap examples. Move bulk vectors only under the existing gated-fixture and ledger procedure. Never replace a theorem with tests. Keep canonical declarations serialized until profiling shows a reason to change proof grouping. Put reusable lemmas with their pure modules.
 
-## Order of work and exit conditions
+## Work order
 
-1. **Codec pilot, one bounded assignment.** Extract a pure, proof-visible local ABI codec. Prove or precisely delimit both canonical directions. Use GAP1 as the regression witness and test reuse on another format. Generate repetitive layouts, constants and bindings only where they eliminate a second implementation. Keep independent raw vectors. A proof about a reference codec alone earns no claim for the production decoder.
-2. **Real consumer milestone.** Independently of the pilot, prepare a reviewed landing of the staged series in the sibling with the owner's authorization. Consolidate and review the actual runtime diff and dependency pin. Require a fresh package installation, no patch loader, clean offline tests and a restartable receive → duplicate → spend example with the installed package. Preserve the synthetic wallet boundary. No network or spending authorization follows from acceptance. Do not make unrelated BRC work wait for live testing.
-3. **Return to high-impact clauses.** First BRC-100 authorization and spend intent from draft to signed transaction, then BRC-42/43 key and invoice identity, then BRC-12 lengths and signing bytes and BRC-74/62 proof-to-transaction binding. Treat these as review targets, not assumed failures. Reuse the existing BRC-12 [suffix](../LAWS.bend#L13279) and [wide](../LAWS.bend#L14293) work. Follow with BRC-38/39 backup and restore. Run each vertical slice against a stable requirement denominator. Publish missing or unsupported surfaces separately.
-4. **Measure deployment cost alongside the installed milestone.** On the same seeded offline corpus measure cold C process startup, warm session and ESM latency (median and p95), throughput, peak RSS, virtual size, and failures at documented limits. Separate compile cost. Exercise a browser import and operation in a real browser before claiming support. Set budgets from the target wallet workload. If they fail, keep the oracle and verifier useful and limit supported deployment profiles while addressing the measured bottleneck.
-5. **Qualification at a stable candidate.** Recheck changed proof groups and enabled fixtures for each change. Reserve full gate and kernel work for the maintainer. Record exact source, compiler, relevant imports, control outcomes and remaining exclusions. Distinguish execution from kernel acceptance.
+| Order | Owner | Finish line |
+|---|---|---|
+| P0.1 | Codec lead | One production primitive with reusable proofs, or the smallest reproducible obstruction. [Held pilot](brc-reviews/EMBER-SWEEP-20.md). |
+| P0.2 | Wallet integration lead | [Installed offline acceptance](#installed-wallet) under bsv-av1e.45. |
+| P1 | Authorization lead | BRC-100 request, approval scope and spend intent preserved through signing. Start from bsv-j64p.265. |
+| Review queue | Coordinator | BRC-42/43 key identity, BRC-12 lengths and sighash, then BRC-74/62 proof binding. Reuse prior evidence. File repairs only for demonstrated gaps. |
+
+Work in that order. No new catalogue features. When a ticket meets its original criteria, close it with evidence. Keep later deployment obligations separate. For example, bsv-av1e.35 covers the BRC-29 validator and shared recovery exports. A wallet installation has a different acceptance test.
+
+### Proof adequacy
+
+Start from the pinned clause or explicitly named local ABI rule. Use the production function and state the domain independently of successful decoding. Prove value roundtrip for representable inputs and byte roundtrip for every accepted complete canonical frame. Cursor reads must preserve arbitrary suffixes. For noncanonical formats specify normalization. U32 alone does not enforce a u16 bound. Keep v2 signatures and use established checked word and cursor lemmas.
+
+In a disposable archive, change one rule at a time. Record the intended property, a distinguishing witness, and which proof group or fixture detects it. Require the unmodified baseline to pass and the mutant to type-check. Count an unrelated failure, timeout or missing tool as inconclusive. A surviving non-equivalent mutant identifies a missing constraint. A fixture-only rejection is executable evidence. Passing a mutation campaign does not prove completeness.
+
+### Installed wallet
+
+With owner authorization, review the staged runtime diff, install a freshly pinned package, and replay receive, duplicate, restart, reorg and spend from a clean sibling checkout without patches. Keep field testing separate. Before profiling, set latency, throughput and RSS budgets for the intended wallet workload. Measure cold C startup, warm session and ESM p50/p95, failures, RSS and address reservation separately. Measure compilation independently. Require a real browser smoke test before claiming support. If a profile misses its budget, withhold that deployment claim and investigate the measured bottleneck.
+
+### Tooling maintenance
+
+The coordinator owns the WSL launch path, replay discipline and evidence checks. Use the existing agent_job.sh doctor and job commands. The next maintenance change should give one cross-shell entry point for a targeted run with explicit input paths, fresh ignored output, exit and marker checks, and no tracked writes. Test it with a clean archive, a stale artifact and a false success marker. Keep independent gate stages intact when extracting shared runner logic. Do not rewrite the full gate as a side project.
+
+For every assignment follow [AGENTS.md](../AGENTS.md). Run Bend in WSL with the pinned tools, one heavy job at a time under the default resource guards and 600s job fence. Check changed modules, proof prefixes, fixtures, controls, ledger and affected evidence. Only the maintainer runs the full gate and kernel verdict. Record the tested source separately from the evidence commit.
 
 ## Evidence hygiene from now on
 
@@ -55,3 +74,8 @@ Do not reward proof length or counts. For each priority clause write down the do
 - Derive expected cases before execution. Fail strict runs for missing, stale, duplicate, orphaned, filtered or mismatched results. Store per-surface outcomes, original requirement IDs, pin, manifest and input hashes. An unavailable surface is a gap. Separate missing evidence from failure. Do not calculate project conformance from issue closures.
 - The current capability binding check passes. It verifies references. The [formalization inventory](brc-formalization/README.md) is a snapshot from 9354719, with 15 previously reported stale references to re-adjudicate. The separate legacy law-evidence snapshot contains 2,827 entries and the old generator has obsolete backend and kernel tables. Its classification diagnostics are tooling debt. Do not overwrite the ledger to suppress them. Repair the tables or retire that report through a reviewed migration, then refresh changed requirement rows using actual replay evidence.
 - Use implementation agents for narrowly specified encoders, test cases and independent callers. Reserve human or independent review for clause interpretation, theorem adequacy, trust boundaries and authorization decisions. Self-audit must repair achievable omissions. A separate reviewer must challenge the expected result before closing a high-impact claim.
+
+
+## Archived material
+
+Git revision `14b84db` retains the original prompts through Sweep 19, preliminary spot checks and superseded run logs. For example, use `git show 14b84db:planning/brc-reviews/EMBER-SWEEP-9.md`. The [formalization generator](brc-formalization/README.md) reproduces the merged views locally from the individual reviews.

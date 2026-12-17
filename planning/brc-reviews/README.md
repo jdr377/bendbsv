@@ -30,7 +30,7 @@ Keep **contract**, **executed vectors**, **quantified proof** and **kernel verdi
 
 ### How to extend a review
 
-1. Read the pinned document independently. List each actor, operation, domain, MUST, SHOULD, MAY, default, exception, interaction and required failure effect. Mark historical and advisory passages. Keep any stricter local policy separate. Consult [earlier spot checks](../brc-spot-checks/SUMMARY.md) afterwards.
+1. Read the pinned document independently. List each actor, operation, domain, MUST, SHOULD, MAY, default, exception, interaction and required failure effect. Mark historical and advisory passages. Keep any stricter local policy separate. Then consult the [requirement reviews](../brc-formalization/README.md).
 2. Write the expected relation before reading the implementation. Include a valid witness, a near miss and a case in which the rule does not apply. Check quantifiers, units, inclusivity, ordering, multiplicity, duplicates and whether an exception removes an obligation or prohibits an action.
 3. Trace the reachable entry point through validation, permission, execution, result and state commit. Compare the exact law's assumptions and conclusion with the requirement. Open the paired proof. Record a missing law explicitly. A proof of rejection alone permits an implementation that rejects every input.
 4. Follow the [build inputs](../../adapters/consumer/build.py#L119), both bridges, host wrappers and an independent wallet. Compare bytes, errors, state and events with independent expectations. C and JS can share a bug. Check caller-visible behavior using only public results.

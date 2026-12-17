@@ -9,12 +9,17 @@ by_num = {s["number"]: s for s in cov["standards"]}
 recs_all = []
 per_brc = {}
 for p in sorted((AUD/"reviews").glob("*.json")):
-    try: data = json.loads(p.read_text(encoding="utf-8"))
-    except Exception: continue
-    if isinstance(data, list):
-        recs_all.extend(data); per_brc[data[0]["brc"]] = data if data else []
+    data = json.loads(p.read_text(encoding="utf-8"))
+    if not isinstance(data, list) or not data or any(r["brc"] != int(p.stem) for r in data):
+        raise ValueError(f"Invalid review: {p}")
+    recs_all.extend(data)
+    per_brc[int(p.stem)] = data
+if set(per_brc) != set(by_num):
+    raise ValueError(f"Review and pin numbers differ: {set(per_brc) ^ set(by_num)}")
 recs_all.sort(key=lambda r: (r["brc"], r["requirement_id"]))
-with open(AUD/"REQUIREMENTS.jsonl","w",encoding="utf-8",newline="\n") as f:
+OUT = ROOT / ".scratch" / "brc-formalization"
+OUT.mkdir(parents=True, exist_ok=True)
+with open(OUT/"REQUIREMENTS.jsonl","w",encoding="utf-8",newline="\n") as f:
     for r in recs_all: f.write(json.dumps(r, ensure_ascii=False, sort_keys=True)+"\n")
 
 def cnt(key):
@@ -61,19 +66,19 @@ for k,v in sorted(roll.items()): lines.append(f"- {k}: {v}")
 lines.append("\n## Unassessed documents\n")
 for n in sorted(set(by_num)-set(assessed)):
     lines.append(f"- BRC-{n:04d} [{by_num[n]['disposition']}] {by_num[n]['title']}")
-(AUD/"COVERAGE.md").write_text("\n".join(lines)+"\n", encoding="utf-8")
+(OUT/"COVERAGE.md").write_text("\n".join(lines)+"\n", encoding="utf-8", newline="\r\n")
 
 gaps = ["# Gaps (generated)\n", "Requirements not SATISFIED, grouped by verdict/status. Hypothetical counterexamples are not confirmed bugs.\n"]
 for r in recs_all:
     if r["verdict"] != "SATISFIED":
         gaps.append(f"## {r['requirement_id']} — {r['verdict']} / {r['implementation_status']}\n- BRC: {r['brc']} {by_num[r['brc']]['title']}\n- Requirement: {r['requirement']}\n- Rationale: {r['rationale']}\n- Counterexample ({r['counterexample']['status']}): {r['counterexample']['description']}\n- Recommended: {'; '.join(r.get('recommended_verification',[]))}\n- Beads: {', '.join(r.get('beads',[]))}\n")
-(AUD/"GAPS.md").write_text("\n".join(gaps), encoding="utf-8")
+(OUT/"GAPS.md").write_text("\n".join(gaps), encoding="utf-8", newline="\r\n")
 
 hosts = ["# Host contracts (generated)\n"]
 for r in recs_all:
     if r.get("host_responsibilities") or "HOST_DEPENDENT" in r.get("nature",[]):
         hosts.append(f"## {r['requirement_id']}\n- Requirement: {r['requirement']}\n- Host responsibilities: {'; '.join(r.get('host_responsibilities',[])) or '(none recorded)'}\n- Assumptions: {'; '.join(r.get('assumptions',[])) or '(none)'}\n- Verdict: {r['verdict']}\n")
-(AUD/"HOST-CONTRACTS.md").write_text("\n".join(hosts), encoding="utf-8")
+(OUT/"HOST-CONTRACTS.md").write_text("\n".join(hosts), encoding="utf-8", newline="\r\n")
 
 cons = ["# Consumer matrix (generated)\n", "Counts of surface classifications per requirement (denominator = requirements recorded).\n"]
 surfs = ["bend","library","cli","c","js","native_wallet","js_wallet"]
@@ -83,13 +88,6 @@ for skey in surfs:
 cons.append("## Per-requirement surface detail\n")
 for r in recs_all:
     cons.append(f"- {r['requirement_id']}: " + ", ".join(f"{k}={v}" for k,v in r["surfaces"].items()))
-(AUD/"CONSUMER-MATRIX.md").write_text("\n".join(cons)+"\n", encoding="utf-8")
+(OUT/"CONSUMER-MATRIX.md").write_text("\n".join(cons)+"\n", encoding="utf-8", newline="\r\n")
 
-# refresh INVENTORY stats
-invp = AUD/"INVENTORY.json"
-if invp.exists():
-    inv = json.loads(invp.read_text(encoding="utf-8"))
-    inv["generated_from_reviews"] = len(recs_all)
-    inv["assessed_documents"] = assessed
-    invp.write_text(json.dumps(inv, indent=2, ensure_ascii=False)+"\n", encoding="utf-8")
-print(f"requirements={len(recs_all)} assessed={len(assessed)}")
+print(f"requirements={len(recs_all)} assessed={len(assessed)} output={OUT}")

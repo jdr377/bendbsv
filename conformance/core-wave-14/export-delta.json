@@ -17,7 +17,7 @@
     "export_js_runner.mjs": "c00a9119c76cb06ae7526235a70d4d533b779860e07030ca9480df5d24bc1858",
     "export_caller.c": "244f49038653458d0ae938044d8705a6bfa5f9e25bcd8480741f0e4decef9d81",
     "export_check.py": "5641d6ac2978af62bfb52a72f2c92bae9fc31462e6a565e17d51c5729f49eba5",
-    "validate_delta.py": "986fe61c2e29dc6d8667307f30188677402cf111409c8079b18f361c9d61198f",
+    "validate_delta.py": "771f259ace1406e767884af8728449ef197dc39b5f6dd8e7a8a82ce59444813b",
     "patches/series/0005-W14-sqlite-exclusive-writer-exclusion.patch": "b57eecad75c55ecb0851a9c0dfaadfd70bbe80c0248bc29a17868d5a756af1c5"
   },
   "cohort_counts": {

@@ -125,7 +125,7 @@ One ordered patch on the W16/W17 series:
   W17 documented frontier policy, durable seen marks, concurrent allocations
   and full-schema normalization.
 
-Before/after on disposable archives (`run/c-check-1`, final controls in
+Before/after on disposable archives (final controls in
 `run/replay-4/C`): the W17-only host loop
 fails exactly `gap-altered-bridge-changes-adopted-entries`,
 `gap-disabled-bridge-refuses`, `gap-malformed-bridge-refuses` and
@@ -170,12 +170,12 @@ evidence does not depend on the working tree.
 
 | Question | Answer | Evidence |
 |---|---|---|
-| 6/8/9 prefix decisions on all public surfaces | 6 and 8 incomplete, 9 stopped; on `bbfb6a9` all three were indistinguishable | `A/w18_a_corpus.json`, `B/w18_b_corpus.json` (bend/js/c), `run/replay-3/.../receipts.jsonl` |
+| 6/8/9 prefix decisions on all public surfaces | 6 and 8 incomplete, 9 stopped; on `bbfb6a9` all three were indistinguishable | `A/w18_a_corpus.json`, `B/w18_b_corpus.json` (bend/js/c), `run/replay-4/.../receipts.jsonl` |
 | What prevents an interrupted scan from publishing? | `gap_decide` cannot finalize scanning progress (law), and the wallet throws before the rebuild commit on incomplete/exhausted sources | `gap_incomplete_cannot_finalize`, `gap-source-exhausted-at-8-does-not-publish`, `gap-failing-store-does-not-publish` |
-| Which real wallet test fails if the new Bend call disappears and the W17 loop returns? | Exactly the four bridge-dependence checks in the W17-only before run | `run/c-check-1/before-bridge-only.log` |
+| Which real wallet test fails if the new Bend call disappears and the W17 loop returns? | Exactly the four bridge-dependence checks in the W17-only before run | `run/replay-4/C/before-bridge-only.log` |
 | Prove a late hit is never queried after completion | Terminal state ignores observations and suffixes; the wallet stops at index 8 after completion | laws `gap_stopped_ignores`, `gap_fold_stopped`; case `prefix-10-trailing-hit-ignored`; W17 oracle `gap-ordered-lookups` |
 | Can a bad indexer keep the scan alive or make a failed save look successful? | No: address/retry caps reject, endless activity and spent-only rows are capped, store errors propagate | `gap-endless-activity-capped`, `gap-permanent-lookup-error-bounded`, `gap-lying-incomplete-is-bounded`, `gap-failing-store-does-not-publish` |
-| Durable versions and observed lookup identities | Wallet tests assert registry entries/version behaviour; the W17 oracle asserts address-keyed ordered lookups and version tables | `run/replay-3/C/...`, `restore-* version=` lines |
+| Durable versions and observed lookup identities | Wallet tests assert registry entries/version behaviour; the W17 oracle asserts address-keyed ordered lookups and version tables | `run/replay-4/C/...`, `restore-* version=` lines |
 | Remove one receipt before comparison | Verdict degrades while the denominator stays fixed | C driver `CONTROL removed-receipt-degrades denominator=3 kept=2`; W16 strict `control-removed-* denominator_unchanged=True` |
 
 Defects found and repaired during the audit (not described and left standing):

@@ -59,6 +59,17 @@ def main():
                             f'ROOT = Path(r"{ROOT}")')
         text = text.replace('B = ROOT / "conformance/core-wave-15/B"',
                             f'B = Path(r"{b_dir}")')
+        # Use the frozen validator, with the original cohort from the BRC-155 review.
+        validator = HERE / "historical/validate_evidence_8fdd612.py"
+        inventory = tmp / "inventory.jsonl"
+        review = ROOT / "planning/brc-formalization/reviews/0155.json"
+        inventory.write_text("".join(json.dumps(r) + "\n" for r in json.loads(review.read_bytes())),
+                             encoding="utf8")
+        text = text.replace('VALIDATOR = C / "validate_evidence.py"', f"VALIDATOR = Path({str(validator)!r})")
+        text = text.replace('MANIFEST = ROOT / ".scratch/wallet11/run.WjEcuSc6/manifest.json"',
+                            f"MANIFEST = Path({str(manifest)!r})")
+        text = text.replace('"--receipts", str(receipts_path)',
+                            f'"--root", {str(ROOT)!r}, "--inventory", {str(inventory)!r}, "--receipts", str(receipts_path)')
         script = tmp / "integration_c_check.py"
         script.write_text(text, encoding="utf8")
 

@@ -21,3 +21,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local replay iterations. Keep reviewed fixtures and summaries outside run/.
+/conformance/core-wave-*/run/

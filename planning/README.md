@@ -17,7 +17,7 @@
 | Law-change procedure and ledger | [LEGACY-LAW-SCOPE.md](LEGACY-LAW-SCOPE.md) |
 | Per-law triage dispositions | [law-triage/](law-triage/README.md) |
 | Per-slice BRC requirement ledgers (83 ledgers) | [requirements/](requirements/) |
-| Per-BRC implementation spot checks (spec text vs Bend code, evidence-tiered) | [brc-spot-checks/](brc-spot-checks/README.md) |
+| Requirement-level reviews and audit sources | [BRC formalization](brc-formalization/README.md) |
 | Raw decoder profile evidence | [evidence/raw-decoder-esm.md](evidence/raw-decoder-esm.md), [evidence/raw-decoder-kernel.md](evidence/raw-decoder-kernel.md) |
 | Proof & numeric design references | [PROOF-ENGINEERING.md](PROOF-ENGINEERING.md), [ARITHMETIC-STRATEGY.md](ARITHMETIC-STRATEGY.md), [BINARY-PROOF-DESIGN.md](BINARY-PROOF-DESIGN.md), [INVERSE-DESIGN.md](INVERSE-DESIGN.md), [KERNEL-FUEL-DESIGN.md](KERNEL-FUEL-DESIGN.md), [RABIN-DESIGN.md](RABIN-DESIGN.md) |
 

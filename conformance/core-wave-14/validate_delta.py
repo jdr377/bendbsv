@@ -2,7 +2,7 @@
 """Validate the Sweep 14 Part B machine-readable delta (export-delta.json).
 
 Checks: requirement IDs are unique and exist in the inventory
-(planning/brc-formalization/REQUIREMENTS.jsonl); the BRC-155 pin hash
+(planning/brc-formalization/reviews/0155.json); the BRC-155 pin hash
 matches both the pinned file and planning/brc-coverage.json; every input
 hash matches the file on disk; every evidence path exists; the tested
 core/wallet revisions exist in their repositories; corpus case IDs are
@@ -37,10 +37,8 @@ def main():
     ids = [e["requirement_id"] for e in entries]
     check("delta-ids-unique", len(ids) == len(set(ids)), str(ids))
 
-    inventory = set()
-    for line in (ROOT / "planning/brc-formalization/REQUIREMENTS.jsonl").read_text(encoding="utf8").splitlines():
-        if line.strip():
-            inventory.add(json.loads(line)["requirement_id"])
+    review = ROOT / "planning/brc-formalization/reviews/0155.json"
+    inventory = {r["requirement_id"] for r in json.loads(review.read_bytes())}
     check("delta-ids-in-inventory", all(i in inventory for i in ids),
           str([i for i in ids if i not in inventory]))
 

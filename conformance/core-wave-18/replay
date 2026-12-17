@@ -51,7 +51,7 @@ def main():
     ap.add_argument("--manifest", type=Path, required=True)
     ap.add_argument("--run-dir", type=Path, required=True)
     ap.add_argument("--legacy-manifest", type=Path,
-                    default=ROOT / ".scratch/wallet11/run.WjEcuSc6/manifest.json",
+                    default=ROOT / "conformance/core-wave-14/build-manifest.json",
                     help="manifest bound to the retained W14 delta build 1824326")
     args = ap.parse_args()
     build = args.build.resolve()

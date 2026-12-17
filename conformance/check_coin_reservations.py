@@ -32,9 +32,9 @@ def cases():
     spec = next(p for p in pins if p["number"] == 213)
     if spec["sha256"] != PIN or hashlib.sha256(Path(spec["path"]).read_bytes()).hexdigest() != PIN:
         raise ValueError("BRC-213 changed. Review the oracle before accepting new results.")
-    audit = Path("planning/brc-formalization/REQUIREMENTS.jsonl")
-    with audit.open(encoding="utf8") as stream:
-        sources = [(r["requirement_id"], r["source"]) for r in map(json.loads, stream) if r["requirement_id"] in NAMES]
+    audit = Path("planning/brc-formalization/reviews/0213.json")
+    sources = [(r["requirement_id"], r["source"]) for r in json.loads(audit.read_bytes())
+               if r["requirement_id"] in NAMES]
     anchors = [(req, s["path"], s["sha256"], s["lines"]) for req, s in sources]
     if sorted(anchors) != [(req, spec["path"], PIN, [n, n]) for req, n in zip(NAMES, (92, 215), strict=True)]:
         raise ValueError("Review BRC-213 audit sources before running the gate")

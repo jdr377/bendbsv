@@ -1,6 +1,6 @@
 # Bend core conformance gates
 
-The [requirement inventory](../brc-formalization/REQUIREMENTS.jsonl) is a dated assessment. Keep the original counterexamples reproducible. Use requirement IDs to join a repair to its baseline. A missing current result means unknown. A passing check applies only to its named obligations, entry point and assumptions.
+The [requirement inventory](../brc-formalization/README.md) is a dated assessment. Keep the original counterexamples reproducible. Use requirement IDs to join a repair to its baseline. A missing current result means unknown. A passing check applies only to its named obligations, entry point and assumptions.
 
 ## Work order
 

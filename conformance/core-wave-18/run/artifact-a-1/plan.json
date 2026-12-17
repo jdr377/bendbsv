@@ -1,7 +1,0 @@
-{
-  "artifact": "/mnt/e/bendbsv/.scratch/conformance_runner-esm-bf80a3d1329dc4ea.mjs",
-  "source_sha256": "389eb48c741757a8c0a5cdbaca506add38030765b19c95f0469ef1a6b2faf880",
-  "toolchain": "bend 2.0.41",
-  "cache_hit": false,
-  "compiler_seconds": 0.7598072349792346
-}

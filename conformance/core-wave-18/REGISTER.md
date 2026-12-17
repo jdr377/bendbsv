@@ -36,7 +36,7 @@
 | ID | Outcome | Status | Evidence | Remaining |
 |---|---|---|---|---|
 | W18-C1 | Host stop/selection replaced by the exported decision | VERIFIED | Patch `0001-w18-c-wallet-consumes-gap-decision.patch` sha256 `9e337e24...8f`; `scanIndexedRole` calls `wallet.receiveGap` and uses its recovered identities | - |
-| W18-C2 | Bridge dependence proved | VERIFIED | Altered decision changes adopted entries; disabled/malformed/lying decisions refuse; W17-only stage fails exactly the four bridge checks (`run/c-check-1/before-bridge-only.log`) | - |
+| W18-C2 | Bridge dependence proved | VERIFIED | Altered decision changes adopted entries; disabled/malformed/lying decisions refuse; W17-only stage fails exactly the four bridge checks (`run/replay-4/C/before-bridge-only.log`) | - |
 | W18-C3 | Failed lookup retried, never empty | VERIFIED | `gap-lookup-error-retried-not-empty` (3 attempts at index 0, then recovery); `gap-permanent-lookup-error-bounded` (bounded, no commit) | - |
 | W18-C4 | Bad indexer cannot scan forever; spent-only rows are activity | VERIFIED | `gap-endless-activity-capped` (20 addresses), `gap-spent-only-rows-are-activity-not-credit` (10 addresses, no credit) | Wider reading documented in `W17 B/SEMANTICS.md` |
 | W18-C5 | Failed store cannot look successful | VERIFIED | `gap-failing-store-does-not-publish`: registry version unchanged, retry recovers exactly once | - |
@@ -50,7 +50,7 @@
 
 | ID | Outcome | Status | Evidence |
 |---|---|---|---|
-| W18-L1 | One bounded replay | VERIFIED | `W18_REPLAY_OK completion=explicit op69=bend-c-js wallet=adopting bounds=enforced w16=strict w17=baseline-bbfb6a9 tracked=clean` (`run/replay-4`, the final reviewed replay; `replay-3` is the same marker before the repair controls) |
+| W18-L1 | One bounded replay | VERIFIED | `W18_REPLAY_OK completion=explicit op69=bend-c-js wallet=adopting bounds=enforced w16=strict w17=baseline-bbfb6a9 tracked=clean` (`run/replay-4`, the final reviewed replay) |
 | W18-L2 | Fresh artifacts only | VERIFIED | `PASS artifacts-match-manifest stale=[]`; 23/23 hashes equal the manifest |
 | W18-L3 | Strict W16 controls | VERIFIED | `INTEGRATION_C_OK actual=strict-exact altered=rejected-exact denominator=fixed` against the retained W14 delta build `1824326` |
 | W18-L4 | W15 validator and export regressions | VERIFIED | `VALIDATOR_TESTS_OK 15`; `W15_B_EXPORT_OK` |

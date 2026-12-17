@@ -1,7 +1,0 @@
-PATCH 0001-W11-test-fixtures.patch
-PATCH 0002-W11-receive-bridge.patch
-PATCH 0003-W12-receive-atomicity.patch
-PATCH 0004-W13-enforceable-single-writer-store-ownership-and-op.patch
-PATCH 0005-W14-sqlite-exclusive-writer-exclusion.patch
-PATCH 0006-w15-single-save-receive-publication.patch
-FAIL dirty build

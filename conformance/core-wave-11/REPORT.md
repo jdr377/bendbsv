@@ -11,7 +11,7 @@
 > I04 remains partial for the two-write crash window. I05 demonstrates
 > dependence on the prune result. The mutant fails before deepScan, so an
 > independent funded op 64 control is still needed. See
-> [Sweep 12](../../planning/brc-reviews/EMBER-SWEEP-12.md).
+> [Sweep 12](../core-wave-12/REPORT.md).
 
 Status: **offline integration demonstrated**. Live field observation and live
 spending: **NOT RUN**. Sibling checkout: **untouched** (isolated snapshot only).
