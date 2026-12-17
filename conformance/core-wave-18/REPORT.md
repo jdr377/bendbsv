@@ -123,7 +123,8 @@ One ordered patch on the W16/W17 series:
   W17 documented frontier policy, durable seen marks, concurrent allocations
   and full-schema normalization.
 
-Before/after on disposable archives (`run/c-check-1`): the W17-only host loop
+Before/after on disposable archives (`run/c-check-1`, final controls in
+`run/replay-4/C`): the W17-only host loop
 fails exactly `gap-altered-bridge-changes-adopted-entries`,
 `gap-disabled-bridge-refuses`, `gap-malformed-bridge-refuses` and
 `gap-lying-incomplete-is-bounded`; after the patch the W18 wallet test prints
@@ -134,7 +135,7 @@ mode=all`.
 
 | Check | Result |
 |---|---|
-| W18 replay (`run/replay-3`) | `W18_REPLAY_OK completion=explicit op69=bend-c-js wallet=adopting bounds=enforced w16=strict w17=baseline-bbfb6a9 tracked=clean` |
+| W18 replay (`run/replay-4`) | `W18_REPLAY_OK completion=explicit op69=bend-c-js wallet=adopting bounds=enforced w16=strict w17=baseline-bbfb6a9 tracked=clean` |
 | Artifact freshness | 23/23 build hashes equal `run/build-1/manifest.json`; a stale build fails before any lane |
 | Strict W16 controls | `INTEGRATION_C_OK actual=strict-exact altered=rejected-exact denominator=fixed` (retained W14 delta build `1824326`) |
 | W15 validator tests | `VALIDATOR_TESTS_OK 15` |
@@ -152,17 +153,18 @@ One bounded replay command (WSL, repository root):
 python3 -B conformance/core-wave-18/replay \
   --build /mnt/e/bendbsv/.scratch/w18/consumer-build \
   --manifest /mnt/e/bendbsv/conformance/core-wave-18/run/build-1/manifest.json \
-  --run-dir /mnt/e/bendbsv/conformance/core-wave-18/run/replay-3
+  --run-dir /mnt/e/bendbsv/conformance/core-wave-18/run/replay-4
 ```
 
 ## Prompt B audit
 
 Submission SHA at audit start: `ea48767` (core and build revision), wallet
 `0c2ba70`. The audit re-ran the full replay after the repairs below; the final
-evidence in `run/replay-3` is the reviewed one. It was then reproduced from a
-clean local clone of `ca733b3` (with the pinned external `ReferenceRepos`
-input and the same hash-verified build): `run/replay-audit` is green with the
-same marker, so the evidence does not depend on the working tree.
+reviewed replay is `run/replay-4` (which includes the repair before-state
+controls). The replay was also reproduced from a clean local clone of
+`ca733b3` (with the pinned external `ReferenceRepos` input and the same
+hash-verified build): `run/replay-audit` is green with the same marker, so the
+evidence does not depend on the working tree.
 
 | Question | Answer | Evidence |
 |---|---|---|
@@ -178,11 +180,19 @@ Defects found and repaired during the audit (not described and left standing):
 
 1. Using the decision's returned `next_index` as the wallet frontier inflated
    `nextReceiveIndex` to the end of the scanned window (9 instead of the
-   documented last-funded+1 policy). The rebuild now keeps the W17 frontier
-   policy; the decision frontier is validation input only.
+   documented last-funded+1 policy). Before-state retained as the exact mutant
+   `frontier-from-decision-window`: the unchanged W18 wallet test fails
+   exactly `gap-absent-vs-explicit-six` and `gap-real-bridge-recovers-sparse`.
+   The rebuild now keeps the W17 frontier policy; the decision frontier is
+   validation input only, and the pristine rerun is green.
 2. Transport errors on the counter-supplied path were initially swallowed as
-   "activity" and regressed three retained W17 restore checks. A failed lookup
-   on an exact full-range recovery now aborts (never recorded as scanned).
+   "activity" and regressed three retained W17 restore checks. Before-state
+   retained as the exact mutant `transport-swallowed-on-counter-path`: the
+   unchanged W17 oracle fails exactly `restore-credit-interrupted-rejects`,
+   `restore-existing-interrupted-rejects` and
+   `restore-existing-interrupted-unchanged`. A failed lookup on an exact
+   full-range recovery now aborts (never recorded as scanned), and the
+   pristine oracle is green.
 
 Remaining limitations: the general exact-stop theorem over an arbitrary miss
 count is unproved (closed boundary and corpus cover it); `inventory_laws.py`

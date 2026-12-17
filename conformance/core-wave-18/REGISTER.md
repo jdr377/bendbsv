@@ -43,12 +43,14 @@
 | W18-C6 | Exhausted source cannot publish the 8-prefix | VERIFIED | `gap-source-exhausted-at-8-does-not-publish`: index 8 retried, no registry entries | - |
 | W18-C7 | W17 controls retained | VERIFIED | Unchanged W17 oracle: `W17_A_ORACLE_OK mode=all` (destination controls, no-callback deposit, forced allocation race, restart, absent vs explicit 6, duplicate credit) | - |
 | W18-C8 | Absent vs explicit 6 and next allocation | VERIFIED | `gap-absent-vs-explicit-six`: sparse `[0,2,5]` vs contiguous `[0..5]`, allocation 6 | - |
+| W18-C9 | Audit repair: frontier stays the documented policy | VERIFIED | Mutant `frontier-from-decision-window` fails exactly `gap-absent-vs-explicit-six`, `gap-real-bridge-recovers-sparse`; pristine rerun green (`run/replay-4/C`) | Decision frontier is validation input only |
+| W18-C10 | Audit repair: failed lookup on the counter path aborts | VERIFIED | Mutant `transport-swallowed-on-counter-path` fails exactly `restore-credit-interrupted-rejects`, `restore-existing-interrupted-rejects`, `restore-existing-interrupted-unchanged`; pristine W17 oracle green | - |
 
 ## Lead joins
 
 | ID | Outcome | Status | Evidence |
 |---|---|---|---|
-| W18-L1 | One bounded replay | VERIFIED | `W18_REPLAY_OK completion=explicit op69=bend-c-js wallet=adopting bounds=enforced w16=strict w17=baseline-bbfb6a9 tracked=clean` (`run/replay-3`) |
+| W18-L1 | One bounded replay | VERIFIED | `W18_REPLAY_OK completion=explicit op69=bend-c-js wallet=adopting bounds=enforced w16=strict w17=baseline-bbfb6a9 tracked=clean` (`run/replay-4`, the final reviewed replay; `replay-3` is the same marker before the repair controls) |
 | W18-L2 | Fresh artifacts only | VERIFIED | `PASS artifacts-match-manifest stale=[]`; 23/23 hashes equal the manifest |
 | W18-L3 | Strict W16 controls | VERIFIED | `INTEGRATION_C_OK actual=strict-exact altered=rejected-exact denominator=fixed` against the retained W14 delta build `1824326` |
 | W18-L4 | W15 validator and export regressions | VERIFIED | `VALIDATOR_TESTS_OK 15`; `W15_B_EXPORT_OK` |

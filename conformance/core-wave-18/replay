@@ -106,7 +106,7 @@ def main():
     # --- C: wallet consumes the decision -----------------------------------
     run("c-wallet",
         [sys.executable, "-B", HERE / "C/w18_c_check.py", build, manifest,
-         "--run-dir", run_dir / "C", "--self-test"],
+         "--run-dir", run_dir / "C", "--self-test", "--repair-controls"],
         expect="W18_C_OK")
     # --- strict W16 controls (unchanged W15 checker) -----------------------
     run("w16-strict-controls",

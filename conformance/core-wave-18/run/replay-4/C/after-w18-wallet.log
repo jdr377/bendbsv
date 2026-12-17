@@ -1,0 +1,13 @@
+PASS gap-real-bridge-recovers-sparse
+PASS gap-altered-bridge-changes-adopted-entries
+PASS gap-disabled-bridge-refuses
+PASS gap-malformed-bridge-refuses
+PASS gap-lying-incomplete-is-bounded
+PASS gap-lookup-error-retried-not-empty
+PASS gap-permanent-lookup-error-bounded
+PASS gap-endless-activity-capped
+PASS gap-spent-only-rows-are-activity-not-credit
+PASS gap-failing-store-does-not-publish
+PASS gap-source-exhausted-at-8-does-not-publish
+PASS gap-absent-vs-explicit-six
+W18_C_WALLET_OK bridge-dependent bounded partial-never-published

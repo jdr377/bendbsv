@@ -40,6 +40,34 @@ BRIDGE_BEFORE_FAILURES = [
     "gap-malformed-bridge-refuses",
 ]
 
+# Audit repairs: each mutant restores the pre-fix W18 behaviour by one exact
+# string replacement in the staged runtime, and the UNCHANGED test must fail
+# exactly the recorded checks. The pristine patch is restored before each next
+# run, and both tests are rerun green at the end.
+REPAIR_MUTANTS = [
+    {
+        "id": "frontier-from-decision-window",
+        "old": "          : (scan.hits.length ? scan.hits[scan.hits.length - 1] + 1 : 0);",
+        "new": "          : scan.scanned;",
+        "test": "w18",
+        "expected": ["gap-absent-vs-explicit-six", "gap-real-bridge-recovers-sparse"],
+    },
+    {
+        "id": "transport-swallowed-on-counter-path",
+        "old": ("          if (outcome.observation === 'unavailable') {\n"
+                "            throw outcome.error instanceof Error\n"
+                "              ? outcome.error : new WalletError('missing-dependency', 'scan unavailable');\n"
+                "          }"),
+        "new": ("          if (outcome.observation === 'unavailable') {\n"
+                "            hits.push(i); i += 1; continue;\n"
+                "          }"),
+        "test": "w17",
+        "expected": ["restore-credit-interrupted-rejects",
+                     "restore-existing-interrupted-rejects",
+                     "restore-existing-interrupted-unchanged"],
+    },
+]
+
 
 def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -64,6 +92,8 @@ def main():
     ap.add_argument("--run-dir", type=Path, default=None)
     ap.add_argument("--self-test", action="store_true",
                     help="drop one receipt and prove the verdict degrades without a smaller denominator")
+    ap.add_argument("--repair-controls", action="store_true",
+                    help="record the pre-fix failing state of each audit repair, then rerun green")
     args = ap.parse_args()
     build, manifest = args.build.resolve(), args.manifest.resolve()
     out = args.run_dir.resolve() if args.run_dir else ROOT / ".scratch/w18/C/check"
@@ -130,6 +160,39 @@ def main():
         failures.append("after-w17-oracle")
     receipt("after-w17-oracle", "retained", "W17_A_ORACLE_OK", failures_of(w17) or w17.strip().splitlines()[-1:],
             code, "node test/w17_a_address_oracle.mjs (W16+W17+W18 patches)")
+
+    # --- repair controls: pre-fix failing state, then restored green ------
+    if args.repair_controls:
+        runtime = stage / "src/runtime/wallet_runtime.mjs"
+        pristine = runtime.read_text(encoding="utf8")
+        for mutant in REPAIR_MUTANTS:
+            if pristine.count(mutant["old"]) != 1:
+                print(f"FAIL repair-anchor-{mutant['id']} count={pristine.count(mutant['old'])}")
+                failures.append(f"repair-anchor-{mutant['id']}")
+                continue
+            runtime.write_text(pristine.replace(mutant["old"], mutant["new"], 1), encoding="utf8")
+            test = "test/w18_c_wallet.mjs" if mutant["test"] == "w18" else "test/w17_a_address_oracle.mjs"
+            try:
+                code, log = run(["node", test], stage)
+            finally:
+                runtime.write_text(pristine, encoding="utf8")
+            observed = failures_of(log)
+            ok = code == 1 and observed == sorted(mutant["expected"])
+            print(f"{'PASS' if ok else 'FAIL'} REPAIR-BEFORE {mutant['id']} exit={code} "
+                  f"expected={mutant['expected']} observed={observed}")
+            if not ok:
+                failures.append(f"repair-before-{mutant['id']}")
+            (out / f"repair-before-{mutant['id']}.log").write_text(log, encoding="utf8")
+            receipt(f"repair-before-{mutant['id']}", "repair", mutant["expected"], observed, code,
+                    f"{test} with mutant {mutant['id']}")
+        for test, marker in (("test/w18_c_wallet.mjs", "W18_C_WALLET_OK"),
+                             ("test/w17_a_address_oracle.mjs", "W17_A_ORACLE_OK")):
+            code, log = run(["node", test], stage)
+            ok = code == 0 and marker in log
+            print(f"{'PASS' if ok else 'FAIL'} REPAIR-AFTER {test} exit={code}")
+            if not ok:
+                failures.append(f"repair-after-{test}")
+                (out / f"repair-after-{Path(test).stem}.log").write_text(log, encoding="utf8")
 
     # --- self-test: one removed receipt must degrade the verdict ----------
     if args.self_test:
